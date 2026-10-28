@@ -1,0 +1,362 @@
+{
+  "gate": "AVENIZE_RELEASE_GATE_MONITOR",
+  "automation": "E",
+  "status": "BLOCKED",
+  "generated_at": "2026-10-28T08:08:59Z",
+  "generated_by": "release-gate-monitor (automation E), read/recalculate/report only",
+  "certification_declared": false,
+  "candidate": {
+    "ref": "main",
+    "sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+    "tree": "ba1a710bb08a93023801343d4499a2c8db7d9785",
+    "source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git",
+    "sha256_convergence_plan": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84"
+  },
+  "method_note": "Status recomputed from fresh evidence; no prior run's status carried forward. Local gates were re-executed here (not copied from LAUNCH_GATE.md's own status column).",
+  "infrastructure_truth": {
+    "finding": "Every repository gate workflow run on the candidate SHA completed with runner_id=0 and zero steps. A run with runner_id=0 and zero steps did not execute. There is NO CI evidence for this candidate.",
+    "evidence_source": "GitHub REST: GET /repos/akinsify00511-cpu/fabric/actions/runs?head_sha=<candidate> then GET .../runs/{id}/jobs",
+    "candidate_workflow_runs_on_sha": [
+      {
+        "run_id": 40600823007,
+        "workflow": "Avenize Control Plane",
+        "event": "push",
+        "job": "Unified contract and engineering gate",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823056,
+        "workflow": "CodeQL",
+        "event": "push",
+        "job": "codeql (javascript-typescript)",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823228,
+        "workflow": "Avenize Brand Constitution",
+        "event": "push",
+        "job": "Brand Constitution",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823011,
+        "workflow": "Avenize Launch Security",
+        "event": "push",
+        "job": "20-point launch security gate",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823199,
+        "workflow": "Avenize Agent Harness Gate",
+        "event": "push",
+        "job": "Evidence-first Agent Harness",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823117,
+        "workflow": "Standalone Feature Completeness Gate",
+        "event": "push",
+        "job": "Standalone Feature Registry",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823189,
+        "workflow": "Avenize Chain Verification",
+        "event": "push",
+        "jobs": [
+          "Security invariants",
+          "Fresh database migration chain"
+        ],
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823193,
+        "workflow": "CI",
+        "event": "push",
+        "jobs": [
+          "Type Check",
+          "Lint",
+          "Unit Tests",
+          "Build",
+          "E2E Tests (Playwright)",
+          "UI Contract",
+          "Localization Catalog Gate",
+          "Anti-Slop Release Gate",
+          "UI/UX Constitution",
+          "Edge Functions Type Check",
+          "Agent Harness",
+          "Migrations Apply Clean",
+          "Schema Drift Check",
+          "Design Constitution",
+          "UX Gate",
+          "Session Lifecycle Contract"
+        ],
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure",
+        "note": "Build and E2E Tests were skipped (runner_id=null) because earlier jobs never executed"
+      },
+      {
+        "run_id": 40600822972,
+        "workflow": "UX Tests",
+        "event": "push",
+        "jobs": [
+          "Lighthouse Performance",
+          "UX Tests (Desktop)",
+          "UX Tests (Mobile)"
+        ],
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823152,
+        "workflow": "Schema Drift Check",
+        "event": "push",
+        "jobs": [
+          "design-constitution",
+          "governance",
+          "schema-drift",
+          "shadowed-columns",
+          "dead-ui",
+          "contract-manifest",
+          "pricing-constitution",
+          "migration-test"
+        ],
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823269,
+        "workflow": "ASAL-5 Security Gate",
+        "event": "push",
+        "job": "asal5-security",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40600823009,
+        "workflow": "Avenize Operationalization",
+        "event": "push",
+        "job": "verify",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40642030108,
+        "workflow": "Standalone Feature Completeness Gate",
+        "event": "schedule",
+        "job": "Standalone Feature Registry",
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      },
+      {
+        "run_id": 40640950417,
+        "workflow": "Contract Sentinel",
+        "event": "schedule",
+        "jobs": [
+          "sentinel",
+          "verdict"
+        ],
+        "runner_id": 0,
+        "steps": 0,
+        "conclusion": "failure"
+      }
+    ],
+    "other_candidate_sha": {
+      "note": "A pull_request run set exists for a different head (d26f5549). Those jobs also report runner_id=0, zero steps. They are not the candidate and carry no evidence.",
+      "sample": {
+        "run_id": 40649374631,
+        "workflow": "CI",
+        "runner_id": 0,
+        "steps": 0
+      }
+    }
+  },
+  "last_successfully_executed_ci_run": {
+    "run_id": 40276306706,
+    "workflow": "npm_and_yarn in / for @capacitor/... - Update #1653335465 (Dependabot)",
+    "sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+    "conclusion": "success",
+    "runner_id": 1000117042,
+    "runner_name": "GitHub Actions 1000117042",
+    "steps": 5,
+    "created_at": "2026-10-26T05:49:23Z",
+    "executes_repository_gates": false,
+    "note": "This is a Dependabot dependency-update runner. It is the last CI run in the repository that actually executed on an allocated runner. It does NOT execute any Avenize release gate and is not evidence for the candidate SHA. Scanned the most recent 100 workflow runs: 985 failure, 11 cancelled, 4 success, and all 4 successes are Dependabot update runs on sha 19ab766c."
+  },
+  "ci_evidence_on_candidate": "none",
+  "local_gate_recomputation": {
+    "note": "Re-run in this sandbox on the candidate tree. Local success is TEST-CONFIRMED only; it is never a substitute for CI evidence and never a substitute for a live production probe.",
+    "environment": {
+      "node": "v24.21.0",
+      "npm": "11.21.0",
+      "python": "3.13.15",
+      "gh": "2.103.0",
+      "jq": "1.7",
+      "database": "none (no PostgreSQL/Supabase server in sandbox; not installed per charter)"
+    },
+    "input_hashes": {
+      "scripts/ads-readiness-gate.mjs": "df468ba35d6aa42dacefdf160da0cd02c481d107590b81d82314e8cfc4982009",
+      "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+      "scripts/agent-harness-gate.mjs": "24483ecc6969705c7d479b3be4c85a3d5a0a9154e281ad02024072d9da6db5bd",
+      "scripts/security/secret-scan.mjs": "13c879b459de85a6fd4e6ad8caad984bf0f45bf9e9e3270b7bf1df9979c0c216",
+      "scripts/security/asal5-gate.mjs": "b2cc19490327f3a99b54a70114eac8c4c49ad390a291d29087c50850834fe246",
+      ".github/workflows/free-self-hosted-certification.yml": "f995aaf9733fe46894c31e705468296619d417ba54f83d347397c73d75bdbe9b",
+      ".github/workflows/runner-smoke.yml": "daaff22b14c3f53bf06eaa44e5aecb75da3d126a5b4c1ed23780b5a012acea18",
+      "package-lock.json": "75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f"
+    },
+    "checks": [
+      {
+        "command": "node scripts/ads-readiness-gate.mjs",
+        "exit_code": 1,
+        "verdict": "NO-GO: SOURCE GATE FAILURE",
+        "detail": "12 PASS, 1 FAIL, 2 BLOCKED, 5 NOTE",
+        "class": "code-defect"
+      },
+      {
+        "command": "python3 scripts/validate_convergence_plan.py",
+        "exit_code": 0,
+        "verdict": "PASS",
+        "detail": "13 reviewed-apply migrations validated against the approved snapshot",
+        "class": "test-confirmed"
+      },
+      {
+        "command": "node scripts/agent-harness-gate.mjs",
+        "exit_code": 0,
+        "verdict": "PASS",
+        "detail": "harness contract satisfied; unresolved=[]",
+        "class": "test-confirmed"
+      },
+      {
+        "command": "npm run security:all",
+        "exit_code": 0,
+        "verdict": "PASS",
+        "detail": "secret scan (603 files) + ASAL-5 static gate + 6 entrypoint audits all passed",
+        "class": "test-confirmed"
+      },
+      {
+        "command": "bash scripts/test_convergence_guards.sh",
+        "exit_code": 0,
+        "verdict": "PASS",
+        "detail": "21 guards passed, 0 failed; no database and no network required",
+        "class": "test-confirmed"
+      },
+      {
+        "command": "VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs",
+        "exit_code": 0,
+        "verdict": "PASS",
+        "detail": "38/38 Cloudflare production configuration + live HTTP checks passing, 1 non-blocking note. This is a read-only live probe; it does not execute a payment or a production mutation.",
+        "class": "browser-confirmed (read-only)"
+      }
+    ],
+    "checks_not_run": [
+      {
+        "command": "npm run test:unit / npm run build / npm run typecheck",
+        "reason": "Not required by the monitor's method list; skipped to preserve the wall-clock budget after the four mandated gates had executed.",
+        "class": "unresolved"
+      },
+      {
+        "command": "tests/database/*.sql suites",
+        "reason": "No database in sandbox. Charter forbids installing one. BLOCKED (no database in sandbox).",
+        "class": "unresolved"
+      },
+      {
+        "command": "npm run test:production:payment",
+        "reason": "Requires a real payment lifecycle (external-evidence-required). Not executed; no real-money tests permitted.",
+        "class": "unresolved"
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "id": "no-ci-evidence-for-candidate",
+      "class": "infrastructure-blocked",
+      "severity": "P0",
+      "detail": "GitHub Actions cannot allocate runners on this account: every gate workflow on the candidate SHA reports runner_id=0 with zero steps. No workflow executed on the candidate, so there is no CI evidence. Not a pass, not a code failure.",
+      "evidence": "actions/runs?head_sha=1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0 and .../runs/{id}/jobs for 14 runs; all jobs runner_id=0, steps=0"
+    },
+    {
+      "id": "ads-gate-self-hosted-wiring",
+      "class": "code-defect",
+      "severity": "P1",
+      "detail": "ads-readiness-gate.mjs FAIL: 'Full free self-hosted certification workflow wiring'. The workflow targets runs-on: [self-hosted, Windows, X64, avenize-free] but the gate asserts the substring 'runs-on: [self-hosted, avenize-free]'. Only free-self-hosted-certification.yml references the avenize-free label and its runner spec does not match the gate's literal.",
+      "evidence": "scripts/ads-readiness-gate.mjs:118-119 (sha256 df468ba3...); .github/workflows/free-self-hosted-certification.yml:20 (sha256 f995aaf9...)"
+    },
+    {
+      "id": "ads-gate-live-payment-lifecycle",
+      "class": "external-evidence-required",
+      "severity": "P0",
+      "detail": "ads-readiness-gate.mjs BLOCKED: 'A real production payment transaction lifecycle and revenue attribution must be verified end-to-end'. Requires a real payment; not performed and not permitted.",
+      "evidence": "scripts/ads-readiness-gate.mjs output; LAUNCH_GATE.md P0-Money row 11 ([live]); scripts/payment-production-proof.mjs"
+    },
+    {
+      "id": "ads-gate-ci-evidence-block",
+      "class": "infrastructure-blocked",
+      "severity": "P0",
+      "detail": "ads-readiness-gate.mjs BLOCKED: 'A successful GitHub Actions execution must be observed before CI evidence can certify release'. Same runner-allocation defect as no-ci-evidence-for-candidate.",
+      "evidence": "scripts/ads-readiness-gate.mjs:121"
+    },
+    {
+      "id": "issue-614-convergence-provenance",
+      "class": "external-evidence-required",
+      "severity": "P0",
+      "detail": "Issue #614 OPEN: the convergence approval cannot be independently re-derived from the committed tree because its primary input supabase/contract/verification_report.json is gitignored (.gitignore:32) and absent from the tree. The plan's generated_from.verification_report points at that missing file. Closure requires a fresh, candidate-bound live probe artifact committed and hash-bound; plan->report->plan reconstruction is forbidden.",
+      "evidence": "GitHub issue 614 (open, updated 2026-10-24T17:37:18Z); .gitignore:32; supabase/contract/convergence_plan.json generated_from"
+    },
+    {
+      "id": "issue-636-systemic-replay-hazard",
+      "class": "scope-change",
+      "severity": "P1",
+      "detail": "Issue #636 follow-up: 37 SECURITY DEFINER RPCs are defined more than once with 45 unguarded written forms; 6 have their last definition in apply order unguarded. The canonical repair exists on release/pre-ads-combined (PR #610), not on main. Needs a human scope decision and CI wiring of a replay step. Recorded by automation B at .artifacts/blockers.json on branch automation/state.",
+      "evidence": "branch automation/state .artifacts/blockers.json (issue-636-systemic-replay-hazard, no-ci-step-replays-the-migration-chain)"
+    },
+    {
+      "id": "no-workflow-replays-migration-chain",
+      "class": "code-defect",
+      "severity": "P0",
+      "detail": "CI applies the migration chain once (ci.yml:244 check_migration_apply.py) and audits final state (schema-drift.yml:272 check_rpc_authorization.py); nothing replays the chain, so #636's second-apply defect is not gated. scripts/test_convergence_guards.sh (which passes here, 21/21) is referenced by no workflow.",
+      "evidence": "branch automation/state .artifacts/blockers.json; grep of .github/workflows for test_convergence_guards.sh returns nothing"
+    },
+    {
+      "id": "live-auth-and-funnel-certification",
+      "class": "external-evidence-required",
+      "severity": "P1",
+      "detail": "LAUNCH_GATE.md P0 rows marked [live] remain unclosed from the codebase: live checkout with real Paystack keys, the 7-leg live auth matrix, and physical Android/iOS store acceptance (explicitly deferred). The read-only Cloudflare delivery probe now passes, which removes the previously-recorded delivery blocker for browser-based checks but does not itself perform them.",
+      "evidence": "LAUNCH_GATE.md rows P0-Money#11, P0-Auth#10, P1#4; live probe PASS recorded under local_gate_recomputation"
+    }
+  ],
+  "status_rule_applied": "GO requires every required gate to have passed with verifiable, current evidence on the candidate SHA. The candidate has no CI evidence at all, and the ads gate genuinely fails and is externally blocked, so GO is impossible. BLOCKED is chosen over NO-GO because the decisive missing input is infrastructure (no runner allocation) and external evidence (no authorized live payment/production action) rather than a repo gate that ran and failed; the ads gate FAIL is separately recorded as a code-defect.",
+  "next_permitted_action": "Restore a GitHub Actions runner so the release-critical workflows can actually execute on the candidate SHA (runner_id>0 with real steps). Until at least one gate workflow executes on the candidate, no other release step can be certified. The owner may alternatively authorize the documented self-hosted avenize-free runner. A secondary, independent action is to repair the ads-readiness-gate self-hosted-wiring assertion (script literal vs the workflow's runner label) and open it as a PR for human review; that does not require a runner.",
+  "hard_rules_respected": [
+    "No ads certification declared.",
+    "No unexecuted workflow treated as passing.",
+    "No previous run's GO carried forward (none existed; none assumed).",
+    "Local test success not presented as a live production probe.",
+    "No production writes, migrations, deploys, payments, secrets, or merges.",
+    "SUPABASE_DB_URL and production credentials were not read or used."
+  ],
+  "run_id": "automation-e-20261028T0801Z",
+  "state_branch": "automation/state",
+  "evidence_paths": [
+    ".artifacts/release-gate.json"
+  ]
+}
