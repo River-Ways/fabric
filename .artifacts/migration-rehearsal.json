@@ -1,0 +1,146 @@
+{
+  "automation": "C - database and migration safety rehearsal",
+  "issue": "#636 P0 migration-idempotency defect",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "generated_at_utc": "2026-10-28T07:19:17.068844Z",
+  "environment": {
+    "database_version": "PostgreSQL 15.19 (Debian 15.19-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "psql": "psql (PostgreSQL) 17.11 (Debian 17.11-0+deb13u1)",
+    "disposable": true,
+    "endpoint": "127.0.0.1:55432 scratch_db (docker postgres:15, no production contact)",
+    "note": "No production credential used. SUPABASE_DB_URL deliberately not read."
+  },
+  "steps": {
+    "provision_disposable_db": {
+      "result": "PASS",
+      "evidence": "CONN_OK; shim tests/database/ci_shim.sql applied exit=0"
+    },
+    "baseline_apply": {
+      "result": "PASS",
+      "evidence": "466/466 migrations apply cleanly on a fresh DB (scripts/check_migration_apply.py: 'PASS: every migration applies cleanly')",
+      "command": "python3 scripts/check_migration_apply.py",
+      "exit_code": 0
+    },
+    "object_counts_after_apply": {
+      "result": "SOURCE-CONFIRMED",
+      "tables": 549,
+      "columns": 775,
+      "constraints_or_indexes": 1375
+    },
+    "idempotency_replay": {
+      "result": "FAIL",
+      "command": "per-file psql -v ON_ERROR_STOP=1 -q -f over sorted supabase/migrations/*.sql on an already-migrated DB",
+      "total": 466,
+      "failed": 92,
+      "failures_sample": {
+        "001_initial_schema.sql": "psql:supabase/migrations/001_initial_schema.sql:15: ERROR:  relation \"businesses\" already exists",
+        "002_frontend_compat.sql": "psql:supabase/migrations/002_frontend_compat.sql:92: ERROR:  policy \"Projects same business\" for table \"projects\" already exists",
+        "003_social_media.sql": "psql:supabase/migrations/003_social_media.sql:75: ERROR:  policy \"Social posts same business\" for table \"social_posts\" already exists",
+        "004_tasks_merit_cashflow.sql": "psql:supabase/migrations/004_tasks_merit_cashflow.sql:62: ERROR:  policy \"Tasks same business\" for table \"tasks\" already exists",
+        "005_chat.sql": "psql:supabase/migrations/005_chat.sql:90: ERROR:  policy \"Channels create\" for table \"channels\" already exists",
+        "006_knowledge_base.sql": "psql:supabase/migrations/006_knowledge_base.sql:106: ERROR:  policy \"Spaces visible to business\" for table \"kb_spaces\" already exists"
+      }
+    },
+    "missing_object_baseline": {
+      "result": "PASS (defect behaviour reproduced)",
+      "scenario": "CREATE TABLE IF NOT EXISTS on an existing table with a new column is a silent no-op",
+      "observed": "cols_after_if_not_exists=a,id (column b silently absent)"
+    },
+    "prerequisites_privileges": {
+      "result": "PASS",
+      "extensions": [
+        "ltree",
+        "pgcrypto",
+        "plpgsql"
+      ],
+      "roles": [
+        "anon",
+        "authenticated",
+        "postgres",
+        "service_role"
+      ]
+    },
+    "scope_match": {
+      "result": "PASS",
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit_code": 0,
+      "detail": "reviewed_apply_set matches convergence_plan.approved.json exactly (order + per-migration sha256)"
+    },
+    "negative_controls": {
+      "result": "PASS (fail-closed)",
+      "control_unmodified": "exit=0",
+      "drop_entry": "exit=5 (rejected)",
+      "reorder_set": "exit=5 (rejected)",
+      "add_unapproved": "exit=5 (rejected)",
+      "note": "validator is a real control: it does not pass everything"
+    },
+    "convergence_guards": {
+      "result": "PASS",
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit_code": 0,
+      "detail": "all fail-closed modes pass (unparseable plan, missing reviewed_apply_set, wrong type, empty set w/o live proof, duplicates, path traversal, unapproved, missing snapshot, hash changed, valid pinned set)"
+    }
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "severity": "P0",
+      "status": "REPRODUCED",
+      "title": "Migration chain is not replay-idempotent; tenant RPC authorization closure is lost on replay",
+      "detail": "zz_rpc_role_authorization_closure.sql aborts at line 1520 with 'cannot change return type of existing function' (public.get_events_in_range). Because psql runs with ON_ERROR_STOP=1, every statement after line 1520 in that file never executes, including the guarded redefinition of public.intelligence_capacity(uuid) at line 1672. On replay the function therefore retains the unguarded definition from 20260101000006_applied_intelligence.sql.",
+      "impact": "Cross-tenant authorization regression: public.intelligence_capacity(uuid) is SECURITY DEFINER, callable by role authenticated (has_function_privilege=true) and contains no membership guard (0 occurrences of is_business_member/assert_business_access).",
+      "reproduce": "replay of 466 migrations -> total 466 failed 92; unguarded_after_replay=intelligence_capacity(uuid); secdef_procs_with_p_business_id=169"
+    }
+  ],
+  "root_cause": {
+    "mechanism": "CREATE OR REPLACE FUNCTION cannot change a function's return type. zz_rpc_role_authorization_closure.sql (sorted #423) redefines 28 functions that zz_rpc_tenant_guards_closure.sql (sorted #424) later redefines with different return types/signatures. On the FIRST apply the pre-existing definition matches, so it succeeds; on REPLAY the DB already holds the tenant_guards version, so the first such conflict aborts the whole file.",
+    "conflict_anchor": "public.get_events_in_range(uuid,timestamptz,timestamptz): role_closure returns TABLE(id,title,description,start_date,end_date,all_day,event_type); tenant_guards (line 899-900 DROP FUNCTION IF EXISTS + redefine) returns TABLE(id,title,description,event_type,start_time,end_time,all_day,location,status,organizer_name)",
+    "overlap_functions": 28,
+    "why_intelligence_capacity": "intelligence_capacity is NOT in the 28-function overlap set, so zz_rpc_tenant_guards_closure.sql does not re-guard it. Its only guard is in zz_rpc_role_authorization_closure.sql, which aborts before reaching it. Hence it is the observable unguarded function.",
+    "repo_convention_for_fix": "zz_rpc_tenant_guards_closure.sql already uses 'DROP FUNCTION IF EXISTS <sig>' before redefining changed-return-type functions; zz_rpc_role_authorization_closure.sql has no DROP FUNCTION at all."
+  },
+  "evidence_standard": {
+    "SOURCE-CONFIRMED": [
+      "file ordering (#423 role_closure < #424 tenant_guards)",
+      "overlap=28 functions",
+      "role_closure contains no DROP FUNCTION",
+      "tenant_guards DROPs get_events_in_range before redefining",
+      "998_create_all_missing_tables.sql defines get_events_in_range with role_closure's return type"
+    ],
+    "TEST-CONFIRMED": [
+      "baseline 466/466 apply cleanly",
+      "replay 466 total / 92 failed",
+      "convergence guards exit=0",
+      "scope validator exit=0",
+      "negative controls fail-closed (exit=5)"
+    ],
+    "BROWSER-CONFIRMED": [
+      "not applicable - no browser check in this automation"
+    ],
+    "SECURITY-CONFIRMED": [
+      "intelligence_capacity(uuid) is SECURITY DEFINER with authenticated EXECUTE and zero membership guards after replay",
+      "169 SECURITY DEFINER procs accept p_business_id"
+    ],
+    "INFERRED": [
+      "the fix is to make role_closure replay-safe (DROP FUNCTION IF EXISTS before redefining functions whose return type can differ, matching tenant_guards' convention)"
+    ],
+    "UNRESOLVED": [
+      "full replay after the fix (not yet re-run within the 20-minute wall-clock budget)"
+    ]
+  },
+  "hard_rule_compliance": {
+    "no_production_writes": true,
+    "no_production_migration": true,
+    "no_production_credential_read": true,
+    "no_migration_edited_to_force_apply": true,
+    "no_gate_marked_pass_without_evidence": true,
+    "checks_not_run_recorded_as_blocked": [
+      "docker-pull of postgres:15 not required (image already available); no check skipped silently"
+    ]
+  },
+  "artifacts": {
+    "replay_out": "/tmp/replay_out.json",
+    "replay_err": "/tmp/replay_err.log",
+    "plan_backup": "/tmp/nc/plan.bak"
+  }
+}
