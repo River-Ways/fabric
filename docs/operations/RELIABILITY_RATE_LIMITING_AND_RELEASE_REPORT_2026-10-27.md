@@ -844,7 +844,8 @@ no new competing report was created.
 
 | Item | Value |
 |---|---|
-| HEAD (full SHA) | `64052613a596cc3b72ed5ce3ac5fde0a798ad7f4` |
+| HEAD (full SHA) | `64052613a596cc3b72ed5ce3ac5fde0a798ad7f4` (rev-4 certification run) |
+| Final HEAD after committing this section | `555cc21a77b34f9c147fd588553093e1fea977f3` (matrix re-run: 61 PASS / 0 FAIL / 0 BLOCKED) |
 | Branch | `fix/reliability-rate-limiting-and-release-protocol` |
 | Working tree | clean — 0 modified, 0 staged, 0 untracked |
 | Relative to `origin/main` | 16 ahead, 0 behind |
@@ -988,6 +989,14 @@ Per instruction, the following are **not** closed by this verification:
 
 ## 10.7 Decision requested
 
-Publishing (push + PR) remains unauthorized and was not performed. The branch is
-preserved locally at `64052613a596cc3b72ed5ce3ac5fde0a798ad7f4`, working tree
-clean, 16 commits ahead of `origin/main`.
+Publishing (push + PR) remains unauthorized and was not performed.
+
+**Note on the moving HEAD.** Appending this section is itself a commit, so the
+tree HEAD advanced from `6405261` (the SHA the matrix was first run against) to
+`555cc21`. Rather than hand over that caveat, the complete `--all` matrix was
+re-run at `555cc21`: **61 PASS / 0 FAIL / 0 BLOCKED**, with the same sub-results
+(467/467 migrations, 1424 unit tests across 151 files, edge functions PASS). The
+delta between the two SHAs is this documentation file only — verified with
+`git diff --name-only 6405261..555cc21 | grep -v '^docs/'` returning nothing. So
+the certified SHA is `555cc21a77b34f9c147fd588553093e1fea977f3`, working tree
+clean, 17 commits ahead of `origin/main`.
