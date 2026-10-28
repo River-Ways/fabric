@@ -99,3 +99,74 @@ describe('edge function request control', () => {
     expect(offenders).toEqual([])
   })
 })
+
+// Trusted client-IP contract.
+//
+// A forwarding header is attacker-controlled unless a trusted proxy strips it
+// and substitutes its own observation. Measured against the live project,
+// Cloudflare strips exactly one of these from a client — `cf-connecting-ip` —
+// while `x-forwarded-for`, `x-real-ip`, `true-client-ip` and `cf-ray` all pass
+// through unchanged. So `cf-connecting-ip` is the only header that carries a
+// verified client address, and every other one is an attacker-chosen string.
+//
+// This guard exists because the previous code read `x-forwarded-for` and wrote
+// it into the payment ledger as `payer_ip`, i.e. it recorded a value the caller
+// could set to anything. Nothing failed, because the field is write-only and no
+// consumer existed to notice. A source guard is the only thing that catches a
+// reintroduction before it reaches a security decision.
+describe('trusted client IP', () => {
+  const SHARED = resolve(FUNCTIONS, '_shared/clientIp.ts')
+
+  function functionSources(): Array<{ dir: string; src: string }> {
+    return readdirSync(FUNCTIONS, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && e.name !== '_shared')
+      .map((e) => e.name)
+      .filter((dir) => existsSync(resolve(FUNCTIONS, dir, 'index.ts')))
+      .map((dir) => ({ dir, src: readFileSync(resolve(FUNCTIONS, dir, 'index.ts'), 'utf8') }))
+  }
+
+  it('the shared resolver exists and trusts only cf-connecting-ip', () => {
+    expect(existsSync(SHARED)).toBe(true)
+    const src = readFileSync(SHARED, 'utf8')
+    expect(src).toContain("headers.get('cf-connecting-ip')")
+    // It must never fall back to a client-settable header.
+    for (const header of ['x-forwarded-for', 'x-real-ip', 'true-client-ip']) {
+      expect(src).not.toContain(`headers.get('${header}')`)
+    }
+  })
+
+  it('no edge function treats x-forwarded-for as the client address', () => {
+    const offenders: string[] = []
+    for (const { dir, src } of functionSources()) {
+      // Reading it is the defect; a comment mentioning it is not.
+      if (/headers\.get\(\s*['"]x-forwarded-for['"]\s*\)/.test(src)) offenders.push(dir)
+      if (/req\.headers\.get\(\s*['"]x-forwarded-for['"]\s*\)/.test(src)) offenders.push(dir)
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('no edge function treats x-real-ip or true-client-ip as the client address', () => {
+    const offenders: string[] = []
+    for (const { dir, src } of functionSources()) {
+      if (/headers\.get\(\s*['"](x-real-ip|true-client-ip)['"]\s*\)/.test(src)) offenders.push(dir)
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('IP-keyed functions derive the address through the shared resolver', () => {
+    // auth-guard fingerprints the client IP to key the pre-auth limiter, so it
+    // must not roll its own header parsing.
+    const src = readFileSync(resolve(FUNCTIONS, 'auth-guard/index.ts'), 'utf8')
+    expect(src).toContain('verifiedClientFingerprint')
+    expect(src).toContain("from \"../_shared/clientIp.ts\"")
+    // The fingerprint namespace must be preserved so existing counters survive.
+    expect(src).toContain('avenize:auth-guard-v1:')
+  })
+
+  it('the checkout records only a proxy-verified address as payer_ip', () => {
+    const src = readFileSync(resolve(FUNCTIONS, 'subscription-management/index.ts'), 'utf8')
+    expect(src).toContain('resolveClientIp(req.headers).ip')
+    expect(src).not.toMatch(/payer_ip\s*:\s*String\(/)
+    expect(src).not.toMatch(/payer_ip[\s\S]{0,80}x-forwarded-for/)
+  })
+})

@@ -21,6 +21,7 @@
 //   an unlimited request is real money and the correct behaviour is to refuse.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { verifiedClientFingerprint } from "../_shared/clientIp.ts";
 
 const ALLOWED_ACTIONS = new Set(["auth_login", "auth_signup", "auth_password_reset"]);
 
@@ -49,14 +50,17 @@ function json(body: unknown, status = 200) {
   });
 }
 
-/** Stable, non-reversible fingerprint of the client IP. Never returns the IP. */
-export async function clientFingerprint(headers: Headers): Promise<string | null> {
-  const ip = headers.get("cf-connecting-ip")?.trim();
-  if (!ip || ip.length > 64 || ip.includes(",") || /\s/.test(ip)) return null;
-  const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode("avenize:auth-guard-v1:" + ip)),
-  );
-  return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+/**
+ * Stable, non-reversible fingerprint of the VERIFIED client IP.
+ *
+ * Delegates to the shared resolver so every IP-keyed control in the codebase
+ * derives the client address the same way. The resolver rejects
+ * client-supplied forwarding headers, malformed values and non-public
+ * addresses, so a spoofed header cannot mint a fresh rate-limit bucket.
+ * Returns null when no trustworthy address is available.
+ */
+export function clientFingerprint(headers: Headers): Promise<string | null> {
+  return verifiedClientFingerprint(headers, "avenize:auth-guard-v1:");
 }
 
 Deno.serve(async (req) => {
