@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 
 const checks = []
 
@@ -118,6 +119,90 @@ if (process.env.WORKERS_CI_COMMIT_SHA) {
   note('Workers Builds commit context is unavailable outside the Cloudflare build environment')
 }
 
+// ---------------------------------------------------------------------------
+// Deployed-commit identity (gap R4).
+//
+// WHY: every live check above asserts a STATUS CODE or a HEADER. None can tell
+// "production is running the commit we promoted" from "production is running
+// something else and the site still answers 200". A promotion that ships a
+// stale build, and a rollback that reports success but re-points at the wrong
+// version, both pass every existing check — so recovery proceeds on a false
+// belief that the right code is live.
+//
+// HOW, AND WHY NOT THE OBVIOUS WAY: comparing the content-hashed bundle NAME
+// against a local build does NOT work here. The bundle embeds VITE_GIT_SHA
+// (BetaFeedbackButton renders it as "App version"), so the SAME source produces
+// different bytes — and therefore a different hash — for every commit. Measured:
+// building one unchanged tree with two different VITE_GIT_SHA values produced
+// `index-UbsF6iFk.js` and `index-BCzHtqUd.js`. A hash comparison would report a
+// mismatch on every correct deploy.
+//
+// So compare the IDENTITY the bundle carries, not its bytes: read the commit
+// SHA out of the live bundle and compare it with the commit under test. That is
+// invariant to build-environment differences and answers the question that
+// actually matters — is production running THIS commit?
+//
+// A mismatch is a NOTE, not a FAILURE. After a deliberate rollback the live
+// commit SHOULD differ from the tree — failing there would punish correct
+// recovery. The defect being closed is an UNDETECTED mismatch.
+// ---------------------------------------------------------------------------
+async function checkDeployedCommitIdentity() {
+  const label = 'Deployed commit identity (R4)'
+
+  // Expected commit: explicit override, else the checked-out tree.
+  let expected = process.env.EXPECTED_DEPLOY_SHA || process.env.GITHUB_SHA || null
+  if (!expected) {
+    try {
+      expected = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    } catch {
+      expected = null
+    }
+  }
+
+  try {
+    // Follow the redirect: the app host 307s / to the shell, and the document
+    // referencing the entry chunk is only in the final response.
+    const shell = await fetch('https://app.avenize.com/', { redirect: 'follow' })
+    const html = await shell.text()
+    const entryMatch = /assets\/(index-[A-Za-z0-9_-]+\.js)/.exec(html)
+    if (!entryMatch) {
+      note(`${label} — live HTML carried no entry chunk (HTTP ${shell.status}); identity not confirmable from this probe`)
+      return
+    }
+    const entryUrl = `https://app.avenize.com/assets/${entryMatch[1]}`
+
+    const bundleResponse = await fetch(entryUrl)
+    const bundle = await bundleResponse.text()
+
+    // The bundle carries the SHA as the string literal rendered next to
+    // "App version: ". Anchor on that literal so an unrelated hash elsewhere in
+    // the bundle cannot be mistaken for the commit.
+    const anchor = bundle.indexOf('App version:')
+    const liveSha = anchor < 0
+      ? null
+      : /[0-9a-f]{7,40}/.exec(bundle.slice(anchor, anchor + 80))?.[0] ?? null
+
+    if (!liveSha) {
+      note(`${label} — the served bundle carries no commit SHA (built without VITE_GIT_SHA); identity not confirmable`)
+      return
+    }
+    if (!expected) {
+      note(`${label} — live bundle is commit ${liveSha}; no expected commit available to compare against`)
+      return
+    }
+
+    const shortLive = liveSha.slice(0, 7)
+    const shortExpected = expected.slice(0, 7)
+    if (liveSha === expected || shortLive === shortExpected) {
+      pass(`${label} — production is running ${shortLive}`)
+    } else {
+      note(`${label} — production serves ${shortLive}, this tree is ${shortExpected} (expected after a deliberate rollback or if production lags; otherwise the promotion published a different commit)`)
+    }
+  } catch (error) {
+    note(`${label} — could not read the live bundle (${error instanceof Error ? error.message : 'request failed'})`)
+  }
+}
+
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   const liveChecks = [
     {
@@ -200,6 +285,8 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
     }
   }
+
+  await checkDeployedCommitIdentity()
 }
 
 const failures = checks.filter((line) => line.startsWith('FAIL:'))

@@ -81,6 +81,20 @@ describe('Cloudflare rollback readiness', () => {
     expect(script).toContain(`wrangler@${pin}`)
   })
 
+  it('the live verifier confirms deployed commit identity (R4)', () => {
+    // Status and header checks cannot tell "production runs the promoted
+    // commit" from "production runs something else and answers 200".
+    const verifier = readFileSync(resolve(ROOT, 'scripts/verify-cloudflare-production.mjs'), 'utf8')
+    expect(verifier).toContain('Deployed commit identity')
+    expect(verifier).toContain('EXPECTED_DEPLOY_SHA')
+    // It must NOT compare content-hashed bundle names: the bundle embeds
+    // VITE_GIT_SHA, so the same source hashes differently per commit. Asserting
+    // the reasoning is recorded prevents a future edit from "simplifying" back
+    // to a hash comparison that fails on every correct deploy.
+    expect(verifier).toContain('VITE_GIT_SHA')
+    expect(verifier).toMatch(/different bytes|different chunk name/)
+  })
+
   it('the runbook exists and states the rollback command', () => {
     expect(existsSync(RUNBOOK)).toBe(true)
     const runbook = readFileSync(RUNBOOK, 'utf8')

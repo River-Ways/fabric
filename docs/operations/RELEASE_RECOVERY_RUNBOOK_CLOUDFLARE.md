@@ -81,6 +81,48 @@ What that verifier does and does not cover:
   by comparing the live `/assets/index-*.js` name against a local build
   (the repository already uses this technique elsewhere).
 
+## 4a. Confirming WHICH build is live (gap R4)
+
+Status and header checks cannot tell "the deploy published the artifact we
+built" from "the deploy published something else and the site still answers
+200". The live verifier now reads the **commit identity** out of the served
+bundle and compares it with the commit under test.
+
+**A content-hash comparison does not work here.** The bundle embeds
+`VITE_GIT_SHA` (rendered as "App version"), so the same source produces
+different bytes — and therefore a different chunk name — for every commit.
+Measured: one unchanged tree built with two different `VITE_GIT_SHA` values
+produced `index-UbsF6iFk.js` and `index-BCzHtqUd.js`, and 322 of 196 chunk names
+differed across the two builds. Comparing hashes would report a mismatch on
+every correct deploy.
+
+```bash
+VERIFY_CLOUDFLARE_LIVE=1 EXPECTED_DEPLOY_SHA=$(git rev-parse HEAD) \
+  node scripts/verify-cloudflare-production.mjs
+```
+
+### Finding: production carries no commit identity (2026-10-28)
+
+The live bundle reports `App version: development`, i.e. it was built **without**
+`VITE_GIT_SHA`. Combined with the promotion workflow's history — **all 40 runs
+failed**, each in 6–10 seconds (the Actions runner outage), so it has never
+successfully deployed — the live artifact was produced by some other path.
+
+Consequences for recovery:
+
+- The live build cannot be tied to a reviewed commit from the artifact alone.
+- Do not assume production matches `main`. A comparison of shared lazy-chunk
+  names found only 22 of 188 in common, which is consistent with either an older
+  build or a differently-configured one; it is **not** proof of staleness, because
+  build-environment differences also change every chunk name.
+- Before any rollback, establish what is actually live by other means
+  (Cloudflare deployment history, the release ticket, or the operator who
+  promoted it).
+
+**Owner action:** make the promotion path the only way production is built, and
+ensure `VITE_GIT_SHA` is set, so identity is verifiable. Until then the honest
+statement is: production's provenance is unverifiable from the artifact.
+
 ## 5. Rolling back the frontend
 
 Cloudflare Workers keeps previous versions, so recovery is a redeploy of a known
@@ -167,7 +209,7 @@ A rollback does not un-send a provider callback. After any release recovery:
 | R1 | ~~Record the previous Worker version id during promotion~~ **CLOSED** — automated by `Capture rollback target` + `RELEASE_ROLLBACK_TARGETS.json` | Otherwise rollback has no target |
 | R2 | Rehearse `wrangler rollback` against a non-production Worker | Untested recovery is a plan, not a capability |
 | R3 | Confirm `CLOUDFLARE_API_TOKEN` scope permits `versions`/`rollback` | A token that can deploy may not be able to roll back |
-| R4 | Add a bundle-identity assertion to the live verifier | Detects "deployed the wrong build" |
+| R4 | ~~Add a bundle-identity assertion to the live verifier~~ **CLOSED (as commit identity)** — see section 4a | Detects "deployed the wrong build" |
 | R5 | Document the migration set currently applied in production | Defines what a forward repair starts from |
 
 Until R2–R5 are done, the honest statement is: **the frontend can be rolled back
