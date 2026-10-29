@@ -6762,3 +6762,103 @@ applied to restore it.
 No implementation slice attempted — the highest-value item is a migration-chain
 blocker, not mine to implement and not safe to guess at. Live probes read-only;
 rehearsal on disposable postgres:15. Ads Gate **NO-GO**; freeze intact.
+
+## Session (2026-10-29): can_access_module contract divergence + return-type gate
+
+Third AI developer workstream (Application Reliability). Baseline `0d567c5`
+verified accurate. **No production writes, no migrations applied, no deploy;
+release freeze intact.**
+
+### The P0: a function present under the WRONG return type
+Live `can_access_module(uuid,text)` RETURNS `jsonb`; the committed chain
+(`20260101000005_two_flag_module_gate.sql:62`) returns
+`TABLE(can_access,entitled,ready,min_tier,current_tier)`. Identical identity
+arguments, different return type, **no DROP before the CREATE** → applying the
+chain raises `cannot change return type of existing function` (reproduced on
+postgres:15). Worse than "missing": replaying the chain ADDS an overload.
+
+The live body is in **no committed migration and never existed in git history**
+(`git log --all -S` empty). It came from out-of-band work
+(`close_payment_entitlement_authority_semantics`,
+`security_harden_*_20260916`, `harden_payment_webhook_and_entitlement_chain` —
+all applied to live, absent from the repo).
+
+### The live version violates the documented contract (proven, not inferred)
+`docs/commercial/AVENIZE_COMMERCIAL_CONSTITUTION.md` rule 5: **"Unknown modules
+fail closed."** `docs/data/AVENIZE_ENTITLEMENTS.md` v2.0: a module renders only
+when `entitled` AND `ready`. Measured on production-shaped postgres:15:
+
+| scenario | LIVE | COMMITTED |
+|---|---|---|
+| unknown module | `can_access: true` | `false` |
+| `crm` in tiers, no `module_status` row | `true` | `null` |
+
+The live gate returns **`can_access: true` for a module in no catalog**, and
+reports `ready: true` unconditionally — so the documented readiness safety net
+is not in force live. Recommendation: the COMMITTED contract is intended, but
+the repair must **merge** in the live version's tenant guard, SECURITY DEFINER
+and pinned `search_path`, not discard them.
+
+### The repair trap: a naive DROP+CREATE WIDENS privileges
+`DROP` discards the ACL; the recreated function falls back to PostgreSQL's
+default `PUBLIC EXECUTE`. Measured: `has_function_privilege('anon', …)`
+**false → true**. Live had deliberately closed that surface. Any repair must
+re-assert `REVOKE ALL … FROM PUBLIC, anon` + `GRANT … TO authenticated,
+service_role` in a file sorting after the 998 blanket grant. **Not written.**
+
+### Durable fix shipped (commit 8fc69b0)
+`scripts/check_function_return_drift.py` — the manifest recorded signatures but
+**not return types**, which is exactly how this passed every gate. It simulates
+the chain in apply order (DROP clears by exact identity arguments; bare DROP
+clears all overloads) and fails on a return-type change with no intervening DROP.
+
+Four false-positive classes had to be eliminated first; all four are documented
+in the module and locked by tests. **The two subtle ones:**
+- **Parameter names are not part of function identity.** A DROP written
+  `f(text)` and a CREATE written `f(p_token text)` are the SAME function.
+  Comparing name-bearing signatures made the DROP look ineffective.
+- **`extract_balanced_args(text, start)` expects the index AFTER the opening
+  paren, not at it.** An off-by-one made a DROP swallow the rest of the file.
+  Also: multi-word types (`timestamp with time zone`) carry no parameter name,
+  so stripping the leading token silently ate `timestamp`.
+
+Iterating 24 → 5 → 4 → 0 false positives before it was trustworthy is the
+lesson: a gate that reports correct code as broken is one people ignore.
+
+Registered blocking P1 `supabase.function.return_drift` (governance registry +
+`contracts` subset) and wired as a CI step. Negative control (injected change
+caught), positive control (change with DROP not flagged), real chain = 0.
+
+### Zagace research — every route exhausted, nothing fabricated
+Tavily **HTTP 432** (plan limit). `zagace.com` resolves to **192.168.9.43, a
+private IP** → Cloudflare **Error 1002**; `app./api./docs./help.` NXDOMAIN;
+Wayback **no snapshot**; GitHub search 10 unrelated results; iTunes 8 unrelated;
+DuckDuckGo CAPTCHA; Bing irrelevant; Crunchbase 403. **Zagace's public web
+presence is offline (owner-side DNS misconfiguration).** Status: **INACCESSIBLE,
+not UNVERIFIED** — no Zagace claim is made. Inventing a competitor feature list
+is indistinguishable from a researched one once written down.
+
+### Remaster — pilot-grade only, and cannot help here
+`thenavidm/remaster`: Apache-2.0, 9 stars, pushed once (2026-10-04), ~106
+entries, no runtime service, no telemetry, never handles credentials. Its core
+purpose is *cloning an app's expression* — the part Avenize must not use; only
+its recon/clean-room discipline is appropriate. **Cannot help here regardless:
+Zagace has no reachable surface to inspect.**
+
+### Outstanding owner decision (blocks the repair, not the diagnosis)
+Should `module_status`/`module_plan_tiers` be re-seeded to the 22/25 documented
+modules? If no, restoring fail-closed **hides modules** the live gate currently
+shows — a behaviour change needing product sign-off, not an engineering fix.
+
+### Verified
+tsc 0; 1411/1411 tests (156 files, +7); schema drift OK (261/26/5); design
+constitution PASS; pricing HOLDS; return-drift 0; manifest deterministic;
+governance **RELEASE APPROVED** (10/11, only `edge.functions` UNKNOWN — deno
+absent locally). `accessibleButtonNames` prints a FAIL line but **passes** and
+is **pre-existing** — verified identical at baseline via `git stash`.
+
+### Honest limitations
+No precise count of out-of-band migrations is claimed: the first comparison gave
+308, but early-era DB names (`fabric_*`/`m001_*`) vs repo numbering (`001_*`)
+make name matching unreliable. A 60-name sample found 59 genuinely absent. The
+true count needs a dedicated reconciliation pass.
