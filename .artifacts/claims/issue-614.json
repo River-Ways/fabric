@@ -16,5 +16,10 @@
   "note": "Head unchanged since prior runs (d0a7bc04). Re-verified from scratch AND independently reproduced GAP-C with a new method: synthetic squash-merge commit (git commit-tree of pr617 tree onto origin/release/pre-ads-combined = 4bd50dd3) then verify_convergence_reproducible.py exits 13 'probe artifact names commit 085570a8d912..., which is not in this repository's history'. Positive evidence re-confirmed: REPRODUCIBLE rc=0, provenance controls 8/8, #622 trigger coverage 6/6. Blocking-CI wiring confirmed: convergence-plan-guards job has NO continue-on-error. Infra: all jobs runner_id=0/steps=0 => BLOCKED not PASS. No competing fix (dedup honored); repair touches provenance contract => human scope decision; follow-up #635 remains OPEN. No production contact.",
   "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
   "followup_issue": 635,
-  "pr_comment": "https://github.com/akinsify00511-cpu/fabric/pull/617#issuecomment-6435663741"
+  "pr_comment": "https://github.com/akinsify00511-cpu/fabric/pull/617#issuecomment-6489951011",
+  "followup_issues": [
+    635,
+    640
+  ],
+  "systemic_replay_followup_filed": 640
 }
