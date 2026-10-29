@@ -336,6 +336,19 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # The module-access gate is the only authorization boundary between a
+      # business and the modules its plan does not include, and it was live with
+      # a jsonb return that answered `can_access: true` for a module that exists
+      # in no catalog. This suite asserts the repaired contract: the 5-column
+      # TABLE shape, fail-closed for unknown modules, the readiness gate,
+      # tenant isolation, and that anon holds no EXECUTE (a naive DROP+CREATE
+      # widens the ACL to PUBLIC).
+      - name: Module access contract (fail-closed + ACL)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_module_access_contract_rehearsal.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04

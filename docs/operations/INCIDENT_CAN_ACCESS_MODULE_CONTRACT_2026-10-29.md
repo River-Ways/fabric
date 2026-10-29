@@ -136,7 +136,16 @@ my inferences:
 > **Unknown modules fail closed.**
 
 **The live implementation violates documented rule 5 and drops the readiness flag
-entirely.** Proven on a production-shaped postgres:15:
+entirely.**
+
+> **PROVENANCE CORRECTION (2026-10-29, later).** The table below is from a
+> *local* reproduction on a production-shaped postgres:15 — it is NOT live
+> evidence. The live defect has since been confirmed directly, by read-only
+> probe, and the live result matches this table exactly. Live evidence, the
+> measured blast radius (`features = '{}'` on all 39 entitlement rows), the
+> privilege-widening proof, the repaired candidate and its rehearsal are in
+> `docs/operations/MODULE_ACCESS_DECISION_2026-10-29.md`. Read that file for
+> the current state; this incident doc records the detection.
 
 | Scenario | LIVE | COMMITTED |
 | --- | --- | --- |
