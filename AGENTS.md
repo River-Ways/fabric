@@ -6685,3 +6685,80 @@ pattern recurs.
 
 Ads Gate **NO-GO**; freeze intact. `GITHUB_TOKEN` still 401. Broad behavioural
 journey audit BLOCKED on candidate + migrated DB.
+
+## Session (2026-10-26d): Zagace gap baseline — matrix corrects the premise; a THIRD chain blocker
+
+Directive: evidence-backed capability matrix FIRST, before choosing a subsystem.
+
+**Competitive research BLOCKED.** Tavily HTTP 432 (plan usage limit) on search and
+extract. Did NOT substitute recollection for sources — the Zagace column is
+UNVERIFIED, not fabricated. The Avenize column is code-verified and is what
+decides what to build.
+
+### The matrix contradicts the analysis's premise
+
+The ChatGPT analysis listed inventory, accounting, payroll, marketing automation
+as likely Avenize gaps. Verified:
+
+| Capability | Status | Evidence |
+| --- | --- | --- |
+| Inventory + purchasing | **WORKING** | `inventory`, `stock_movements`, `products`, `vendors`, `purchase_orders`, `purchase_order_items`, `goods_receipts` (045) |
+| Payroll | **WORKING** | `payroll_runs`/`payroll_entries` (031), `payroll_records` (046) |
+| Double-entry accounting | **PARTIAL** | `journal_entries`, `journal_lines`, `account_balances`, `get_trial_balance`, `create_journal_entry` (010) |
+| Marketing campaigns | **PARTIAL** | `email_campaigns` (009) + `email_contacts` |
+| Marketing segmentation | **MISSING** | no `segments`/`customer_segments` table; only `email_campaigns.tags TEXT[]` |
+| Executive reporting | **WORKING** | ExecutiveCockpit, MonthlyReview, OwnerIntelligence, Reports |
+| AI intelligence | **WORKING, deep** | 25 `*Intelligence*` libs + `business_brain` |
+| Offline | **PARTIAL** | `sw.js` navigation fallback only; no write queue |
+
+Only marketing segmentation is genuinely MISSING. Building the "gaps" first would
+have rebuilt existing modules — exactly what the matrix exists to prevent.
+
+### Caught a false negative before it reached the matrix
+
+A strict `CREATE TABLE IF NOT EXISTS <name>` search reported `vendors`,
+`purchase_orders`, `purchase_order_items` as ABSENT. All three exist in
+`045_purchase_vendor_workflow.sql` with a **`public.` prefix**. Always allow for
+the schema prefix in existence searches.
+
+### P0 BLOCKER — a THIRD distinct chain failure mode
+
+`can_access_module` **cannot be applied to the live database**:
+- live: `can_access_module(uuid,text)` returns **jsonb**
+- committed (`20260101000005:62`): same args, returns **TABLE(...)**
+
+`CREATE OR REPLACE` cannot change a return type, and there is **no `DROP FUNCTION`
+before that `CREATE`**. Rehearsed on disposable postgres:15:
+`ERROR: cannot change return type of existing function / HINT: Use DROP FUNCTION
+can_access_module(uuid,text) first.` The chain **stops** there.
+
+The live body appears in **no committed migration** (its distinctive
+`RETURN jsonb_build_object('can_access'` is absent repo-wide) — applied
+out-of-band, so **live is AHEAD of the chain here**, the reverse of the usual drift.
+
+### Three failure modes now catalogued (all same root: `CREATE OR REPLACE` limits)
+
+1. **Signature change** → ADDS an overload; needs a signature-scoped DROP (the 3
+   drifts). See session 2026-10-26c.
+2. **Narrower old overload + defaulted params** → named-arg call matches both →
+   "is not unique" (`save_meeting_decision`, and now `decide_human_decision`).
+3. **Return-type change** → HARD ERROR, chain stops, needs `DROP FUNCTION` first.
+
+**Generalise: never assume `CREATE OR REPLACE` is sufficient. Check identity
+arguments AND the return type against `pg_proc` before trusting any migration.**
+
+### RECORDED ERROR (worth keeping)
+
+Live `module_status` holds **1 row** vs the 22 the seed defines. I first read that
+as "the module gate denies everything". **Wrong.** The live gate never reads
+`module_status` — it returns `ready: true` unconditionally, and the frontend
+tolerates both return shapes (`Array.isArray(data) ? data[0] : data`). So the app
+is not broken today. But the two-flag safety net ("ready=true ONLY where the
+module persists real data") is **not in force live**, and the chain cannot be
+applied to restore it.
+
+### Status
+
+No implementation slice attempted — the highest-value item is a migration-chain
+blocker, not mine to implement and not safe to guess at. Live probes read-only;
+rehearsal on disposable postgres:15. Ads Gate **NO-GO**; freeze intact.
