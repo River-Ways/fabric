@@ -53,11 +53,30 @@ BEGIN
 
   -- entitlements row with EMPTY features -- the live shape that produced the
   -- fail-open (COALESCE(features->>key, true) => everything granted).
-  -- plan='professional' => tier 2, so crm/finance (tier 1) are entitled and
+  -- plan='team' => tier 2 (real mapping: free=0 starter=1 team=2 business=3 pro=4 scale=5), so crm/finance (tier 1) are entitled and
   -- sso (tier 3) is NOT -- which is what makes the not-entitled case testable.
-  INSERT INTO public.business_entitlements (business_id, features, plan)
-    VALUES (v_biz_a, '{}'::jsonb, 'professional')
-    ON CONFLICT DO NOTHING;
+  --
+  -- Shape-tolerant by necessity: 028_business_entitlements.sql and 998 each
+  -- declare this table with a different shape, and which one wins depends on
+  -- the chain. 998's variant carries `feature TEXT NOT NULL`, so a fixture that
+  -- only sets `features` fails the NOT NULL constraint in the full chain while
+  -- passing against 028 alone. Detect and satisfy whichever shape is present
+  -- rather than pinning one -- this suite tests can_access_module, not the
+  -- entitlements table's history.
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema='public' AND table_name='business_entitlements'
+       AND column_name='feature'
+  ) THEN
+    EXECUTE format(
+      'INSERT INTO public.business_entitlements (business_id, features, plan, feature)
+       VALUES (%L::uuid, %L::jsonb, %L, %L) ON CONFLICT DO NOTHING',
+      v_biz_a, '{}', 'team', 'crm');
+  ELSE
+    INSERT INTO public.business_entitlements (business_id, features, plan)
+      VALUES (v_biz_a, '{}'::jsonb, 'team')
+      ON CONFLICT DO NOTHING;
+  END IF;
 
   -- a controlled catalog + readiness state
   DELETE FROM public.module_status;
