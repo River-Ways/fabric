@@ -6862,3 +6862,78 @@ No precise count of out-of-band migrations is claimed: the first comparison gave
 308, but early-era DB names (`fabric_*`/`m001_*`) vs repo numbering (`001_*`)
 make name matching unreliable. A 60-name sample found 59 genuinely absent. The
 true count needs a dedicated reconciliation pass.
+
+## Session (2026-10-29): Module-access gate was fail-open live — the DROP/ACL trap
+
+`can_access_module` diverged between live and the committed chain, and **neither
+side was correct alone**. Confirmed by read-only probe, not inference.
+
+### The defect (live)
+`RETURNS jsonb` with `COALESCE((v_features->>p_module_key)::boolean, true)` — an
+absent key yields **true**. `ready` is a hardcoded literal, so `module_status` is
+never consulted. Blast radius measured: all **39** `business_entitlements` rows
+carry `features = '{}'`, so every lookup misses and every module is granted;
+`list_accessible_modules` returned **25/25 `can_access = true`**, and an unknown
+module key also returned `true`. Commercial Constitution rule 5 ("unknown modules
+fail closed") had **no live effect**.
+
+Latent, not an outage — the gate never denies anything, so nothing is visibly
+broken. That is why it needs a decision, not a silent patch.
+
+### The trap that makes it more than a one-line edit
+`RETURNS jsonb` → `RETURNS TABLE(...)` is a return-type change, which
+`CREATE OR REPLACE FUNCTION` cannot perform; an explicit `DROP FUNCTION` is
+mandatory. **That drop discards the ACL**, resetting it to the PostgreSQL default
+which grants EXECUTE to `PUBLIC` (i.e. `anon`). Proved on the rehearsal DB:
+
+```
+naive DROP+CREATE  -> anon can execute: true
+candidate          -> anon can execute: false
+```
+
+The live ACL is deliberately `{postgres, authenticated, service_role}`. A naive
+repair would have **widened the unauthenticated surface while fixing the logic**.
+LESSON: any migration that must DROP a function has to re-assert its ACL, and the
+check is `has_function_privilege('anon', ...)`, not the presence of a GRANT.
+
+### Applying it is a product decision, not a technical one
+Live `module_status` holds **exactly one** row and `module_plan_tiers` one row.
+Applying the fail-closed repair without first seeding readiness would hide almost
+every module from every customer — correct per the constitution, catastrophic if
+done silently. The candidate is therefore committed and **NOT applied**, with the
+verbatim live body kept as the rollback source in
+`docs/operations/MODULE_ACCESS_DECISION_2026-10-29.md`.
+
+### The full chain is the only honest rehearsal
+The suite passed in an isolated DB and **failed with exit code 3 in the CI
+harness**. That difference was the finding: the two databases do not have the same
+`business_entitlements`. Two shape facts only the full chain exposes:
+- `998_create_all_missing_tables.sql` declares `business_entitlements` **twice**;
+  the second variant carries `feature TEXT NOT NULL`, `028` does not. A fixture
+  setting only `features` passes against 028 and violates NOT NULL on the chain.
+- The plan CHECK permits `free, starter, team, business, pro, scale` —
+  **`professional` is not a valid plan value**, and `resolve_plan_tier` maps
+  free=0, starter=1, team=2, business=3, pro=4, scale=5. A session-ledger note
+  saying `professional=2` was wrong; the full chain caught it.
+LESSON: rehearse against the full chain, not a curated dependency list. A fixture
+that passes in isolation can be testing a schema that does not exist.
+
+### Evidence discipline
+The negative control is why the suite is trustworthy: reinstalling the exact live
+body fails it at `return contract is jsonb (expected TABLE)`. A suite that passes
+against the defect proves nothing. Registered in `ci.yml` + `verify-local-ci.sh`
+(57 PASS / 0 FAIL locally), transaction-wrapped and residue-free so it cannot
+pollute the shared `module_plan_tiers`/`module_status` state other suites rely on.
+
+### Adjacent divergence recorded, unresolved
+`assert_business_access`: live is `SECURITY DEFINER` reading `staff` directly and
+requiring `is_active`; committed is `SECURITY INVOKER` delegating to
+`is_business_member`, which **does not exist live** — so the committed definition
+would fail to resolve there. Both `staff.is_active` and `staff.active` exist live.
+For Developer 2.
+
+### Environment
+`psql` and `deno` are absent after an environment reset — `apt-get install
+postgresql-client` and the deno install script (needs `unzip`) restore the DB and
+edge-function gates. Without them `verify-local-ci.sh` reports them BLOCKED, not
+FAIL. The CI harness DB is `avenize-local-ci-pg` on port 55432.
