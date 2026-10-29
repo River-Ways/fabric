@@ -3,7 +3,7 @@
 **Date:** 2026-10-29
 **Branch:** `fix/app-reliability-uiux-closure` (PR #632)
 **Starting SHA:** `590a57e`
-**Resulting SHA:** `d481e49`
+**Resulting SHA:** `7dd23f0`
 **Release posture:** NO-GO unchanged. Production freeze intact. Nothing applied, deployed or written to production.
 **Evidence class:** live read-only probe (PostgREST anon key + `psycopg2` read-only session), isolated postgres:15 rehearsal, full 467-migration chain rehearsal, local CI gate.
 
@@ -169,7 +169,8 @@ implying coverage.** What I established:
 - The **module-access gate**, which is squarely in this section, was unfixed and is
   now repaired — see below.
 
-Per the instruction, I prioritised a real blocker over cosmetic redesign.
+Per the instruction, I prioritised a real blocker over cosmetic redesign — and the
+full sweep surfaced a **critical dependency advisory** instead, which is fixed below.
 
 ### Verdict
 **PARTIAL.** Root cause quantified and attributed; the full sweep is **NOT
@@ -208,6 +209,44 @@ decision + Developer 2) · **NOT VERIFIED** (live end-to-end).
 
 ---
 
+## Critical dependency advisory — found by chasing a "pre-existing" label
+
+The governance run reported one non-blocking item, `security.dependency` (P2).
+It would have been easy to label it "pre-existing, unrelated" — the branch
+changes **zero** dependency files, which is true and would have closed the
+question. Chasing it instead found a **critical** vulnerability.
+
+`npm audit --omit=dev` on the production surface:
+
+| advisory | severity | vulnerable | patched |
+|---|---|---|---|
+| GHSA-cg2g-xh64-v4q7 — DOMPurify `SAFE_FOR_TEMPLATES` bypass | **critical** | `>=3.4.4, <=3.4.16` | 3.4.17 |
+| GHSA-mrv2-3pqr-j5jr — `IN_PLACE` hook leaves handlers armed | high | `<=3.4.16` | 3.4.17 |
+| GHSA-c6gr-qvv4-5v3f — SMIL `attributeName=href` guard skipped | low | `<=3.4.16` | 3.4.17 |
+
+**This was not a loose transitive range.** `package.json` carried an explicit
+`overrides` entry pinning dompurify to `^3.4.16` — the vulnerable version — and
+the lockfile resolved exactly 3.4.16. An override whose purpose is to constrain
+this dependency was holding it on the vulnerable release. Bumped to `^3.4.17`.
+
+**Reachability, stated rather than assumed.** DOMPurify arrives only
+transitively via `jspdf`, used through dynamic `import()` in `PDFGenerator.ts`
+for `text`/`autoTable` rendering. Avenize never calls jspdf's `.html()` and never
+invokes DOMPurify directly (grep-verified), and all three advisories require
+sanitizing attacker-controlled HTML — so **the exploitable path is not currently
+reachable**. Fixed anyway: the library ships in the production bundle
+(`purify.es-*.js`), DOMPurify is named in `AVENIZE_THREAT_MODEL.md` as an XSS
+control, and reachability is a property of today's call sites, not a guarantee
+about tomorrow's.
+
+Result: production audit **1 critical → 0 total**; `security.dependency`
+**FAIL → PASS**; governance **96.0% → 100.0%**, P0–P4 = 0.
+
+**Lesson:** "pre-existing" is a statement about provenance, not about severity.
+A pre-existing critical is still a critical.
+
+---
+
 ## Evidence ledger
 
 | item | status |
@@ -223,9 +262,11 @@ decision + Developer 2) · **NOT VERIFIED** (live end-to-end).
 | Privilege widening on naive DROP proved | **PASS** |
 | Candidate rehearsal: clean install / upgrade / full chain / idempotent | **PASS** |
 | Negative control detects the defect | **PASS** (exit 3) |
-| Local CI `--with-db` | **PASS** — 57 PASS / 0 FAIL |
+| Local CI `--all` (final) | **PASS** — 59 PASS / 0 FAIL / 0 BLOCKED |
 | Edge functions (deno 2.9.8) | **PASS** — 21 tests |
-| Governance contracts | **PASS** — 100%, RELEASE APPROVED |
+| Governance (full) | **PASS** — 100% (25/25), RELEASE APPROVED, P0–P4 = 0 |
+| Production dependency audit | **PASS** — 1 critical → 0 total |
+| UX gate (chromium + Mobile Safari) | **PASS** — 94/94 both browsers |
 | Live staff selection / appraisal save as a real user | **NOT VERIFIED** |
 | Live apply of the module-access repair | **BLOCKED** |
 | §4 full usability sweep | **NOT VERIFIED** |
@@ -244,6 +285,7 @@ decision + Developer 2) · **NOT VERIFIED** (live end-to-end).
 | `supabase/migrations/20260822160000_contract_integrity_seed.sql` | regenerated (deterministic) |
 | `docs/operations/MODULE_ACCESS_DECISION_2026-10-29.md` | decision, rollback source, options |
 | `docs/operations/INCIDENT_CAN_ACCESS_MODULE_CONTRACT_2026-10-29.md` | provenance correction |
+| `package.json` / `package-lock.json` | dompurify override `^3.4.16` → `^3.4.17` (critical advisory) |
 | `AGENTS.md` | session learnings |
 
 **No source (`.ts`/`.tsx`) file was changed** — the two named P0s were already
