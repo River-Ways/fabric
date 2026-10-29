@@ -145,6 +145,13 @@ jobs:
         # lines (the generator currently reproduces less than the committed
         # file). Fails loudly instead of shrinking the repair silently.
         run: python3 scripts/check_shadowed_repair_coverage.py
+      - name: Detect function return-type drift
+        # A function redefined with a different return type is NOT replaceable
+        # by CREATE OR REPLACE, and no DROP makes it legal -- the chain then
+        # cannot apply. The contract manifest records signatures but not return
+        # types, which is how this class stayed invisible. See
+        # docs/operations/INCIDENT_CAN_ACCESS_MODULE_CONTRACT_2026-10-29.md
+        run: python3 scripts/check_function_return_drift.py
 
   governance:
     runs-on: ubuntu-latest
