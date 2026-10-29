@@ -1,19 +1,19 @@
 {
   "issue": 614,
-  "run_id": "automation-b-20261027T0648Z",
-  "claimed_at": "2026-10-27T06:48:37Z",
-  "completed_at": "2026-10-27T06:48:37Z",
+  "run_id": "automation-b-20261029T0631Z",
+  "claimed_at": "2026-10-29T06:31:27Z",
+  "completed_at": "2026-10-29T06:55:00Z",
   "status": "completed",
   "branch": "verification-only",
   "base": "release/pre-ads-combined",
-  "base_sha": "84c67830",
+  "base_sha": "1fb8f88c",
   "mode": "DEDUP_VERIFY_REPRODUCED",
   "prs_verified": [
     617
   ],
   "pr_verdict": "COMPLETE_FOR_ISSUE_614__GAP_C_INDEPENDENTLY_REPRODUCED__SCOPE_DECISION_REQUIRED",
-  "evidence_path": ".artifacts/repair-runs/automation-b-20261027T0648Z-issue-614-verify.json",
-  "note": "Head unchanged since prior run (d0a7bc04). Re-verified from scratch: verify_convergence_reproducible.py=REPRODUCIBLE rc=0, provenance controls 8/8 PASS. Independently REPRODUCED the prior run's GAP-C: on a squash-merged release/pre-ads-combined tree, verify_convergence_reproducible.py exits 13 because probe candidate 085570a8 is not an ancestor after squash (repo squash-merges: every recent main tip is single-parent). Did NOT write a competing fix (dedup honored); repair touches the provenance contract = human scope decision. No code edits, no production contact.",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261029T0631Z-issue-614-verify.json",
+  "note": "Head unchanged since prior runs (d0a7bc04). Re-verified from scratch AND independently reproduced GAP-C with a new method: synthetic squash-merge commit (git commit-tree of pr617 tree onto origin/release/pre-ads-combined = 4bd50dd3) then verify_convergence_reproducible.py exits 13 'probe artifact names commit 085570a8d912..., which is not in this repository's history'. Positive evidence re-confirmed: REPRODUCIBLE rc=0, provenance controls 8/8, #622 trigger coverage 6/6. Blocking-CI wiring confirmed: convergence-plan-guards job has NO continue-on-error. Infra: all jobs runner_id=0/steps=0 => BLOCKED not PASS. No competing fix (dedup honored); repair touches provenance contract => human scope decision; follow-up #635 remains OPEN. No production contact.",
   "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
   "followup_issue": 635,
   "pr_comment": "https://github.com/akinsify00511-cpu/fabric/pull/617#issuecomment-6435663741"
