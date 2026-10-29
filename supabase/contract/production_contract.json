@@ -5087,7 +5087,7 @@
     {
       "kind": "function",
       "name": "can_access_module",
-      "defined_in": "20260101000005_two_flag_module_gate.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_module_access_contract_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8258,7 +8258,7 @@
     {
       "kind": "function",
       "name": "list_accessible_modules",
-      "defined_in": "20260101000005_two_flag_module_gate.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_module_access_contract_repair.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,

@@ -114,6 +114,21 @@ def check_contract_manifest_deterministic() -> CheckResult:
     return CheckResult("PASS", detail={"regenerated": True})
 
 
+def check_function_return_drift() -> CheckResult:
+    """A function redefined with a different return type cannot be superseded by
+    CREATE OR REPLACE, and no DROP makes it legal -- so the chain cannot apply.
+
+    The contract manifest records names and identity arguments but NOT return
+    types, which is exactly how `can_access_module` sat as `jsonb` on live and
+    `TABLE(...)` in the chain while every existing gate passed. This closes that
+    blind spot. See docs/operations/INCIDENT_CAN_ACCESS_MODULE_CONTRACT_2026-10-29.md
+    """
+    code, out = _run([sys.executable, str(ROOT / "scripts/check_function_return_drift.py")])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"return_type_drift": out[-800:]})
+    return CheckResult("PASS", detail={"return_types_consistent": True})
+
+
 def check_frontend_contract_backed() -> CheckResult:
     # generate_contract_manifest.py exits 1 when a frontend reference lacks a
     # canonical definition (same guarantee as the CI contract-manifest job).
@@ -597,6 +612,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_frontend_contract_backed,
         "summary": "Every frontend data reference has a canonical definition",
+    },
+    "supabase.function.return_drift": {
+        "layer": "supabase",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_function_return_drift,
+        "summary": "No function is redefined with an incompatible return type without a DROP",
     },
     "supabase.migration.naming": {
         "layer": "supabase",

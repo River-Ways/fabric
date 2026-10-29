@@ -131,7 +131,14 @@ export default function LeadsPage() {
 
   async function fetchStaff() {
     if (!staff?.business_id) return
-    const { data } = await supabase.from('staff').select('id, full_name').eq('business_id', staff.business_id).eq('active', true)
+    const { data, error } = await supabase.from('staff').select('id, full_name').eq('business_id', staff.business_id).eq('active', true)
+    // A failed read must not present as "nobody to assign to".
+    if (error) {
+      console.error('Failed to load assignable staff:', error)
+      setStaffMembers([])
+      showToast('The assignee list could not be loaded. Refresh to try again.', 'error')
+      return
+    }
     setStaffMembers(data || [])
   }
 

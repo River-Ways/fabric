@@ -6455,3 +6455,536 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session (2026-10-26): App reliability closure — schema drift presenting as success (PR #632)
+
+AI Developer 3 workstream: application reliability + essential user-journey
+fixes, in parallel with the integration (#631) and database workstreams.
+Production freeze stayed active; no writes, no migrations, no deploys.
+
+### The defect class, stated once
+The live DB lags the committed migration chain, so columns the frontend names
+do not exist. PostgREST answers `42703` and **rejects the whole query** — so the
+surface rendered as a confident empty state, or reported a successful save,
+instead of an error. Confirmed live read-only before each fix:
+`staff.functional_role_id`; `performance_reviews.reviewer_id` + the four extra
+ratings + both goals columns; `reporting_channels.channel_type/name/description/
+frequency/auto_generate`.
+
+### Fixed
+- **People directory (P0).** The staff read discarded its error, so a rejected
+  query was indistinguishable from "you have no team". Now surfaced with retry.
+  The projection already excluded the drifted column and the role mapping
+  correctly reads `functional_role_id` from `staff_functional_roles` — the
+  defect was the *error handling*, not the projection.
+- **Appraisals.** Every save wrote seven columns that do not exist live, so every
+  save failed `42703` and the review was lost. A zero-row capability probe now
+  decides which optional columns are written; unavailable fields are shown
+  disabled and named in the save message rather than silently dropped.
+- **Organogram reporting channels.** Creation wrote five nonexistent columns and
+  reported success while persisting nothing. Gated on a probe, honest state.
+- Leads assignee list, Meetings invitee list, HR overview: no longer convert a
+  failed read into an empty/zeroed result.
+
+### Verification
+tsc 0; unit 1397/1397 (+13); build 0 errors; schema-drift, dead-UI and design
+gates PASS; lint warning counts identical to baseline. New runtime render tests
+for the People directory and the appraisal save are **negative-controlled** —
+reverting each fix makes them fail (People 2/3; Appraisals 1/2).
+
+### Method notes worth reusing
+- **A repo-wide regex scan for missing columns is a candidate generator, not a
+  finding list.** A first pass reported 604 "missing" references; nearly all
+  were cross-statement bleed (a `.select()` window crossing into the next
+  `.from()`). Trust the repo's own `verify_production_columns.py`, which strips
+  embedded selects whole and bounds the window — and confirm each finding with
+  one direct live probe before acting.
+- **`limit(0)` is the clean capability probe.** A zero-row select naming one
+  column returns `42703` when absent and `200` when present, and reads no rows.
+- **A 401/42501 is not a missing column.** `staff_contracts` answered `42501`
+  for `anon` (RLS applies to `authenticated`); the filter was correct all along.
+- **Tenant isolation on `staff_contracts`** derives through `staff_id →
+  staff.business_id` (it has no `business_id`), so dropping an invalid filter
+  preserves isolation rather than weakening it.
+- Generated artifacts (`supabase/contract/column_drift_report.json`) are probe
+  output: a local run rewrites the placeholder target to the real project and
+  must be reverted, not committed.
+
+### Deploy status
+Pushed `fix/app-reliability-uiux-closure` @ `5e30706`; **PR #632** opened as a
+draft **stacked on PR #631** (`fix/ui-ux-staff-schema-contract`) so the diff is
+only this workstream and does not compete with #631. Base retargets to `main`
+when #631 merges. No overlap with #628.
+
+### Honest boundaries
+Live end-to-end confirmation of the appraisal save and staff selection is
+**NOT VERIFIED** — it needs the migration chain applied (Developer 2's scope).
+The runtime tests are local jsdom against a mocked PostgREST, which is what
+lets them simulate the drifted shapes; that is not live verification.
+~15 further staff-selector sites ignore their error but are best-effort
+telemetry and cannot fail a user journey — deliberately untouched.
+
+## Session (2026-10-26): Developer 3 — 5 columns NO migration can repair
+
+Application-reliability workstream. Read-only live audit of every column the
+frontend reads. New tool `scripts/audit_journey_columns.py` reuses
+`verify_production_columns.py`'s extraction UNCHANGED and swaps only the probe:
+catalog lookup via `SUPABASE_DB_URL` instead of live PostgREST. That matters —
+it needs only the DB credential (no publishable key) and cannot be fooled by a
+stale deployed bundle.
+
+Result: 865 (table, column) pairs across 246 tables — 838 OK / 25
+DEPLOYMENT_DRIFT / **0 SCHEMA_DEFECT** / 2 UNKNOWN_TABLE. Zero schema defects is
+real: no frontend code reads a column the schema never defines (the 6 found on
+2026-10-13 are fixed).
+
+### The finding: replaying the chain does NOT fix 5 of the 25
+
+Every affected table ALREADY EXISTS live with a reduced column set — 3 columns
+where the migration defines 10+. Classic shadowed shape: `CREATE TABLE IF NOT
+EXISTS` was a silent no-op because an earlier migration created the table with a
+different shape. Classified each drift by whether the chain can actually repair
+it: **20 of 25 have an `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` somewhere; 5
+have NO repair path at all.**
+
+All 5 are `reporting_channels` (`channel_type`, `name`, `description`,
+`frequency`, `auto_generate`). Verified: the ONLY `ALTER TABLE reporting_channels`
+in the entire chain is `ENABLE ROW LEVEL SECURITY` (023:432). No migration adds
+them. So applying the approved migration set leaves the table at 3 columns and
+the reporting-channel feature CANNOT be enabled by any existing migration — it
+needs a new ADD COLUMN repair migration, or it stays permanently gated. This is
+the "does it remain closed in the target database" check, and it does not close.
+
+Corollary: the Organogram capability-probe gate is permanently correct as
+written, not a workaround. If a repair migration is later added, the probe starts
+passing and the feature enables itself with no frontend change.
+
+### Discipline worth reusing
+
+- **A loose regex turns a blocker into "just deployment drift."** Classifying
+  drift as repairable-by-replay requires proving an `ADD COLUMN` exists, not that
+  the column name appears near the table name. Hand-checked the four riskiest
+  entries; a `CREATE TABLE` body mention is NOT a repair path.
+- Negative-controlled the audit: injecting `absolutely_not_a_real_column_xyz`
+  into a select made it report `SCHEMA_DEFECT 1` naming that column, then the
+  file was restored clean (`git diff` empty).
+- psycopg2 is not preinstalled in this container; `pip install psycopg2-binary`.
+- The secret-injection helper exports a referenced secret into the command env —
+  but a script run as `python3 script.py` does NOT inherit it. Pass it explicitly:
+  `SUPABASE_DB_URL="$SUPABASE_DB_URL" python3 script.py`.
+
+### Status
+
+Broad BEHAVIOURAL journey audit remains BLOCKED (needs the candidate + a
+migrated DB). `GITHUB_TOKEN` still 401 — push blocked, work committed locally.
+Ads Gate **NO-GO**; production freeze intact. No production write, migration,
+deploy, merge, or billing change.
+
+## Session (2026-10-26b): Developer 3 — RPC signatures + latent HR column exposure
+
+Second dimension of the journey audit that does NOT need the candidate SHA.
+`scripts/audit_rpc_contract.py` (new) compares the argument NAMES the frontend
+sends against the names the LIVE database accepts. Read-only.
+
+Over 262 frontend RPCs: 226 OK / 28 NO_NAMED_ARGS / 3 SIGNATURE_DRIFT / 5 MISSING.
+
+### The 3 drifts are one shape — and the chain repairs all three
+
+Live has the OLD signature; the chain defines the NEW one; the frontend matches
+the chain. `transition_demand` is currently BROKEN live (frontend sends
+`p_entity, p_entity_id, p_to_status, p_lost_reason`; live accepts
+`p_entity_id, p_entity_type, p_new_status`). Same for `demand_funnel`
+(`p_business` vs `()`) and `decide_human_decision` (missing `p_step_up`).
+
+**The `save_meeting_decision` hazard does NOT recur** — checked explicitly
+because `p_reason`/`p_step_up` carry DEFAULTs, which is the ambiguity trigger.
+It does not recur because each has exactly ONE call site sending the FULL
+canonical argument set, and a full-argument call cannot match a narrower
+overload. Rule: when a signature change adds a DEFAULTED param, the old overload
+becomes ambiguous ONLY for calls that omit it — verify call sites, not just the
+signature.
+
+### The 5 MISSING RPCs are deployment drift
+
+`my_security_events`, `record_announcement_view`, `record_business_capture`,
+`staff_hr_sensitive`, `staff_visible_birthdays` — all defined by real
+migrations. **`20260822160000_contract_integrity_seed.sql` only REGISTERS
+contract objects; it must be EXCLUDED from "is this defined?" searches**, or a
+registration row reads as a definition.
+
+### SECURITY FINDING (live-verified, latent) — owner: Security & Compliance
+
+`zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql` is NOT applied live.
+Measured: `has_table_privilege('authenticated','public.staff','SELECT')` = true;
+both `date_of_birth` and `emergency_contact` still column-granted (2 of 2); row
+policies scope to `business_id` (legitimately). So any business member can read
+every colleague's date of birth and emergency contact directly, bypassing the
+`staff_hr_sensitive` guard and its owner/admin restriction.
+
+Exposure is **latent, not an active breach**: both columns populated in **0 of 39
+rows** (counts only — no values read). The moment anyone saves either field it
+becomes business-readable. Fix = apply the committed privacy migration; no new
+code. Distinct from the Profile fix, which stops the fields being DESTROYED when
+the RPC is absent — it cannot address readability (a grants problem).
+
+### Status
+
+Broad BEHAVIOURAL journey audit still BLOCKED (needs candidate + migrated DB).
+`GITHUB_TOKEN` still 401. Ads Gate **NO-GO**; freeze intact.
+
+## Session (2026-10-26c): RETRACTION — the chain does NOT repair the 3 signature drifts
+
+I reported "applying the chain repairs all three" signature drifts. **That was
+wrong**, and rehearsal on a disposable postgres:15 disproves it. The decision was
+right to require rehearsal instead of accepting an audit of the current state.
+
+**Why I was wrong.** I read `CREATE OR REPLACE FUNCTION <canonical signature>`
+and concluded the drift was repaired. `CREATE OR REPLACE` cannot replace across
+identity arguments — it **ADDS an overload**. Only a `DROP` removes the old one.
+I verified the DROPs *existed* without verifying they name the signature that is
+actually live.
+
+**Measured defect — every DROP targets a nonexistent signature:**
+
+| Migration | DROP targets | Live signature |
+| --- | --- | --- |
+| `zzzaaa_demand_capture.sql:329` | `transition_demand(text,uuid,text,uuid,text)` 5-arg | `(uuid,text,text)` |
+| `zzzaaa_demand_capture.sql:470` | `demand_funnel(uuid,timestamptz,timestamptz)` | `()` |
+| `20260825201000_step_up_human_decisions.sql` | *(no DROP at all)* | `(uuid,text,text)` |
+
+Rehearsal prints "function … does not exist, skipping" — the DROPs silently no-op
+and **all three keep TWO overloads**.
+
+**Frontend calls measured (not reasoned):** all three current call sites WORK,
+because each passes the full argument set. The 3-arg `decide_human_decision`
+control fails with "is not unique / Could not choose a best candidate function".
+So the hazard is **latent, not active** — `p_reason`/`p_step_up` carry DEFAULTs,
+so any call omitting them matches both candidates.
+
+**No authorization bypass:** both surviving stale bodies carry the
+`get_current_staff` guard (verified live).
+
+**Still must be fixed:** the closure migration documents `transition_demand`'s
+overloads as "BOTH intentional" and leaves them — live's second is a stale
+definition the chain failed to remove. Repair (signature-scoped DROPs of the LIVE
+signatures, conditional on the canonical existing) is Developer 2's scope; NOT
+written, NOT applied.
+
+### The lesson (generalises beyond this bug)
+
+**"The migration defines the right thing" is not "the migration produces the
+right state."** Verify a DROP by its **identity arguments against `pg_proc`**,
+never by its existence. Any signature change needs a matching signature-scoped
+DROP or the old overload survives forever. This is the same class as
+`save_meeting_decision` — the closure migration exists precisely because this
+pattern recurs.
+
+### Status
+
+Ads Gate **NO-GO**; freeze intact. `GITHUB_TOKEN` still 401. Broad behavioural
+journey audit BLOCKED on candidate + migrated DB.
+
+## Session (2026-10-26d): Zagace gap baseline — matrix corrects the premise; a THIRD chain blocker
+
+Directive: evidence-backed capability matrix FIRST, before choosing a subsystem.
+
+**Competitive research BLOCKED.** Tavily HTTP 432 (plan usage limit) on search and
+extract. Did NOT substitute recollection for sources — the Zagace column is
+UNVERIFIED, not fabricated. The Avenize column is code-verified and is what
+decides what to build.
+
+### The matrix contradicts the analysis's premise
+
+The ChatGPT analysis listed inventory, accounting, payroll, marketing automation
+as likely Avenize gaps. Verified:
+
+| Capability | Status | Evidence |
+| --- | --- | --- |
+| Inventory + purchasing | **WORKING** | `inventory`, `stock_movements`, `products`, `vendors`, `purchase_orders`, `purchase_order_items`, `goods_receipts` (045) |
+| Payroll | **WORKING** | `payroll_runs`/`payroll_entries` (031), `payroll_records` (046) |
+| Double-entry accounting | **PARTIAL** | `journal_entries`, `journal_lines`, `account_balances`, `get_trial_balance`, `create_journal_entry` (010) |
+| Marketing campaigns | **PARTIAL** | `email_campaigns` (009) + `email_contacts` |
+| Marketing segmentation | **MISSING** | no `segments`/`customer_segments` table; only `email_campaigns.tags TEXT[]` |
+| Executive reporting | **WORKING** | ExecutiveCockpit, MonthlyReview, OwnerIntelligence, Reports |
+| AI intelligence | **WORKING, deep** | 25 `*Intelligence*` libs + `business_brain` |
+| Offline | **PARTIAL** | `sw.js` navigation fallback only; no write queue |
+
+Only marketing segmentation is genuinely MISSING. Building the "gaps" first would
+have rebuilt existing modules — exactly what the matrix exists to prevent.
+
+### Caught a false negative before it reached the matrix
+
+A strict `CREATE TABLE IF NOT EXISTS <name>` search reported `vendors`,
+`purchase_orders`, `purchase_order_items` as ABSENT. All three exist in
+`045_purchase_vendor_workflow.sql` with a **`public.` prefix**. Always allow for
+the schema prefix in existence searches.
+
+### P0 BLOCKER — a THIRD distinct chain failure mode
+
+`can_access_module` **cannot be applied to the live database**:
+- live: `can_access_module(uuid,text)` returns **jsonb**
+- committed (`20260101000005:62`): same args, returns **TABLE(...)**
+
+`CREATE OR REPLACE` cannot change a return type, and there is **no `DROP FUNCTION`
+before that `CREATE`**. Rehearsed on disposable postgres:15:
+`ERROR: cannot change return type of existing function / HINT: Use DROP FUNCTION
+can_access_module(uuid,text) first.` The chain **stops** there.
+
+The live body appears in **no committed migration** (its distinctive
+`RETURN jsonb_build_object('can_access'` is absent repo-wide) — applied
+out-of-band, so **live is AHEAD of the chain here**, the reverse of the usual drift.
+
+### Three failure modes now catalogued (all same root: `CREATE OR REPLACE` limits)
+
+1. **Signature change** → ADDS an overload; needs a signature-scoped DROP (the 3
+   drifts). See session 2026-10-26c.
+2. **Narrower old overload + defaulted params** → named-arg call matches both →
+   "is not unique" (`save_meeting_decision`, and now `decide_human_decision`).
+3. **Return-type change** → HARD ERROR, chain stops, needs `DROP FUNCTION` first.
+
+**Generalise: never assume `CREATE OR REPLACE` is sufficient. Check identity
+arguments AND the return type against `pg_proc` before trusting any migration.**
+
+### RECORDED ERROR (worth keeping)
+
+Live `module_status` holds **1 row** vs the 22 the seed defines. I first read that
+as "the module gate denies everything". **Wrong.** The live gate never reads
+`module_status` — it returns `ready: true` unconditionally, and the frontend
+tolerates both return shapes (`Array.isArray(data) ? data[0] : data`). So the app
+is not broken today. But the two-flag safety net ("ready=true ONLY where the
+module persists real data") is **not in force live**, and the chain cannot be
+applied to restore it.
+
+### Status
+
+No implementation slice attempted — the highest-value item is a migration-chain
+blocker, not mine to implement and not safe to guess at. Live probes read-only;
+rehearsal on disposable postgres:15. Ads Gate **NO-GO**; freeze intact.
+
+## Session (2026-10-29): can_access_module contract divergence + return-type gate
+
+Third AI developer workstream (Application Reliability). Baseline `0d567c5`
+verified accurate. **No production writes, no migrations applied, no deploy;
+release freeze intact.**
+
+### The P0: a function present under the WRONG return type
+Live `can_access_module(uuid,text)` RETURNS `jsonb`; the committed chain
+(`20260101000005_two_flag_module_gate.sql:62`) returns
+`TABLE(can_access,entitled,ready,min_tier,current_tier)`. Identical identity
+arguments, different return type, **no DROP before the CREATE** → applying the
+chain raises `cannot change return type of existing function` (reproduced on
+postgres:15). Worse than "missing": replaying the chain ADDS an overload.
+
+The live body is in **no committed migration and never existed in git history**
+(`git log --all -S` empty). It came from out-of-band work
+(`close_payment_entitlement_authority_semantics`,
+`security_harden_*_20260916`, `harden_payment_webhook_and_entitlement_chain` —
+all applied to live, absent from the repo).
+
+### The live version violates the documented contract (proven, not inferred)
+`docs/commercial/AVENIZE_COMMERCIAL_CONSTITUTION.md` rule 5: **"Unknown modules
+fail closed."** `docs/data/AVENIZE_ENTITLEMENTS.md` v2.0: a module renders only
+when `entitled` AND `ready`. Measured on production-shaped postgres:15:
+
+| scenario | LIVE | COMMITTED |
+|---|---|---|
+| unknown module | `can_access: true` | `false` |
+| `crm` in tiers, no `module_status` row | `true` | `null` |
+
+The live gate returns **`can_access: true` for a module in no catalog**, and
+reports `ready: true` unconditionally — so the documented readiness safety net
+is not in force live. Recommendation: the COMMITTED contract is intended, but
+the repair must **merge** in the live version's tenant guard, SECURITY DEFINER
+and pinned `search_path`, not discard them.
+
+### The repair trap: a naive DROP+CREATE WIDENS privileges
+`DROP` discards the ACL; the recreated function falls back to PostgreSQL's
+default `PUBLIC EXECUTE`. Measured: `has_function_privilege('anon', …)`
+**false → true**. Live had deliberately closed that surface. Any repair must
+re-assert `REVOKE ALL … FROM PUBLIC, anon` + `GRANT … TO authenticated,
+service_role` in a file sorting after the 998 blanket grant. **Not written.**
+
+### Durable fix shipped (commit 8fc69b0)
+`scripts/check_function_return_drift.py` — the manifest recorded signatures but
+**not return types**, which is exactly how this passed every gate. It simulates
+the chain in apply order (DROP clears by exact identity arguments; bare DROP
+clears all overloads) and fails on a return-type change with no intervening DROP.
+
+Four false-positive classes had to be eliminated first; all four are documented
+in the module and locked by tests. **The two subtle ones:**
+- **Parameter names are not part of function identity.** A DROP written
+  `f(text)` and a CREATE written `f(p_token text)` are the SAME function.
+  Comparing name-bearing signatures made the DROP look ineffective.
+- **`extract_balanced_args(text, start)` expects the index AFTER the opening
+  paren, not at it.** An off-by-one made a DROP swallow the rest of the file.
+  Also: multi-word types (`timestamp with time zone`) carry no parameter name,
+  so stripping the leading token silently ate `timestamp`.
+
+Iterating 24 → 5 → 4 → 0 false positives before it was trustworthy is the
+lesson: a gate that reports correct code as broken is one people ignore.
+
+Registered blocking P1 `supabase.function.return_drift` (governance registry +
+`contracts` subset) and wired as a CI step. Negative control (injected change
+caught), positive control (change with DROP not flagged), real chain = 0.
+
+### Zagace research — every route exhausted, nothing fabricated
+Tavily **HTTP 432** (plan limit). `zagace.com` resolves to **192.168.9.43, a
+private IP** → Cloudflare **Error 1002**; `app./api./docs./help.` NXDOMAIN;
+Wayback **no snapshot**; GitHub search 10 unrelated results; iTunes 8 unrelated;
+DuckDuckGo CAPTCHA; Bing irrelevant; Crunchbase 403. **Zagace's public web
+presence is offline (owner-side DNS misconfiguration).** Status: **INACCESSIBLE,
+not UNVERIFIED** — no Zagace claim is made. Inventing a competitor feature list
+is indistinguishable from a researched one once written down.
+
+### Remaster — pilot-grade only, and cannot help here
+`thenavidm/remaster`: Apache-2.0, 9 stars, pushed once (2026-10-04), ~106
+entries, no runtime service, no telemetry, never handles credentials. Its core
+purpose is *cloning an app's expression* — the part Avenize must not use; only
+its recon/clean-room discipline is appropriate. **Cannot help here regardless:
+Zagace has no reachable surface to inspect.**
+
+### Outstanding owner decision (blocks the repair, not the diagnosis)
+Should `module_status`/`module_plan_tiers` be re-seeded to the 22/25 documented
+modules? If no, restoring fail-closed **hides modules** the live gate currently
+shows — a behaviour change needing product sign-off, not an engineering fix.
+
+### Verified
+tsc 0; 1411/1411 tests (156 files, +7); schema drift OK (261/26/5); design
+constitution PASS; pricing HOLDS; return-drift 0; manifest deterministic;
+governance **RELEASE APPROVED** (10/11, only `edge.functions` UNKNOWN — deno
+absent locally). `accessibleButtonNames` prints a FAIL line but **passes** and
+is **pre-existing** — verified identical at baseline via `git stash`.
+
+### Honest limitations
+No precise count of out-of-band migrations is claimed: the first comparison gave
+308, but early-era DB names (`fabric_*`/`m001_*`) vs repo numbering (`001_*`)
+make name matching unreliable. A 60-name sample found 59 genuinely absent. The
+true count needs a dedicated reconciliation pass.
+
+## Session (2026-10-29): Module-access gate was fail-open live — the DROP/ACL trap
+
+`can_access_module` diverged between live and the committed chain, and **neither
+side was correct alone**. Confirmed by read-only probe, not inference.
+
+### The defect (live)
+`RETURNS jsonb` with `COALESCE((v_features->>p_module_key)::boolean, true)` — an
+absent key yields **true**. `ready` is a hardcoded literal, so `module_status` is
+never consulted. Blast radius measured: all **39** `business_entitlements` rows
+carry `features = '{}'`, so every lookup misses and every module is granted;
+`list_accessible_modules` returned **25/25 `can_access = true`**, and an unknown
+module key also returned `true`. Commercial Constitution rule 5 ("unknown modules
+fail closed") had **no live effect**.
+
+Latent, not an outage — the gate never denies anything, so nothing is visibly
+broken. That is why it needs a decision, not a silent patch.
+
+### The trap that makes it more than a one-line edit
+`RETURNS jsonb` → `RETURNS TABLE(...)` is a return-type change, which
+`CREATE OR REPLACE FUNCTION` cannot perform; an explicit `DROP FUNCTION` is
+mandatory. **That drop discards the ACL**, resetting it to the PostgreSQL default
+which grants EXECUTE to `PUBLIC` (i.e. `anon`). Proved on the rehearsal DB:
+
+```
+naive DROP+CREATE  -> anon can execute: true
+candidate          -> anon can execute: false
+```
+
+The live ACL is deliberately `{postgres, authenticated, service_role}`. A naive
+repair would have **widened the unauthenticated surface while fixing the logic**.
+LESSON: any migration that must DROP a function has to re-assert its ACL, and the
+check is `has_function_privilege('anon', ...)`, not the presence of a GRANT.
+
+### Applying it is a product decision, not a technical one
+Live `module_status` holds **exactly one** row and `module_plan_tiers` one row.
+Applying the fail-closed repair without first seeding readiness would hide almost
+every module from every customer — correct per the constitution, catastrophic if
+done silently. The candidate is therefore committed and **NOT applied**, with the
+verbatim live body kept as the rollback source in
+`docs/operations/MODULE_ACCESS_DECISION_2026-10-29.md`.
+
+### The full chain is the only honest rehearsal
+The suite passed in an isolated DB and **failed with exit code 3 in the CI
+harness**. That difference was the finding: the two databases do not have the same
+`business_entitlements`. Two shape facts only the full chain exposes:
+- `998_create_all_missing_tables.sql` declares `business_entitlements` **twice**;
+  the second variant carries `feature TEXT NOT NULL`, `028` does not. A fixture
+  setting only `features` passes against 028 and violates NOT NULL on the chain.
+- The plan CHECK permits `free, starter, team, business, pro, scale` —
+  **`professional` is not a valid plan value**, and `resolve_plan_tier` maps
+  free=0, starter=1, team=2, business=3, pro=4, scale=5. A session-ledger note
+  saying `professional=2` was wrong; the full chain caught it.
+LESSON: rehearse against the full chain, not a curated dependency list. A fixture
+that passes in isolation can be testing a schema that does not exist.
+
+### Evidence discipline
+The negative control is why the suite is trustworthy: reinstalling the exact live
+body fails it at `return contract is jsonb (expected TABLE)`. A suite that passes
+against the defect proves nothing. Registered in `ci.yml` + `verify-local-ci.sh`
+(57 PASS / 0 FAIL locally), transaction-wrapped and residue-free so it cannot
+pollute the shared `module_plan_tiers`/`module_status` state other suites rely on.
+
+### Adjacent divergence recorded, unresolved
+`assert_business_access`: live is `SECURITY DEFINER` reading `staff` directly and
+requiring `is_active`; committed is `SECURITY INVOKER` delegating to
+`is_business_member`, which **does not exist live** — so the committed definition
+would fail to resolve there. Both `staff.is_active` and `staff.active` exist live.
+For Developer 2.
+
+### Environment
+`psql` and `deno` are absent after an environment reset — `apt-get install
+postgresql-client` and the deno install script (needs `unzip`) restore the DB and
+edge-function gates. Without them `verify-local-ci.sh` reports them BLOCKED, not
+FAIL. The CI harness DB is `avenize-local-ci-pg` on port 55432.
+
+## Session (2026-10-29): the "pre-existing" label hid a critical dependency advisory
+
+Chasing a non-blocking `security.dependency` governance failure (labelled P2,
+and genuinely pre-existing — this branch changes **zero** dependency files)
+found a **critical** vulnerability. "Pre-existing" is a statement about
+provenance, not about severity. A pre-existing critical is still a critical.
+
+### The finding
+`npm audit --omit=dev` on the production surface: DOMPurify
+GHSA-cg2g-xh64-v4q7 (critical, `SAFE_FOR_TEMPLATES` bypass), plus
+GHSA-mrv2-3pqr-j5jr (high) and GHSA-c6gr-qvv4-5v3f (low). All three patched in
+**3.4.17**; all three cover `<=3.4.16`.
+
+**It was not a loose transitive range.** `package.json` carried an explicit
+`overrides` entry pinning dompurify to `^3.4.16` — the vulnerable version — and
+the lockfile resolved exactly 3.4.16. An override whose whole purpose is to
+constrain that dependency was holding it on the vulnerable release. Bumped to
+`^3.4.17`.
+
+### Reachability — state it, don't assume it
+DOMPurify arrives only transitively via `jspdf`, used through dynamic
+`import()` in `PDFGenerator.ts` for `text`/`autoTable`. Avenize never calls
+jspdf's `.html()` and never invokes DOMPurify directly (grep-verified), and all
+three advisories require sanitizing attacker-controlled HTML — so the
+exploitable path is **not currently reachable**. Fixed anyway: it ships in the
+production bundle (`purify.es-*.js`), DOMPurify is named in
+`AVENIZE_THREAT_MODEL.md` as an XSS control, and reachability is a property of
+today's call sites, not a guarantee about tomorrow's.
+
+Result: production audit **1 critical → 0 total**; `security.dependency`
+**FAIL → PASS**; governance **96.0% → 100.0%**, P0–P4 = 0.
+
+### Environment: the UX gate fails on a missing system library, not code
+`verify-local-ci.sh --all` reported `FAIL ux gate`. The log showed
+`Host system is missing dependencies to run browsers / libgtk-4.so.1` — the
+**Mobile Safari (webkit)** project could not launch, while chromium passed. The
+fix is `npx playwright install-deps webkit`, not a code change. Afterwards:
+**94/94 in BOTH chromium and Mobile Safari**. Treat a UX failure with a
+webkit-only failure list as an environment problem first; check the split
+(`[chromium]` vs `[Mobile Safari]` counts) before reading it as a regression.
+
+### Other environment restores after a reset
+- `psql` — `apt-get install postgresql-client`
+- `deno` — the install script needs `unzip` present first, then
+  `export DENO_BIN=$HOME/.deno/bin/deno` for `verify-local-ci.sh`
+- Without them the gate reports those as **BLOCKED** (not FAIL), which is the
+  correct distinction: BLOCKED means "could not run", FAIL means "ran and failed".
+
+Final gate: **59 PASS / 0 FAIL / 0 BLOCKED**, exit 0. Governance 100% (25/25),
+RELEASE APPROVED, P0–P4 = 0.
