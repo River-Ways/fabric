@@ -155,4 +155,117 @@ RETURNS uuid SECURITY DEFINER SET search_path = public STABLE AS $$ BEGIN END; $
       (dir) => expect(runChecker(dir).code).toBe(0)
     )
   })
+
+  // --- adversarial parsing cases (added during independent verification) ---
+
+  it('is not fooled by a nested DEFAULT expression', () => {
+    // A naive `[^)]*` reader truncates the argument list at the first ')' inside
+    // `date_trunc('month', now())`, which would mis-parse every later statement.
+    withMigrations(
+      {
+        '001_a.sql': `CREATE FUNCTION public.f(p_d date DEFAULT date_trunc('month', now())::date)
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+        '002_b.sql': `CREATE OR REPLACE FUNCTION public.f(p_d date DEFAULT date_trunc('month', now())::date)
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+      },
+      (dir) => expect(runChecker(dir).code).toBe(0)
+    )
+  })
+
+  it('handles a quoted string containing a paren without breaking', () => {
+    withMigrations(
+      {
+        '001_a.sql': `CREATE FUNCTION public.f(p_note text DEFAULT 'a ) b')
+RETURNS TABLE(a boolean) AS $$ BEGIN END; $$ LANGUAGE plpgsql;`,
+        '002_b.sql': `CREATE OR REPLACE FUNCTION public.f(p_note text DEFAULT 'a ) b')
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+      },
+      (dir) => {
+        // The paren inside the string literal must not be treated as the end of
+        // the argument list; the return-type change is still real.
+        const r = runChecker(dir)
+        expect(r.code).toBe(1)
+        expect(r.out).toContain('jsonb')
+      }
+    )
+  })
+
+  it('handles a quoted string containing a comma', () => {
+    withMigrations(
+      {
+        '001_a.sql': `CREATE FUNCTION public.f(p_note text DEFAULT 'x, y')
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+        '002_b.sql': `CREATE OR REPLACE FUNCTION public.f(p_note text DEFAULT 'x, y')
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+      },
+      (dir) => expect(runChecker(dir).code).toBe(0)
+    )
+  })
+
+  it('treats a bare DROP FUNCTION as clearing every overload', () => {
+    withMigrations(
+      {
+        '001_a.sql': `CREATE FUNCTION public.f(p_a uuid)
+RETURNS TABLE(a boolean) AS $$ BEGIN END; $$ LANGUAGE plpgsql;`,
+        '002_b.sql': `DROP FUNCTION IF EXISTS public.f;
+CREATE FUNCTION public.f(p_a uuid)
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+      },
+      (dir) => expect(runChecker(dir).code).toBe(0)
+    )
+  })
+
+  it('a signature-scoped DROP does NOT clear a different overload', () => {
+    // f(uuid) keeps its TABLE return; f(text) is dropped. Redefining f(uuid) as
+    // jsonb is still a genuine conflict and must be caught -- this is the case
+    // that distinguishes a correct implementation from a name-only one.
+    withMigrations(
+      {
+        '001_a.sql': `CREATE FUNCTION public.f(p_a uuid)
+RETURNS TABLE(a boolean) AS $$ BEGIN END; $$ LANGUAGE plpgsql;
+CREATE FUNCTION public.f(p_b text)
+RETURNS TABLE(b boolean) AS $$ BEGIN END; $$ LANGUAGE plpgsql;`,
+        '002_b.sql': `DROP FUNCTION IF EXISTS public.f(text);
+CREATE FUNCTION public.f(p_a uuid)
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+      },
+      (dir) => expect(runChecker(dir).code).toBe(1)
+    )
+  })
+
+  it('distinguishes an array return type from a scalar', () => {
+    withMigrations(
+      {
+        '001_a.sql': `CREATE FUNCTION public.f(p_a uuid)
+RETURNS text[] AS $$ BEGIN END; $$ LANGUAGE plpgsql;`,
+        '002_b.sql': `CREATE OR REPLACE FUNCTION public.f(p_a uuid)
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+      },
+      (dir) => expect(runChecker(dir).code).toBe(1)
+    )
+  })
+
+  it('distinguishes SETOF <table> from TABLE(...)', () => {
+    withMigrations(
+      {
+        '001_a.sql': `CREATE FUNCTION public.f(p_a uuid)
+RETURNS TABLE(a boolean) AS $$ BEGIN END; $$ LANGUAGE plpgsql;`,
+        '002_b.sql': `CREATE OR REPLACE FUNCTION public.f(p_a uuid)
+RETURNS setof quotes AS $$ BEGIN END; $$ LANGUAGE plpgsql;`,
+      },
+      (dir) => expect(runChecker(dir).code).toBe(1)
+    )
+  })
+
+  it('does not fire when an identical return type is re-declared', () => {
+    withMigrations(
+      {
+        '001_a.sql': `CREATE FUNCTION public.f(p_a uuid)
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+        '002_b.sql': `CREATE OR REPLACE FUNCTION public.f(p_a uuid)
+RETURNS jsonb AS $$ BEGIN RETURN '{}'::jsonb; END; $$ LANGUAGE plpgsql;`,
+      },
+      (dir) => expect(runChecker(dir).code).toBe(0)
+    )
+  })
 })
