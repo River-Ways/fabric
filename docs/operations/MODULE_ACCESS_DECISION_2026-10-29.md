@@ -197,10 +197,26 @@ Isolated `postgres:15`, dependency chain
 |---|---|
 | clean install (candidate on a fresh chain) | **PASS** |
 | upgrade path (candidate over the live `jsonb` body) | **PASS** |
+| full chain (467 migrations, the CI harness database) | **PASS** |
 | idempotent (applied twice) | **PASS** |
 | suite exit code, candidate present | **0** |
 | suite exit code, live buggy body reinstalled | **3** (correctly detects) |
 | transaction-wrapped; residue created | **none** (count unchanged) |
+
+Two fixture facts were only reachable on the full chain, and are recorded
+because they change how the tier assertion must be read:
+
+- `business_entitlements` is declared **twice** inside
+  `998_create_all_missing_tables.sql`, the second variant carrying
+  `feature TEXT NOT NULL`. `028_business_entitlements.sql` declares it without
+  that column. A fixture setting only `features` violates NOT NULL in the full
+  chain while passing against 028 alone. The fixture now detects the column and
+  satisfies whichever shape is present.
+- The plan CHECK permits exactly `free, starter, team, business, pro, scale`.
+  **`professional` is not a valid plan value.** `resolve_plan_tier` maps
+  free=0, starter=1, team=2, business=3, pro=4, scale=5 — so the fixture uses
+  `team` for tier 2. (A note carried in the session ledger said
+  `professional=2`; that was wrong, and the full chain is what caught it.)
 
 15 assertions, all PASS:
 
@@ -357,4 +373,6 @@ $function$;
 | Live apply | **BLOCKED** — needs the readiness decision (CEO) + Developer 2 |
 | Readiness seed | **NOT STARTED** — Developer 2 |
 | `assert_business_access` divergence | **NOT VERIFIED** — recorded, unresolved |
+| Local CI gate (`--with-db`) | **PASS** — 57 PASS / 0 FAIL |
+| Edge function gate (deno 2.9.8) | **PASS** — 21 tests |
 | Live end-to-end verification | **NOT VERIFIED** — cannot be claimed from local results |
