@@ -6937,3 +6937,54 @@ For Developer 2.
 postgresql-client` and the deno install script (needs `unzip`) restore the DB and
 edge-function gates. Without them `verify-local-ci.sh` reports them BLOCKED, not
 FAIL. The CI harness DB is `avenize-local-ci-pg` on port 55432.
+
+## Session (2026-10-29): the "pre-existing" label hid a critical dependency advisory
+
+Chasing a non-blocking `security.dependency` governance failure (labelled P2,
+and genuinely pre-existing — this branch changes **zero** dependency files)
+found a **critical** vulnerability. "Pre-existing" is a statement about
+provenance, not about severity. A pre-existing critical is still a critical.
+
+### The finding
+`npm audit --omit=dev` on the production surface: DOMPurify
+GHSA-cg2g-xh64-v4q7 (critical, `SAFE_FOR_TEMPLATES` bypass), plus
+GHSA-mrv2-3pqr-j5jr (high) and GHSA-c6gr-qvv4-5v3f (low). All three patched in
+**3.4.17**; all three cover `<=3.4.16`.
+
+**It was not a loose transitive range.** `package.json` carried an explicit
+`overrides` entry pinning dompurify to `^3.4.16` — the vulnerable version — and
+the lockfile resolved exactly 3.4.16. An override whose whole purpose is to
+constrain that dependency was holding it on the vulnerable release. Bumped to
+`^3.4.17`.
+
+### Reachability — state it, don't assume it
+DOMPurify arrives only transitively via `jspdf`, used through dynamic
+`import()` in `PDFGenerator.ts` for `text`/`autoTable`. Avenize never calls
+jspdf's `.html()` and never invokes DOMPurify directly (grep-verified), and all
+three advisories require sanitizing attacker-controlled HTML — so the
+exploitable path is **not currently reachable**. Fixed anyway: it ships in the
+production bundle (`purify.es-*.js`), DOMPurify is named in
+`AVENIZE_THREAT_MODEL.md` as an XSS control, and reachability is a property of
+today's call sites, not a guarantee about tomorrow's.
+
+Result: production audit **1 critical → 0 total**; `security.dependency`
+**FAIL → PASS**; governance **96.0% → 100.0%**, P0–P4 = 0.
+
+### Environment: the UX gate fails on a missing system library, not code
+`verify-local-ci.sh --all` reported `FAIL ux gate`. The log showed
+`Host system is missing dependencies to run browsers / libgtk-4.so.1` — the
+**Mobile Safari (webkit)** project could not launch, while chromium passed. The
+fix is `npx playwright install-deps webkit`, not a code change. Afterwards:
+**94/94 in BOTH chromium and Mobile Safari**. Treat a UX failure with a
+webkit-only failure list as an environment problem first; check the split
+(`[chromium]` vs `[Mobile Safari]` counts) before reading it as a regression.
+
+### Other environment restores after a reset
+- `psql` — `apt-get install postgresql-client`
+- `deno` — the install script needs `unzip` present first, then
+  `export DENO_BIN=$HOME/.deno/bin/deno` for `verify-local-ci.sh`
+- Without them the gate reports those as **BLOCKED** (not FAIL), which is the
+  correct distinction: BLOCKED means "could not run", FAIL means "ran and failed".
+
+Final gate: **59 PASS / 0 FAIL / 0 BLOCKED**, exit 0. Governance 100% (25/25),
+RELEASE APPROVED, P0–P4 = 0.
