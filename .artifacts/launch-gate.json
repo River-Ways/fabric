@@ -1,0 +1,275 @@
+{
+  "gate": "AVENIZE_LAUNCH_GATE__GO_NO_GO_ASSESSMENT",
+  "automation": "A (daily engineering queue) + C (database/migration safety rehearsal)",
+  "generated_at": "2026-10-30T06:08:13Z",
+  "generated_by": "Automation A queue builder, read/investigate only",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "candidate_ref": "main",
+  "certification_declared": false,
+  "method_note": "Verdict recomputed from fresh evidence this cycle. No prior run's GO was carried forward (charter prohibition 8). Local no-DB checks were re-executed here; DB and live gates are reported BLOCKED, never PASS.",
+  "verification_legend": {
+    "code": "verified in the repository at the candidate SHA",
+    "db": "requires postgres:15 with the migration chain - BLOCKED here (no database in sandbox)",
+    "live": "requires a run against production Supabase/Vercel/Cloudflare/Paystack - BLOCKED here (no production contact authorized)"
+  },
+  "verdict": {
+    "controlled_beta": "NO-GO",
+    "paid_acquisition": "NO-GO",
+    "ads_certification": "NO-GO",
+    "reasoning": "Paid acquisition and ads certification require EVERY launch-gate row to be verified. The live rows (P0 Money #11, P0 Auth #10, and the production delivery path) cannot execute without production credentials and a reachable delivery path, and CI cannot execute at all (runner_id=0). Additionally this cycle found a gate-integrity defect: the P0 Tenant & security isolation row #3 is marked verified but does not hold on a migration replay (#636/#640), so the scorecard's own claim is not reproducible from the committed tree.",
+    "no_go_is_not_a_failure": "Fail-closed is the correct outcome: missing evidence is reported as missing, not as a pass."
+  },
+  "launch_gate_rows": {
+    "P0_money": [
+      {
+        "n": 1,
+        "item": "No free-trial path in paid checkout",
+        "doc_status": "verified",
+        "verification": "code",
+        "this_run": "not re-executed (source-only row)"
+      },
+      {
+        "n": 2,
+        "item": "Checkout creation works",
+        "doc_status": "verified",
+        "verification": "code+db",
+        "this_run": "db part BLOCKED (no database in sandbox)"
+      },
+      {
+        "n": 3,
+        "item": "Server-side pricing",
+        "doc_status": "verified",
+        "verification": "code",
+        "this_run": "not re-executed"
+      },
+      {
+        "n": 4,
+        "item": "Payment -> entitlement",
+        "doc_status": "verified",
+        "verification": "db",
+        "this_run": "BLOCKED (no database in sandbox)"
+      },
+      {
+        "n": 5,
+        "item": "Failed payment -> no entitlement",
+        "doc_status": "verified",
+        "verification": "code",
+        "this_run": "not re-executed"
+      },
+      {
+        "n": 6,
+        "item": "Return path shows real status",
+        "doc_status": "verified",
+        "verification": "code",
+        "this_run": "not re-executed"
+      },
+      {
+        "n": 7,
+        "item": "Cancellation (immediate + period-end)",
+        "doc_status": "verified",
+        "verification": "db",
+        "this_run": "BLOCKED (no database in sandbox)"
+      },
+      {
+        "n": 8,
+        "item": "Idempotent webhook",
+        "doc_status": "verified",
+        "verification": "code",
+        "this_run": "not re-executed"
+      },
+      {
+        "n": 9,
+        "item": "Verify endpoint not an oracle",
+        "doc_status": "verified",
+        "verification": "code",
+        "this_run": "not re-executed"
+      },
+      {
+        "n": 10,
+        "item": "Webhook signature verification",
+        "doc_status": "verified",
+        "verification": "code",
+        "this_run": "not re-executed"
+      },
+      {
+        "n": 11,
+        "item": "Live checkout with real Paystack keys",
+        "doc_status": "OPEN",
+        "verification": "live",
+        "this_run": "BLOCKED - real-money payment tests are prohibited by the safety boundary"
+      }
+    ],
+    "P0_auth": [
+      {
+        "n": 8,
+        "item": "Auth abuse throttling",
+        "doc_status": "WARN",
+        "verification": "code",
+        "this_run": "not re-executed; native Supabase Auth throttling still needs project verification"
+      },
+      {
+        "n": 10,
+        "item": "Live matrix with real users",
+        "doc_status": "OPEN",
+        "verification": "live",
+        "this_run": "BLOCKED - needs production credentials + reachable delivery path"
+      }
+    ],
+    "P0_tenant_security": [
+      {
+        "n": 3,
+        "item": "SECURITY DEFINER RPCs membership-guarded",
+        "doc_status": "verified",
+        "verification": "code",
+        "this_run": "CONTESTED - source-confirmed NOT reproducible on a migration replay. #636: intelligence_capacity(uuid) last-written form is LANGUAGE sql SECURITY DEFINER unguarded, re-granted to authenticated (20260101000006_applied_intelligence.sql:122 and :255). #640: six tenant RPCs have an unguarded LAST definition in apply order. The doc row asserts a static clean-apply state; it does not hold for a replay. This is a gate-integrity finding, not a pass.",
+        "contested_by": [
+          636,
+          640
+        ]
+      },
+      {
+        "n": 4,
+        "item": "Live RLS attack suite against production",
+        "doc_status": "verified",
+        "verification": "live",
+        "this_run": "not re-executed - needs production; prior run reported it independently green"
+      }
+    ]
+  },
+  "gate_integrity_findings": [
+    {
+      "id": "GATE-1",
+      "severity": "P0",
+      "finding": "LAUNCH_GATE.md P0 Tenant & security isolation row #3 ('SECURITY DEFINER RPCs membership-guarded') is marked verified but is source-confirmed NOT reproducible on a migration replay (#636, #640). The row proves a clean-apply end state only; a replay re-opens unguarded authenticated-reachable writers.",
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED; see engineering-queue.json ranks 1 and 2",
+      "action": "Treat row #3 as UNVERIFIED-for-replay until the #636/#640 repair lands and a disposable-DB replay passes. Never certify it from the static clean-apply state."
+    },
+    {
+      "id": "GATE-2",
+      "severity": "P0",
+      "finding": "scripts/test_convergence_guards.sh (the owner-mandated no-DB fail-closed harness) is referenced by NO workflow in .github/workflows/. The repository therefore has no green-by-execution evidence for the convergence guards in CI, only green-by-absence.",
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED: grep -rn test_convergence_guards .github/workflows/ => no matches at the candidate SHA",
+      "action": "Wire the guard into blocking CI. Partially carried by open PR #617 (convergence-plan-guards job). Do not treat the unwired state as a pass."
+    },
+    {
+      "id": "GATE-3",
+      "severity": "P0",
+      "finding": "CI applies the migration chain exactly once (ci.yml via scripts/check_migration_apply.py) and schema-drift.yml audits FINAL state after that single apply (scripts/check_rpc_authorization.py:272). No CI step replays the chain, so the #636/#640 replay defect is structurally invisible to every gate the repository runs.",
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED; .artifacts/blockers.json blocker 'no-ci-step-replays-the-migration-chain' (REPORT-ONLY)",
+      "action": "Draft a second-apply idempotency step on an isolated branch; wiring it into blocking CI is a human scope decision."
+    },
+    {
+      "id": "GATE-4",
+      "severity": "P0",
+      "finding": "All CI is infrastructure-blocked: every failed job inspected this cycle reports runner_id=0, runner_name='', steps=0 (runner never allocated). The 4 success runs on main are the dependabot updater only. No repository gate workflow executed.",
+      "class": "infrastructure-blocked",
+      "evidence": "TEST-CONFIRMED: GET /actions/runs/{id}/jobs for 6 runs; charter prohibition 7",
+      "action": "Report BLOCKED. Never as a code failure and never as a pass. Do not change billing or buy minutes."
+    },
+    {
+      "id": "GATE-5",
+      "severity": "P0",
+      "finding": "Convergence provenance candidate binding breaks under the repository's squash-merge convention (PR #617 GAP-C, issue #635): probe_artifact.json binds to a commit reachable only on the PR branch, so after a squash merge the fail-closed provenance gate refuses for a reason unrelated to evidence correctness - a false NO-GO.",
+      "class": "scope-change",
+      "evidence": "SOURCE-CONFIRMED + independently reproduced (exit 13) in prior run .artifacts/repair-runs/automation-b-20261029T0631Z-issue-614-verify.json",
+      "action": "Human scope decision. A repair run may draft a binding fix on an isolated branch; it must not silently re-approve the snapshot or carry a prior GO forward."
+    },
+    {
+      "id": "GATE-6",
+      "severity": "P0",
+      "finding": "The critical dompurify XSS advisory (GHSA-cg2g-xh64-v4q7, dompurify <=3.4.16) is reachable in the PRODUCTION dependency tree: npm audit --omit=dev => 1 critical. The override is pinned to the vulnerable ^3.4.16 at the candidate SHA.",
+      "class": "security",
+      "evidence": "TEST-CONFIRMED: npm audit --omit=dev; package.json overrides.dompurify=^3.4.16; package-lock dompurify=3.4.16",
+      "action": "Verify open PR #627 (lifts override to ^3.4.17). Human merges. PR #538 (dependabot prod group) does NOT fix it."
+    }
+  ],
+  "local_executed_checks": [
+    {
+      "check": "bash scripts/test_convergence_guards.sh",
+      "result": "PASS",
+      "detail": "guards passed: 21 | failed: 0",
+      "verification": "code",
+      "exit_code": 0
+    },
+    {
+      "check": "npm audit --omit=dev",
+      "result": "FAIL",
+      "detail": "1 critical (dompurify <=3.4.16)",
+      "verification": "code",
+      "exit_code": 1
+    },
+    {
+      "check": "pg_isready / psql -c 'select 1'",
+      "result": "BLOCKED",
+      "detail": "no database in sandbox; charter forbids installing one",
+      "verification": "db",
+      "exit_code": null
+    },
+    {
+      "check": "live Paystack / production E2E / Cloudflare delivery",
+      "result": "BLOCKED",
+      "detail": "no production contact authorized; real-money tests prohibited",
+      "verification": "live",
+      "exit_code": null
+    },
+    {
+      "check": "GitHub Actions gate workflows",
+      "result": "BLOCKED",
+      "detail": "runner_id=0, zero steps on every repository job",
+      "verification": "code",
+      "exit_code": null
+    }
+  ],
+  "go_no_go": {
+    "controlled_beta": {
+      "decision": "NO-GO",
+      "blocking": [
+        "live delivery path unreachable (Cloudflare)",
+        "live auth matrix not run",
+        "live payment not run",
+        "GATE-1 replay gate-integrity"
+      ]
+    },
+    "paid_acquisition": {
+      "decision": "NO-GO",
+      "blocking": [
+        "every live row open",
+        "one real Paystack transaction + refund not run",
+        "GATE-1..GATE-6"
+      ]
+    },
+    "ads_certification": {
+      "decision": "NO-GO",
+      "blocking": [
+        "LAUNCH_GATE every row must be verified",
+        "live rows open",
+        "CI infrastructure-blocked",
+        "GATE-1 replay gate-integrity"
+      ]
+    }
+  },
+  "remaining_closure_sequence": [
+    "1. Repair #640 (land the no-DB replay scanner + regression test; source-verify the five remaining RPCs). [code, no DB]",
+    "2. Verify/merge the covered P0 PRs: #627 (dompurify critical), #617 (provenance), #619 (coverage-checker), #599 (audit storage), #610 (intelligence_capacity). [code]",
+    "3. Human scope decision on #635 (squash-merge provenance binding). [code, scope]",
+    "4. Restore a reachable authoritative production delivery path for app.avenize.com. [live, owner]",
+    "5. Restore CI runner allocation so any gate can execute. [infra, owner]",
+    "6. Run one real Paystack transaction (small amount, refund after) and follow checkout -> attempt -> webhook -> entitlement. [live, owner - real money]",
+    "7. Run the 7-leg auth matrix against production. [live, owner]",
+    "8. Run a disposable-DB migration replay to confirm #636/#640 closure and un-contest GATE-1. [db, needs a database]",
+    "9. Re-run this gate from fresh evidence; only then permit paid acquisition. Never carry this NO-GO or any future GO across candidates."
+  ],
+  "hard_rules_respected": {
+    "no_pass_claimed_for_unexecuted_check": true,
+    "no_production_contact": true,
+    "no_real_payment_test": true,
+    "no_migration_applied": true,
+    "no_prior_go_carried_forward": true,
+    "no_gate_marked_complete_because_local_tests_pass": true,
+    "no_plan_to_report_to_plan_reconstruction": true
+  }
+}
