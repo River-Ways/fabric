@@ -1,0 +1,12 @@
+{
+  "issue": 640,
+  "run_id": "automation-b-20261030T0637Z",
+  "claimed_at": "2026-10-30T06:37:00Z",
+  "status": "in_progress",
+  "branch": "openhands/640-migration-replay-guard",
+  "base": "main",
+  "base_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "scope": "PART A ONLY (no-DB static scanner + regression test + blocking-CI wiring). Part B (re-assert guards in the reviewed closure set) and per-file migrations in the approved apply set are a HUMAN SCOPE DECISION and are NOT attempted.",
+  "mode": "NEW_FIX",
+  "note": "Dedup: no open PR or branch references issue 640 (queue uncovered_issues=[640,635,544]). #614 remains covered by open PR #617 (verified 3x); no competing fix."
+}
