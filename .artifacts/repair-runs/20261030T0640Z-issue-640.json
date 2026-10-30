@@ -1,0 +1,79 @@
+{
+  "timestamp": "2026-10-30T06:40:00Z",
+  "issue": 640,
+  "mode": "NEW_FIX",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "base": "main",
+  "branch": "openhands/640-migration-replay-guard",
+  "branch_head": "b4c9dd5c",
+  "pr": 641,
+  "pr_url": "https://github.com/akinsify00511-cpu/fabric/pull/641",
+  "pr_state": "draft",
+  "tool_versions": {"node": "v24.21.0", "python3": "3.12 (CI matrix); local 3.x"},
+  "dedup": {
+    "open_prs_checked": "yes",
+    "issue_614": "covered by open PR #617 - no competing fix written",
+    "issue_640": "no open PR or branch referenced 640; claim written before any file change"
+  },
+  "commands": [
+    {
+      "cmd": "python3 scripts/check_migration_replay_guards.py --json",
+      "exit": 1,
+      "result": "scanned_definitions=161 multiply_defined=37 findings=27 last_def_findings=2"
+    },
+    {
+      "cmd": "bash scripts/test_migration_replay_guards.sh",
+      "exit": 0,
+      "result": "8 passed, 0 failed"
+    },
+    {
+      "cmd": "python3 scripts/check_migration_replay_guards.py  # with baseline",
+      "exit": 0,
+      "result": "27 known unguarded forms (all baselined), no new regressions"
+    },
+    {
+      "cmd": "pre-fix scanner (inline detection disabled) on inline-guarded fixture",
+      "exit": 1,
+      "result": "false positive - proves the regression test fails before the fix"
+    }
+  ],
+  "findings": {
+    "last_definition_unguarded": [
+      "public.current_metrics zz_live_console_drift_reconciliation.sql:111",
+      "public.diagnose_business 20260818230000_business_memory_recall.sql:264"
+    ],
+    "issue_640_said_6": "the other 4 are scanner false positives (inline staff+auth.uid() guards the helper-only regex missed)",
+    "false_positive_names": [
+      "public.country_market_analysis",
+      "public.is_business_in_trial",
+      "public.log_platform_error"
+    ]
+  },
+  "evidence_classes": {
+    "TEST-CONFIRMED": [
+      "regression test 8/8 passes with the fix",
+      "regression test fails (exit 1) without the inline-predicate detection",
+      "real-tree ratchet exits 0 with baseline"
+    ],
+    "SOURCE-CONFIRMED": [
+      "each of the 6 flagged bodies read and classified",
+      "approved apply set membership checked (the two repair targets are OUT of it)"
+    ],
+    "UNRESOLVED": [
+      "Part B: the 25 baselined unguarded forms are not repaired - editing the approved apply set is a human scope decision"
+    ],
+    "BLOCKED": [
+      "no database in sandbox - static check only; no live replay performed"
+    ],
+    "INFERRED": [
+      "apply order == filename order; verified by inspection for flagged pairs, not against a live apply ledger"
+    ]
+  },
+  "ci_note": "GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps = infrastructure BLOCKED, never PASS). CI on PR #641 was not observed.",
+  "prohibitions_respected": [
+    "no check deleted or weakened",
+    "no production write, migration, or deployment",
+    "no approved-plan scope change (the repair that would need one was escalated, not done)",
+    "no GO carried forward; claim closed"
+  ]
+}
