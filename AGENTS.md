@@ -6455,3 +6455,30 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Automation C rehearsal 2026-11-01 (candidate 1fb8f88c)
+
+Disposable-DB rehearsal; report at `docs/operations/MIGRATION_REHEARSAL_2026-11-01.md`
+(PR #644), verdict NOT CERTIFIED (fail closed).
+
+- **NEW P0 (#645): the FIRST replay mutates the RLS surface.** Object counts are
+  neutral across later replays but not the first. Pass 1 policies=1093/functions=775;
+  pass 2 policies=1091/functions=776. Eight policies are destroyed
+  (`business_entitlements` x4, `channel_members.channel_members_select`,
+  `requisitions` x3) and `public.user_xp` is re-opened:
+  `Allow all on user_xp | cmd=ALL | roles=public | using=true | check=true`.
+  Mechanism: on replay `074_critical_rls_fix.sql` aborts at line 34 so its line-118
+  drop of that policy never runs; `041_business_insert_policy.sql` re-creates it at
+  line 97. Live: after replay, `SET LOCAL ROLE anon; SELECT count(*),max(xp) FROM
+  public.user_xp` -> rows=1 xp=4242 (another user's row). Writes still FK-mediated.
+  Distinct class from #636 (RPC closure) and #640 (unguarded RPC last-definition).
+- **NEW P1 (#645): replay hazard unguarded in CI.** `scripts/test_convergence_guards.sh`
+  (21/0) and `scripts/test_verifier_negatives.sh` (8/0) pass but no workflow runs
+  them; no CI job replays the chain. PR #643 partially wires the guard harness.
+- Rehearsal greens: apply 466/466 exit 0 (empty baseline); scope match exit 0;
+  negative controls NC1=8/NC2=5/NC3=5/NC4=8/positive=0; drift 0; shadowed cols 0;
+  approve --check ok.
+- Dedup: #636/#640/#635 are pre-existing; #645 is new. No claim ledger exists in the
+  repo - the claim/dedup protocol is issue-based (search open issues before filing).
+- Sandbox note: Docker works with `sudo`; postgres:15 ran on 127.0.0.1:5433. Destroy
+  the container when done.
