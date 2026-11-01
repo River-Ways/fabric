@@ -5715,7 +5715,7 @@
     {
       "kind": "function",
       "name": "convenience_index",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_fix_convenience_index_ambiguous_column.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5803,7 +5803,7 @@
     {
       "kind": "function",
       "name": "cost_governor_resolve_plan",
-      "defined_in": "20260824170000_cost_governor.sql",
+      "defined_in": "20260914180000_convergence_prerequisites.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

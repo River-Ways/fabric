@@ -9,7 +9,7 @@ described a 23-migration set while the plan held 31.
 
 ## What this set is
 
-38 migrations that close the measured drift:
+39 migrations that close the measured drift:
 18 missing objects, 1 signature drift,
 6 tables with drifted columns. Grouped by why each is in the set:
 
@@ -61,18 +61,19 @@ python3 scripts/verify_production_contract.py --include-backend
 | 24 | `zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql` | closure, bounded replay |
 | 25 | `zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql` | bounded replay |
 | 26 | `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` | closure |
-| 27 | `zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql` | closure |
-| 28 | `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql` | closure |
-| 29 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql` | — |
-| 30 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql` | closure |
-| 31 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql` | closure |
-| 32 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql` | closure |
-| 33 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql` | closure |
-| 34 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql` | — |
-| 35 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql` | — |
-| 36 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql` | bounded replay |
-| 37 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql` | closure, bounded replay |
-| 38 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql` | — |
+| 27 | `zzzzzzzzzzzzzzzzzzzzzzzzz_fix_convenience_index_ambiguous_column.sql` | — |
+| 28 | `zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql` | closure |
+| 29 | `zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql` | closure |
+| 30 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql` | — |
+| 31 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql` | closure |
+| 32 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_function_privilege_closure.sql` | closure |
+| 33 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_function_exposure_closure.sql` | closure |
+| 34 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payments_ledger_column_closure.sql` | closure |
+| 35 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql` | — |
+| 36 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql` | — |
+| 37 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql` | bounded replay |
+| 38 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_account_deletion_cron_auth_rpc_closure.sql` | closure, bounded replay |
+| 39 | `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql` | — |
 
 ## Preconditions (verify before applying — all read-only)
 
@@ -87,18 +88,18 @@ python3 scripts/verify_production_contract.py --include-backend
 
 ## Destructive-DDL audit (measured by this generator)
 
-Every one of the 38 files was scanned for `DROP TABLE`, `DROP COLUMN`,
+Every one of the 39 files was scanned for `DROP TABLE`, `DROP COLUMN`,
 `TRUNCATE`, `DROP FUNCTION`, `DROP POLICY`, `DROP CONSTRAINT`, `DELETE FROM`.
 
 - **`DROP TABLE`: 0. `DROP COLUMN`: 0. `TRUNCATE`: 10.** No file destroys a table
   or a column of stored data.
-- `DROP FUNCTION` appears in 5 file(s) (1, 18, 27, 34, 36);
+- `DROP FUNCTION` appears in 5 file(s) (1, 18, 28, 35, 37);
   each drops a *stale overload or superseded signature* before re-creating the
   canonical one — that is the point of those files, and the canonical
   definition is in the same file.
 - `DROP POLICY` / `DROP CONSTRAINT` appear in 10 file(s), always immediately
   followed by the re-add. Policy/constraint recreation does not touch row data.
-- `DELETE FROM` appears in 5 file(s) (13, 24, 33, 34, 38). Each is
+- `DELETE FROM` appears in 5 file(s) (13, 24, 34, 35, 39). Each is
   inside a `DO $verify$` self-test that deletes only its own fixture, or removes
   rows for the single entity its own replace-on-save RPC owns. None deletes
   unrelated business data.
@@ -114,8 +115,8 @@ bash scripts/rehearse_convergence_upgrade.sh
 
 | Property | Method | Result |
 | --- | --- | --- |
-| Set size | `len(reviewed_apply_set)` | **38** |
-| Approval parity | `summary.reviewed_apply_migrations` | **38** |
+| Set size | `len(reviewed_apply_set)` | **39** |
+| Approval parity | `summary.reviewed_apply_migrations` | **39** |
 | No data-destructive DDL | scan for DROP TABLE / DROP COLUMN / TRUNCATE | **10 occurrences** |
 | Applies clean | each file in order, `ON_ERROR_STOP=1`, fresh PG17 | *run the rehearsal* |
 | Idempotent | the same set applied a **second** time | *run the rehearsal* |

@@ -4,7 +4,8 @@
     "20260914192000_harden_insert_system_fields_v1.sql",
     "20260921100000_pg_cron_platform_health_check.sql",
     "20261008213000_observer_exception_scan_schedule.sql",
-    "20261020183000_harden_goods_receipt_integrity.sql"
+    "20261020183000_harden_goods_receipt_integrity.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_fix_convenience_index_ambiguous_column.sql"
   ],
   "excluded_false_positives": [
     {
@@ -48,6 +49,7 @@
     "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql": "5eb757dbda816de568c2c2e52b8f19ea0081a45d34ef8eb3b1062eb57386dc4f",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql": "70bba3431f8b4587333b6e0b03e407e42df1729cde43b00950c7b1385ffc3d97",
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "30bca937bc86c2b80d92185103a22fa018ff14417fb451e3c9bb6b3d8866070d",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_fix_convenience_index_ambiguous_column.sql": "0702dbda995ca128579e4caba21e3795f4dc15edf85946439ca6ff2577576aa5",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql": "48f6903f1da6fa04c44802975e279d2169d4b51bb46e62ee92157ffcf5565d71",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql": "183ef10e5a5fe438e182cf9191ab5aa3d1923cd218f50235292dcae5179e66d5",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql": "9701bded034fafb7923af85842dea61e578a62ea1bedf134e529d93c4840ec87",
@@ -95,6 +97,7 @@
     "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_fix_convenience_index_ambiguous_column.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
@@ -153,7 +156,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 38,
+    "reviewed_apply_migrations": 39,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [

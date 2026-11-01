@@ -440,6 +440,17 @@
       "sources": [
         "20260818500000_meeting_recording_capture_phase_b.sql"
       ]
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_fix_convenience_index_ambiguous_column.sql",
+      "issue": "TARGETED_REPAIR",
+      "kind": "function",
+      "name": "convenience_index",
+      "reasons": [
+        "AVZ-14: RETURNS TABLE OUT-parameter `workflow`/`automation_rate` collided with friction_metrics columns; qualifies references only, preserves JWT-conditional tenant guard, owner, SECURITY DEFINER, STABLE"
+      ],
+      "replay_safety": "SAFE",
+      "security_sensitive": true
     }
   ],
   "repair_migration_set": [
@@ -475,6 +486,7 @@
     "zzzzzzzzzzzzzzzzzzzzz_org_unit_lifecycle_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
     "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_fix_convenience_index_ambiguous_column.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzz_export_authorization_storage_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_audit_integrity.sql",
@@ -516,7 +528,7 @@
       "staff_hr_sensitive"
     ],
     "column_drift_tables": 6,
-    "items": 25,
+    "items": 26,
     "missing_objects": 18,
     "repair_migrations": 4,
     "restricted_tables": [
@@ -531,7 +543,7 @@
       "teams",
       "user_xp"
     ],
-    "reviewed_apply_migrations": 38,
+    "reviewed_apply_migrations": 39,
     "signature_drift": 1,
     "upgrade_hazard_migrations": 1,
     "upgrade_hazard_set": [
