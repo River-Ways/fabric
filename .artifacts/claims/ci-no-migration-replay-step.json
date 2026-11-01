@@ -1,0 +1,18 @@
+{
+  "queue_entry": "rank 12 / ci:no-migration-replay-step",
+  "issue": null,
+  "issue_refs": [614, 636, 640, 622],
+  "run_id": "automation-b-20261101T0630Z",
+  "claimed_at": "2026-11-01T06:38:00Z",
+  "completed_at": "2026-11-01T06:41:00Z",
+  "status": "completed",
+  "branch": "openhands/wire-convergence-guards-ci",
+  "base": "main",
+  "base_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "head_sha": "339f50315a5427d610b353ff5fb9264b5ea221b7",
+  "pr": 643,
+  "mode": "NEW_FIX",
+  "scope": "PART A: wire scripts/test_convergence_guards.sh into blocking CI on main + regression test. PART B (DB second-apply replay step) is a human scope decision and is NOT attempted.",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261101T0630Z-rank12-guards-ci-wiring.json",
+  "outcome": "Blocking convergence-guards job + wiring regression test landed as draft PR #643 (base main). Harness exits 0 (21/21); regression test fails pre-fix, passes post-fix. Second-apply DB replay step escalated as workflow-scope + release-scope human decision."
+}

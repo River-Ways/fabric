@@ -1,0 +1,64 @@
+{
+  "artifact": "repair-run",
+  "stage": "Automation B - autonomous repair loop",
+  "run_id": "automation-b-20261101T0630Z",
+  "timestamp": "2026-11-01T06:39:00Z",
+  "repository": "akinsify00511-cpu/fabric",
+  "queue_entry": "rank 12 / ci:no-migration-replay-step",
+  "issue_refs": [614, 622, 636, 640],
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git; git rev-parse HEAD",
+  "head_sha": "339f50315a5427d610b353ff5fb9264b5ea221b7",
+  "branch": "openhands/wire-convergence-guards-ci",
+  "base": "main",
+  "pr": 643,
+  "pr_state": "draft",
+  "mode": "NEW_FIX",
+  "dedup": {
+    "method": "GET /repos/.../pulls?state=open (83 open PRs) + branch scan for the harness reference",
+    "finding": "No open PR runs scripts/test_convergence_guards.sh on main. PR #641 adds only a static migration-replay-guards job. PR #617 wires the harness on release/pre-ads-combined, not main.",
+    "competing_fix_written": false
+  },
+  "task_a_614_provenance": {
+    "status": "ALREADY_VERIFIED_BY_PRIOR_RUNS",
+    "note": "Open PR #617 is complete for #614; prior run automation-b-20261029T0631Z independently reproduced GAP-C (verifier exit 13 post-squash-merge) and re-confirmed positive evidence. Charter dedup rule: do not write a competing fix. No new #614 code written this run.",
+    "squash_merge_binding": "candidate 085570a8 is not an ancestor of origin/main under normal history but becomes an ancestor under the repo's squash-merge convention; #635 is the human scope decision for that contract change.",
+    "claim_state": ".artifacts/claims/issue-614.json status=completed (2026-10-29)"
+  },
+  "task_b_rank12": {
+    "status": "FIX_DELIVERED_PARTIAL",
+    "defect": "scripts/test_convergence_guards.sh (the no-DB fail-closed convergence harness) was referenced by NO workflow at the candidate SHA. schema-drift.yml lists it in paths: filters but never runs it.",
+    "fix": "Added a blocking convergence-guards job to .github/workflows/ci.yml that runs the harness and asserts the wiring via a regression test.",
+    "second_apply_replay_step": "NOT_ADDED - needs a Postgres service and would turn a currently-green job red until #636 is repaired; workflow-scope + release-scope human decision.",
+    "human_scope_decision_required": true
+  },
+  "commands": [
+    {"cmd": "python3 -m unittest tests.test_convergence_guards_ci_wiring", "when": "before fix", "exit": 1, "observed": "FAIL: no job in ci.yml runs scripts/test_convergence_guards.sh"},
+    {"cmd": "python3 -m unittest tests.test_convergence_guards_ci_wiring", "when": "after fix", "exit": 0, "observed": "Ran 4 tests OK"},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "when": "after fix", "exit": 0, "observed": "guards passed: 21 | failed: 0"},
+    {"cmd": "node scripts/check-ci-burn-budget.mjs", "when": "after fix", "exit": 0, "observed": "OK: scheduled burn is within budget (~12 billed min/day)"},
+    {"cmd": "python3 -c \"import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))\"", "when": "after fix", "exit": 0, "observed": "YAML OK; jobs end ['build','e2e-tests','convergence-guards']"},
+    {"cmd": "SUPABASE_TEST_URL=https://abcdefgh.supabase.co bash scripts/test_convergence_guards.sh", "when": "safety", "exit": 0, "observed": "green under CI-like env; harness builds disposable fixtures only"}
+  ],
+  "input_hashes_sha256": {
+    ".github/workflows/ci.yml": "d638c453ad22e6dbccacd5607bfff5681f92f02b8b6f65555b9dee883f9399ec",
+    "tests/test_convergence_guards_ci_wiring.py": "59c238930f2e249900f2b24776bdc41905a9bc9e0971f69d129913b65427602d",
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be"
+  },
+  "tool_versions": {"node": "v24.21.0", "npm": "11.21.0", "python3": "3.13.15", "git": "2.47.3"},
+  "evidence_legend": {
+    "TEST-CONFIRMED": "regression test fails pre-fix, passes post-fix; harness exits 0",
+    "SOURCE-CONFIRMED": "no job referenced the harness at candidate SHA; new job has no continue-on-error; schema-drift.yml lists the harness only in paths: filters",
+    "UNRESOLVED": "no CI run observed - Actions cannot allocate runners on this account (runner_id=0, steps=0 = INFRASTRUCTURE BLOCKED, never PASS)"
+  },
+  "infrastructure": {"verdict": "INFRASTRUCTURE_BLOCKED", "statement": "No repository gate workflow executed on this account; no CI result is claimed."},
+  "safety": {
+    "production_writes": false,
+    "production_migration": false,
+    "deployment": false,
+    "real_payments": false,
+    "merge": false,
+    "production_credentials_used": false,
+    "note": "SUPABASE_DB_URL and service-role keys were not read or used."
+  }
+}

@@ -1,34 +1,37 @@
 {
-  "updated_at": "2026-10-28T06:46:00Z",
-  "updated_by": "automation-b-20261028T0631Z",
-  "blockers": [
-    {
-      "id": "issue-636-db-replay-verification",
-      "issue": 636,
-      "severity": "verification-gap",
-      "status": "BLOCKED",
-      "reason": "No PostgreSQL/Supabase server in the sandbox. A full migration-chain idempotency replay (the check that proves the unguarded intelligence_capacity body cannot survive a replay) cannot run here. pg_isready/psql are unavailable and the charter forbids installing a database. This is a verification gap to report, never a pass.",
-      "what_would_unblock": "Run the migration chain twice against a disposable PostgreSQL (postgres:15) and confirm the tenant closure section D post-condition holds on the second apply.",
-      "safe_work_completed": "A no-DB static scanner (.artifacts/proposed/check_migration_replay_guards.py) reproduces the defect class without a database; its output is at .artifacts/repair-runs/issue-636-scanner-output.json."
-    },
-    {
-      "id": "issue-636-systemic-replay-hazard",
-      "issue": 636,
-      "severity": "P1",
-      "status": "NEEDS-SCOPE-DECISION",
-      "reason": "The defect class in #636 is not one function. 37 SECURITY DEFINER RPCs that accept p_business_id are defined more than once across supabase/migrations/*.sql, with 45 unguarded written forms. Six of them have their LAST definition in apply order unguarded, which is the true replay hazard: country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary.",
-      "note": "No scanner in the repository checks the shape. check_rpc_authorization.py inspects the final state, not the multiplicity of definitions.",
-      "what_would_unblock": "A human scope decision: is the systemic replay hazard in release scope? If yes, wire the scanner into blocking CI and repair the six last-definition-unguarded RPCs (each needs its own caller trace, per the missing-object discipline).",
-      "hand_to": "A NEW follow-up issue (do not reuse #635; #635 is the provenance candidate-binding gap for #617, a different defect)."
-    },
-    {
-      "id": "no-ci-step-replays-the-migration-chain",
-      "severity": "P0",
-      "status": "REPORT-ONLY",
-      "reason": "CI has a Postgres and applies migrations, but nothing REPLAYS them. ci.yml:244 runs scripts/check_migration_apply.py, which applies the chain ONCE and fails on new errors. schema-drift.yml:272 runs scripts/check_rpc_authorization.py AFTER that single apply, auditing final state. On a clean apply the guarded zz_ definition wins, so neither step can see #636, which only manifests on the SECOND apply. scripts/test_convergence_guards.sh (the owner-mandated no-DB fail-closed harness) is referenced by NO workflow.",
-      "what_would_unblock": "Add a second-apply (idempotency replay) step: apply the full chain, then apply it again and fail on any new error. Also wire scripts/test_convergence_guards.sh into a blocking workflow.",
-      "hand_to": "Engineering queue / human review (workflow scope change)."
-    }
-  ],
-  "note": "Issue #636 text confirmed SOURCE-CONFIRMED: it names public.intelligence_capacity(uuid) and the exact replay mechanism (zz_ file aborts at line 1520 on return-type change; line 122 re-runs and restores lanname=sql, prosecdef=t, has_guard=f, authenticated can execute=t). CI wiring (SOURCE-CONFIRMED): ci.yml:244 applies once; schema-drift.yml:272 audits final state after that single apply; no workflow replays the chain, so #636's second-pass mechanism is not gated. test_convergence_guards.sh is unwired."
+ "updated_at": "2026-11-01T06:41:00Z",
+ "updated_by": "automation-b-20261101T0630Z",
+ "blockers": [
+  {
+   "id": "issue-636-db-replay-verification",
+   "issue": 636,
+   "severity": "verification-gap",
+   "status": "BLOCKED",
+   "reason": "No PostgreSQL/Supabase server in the sandbox. A full migration-chain idempotency replay (the check that proves the unguarded intelligence_capacity body cannot survive a replay) cannot run here. pg_isready/psql are unavailable and the charter forbids installing a database. This is a verification gap to report, never a pass.",
+   "what_would_unblock": "Run the migration chain twice against a disposable PostgreSQL (postgres:15) and confirm the tenant closure section D post-condition holds on the second apply.",
+   "safe_work_completed": "A no-DB static scanner (.artifacts/proposed/check_migration_replay_guards.py) reproduces the defect class without a database; its output is at .artifacts/repair-runs/issue-636-scanner-output.json."
+  },
+  {
+   "id": "issue-636-systemic-replay-hazard",
+   "issue": 636,
+   "severity": "P1",
+   "status": "NEEDS-SCOPE-DECISION",
+   "reason": "The defect class in #636 is not one function. 37 SECURITY DEFINER RPCs that accept p_business_id are defined more than once across supabase/migrations/*.sql, with 45 unguarded written forms. Six of them have their LAST definition in apply order unguarded, which is the true replay hazard: country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary.",
+   "note": "No scanner in the repository checks the shape. check_rpc_authorization.py inspects the final state, not the multiplicity of definitions.",
+   "what_would_unblock": "A human scope decision: is the systemic replay hazard in release scope? If yes, wire the scanner into blocking CI and repair the six last-definition-unguarded RPCs (each needs its own caller trace, per the missing-object discipline).",
+   "hand_to": "A NEW follow-up issue (do not reuse #635; #635 is the provenance candidate-binding gap for #617, a different defect)."
+  },
+  {
+   "id": "no-ci-step-replays-the-migration-chain",
+   "severity": "P0",
+   "status": "PARTIAL_FIX_IN_PR",
+   "reason": "CI has a Postgres and applies migrations, but nothing REPLAYS them. ci.yml:244 runs scripts/check_migration_apply.py, which applies the chain ONCE and fails on new errors. schema-drift.yml:272 runs scripts/check_rpc_authorization.py AFTER that single apply, auditing final state. On a clean apply the guarded zz_ definition wins, so neither step can see #636, which only manifests on the SECOND apply. scripts/test_convergence_guards.sh (the owner-mandated no-DB fail-closed harness) is referenced by NO workflow.",
+   "what_would_unblock": "Add a second-apply (idempotency replay) step: apply the full chain, then apply it again and fail on any new error. Also wire scripts/test_convergence_guards.sh into a blocking workflow.",
+   "hand_to": "Engineering queue / human review (workflow scope change).",
+   "pr": 643,
+   "partial_fix": "scripts/test_convergence_guards.sh wired into a blocking ci.yml job (PR #643). The DB-backed second-apply replay step remains NOT added: it needs a Postgres service and would turn a currently-green job red until #636 is repaired.",
+   "what_would_unblock_remaining": "Human scope decision on adding a second-apply idempotency replay step to ci.yml database-tests."
+  }
+ ],
+ "note": "Issue #636 text confirmed SOURCE-CONFIRMED: it names public.intelligence_capacity(uuid) and the exact replay mechanism (zz_ file aborts at line 1520 on return-type change; line 122 re-runs and restores lanname=sql, prosecdef=t, has_guard=f, authenticated can execute=t). CI wiring (SOURCE-CONFIRMED): ci.yml:244 applies once; schema-drift.yml:272 audits final state after that single apply; no workflow replays the chain, so #636's second-pass mechanism is not gated. test_convergence_guards.sh is unwired."
 }
