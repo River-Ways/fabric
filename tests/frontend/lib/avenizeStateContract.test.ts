@@ -81,6 +81,13 @@ describe('AvenizeState module contract', () => {
     expect(accounting).toContain('kind="loading" title="Preparing your accounting ledger"')
   })
 
+  it('does not show false zero totals when people overview queries fail', () => {
+    const source = readFileSync(join(SRC, 'pages', 'HumanResources.tsx'), 'utf8')
+    expect(source).toContain('const failed = [staffRes, leaveRes, recruitmentRes, contractRes].some(result => result.error)')
+    expect(source).toContain('kind="error" title="People overview is unavailable"')
+    expect(source).toContain('kind="loading" title="Preparing your people overview"')
+  })
+
   it('distinguishes empty search results from active filters across business surfaces', () => {
     for (const page of ['CRM.tsx', 'Leads.tsx', 'ProjectsNigeria.tsx']) {
       const source = readFileSync(join(SRC, 'pages', page), 'utf8')
