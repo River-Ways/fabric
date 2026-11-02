@@ -1,6 +1,6 @@
 import { formatDate, formatNumber, formatCurrency, formatCompactCurrency } from '../lib/format'
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
+import { Plus, Search, Users, X } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
 import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { supabase } from '../lib/supabase'
