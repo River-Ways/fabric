@@ -55,7 +55,7 @@ export default function ExpenseClaimsPage() {
 
     try {
       // Load categories
-      const { data: cats } = await supabase
+      const cats = await supabase
         .from('expense_categories')
         .select('*')
         .eq('business_id', staff.business_id)
@@ -64,7 +64,7 @@ export default function ExpenseClaimsPage() {
       if (cats.error) throw cats.error
 
       // Load user's claims
-      const { data: userClaims } = await supabase
+      const userClaims = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
         .eq('staff_id', staff.id)
@@ -80,7 +80,7 @@ export default function ExpenseClaimsPage() {
 
       // Load pending approvals (for admins)
       if (isAdmin) {
-        const { data: pending } = await supabase
+        const pending = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
           .eq('status', 'pending')
