@@ -45,6 +45,21 @@ describe('AvenizeState module contract', () => {
     expect(hasDefault ? [] : consumers).toEqual([])
   })
 
+  it('defines the complete interaction state vocabulary', () => {
+    const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
+    for (const state of ['loading', 'first-use', 'empty', 'refreshing', 'saving', 'success', 'error', 'warning', 'partial', 'offline', 'reconnecting', 'permission', 'not-found', 'no-results', 'filtered-empty', 'searching', 'disabled', 'confirming']) {
+      expect(source).toContain(`| '${state}'`)
+      expect(source).toContain(`  '${state}':`)
+    }
+  })
+
+  it('does not create inert state actions and gives skeletons an accessible status', () => {
+    const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
+    expect(source).toMatch(/onClick: \(\) => void/)
+    expect(source).toMatch(/role="status" aria-label=\{label\} aria-busy="true"/)
+    expect(source).toMatch(/aria-hidden="true">\{children\}/)
+  })
+
   it('does not expose a competing default-exported state component', () => {
     const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
     expect(source).toMatch(/export\s+function\s+StateSkeleton\s*\(/)
