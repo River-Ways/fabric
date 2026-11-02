@@ -251,7 +251,7 @@ export default function ExpenseClaimsPage() {
               <AvenizeState kind="loading" title="Preparing your expenses" description="Loading your claims and approvals." />
             ) : filteredClaims.length === 0 ? (
               <AvenizeState
-                kind={filter === 'all' ? 'first-use' : 'no-results'}
+                kind={filter === 'all' ? 'first-use' : 'filtered-empty'}
                 title={filter === 'all' ? 'No expenses yet' : 'No matching expenses'}
                 description={filter === 'all' ? 'Submit your first expense claim to start tracking business spending.' : 'Try another status filter.'}
               >
