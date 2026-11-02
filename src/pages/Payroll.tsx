@@ -96,6 +96,10 @@ export default function PayrollPage() {
     if (staff?.business_id) {
       fetchPayrollRuns()
       fetchStaff()
+    } else {
+      setPayrollRuns([])
+      setLoading(false)
+      setLoadError('Choose a business workspace to view payroll.')
     }
   }, [staff?.business_id])
 
