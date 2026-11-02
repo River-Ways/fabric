@@ -416,12 +416,14 @@ function ExpenseModal({
     currency: 'NGN',
   })
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!staff?.id) return
 
     setSubmitting(true)
+    setSubmitError(null)
     try {
       const { error } = await supabase.from('expense_claims').insert({
         staff_id: staff.id,
@@ -434,11 +436,11 @@ function ExpenseModal({
         status: 'pending',
         receipt_urls: [],
       })
-      if (error) { alert('Failed to save: ' + error.message); return }
+      if (error) { setSubmitError('Your expense claim could not be saved. Your details are still in this form; please try again.'); return }
       onSuccess()
     } catch (e) {
       console.error('Failed to submit:', e)
-      alert('That claim could not be submitted — please try again.')
+      setSubmitError('That claim could not be submitted. Your details are still in this form; please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -510,6 +512,8 @@ function ExpenseModal({
               required
             />
           </div>
+
+          {submitError && <AvenizeState kind="error" title="Expense claim not submitted" description={submitError} compact />}
 
           <div className="p-4 bg-[var(--av-primary-soft)] rounded-lg">
             <p className="text-sm text-[var(--av-primary)]">
