@@ -102,5 +102,19 @@
     "merge": false,
     "production_credentials_used": false,
     "note": "SUPABASE_DB_URL and service-role keys were not read or used. Only non-routable (10.255.255.1) and loopback targets were used."
+  },
+  "ci_wiring_audit": {
+    "charter_step": "do-not-stop-at-the-first-blocker step 3: is the plan validator / dependency checker wired into BLOCKING CI?",
+    "checked": [
+      "scripts/validate_convergence_plan.py",
+      "scripts/check_migration_apply.py",
+      "scripts/check_reviewed_set_table_coverage.py"
+    ],
+    "findings": {
+      "scripts/validate_convergence_plan.py": "NOT wired as a blocking check. Referenced ONLY in .github/workflows/schema-drift.yml paths: filters (lines 35-38 and 66-69), together with approve_convergence_plan.py, probe_convergence_state.py and apply_convergence_plan.sh. No job step runs it.",
+      "scripts/check_reviewed_set_table_coverage.py": "NOT referenced by any workflow at all.",
+      "scripts/check_migration_apply.py": "Wired blocking: .github/workflows/ci.yml job 'database-tests' (line 244), no continue-on-error."
+    },
+    "conclusion": "The convergence-plan validator and the reviewed-set coverage checker are not enforced by any blocking CI job at this SHA; a change that broke provenance or approved-set coverage would not be caught by a workflow job here. This matches queue rank 8 (issue 618). Reported, not fixed - wiring is workflow-scope, and issue 618 already has an open PR (dedup rule)."
   }
 }
