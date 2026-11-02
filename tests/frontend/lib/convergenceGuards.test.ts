@@ -200,6 +200,28 @@ describe('production convergence path fails closed', () => {
     expect(out.trim().split('\n')).toEqual(['LIVE_BLOCKED', 'OK'])
   })
 
+  it('the guard harness is hermetic even when live SUPABASE_* is exported (no hang)', () => {
+    // The blocking failure this work closed: with SUPABASE_* set, guard case 5
+    // (validator --verify-live) reached a live project and the execFileSync in
+    // the 'strict guard harness passes' test above timed out (spawnSync bash
+    // ETIMEDOUT). The harness must neutralize the inherited variables and fail
+    // closed on the missing key, completing well inside this timeout. Do NOT
+    // widen the timeout to mask a hang.
+    const out = execFileSync('bash', ['scripts/test_convergence_guards.sh'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: 120_000,
+      env: {
+        ...process.env,
+        SUPABASE_URL: 'https://kgsgqvatyleetyquffya.supabase.co',
+        SUPABASE_KEY: 'fake-key',
+        SUPABASE_SERVICE_ROLE_KEY: 'fake-service-role',
+        VITE_SUPABASE_URL: 'https://kgsgqvatyleetyquffya.supabase.co',
+      },
+    })
+    expect(out).toContain('failed: 0')
+  }, 180_000)
+
   it('the live DB verifier has a real exit code and counts inconclusive as failure', () => {
     const src = readFileSync(resolve(ROOT, 'scripts/verify_live_db.sh'), 'utf8')
     expect(src).toMatch(/RESULT: LIVE DB NOT VERIFIED/)
