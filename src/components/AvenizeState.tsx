@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react'
 import { AvenizeIcon } from './ui'
 
-type StateAction = {
-  label: string
-  onClick?: () => void
-  href?: string
-}
-
-type StateKind =
+export type StateKind =
   | 'loading'
   | 'first-use'
   | 'empty'
@@ -15,11 +9,21 @@ type StateKind =
   | 'saving'
   | 'success'
   | 'error'
+  | 'warning'
   | 'partial'
   | 'offline'
+  | 'reconnecting'
   | 'permission'
   | 'not-found'
   | 'no-results'
+  | 'filtered-empty'
+  | 'searching'
+  | 'disabled'
+  | 'confirming'
+
+type StateAction =
+  | { label: string; href: string; onClick?: never; disabled?: boolean }
+  | { label: string; onClick: () => void; href?: never; disabled?: boolean }
 
 type AvenizeStateProps = {
   kind: StateKind
@@ -40,21 +44,29 @@ const defaults: Record<StateKind, { title: string; description: string }> = {
   saving: { title: 'Saving', description: 'Your changes are being saved.' },
   success: { title: 'Done', description: 'Your changes were saved.' },
   error: { title: 'We couldn’t complete that', description: 'Try again or choose another action.' },
+  warning: { title: 'Please check this', description: 'Something needs your attention before you continue.' },
   partial: { title: 'Some information is unavailable', description: 'The rest of the page is still available.' },
-  offline: { title: 'You’re offline', description: 'We’ll keep your work safe where possible and reconnect when the connection returns.' },
+  offline: { title: 'You’re offline', description: 'Your connection is unavailable. Check your network before trying again.' },
+  reconnecting: { title: 'Reconnecting', description: 'Trying to restore your connection.' },
   permission: { title: 'You don’t have access', description: 'Your current permissions do not allow this action.' },
   'not-found': { title: 'We couldn’t find that', description: 'The item may have been moved, removed, or you may not have access to it.' },
   'no-results': { title: 'No matching results', description: 'Try changing your search or filters.' },
+  'filtered-empty': { title: 'Nothing matches these filters', description: 'Change or clear your filters to see more results.' },
+  searching: { title: 'Searching', description: 'Looking for matching information.' },
+  disabled: { title: 'Currently unavailable', description: 'This action is not available right now.' },
+  confirming: { title: 'Check before continuing', description: 'Please review the details before confirming this action.' },
 }
 
 function Icon({ kind }: { kind: StateKind }) {
-  if (kind === 'loading' || kind === 'refreshing' || kind === 'saving') return <AvenizeIcon name="loading" size="lg" className="animate-spin" aria-hidden="true" />
+  if (kind === 'loading' || kind === 'refreshing' || kind === 'saving' || kind === 'searching' || kind === 'reconnecting') {
+    return <AvenizeIcon name="loading" size="lg" className="animate-spin" aria-hidden="true" />
+  }
   if (kind === 'success') return <AvenizeIcon name="check" size="lg" aria-hidden="true" />
-  if (kind === 'error' || kind === 'partial') return <AvenizeIcon name="alert" size="lg" aria-hidden="true" />
+  if (kind === 'error' || kind === 'partial' || kind === 'warning' || kind === 'confirming') return <AvenizeIcon name="alert" size="lg" aria-hidden="true" />
   if (kind === 'offline') return <AvenizeIcon name="offline" size="lg" aria-hidden="true" />
-  if (kind === 'permission') return <AvenizeIcon name="lock" size="lg" aria-hidden="true" />
+  if (kind === 'permission' || kind === 'disabled') return <AvenizeIcon name="lock" size="lg" aria-hidden="true" />
   if (kind === 'not-found') return <AvenizeIcon name="document" size="lg" aria-hidden="true" />
-  if (kind === 'no-results') return <AvenizeIcon name="search" size="lg" aria-hidden="true" />
+  if (kind === 'no-results' || kind === 'filtered-empty') return <AvenizeIcon name="search" size="lg" aria-hidden="true" />
   return <AvenizeIcon name="refresh" size="lg" aria-hidden="true" />
 }
 
@@ -69,22 +81,22 @@ export function AvenizeState({
   role = kind === 'error' || kind === 'offline' || kind === 'permission' ? 'alert' : 'status',
 }: AvenizeStateProps) {
   const copy = defaults[kind]
-  const isBusy = kind === 'loading' || kind === 'refreshing' || kind === 'saving'
+  const isBusy = kind === 'loading' || kind === 'refreshing' || kind === 'saving' || kind === 'searching' || kind === 'reconnecting'
 
-  const renderAction = (item?: StateAction, primary = true) => {
+  const renderAction = (item: StateAction | undefined, primary = true) => {
     if (!item) return null
     const className = primary
-      ? 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-white transition hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
-      : 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+      ? 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-white transition hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
+      : 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
 
     const style = primary
       ? { backgroundColor: 'var(--av-primary)' }
       : { color: 'var(--av-text)', border: '1px solid var(--av-border)' }
 
-    if (item.href) {
-      return <a href={item.href} className={className} style={style}>{item.label}</a>
+    if ('href' in item && item.href) {
+      return <a href={item.href} className={className} style={style} aria-disabled={item.disabled || undefined} tabIndex={item.disabled ? -1 : undefined}>{item.label}</a>
     }
-    return <button type="button" onClick={item.onClick} className={className} style={style}>{item.label}</button>
+    return <button type="button" onClick={item.onClick} disabled={item.disabled} className={className} style={style}>{item.label}</button>
   }
 
   return (
@@ -124,10 +136,11 @@ export function AvenizeState({
   )
 }
 
-export function StateSkeleton({ children }: { children: ReactNode }) {
+export function StateSkeleton({ children, label = 'Loading content' }: { children: ReactNode; label?: string }) {
   return (
-    <div className="av-state-skeleton" aria-hidden="true">
-      {children}
+    <div className="av-state-skeleton" role="status" aria-label={label} aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div aria-hidden="true">{children}</div>
     </div>
   )
 }
