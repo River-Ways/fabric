@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
+import AvenizeState from '../components/AvenizeState'
 import {
   Users, Calendar, Clock, Award, FileText, Briefcase,
   Plus, Loader2, Check, X, AlertCircle,
@@ -84,14 +85,25 @@ function OverviewTab({ businessId }: { businessId?: string }) {
     activeContracts: 0,
   })
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!businessId) return
-    loadStats()
+    if (!businessId) {
+      setLoading(false)
+      setLoadError('Choose a business workspace to view people operations.')
+      return
+    }
+    void loadStats()
   }, [businessId])
 
   async function loadStats() {
+    if (!businessId) {
+      setLoading(false)
+      setLoadError('Choose a business workspace to view people operations.')
+      return
+    }
     setLoading(true)
+    setLoadError(null)
     try {
       const [staffRes, leaveRes, recruitmentRes, contractRes] = await Promise.all([
         supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId),
@@ -99,6 +111,11 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
         supabase.from('staff_contracts').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'active'),
       ])
+      const failed = [staffRes, leaveRes, recruitmentRes, contractRes].some(result => result.error)
+      if (failed) {
+        setLoadError('People overview could not be loaded. Staff and HR records have not been changed.')
+        return
+      }
       setStats({
         totalStaff: staffRes.count || 0,
         pendingLeave: leaveRes.count || 0,
@@ -107,11 +124,14 @@ function OverviewTab({ businessId }: { businessId?: string }) {
       })
     } catch (err) {
       console.error(err)
+      setLoadError('People overview could not be loaded. Please try again.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
+  if (loading) return <AvenizeState kind="loading" title="Preparing your people overview" description="Loading staff, leave, recruitment, and contract totals." />
+  if (loadError) return <AvenizeState kind="error" title="People overview is unavailable" description={loadError} action={businessId ? { label: 'Try again', onClick: () => void loadStats() } : undefined} />
 
   const cards = [
     { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: '#111111', bg: 'rgba(17, 17, 17, 0.08)' },
