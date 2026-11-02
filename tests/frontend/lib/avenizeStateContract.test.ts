@@ -71,6 +71,23 @@ describe('AvenizeState module contract', () => {
     expect(banner).toContain("kind={isOffline ? 'offline' : 'reconnecting'}")
   })
 
+  it('provides recoverable payroll and accounting data states', () => {
+    const payroll = readFileSync(join(SRC, 'pages', 'Payroll.tsx'), 'utf8')
+    const accounting = readFileSync(join(SRC, 'pages', 'Accounting.tsx'), 'utf8')
+    expect(payroll).toContain("setLoadError('Payroll runs could not be loaded.")
+    expect(payroll).toContain('kind="error" title="Payroll is unavailable"')
+    expect(payroll).toContain('kind="first-use" title="No payroll runs yet"')
+    expect(accounting).toContain('kind="error" title="Accounting is unavailable"')
+    expect(accounting).toContain('kind="loading" title="Preparing your accounting ledger"')
+  })
+
+  it('distinguishes empty search results from active filters across business surfaces', () => {
+    for (const page of ['CRM.tsx', 'Leads.tsx', 'ProjectsNigeria.tsx']) {
+      const source = readFileSync(join(SRC, 'pages', page), 'utf8')
+      expect(source).toContain("'filtered-empty'")
+    }
+  })
+
   it('does not expose a competing default-exported state component', () => {
     const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
     expect(source).toMatch(/export\s+function\s+StateSkeleton\s*\(/)
