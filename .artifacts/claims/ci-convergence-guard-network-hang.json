@@ -1,0 +1,26 @@
+{
+  "queue_entry": "rank 1 / ci:convergence-guard-network-hang",
+  "issue": null,
+  "issue_refs": [
+    645,
+    635,
+    626,
+    640,
+    636,
+    614,
+    618
+  ],
+  "run_id": "automation-b-20261102T0631Z",
+  "claimed_at": "2026-11-02T06:32:00Z",
+  "completed_at": "2026-11-02T06:40:00Z",
+  "status": "completed",
+  "branch": "openhands/hermetic-convergence-guards",
+  "base": "main",
+  "base_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "head_sha": "2c037852812434d5ae40354c820456a60d899723",
+  "pr": 648,
+  "mode": "NEW_FIX",
+  "scope": "Make scripts/test_convergence_guards.sh and scripts/test_verifier_negatives.sh hermetic so the unit-tests gate stops hanging when SUPABASE_*/VITE_SUPABASE_URL are exported. Add regression tests including the queue-mandated 'runs the harness WITH fake SUPABASE_* set and asserts it completes' test. No timeout widening.",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261102T0631Z-rank1-hermetic-guards.json",
+  "outcome": "New scripts/lib/hermetic_env.sh (neutralize_supabase_env + assert_hermetic + SCRUB) sourced by both suites; regression tests added to tests/frontend/lib/convergenceGuards.test.ts (4 -> 5 new). Draft PR #648 (base main). Harness 21/0 in 0.83s with creds set (was >30s hang); negative suite 8/0 in 0.94s; vitest 19/19. No database needed. No CI run observed (runner_id=0 = INFRASTRUCTURE BLOCKED)."
+}

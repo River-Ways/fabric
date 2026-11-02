@@ -1,0 +1,106 @@
+{
+  "artifact": "repair-run",
+  "stage": "Automation B - autonomous repair loop",
+  "run_id": "automation-b-20261102T0631Z",
+  "timestamp": "2026-11-02T06:40:00Z",
+  "repository": "akinsify00511-cpu/fabric",
+  "queue_entry": "rank 1 / ci:convergence-guard-network-hang (queue recommended_next_task)",
+  "issue_refs": [],
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git; git rev-parse HEAD",
+  "head_sha": "2c037852812434d5ae40354c820456a60d899723",
+  "branch": "openhands/hermetic-convergence-guards",
+  "base": "main",
+  "base_reason": "CI-tooling base convention: sibling openhands/* CI PRs #643, #641, #627 all target main (not a release branch).",
+  "pr": 648,
+  "pr_state": "draft",
+  "mode": "NEW_FIX",
+  "dedup": {
+    "method": "GET /pulls?state=open&per_page=100 (94 open PRs) + base-branch distribution + scan titles/bodies/head-refs for the harness reference",
+    "finding": "No open PR fixes the hang. PR #643 only wires the harness into CI and asserts the wiring; it does not make it hermetic. PR #610 is the reviewed release-lineage shape this fix reuses (verbatim scripts/lib/hermetic_env.sh).",
+    "competing_fix_written": false
+  },
+  "defect": "tests/frontend/lib/convergenceGuards.test.ts runs scripts/test_convergence_guards.sh (120s) and scripts/test_verifier_negatives.sh (180s) via execFileSync, inheriting the parent env. The control-plane workflow exports SUPABASE_URL before npm run test:unit, so guard case 5 (validator --verify-live) reached a production project and exceeded the timeout -> 'spawnSync bash ETIMEDOUT' (run 41298001655, unit-tests exit 1, 422.7s). The verifier negative suite's resolver reads SUPABASE_URL OR VITE_SUPABASE_URL, so env -u SUPABASE_URL alone left it pointed at production.",
+  "fix": "scripts/lib/hermetic_env.sh (NEW): neutralize_supabase_env (unsets SUPABASE_URL/KEY/ANON_KEY/SERVICE_ROLE_KEY + VITE_SUPABASE_URL/ANON_KEY), assert_hermetic (refuses a non-loopback URL-valued name), SCRUB (env -u prefix array). Both suites source it, neutralize up front, then assert. Per-case invocations use ${SCRUB[@]}.",
+  "regression_tests": [
+    "the guard harness is hermetic even when live SUPABASE_* is exported (no hang) - queue-mandated; 120s timeout; on main this is spawnSync ETIMEDOUT",
+    "the negative suite is hermetic even when a live VITE_SUPABASE_URL is exported",
+    "assert_hermetic refuses a non-loopback Supabase URL",
+    "assert_hermetic accepts loopback",
+    "neutralize_supabase_env drops a live VITE_SUPABASE_URL so assert_hermetic then passes"
+  ],
+  "commands": [
+    {
+      "cmd": "bash scripts/test_convergence_guards.sh",
+      "when": "main baseline (no creds)",
+      "exit": 0,
+      "observed": "guards passed: 21 | failed: 0; 0.83s"
+    },
+    {
+      "cmd": "env SUPABASE_URL=https://10.255.255.1 SUPABASE_KEY=dummy SUPABASE_SERVICE_ROLE_KEY=dummy bash scripts/test_convergence_guards.sh",
+      "when": "main BEFORE fix",
+      "exit": null,
+      "observed": "HANG >30s (killed) - reproduced"
+    },
+    {
+      "cmd": "env SUPABASE_URL=https://10.255.255.1 SUPABASE_KEY=dummy SUPABASE_SERVICE_ROLE_KEY=dummy bash scripts/test_convergence_guards.sh",
+      "when": "head AFTER fix",
+      "exit": 0,
+      "observed": "guards passed: 21 | failed: 0; 0.83s"
+    },
+    {
+      "cmd": "env SUPABASE_URL=... VITE_SUPABASE_URL=... bash scripts/test_verifier_negatives.sh",
+      "when": "head AFTER fix",
+      "exit": 0,
+      "observed": "negative checks passed: 8 | failed: 0; 0.94s"
+    },
+    {
+      "cmd": ". scripts/lib/hermetic_env.sh; assert_hermetic",
+      "when": "main BEFORE fix",
+      "exit": 1,
+      "observed": "No such file or directory; assert_hermetic undefined (helper absent on main)"
+    },
+    {
+      "cmd": "npx vitest run tests/frontend/lib/convergenceGuards.test.ts",
+      "when": "head AFTER fix",
+      "exit": 0,
+      "observed": "Test Files 1 passed (1); Tests 19 passed (19); 5.03s"
+    }
+  ],
+  "input_hashes_sha256": {
+    "scripts/lib/hermetic_env.sh": "713f0d74a7b83eae67a0b00ddcf58381a5bd44ebaa7180d63bc8361a02434796",
+    "scripts/test_convergence_guards.sh": "d7fbb0389c555c83a2026ac0eee7bc9099678c865effaf9445b133e98ac36a34",
+    "scripts/test_verifier_negatives.sh": "ab417f5407acc134296e0a999200d3475ee0b4e176bc015342b8630587607c1c",
+    "tests/frontend/lib/convergenceGuards.test.ts": "5ae268bedd1adeb9555ad725376aa84013db658e072b85bf1f306c7906ce5ce1"
+  },
+  "tool_versions": {
+    "node": "v24.21.0",
+    "npm": "11.21.0",
+    "python3": "3.13.15",
+    "git": "2.47.3"
+  },
+  "evidence_legend": {
+    "TEST-CONFIRMED": "harness completes with creds set (was hang); negative suite green with live VITE_ var; vitest 19/19; assert_hermetic accepts loopback / refuses non-loopback",
+    "SOURCE-CONFIRMED": "verify-production resolver reads SUPABASE_URL or VITE_SUPABASE_URL; hermetic_env.sh absent on main (404); identical helper exists on release/pre-ads-combined",
+    "INFERRED": "the ~9-minute live-endpoint figure is from the release-lineage commit message, not re-measured (no live endpoint contacted)",
+    "UNRESOLVED": "no CI run observed - Actions cannot allocate runners on this account (runner_id=0, zero steps = INFRASTRUCTURE BLOCKED, never PASS)"
+  },
+  "infrastructure": {
+    "verdict": "INFRASTRUCTURE_BLOCKED",
+    "statement": "No repository gate workflow executed on this account; no CI result is claimed."
+  },
+  "not_verified": [
+    "No database in this sandbox (pg_isready/psql unavailable); tests/database/*.sql and check_migration_apply.py were not run and are not claimed. This change needs no database.",
+    "No live Supabase endpoint contacted, by design.",
+    "scripts/lib/hermetic_env.sh may conflict with release/pre-ads-combined when that lineage lands on main."
+  ],
+  "safety": {
+    "production_writes": false,
+    "production_migration": false,
+    "deployment": false,
+    "real_payments": false,
+    "merge": false,
+    "production_credentials_used": false,
+    "note": "SUPABASE_DB_URL and service-role keys were not read or used. Only non-routable (10.255.255.1) and loopback targets were used."
+  }
+}
