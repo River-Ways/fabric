@@ -49,7 +49,7 @@ export default function ExpenseClaimsPage() {
   }, [staff?.business_id, staff?.id])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) { setLoading(false); setError('Your workspace is not available. Check your access and try again.'); return }
     setLoading(true)
     setError(null)
 
@@ -59,8 +59,9 @@ export default function ExpenseClaimsPage() {
         .from('expense_categories')
         .select('*')
         .eq('business_id', staff.business_id)
-        .eq('is_active', true)
+         .eq('is_active', true)
         .order('name')
+      if (cats.error) throw cats.error
 
       // Load user's claims
       const { data: userClaims } = await supabase
@@ -69,10 +70,11 @@ export default function ExpenseClaimsPage() {
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(50)
+      if (userClaims.error) throw userClaims.error
 
-      const claimsWithCats: ExpenseClaim[] = (userClaims || []).map(c => ({
+      const claimsWithCats: ExpenseClaim[] = (userClaims.data || []).map(c => ({
         ...c,
-        category: cats?.find(cat => cat.id === c.category_id) || c.category,
+        category: cats.data?.find(cat => cat.id === c.category_id) || c.category,
       }))
       setClaims(claimsWithCats)
 
@@ -83,11 +85,12 @@ export default function ExpenseClaimsPage() {
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (pending.error) throw pending.error
 
-        setPendingApprovals(pending || [])
+        setPendingApprovals(pending.data || [])
       }
 
-      setCategories(cats || [])
+      setCategories(cats.data || [])
     } catch (e) {
       console.error('Failed to load expenses:', e)
       setError('Expense data could not be loaded. Your existing claims have not been changed.')
@@ -243,9 +246,7 @@ export default function ExpenseClaimsPage() {
 
           <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
             {error ? (
-              <AvenizeState kind="error" title="Expenses are unavailable" description={error}>
-                <button type="button" onClick={() => void loadData()} className="avenize-state__action">Try again</button>
-              </AvenizeState>
+              <AvenizeState kind="error" title="Expenses are unavailable" description={error} action={{ label: 'Try again', onClick: () => void loadData() }} />
             ) : loading ? (
               <AvenizeState kind="loading" title="Preparing your expenses" description="Loading your claims and approvals." />
             ) : filteredClaims.length === 0 ? (
@@ -310,7 +311,11 @@ export default function ExpenseClaimsPage() {
             <h2 className="font-semibold">Pending Approvals</h2>
           </div>
 
-          {pendingApprovals.length === 0 ? (
+          {loading ? (
+            <AvenizeState kind="loading" title="Loading approvals" description="Checking claims that need your attention." />
+          ) : error ? (
+            <AvenizeState kind="error" title="Approvals are unavailable" description={error} action={{ label: 'Try again', onClick: () => void loadData() }} />
+          ) : pendingApprovals.length === 0 ? (
             <AvenizeState kind="empty" title="All caught up" description="There are no pending expense claims waiting for approval." />
           ) : (
             <div className="divide-y divide-black/[0.06]">
