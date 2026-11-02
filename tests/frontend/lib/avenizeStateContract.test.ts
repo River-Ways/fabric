@@ -49,7 +49,7 @@ describe('AvenizeState module contract', () => {
     const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
     for (const state of ['loading', 'first-use', 'empty', 'refreshing', 'saving', 'success', 'error', 'warning', 'partial', 'offline', 'reconnecting', 'permission', 'not-found', 'no-results', 'filtered-empty', 'searching', 'disabled', 'confirming']) {
       expect(source).toContain(`| '${state}'`)
-      expect(source).toContain(`  '${state}':`)
+      expect(source).toMatch(new RegExp(`  ['\\"]?${state}['\\"]?:`))
     }
   })
 
