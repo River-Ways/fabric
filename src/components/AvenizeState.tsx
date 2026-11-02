@@ -94,7 +94,8 @@ export function AvenizeState({
       : { color: 'var(--av-text)', border: '1px solid var(--av-border)' }
 
     if ('href' in item && item.href) {
-      return <a href={item.href} className={className} style={style} aria-disabled={item.disabled || undefined} tabIndex={item.disabled ? -1 : undefined}>{item.label}</a>
+      if (item.disabled) return <span className={className} style={style} aria-disabled="true">{item.label}</span>
+      return <a href={item.href} className={className} style={style}>{item.label}</a>
     }
     return <button type="button" onClick={item.onClick} disabled={item.disabled} className={className} style={style}>{item.label}</button>
   }
