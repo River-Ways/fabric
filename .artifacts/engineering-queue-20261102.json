@@ -1,0 +1,93 @@
+{
+  "artifact": "engineering-queue",
+  "stage": "automation-a-daily-engineering-queue",
+  "generated_at": "2026-11-02T06:20:00Z",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "authority": "read + investigate only. No branch, no push (except the automation/state artifact), no PR, no code change.",
+  "tool_versions": {"python": "3.13.15", "node": "v24.21.0", "bash": "5.2.37(1)-release", "npm": "11.21.0", "method": "GitHub REST API via github_token; local bash harnesses; no database, no production contact"},
+  "evidence_legend": {
+    "SOURCE-CONFIRMED": "read directly from repository files or GitHub API responses at the candidate SHA",
+    "TEST-CONFIRMED": "reproduced locally in this sandbox with a command and exit code recorded below",
+    "INFERRED": "conclusion drawn from SOURCE-CONFIRMED facts; not independently executed",
+    "UNRESOLVED": "could not be confirmed in this sandbox (no runner allocation, no database, or requires production credentials)"
+  },
+  "prior_stage_outputs_consumed": {
+    "engineering-queue.json": "prior Automation A run, generated_at 2026-11-01T06:06:55Z, candidate_sha 1fb8f88c - read as the previous queue",
+    "claims/ci-no-migration-replay-step.json": "repair loop (automation-b-20261101T0630Z) acted on the prior queue's rank 12 and produced draft PR #643 (wire convergence guards into blocking CI). PR #643 is therefore the answer to the prior rank 12, NOT to this run's rank 1.",
+    "blockers.json": "records issue-636 DB-replay verification as BLOCKED (no database in sandbox) - consistent with this run"
+  },
+  "infrastructure_truth": {
+    "method": "GET /repos/{repo}/actions/runs?branch=main&per_page=40 then /actions/runs/{id}/jobs; inspect runner_id, runner_name, steps[]",
+    "window": "last 40 runs on main (2026-10-29 .. 2026-11-02)",
+    "success": 5,
+    "failed_but_EXECUTED_runner_allocated_steps_gt_0": 3,
+    "failed_INFRA_BLOCKED_runner_id_0_zero_steps": 32,
+    "new_since_prior_queue": "The 3 EXECUTED failures (41280959659 Contract Sentinel, 41298001655 Avenize Control Plane, 41301319918 Platform Ops Cron) all share checkout SHA 1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0. A runner WAS allocated; these are real step-level failures, not no-allocation events.",
+    "interpretation": "Infrastructure is still broadly blocked (32/40), but for this candidate three workflows executed and produced step-level evidence. Those executed failures are the only trustworthy CI signal at this SHA; the 32 infra-blocked runs are infrastructure-blocked and must never be read as pass.",
+    "executed_failure_detail": {
+      "41298001655": {"workflow": "Avenize Control Plane / Unified contract and engineering gate", "verdict": "FAIL", "failed_checks": ["security-launch-audit", "dependency-audit", "unit-tests"], "blocked_checks": ["production-certification", "production-e2e"], "passing_checks": ["contract-manifest", "schema-drift", "rpc-signatures", "edge-functions", "governance-schema", "typecheck", "lint", "build"]},
+      "41280959659": {"workflow": "Contract Sentinel", "detail": "verify-production.sh exited 2: 'ERROR: set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)' - no credentials available to the job."},
+      "41301319918": {"workflow": "Platform Ops Cron", "detail": "Ubuntu 24.04.5, runner image 20261025.353.1; scheduled operational cron, not a code gate."}
+    }
+  },
+  "local_check_results": [
+    {"check": "bash scripts/test_convergence_guards.sh", "result": "PASS", "exit_code": 0, "duration_s": 0.8, "note": "21 guards passed, 0 failed - ONLY when no SUPABASE_* credential is present"},
+    {"check": "bash scripts/test_verifier_negatives.sh", "result": "PASS", "exit_code": 0, "duration_s": 0.96, "note": "8 negative checks passed - same hermeticity caveat"},
+    {"check": "env SUPABASE_URL=https://10.255.255.1 SUPABASE_KEY=dummy SUPABASE_SERVICE_ROLE_KEY=dummy bash scripts/test_convergence_guards.sh", "result": "HANG (killed by outer timeout)", "exit_code": "124 (timeout)", "duration_s": ">=40", "note": "TEST-CONFIRMED root cause of the CI unit-tests failure"},
+    {"check": "SUPABASE_URL=https://10.255.255.1 SUPABASE_KEY=dummy SUPABASE_SERVICE_ROLE_KEY=dummy validate_convergence_plan.py --verify-live (empty reviewed_apply_set)", "result": "HANG (killed by timeout)", "exit_code": "124 (timeout)", "duration_s": "30.0", "note": "harness case 5; probe_convergence_state.py -> verify_production_contract.py --json over the network with no client-side bound"},
+    {"check": "python3 scripts/security_launch_audit.py", "result": "FAIL by design (fail-closed)", "exit_code": 2, "note": "exit 2 = at least one unresolved BLOCKED/WARN control; intentional per source lines 103-110"},
+    {"check": "npm audit --omit=dev", "result": "1 critical", "exit_code": 1, "note": "dompurify <=3.4.16, GHSA-cg2g-xh64-v4q7 / GHSA-mrv2-3pqr-j5jr / GHSA-c6gr-qvv4-5v3f; matches dependency-audit failure"},
+    {"check": "database suites (tests/database/*.sql, psql)", "result": "BLOCKED (no database in sandbox)", "exit_code": null, "note": "per environment contract: not attempted, not retried, not installed"}
+  ],
+  "input_hashes": {
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/test_verifier_negatives.sh": "9c5f30d60071c8b05700c2d6ceae5e42d3dda326900dc05e3393000a2ea76055",
+    "tests/frontend/lib/convergenceGuards.test.ts": "315e15e31acbfc18e1bfd26c7d785824baebced0fc7cf1180cbd34c0968e7322",
+    "scripts/probe_convergence_state.py": "71086f55c656b174f3dc26fcda24c9cc19ae5f876ce6593a60b6988b92011b71",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee"
+  },
+  "deduplication": {
+    "method": "GET /pulls?state=open&per_page=100 and /branches?per_page=100; search PR title/body/head-ref for each candidate issue number",
+    "covered_by_open_PR": {
+      "640": {"pr": 641, "state": "open", "draft": true, "head": "openhands/640-migration-replay-guard", "verdict": "COVERED - do not write a competing fix"},
+      "636": {"pr": 638, "state": "open", "draft": true, "head": "fix/issue-636-migration-replay-idempotency", "verdict": "COVERED"},
+      "626": {"pr": 627, "state": "open", "draft": true, "verdict": "COVERED - dompurify override ^3.4.17"},
+      "614": {"prs": [617, 619, 610], "verdict": "COVERED"},
+      "618": {"pr": 619, "verdict": "COVERED"},
+      "622": {"prs": [617, 630], "verdict": "COVERED"},
+      "596": {"pr": 599, "verdict": "COVERED (prior claim: SUPERSEDED)"}
+    },
+    "uncovered": ["635", "645", "ci:convergence-guard-network-hang (no issue yet)", "544"],
+    "note": "No open PR references #635, #645, or the guard-timeout defect. PR #643 ('ci(convergence): run the fail-closed guard harness as a blocking check') is the closest work but does NOT address the network hang: it adds a new CI job that calls the same non-hermetic harness, and that job's environment does not carry SUPABASE_URL (only the control-plane workflow's unit-tests job does)."
+  },
+  "queue": [
+    {"rank": 1, "id": "ci:convergence-guard-network-hang", "title": "The 'no-network' convergence guard harness reaches production when SUPABASE_* is set, hanging the unit-tests check (TEST-CONFIRMED)", "severity": "P0", "class": "code-defect", "why_it_matters": "tests/frontend/lib/convergenceGuards.test.ts runs scripts/test_convergence_guards.sh (timeout 120s) and scripts/test_verifier_negatives.sh (timeout 180s) via execFileSync, inheriting the parent environment. The control-plane workflow exports SUPABASE_URL=https://kgsgqvatyleetyquffya.supabase.co before npm run test:unit. With SUPABASE_URL/SUPABASE_KEY/SUPABASE_SERVICE_ROLE_KEY present, guard case 5 (validator --verify-live) invokes probe_convergence_state.py, which shells out to verify_production_contract.py with no client-side timeout bound; it reached for a production Supabase project and exceeded 120s. Evidence: unit-tests exit_code=1, duration_seconds=422.7, both failing tests 'Error: spawnSync bash ETIMEDOUT' (run 41298001655). Locally the harness passes in 0.8s with no credentials and hangs (killed at 30s/40s) with credentials present. Fail-closed-correctness defect: a harness documented as 'no database and no network' does both. It is the current blocking failure of the unit-tests gate at this SHA.", "next_permitted_action": "Repair loop (allowed): make the harness hermetic - pass a scrubbed env to the vitest child (drop SUPABASE_URL/VITE_SUPABASE_URL/SUPABASE_KEY/SUPABASE_SERVICE_ROLE_KEY/SUPABASE_ANON_KEY/SUPABASE_DB_URL) and/or force the live-probe path offline, and add a regression test that runs the harness WITH fake SUPABASE_* set and asserts it completes and fails closed rather than hanging. Do NOT widen the timeout to mask it. No production credentials or migrations needed."},
+    {"rank": 2, "id": "645", "title": "P0 (security): first migration replay mutates the RLS surface and re-opens public.user_xp to anon", "severity": "P0", "class": "security", "why_it_matters": "Distinct consequence of the non-idempotent chain (#636) found by Automation C on this exact candidate: the first replay mutates the RLS surface and re-opens a table to anon. A production replay would silently widen access. Uncovered by any open PR.", "next_permitted_action": "INVESTIGATE only. A fix changes the approved migration set / convergence scope, which per the authority table 'Requires explicit review'. Route to a human-authorized owner, or restrict the repair loop to a non-production rehearsal artifact plus a regression guard that fails closed."},
+    {"rank": 3, "id": "635", "title": "P0 ads gate: convergence provenance candidate binding breaks under the repo's squash-merge convention", "severity": "P0", "class": "scope-change", "why_it_matters": "Highest-severity ads-gate item with NO open PR. Squash-merge rewrites the candidate SHA, so the provenance candidate binding cannot be satisfied as written.", "next_permitted_action": "Requires explicit review: choosing the canonical candidate identity (merge commit vs tree hash) is a release-scope decision. A human must pick the binding rule before the repair loop implements it."},
+    {"rank": 4, "id": "626", "title": "P0 (security): upgrade transitive dompurify - critical XSS advisory (GHSA-cg2g-xh64-v4q7)", "severity": "P0", "class": "security", "why_it_matters": "TEST-CONFIRMED: npm audit --omit=dev reports 1 critical (dompurify <=3.4.16); the control-plane dependency-audit check exits 1 for the same advisory. dompurify is a runtime XSS sanitizer.", "next_permitted_action": "COVERED by open draft PR #627 (lift override to ^3.4.17). Do not duplicate. Verify the bump clears the audit; a human merges."},
+    {"rank": 5, "id": "640", "title": "P1 (security): systemic replay hazard - last definition of 6 tenant SECURITY DEFINER RPCs is unguarded", "severity": "P1", "class": "security", "why_it_matters": "Prior queue's rank-1 item; COVERED by open draft PR #641, which adds a replay guard (check_migration_replay_guards.py + baseline + test harness) and a blocking CI job. Re-handing to the repair loop would spin and risk a competing fix (dedup rule).", "next_permitted_action": "Verify PR #641 against the candidate (its regression suite and the real-tree guard); report TEST-CONFIRMED vs UNRESOLVED and push a minimal commit to that same branch only if a genuine gap is found. Do not open a second PR."},
+    {"rank": 6, "id": "636", "title": "P0: migration chain is not idempotent - tenant RPC authorization closure does not hold on replay", "severity": "P0", "class": "security", "why_it_matters": "Root cause behind #640/#645. COVERED by open draft PR #638 (evidence/repro) plus #641 (guard).", "next_permitted_action": "Verify #638/#641 together; the actual chain fix touches migrations and needs explicit review."},
+    {"rank": 7, "id": "614", "title": "P0 ads gate: make convergence-plan provenance independently reproducible", "severity": "P0", "class": "code-defect", "why_it_matters": "Umbrella ads-gate provenance item; COVERED by PRs #617/#619/#610.", "next_permitted_action": "Verify the covering PRs; do not duplicate."},
+    {"rank": 8, "id": "618", "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED plan and fails open", "severity": "P1", "class": "code-defect", "why_it_matters": "A checker defaulting to the wrong plan can pass while the approved set is unverified - the 'gate that cannot fail' shape. COVERED by draft PR #619.", "next_permitted_action": "Verify PR #619; a fail-closed default change is within repair-loop authority if #619 stalls."},
+    {"rank": 9, "id": "622", "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches", "severity": "P0", "class": "code-defect", "why_it_matters": "Coverage gap: guards skip exactly the release branches they must protect. COVERED by PRs #617/#630.", "next_permitted_action": "Verify the covering PRs; adjacent to rank 1 (the harness they wire is itself non-hermetic)."},
+    {"rank": 10, "id": "596", "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production convergence", "severity": "P0", "class": "code-defect", "why_it_matters": "COVERED by draft PR #599 (prior claim: SUPERSEDED).", "next_permitted_action": "Verify PR #599; do not duplicate."},
+    {"rank": 11, "id": "544", "title": "Security: verify vulnerability intake and complete production evidence gates", "severity": "P1", "class": "external-evidence-required", "why_it_matters": "No open PR. Completion depends on production evidence this sandbox cannot produce.", "next_permitted_action": "Classify BLOCKED (external evidence required). Complete only the independent local parts and record the missing authorized evidence."},
+    {"rank": 12, "id": "deps:dependabot", "title": "Open dependabot PRs (#647 production-deps group, plus npm_and_yarn and github_actions groups)", "severity": "P2", "class": "code-defect", "why_it_matters": "#647 (13 prod updates, head updated 2026-11-02T05:46Z) is fresh and non-draft; the 4 most recent main runs are dependabot lockfile updates (all success).", "next_permitted_action": "Verify the group bump keeps npm audit clean (dompurify is separate, #627); a human merges. No production credentials needed."},
+    {"rank": 13, "id": "infra:runner-allocation", "title": "GitHub Actions cannot allocate runners for most gate workflows (runner_id=0, zero steps)", "severity": "P0", "class": "infrastructure-blocked", "why_it_matters": "32 of the last 40 main runs never allocated a runner. Per the charter this is infrastructure-blocked, never a pass and never a code failure.", "next_permitted_action": "Do not claim a workflow executed when it did not; do not change billing or buy minutes. Owner decision required."}
+  ],
+  "recommended_next_task": {
+    "id": "ci:convergence-guard-network-hang",
+    "type": "code-defect",
+    "title": "Make the 'no-network' convergence guard harness hermetic so the unit-tests check stops hanging (TEST-CONFIRMED)",
+    "reason": "Hand this to the repair loop. It is the only item in the queue that is (a) uncovered by any open PR, (b) TEST-CONFIRMED as the live blocking failure of the unit-tests gate at this candidate SHA (spawnSync bash ETIMEDOUT, unit-tests exit 1 / 422.7s in run 41298001655; reproduced locally: passes in 0.8s without credentials, hangs when SUPABASE_* is set), (c) independently actionable with no production credentials, no database, and no migration/scope change, and (d) unblocking for other work - while unit-tests is red the control-plane verdict cannot surface the real remaining failures, and the same non-hermetic harness is being wired into CI by PR #643. The fix is within AI authority ('Fix bugs and add regression tests') and must not widen the timeout to mask the hang.",
+    "authority_note": "This is a code-defect in a verification harness, not a security control, a migration, or a production action, so the repair loop may change it. The repair loop must NOT delete or weaken the guards and must NOT extend the timeout instead of fixing the environment leak."
+  },
+  "hard_rules_respected": [
+    "No file outside .artifacts/ was modified.",
+    "No branch, commit, or pull request was created by the investigation (only the automation/state artifact commit).",
+    "No unexecuted check was reported as a pass; the 32 runner_id=0 runs are recorded as infrastructure-blocked.",
+    "No production evidence was invented; production-certification and production-e2e are recorded as BLOCKED.",
+    "No production credential (SUPABASE_DB_URL / service-role key) was read or used.",
+    "The report was built from independently observed evidence, not from the plan it validates."
+  ]
+}
