@@ -201,7 +201,11 @@ export default function ProjectsNigeria() {
   }
 
   const loadJobs = useCallback(async () => {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setLoading(false)
+      setError('Choose a business workspace to view projects.')
+      return
+    }
     
     setLoading(true)
     setError(null)
@@ -446,14 +450,12 @@ export default function ProjectsNigeria() {
 
       {/* Jobs List */}
       {error ? (
-        <AvenizeState kind="error" title="Projects are unavailable" description={error}>
-          <button type="button" onClick={() => void loadJobs()} className="avenize-state__action">Try again</button>
-        </AvenizeState>
+        <AvenizeState kind="error" title="Projects are unavailable" description={error} action={staff?.business_id ? { label: 'Try again', onClick: () => void loadJobs() } : undefined} />
       ) : loading ? (
         <AvenizeState kind="loading" title="Preparing your projects" description="Loading your project pipeline." />
       ) : filteredJobs.length === 0 ? (
         <AvenizeState
-          kind={searchQuery || typeFilter !== 'all' || stageFilter !== 'all' ? 'no-results' : 'first-use'}
+          kind={searchQuery ? 'no-results' : typeFilter !== 'all' || stageFilter !== 'all' ? 'filtered-empty' : 'first-use'}
           title={searchQuery || typeFilter !== 'all' || stageFilter !== 'all' ? 'No matching projects' : 'No projects yet'}
           description={searchQuery || typeFilter !== 'all' || stageFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Create your first project to start tracking delivery, value and deadlines.'}
         >
