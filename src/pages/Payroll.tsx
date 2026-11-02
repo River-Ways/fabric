@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import AvenizeState from '../components/AvenizeState'
 import { hasPermission } from '../lib/permissions'
 import {
   Wallet, Plus, Search, Calendar, FileText, CheckCircle2, Clock, Trash2, Eye, X
@@ -75,6 +76,7 @@ export default function PayrollPage() {
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
   const [,setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [showDetailModal, setShowDetailModal] = useState(false)
@@ -98,10 +100,16 @@ export default function PayrollPage() {
   }, [staff?.business_id])
 
   async function fetchPayrollRuns() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setPayrollRuns([])
+      setLoadError('Choose a business workspace to view payroll.')
+      setLoading(false)
+      return
+    }
 
     try {
       setLoading(true)
+      setLoadError(null)
       const { data, error } = await supabase
         .from('payroll_runs')
         .select(`
@@ -115,6 +123,7 @@ export default function PayrollPage() {
       setPayrollRuns(data || [])
     } catch (error) {
       console.error('Error fetching payroll runs:', error)
+      setLoadError('Payroll runs could not be loaded. Your existing payroll records have not been changed.')
       showToast('Failed to load payroll runs', 'error')
     } finally {
       setLoading(false)
@@ -372,17 +381,11 @@ export default function PayrollPage() {
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {loading ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center">
-                      <div className="animate-spin w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full mx-auto"></div>
-                    </td>
-                  </tr>
+                  <tr><td colSpan={6} className="px-4 py-8"><AvenizeState kind="loading" compact title="Loading payroll runs" description="Retrieving payroll periods and totals." /></td></tr>
+                ) : loadError ? (
+                  <tr><td colSpan={6} className="px-4 py-8"><AvenizeState kind="error" title="Payroll is unavailable" description={loadError} action={staff?.business_id ? { label: 'Try again', onClick: fetchPayrollRuns } : undefined} /></td></tr>
                 ) : payrollRuns.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--av-text-muted)]">
-                      No payroll runs found
-                    </td>
-                  </tr>
+                  <tr><td colSpan={6} className="px-4 py-8"><AvenizeState kind="first-use" title="No payroll runs yet" description="Create a payroll run when your business is ready to prepare a pay period." action={canManage ? { label: 'Create payroll run', onClick: () => openModal() } : undefined} /></td></tr>
                 ) : (
                   payrollRuns.map((run) => (
                     <tr key={run.id} className="hover:bg-gray-50">
