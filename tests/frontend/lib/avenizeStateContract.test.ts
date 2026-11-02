@@ -60,6 +60,17 @@ describe('AvenizeState module contract', () => {
     expect(source).toMatch(/aria-hidden="true">\{children\}/)
   })
 
+  it('wires offline and reconnecting feedback into the workspace shell', () => {
+    const shell = readFileSync(join(SRC, 'components', 'Shell.tsx'), 'utf8')
+    const banner = readFileSync(join(SRC, 'components', 'NetworkStatusBanner.tsx'), 'utf8')
+    expect(shell).toContain('NetworkStatusBanner')
+    expect(banner).toContain("window.addEventListener('offline'")
+    expect(banner).toContain("window.addEventListener('online'")
+    expect(banner).toContain("window.removeEventListener('offline'")
+    expect(banner).toContain("window.removeEventListener('online'")
+    expect(banner).toContain("kind={isOffline ? 'offline' : 'reconnecting'}")
+  })
+
   it('does not expose a competing default-exported state component', () => {
     const source = readFileSync(join(SRC, 'components', 'AvenizeState.tsx'), 'utf8')
     expect(source).toMatch(/export\s+function\s+StateSkeleton\s*\(/)
