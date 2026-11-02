@@ -78,10 +78,17 @@ export function AvenizeState({
   secondaryAction,
   children,
   compact = false,
-  role = kind === 'error' || kind === 'offline' || kind === 'permission' ? 'alert' : 'status',
+  role = kind === 'error' || kind === 'warning' || kind === 'offline' || kind === 'permission' ? 'alert' : 'status',
 }: AvenizeStateProps) {
   const copy = defaults[kind]
   const isBusy = kind === 'loading' || kind === 'refreshing' || kind === 'saving' || kind === 'searching' || kind === 'reconnecting'
+  const iconTone = kind === 'success'
+    ? { backgroundColor: 'var(--av-success-soft)', color: 'var(--av-success)' }
+    : kind === 'error' || kind === 'permission'
+      ? { backgroundColor: 'var(--av-danger-soft)', color: 'var(--av-danger)' }
+      : kind === 'warning' || kind === 'partial' || kind === 'offline' || kind === 'confirming'
+        ? { backgroundColor: 'var(--av-warning-soft)', color: 'var(--av-warning)' }
+        : { backgroundColor: 'var(--av-primary-soft)', color: 'var(--av-primary)' }
 
   const renderAction = (item: StateAction | undefined, primary = true) => {
     if (!item) return null
@@ -110,7 +117,7 @@ export function AvenizeState({
       <div className="mx-auto flex max-w-md flex-col items-center">
         <div
           className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl"
-          style={{ backgroundColor: 'var(--av-primary-soft)', color: 'var(--av-primary)' }}
+          style={iconTone}
           aria-hidden="true"
         >
           <Icon kind={kind} />
