@@ -6455,3 +6455,26 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-11-03): migration-safety rehearsal - fail closed (Automation C)
+
+Daily disposable-database rehearsal of the 466-file chain at
+`1fb8f88c`. Verdict **NOT CERTIFIED**: the chain applies 466/466 from empty
+(exit 0, empty baseline) but is not idempotent, and the first replay mutates the
+RLS surface.
+
+- Replay: **92/466 fail**, deterministic (73 policy-exists, 7 relation-exists,
+  4 trigger-exists, 3 type-exists, 3 return-type, 1 ambiguous overload, 1 tenant
+  RPC closure). Reproduces issue #636.
+- Re-confirmed live: after the first replay `public.user_xp` carries
+  `Allow all on user_xp` FOR ALL USING(true) on roles={public}; `anon` reads a
+  victim's XP row (`rows=1 maxxp=4242`). Policies 1093 -> 1124, functions
+  775 -> 776. Mechanism: `074_critical_rls_fix.sql` aborts before dropping the
+  policy, then `041_business_insert_policy.sql` re-creates it.
+- Scope match exit 0; negative controls NC1=8, NC2=5, NC3=5, PC=0 (fail closed).
+- Static: guards 21/0, verifier negatives 8/0, drift 0, shadowed 0,
+  approve --check ok.
+- Open blocker B4: no CI job replays the chain, so B1/B3 are unguarded.
+
+Report: `docs/operations/MIGRATION_REHEARSAL_2026-11-03.md`. No production
+contact; disposable container and scratch database destroyed.
