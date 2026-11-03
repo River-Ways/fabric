@@ -1,7 +1,15 @@
 {
   "queue_entry": "rank 1 / ci:convergence-guard-network-hang",
   "issue": null,
-  "issue_refs": [645, 635, 626, 640, 636, 614, 618],
+  "issue_refs": [
+    645,
+    635,
+    626,
+    640,
+    636,
+    614,
+    618
+  ],
   "run_id": "automation-b-20261103T063145Z",
   "claimed_at": "2026-11-03T06:31:45Z",
   "completed_at": "2026-11-03T06:33:10Z",
@@ -17,7 +25,8 @@
     "verdict": "COMPLETE_FOR_DEFECT__NO_GAP__NO_COMPETING_FIX",
     "head_verified": "2c037852812434d5ae40354c820456a60d899723",
     "evidence": ".artifacts/repair-runs/automation-b-20261103T063145Z-rank1-verify-648.json",
-    "summary": "PR #648 fixes the blocking unit-tests hang: at its head both guard suites are hermetic under fake live-looking Supabase credentials (convergence 21/0, verifier negatives 8/0, exit 0), while main hangs (exit 124). Four adversarial hermeticity controls pass; the sabotage control proves assert_hermetic is load-bearing. No assertion was deleted or weakened. The only residual is that CI cannot execute the head (runner_id=0, zero steps) - infrastructure BLOCKED, never PASS. No commit made to the branch; no second PR opened."
+    "summary": "PR #648 fixes the blocking unit-tests hang: at its head both guard suites are hermetic under fake live-looking Supabase credentials (convergence 21/0, verifier negatives 8/0, exit 0), while main hangs (exit 124). Four adversarial hermeticity controls pass; the sabotage control proves assert_hermetic is load-bearing. No assertion was deleted or weakened. The only residual is that CI cannot execute the head (runner_id=0, zero steps) - infrastructure BLOCKED, never PASS. No commit made to the branch; no second PR opened.",
+    "verification_comment": "https://github.com/akinsify00511-cpu/fabric/pull/648#issuecomment-6597188526"
   },
   "additional_work_this_run": [
     {
@@ -27,7 +36,8 @@
       "mode": "DEDUP_VERIFY",
       "verdict": "COMPLETE_FOR_DEFECT__NO_GAP__NO_COMPETING_FIX",
       "evidence": ".artifacts/repair-runs/automation-b-20261103T063145Z-rank2-verify-627.json",
-      "summary": "Verified open draft PR #627 (dompurify critical override). override ^3.4.16->^3.4.17, lockfile 3.4.16->3.4.17, integrity byte-identical to the npm registry, 3 advisories on 3.4.16 and 0 on 3.4.17 per the GitHub Advisory API. Regression test logic fails before / passes after (reproduced independently). No gap; no competing fix."
+      "summary": "Verified open draft PR #627 (dompurify critical override). override ^3.4.16->^3.4.17, lockfile 3.4.16->3.4.17, integrity byte-identical to the npm registry, 3 advisories on 3.4.16 and 0 on 3.4.17 per the GitHub Advisory API. Regression test logic fails before / passes after (reproduced independently). No gap; no competing fix.",
+      "verification_comment": "https://github.com/akinsify00511-cpu/fabric/pull/627#issuecomment-6597188750"
     },
     {
       "queue_rank": 3,
