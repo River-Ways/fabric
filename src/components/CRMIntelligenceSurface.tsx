@@ -164,7 +164,7 @@ function CallRow({ item, businessId }: { item: CallItem; businessId: string }) {
       ].filter(Boolean).join('; ')
       let result = await inferBusinessDecision({ businessId, questionKey: 'lead_priority', state })
       if (result.decision === null && result.message?.includes('external processing was not authorised')) {
-        const approved = window.confirm('Laya could not complete this assessment. Allow this limited, de-identified context to be sent to Jev, a third-party AI service, for a second opinion?')
+        const approved = window.confirm('Laya could not complete this assessment. Allow this limited deal context to be sent to Jev, a third-party AI service, for a second opinion? Email and phone patterns are redacted, but this is not full anonymisation.')
         if (approved) result = await inferBusinessDecision({ businessId, questionKey: 'lead_priority', state, externalProcessingConsent: true })
       }
       setDecision(result)
