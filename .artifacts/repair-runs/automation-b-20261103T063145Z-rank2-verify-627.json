@@ -1,0 +1,56 @@
+{
+  "artifact": "repair-run",
+  "automation": "B (autonomous repair loop)",
+  "run_id": "automation-b-20261103T063145Z",
+  "timestamp": "2026-11-03T06:31:45Z",
+  "queue_rank": 2,
+  "queue_id": 626,
+  "mode": "DEDUP_VERIFY",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "verified_pr": 627,
+  "verified_head_sha": "bc7c66a318e23e965daec2baaf313cf8eb225e9a",
+  "verified_base": "main",
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0", "npm": "11.21.0", "git": "2.47.3"},
+  "input_hashes_sha256": {
+    "package.json@bc7c66a3": "7c0ae7498561d8fdc328928290183c2835a756553672129e3113ac2bd3a781f7",
+    "package-lock.json@bc7c66a3": "87cecdbd4f46d77e17651c470b2e9e90baa41c608daa5d19678c2591a0c33f59",
+    "tests/security/dependency-dompurify-advisory.test.ts@bc7c66a3": "975d8e37b3756753cf7f7057717e8ed5281dfbd29981afb420a471b3c8011bc3"
+  },
+  "commands": [
+    {
+      "cmd": "git show origin/main:package.json -> overrides.dompurify ; git show origin/main:package-lock.json -> node_modules/dompurify.version",
+      "exit": 0,
+      "observed": "BASE main: overrides.dompurify=^3.4.16, locked=3.4.16"
+    },
+    {
+      "cmd": "python3 -c 'json.load(package.json)[overrides][dompurify]' at PR head",
+      "exit": 0,
+      "observed": "HEAD: overrides.dompurify=^3.4.17, locked node_modules/dompurify=3.4.17"
+    },
+    {
+      "cmd": "curl -s https://registry.npmjs.org/dompurify/3.4.17 -> dist.integrity",
+      "exit": 0,
+      "observed": "sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w== - byte-identical to package-lock.json@bc7c66a3 (SOURCE-CONFIRMED, independent registry)"
+    },
+    {
+      "cmd": "GET /advisories?ecosystem=npm&affects=dompurify@3.4.16 and @3.4.17 (GitHub Advisory API)",
+      "exit": 0,
+      "observed": "3.4.16 -> 3 advisories: GHSA-cg2g-xh64-v4q7 (critical), GHSA-mrv2-3pqr-j5jr (high), GHSA-c6gr-qvv4-5v3f (low). 3.4.17 -> 0 advisories. Exactly the three advisories the PR names; 3.4.17 is genuinely patched."
+    },
+    {
+      "cmd": "independent reproduction of the regression test's version-floor logic on BASE vs HEAD values",
+      "exit": 0,
+      "observed": "BASE(main): test1(override patched)=False test2(locked patched)=False => FAIL. HEAD(pr627): True, True => PASS. The test fails before the fix and passes after."
+    }
+  ],
+  "assessment": {
+    "verdict": "COMPLETE_FOR_DEFECT__NO_GAP__NO_COMPETING_FIX",
+    "SOURCE-CONFIRMED": "package.json override ^3.4.17; lockfile resolves node_modules/dompurify 3.4.17 with registry-matching integrity; jspdf ^4.2.1 declares dompurify in optionalDependencies (^3.3.1) so the root override is the only lifter. src/lib/PDFGenerator.ts uses jspdf (production reachability).",
+    "TEST-CONFIRMED": "The 3 regression assertions pass at HEAD and the two floor assertions fail at main, reproduced independently from the committed values (node_modules absent in sandbox, so vitest itself was not executed).",
+    "SECURITY-CONFIRMED": "dompurify@3.4.17 is clean in the GitHub Advisory database; 3.4.16 carries the critical advisory GHSA-cg2g-xh64-v4q7.",
+    "UNRESOLVED": "No npm ci / npm audit run in-sandbox (node_modules absent; npm audit needs a populated tree - deliberately not installed to respect the time budget). No CI execution of the PR head (runner_id=0, zero steps) - infrastructure BLOCKED. No browser-level XSS reproduction - out of scope.",
+    "gap_found": "None. Note: the PR's file list (3 files) matches its base 19ab766; the extra .github/workflows/staging-validation.yml difference seen against current main 1fb8f88c is main-side drift, not this PR's change.",
+    "dependency_conflict_note": "Queue rank 12 flags a possible conflict between dependabot PR #647 and this override - a human-merge concern, not a correctness defect in #627."
+  },
+  "actions_taken": "None (verification only). No commit to the PR branch; no second PR opened. No production contact, no database, no merge."
+}

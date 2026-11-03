@@ -1,0 +1,79 @@
+{
+  "artifact": "repair-run",
+  "automation": "B (autonomous repair loop)",
+  "run_id": "automation-b-20261103T063145Z",
+  "timestamp": "2026-11-03T06:31:45Z",
+  "queue_rank": 3,
+  "queue_id": "ci:security-certification-runners",
+  "mode": "INVESTIGATE_ONLY",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "subject": "Six executed job failures in run 41433731943 (Avenize Free Security Certification, workflow free-security-certification.yml)",
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0", "git": "2.47.3"},
+  "job_step_conclusions": [
+    {"job": "TruffleHog verified/unknown secret scan", "job_id": 125238370578, "runner_id": 1000118315, "nsteps": 5, "failed_step": "Scan Git history"},
+    {"job": "CodeQL JavaScript + Actions", "job_id": 125238370699, "runner_id": 1000118314, "nsteps": 8, "failed_step": "Analyze"},
+    {"job": "Gitleaks secret scan", "job_id": 125238370899, "runner_id": 1000118318, "nsteps": 5, "failed_step": "Run Gitleaks"},
+    {"job": "npm high/critical dependency audit", "job_id": 125238370911, "runner_id": 1000118316, "nsteps": 8, "failed_step": "Run npm audit --audit-level=high --omit=dev"},
+    {"job": "OpenSSF Scorecard", "job_id": 125238370939, "runner_id": 1000118317, "nsteps": 8, "failed_step": "Run Scorecard analysis"},
+    {"job": "MobSFscan source security", "job_id": 125238370966, "runner_id": 1000118319, "nsteps": 7, "failed_step": "Scan source"},
+    {"job": "Dependency Review", "conclusion": "skipped", "note": "if: github.event_name == 'pull_request' - run was a push"}
+  ],
+  "log_download": "GET /actions/jobs/{id}/logs returned HTTP 403 for every job (token cannot read logs). Step-level failure is SOURCE-CONFIRMED; the failing-step CAUSE is UNRESOLVED from logs.",
+  "classification": [
+    {
+      "job": "CodeQL JavaScript + Actions",
+      "likely_cause": "Repository is PRIVATE (SOURCE-CONFIRMED: GET /repos/.../fabric -> private=true, visibility=private). CodeQL 'Analyze' uploading SARIF to code scanning is a GitHub Advanced Security feature that requires GHAS licensing on private repositories. Alternative cause: security-events:write permission not granted in repo settings.",
+      "classification": "CONFIGURATION / INFRASTRUCTURE",
+      "fix_shape": "Either enable GHAS/code-scanning on the private repo or make CodeQL non-blocking for this account. Requires repo-settings or billing authority -> OWNER DECISION. No safe autonomous fix.",
+      "confidence": "INFERRED (private repo is SOURCE-CONFIRMED; GHAS requirement is the standard behavior, not observed directly)"
+    },
+    {
+      "job": "OpenSSF Scorecard",
+      "likely_cause": "publish_results: false, and Scorecard's standard checks query public GitHub APIs. On a private repo many checks cannot be evaluated; the action can fail rather than report N/A. Also id-token: write is requested, which a private repo without the right plan may not issue.",
+      "classification": "CONFIGURATION / INFRASTRUCTURE",
+      "fix_shape": "Confirm Scorecard supports private repos on this plan, or set the job non-blocking. OWNER DECISION.",
+      "confidence": "INFERRED"
+    },
+    {
+      "job": "npm high/critical dependency audit",
+      "likely_cause": "1 critical advisory: dompurify <=3.4.16 GHSA-cg2g-xh64-v4q7.",
+      "classification": "GENUINE FINDING - already fixed in open draft PR #627 (verified this run: override -> ^3.4.17, locked 3.4.17, 0 advisories in the GitHub Advisory DB).",
+      "fix_shape": "None needed beyond #627 (human merge).",
+      "confidence": "SOURCE-CONFIRMED (control-plane.json) + SECURITY-CONFIRMED (advisory API)"
+    },
+    {
+      "job": "Gitleaks secret scan",
+      "likely_cause": "run: docker run --rm -v $PWD:/repo:ro zricethezav/gitleaks:latest ... --exit-code 1. Either a real secret finding (exit 1) or a docker/registry failure pulling gitleaks:latest on the runner.",
+      "classification": "UNRESOLVED - needs the job log (403) or a local gitleaks run.",
+      "fix_shape": "If a real secret: rotate + purge history (owner). If a tool/config failure: pin the image digest. Cannot be distinguished from here.",
+      "confidence": "UNRESOLVED"
+    },
+    {
+      "job": "TruffleHog verified/unknown secret scan",
+      "likely_cause": "run: docker run ... trufflesecurity/trufflehog:latest git file:///repo --results=verified,unknown --fail. Either a verified/unknown secret finding or a docker pull failure on the runner.",
+      "classification": "UNRESOLVED - needs the job log (403) or a local run.",
+      "fix_shape": "Same as Gitleaks.",
+      "confidence": "UNRESOLVED"
+    },
+    {
+      "job": "MobSFscan source security",
+      "likely_cause": "mobsfscan --json ... . || { ... exit $code }. Non-zero exit when mobsfscan reports findings (its default is to exit non-zero on findings) or on a pip/install failure.",
+      "classification": "UNRESOLVED - needs the job log (403). Note the step already tolerates the 'no JSON produced' case, so the failure is either findings or an install error.",
+      "fix_shape": "Inspect security-artifacts/mobsfscan.json (uploaded as an artifact) - artifact download also needs an authorized token.",
+      "confidence": "UNRESOLVED"
+    }
+  ],
+  "local_check_attempted": {
+    "docker_available_in_sandbox": true,
+    "local_gitleaks_run": "NOT ATTEMPTED - would pull an image over the network and scan full history; the scan would be against the same tree the CI scanned and cannot distinguish a runner-side docker failure from a finding. Deferred to preserve the run budget; the job log (403) is the cheaper discriminator and is unavailable.",
+    "local_trufflehog_run": "NOT ATTEMPTED - same reasoning."
+  },
+  "assessment": {
+    "verdict": "PARTIALLY_CLASSIFIED - 3 of 6 attributed (1 genuine finding already fixed by #627; 2 configuration/infrastructure requiring owner decision), 3 UNRESOLVED for lack of job logs.",
+    "SOURCE-CONFIRMED": "Job/step conclusions (API); repository is private; workflow source.",
+    "TEST-CONFIRMED": "Not applicable - no executed local check reproduced these jobs.",
+    "UNRESOLVED": "Failing-step causes for Gitleaks, TruffleHog and MobSFscan (logs HTTP 403)."
+  },
+  "actions_taken": "Investigation only. No workflow edit, no branch, no PR. No scan was weakened. No production contact.",
+  "recommended_next_step": "Owner grants a token that can read Actions logs (or downloads the job logs / MobSFscan artifact in the UI). That is the single unblock for the three UNRESOLVED jobs. The two configuration jobs (CodeQL, Scorecard) need a repo-settings/plan decision and cannot be fixed from code."
+}

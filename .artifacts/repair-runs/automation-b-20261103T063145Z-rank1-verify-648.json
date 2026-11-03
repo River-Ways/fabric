@@ -1,0 +1,71 @@
+{
+  "artifact": "repair-run",
+  "automation": "B (autonomous repair loop)",
+  "run_id": "automation-b-20261103T063145Z",
+  "timestamp": "2026-11-03T06:31:45Z",
+  "queue_rank": 1,
+  "queue_id": "PR 648",
+  "mode": "DEDUP_VERIFY",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "verified_pr": 648,
+  "verified_head_sha": "2c037852812434d5ae40354c820456a60d899723",
+  "verified_base": "main",
+  "tool_versions": {"python3": "3.13.15", "node": "v24.21.0", "npm": "11.21.0", "git": "2.47.3"},
+  "input_hashes_sha256": {
+    "scripts/lib/hermetic_env.sh@2c03785": "713f0d74a7b83eae67a0b00ddcf58381a5bd44ebaa7180d63bc8361a02434796",
+    "scripts/test_convergence_guards.sh@2c03785": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/test_verifier_negatives.sh@2c03785": "9c5f30d60071c8b05700c2d6ceae5e42d3dda326900dc05e3393000a2ea76055",
+    "tests/frontend/lib/convergenceGuards.test.ts@2c03785": "315e15e31acbfc18e1bfd26c7d785824baebced0fc7cf1180cbd34c0968e7322"
+  },
+  "commands": [
+    {
+      "cmd": "env SUPABASE_URL=... SUPABASE_KEY=fake-key SUPABASE_SERVICE_ROLE_KEY=fake-service-role VITE_SUPABASE_URL=... bash scripts/test_convergence_guards.sh  (PR648 head 2c03785)",
+      "exit": 0,
+      "observed": "guards passed: 21 | failed: 0"
+    },
+    {
+      "cmd": "timeout 60 env SUPABASE_URL=... SUPABASE_KEY=fake-key VITE_SUPABASE_URL=... bash scripts/test_convergence_guards.sh  (main 1fb8f88c)",
+      "exit": 124,
+      "observed": "HANG - killed by timeout; last line 'Terminated'. Reproduces the CI ETIMEDOUT (run 41435679434 unit-tests duration 442.65s)."
+    },
+    {
+      "cmd": "env SUPABASE_URL=... SUPABASE_KEY=fake-key VITE_SUPABASE_URL=... bash scripts/test_verifier_negatives.sh  (PR648 head)",
+      "exit": 0,
+      "observed": "negative checks passed: 8 | failed: 0"
+    },
+    {
+      "cmd": "bash -c '. scripts/lib/hermetic_env.sh; SUPABASE_URL=https://example.supabase.co; assert_hermetic && echo PASSED || echo REFUSED'",
+      "exit": 0,
+      "observed": "REFUSED  (assert_hermetic rejects non-loopback)"
+    },
+    {
+      "cmd": "bash -c '. scripts/lib/hermetic_env.sh; neutralize_supabase_env; SUPABASE_URL=http://127.0.0.1:59999; assert_hermetic && echo OK || echo REFUSED'",
+      "exit": 0,
+      "observed": "OK  (loopback accepted)"
+    },
+    {
+      "cmd": "VITE_SUPABASE_URL=https://kgsgqvatyleetyquffya.supabase.co bash -c '. scripts/lib/hermetic_env.sh; assert_hermetic && echo LIVE_VISIBLE || echo LIVE_BLOCKED; neutralize_supabase_env; assert_hermetic && echo OK || echo REFUSED'",
+      "exit": 0,
+      "observed": "LIVE_BLOCKED then OK  (exported live VITE blocked; neutralize frees it)"
+    },
+    {
+      "cmd": "sabotage: neutralize_supabase_env(){ return 0; } with SUPABASE_URL=live -> assert_hermetic",
+      "exit": 0,
+      "observed": "GOOD_REFUSED  (proves assert_hermetic is a load-bearing backstop, not decorative)"
+    },
+    {
+      "cmd": "grep -rhoE '(NEXT_PUBLIC_|VITE_|EXPO_PUBLIC_)?SUPABASE_[A-Z_]+' scripts src supabase tests .github | sort | uniq -c",
+      "exit": 0,
+      "observed": "URL-valued spellings in the convergence path are only SUPABASE_URL and VITE_SUPABASE_URL (probe_convergence_state.py:46, verify-production.sh:8, verify_production_contract.py:207); both are in the neutralize+assert lists. No unhandled URL spelling. No verifier sources a .env file."
+    }
+  ],
+  "assessment": {
+    "verdict": "COMPLETE_FOR_DEFECT__NO_GAP__NO_COMPETING_FIX",
+    "SOURCE-CONFIRMED": "Diff vs main is +230/-5 across 4 files; no existing assertion deleted or weakened (pure addition of neutralization + fail-closed guards + 5 regression tests).",
+    "TEST-CONFIRMED": "Both guard suites are hermetic under fake live-looking credentials (21/0 and 8/0, exit 0); main hangs (exit 124) under the same env. Four adversarial hermeticity controls behave correctly; the sabotage control proves assert_hermetic is load-bearing.",
+    "UNRESOLVED": "No CI execution of the PR head (runner_id=0, zero steps) - infrastructure BLOCKED, never PASS. vitest suite could not run in-sandbox (node_modules absent); the 5 new vitest cases were read (SOURCE-CONFIRMED) and their hermeticity logic was reproduced independently via bash.",
+    "gap_found": "None that justifies a commit to the branch. The neutralize/assert name list covers every URL-valued Supabase spelling the convergence scripts consult; keys are scrubbed. No .env sourcing exists in the suites.",
+    "merge_conflict_risk": "scripts/lib/hermetic_env.sh may conflict with release/pre-ads-combined (#610) if that lineage lands on main first - a human-merge concern, not a correctness defect."
+  },
+  "actions_taken": "None (verification only). No commit to the PR branch; no second PR opened. No production contact, no database, no merge."
+}
