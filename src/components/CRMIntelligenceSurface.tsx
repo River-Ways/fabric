@@ -2,6 +2,7 @@ import { formatDate, formatCompactCurrency } from '../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Brain, CalendarClock, CheckCircle2, ChevronRight, Clock3, Flame, Phone, ShieldAlert, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { inferBusinessDecision, type DecisionInferenceResult } from '../lib/decisionIntelligence'
 import { useBusiness } from '../lib/BusinessContext'
 import { useAuth } from '../lib/AuthContext'
 
@@ -122,7 +123,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
           <div className="grid gap-4 border-t border-[var(--av-border)] p-5 lg:grid-cols-2">
             <div>
               <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold text-[var(--av-text)]">Who should I call next?</h3><span className="text-xs text-[var(--av-text-secondary)]">Priority ranked</span></div>
-              <div className="space-y-2">{calls.length === 0 ? <EmptyState text="Avenize needs deal/activity data before it can rank calls." /> : calls.map(item => <CallRow key={item.deal_id} item={item} />)}</div>
+              <div className="space-y-2">{calls.length === 0 ? <EmptyState text="Avenize needs deal/activity data before it can rank calls." /> : calls.map(item => <CallRow key={item.deal_id} item={item} businessId={businessId!} />)}</div>
             </div>
             <div>
               <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold text-[var(--av-text)]">Pre-call context</h3><span className="text-xs text-[var(--av-text-secondary)]">Evidence first</span></div>
@@ -142,8 +143,56 @@ function SignalCard({ icon, title, value, detail, tone }: { icon: React.ReactNod
   return <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4"><div className={`mb-3 flex h-8 w-8 items-center justify-center rounded-xl ${styles}`}>{icon}</div><div className="text-xs text-[var(--av-text-secondary)]">{title}</div><div className="mt-1 flex items-end gap-2"><span className="text-2xl font-bold text-[var(--av-text)]">{value}</span><span className="pb-1 text-xs text-[var(--av-text-secondary)]">signals</span></div><p className="mt-1 line-clamp-2 text-xs text-[var(--av-text-secondary)]">{detail}</p></div>
 }
 
-function CallRow({ item }: { item: CallItem }) {
-  return <div className="group flex items-center gap-3 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 transition hover:border-[var(--av-primary)]/30"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--av-danger-soft)] text-[var(--av-danger)]"><Phone size={16} /></div><div className="min-w-0 flex-1"><div className="truncate text-sm font-medium text-[var(--av-text)]">{item.contact_name || 'Unknown contact'}</div><div className="truncate text-xs text-[var(--av-text-secondary)]">{item.deal_title} · {item.stage || 'Open'} · {daysAgo(item.last_activity_at)}</div>{item.cold_reason && <div className="mt-1 truncate text-[11px] text-[var(--av-warning)]">{item.cold_reason}</div>}</div><div className="text-right"><div className="text-sm font-bold text-[var(--av-text)]">{item.call_score ?? 0}</div><div className="text-[10px] text-[var(--av-text-secondary)]">priority</div></div><ChevronRight size={16} className="text-[var(--av-text-tertiary)] transition group-hover:translate-x-0.5" /></div>
+function CallRow({ item, businessId }: { item: CallItem; businessId: string }) {
+  const [decision, setDecision] = useState<DecisionInferenceResult | null>(null)
+  const [decisionLoading, setDecisionLoading] = useState(false)
+  const [decisionError, setDecisionError] = useState<string | null>(null)
+
+  const assessPriority = async () => {
+    setDecisionLoading(true)
+    setDecisionError(null)
+    try {
+      // Keep the model context minimal and avoid contact names, email, phone,
+      // deal title, and monetary values. The database's existing call_score
+      // remains the baseline; this is an optional second opinion.
+      const state = [
+        `Deal stage: ${item.stage || 'unknown'}`,
+        `Days since recorded activity: ${item.days_since_activity ?? 'unknown'}`,
+        `Cold signal: ${item.cold_flag ? 'yes' : 'no'}`,
+        item.cold_reason ? `Cold signal reason: ${item.cold_reason}` : '',
+        item.next_action_date ? `Next action date: ${item.next_action_date}` : '',
+      ].filter(Boolean).join('; ')
+      let result = await inferBusinessDecision({ businessId, questionKey: 'lead_priority', state })
+      if (result.decision === null && result.message?.includes('external processing was not authorised')) {
+        const approved = window.confirm('Laya could not complete this assessment. Allow this limited, de-identified context to be sent to Jev, a third-party AI service, for a second opinion?')
+        if (approved) result = await inferBusinessDecision({ businessId, questionKey: 'lead_priority', state, externalProcessingConsent: true })
+      }
+      setDecision(result)
+    } catch (error) {
+      setDecisionError(error instanceof Error ? error.message : 'Decision assessment is unavailable.')
+    } finally {
+      setDecisionLoading(false)
+    }
+  }
+
+  return <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 transition hover:border-[var(--av-primary)]/30">
+    <div className="flex items-center gap-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--av-danger-soft)] text-[var(--av-danger)]"><Phone size={16} /></div>
+      <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium text-[var(--av-text)]">{item.contact_name || 'Unknown contact'}</div><div className="truncate text-xs text-[var(--av-text-secondary)]">{item.deal_title} · {item.stage || 'Open'} · {daysAgo(item.last_activity_at)}</div>{item.cold_reason && <div className="mt-1 truncate text-[11px] text-[var(--av-warning)]">{item.cold_reason}</div>}</div>
+      <div className="text-right"><div className="text-sm font-bold text-[var(--av-text)]">{item.call_score ?? 0}</div><div className="text-[10px] text-[var(--av-text-secondary)]">existing score</div></div>
+      <ChevronRight size={16} className="text-[var(--av-text-tertiary)]" />
+    </div>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--av-border)] pt-3">
+      <button type="button" disabled={decisionLoading} onClick={() => void assessPriority()} className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 py-2 text-xs font-medium text-[var(--av-text)] disabled:opacity-50">
+        {decisionLoading ? <Clock3 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+        {decisionLoading ? 'Assessing…' : 'AI second opinion'}
+      </button>
+      {decision?.decision && <span className="text-xs text-[var(--av-text-secondary)]">Suggestion: <strong className="text-[var(--av-text)]">{decision.decision.replaceAll('_', ' ')}</strong> · {decision.provider}{decision.confidence != null ? ` · ${Math.round(decision.confidence * 100)}% confidence` : ''}</span>}
+      {decision && !decision.decision && <span className="text-xs text-[var(--av-text-secondary)]">{decision.message || 'No model decision available.'}</span>}
+      {decisionError && <span role="status" className="text-xs text-[var(--av-danger)]">{decisionError}</span>}
+    </div>
+    {decision?.requiresHumanReview && <p className="mt-2 text-[11px] text-[var(--av-warning)]">Human review required. This is a recommendation only; no CRM record or workflow was changed.</p>}
+  </div>
 }
 
 function BriefingRow({ briefing }: { briefing: Briefing }) {
