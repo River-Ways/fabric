@@ -2,12 +2,13 @@
 
 **Implementation branch:** `feat/avenize-decision-intelligence-prototype`  
 **Base:** `1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0`  
-**Status:** isolated prototype; not deployed; not production-enabled.
+**Status:** isolated prototype with CRM second-opinion UI wiring; not deployed; not production-enabled.
 
 ## What this adds
 
 - `supabase/functions/decision-intelligence/index.ts`: authenticated, tenant-bound, typed inference gateway.
 - `src/lib/decisionIntelligence.ts`: typed frontend client wrapper.
+- `src/components/CRMIntelligenceSurface.tsx`: opt-in lead-priority second opinion using minimal deal context; existing CRM call score remains authoritative.
 - Four server-owned decision contracts: CRM lead intent, lead priority, business-event priority, and action risk.
 - Optional Laya self-hosted adapter and Jev hosted API adapter.
 - Shared metadata-only usage accounting through `platform_activity_events`; no second event bus or prompt store.
@@ -50,8 +51,8 @@ Do not provision a new paid host or add paid spend without owner approval. Until
 
 ## Rollout sequence
 
-### DI-01 — gateway contract (this branch)
-- Review the edge function and TypeScript wrapper.
+### DI-01 — gateway contract and CRM pilot affordance (this branch)
+- Review the edge function, TypeScript wrapper, and CRM second-opinion interaction.
 - Add unit/contract tests for membership denial, unknown decision key, malformed provider payload, timeout, missing credentials, multi-intent escalation, external-consent denial, risk-sensitive review, and usage cap.
 - Verify TypeScript/Deno compatibility against the repository's pinned runtime and function configuration.
 - Keep the function undeployed until those checks pass.
@@ -76,7 +77,7 @@ Do not provision a new paid host or add paid spend without owner approval. Until
 - Require no cross-tenant access, no PII leakage, and no model-triggered business mutation.
 
 ### DI-05 — product activation
-- Wire CRM lead intent/priority to an explicit user-invoked analysis affordance.
+- Expand CRM lead intent/priority beyond the current opt-in lead-priority second opinion only after provider tests pass.
 - Use existing `smart_call_list`, `forecast_integrity`, `claims`, and `business_events` as evidence sources; do not create duplicate scoring tables or event systems.
 - Add operational event triage only after event provenance and entity ownership are verified.
 - Connect Sarah only through existing approval/action protocols. A typed decision may propose or route work; Sarah's existing deterministic authorisation and human-approval checks remain authoritative.
