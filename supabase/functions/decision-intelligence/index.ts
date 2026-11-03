@@ -153,16 +153,24 @@ Deno.serve(async (req: Request) => {
       .from("staff").select("id,business_id").eq("user_id", user.id).eq("business_id", businessId).maybeSingle()
     if (staffError || !staff?.id) return reply({ error: "Business membership could not be verified." }, 403)
 
-    // Share Sarah's existing per-business daily AI cap; this endpoint does not
-    // create a second usage ledger or persist prompts, answers, or customer data.
+    // Use the existing platform activity stream for metadata-only usage
+    // accounting. No prompt, answer, contact name, or customer content is stored.
     const dayStart = new Date()
     dayStart.setHours(0, 0, 0, 0)
-    const { count, error: capError } = await service.from("copilot_messages")
+    const { count, error: capError } = await service.from("platform_activity_events")
       .select("id", { count: "exact", head: true })
-      .eq("business_id", businessId).eq("role", "user").gte("created_at", dayStart.toISOString())
+      .eq("business_id", businessId).eq("feature", "decision-intelligence")
+      .eq("event_type", "ai.requested").gte("created_at", dayStart.toISOString())
     if (capError) return reply({ error: "Usage limit could not be verified. Try again later." }, 503)
     if ((count ?? 0) >= DAILY_CAP) return reply({ error: `Daily AI limit reached (${DAILY_CAP} requests per business).` }, 429)
+    const { error: auditStartError } = await userClient.rpc("emit_platform_activity", {
+      p_event_type: "ai.requested", p_feature: "decision-intelligence", p_business_id: businessId,
+      p_result: "started", p_severity: "info", p_service: "edge-fn", p_correlation_id: null,
+      p_payload: { question_key: questionKey },
+    })
+    if (auditStartError) return reply({ error: "Usage event could not be recorded. No inference was attempted." }, 503)
 
+    const startedAt = Date.now()
     const state = redactCommonPii(rawState)
     const question = {
       state,
@@ -209,7 +217,18 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const auditResult = async (result: string, provider: string) => {
+      await userClient.rpc("emit_platform_activity", {
+        p_event_type: result === "failed" ? "ai.failed" : "ai.completed",
+        p_feature: "decision-intelligence", p_business_id: businessId,
+        p_result: result, p_severity: result === "failed" ? "warn" : "info",
+        p_service: "edge-fn", p_correlation_id: null,
+        p_payload: { question_key: questionKey, provider, escalated, duration_ms: Date.now() - startedAt },
+      })
+    }
+
     if (!candidate) {
+      await auditResult("failed", "none")
       return reply({
         decision: null,
         status: "insufficient_evidence",
@@ -217,6 +236,7 @@ Deno.serve(async (req: Request) => {
         escalated,
         requiresHumanReview: true,
         recommendationOnly: true,
+        executionAllowed: false,
         message: providerError || (mustEscalate && jevKey && !externalConsent
           ? "This decision needs a second opinion, but external processing was not authorised."
           : "No decision model is configured or available. No recommendation was generated."),
@@ -225,6 +245,7 @@ Deno.serve(async (req: Request) => {
 
     const needsReview = spec.riskSensitive || ambiguous || candidate.choice === "insufficient_evidence" ||
       candidate.choice === "mixed_or_unclear" || candidate.confidence < 0.85 || (candidate.margin != null && candidate.margin < 0.25)
+    await auditResult("completed", candidate.provider)
 
     return reply({
       decision: candidate.choice,
