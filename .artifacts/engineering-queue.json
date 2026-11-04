@@ -3,8 +3,8 @@
   "stage": "automation-a-daily-engineering-queue",
   "generated_at": "2026-11-04T06:11:29Z",
   "repository": "akinsify00511-cpu/fabric",
-  "candidate_sha": "ef1bcca2779da828a4d87f0e456c540bdb55bfa8",
-  "candidate_sha_source": "git rev-parse HEAD after shallow clone of main",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "candidate_sha_source": "git rev-parse HEAD after shallow clone of main (candidate under test)",
   "authority": "read + investigate only (no branch, no push except automation/state, no PR, no code change)",
   "tool_versions": {
     "python3": "3.13.15",
