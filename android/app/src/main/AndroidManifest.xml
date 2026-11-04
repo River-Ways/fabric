@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Gradle owns the SDK range (android/variables.gradle: min 24, target 36).
+         Declare the target here too: the Capacitor shell ships no <uses-sdk>,
+         and manifest-only static analysis (MobSFscan) otherwise assumes a
+         pre-Android-9 default and reports StrandHogg task hijacking against a
+         target-36 app. Keep the two in step; the manifest-target test enforces it. -->
+    <uses-sdk android:targetSdkVersion="36" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
