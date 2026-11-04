@@ -1,0 +1,21 @@
+{
+  "stage": "dedup-verify",
+  "run_id": "automation-b-20261104T0631Z",
+  "timestamp": "2026-11-04T06:40:00Z",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "issue": 614,
+  "mode": "DEDUP_VERIFY_PLUS_NEXT_BLOCKER",
+  "covering_pr": 617,
+  "pr617_head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "pr617_base": "release/pre-ads-combined",
+  "pr617_draft": true,
+  "pr617_files_changed": 34,
+  "action": "Verified only. No competing fix written.",
+  "verification": [
+    {"cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "result": "guards passed: 52 | failed: 0"},
+    {"cmd": "python3 scripts/test_convergence_provenance_controls.py", "exit": 0, "result": "PASS=8 FAIL=0 (incl. control2 no-circular-fallback, control4 candidate-not-in-history, control6 changed migration hash, control7 changed contract manifest)"},
+    {"cmd": "python3 scripts/validate_convergence_plan.py", "exit": 0}
+  ],
+  "conclusion": "Issue #614 provenance work is TEST-CONFIRMED for every locally-runnable control (no database, no network). The production-probe portion remains BLOCKED pending authorization (issue #614 states no production changes authorized). PR #617 is complete and verified for the local surface; no new code needed. Recommended: human review/merge of PR #617.",
+  "unresolved": ["Live production provenance probe not run: needs authorization; not available in this sandbox."]
+}

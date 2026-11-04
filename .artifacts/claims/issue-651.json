@@ -2,8 +2,11 @@
   "issue": 651,
   "run_id": "automation-b-20261104T0631Z",
   "claimed_at": "2026-11-04T06:37:45Z",
-  "status": "in_progress",
+  "status": "completed",
   "branch": "openhands/mobsfscan-strandhogg-false-positive",
   "base": "main",
-  "note": "Rank-2 do-not-stop candidate from engineering-queue.json (ci:security-certification-runner-failures). MobSFscan StrandHogg ERRORs are a manifest-only false positive; fix is uses-sdk targetSdkVersion. No open PR covers this (97 scanned). No production contact."
+  "note": "Rank-2 do-not-stop candidate from engineering-queue.json (ci:security-certification-runner-failures). MobSFscan StrandHogg ERRORs are a manifest-only false positive; fix is uses-sdk targetSdkVersion. No open PR covers this (97 scanned). No production contact.",
+  "pr": 652,
+  "evidence_path": ".artifacts/repair-runs/20261104T0631Z-mobsfscan-651.json",
+  "closed_at": "2026-11-04T06:40:00Z"
 }

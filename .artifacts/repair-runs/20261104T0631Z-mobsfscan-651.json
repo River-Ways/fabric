@@ -1,0 +1,33 @@
+{
+  "stage": "repair",
+  "run_id": "automation-b-20261104T0631Z",
+  "timestamp": "2026-11-04T06:40:00Z",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "issue": 651,
+  "queue_source": "engineering-queue.json rank 2 (ci:security-certification-runner-failures)",
+  "title": "MobSFscan StrandHogg ERRORs are a manifest-only false positive",
+  "branch": "openhands/mobsfscan-strandhogg-false-positive",
+  "head_commit": "64c384c8",
+  "pr": 652,
+  "pr_base": "main",
+  "pr_draft": true,
+  "tool_versions": {"node": "v24.21.0", "python": "3.13.15", "mobsfscan": "1.1.0", "vitest": "5.0.3", "npm": "11.x"},
+  "root_cause": "mobsfscan/manifest.py::do_checks reads targetSdk only from a <uses-sdk> element; with none present it falls back to ANDROID_8_0_LEVEL (26). The Capacitor shell ships no <uses-sdk>; android/variables.gradle sets targetSdkVersion=36. Scanner therefore raised android_task_hijacking1/2 (ERROR) against a target-36 app.",
+  "fix": "Declare <uses-sdk android:targetSdkVersion=\"36\" /> in android/app/src/main/AndroidManifest.xml. targetSdkVersion only (not minSdkVersion) to avoid trading for android_manifest_insecure_minsdk_error (minSdk<26); minSdk=24 out of scope.",
+  "commands": [
+    {"cmd": "mobsfscan --json --output out.json .  (fresh checkout, no node_modules, matching CI)", "before_exit": 1, "after_exit": 0, "before": "android_task_hijacking1/2 ERROR", "after": "0 ERROR findings; only android_manifest_allow_backup WARNING remains"},
+    {"cmd": "npx vitest run tests/security/android-manifest-target-sdk.test.ts", "before_exit": 1, "after_exit": 0, "before": "3 failed", "after": "3 passed"},
+    {"cmd": "npx vitest run tests/security", "exit": 0, "result": "32 passed (8 files)"},
+    {"cmd": "npx tsc -b --force", "exit": 0}
+  ],
+  "classification": {
+    "SOURCE-CONFIRMED": "mobsfscan rule source (manifest.py, manifest_metadata.py)",
+    "TEST-CONFIRMED": "vitest regression fails-before/passes-after; local mobsfscan exit 1->0",
+    "UNRESOLVED": [
+      "No GitHub Actions run: account cannot allocate runners (runner_id=0, zero steps = infrastructure BLOCKED). CI not claimed as passing.",
+      "android_manifest_allow_backup WARNING pre-existing, non-blocking.",
+      "minSdk=24 below mobsfscan's 26 threshold, not addressed (would change supported device range)."
+    ]
+  },
+  "safety": "Source-only. No production writes/migrations/deploy/payments. No production credentials read."
+}
