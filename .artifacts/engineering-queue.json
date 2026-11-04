@@ -1,293 +1,219 @@
 {
   "artifact": "engineering-queue",
   "stage": "automation-a-daily-engineering-queue",
-  "generated_at": "2026-11-03T06:19:37Z",
+  "generated_at": "2026-11-04T06:11:29Z",
   "repository": "akinsify00511-cpu/fabric",
-  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
-  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git; git rev-parse HEAD",
-  "authority": "read + investigate only. No branch, no push (except automation/state), no PR, no code change.",
+  "candidate_sha": "ef1bcca2779da828a4d87f0e456c540bdb55bfa8",
+  "candidate_sha_source": "git rev-parse HEAD after shallow clone of main",
+  "authority": "read + investigate only (no branch, no push except automation/state, no PR, no code change)",
   "tool_versions": {
-    "git": "git version 2.47.3",
-    "python3": "Python 3.13.15",
-    "node": "v24.21.0"
+    "python3": "3.13.15",
+    "node": "v24.21.0",
+    "git": "2.47.3"
   },
-  "evidence_legend": {
-    "SOURCE-CONFIRMED": "read directly from the committed tree or the GitHub API at the named SHA",
-    "TEST-CONFIRMED": "executed in this sandbox; command, exit code and observed output recorded",
-    "INFERRED": "reasoned from adjacent evidence, not directly observed",
-    "UNRESOLVED": "could not be executed or confirmed here"
-  },
-  "prior_stage_outputs_consumed": [
-    ".artifacts/engineering-queue.json (2026-11-02T06:20:00Z, candidate 1fb8f88c)",
-    ".artifacts/repair-runs/automation-b-20261102T0631Z-rank1-hermetic-guards.json",
-    ".artifacts/blockers.json (2026-11-01T06:41:00Z)",
-    ".artifacts/claims/ci-convergence-guard-network-hang.json",
-    ".artifacts/engineering-queue-20261101.json, engineering-queue-20261030.json"
+  "evidence_legend": [
+    "SOURCE-CONFIRMED",
+    "TEST-CONFIRMED",
+    "BROWSER-CONFIRMED",
+    "SECURITY-CONFIRMED",
+    "INFERRED",
+    "UNRESOLVED"
   ],
   "infrastructure_truth": {
-    "method": "GET /repos/{repo}/actions/runs?branch=main&per_page=40, then /actions/runs/{id}/jobs; inspect runner_id, runner_name, steps[]",
-    "window": "2026-10-27T23:15:07Z .. 2026-11-02T12:30:11Z",
-    "runs_in_window": 40,
-    "run_conclusions": {
-      "failure": 34,
-      "success": 6
-    },
-    "jobs_EXECUTED_runner_allocated_steps_gt_0": 20,
-    "jobs_INFRA_BLOCKED_runner_id_0_zero_steps": 54,
-    "jobs_skipped": 3,
-    "change_since_prior_queue": "Prior queue (2026-11-02) found 3 executed failures on candidate 1fb8f88c. Re-inspection today finds 20 EXECUTED jobs in the same window, all on checkout SHA 1fb8f88c. Runner allocation is intermittent, not uniformly blocked: the 2026-10-27..10-31 runs are runner_id=0/zero-steps (INFRA BLOCKED); the 2026-11-01..11-02 runs allocated runners and produced real step-level failures. Verdict for the candidate SHA: PARTIALLY EXECUTED.",
-    "EXECUTED_FAILURES_ON_CANDIDATE_SHA_1fb8f88c": [
-      {
-        "run": 41435679434,
-        "workflow": "Avenize Control Plane",
-        "job": "Unified contract and engineering gate",
-        "runner_id": 1000118320,
-        "steps": 15,
-        "failing_step": "Run Avenize Control Plane",
-        "detail": "control-plane.json verdict=FAIL; failed_checks=[security-launch-audit, dependency-audit, unit-tests]; unit-tests duration_seconds=442.65"
-      },
-      {
-        "run": 41433731943,
-        "workflow": "Avenize Free Security Certification",
-        "job": "npm high/critical dependency audit",
-        "runner_id": 1000118316,
-        "failing_step": "Run npm audit --audit-level=high --omit=dev",
-        "detail": "1 critical: dompurify <=3.4.16 GHSA-cg2g-xh64-v4q7"
-      },
-      {
-        "run": 41433731943,
-        "workflow": "Avenize Free Security Certification",
-        "job": "TruffleHog verified/unknown secret scan",
-        "runner_id": 1000118315,
-        "failing_step": "Scan Git history"
-      },
-      {
-        "run": 41433731943,
-        "workflow": "Avenize Free Security Certification",
-        "job": "Gitleaks secret scan",
-        "runner_id": 1000118318,
-        "failing_step": "Run Gitleaks"
-      },
-      {
-        "run": 41433731943,
-        "workflow": "Avenize Free Security Certification",
-        "job": "CodeQL JavaScript + Actions",
-        "runner_id": 1000118314,
-        "failing_step": "Analyze"
-      },
-      {
-        "run": 41433731943,
-        "workflow": "Avenize Free Security Certification",
-        "job": "MobSFscan source security",
-        "runner_id": 1000118319,
-        "failing_step": "Scan source"
-      },
-      {
-        "run": 41433731943,
-        "workflow": "Avenize Free Security Certification",
-        "job": "OpenSSF Scorecard",
-        "runner_id": 1000118317,
-        "failing_step": "Run Scorecard analysis"
-      },
-      {
-        "run": 41400204869,
-        "workflow": "Contract Sentinel",
-        "job": "sentinel",
-        "runner_id": 1000118235,
-        "failing_steps": [
-          "Production Contract verification (verify-production.sh)",
-          "Critical journeys E2E (e2e-production.sh)"
-        ],
-        "detail": "requires live production credentials (BLOCKED for automation)"
-      },
-      {
-        "run": 41445221762,
-        "workflow": "Platform Ops Cron",
-        "job": "health-check",
-        "runner_id": 1000118321,
-        "failing_step": "Validate production health-check configuration",
-        "detail": "production configuration check; production credentials required (BLOCKED for automation)"
-      }
-    ],
-    "interpretation": "Runner allocation recovered intermittently on 2026-11-01/02. The unit-tests hang is now SOURCE-CONFIRMED and TEST-CONFIRMED as a real executed failure at candidate 1fb8f88c, not an infrastructure artifact. No workflow result is claimed for any run whose runner_id=0/zero-steps."
+    "method": "GET /repos/{repo}/actions/runs then /actions/runs/{id}/jobs; inspect runner_id and steps[]",
+    "sample": "33 jobs across the newest 12 runs",
+    "jobs_executed_runner_allocated": 31,
+    "jobs_infra_blocked_runner_id_0_zero_steps": 0,
+    "jobs_skipped_runner_id_0": 2,
+    "finding": "Runner allocation has RECOVERED. The only runner_id=0/zero-step jobs are the two intentionally if:-skipped Nuclei/ZAP jobs. Every non-skipped job on candidate 1fb8f88c executed real steps.",
+    "consequence": "Executed failures (ranks 1-3, 6) are REAL code/config defects, not infrastructure noise. Do not report any of them as infrastructure-blocked."
+  },
+  "job_log_access": {
+    "prior_run": "GET /actions/jobs/{id}/logs returned HTTP 403 for every job (token could not read logs)",
+    "this_run": "GET /actions/jobs/{id}/logs returned HTTP 200; all six security-certification job logs read",
+    "impact": "Three previously-UNRESOLVED failure causes (Gitleaks, TruffleHog, MobSFscan) are now resolved from primary evidence."
   },
   "local_check_results": [
     {
-      "cmd": "git rev-parse HEAD",
-      "exit": 0,
-      "observed": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0"
+      "check": "bash scripts/test_convergence_guards.sh (no DB, no network)",
+      "exit_code": 0,
+      "result": "guards passed: 21 | failed: 0",
+      "evidence_class": "TEST-CONFIRMED"
     },
     {
-      "cmd": "timeout 60 env SUPABASE_URL=https://kgsgqvatyleetyquffya.supabase.co SUPABASE_KEY=fake SUPABASE_SERVICE_ROLE_KEY=fake VITE_SUPABASE_URL=https://kgsgqvatyleetyquffya.supabase.co bash scripts/test_convergence_guards.sh",
-      "when": "PR648 head 2c03785",
-      "exit": 0,
-      "observed": "guards passed: 21 | failed: 0"
+      "check": "pg_isready / psql probe",
+      "exit_code": "n/a",
+      "result": "NOT INSTALLED - no database in sandbox",
+      "evidence_class": "UNRESOLVED (BLOCKED: no database in sandbox)"
     },
     {
-      "cmd": "timeout 60 env SUPABASE_URL=... VITE_SUPABASE_URL=... bash scripts/test_verifier_negatives.sh",
-      "when": "PR648 head 2c03785",
-      "exit": 0,
-      "observed": "negative checks passed: 8 | failed: 0"
+      "check": "npm audit --omit=dev",
+      "exit_code": 1,
+      "result": "1 critical (dompurify <=3.4.16)",
+      "evidence_class": "TEST-CONFIRMED"
+    }
+  ],
+  "resolved_failure_causes": [
+    {
+      "job": "Gitleaks secret scan (125238370899)",
+      "exit": 1,
+      "cause": "22 leaks detected by gitleaks",
+      "evidence_class": "SOURCE-CONFIRMED (job log)",
+      "note": "No .gitleaks.toml/.gitleaksignore exists in the repo."
     },
     {
-      "cmd": "bash scripts/test_convergence_guards.sh (fake live-looking URL)",
-      "when": "main 1fb8f88c",
-      "exit": 124,
-      "observed": "HANG (timeout kill) - reproduces the CI ETIMEDOUT"
+      "job": "TruffleHog verified/unknown secret scan (125238370578)",
+      "exit": 183,
+      "cause": "10 unverified secrets, 0 verified; verification failed because DNS is blocked in the runner",
+      "evidence_class": "SOURCE-CONFIRMED (job log)"
     },
     {
-      "cmd": "pg_isready / psql -c 'select 1'",
-      "exit": "n/a",
-      "observed": "BLOCKED (no database in sandbox) - not retried, not installed"
+      "job": "MobSFscan source security (125238370966)",
+      "exit": 1,
+      "cause": "Android task-hijacking / StrandHogg findings on AndroidManifest.xml:17 android:launchMode=singleTask",
+      "evidence_class": "SOURCE-CONFIRMED (job log + manifest)"
+    },
+    {
+      "job": "CodeQL JavaScript + Actions (125238370699)",
+      "exit": 1,
+      "cause": "Resource not accessible by integration - GHAS/code-scanning upload not enabled on this private repo",
+      "evidence_class": "SOURCE-CONFIRMED (job log)",
+      "class": "configuration (owner decision)"
+    },
+    {
+      "job": "OpenSSF Scorecard (125238370939)",
+      "exit": 1,
+      "cause": "scorecard internal error: Resource not accessible by integration (private repo/plan)",
+      "evidence_class": "SOURCE-CONFIRMED (job log)",
+      "class": "configuration (owner decision)"
+    },
+    {
+      "job": "npm high/critical dependency audit (125238370911)",
+      "exit": 1,
+      "cause": "1 critical dompurify advisory - same as rank 1 / PR #627",
+      "evidence_class": "SOURCE-CONFIRMED + SECURITY-CONFIRMED"
     }
   ],
   "input_hashes_sha256": {
-    "scripts/lib/hermetic_env.sh (PR648)": "713f0d74a7b83eae67a0b00ddcf58381a5bd44ebaa7180d63bc8361a02434796",
-    "scripts/test_convergence_guards.sh (PR648)": "d7fbb0389c555c83a2026ac0eee7bc9099678c865effaf9445b133e98ac36a34",
-    "scripts/test_verifier_negatives.sh (PR648)": "ab417f5407acc134296e0a999200d3475ee0b4e176bc015342b8630587607c1c",
-    "tests/frontend/lib/convergenceGuards.test.ts (PR648)": "5ae268bedd1adeb9555ad725376aa84013db658e072b85bf1f306c7906ce5ce1"
+    ".github/workflows/free-security-certification.yml": "6233da7cc3e9b56486e5e7d8667eb2e892eff2281b62cd71a28b6d55014f981c",
+    ".github/workflows/security-launch.yml": "0c841d16a040fecc899b942c408e8f399640ab7082eb74aed2793e2a17b7ce4a",
+    "scripts/test_convergence_guards.sh": "ebcd13fb762380cf4ceafb9f80eefd40c04e7bdab43191c1c889a08745506d32",
+    "android/app/src/main/AndroidManifest.xml": "8c65b5abb18d4888b9482e3168e3ad3ff944483598e55cd1d446805254a5aaa6",
+    "package-lock.json": "9317849a774d9db779a47f1571158fb1aad51e1c68ceaa10da49dd51f9ab8ce7"
   },
   "deduplication": {
-    "method": "GET /pulls?state=open&per_page=100 (96 open PRs) + GET /issues?state=open (12 open issues); matched issue numbers against PR title, body and head-ref",
-    "finding": "The prior rank-1 item (convergence-guard-network-hang) IS now covered by open PR #648 (draft, head 2c03785, mergeable_state=unstable). No competing fix may be written. #648 is complete for the defect and is BLOCKED on CI execution. All other P0 items with code fixes also have open PRs (#617/#619/#627/#643/#644). Issues 635 and 645 have NO open PR; both are scope-change / need human decision or a database."
+    "open_prs_scanned": 97,
+    "method": "GET /repos/{repo}/pulls?state=open and per-PR /files; searched titles, bodies and branch names for each candidate issue number and for security-cert file overlap",
+    "result": "No open PR covers the security-certification job failures (rank 2) or the semgrep findings (rank 6). Issues 626/614/618/622/648 DO have open PRs (627/617/619/643/648) - those entries are marked VERIFY, not new-fix."
   },
   "queue": [
     {
       "rank": 1,
-      "id": "PR 648",
-      "title": "test: make convergence guard suites hermetic (fail closed, no live probe) - VERIFY THE OPEN PR, do not rewrite it",
+      "id": "626 / PR 627",
+      "title": "P0 critical dompurify XSS advisory (GHSA-cg2g-xh64-v4q7) - transitive dependency upgrade",
       "severity": "P0",
-      "class": "code-defect",
-      "state": "VERIFIED-COMPLETE-AT-HEAD-BUT-BLOCKED-ON-CI",
-      "why_it_matters": "The convergence guard harness is documented as 'no database and no network' but reaches a production Supabase project when SUPABASE_*/VITE_SUPABASE_URL are exported. The control-plane workflow exports SUPABASE_URL before npm run test:unit, so both guard tests hang: run 41435679434 unit-tests exit_code=1, duration_seconds=442.65, 'Error: spawnSync bash ETIMEDOUT' at convergenceGuards.test.ts:19 and :134. This is the blocking failure of the unit-tests gate at candidate 1fb8f88c. PR #648 makes both suites hermetic (neutralize_supabase_env + assert_hermetic, scripts/lib/hermetic_env.sh).",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: control-plane.json artifact of run 41435679434 (failed_checks includes unit-tests). TEST-CONFIRMED: PR648 head 2c03785 completes both suites with fake live-looking credentials (21/0 and 8/0, exit 0); main 1fb8f88c hangs (exit 124) on the same env.",
-      "next_permitted_action": "Do NOT write a competing fix (dedup rule). Verify PR #648 as it stands: it is complete for the defect and its own regression tests pass locally. The only outstanding gap is that the PR head has never executed in CI (runner_id=0, zero steps on the PR). Report that as INFRASTRUCTURE-BLOCKED; do not merge (human only).",
-      "gaps_found_in_PR648": [
-        "INFRASTRUCTURE-BLOCKED: PR #648 head 2c03785 has no executed CI check - GitHub Actions cannot allocate runners for PR head SHAs on this account. Its correctness is TEST-CONFIRMED locally only.",
-        "INFERRED-ONLY claim in the PR body: the '~9 minute live-endpoint' figure is from the release-lineage commit message and was not re-measured here (no live endpoint contacted, by design).",
-        "UNRESOLVED: scripts/lib/hermetic_env.sh may conflict with release/pre-ads-combined (#610) if that lineage lands on main first - a merge-conflict risk for the human merger, not a correctness defect."
-      ]
+      "class": "security",
+      "why_it_matters": "npm audit --omit=dev exits 1 with 1 critical (dompurify <=3.4.16). Single code-level cause of BOTH failing npm-audit jobs (security-cert run 41433731943 job 'npm high/critical dependency audit'; adversarial-battery run 41596852798 job 'Dependency and repository hygiene'). Fix exists in open draft PR #627 (override ^3.4.17, locked 3.4.17, 0 advisories).",
+      "next_permitted_action": "VERIFY PR #627 (do not rewrite): confirm lockfile pins dompurify>=3.4.17 and `npm audit --omit=dev` exits 0 on its head; then human merges. Blocked only on human merge + CI."
     },
     {
       "rank": 2,
-      "id": 626,
-      "title": "P0 (security): upgrade transitive dompurify - critical XSS advisory (GHSA-cg2g-xh64-v4q7)",
+      "id": "ci:security-certification-runner-failures",
+      "title": "Avenize Free Security Certification: 6 executed job failures - causes now LOG-RESOLVED",
       "severity": "P0",
-      "class": "security",
-      "state": "OPEN-PR-EXISTS-DRAFT",
-      "why_it_matters": "npm audit --omit=dev exits 1 with 1 critical advisory (dompurify <=3.4.16). Now SOURCE-CONFIRMED as an EXECUTED CI failure at candidate 1fb8f88c: run 41433731943 job 'npm high/critical dependency audit' step 'Run npm audit --audit-level=high --omit=dev' = failure. Reachable in production through jspdf. Fix available via npm audit fix.",
-      "next_permitted_action": "Verify open PR #627 (draft, head bc7c66a3, mergeable_state=unstable) - do not write a competing fix. Confirm it lifts the override to ^3.4.17 and that npm audit --omit=dev then exits 0 locally (no DB, no network needed).",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: control-plane.json dependency-audit output_tail; GitHub API job/step conclusion for run 41433731943."
+      "class": "code-defect",
+      "why_it_matters": "Prior run had 3 UNRESOLVED causes (logs HTTP 403). THIS run the token CAN read logs (HTTP 200), resolving all three: (a) Gitleaks exit 1 = 22 leaks detected (findings, not a docker/registry failure); (b) TruffleHog exit 183 = 10 UNVERIFIED secrets (0 verified) unverifiable because DNS is blocked in the runner; (c) MobSFscan exit 1 = Android task-hijacking/StrandHogg findings on android/app/src/main/AndroidManifest.xml:17 android:launchMode=singleTask. Other 3 are configuration, not code (CodeQL 'Resource not accessible by integration' = GHAS/code-scanning not enabled on this private repo; Scorecard same; npm audit = rank 1).",
+      "next_permitted_action": "Three independent, no-credential fixes: (1) add android:taskAffinity=\"\"/singleInstance OR narrow mobsfscan to first-party code (it scans an unshipped Capacitor android/ shell); (2) add .gitleaks.toml allowlist for confirmed placeholder/example/test fixtures and triage the 22 findings - DO NOT delete the scanner; (3) make TruffleHog --results=unknown non-fatal or add a documented allowlist for the 10 unverifiable (DNS-blocked) hits. CodeQL/Scorecard are OWNER repo-settings decisions, not code."
     },
     {
       "rank": 3,
-      "id": "ci:security-certification-runners",
-      "title": "Avenize Free Security Certification jobs fail at the first step (TruffleHog, Gitleaks, CodeQL, MobSFscan, Scorecard)",
+      "id": "PR 648",
+      "title": "test: make convergence guard suites hermetic (fail closed, no live probe)",
       "severity": "P0",
       "class": "code-defect",
-      "state": "NEW-EXECUTED-FAILURES-NEED-TRIAGE",
-      "why_it_matters": "Run 41433731943 executed with runners allocated (runner_id 1000118314..1000118319, 5-8 steps each) and SIX jobs failed at a real step, not at allocation. CodeQL 'Analyze', Gitleaks 'Run Gitleaks', TruffleHog 'Scan Git history', MobSFscan 'Scan source' and Scorecard 'Run Scorecard analysis' all failed. These are blocking security-certification gates on the ads launch path. The earlier queue did not separate these from the single dependency-audit item.",
-      "next_permitted_action": "Investigate (allowed): read each job's log/report and classify the cause (genuine finding vs tool/config defect). Do not weaken any scan. No production credential needed for CodeQL/Gitleaks/TruffleHog/Scorecard triage. Any fix goes on an isolated branch with its own PR.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: /actions/runs/41433731943/jobs step conclusions. Logs could not be downloaded (GET /actions/jobs/{id}/logs returned HTTP 401 with the provided token), so the failing-step CAUSE is UNRESOLVED - only the step-level failure is confirmed."
+      "why_it_matters": "Draft PR #648 fixes the unit-tests blocker: convergenceGuards.test.ts hangs (spawnSync bash ETIMEDOUT, 465s) because the guard harness performs a live network probe that never resolves in CI. Root cause CONFIRMED this run from control-plane unit-tests output_tail. No competing open PR exists (checked 97 open PRs).",
+      "next_permitted_action": "VERIFY, do not rewrite. Independently re-run the no-DB guards (done this run: 21 passed / 0 failed, exit 0). Confirm the diff only neutralizes the live probe and adds fail-closed guards, weakens no assertion, removes no case. Report the only gap: PR head never executed in CI."
     },
     {
       "rank": 4,
-      "id": "ci:control-plane-live-checks",
-      "title": "Avenize Control Plane blocks on production-certification and production-e2e (live verification not configured)",
+      "id": "645",
+      "title": "P0 (security): first migration replay mutates the RLS surface and re-opens public.user_xp to anon",
       "severity": "P0",
-      "class": "external-evidence-required",
-      "state": "BLOCKED-AUTHORITY",
-      "why_it_matters": "control-plane.json for run 41435679434 has live_verification=NOT_CONFIGURED and blocked_checks=[production-certification, production-e2e]. These require a production Supabase project and production credentials. Per the safety boundary, no automation may use production credentials or contact production.",
-      "next_permitted_action": "Classify BLOCKED (needs explicit human authorization + production credentials). Do not attempt. Ensure the two live checks are genuinely reported BLOCKED, never PASS - they currently are.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: control-plane.json artifact (schema_version 3)."
+      "class": "security",
+      "why_it_matters": "Independent of #636: the FIRST replay (second apply) mutates an already-reviewed RLS surface, re-exposing public.user_xp to anon. Requires a disposable Postgres to reproduce - NOT available in this sandbox (pg_isready/psql absent; charter forbids installing a DB). No open PR covers #645.",
+      "next_permitted_action": "BLOCKED (no database in sandbox) for the reproduction; the no-DB static scanner at .artifacts/proposed/check_migration_replay_guards.py partially reproduces the defect class. Do not claim a pass. Hand the replay to a DB-capable runner or human."
     },
     {
       "rank": 5,
       "id": "infra:runner-allocation",
-      "title": "GitHub Actions runner allocation is intermittent (54/74 jobs runner_id=0, zero steps)",
+      "title": "GitHub Actions runner allocation - now ALLOCATING (previous blocker has lifted)",
       "severity": "P0",
       "class": "infrastructure-blocked",
-      "state": "INFRA-BLOCKED",
-      "why_it_matters": "In the last 40 main runs, 54 jobs had runner_id=0 and zero steps (no runner ever allocated). This blocks: (a) PR #648 and every other draft PR from ever showing a green check; (b) the release gate from certifying. Allocation recovered on 2026-11-01/02 for some workflows, so it is intermittent, not absolute. Billing changes are prohibited.",
-      "next_permitted_action": "Report only. Do not buy minutes, change billing, or rerun to exhaustion. Record the count separately so no infra-blocked run is ever mistaken for a code failure or a pass.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: /actions/runs/{id}/jobs inspection of 40 runs; runner_id and steps[] fields."
+      "why_it_matters": "Prior queues recorded 54/74 jobs as runner_id=0/zero-steps. This run: of 33 sampled jobs across the newest 12 runs, only the 2 intentionally-skipped Nuclei/ZAP jobs have runner_id=0; every non-skipped job allocated a runner and executed steps. Runs on candidate 1fb8f88c now produce REAL step failures (e.g. unit-tests ETIMEDOUT, semgrep 79 findings, npm audit).",
+      "next_permitted_action": "Treat executed failures as real code/config defects (ranks 1-3), not infrastructure noise. No billing/minutes action."
     },
     {
       "rank": 6,
-      "id": 635,
-      "title": "P0 ads gate: convergence provenance candidate binding breaks under the repo's squash-merge convention",
+      "id": "ci:adversarial-battery-semgrep",
+      "title": "Free Adversarial Security Battery: Semgrep reports 79 blocking findings (412 rules)",
       "severity": "P0",
-      "class": "scope-change",
-      "state": "NO-OPEN-PR-NEEDS-HUMAN-DECISION",
-      "why_it_matters": "Issue #635 (labels bug,P0) is a genuine gap: the provenance fix in #617 binds candidate_sha, but that binding does not survive squash-merge, so the gate can refuse after merge for a reason unrelated to the evidence. Every candidate repair touches the approved-plan/provenance contract - a human scope decision per the charter. NO open PR covers it.",
-      "next_permitted_action": "Requires explicit review (scope change to the approved-plan contract). Do not implement autonomously. Recommend the owner decide the binding scheme (e.g. bind to tree hash rather than commit SHA) and authorize a PR.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: issue #635 body; dedup scan found no PR referencing 635."
+      "class": "code-defect",
+      "why_it_matters": "Run 41596852798 job 'Semgrep source security scan' exits 1 with 79 blocking findings under p/security-audit + p/owasp-top-ten. Needs triage to separate genuine defects from false positives. Semgrep artifact 13211924237 is available.",
+      "next_permitted_action": "Download the semgrep artifact, triage the 79 findings, fix genuine ones, and add a scoped .semgrepignore/allowlist with justification for false positives. Never delete the scan or lower --error."
     },
     {
       "rank": 7,
-      "id": 645,
-      "title": "P0 (security): first migration replay mutates the RLS surface and re-opens a table to anonymous reads",
+      "id": "636",
+      "title": "P0: migration chain is not idempotent - tenant RPC authorization closure",
       "severity": "P0",
       "class": "security",
-      "state": "NO-OPEN-PR-DB-BLOCKED",
-      "why_it_matters": "Issue #645 (Automation C, 2026-11-01) reports a distinct RLS/policy delta on the first migration replay: a table re-opened to anonymous reads. Evidence in docs/operations/MIGRATION_REHEARSAL_2026-11-01.md (PR #644). This is a live security-control weakening if it survives to production. NO open PR covers it (it is a consequence of #636's non-idempotency, which #638/#641/#642/#644 partially address).",
-      "next_permitted_action": "Verify the claim against the disposable-rehearsal evidence (no production contact). The verification itself needs a PostgreSQL server, which this sandbox lacks: classify the DB replay as BLOCKED (no database in sandbox). Independently, review whether a RLS/policy delta guard belongs in blocking CI. Do not weaken any RLS control.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: issue #645 body. UNRESOLVED: the replay could not be reproduced here (no database)."
+      "why_it_matters": "37 SECURITY DEFINER RPCs defined more than once; 6 have their LAST definition unguarded (true replay hazard). Reproduced only on the SECOND apply, so single-apply CI cannot see it. No open PR merges a fix (PR #638 is draft evidence-only).",
+      "next_permitted_action": "BLOCKED for DB replay (no database). Independent safe work: wire the no-DB scanner .artifacts/proposed/check_migration_replay_guards.py into blocking CI and/or add a second-apply step. Requires human scope decision (see rank 13)."
     },
     {
       "rank": 8,
-      "id": 614,
+      "id": "614",
       "title": "P0 ads gate: make convergence-plan provenance independently reproducible",
       "severity": "P0",
       "class": "code-defect",
-      "state": "OPEN-PR-EXISTS-DRAFT",
-      "why_it_matters": "verification_report.json is gitignored, so the convergence approval cannot be re-derived from the committed tree; the fallback reconstruct script creates the plan->report->plan loop the charter forbids. Covered by open PR #617 (draft) and follow-up #635 (rank 6).",
-      "next_permitted_action": "Verify PR #617 (draft, head d0a7bc04) - do not write a competing fix. Confirm verify_convergence_reproducible.py reports REPRODUCIBLE with controls 8/8 and that no plan->report->plan path remains.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: issue #614 body; PR #617 title/head."
+      "why_it_matters": "Provenance cannot be independently reproduced without production credentials. PR #617 is an open draft fix (not merged).",
+      "next_permitted_action": "Verify PR #617 if independent; otherwise BLOCKED on production credentials - do not contact production."
     },
     {
       "rank": 9,
-      "id": 618,
-      "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED set (and is not wired into blocking CI)",
-      "severity": "P1",
+      "id": "622",
+      "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconcile/* branches",
+      "severity": "P0",
       "class": "code-defect",
-      "state": "OPEN-PR-EXISTS-DRAFT",
-      "why_it_matters": "The reviewed-set coverage checker defaults to the unapproved set and is referenced by NO workflow step, so a change that broke approved-set coverage would not be caught. Covered by open PR #619 (draft, head efa3f881). Confirmed independently by the rank-1 repair run's ci_wiring_audit.",
-      "next_permitted_action": "Verify PR #619. Additionally recommend (separate issue) wiring the checker into a blocking job - workflow scope.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: repair-runs/automation-b-20261102T0631Z-rank1-hermetic-guards.json ci_wiring_audit; PR #619 title."
+      "why_it_matters": "Guard harness is only wired for main-line refs, so release/pre-ads branches get no fail-closed protection. PR #643 (draft) wires the harness into a blocking ci.yml job but does not cover release/pre-ads-* or reconcile/* branches.",
+      "next_permitted_action": "Extend the branch filter in the guard workflow to release/pre-ads-* and reconcile/*. Bounded workflow change; verify it does not weaken the existing blocking job."
     },
     {
       "rank": 10,
-      "id": 622,
-      "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconciliation paths",
+      "id": "635",
+      "title": "P0 ads gate: convergence provenance candidate binding breaks under the release path",
       "severity": "P0",
-      "class": "code-defect",
-      "state": "OPEN-PR-EXISTS-DRAFT",
-      "why_it_matters": "The fail-closed guards only run on main; a release branch or reconciliation path can bypass them. Covered by open PR #643 (ci(convergence): run the fail-closed guard harness as a blocking check, draft, head 339f5031).",
-      "next_permitted_action": "Verify PR #643. Note it is CI-wiring scope; confirm it does not weaken the harness while wiring it in.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: issue #622; PR #643 title/head."
+      "class": "scope-change",
+      "why_it_matters": "Candidate-binding defect on the release path; overlaps the provenance cluster (#614, PR #617). Scope decisions belong to a human.",
+      "next_permitted_action": "Requires explicit review (scope change). Investigate and document only."
     },
     {
       "rank": 11,
-      "id": 596,
-      "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production contract",
-      "severity": "P0",
+      "id": "618",
+      "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED set",
+      "severity": "P1",
       "class": "code-defect",
-      "state": "OPEN-PR-EXISTS-DRAFT",
-      "why_it_matters": "A missing security_audit_log in the reviewed production contract means the audit-log bootstrap is absent from the approved apply set. Covered by open PR #599 (fix/pre-ads-audit-storage-closure-2).",
-      "next_permitted_action": "Verify PR #599; confirm the reviewed apply set and its sha256 pins stay consistent (a plan change is a scope decision).",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: issue #596 title; PR #599 head ref."
+      "why_it_matters": "Coverage checker can pass against the wrong (unapproved) set - a fail-open integrity gap. PR #619 (draft) is the fix.",
+      "next_permitted_action": "VERIFY PR #619 (defaults to the APPROVED set, fails closed); human merges. No second PR."
     },
     {
       "rank": 12,
-      "id": "deps:dependabot",
-      "title": "Open dependabot PRs (production-deps #647, dev-deps #539, actions bumps #629/#537/#536/#464)",
-      "severity": "P2",
+      "id": "596",
+      "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production",
+      "severity": "P0",
       "class": "code-defect",
-      "state": "OPEN-PR-EXISTS",
-      "why_it_matters": "6 open dependabot PRs. #647 (production-dependencies group) overlaps the dompurify advisory in rank 2. Actions bumps are low-risk.",
-      "next_permitted_action": "Human merge only. Confirm #647 does not conflict with PR #627's dompurify override before either merges.",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: /pulls?state=open filter on dependabot user."
+      "why_it_matters": "Pre-auth audit writer references storage that is absent in the reviewed production set; PR #599 (draft) bootstraps it. Touches production convergence.",
+      "next_permitted_action": "Verify PR #599 for correctness; applying to production is BLOCKED (no production changes authorized)."
     },
     {
       "rank": 13,
@@ -295,26 +221,30 @@
       "title": "No blocking CI step replays the migration chain (claim ci-no-migration-replay-step)",
       "severity": "P1",
       "class": "code-defect",
-      "state": "CLAIMED-PARTIAL",
-      "why_it_matters": "A claim file .artifacts/claims/ci-no-migration-replay-step.json exists. Without a blocking replay step, the #636/#640/#645 non-idempotency class cannot be caught in CI. This is the dependency that would unblock rank 7 if it existed.",
-      "next_permitted_action": "Confirm the claim's status and whether a replay job can run without production credentials (a disposable postgres:15 service container would work in CI even though this sandbox has no database).",
-      "why_it_matters_evidence": "SOURCE-CONFIRMED: claim file present on automation/state. UNRESOLVED: the replay itself cannot be executed in this sandbox (no database)."
+      "why_it_matters": "ci.yml applies the chain ONCE; nothing replays it, so #636/#645 second-apply defects are ungated. Highest-leverage independently actionable release blocker: a second-apply step would gate the whole replay defect class. PR #643 partially addresses it by wiring the no-DB guard harness.",
+      "next_permitted_action": "Human scope decision to add a second-apply (idempotency replay) step to ci.yml database-tests, plus wire scripts/test_convergence_guards.sh (and the .artifacts/proposed scanner) into blocking CI. Requires a Postgres service in CI."
     }
   ],
   "recommended_next_task": {
-    "id": "PR 648",
+    "id": "ci:security-certification-runner-failures",
     "type": "code-defect",
-    "title": "Verify open PR #648 (hermetic convergence guards); it is complete for the blocking unit-tests hang and is BLOCKED only on CI runner allocation",
-    "reason": "Per the dedup rule, rank 1 is now COVERED by an open PR (#648, draft, head 2c03785). The correct next action is NOT a new fix but independent verification of #648: confirm both guard suites are hermetic (TEST-CONFIRMED locally: 21/0 and 8/0 with fake live-looking credentials, exit 0; main hangs exit 124), confirm no assertion was weakened (the diff only adds neutralization and fail-closed guards, removes no case), and report the one genuine gap - the PR head has never executed in CI because runners are not allocated for PR head SHAs (runner_id=0). If a gap is found, push a minimal commit to the SAME branch; do not open a second PR.",
-    "secondary_if_rank1_blocked": "Rank 3 (triage the six executed security-certification job failures in run 41433731943) is independently actionable with no production credentials and is NOT covered by any open PR - the strongest do-not-stop-at-the-first-blocker candidate.",
-    "not_recommended": "Do not attempt ranks 4 (production credentials), 5 (billing), or 6/7 (scope change / no database). Ranks 2, 8, 9, 10, 11 already have open PRs; verify, do not rewrite."
+    "title": "Hand the security-certification job failures to the repair loop - causes are now LOG-RESOLVED and the first two fixes are local, no-credential, no-production",
+    "reason": "Rank 1 (626/PR 627) and rank 3 (PR 648) are already covered by open PRs and are BLOCKED only on human merge / CI, so the repair loop cannot advance them. Rank 2 is the strongest do-not-stop-at-the-first-blocker candidate: it is NOT covered by any open PR, requires no production credentials, and now has primary evidence for every cause. Order the work: (a) manifest taskAffinity/launchMode fix (smallest, self-contained); (b) .gitleaks.toml allowlist for confirmed fixtures (do NOT delete the scanner); (c) TruffleHog unknown-secret handling. Leave CodeQL/Scorecard as owner repo-settings items and never mark them passing.",
+    "bounded_by": "Maximum three repair attempts per failure; stop after two consecutive identical failures."
   },
-  "hard_rules_respected": {
-    "modified_files_outside_artifacts": false,
-    "branches_commits_prs_created": false,
-    "unexecuted_check_reported_as_pass": false,
-    "infrastructure_blocked_reported_as_code_failure": false,
-    "github_api_available": true,
-    "note": "Only automation/state .artifacts/ was written (allowed). No production credential read or used. No database installed."
+  "hard_rules_respected": [
+    "No file outside .artifacts/ modified",
+    "No branch/commit/PR created (only the automation/state state commit)",
+    "No unexecuted check reported as a pass",
+    "No production contact, no SUPABASE_DB_URL, no production credentials used",
+    "No failing check weakened, deleted, or shrunk"
+  ],
+  "assessment": {
+    "verdict": "QUEUE BUILT - 13 ranked items",
+    "SOURCE-CONFIRMED": "All six security-cert job failure causes (primary logs); runner allocation state; issue/PR states; workflow sources",
+    "TEST-CONFIRMED": "Convergence guards 21/0 (no DB); npm audit --omit=dev exit 1",
+    "SECURITY-CONFIRMED": "dompurify GHSA-cg2g-xh64-v4q7 critical advisory",
+    "INFERRED": "CodeQL/Scorecard root cause is a GHAS/plan setting (private repo is SOURCE-CONFIRMED; the licensing requirement is standard behaviour, not observed directly)",
+    "UNRESOLVED": "DB-backed replay verification for #636/#645 (no database in sandbox)"
   }
 }
