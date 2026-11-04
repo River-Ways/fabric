@@ -1,0 +1,144 @@
+{
+  "automation": "C",
+  "task": "database-and-migration-safety-rehearsal",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "run_date_utc": "2026-11-04",
+  "database": {
+    "engine": "PostgreSQL 15.19 (Debian 15.19-1.pgdg13+2)",
+    "provisioned": "disposable docker container (scratch db test_avenize)",
+    "production_contact": false
+  },
+  "chain": {
+    "migration_count": 466,
+    "shim": "tests/database/ci_shim.sql"
+  },
+  "steps": {
+    "shim_apply": {
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "fresh_apply": {
+      "exit_code": 0,
+      "applied": "466/466",
+      "seconds": 68,
+      "status": "PASS",
+      "snapshot_sha256": "494c35651a5904db1bcb9d3e35c24d61ce6ff68d11fd5a2515a3a6db5840d824"
+    },
+    "idempotency_replay": {
+      "exit_code": 0,
+      "applied_cleanly": "374/466",
+      "failed": 92,
+      "seconds": 64,
+      "status": "FAIL",
+      "snapshot_sha256": "b34c176829f05e045c8a1131ba4f3745d113f07a473079d87d2edbfa5ac06e8c",
+      "failure_classes": {
+        "object_already_exists": 87,
+        "cannot_change_return_type": 3,
+        "function_not_unique": 1,
+        "tenant_rpc_closure_failed": 1
+      },
+      "sample_failures": {
+        "001_initial_schema.sql": "psql:/workspace/fabric/supabase/migrations/001_initial_schema.sql:15: ERROR:  relation \"businesses\" already exists",
+        "002_frontend_compat.sql": "psql:/workspace/fabric/supabase/migrations/002_frontend_compat.sql:92: ERROR:  policy \"Projects same business\" for table \"projects\" already exists",
+        "003_social_media.sql": "psql:/workspace/fabric/supabase/migrations/003_social_media.sql:75: ERROR:  policy \"Social posts same business\" for table \"social_posts\" already exists",
+        "004_tasks_merit_cashflow.sql": "psql:/workspace/fabric/supabase/migrations/004_tasks_merit_cashflow.sql:62: ERROR:  policy \"Tasks same business\" for table \"tasks\" already exists",
+        "005_chat.sql": "psql:/workspace/fabric/supabase/migrations/005_chat.sql:90: ERROR:  policy \"Channels create\" for table \"channels\" already exists"
+      }
+    },
+    "missing_object_baseline": {
+      "probe": "CREATE TABLE IF NOT EXISTS on existing table (mrt_baseline)",
+      "baseline_cols": 2,
+      "after_redeclare_cols": 2,
+      "status": "CONFIRMED_SILENT_NOOP"
+    },
+    "scope_match": {
+      "validator": "scripts/validate_convergence_plan.py",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "negative_controls": {
+      "guard_suite": "scripts/test_convergence_guards.sh",
+      "guards": "21 passed / 0 failed",
+      "verifier_negatives": "8 passed / 0 failed",
+      "status": "PASS"
+    }
+  },
+  "rls_surface_delta": {
+    "fresh_counts": {
+      "policies": 1093,
+      "tables": 549,
+      "functions": 775,
+      "triggers": 305
+    },
+    "replay_counts": {
+      "policies": 1091,
+      "tables": 549,
+      "functions": 776,
+      "triggers": 306
+    },
+    "net_policy_change": -2,
+    "confirmed_findings": [
+      {
+        "table": "public.user_xp",
+        "issue": 645,
+        "effect": "replay re-adds permissive 'Allow all on user_xp' (ALL, roles={public}, USING true) and 'XP own'",
+        "live_probe": "anon role SELECT user_xp returned 1 row (maxxp=4242) -> anon can read another user's XP",
+        "severity": "P0",
+        "evidence_class": "TEST-CONFIRMED"
+      },
+      {
+        "table": "public.business_entitlements",
+        "issue": 636,
+        "effect": "4 hardened policies lost on replay (Admins manage / members update / members view / staff read)",
+        "severity": "P0",
+        "evidence_class": "SOURCE-CONFIRMED"
+      },
+      {
+        "table": "public.requisitions",
+        "issue": 636,
+        "effect": "3 business-membership policies lost on replay",
+        "severity": "P0",
+        "evidence_class": "SOURCE-CONFIRMED"
+      },
+      {
+        "table": "public.meetings",
+        "effect": "policies silently weakened {public}->{authenticated} and re-pointed to get_current_staff()",
+        "severity": "P1",
+        "evidence_class": "SOURCE-CONFIRMED"
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "severity": "P0",
+      "summary": "Migration chain is not idempotent: 92/466 fail on replay; first replay destructively mutates the RLS surface.",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "id": "B2",
+      "severity": "P0",
+      "summary": "Replay re-opens public.user_xp to the anon role (issue #645); live anon read reproduced.",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "id": "B3",
+      "severity": "P0",
+      "summary": "Tenant RPC authorization closure fails on replay (issue #636).",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "id": "B4",
+      "severity": "INFO",
+      "summary": "GitHub Actions cannot allocate runners (runner_id=0). CI execution not claimed.",
+      "evidence_class": "INFERRED"
+    }
+  ],
+  "verdict": "NOT CERTIFIED",
+  "unverified": [
+    "tests/database/*.sql suites not executed in this sandbox path beyond the chain apply",
+    "No CI-runner confirmation (runner_id=0)"
+  ],
+  "disposable_db_destroyed": true
+}
