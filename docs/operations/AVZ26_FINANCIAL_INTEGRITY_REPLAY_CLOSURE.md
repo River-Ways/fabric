@@ -264,3 +264,92 @@ d1dd9048ab631321  tests/database/45_financial_ledger_posting.sql
   **NO-GO**.
 - `is_business_member` is not SECURITY DEFINER on either pass — consistent, so
   not a convergence defect, but worth a separate look.
+
+---
+
+## 11. Final pass — two further ledger defects and one privilege gap
+
+The permanent suite is only worth its runtime if it finds things. Extending it
+beyond the posting happy path (`tests/database/48_financial_ledger_extended.sql`,
+5 behaviours + 7 negative controls) found two real defects, and the
+authorization regression for the return-type repairs
+(`tests/database/49_events_range_authorization.sql`) found a third.
+
+### 11.1 A database balance control that was declared and never attached
+
+`20260909115925_operational_hardening_20260909120000.sql` declares
+
+```sql
+create or replace function public.assert_posted_journal_entry_balanced() ...
+drop trigger if exists trg_assert_posted_journal_entry_balanced
+  on public.journal_entries;
+```
+
+and no migration anywhere **creates** that trigger. The `drop` is a no-op on
+every application, the function is dead code, and there is no database-level
+guarantee that an entry marked `posted` balances. The guard inside
+`avenize_post_journal_entry` protects one primitive, not the invariant.
+
+Repaired by `zzzzzzzzzzzzzzzzzzzzzzzzzz_wire_posted_journal_balance_control.sql`
+as a `DEFERRABLE INITIALLY DEFERRED` constraint trigger. That is load-bearing:
+both posting primitives insert the `journal_entries` header with
+`status = 'posted'` and insert `journal_lines` **afterwards**, so a plain
+`AFTER INSERT` trigger would fire before any line exists and reject every
+legitimate posting. The deferred form fires at `COMMIT`, after the lines are
+present, and still inside the posting transaction.
+
+Verified: unbalanced `posted` insert rejected; balanced `posted` insert accepted;
+the trigger survives replay (idempotent drop-then-create).
+
+### 11.2 Expense approval rewrote its own audit field
+
+`approve_expense_claim` ran its `UPDATE` unconditionally, so approving an
+already-approved claim re-stamped `approved_at` with the second call's time.
+`approved_at` is the record of *when* approval happened; overwriting it destroys
+that fact.
+
+Repaired by `zzzzzzzzzzzzzzzzzzzzzzzzzz_expense_approval_idempotency_closure.sql`:
+the claim is read `FOR UPDATE` first (so the early return is race-safe) and an
+already-approved claim returns unchanged. Authorization is preserved verbatim —
+same caller-is-an-approver check, same `p_approved_by`-must-be-the-caller check,
+same cross-tenant check, same `search_path` allow-list, same `SECURITY DEFINER`.
+
+### 11.3 `get_events_in_range` carried the default PUBLIC grant
+
+`get_events_in_range` is a tenant-scoped reader (it takes `p_business_id` and
+resolves membership). Its effective ACL was
+`{=X/postgres, postgres=X/postgres, service_role=X/postgres}` — the leading
+`=X/postgres` is PostgreSQL's default `EXECUTE` to `PUBLIC`, so `anon` could call
+it. It fails closed (`assert_business_access` raises `NOT_AUTHORIZED`), so this
+was not exploitable, but an unauthenticated caller has no reason to reach a
+tenant reader, and a return-type repair DROPs and recreates the function — the
+exact moment a grant silently reverts to the default.
+
+Repaired by `zzzzzzzzzzzzzzzzzzzzzzzzzz_events_range_privilege_closure.sql`
+(sorts last, so the 998 blanket `GRANT` cannot override it): `PUBLIC`/`anon`
+revoked, `authenticated` + `service_role` retained.
+
+### 11.4 Re-verified after the repairs
+
+| Check | PG 15.11 | PG 17.11 |
+|---|---|---|
+| fresh apply, passes 1–3 | **472 / 472 / 472, 0 failed** | **472 / 472 / 472, 0 failed** |
+| content hashes A/B/C | byte-identical | byte-identical |
+| tables / policies / triggers / indexes A/B/C | identical | identical |
+| replay-safety gate | **PASS** (543 tables, 775 functions) | **PASS** |
+| tests 45–49 | PASS | PASS |
+| `20_quote_portal_contract`, `04_rls_attack_suite`, `08_security_event_isolation`, `09_trigger_field_resolution`, `17_money_table_write_lockdown` | PASS | PASS |
+| migration-apply gate (471 → 472) | PASS | — |
+
+### 11.5 The one PostgreSQL 15 vs 17 difference, identified not normalised
+
+`777` functions on PG 17 versus `775` on PG 15. The difference is exactly two
+functions, both from the `ltree` extension: PG 17 ships `ltree` **1.3**, which
+adds `hash_ltree(ltree)` and `hash_ltree_extended(ltree,bigint)`; PG 15 ships
+**1.2**, which has neither. Nothing in the migration chain creates them. Every
+schema object the chain itself defines is identical across versions.
+
+The remaining content-hash differences are run-to-run nondeterminism
+(`gen_random_uuid()` / `now()`), not version drift: two PG 15 runs differ in the
+**identical** set of tables, which is what proves it is nondeterminism rather
+than a version effect.
