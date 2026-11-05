@@ -24,11 +24,14 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
 
-      # GitHub's dependency-review API requires Dependency Graph / Advanced Security,
-      # which is unavailable on this private repository plan. Use the lockfile-backed
-      # production dependency inventory instead; do not silently skip the license gate.
+      # The GitHub Dependency Review API is unavailable for this private
+      # repository plan. Use the committed lockfile as the dependency source:
+      # audit all production packages and enforce the production license policy.
       - name: Install locked dependencies without lifecycle scripts
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Enforce GPL license policy
         run: |
