@@ -1,10 +1,44 @@
 # AVZ-26 — Financial Integrity, Replay Convergence and PostgreSQL 17 Closure
 
-Status: **locally verified, not released.** No push, PR update, merge, rebase,
-deploy, production write or migration application to any live database.
+Status: **locally verified, NOT release-certified.** No push, PR update, merge,
+rebase, deploy, production write or migration application to any live database.
 
 Base: `1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0` (branch
-`avz26/financial-integrity-replay-closure`). All work is in the working tree.
+`avz26/financial-integrity-replay-closure`).
+
+### Scope of the verification claims in this document
+
+Two different verdicts exist in this workstream and they must not be conflated:
+
+| Verdict | Scope | Status |
+|---|---|---|
+| `AVENIZE GOVERNANCE … RELEASE APPROVED, 0 blocking failures` | the governance gate suite only (`scripts/governance/`) — includes the replay-safety, return-type, contract, pricing and UX-static checks | **PASS**, scoped to governance |
+| Overall Avenize release approval | product, browser, CI and independent assurance | **NO-GO — not certified** |
+
+The governance verdict is a statement about the governance checks, **not** a
+release approval. Overall release remains NO-GO while the following are
+outstanding: WebKit UX verification on a correctly provisioned environment
+against this exact SHA, exact-SHA CI certification, and independent review.
+
+### Achievement index
+
+All six achievements are present. The earlier draft listed Achievement 5 before
+Achievement 4; the sections are now in order. This index is the authoritative
+map.
+
+| # | Achievement | Section | Status |
+|---|---|---|---|
+| 1 | `integrity_rules` replay mutation | §2 | **Locally resolved** (repaired, not approved) |
+| 2 | Permanent financial ledger suite | §3 | **PASS** — PG15 + PG17; found 3 defects, all repaired (§11) |
+| 3 | PostgreSQL 17 verification | §4 | **PASS** |
+| 4 | Security-sensitive return-type repairs | §5 | **Locally complete** for the 2 latent conflicts |
+| 5 | Advance the permanent replay-safety gate | §6 | **PASS** (gate was blind; fixed) |
+| 6 | Integrated, locally verified result | §8, §11.4 | **Local only** — not release-certified |
+
+The three defects the ledger and authorization suites exposed are recorded in
+§11: the un-attached journal-balance control (§11.1), the expense-approval audit
+timestamp (§11.2), and the `get_events_in_range` privilege (§11.3, owner
+decision required).
 
 ---
 
@@ -125,7 +159,16 @@ other.
 
 ---
 
-## 5. Achievement 5 — the replay gate, and the bug in it
+## 5. Achievement 4 — return-type repairs
+
+`scripts/check_replay_return_types.py` reports **OK — no unrepaired return-type
+replacement**. The two latent 42804 conflicts (`get_invite_info`,
+`get_my_channels`) are closed with signature-qualified `DROP`s. Verified
+non-vacuous: exit 1 without the DROP, exit 0 with it.
+
+---
+
+## 6. Achievement 5 — the replay gate, and the bug in it
 
 `scripts/check_replay_safety.py` + `scripts/replay_safety_baseline.json` +
 `scripts/replay_safety_acceptances.json`, registered as
@@ -156,15 +199,6 @@ finding.** After the fix the same control fails with
 
 The self-test now carries a scope note: it exercises the comparator on synthetic
 snapshots and cannot cover `snapshot()`; that is covered end-to-end by suite 47.
-
----
-
-## 6. Achievement 4 — return-type repairs
-
-`scripts/check_replay_return_types.py` reports **OK — no unrepaired return-type
-replacement**. The two latent 42804 conflicts (`get_invite_info`,
-`get_my_channels`) are closed with signature-qualified `DROP`s. Verified
-non-vacuous: exit 1 without the DROP, exit 0 with it.
 
 ---
 
@@ -208,46 +242,68 @@ stricter of the two observed states.
 | `tsc -b --noEmit` | 0 |
 | contract manifest | deterministic (regeneration → no diff) |
 | DB suites, clean replayed chain | 42 PASS / 10 FAIL |
+| UX gate, chromium | **33/33 PASS**, 0 failures |
+| UX gate, WebKit (Mobile Safari) | **NOT PERFORMED — gate incomplete** |
+| exact-SHA CI certification | **OUTSTANDING** |
+| independent review | **OUTSTANDING** |
+
+### WebKit is not counted as passed
+
+The local UX gate ran 33 chromium tests green and 0 failures. Every WebKit
+(Mobile Safari) test aborted at `browserType.launch` with *"Host system is
+missing dependencies to run browsers"* — `libgstreamer-1.0.so.0`,
+`libgtk-4.so.1`, `libgraphene-1.0.so.0`, `libicu*.so.76`, `libxslt.so.1`,
+`libevent-2.1.so.7`. `sudo npx playwright install-deps webkit` exits 100 in this
+container and does not resolve them.
+
+This is an environmental failure, and the environmental explanation is **not**
+evidence of browser compatibility. This commit changes **zero** `src/` files
+(verified: `git show --stat HEAD | grep -c '^ src/'` → 0), which bounds the
+risk but does not discharge the check. **WebKit must be run in a correctly
+provisioned environment against this exact candidate SHA.** It is a separate
+closure item, not absorbed into the replay-safety PASS.
 
 **The 10 DB-suite failures are pre-existing and unrelated.** The same sequential
 run on the unmodified chain produces the **identical** 10 failures. They are
-inter-suite fixture collisions (e.g. `plan()` undefined; `audit_logs` FK on
-teardown), each of which passes when run on its own. The replay failure set is
-also **identical** (89 files, zero added, zero removed) before and after this
-change.
+missing local extensions (`pgTAP` `plan()`, `pg_net`) and inter-suite fixture
+collisions, each of which passes when run on its own; none of the 10 is in the
+CI gate's `db_specs`. The replay failure set is also **identical** (89 files,
+zero added, zero removed) before and after this change.
 
 ---
 
 ## 9. Files
 
-New:
+New migrations (all sort last, after `998_create_all_missing_tables.sql` and the
+`zz*` closures, so no blanket `GRANT` can override them):
 
 - `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_replay_convergence_closure.sql`
+- `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_wire_posted_journal_balance_control.sql`
+- `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_expense_approval_idempotency_closure.sql`
+- `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_events_range_privilege_closure.sql`
+
+New scripts / gates:
+
 - `scripts/check_replay_safety.py`
 - `scripts/replay_safety_baseline.json`
-- `scripts/replay_safety_acceptances.json`
+- `scripts/replay_safety_acceptances.json` (**empty `tables` map** — no acceptance exception)
 - `scripts/check_replay_return_types.py`
-- `tests/database/47_contract_seed_convergence.sql`
+
+New tests:
+
 - `tests/database/45_financial_ledger_posting.sql`
 - `tests/database/46_financial_ledger_concurrency_evidence.sql`
+- `tests/database/47_contract_seed_convergence.sql`
+- `tests/database/48_financial_ledger_extended.sql`
+- `tests/database/49_events_range_authorization.sql`
 
-Modified: the contract seed, `ci.yml`, `verify-local-ci.sh`,
-`governance/checks.py`, `governance/avenize_governance.py`,
-`generate_contract_manifest.py`, the two signature-qualified DROP files, and the
-regenerated contract manifest.
+Modified: the contract seed, `ci.yml` (replay-safety + tests 48/49),
+`verify-local-ci.sh` (replay-safety wiring + tests 48/49), `governance/checks.py`,
+`governance/avenize_governance.py`, `generate_contract_manifest.py`, the two
+signature-qualified DROP files, and the regenerated contract manifest.
 
-Checksums (first 16 of sha256):
-
-```
-bc0e612c43914072  scripts/check_replay_safety.py
-d8d7dc6e9a35e0b1  scripts/replay_safety_baseline.json
-7e490fa636adab92  scripts/replay_safety_acceptances.json
-56647ea5c95de29a  scripts/check_replay_return_types.py
-72900d4482b2afd5  supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_replay_convergence_closure.sql
-bf9d0bf686480ff9  tests/database/47_contract_seed_convergence.sql
-d1dd9048ab631321  tests/database/45_financial_ledger_posting.sql
-38735ca8c89541c5  tests/database/46_financial_ledger_concurrency_evidence.sql
-```
+Full sha256 checksums for every artifact above are recorded in
+`.artifacts/AVZ26_EVIDENCE_MANIFEST.txt`.
 
 ---
 
@@ -260,8 +316,18 @@ d1dd9048ab631321  tests/database/45_financial_ledger_posting.sql
   proven by the 543-table comparison reporting 0 mutations. The list only fails
   the gate on **growth**.
 - **P2 return-type repairs** beyond the two closed here are not attempted.
-- **No independent review, no exact-SHA CI certification.** Release remains
-  **NO-GO**.
+- **`get_quote_by_token` and `respond_to_quote` are NOT covered by a
+  guard-presence assertion.** They are token-scoped, not membership-scoped: they
+  take a `p_token` and authorize by possession of an unguessable token, not by
+  the caller's `staff` membership. Test 20 covers their signatures, privileges
+  and least-data behaviour, but the "no unguarded tenant RPC is reinstalled"
+  claim made for `get_events_in_range` (test 49) does **not** extend to them.
+  They are explicitly outside the claims made for tenant-membership enforcement.
+- **WebKit UX verification — NOT PERFORMED.** Environmental (missing OS
+  libraries); does not establish browser compatibility. Must be run against this
+  exact SHA in a correctly provisioned environment. Separate closure item.
+- **Exact-SHA CI certification — OUTSTANDING.**
+- **Independent review — OUTSTANDING.**
 - `is_business_member` is not SECURITY DEFINER on either pass — consistent, so
   not a convergence defect, but worth a separate look.
 
@@ -328,6 +394,15 @@ exact moment a grant silently reverts to the default.
 Repaired by `zzzzzzzzzzzzzzzzzzzzzzzzzz_events_range_privilege_closure.sql`
 (sorts last, so the 998 blanket `GRANT` cannot override it): `PUBLIC`/`anon`
 revoked, `authenticated` + `service_role` retained.
+
+**Owner decision (2026-11-02): retained in the candidate, provisionally.**
+The change stays in the local candidate for review. This is **not**
+authorization to apply a privilege change to production. The reviewer must
+verify the function's callers, its grants, and its behaviour under real
+authenticated and service-role identities before it is applied. Nothing after
+the closure file touches the function (checked by name across all later
+migrations), and the replayed chain shows `anon=false, authenticated=true`;
+that is local evidence, not production authorization.
 
 ### 11.4 Re-verified after the repairs
 
