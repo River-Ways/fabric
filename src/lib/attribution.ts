@@ -6,7 +6,7 @@
 import { parseAttribution } from './discoveryIntel'
 
 const KEY = 'avenize_attribution'
-const LEGACY_ONBOARDING_KEYS = ['avenize_oauth_pending', 'avenize_pending_business'] as const
+const LEGACY_ONBOARDING_KEYS = ['avenize_oauth_pending', 'avenize_pending_business', 'avenize_pending_invite'] as const
 
 if (typeof window !== 'undefined') {
   try {
