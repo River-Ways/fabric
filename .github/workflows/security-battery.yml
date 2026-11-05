@@ -28,11 +28,11 @@ jobs:
     name: Semgrep source security scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Test outbound URL validation
-        run: python -m unittest discover -s tests/python -v
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Test outbound URL validation
+        run: python -m unittest discover -s tests/python -v
       - name: Install Semgrep Community Edition
         run: python3 -m pip install --upgrade semgrep
       - name: Run Semgrep
