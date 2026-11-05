@@ -57,7 +57,7 @@ describe('dompurify advisory floor', () => {
   })
   it('the Deno lockfile also resolves only the patched dompurify release', () => {
     const denoLock = JSON.parse(read('deno.lock'))
-    expect(denoLock.workspace?.overrides?.dompurify).toBe('^3.4.17')
+    expect(denoLock.workspace?.packageJson?.overrides?.dompurify).toBe('^3.4.17')
     expect(denoLock.npm?.['dompurify@3.4.17']).toBeTruthy()
     expect(denoLock.npm?.['dompurify@3.4.14']).toBeUndefined()
   })
