@@ -52,9 +52,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
-      - name: Install Nuclei
+      - name: Install pinned Nuclei release
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          set -euo pipefail
+          archive="nuclei_3.11.1_linux_amd64.zip"
+          curl -fsSLo "$archive" "https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/$archive"
+          echo "ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6  $archive" | sha256sum --check -
+          unzip -q "$archive"
+          sudo install -m 0755 nuclei /usr/local/bin/nuclei
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:
