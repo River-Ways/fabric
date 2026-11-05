@@ -110,6 +110,11 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
+        // The invite token is needed for the authenticated accept_invite RPC,
+        // but must not remain visible in browser history/address-bar state.
+        if (searchParams.has('token')) {
+          window.history.replaceState({}, document.title, \`\${window.location.origin}\${window.location.pathname}\`)
+        }
       }
 
       setCallbackReady(true)
@@ -128,6 +133,10 @@ export default function AuthCallback() {
 
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
+    const inviteToken = searchParams.get('token')
+    const inviteReturn = inviteToken
+      ? `/auth/callback?token=${encodeURIComponent(inviteToken)}`
+      : null
     const hadCode = !!searchParams.get('code') || !!exchangedSession
 
     if (type === 'recovery') {
@@ -138,7 +147,7 @@ export default function AuthCallback() {
 
     if (membership === 'anonymous') {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
-      else navigate('/login', { replace: true })
+      else navigate(inviteReturn ? `/login?redirect=${encodeURIComponent(inviteReturn)}` : '/login', { replace: true })
       return
     }
 
@@ -150,9 +159,39 @@ export default function AuthCallback() {
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        navigate(inviteReturn
+          ? `/login?mfa=1&redirect=${encodeURIComponent(inviteReturn)}`
+          : '/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // Invite tokens are one-time capabilities. Accept only after authentication
+    // and the MFA gate; the RPC rechecks caller identity, invited email, expiry,
+    // and single-use status on the server.
+    if (inviteToken && activeSession) {
+      const metadataName = activeSession.user.user_metadata?.full_name ?? activeSession.user.user_metadata?.name
+      const staffName = typeof metadataName === 'string' ? metadataName.trim() : ''
+      const { data, error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName || null,
+      })
+      if (inviteError) {
+        if (/already a member of this business/i.test(inviteError.message || '')) {
+          await refreshStaff()
+          navigate('/app', { replace: true })
+        } else {
+          setError(inviteError.message || 'We could not accept this invitation. Ask the workspace admin to resend it.')
+        }
+        return
+      }
+      if (!data || (Array.isArray(data) && data.length === 0)) {
+        setError('We could not confirm that the invitation was accepted. Ask the workspace admin to resend it.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
