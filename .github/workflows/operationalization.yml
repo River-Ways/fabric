@@ -48,6 +48,9 @@ jobs:
             echo 'Operationalization produced repository changes. Regenerate/commit them in the source branch; CI never writes to contributor branches.'
             git status --short
             git diff --stat
+            echo '--- BEGIN OPERATIONALIZATION PATCH ---'
+            git diff --no-ext-diff --unified=1
+            echo '--- END OPERATIONALIZATION PATCH ---'
             exit 1
           fi
       - run: npm run typecheck
