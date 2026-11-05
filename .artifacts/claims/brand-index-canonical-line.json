@@ -1,0 +1,14 @@
+{
+  "queue_entry": "rank 3 / brand:index.html-canonical-line",
+  "issue": null,
+  "issue_refs": [618, 614, 622],
+  "run_id": "automation-b-20261105T0636Z",
+  "claimed_at": "2026-11-05T06:40:00Z",
+  "status": "in_progress",
+  "branch": "openhands/brand-index-canonical-line",
+  "base": "main",
+  "base_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "mode": "NEW_FIX",
+  "scope": "Add the canonical brand line 'The Avenue for Business' to index.html public metadata so scripts/check_brand_constitution.py passes. Add a regression test that fails before / passes after. No check weakened. No production contact.",
+  "dedup": "No open PR covers the brand gate. Open PRs scanned=100; searched titles/bodies/branches for 'brand', 'constitution', 'index.html', 'canonical line'. PR #594/#646 touch scripts/security/audit-browser-storage.mjs (rank 2), not this."
+}
