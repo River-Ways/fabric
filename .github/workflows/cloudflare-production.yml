@@ -157,6 +157,6 @@ jobs:
             echo ""
             echo "- Source SHA: \`$SOURCE_SHA\`"
             echo "- Ref: \`$DEPLOY_REF\`"
-            echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
+            echo "- Worker: \`fabric\` (\`wrangler.jsonc\`)"
             echo "- Hosts: avenize.com, app.avenize.com"
           } >> "$GITHUB_STEP_SUMMARY"
