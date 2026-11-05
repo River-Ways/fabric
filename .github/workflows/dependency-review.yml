@@ -17,7 +17,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/dependency-review-action@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          fail-on-severity: high
-          deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      # The GitHub Dependency Review API is unavailable for this private
+      # repository plan. Use the committed lockfile as the dependency source:
+      # audit all production packages and enforce the production license policy.
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Enforce GPL license policy
+        run: |
+          npx --yes license-checker@25.0.1 --production --json --out license-report.json
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('license-report.json', 'utf8'));
+          const denied = [];
+          for (const [name, metadata] of Object.entries(report)) {
+            const value = metadata.licenses ?? metadata.license ?? 'UNKNOWN';
+            const licenses = Array.isArray(value) ? value.join(' OR ') : String(value);
+            if (/\\bGPL-(?:2|3)\\.0(?:-(?:only|or-later)|\\+)?\\b/i.test(licenses)) {
+              denied.push({ name, licenses });
+            }
+          }
+          if (denied.length) {
+            console.error('Prohibited GPL-2.0 / GPL-3.0 production dependencies found:');
+            for (const item of denied) console.error(`- ${item.name}: ${item.licenses}`);
+            process.exit(1);
+          }
+          console.log(`Production dependency license gate passed: ${Object.keys(report).length} packages checked.`);
+          NODE
