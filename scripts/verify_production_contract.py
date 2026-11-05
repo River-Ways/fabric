@@ -13,6 +13,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from safe_http import safe_urlopen
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +27,7 @@ def request(url, key, method="GET", body=None, timeout=20):
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
+        with safe_urlopen(req, timeout=timeout) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", errors="replace")
@@ -159,7 +160,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
         "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
     })
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with safe_urlopen(req, timeout=20) as res:
             code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
     except urllib.error.HTTPError as e:
         code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")
