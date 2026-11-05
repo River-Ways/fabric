@@ -1,0 +1,39 @@
+{
+  "run_id": "automation-b-20261105T0636Z",
+  "timestamp": "2026-11-05T06:45:00Z",
+  "mode": "NEW_FIX",
+  "issue": null,
+  "queue_entry": "rank 3 / brand:index.html-canonical-line (P0)",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "base": "main",
+  "branch": "openhands/brand-index-canonical-line",
+  "head_sha": "bbcc040b",
+  "pr": 655,
+  "pr_draft": true,
+  "tool_versions": {
+    "node": "v24.21.0",
+    "python3": "3.13.15",
+    "vitest": "5.0.3",
+    "lint": "oxlint"
+  },
+  "commands": [
+    {"cmd": "python3 scripts/check_brand_constitution.py", "exit_before": 1, "exit_after": 0, "class": "TEST-CONFIRMED",
+     "before_output": "index.html must expose the canonical brand line: The Avenue for Business"},
+    {"cmd": "npx vitest run tests/frontend/lib/brandConstitution.test.ts", "result_before": "2 failed | 2 passed (4)", "result_after": "4 passed (4)", "class": "TEST-CONFIRMED"},
+    {"cmd": "npm run typecheck", "exit": 0, "class": "TEST-CONFIRMED"},
+    {"cmd": "npm run lint", "exit": 0, "note": "pre-existing warnings only", "class": "TEST-CONFIRMED"}
+  ],
+  "red_green": "git stash push -- index.html; rerun vitest -> 2 failed; git stash pop -> 4 passed",
+  "source_confirmed": [
+    "scripts/check_brand_constitution.py requires the literal 'The Avenue for Business' in index.html",
+    ".github/workflows/brand-constitution.yml runs the checker on pull_request and push to main/develop"
+  ],
+  "unresolved": [
+    "GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps) -> workflow is infrastructure-BLOCKED, never PASS. No workflow was observed to run.",
+    "No browser/deployed verification; no production contact authorized.",
+    "This is not an ads certification and does not touch any migration set."
+  ],
+  "checks_weakened": 0,
+  "production_contact": false,
+  "credentials_used": ["github_token (repo clone + PR API only)"]
+}
