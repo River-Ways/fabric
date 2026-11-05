@@ -88,7 +88,7 @@ export default function Login() {
 
   useEffect(() => {
     const redirect = searchParams.get('redirect')
-    if (!redirect || !/^\\/auth\\/callback\\?token=[A-Za-z0-9_-]{32,}$/.test(redirect)) return
+    if (!redirect || !/^\/auth\/callback\?token=[A-Za-z0-9_-]{32,}$/.test(redirect)) return
     const cleanUrl = new URL(window.location.href)
     cleanUrl.searchParams.delete('redirect')
     window.history.replaceState({}, document.title, `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`)
