@@ -103,7 +103,7 @@ jobs:
           for (const [name, metadata] of Object.entries(report)) {
             const value = metadata.licenses ?? metadata.license ?? 'UNKNOWN';
             const licenses = Array.isArray(value) ? value.join(' OR ') : String(value);
-            if (/\\bGPL-(?:2|3)\\.0(?:-(?:only|or-later)|\\+)?\\b/i.test(licenses)) denied.push({ name, licenses });
+            if (/\bGPL-(?:2|3)\.0(?:-(?:only|or-later)|\+)?\b/i.test(licenses)) denied.push({ name, licenses });
           }
           if (denied.length) {
             console.error('Prohibited GPL-2.0 / GPL-3.0 production dependencies found:');
