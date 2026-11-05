@@ -13,12 +13,12 @@
 `wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
-The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
+The deployed Worker name is `fabric`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
 
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
-2. Deploy the `avenize` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
+2. Deploy the `fabric` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
 3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
