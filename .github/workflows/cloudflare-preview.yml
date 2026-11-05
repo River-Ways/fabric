@@ -12,6 +12,9 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - 'wrangler.preview.jsonc'
+      - 'wrangler.jsonc'
+      - 'scripts/verify-cloudflare-build.mjs'
+      - 'scripts/verify-cloudflare-production.mjs'
       - '.github/workflows/cloudflare-preview.yml'
 
 permissions:
