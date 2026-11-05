@@ -18,7 +18,7 @@ describe('email-confirmed invite callback security', () => {
   it('does not persist invite tokens or OAuth profile PII in localStorage', () => {
     const join = read('src/pages/Join.tsx')
     const onboarding = read('src/pages/Onboarding.tsx')
-    expect(join).not.toMatch(/localStorage\\.(?:setItem|getItem|removeItem)\\s*\\(\\s*['"]avenize_pending_invite/)
+    expect(join).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)\s*\(\s*['"]avenize_pending_invite/)
     expect(onboarding).not.toContain('avenize_oauth_pending')
   })
 })
