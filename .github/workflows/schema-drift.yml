@@ -32,6 +32,7 @@ on:
       - 'scripts/check_silent_catch.mjs'
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
+      - 'scripts/test_convergence_guards.sh'
       - 'scripts/validate_convergence_plan.py'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
@@ -63,6 +64,7 @@ on:
       - 'scripts/check_silent_catch.mjs'
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
+      - 'scripts/test_convergence_guards.sh'
       - 'scripts/validate_convergence_plan.py'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
@@ -145,6 +147,20 @@ jobs:
         # lines (the generator currently reproduces less than the committed
         # file). Fails loudly instead of shrinking the repair silently.
         run: python3 scripts/check_shadowed_repair_coverage.py
+
+  convergence-guards:
+    # scripts/test_convergence_guards.sh proves the convergence path FAILS
+    # CLOSED, and scripts/validate_convergence_plan.py pins the reviewed apply
+    # set to the approved snapshot. Until this job existed neither ran in CI, so
+    # the guard suite could rot (or a validator regression could ship) with a
+    # green build. Both are read-only: no database, no network, no secrets.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Convergence guards must fail closed
+        run: bash scripts/test_convergence_guards.sh
+      - name: Reviewed set must match the approved snapshot
+        run: python3 scripts/validate_convergence_plan.py --quiet
 
   governance:
     runs-on: ubuntu-latest
