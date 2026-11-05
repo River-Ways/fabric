@@ -99,8 +99,10 @@ CREATE TABLE IF NOT EXISTS attention_exceptions (
 );
 
 ALTER TABLE attention_exceptions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS attention_viewable ON attention_exceptions;
 CREATE POLICY attention_viewable ON attention_exceptions FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS attention_managing ON attention_exceptions;
 CREATE POLICY attention_managing ON attention_exceptions FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 

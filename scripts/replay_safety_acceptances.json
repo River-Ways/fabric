@@ -1,0 +1,18 @@
+{
+  "_comment": [
+    "Explicitly accepted, evidence-backed replay transformations.",
+    "",
+    "check_replay_safety.py accepts a changed column ONLY if it is named here",
+    "with a reason and evidence. Everything else fails the gate. This is",
+    "deliberately NOT a blanket allowlist: an entry is a claim that a specific",
+    "transformation is intended, and it must say why and how it was verified.",
+    "",
+    "Forward-moving created_at/updated_at re-stamps do not need an entry — the",
+    "gate recognises them directly and refuses to accept a backward or",
+    "non-timestamp move. Every other column needs an entry here.",
+    "",
+    "Empty is the correct default and the strongest position: it means every",
+    "table in the chain replays to a byte-identical business state."
+  ],
+  "tables": {}
+}

@@ -42,13 +42,16 @@ CREATE TABLE IF NOT EXISTS public.property_owners (
 );
 ALTER TABLE public.property_owners ENABLE ROW LEVEL SECURITY;
 -- Business staff manage owners within their tenancy.
+DROP POLICY IF EXISTS "owners_business_all" ON public.property_owners;
 CREATE POLICY "owners_business_all" ON public.property_owners
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 -- An owner reads their own record via portal (matched on auth uid).
+DROP POLICY IF EXISTS "owners_self_select" ON public.property_owners;
 CREATE POLICY "owners_self_select" ON public.property_owners
   FOR SELECT USING (portal_user_id = auth.uid());
 CREATE INDEX IF NOT EXISTS idx_owners_business ON public.property_owners(business_id);
+DROP TRIGGER IF EXISTS owners_updated_at ON public.property_owners;
 CREATE OR REPLACE TRIGGER owners_updated_at BEFORE UPDATE ON public.property_owners
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -76,12 +79,15 @@ CREATE TABLE IF NOT EXISTS public.tenants (
   updated_at       TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.tenants ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "tenants_business_all" ON public.tenants;
 CREATE POLICY "tenants_business_all" ON public.tenants
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
+DROP POLICY IF EXISTS "tenants_self_select" ON public.tenants;
 CREATE POLICY "tenants_self_select" ON public.tenants
   FOR SELECT USING (portal_user_id = auth.uid());
 CREATE INDEX IF NOT EXISTS idx_tenants_business ON public.tenants(business_id);
+DROP TRIGGER IF EXISTS tenants_updated_at ON public.tenants;
 CREATE OR REPLACE TRIGGER tenants_updated_at BEFORE UPDATE ON public.tenants
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -111,12 +117,14 @@ CREATE TABLE IF NOT EXISTS public.property_sales (
   updated_at       TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.property_sales ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "sales_business_all" ON public.property_sales;
 CREATE POLICY "sales_business_all" ON public.property_sales
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_sales_property ON public.property_sales(property_id);
 CREATE INDEX IF NOT EXISTS idx_sales_status ON public.property_sales(status);
 CREATE INDEX IF NOT EXISTS idx_sales_agent ON public.property_sales(agent_id) WHERE agent_id IS NOT NULL;
+DROP TRIGGER IF EXISTS sales_updated_at ON public.property_sales;
 CREATE OR REPLACE TRIGGER sales_updated_at BEFORE UPDATE ON public.property_sales
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -147,13 +155,15 @@ CREATE TABLE IF NOT EXISTS public.property_commissions (
 );
 DO $$ BEGIN
   ALTER TABLE public.property_commissions ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "commissions_business_all" ON public.property_commissions
+DROP POLICY IF EXISTS "commissions_business_all" ON public.property_commissions;
+    CREATE POLICY "commissions_business_all" ON public.property_commissions
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 EXCEPTION WHEN undefined_table THEN RAISE NOTICE 'property_commissions not found, skipping'; END $$;
 CREATE INDEX IF NOT EXISTS idx_commissions_business ON public.property_commissions(business_id);
 CREATE INDEX IF NOT EXISTS idx_commissions_status ON public.property_commissions(status);
 CREATE INDEX IF NOT EXISTS idx_commissions_agent ON public.property_commissions(agent_id) WHERE agent_id IS NOT NULL;
+DROP TRIGGER IF EXISTS commissions_updated_at ON public.property_commissions;
 CREATE OR REPLACE TRIGGER commissions_updated_at BEFORE UPDATE ON public.property_commissions
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 

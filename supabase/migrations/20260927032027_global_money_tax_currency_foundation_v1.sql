@@ -34,7 +34,8 @@ INSERT INTO public.currency_catalog(code,numeric_code,name,symbol,minor_units) V
 ('SAR','682','Saudi Riyal','ر.س',2),('SEK','752','Swedish Krona','kr',2),('SGD','702','Singapore Dollar','S$',2),('THB','764','Thai Baht','฿',2),
 ('TRY','949','Turkish Lira','₺',2),('TZS','834','Tanzanian Shilling','TSh',2),('UAH','980','Ukrainian Hryvnia','₴',2),('USD','840','US Dollar','$',2),
 ('VND','704','Vietnamese Dong','₫',0),('ZAR','710','South African Rand','R',2)
-ON CONFLICT (code) DO UPDATE SET name=excluded.name,symbol=excluded.symbol,minor_units=excluded.minor_units,numeric_code=excluded.numeric_code,is_active=true,updated_at=now();
+ON CONFLICT (code) DO UPDATE SET name=excluded.name,symbol=excluded.symbol,minor_units=excluded.minor_units,numeric_code=excluded.numeric_code,is_active=true,updated_at=now()
+where not (currency_catalog.name is not distinct from (excluded.name) and currency_catalog.symbol is not distinct from (excluded.symbol) and currency_catalog.minor_units is not distinct from (excluded.minor_units) and currency_catalog.numeric_code is not distinct from (excluded.numeric_code) and currency_catalog.is_active is not distinct from (true));
 
 -- Production had a drifted exchange_rates shell; restore its canonical contract.
 ALTER TABLE public.exchange_rates

@@ -102,9 +102,11 @@ DROP POLICY IF EXISTS comments_insert                          ON public.comment
 DROP POLICY IF EXISTS comments_update                          ON public.comments;
 DROP POLICY IF EXISTS comments_delete                          ON public.comments;
 
+DROP POLICY IF EXISTS comments_read ON public.comments;
 CREATE POLICY comments_read ON public.comments FOR SELECT TO authenticated
 USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
 
+DROP POLICY IF EXISTS comments_insert ON public.comments;
 CREATE POLICY comments_insert ON public.comments FOR INSERT TO authenticated
 WITH CHECK (
   business_id IN (SELECT business_id FROM public.get_current_staff())
@@ -113,6 +115,7 @@ WITH CHECK (
 
 -- Authors may edit their own comment; the tenant check keeps a stale author row
 -- from writing into a business they no longer belong to.
+DROP POLICY IF EXISTS comments_update ON public.comments;
 CREATE POLICY comments_update ON public.comments FOR UPDATE TO authenticated
 USING (
   business_id IN (SELECT business_id FROM public.get_current_staff())
@@ -123,6 +126,7 @@ WITH CHECK (
   AND user_id = auth.uid()
 );
 
+DROP POLICY IF EXISTS comments_delete ON public.comments;
 CREATE POLICY comments_delete ON public.comments FOR DELETE TO authenticated
 USING (
   business_id IN (SELECT business_id FROM public.get_current_staff())
@@ -179,9 +183,11 @@ DROP POLICY IF EXISTS "Business staff can add to timeline"  ON public.activity_t
 DROP POLICY IF EXISTS activity_timeline_read                ON public.activity_timeline;
 DROP POLICY IF EXISTS activity_timeline_insert              ON public.activity_timeline;
 
+DROP POLICY IF EXISTS activity_timeline_read ON public.activity_timeline;
 CREATE POLICY activity_timeline_read ON public.activity_timeline FOR SELECT TO authenticated
 USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
 
+DROP POLICY IF EXISTS activity_timeline_insert ON public.activity_timeline;
 CREATE POLICY activity_timeline_insert ON public.activity_timeline FOR INSERT TO authenticated
 WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()));
 
@@ -238,12 +244,15 @@ DROP POLICY IF EXISTS notification_preferences_own_update ON public.notification
 
 -- Preferences are per auth user, not per business, so the boundary is the row's
 -- own user_id rather than the tenant helper.
+DROP POLICY IF EXISTS notification_preferences_own ON public.notification_preferences;
 CREATE POLICY notification_preferences_own ON public.notification_preferences
   FOR SELECT TO authenticated USING (user_id = auth.uid());
 
+DROP POLICY IF EXISTS notification_preferences_own_insert ON public.notification_preferences;
 CREATE POLICY notification_preferences_own_insert ON public.notification_preferences
   FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS notification_preferences_own_update ON public.notification_preferences;
 CREATE POLICY notification_preferences_own_update ON public.notification_preferences
   FOR UPDATE TO authenticated
   USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
@@ -270,9 +279,11 @@ DROP POLICY IF EXISTS "comment_attachments_read"   ON public.comment_attachments
 DROP POLICY IF EXISTS "comment_attachments_insert" ON public.comment_attachments;
 DROP POLICY IF EXISTS "comment_attachments_delete" ON public.comment_attachments;
 
+DROP POLICY IF EXISTS "comment_attachments_read" ON public.comment_attachments;
 CREATE POLICY "comment_attachments_read" ON public.comment_attachments FOR SELECT TO authenticated
 USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
 
+DROP POLICY IF EXISTS "comment_attachments_insert" ON public.comment_attachments;
 CREATE POLICY "comment_attachments_insert" ON public.comment_attachments FOR INSERT TO authenticated
 WITH CHECK (
   business_id IN (SELECT business_id FROM public.get_current_staff())
@@ -280,6 +291,7 @@ WITH CHECK (
   AND file_id IN (SELECT f.id FROM public.file_attachments f WHERE f.business_id = comment_attachments.business_id)
 );
 
+DROP POLICY IF EXISTS "comment_attachments_delete" ON public.comment_attachments;
 CREATE POLICY "comment_attachments_delete" ON public.comment_attachments FOR DELETE TO authenticated
 USING (
   business_id IN (SELECT business_id FROM public.get_current_staff())

@@ -212,19 +212,31 @@ BEGIN
     EXECUTE format('DROP POLICY IF EXISTS %I_insert ON public.%I', t, t);
     EXECUTE format('DROP POLICY IF EXISTS %I_update ON public.%I', t, t);
     EXECUTE format('DROP POLICY IF EXISTS %I_delete ON public.%I', t, t);
-    EXECUTE format(
-      'CREATE POLICY %I_select ON public.%I FOR SELECT TO authenticated
-         USING (business_id IN (SELECT business_id FROM public.get_current_staff()))', t, t);
-    EXECUTE format(
-      'CREATE POLICY %I_insert ON public.%I FOR INSERT TO authenticated
-         WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()))', t, t);
-    EXECUTE format(
-      'CREATE POLICY %I_update ON public.%I FOR UPDATE TO authenticated
-         USING (business_id IN (SELECT business_id FROM public.get_current_staff()))
-         WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()))', t, t);
-    EXECUTE format(
-      'CREATE POLICY %I_delete ON public.%I FOR DELETE TO authenticated
-         USING (business_id IN (SELECT business_id FROM public.get_current_staff()))', t, t);
+    BEGIN
+      EXECUTE format(
+            'CREATE POLICY %I_select ON public.%I FOR SELECT TO authenticated
+               USING (business_id IN (SELECT business_id FROM public.get_current_staff()))', t, t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
+    BEGIN
+      EXECUTE format(
+            'CREATE POLICY %I_insert ON public.%I FOR INSERT TO authenticated
+               WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()))', t, t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
+    BEGIN
+      EXECUTE format(
+            'CREATE POLICY %I_update ON public.%I FOR UPDATE TO authenticated
+               USING (business_id IN (SELECT business_id FROM public.get_current_staff()))
+               WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()))', t, t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
+    BEGIN
+      EXECUTE format(
+            'CREATE POLICY %I_delete ON public.%I FOR DELETE TO authenticated
+               USING (business_id IN (SELECT business_id FROM public.get_current_staff()))', t, t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
   END LOOP;
 END $$;
 
@@ -235,9 +247,12 @@ DECLARE
 BEGIN
   FOREACH t IN ARRAY ARRAY['discovery_targets', 'discovery_brand_truths', 'discovery_brand_checks', 'content_opportunities'] LOOP
     EXECUTE format('DROP TRIGGER IF EXISTS %I_updated_at ON public.%I', t, t);
-    EXECUTE format(
-      'CREATE TRIGGER %I_updated_at BEFORE UPDATE ON public.%I
-         FOR EACH ROW EXECUTE FUNCTION public.update_updated_at()', t, t);
+    BEGIN
+      EXECUTE format(
+            'CREATE TRIGGER %I_updated_at BEFORE UPDATE ON public.%I
+               FOR EACH ROW EXECUTE FUNCTION public.update_updated_at()', t, t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
   END LOOP;
 END $$;
 
@@ -250,11 +265,13 @@ VALUES ('discovery', 2, 'Discovery', 'reach')
 ON CONFLICT (module_key) DO UPDATE SET
   min_plan_tier = EXCLUDED.min_plan_tier,
   display_name = EXCLUDED.display_name,
-  category = EXCLUDED.category;
+  category = EXCLUDED.category
+where not (module_plan_tiers.min_plan_tier is not distinct from (EXCLUDED.min_plan_tier) and module_plan_tiers.display_name is not distinct from (EXCLUDED.display_name) and module_plan_tiers.category is not distinct from (EXCLUDED.category));
 
 INSERT INTO public.module_status (module_key, ready, notes)
 VALUES ('discovery', true, 'discovery intelligence persists: targets/observations/brand-truth/opportunities/referrals')
-ON CONFLICT (module_key) DO UPDATE SET ready = EXCLUDED.ready, notes = EXCLUDED.notes;
+ON CONFLICT (module_key) DO UPDATE SET ready = EXCLUDED.ready, notes = EXCLUDED.notes
+where not (module_status.ready is not distinct from (EXCLUDED.ready) and module_status.notes is not distinct from (EXCLUDED.notes));
 
 -- ---------------------------------------------------------------------------
 -- RPC: seed_discovery_defaults(p_business_id) — idempotent first-run seed.

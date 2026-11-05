@@ -45,6 +45,7 @@ ALTER TABLE functional_role_tools ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff_functional_roles ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for functional_roles
+DROP POLICY IF EXISTS "Users can view own business functional roles" ON functional_roles;
 CREATE POLICY "Users can view own business functional roles"
   ON functional_roles FOR SELECT
   USING (
@@ -53,6 +54,7 @@ CREATE POLICY "Users can view own business functional roles"
     )
   );
 
+DROP POLICY IF EXISTS "Admins can manage own business functional roles" ON functional_roles;
 CREATE POLICY "Admins can manage own business functional roles"
   ON functional_roles FOR ALL
   USING (
@@ -62,6 +64,7 @@ CREATE POLICY "Admins can manage own business functional roles"
   );
 
 -- RLS Policies for functional_role_tools
+DROP POLICY IF EXISTS "Users can view role tools" ON functional_role_tools;
 CREATE POLICY "Users can view role tools"
   ON functional_role_tools FOR SELECT
   USING (
@@ -72,6 +75,7 @@ CREATE POLICY "Users can view role tools"
     )
   );
 
+DROP POLICY IF EXISTS "Admins can manage role tools" ON functional_role_tools;
 CREATE POLICY "Admins can manage role tools"
   ON functional_role_tools FOR ALL
   USING (
@@ -83,6 +87,7 @@ CREATE POLICY "Admins can manage role tools"
   );
 
 -- RLS Policies for staff_functional_roles
+DROP POLICY IF EXISTS "Users can view own functional roles" ON staff_functional_roles;
 CREATE POLICY "Users can view own functional roles"
   ON staff_functional_roles FOR SELECT
   USING (
@@ -91,6 +96,7 @@ CREATE POLICY "Users can view own functional roles"
     )
   );
 
+DROP POLICY IF EXISTS "Admins can manage staff functional roles" ON staff_functional_roles;
 CREATE POLICY "Admins can manage staff functional roles"
   ON staff_functional_roles FOR ALL
   USING (
@@ -110,6 +116,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS update_functional_roles_updated_at ON functional_roles;
 CREATE TRIGGER update_functional_roles_updated_at
   BEFORE UPDATE ON functional_roles
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

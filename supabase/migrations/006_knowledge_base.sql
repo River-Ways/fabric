@@ -101,27 +101,33 @@ ALTER TABLE kb_page_comments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE kb_templates ENABLE ROW LEVEL SECURITY;
 
 -- Spaces: visible to all in business
+DROP POLICY IF EXISTS "Spaces visible to business" ON kb_spaces;
 CREATE POLICY "Spaces visible to business"
   ON kb_spaces FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Spaces create" ON kb_spaces;
 CREATE POLICY "Spaces create"
   ON kb_spaces FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Spaces update" ON kb_spaces;
 CREATE POLICY "Spaces update"
   ON kb_spaces FOR UPDATE
   USING (created_by = (SELECT id FROM staff WHERE user_id = auth.uid()) OR is_default = TRUE);
 
 -- Pages: visible if space accessible (inherits from space)
+DROP POLICY IF EXISTS "Pages visible" ON kb_pages;
 CREATE POLICY "Pages visible"
   ON kb_pages FOR SELECT
   USING (space_id IN (SELECT id FROM kb_spaces WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Pages create" ON kb_pages;
 CREATE POLICY "Pages create"
   ON kb_pages FOR INSERT
   WITH CHECK (space_id IN (SELECT id FROM kb_spaces WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Pages update" ON kb_pages;
 CREATE POLICY "Pages update"
   ON kb_pages FOR UPDATE
   USING (
@@ -130,41 +136,50 @@ CREATE POLICY "Pages update"
   );
 
 -- Versions: visible to page viewers
+DROP POLICY IF EXISTS "Versions visible" ON kb_page_versions;
 CREATE POLICY "Versions visible"
   ON kb_page_versions FOR SELECT
   USING (page_id IN (SELECT id FROM kb_pages WHERE space_id IN (SELECT id FROM kb_spaces WHERE business_id IN (SELECT business_id FROM get_current_staff()))));
 
+DROP POLICY IF EXISTS "Versions create" ON kb_page_versions;
 CREATE POLICY "Versions create"
   ON kb_page_versions FOR INSERT
   WITH CHECK (page_id IN (SELECT id FROM kb_pages WHERE space_id IN (SELECT id FROM kb_spaces WHERE business_id IN (SELECT business_id FROM get_current_staff()))));
 
 -- Permissions: own permissions
+DROP POLICY IF EXISTS "Permissions view" ON kb_page_permissions;
 CREATE POLICY "Permissions view"
   ON kb_page_permissions FOR SELECT
   USING (staff_id = (SELECT id FROM staff WHERE user_id = auth.uid()) OR page_id IN (SELECT id FROM kb_pages WHERE created_by = (SELECT id FROM staff WHERE user_id = auth.uid())));
 
+DROP POLICY IF EXISTS "Permissions manage" ON kb_page_permissions;
 CREATE POLICY "Permissions manage"
   ON kb_page_permissions FOR ALL
   USING (page_id IN (SELECT id FROM kb_pages WHERE created_by = (SELECT id FROM staff WHERE user_id = auth.uid())));
 
 -- Comments: visible to space members
+DROP POLICY IF EXISTS "Comments visible" ON kb_page_comments;
 CREATE POLICY "Comments visible"
   ON kb_page_comments FOR SELECT
   USING (page_id IN (SELECT id FROM kb_pages WHERE space_id IN (SELECT id FROM kb_spaces WHERE business_id IN (SELECT business_id FROM get_current_staff()))));
 
+DROP POLICY IF EXISTS "Comments create" ON kb_page_comments;
 CREATE POLICY "Comments create"
   ON kb_page_comments FOR INSERT
   WITH CHECK (page_id IN (SELECT id FROM kb_pages WHERE space_id IN (SELECT id FROM kb_spaces WHERE business_id IN (SELECT business_id FROM get_current_staff()))));
 
+DROP POLICY IF EXISTS "Comments update" ON kb_page_comments;
 CREATE POLICY "Comments update"
   ON kb_page_comments FOR UPDATE
   USING (created_by = (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Templates: business-wide
+DROP POLICY IF EXISTS "Templates visible" ON kb_templates;
 CREATE POLICY "Templates visible"
   ON kb_templates FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Templates create" ON kb_templates;
 CREATE POLICY "Templates create"
   ON kb_templates FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -252,6 +267,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS on_business_created_kb ON businesses;
 CREATE TRIGGER on_business_created_kb
   AFTER INSERT ON businesses
   FOR EACH ROW EXECUTE FUNCTION create_default_kb_space();
@@ -259,6 +275,9 @@ CREATE TRIGGER on_business_created_kb
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS kb_spaces_updated_at ON kb_spaces;
 CREATE TRIGGER kb_spaces_updated_at BEFORE UPDATE ON kb_spaces FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS kb_pages_updated_at ON kb_pages;
 CREATE TRIGGER kb_pages_updated_at BEFORE UPDATE ON kb_pages FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS kb_page_comments_updated_at ON kb_page_comments;
 CREATE TRIGGER kb_page_comments_updated_at BEFORE UPDATE ON kb_page_comments FOR EACH ROW EXECUTE FUNCTION update_updated_at();

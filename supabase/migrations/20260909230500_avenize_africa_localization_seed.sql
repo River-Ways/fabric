@@ -8,4 +8,5 @@ insert into public.avenize_country_rules(country_code,rule_type,rule_key,rule_va
 ('RW','localization','currency','{"code":"RWF","minor_unit":0}'),('RW','localization','tax_regime','{"name":"VAT","country":"Rwanda"}'),
 ('TZ','localization','currency','{"code":"TZS","minor_unit":2}'),('TZ','localization','tax_regime','{"name":"VAT","country":"Tanzania"}'),
 ('UG','localization','currency','{"code":"UGX","minor_unit":0}'),('UG','localization','tax_regime','{"name":"VAT","country":"Uganda"}')
-on conflict(country_code,rule_type,rule_key) do update set rule_value=excluded.rule_value,is_active=true,updated_at=now();
+on conflict(country_code,rule_type,rule_key) do update set rule_value=excluded.rule_value,is_active=true,updated_at=now()
+where not (avenize_country_rules.rule_value is not distinct from (excluded.rule_value) and avenize_country_rules.is_active is not distinct from (true));

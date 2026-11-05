@@ -43,6 +43,7 @@ ALTER TABLE job_types ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pipeline_stages ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for job_types
+DROP POLICY IF EXISTS "Users can view own business job types" ON job_types;
 CREATE POLICY "Users can view own business job types"
   ON job_types FOR SELECT
   USING (
@@ -51,6 +52,7 @@ CREATE POLICY "Users can view own business job types"
     )
   );
 
+DROP POLICY IF EXISTS "Admins can manage own business job types" ON job_types;
 CREATE POLICY "Admins can manage own business job types"
   ON job_types FOR ALL
   USING (
@@ -60,6 +62,7 @@ CREATE POLICY "Admins can manage own business job types"
   );
 
 -- RLS Policies for pipeline_stages
+DROP POLICY IF EXISTS "Users can view own business pipeline stages" ON pipeline_stages;
 CREATE POLICY "Users can view own business pipeline stages"
   ON pipeline_stages FOR SELECT
   USING (
@@ -68,6 +71,7 @@ CREATE POLICY "Users can view own business pipeline stages"
     )
   );
 
+DROP POLICY IF EXISTS "Admins can manage own business pipeline stages" ON pipeline_stages;
 CREATE POLICY "Admins can manage own business pipeline stages"
   ON pipeline_stages FOR ALL
   USING (
@@ -86,11 +90,13 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Triggers for updated_at
+DROP TRIGGER IF EXISTS update_job_types_updated_at ON job_types;
 CREATE TRIGGER update_job_types_updated_at
   BEFORE UPDATE ON job_types
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_pipeline_stages_updated_at ON pipeline_stages;
 CREATE TRIGGER update_pipeline_stages_updated_at
   BEFORE UPDATE ON pipeline_stages
   FOR EACH ROW

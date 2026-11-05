@@ -32,8 +32,10 @@ CREATE TABLE IF NOT EXISTS four_reality_assessments (
 );
 
 ALTER TABLE four_reality_assessments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS four_reality_viewable ON four_reality_assessments;
 CREATE POLICY four_reality_viewable ON four_reality_assessments FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS four_reality_managing ON four_reality_assessments;
 CREATE POLICY four_reality_managing ON four_reality_assessments FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -120,11 +122,14 @@ CREATE TABLE IF NOT EXISTS persona_profiles (
 );
 
 ALTER TABLE persona_profiles ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS persona_viewable ON persona_profiles;
 CREATE POLICY persona_viewable ON persona_profiles FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS persona_managing ON persona_profiles;
 CREATE POLICY persona_managing ON persona_profiles FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS persona_profiles_updated_at ON persona_profiles;
 CREATE TRIGGER persona_profiles_updated_at BEFORE UPDATE ON persona_profiles
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -154,8 +159,10 @@ CREATE TABLE IF NOT EXISTS persona_need_signals (
 );
 
 ALTER TABLE persona_need_signals ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS need_signals_viewable ON persona_need_signals;
 CREATE POLICY need_signals_viewable ON persona_need_signals FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS need_signals_managing ON persona_need_signals;
 CREATE POLICY need_signals_managing ON persona_need_signals FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -184,11 +191,14 @@ CREATE TABLE IF NOT EXISTS persona_journeys (
 );
 
 ALTER TABLE persona_journeys ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS journeys_viewable ON persona_journeys;
 CREATE POLICY journeys_viewable ON persona_journeys FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS journeys_managing ON persona_journeys;
 CREATE POLICY journeys_managing ON persona_journeys FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS persona_journeys_updated_at ON persona_journeys;
 CREATE TRIGGER persona_journeys_updated_at BEFORE UPDATE ON persona_journeys
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -223,8 +233,10 @@ CREATE TABLE IF NOT EXISTS adaptive_experience_overrides (
 );
 
 ALTER TABLE adaptive_experience_overrides ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS adaptive_viewable ON adaptive_experience_overrides;
 CREATE POLICY adaptive_viewable ON adaptive_experience_overrides FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS adaptive_managing ON adaptive_experience_overrides;
 CREATE POLICY adaptive_managing ON adaptive_experience_overrides FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -256,8 +268,10 @@ CREATE TABLE IF NOT EXISTS persona_discovery_iterations (
 );
 
 ALTER TABLE persona_discovery_iterations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS discovery_viewable ON persona_discovery_iterations;
 CREATE POLICY discovery_viewable ON persona_discovery_iterations FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS discovery_managing ON persona_discovery_iterations;
 CREATE POLICY discovery_managing ON persona_discovery_iterations FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 

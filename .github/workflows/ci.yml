@@ -321,6 +321,27 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
 
+      # AVZ-26: the invoice -> journal posting path. The pre-existing suites
+      # asserted grants and function existence; three posting functions were
+      # broken at RUNTIME (scalar/table confusion in get_current_staff, an
+      # auth.users id used where staff(id) is required, a NOT NULL entry_number
+      # never populated, a referenced column that does not exist). Only driving
+      # the real posting detects that class. Includes 8 negative controls.
+      - name: Financial ledger posting (invoice -> journal)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_financial_ledger_posting.sql
+
+      - name: Financial ledger concurrency + lock evidence
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_financial_ledger_concurrency_evidence.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_financial_ledger_extended.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_events_range_authorization.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_contract_seed_convergence.sql
+
       - name: Multi-user organisation journeys
         env:
           PGPASSWORD: postgres
@@ -335,6 +356,25 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      # The replay gate is the only check that compares the WHOLE chain's first
+      # application against its replay — row content, function definitions and
+      # structural objects (columns, policies, triggers, indexes). It needs a
+      # live database, which is why it lives here rather than in the
+      # `governance contracts` job (where it could only ever report UNKNOWN).
+      # It provisions its own database, so it does not disturb test_avenize.
+      - name: Replay safety (content + structure convergence)
+        env:
+          PGPASSWORD: postgres
+          REPLAY_SAFETY_PORT: "5432"
+        run: |
+          python3 scripts/check_replay_safety.py --self-test
+          python3 scripts/check_replay_safety.py --port 5432 --db replay_safety
+
+      # Static: a redefinition that changes a return type aborts on replay but
+      # not on a first application.
+      - name: Replay return-type conflicts
+        run: python3 scripts/check_replay_return_types.py
 
   edge-functions:
     name: Edge Functions Type Check

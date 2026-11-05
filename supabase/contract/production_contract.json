@@ -4580,7 +4580,7 @@
     {
       "kind": "function",
       "name": "approve_expense_claim",
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_expense_approval_idempotency_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4833,7 +4833,7 @@
     {
       "kind": "function",
       "name": "avenize_post_invoice_to_ledger",
-      "defined_in": "20260910003000_thick_core_invoice_posting_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_financial_posting_identity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4844,7 +4844,7 @@
     {
       "kind": "function",
       "name": "avenize_post_journal_entry",
-      "defined_in": "20260910004000_thick_core_fix_transaction_idempotency_scope.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_financial_posting_identity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5948,7 +5948,7 @@
     {
       "kind": "function",
       "name": "create_journal_entry_with_lines",
-      "defined_in": "20260909115925_operational_hardening_20260909120000.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_financial_posting_identity_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11369,7 +11369,7 @@
     {
       "kind": "function",
       "name": "user_is_admin",
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_replay_convergence_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

@@ -30,8 +30,10 @@ CREATE TABLE IF NOT EXISTS self_audit_findings (
 );
 
 ALTER TABLE self_audit_findings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS audit_viewable ON self_audit_findings;
 CREATE POLICY audit_viewable ON self_audit_findings FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS audit_managing ON self_audit_findings;
 CREATE POLICY audit_managing ON self_audit_findings FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -116,8 +118,10 @@ CREATE TABLE IF NOT EXISTS reconciliation_runs (
 );
 
 ALTER TABLE reconciliation_runs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS recon_viewable ON reconciliation_runs;
 CREATE POLICY recon_viewable ON reconciliation_runs FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS recon_managing ON reconciliation_runs;
 CREATE POLICY recon_managing ON reconciliation_runs FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -187,8 +191,10 @@ CREATE TABLE IF NOT EXISTS dead_workflow_findings (
 );
 
 ALTER TABLE dead_workflow_findings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS dead_wf_viewable ON dead_workflow_findings;
 CREATE POLICY dead_wf_viewable ON dead_workflow_findings FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS dead_wf_managing ON dead_workflow_findings;
 CREATE POLICY dead_wf_managing ON dead_workflow_findings FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -202,8 +208,10 @@ CREATE TABLE IF NOT EXISTS duplicate_automation_findings (
 );
 
 ALTER TABLE duplicate_automation_findings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS dup_auto_viewable ON duplicate_automation_findings;
 CREATE POLICY dup_auto_viewable ON duplicate_automation_findings FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS dup_auto_managing ON duplicate_automation_findings;
 CREATE POLICY dup_auto_managing ON duplicate_automation_findings FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -224,8 +232,10 @@ CREATE TABLE IF NOT EXISTS system_dependencies (
 );
 
 ALTER TABLE system_dependencies ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS sys_deps_viewable ON system_dependencies;
 CREATE POLICY sys_deps_viewable ON system_dependencies FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS sys_deps_managing ON system_dependencies;
 CREATE POLICY sys_deps_managing ON system_dependencies FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -247,8 +257,10 @@ CREATE TABLE IF NOT EXISTS configuration_versions (
 );
 
 ALTER TABLE configuration_versions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS config_versions_viewable ON configuration_versions;
 CREATE POLICY config_versions_viewable ON configuration_versions FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS config_versions_managing ON configuration_versions;
 CREATE POLICY config_versions_managing ON configuration_versions FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -291,11 +303,14 @@ CREATE TABLE IF NOT EXISTS feature_flags (
 
 ALTER TABLE feature_flags ADD COLUMN IF NOT EXISTS business_id UUID;
 ALTER TABLE feature_flags ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS flags_viewable ON feature_flags;
 CREATE POLICY flags_viewable ON feature_flags FOR SELECT
   USING (business_id IS NULL OR business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS flags_managing ON feature_flags;
 CREATE POLICY flags_managing ON feature_flags FOR ALL
   USING (business_id IS NULL OR business_id IN (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS feature_flags_updated_at ON feature_flags;
 CREATE OR REPLACE TRIGGER feature_flags_updated_at BEFORE UPDATE ON feature_flags
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -348,8 +363,10 @@ CREATE TABLE IF NOT EXISTS incidents (
 );
 
 ALTER TABLE incidents ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS incidents_viewable ON incidents;
 CREATE POLICY incidents_viewable ON incidents FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS incidents_managing ON incidents;
 CREATE POLICY incidents_managing ON incidents FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -390,8 +407,10 @@ CREATE TABLE IF NOT EXISTS anomaly_events (
 );
 
 ALTER TABLE anomaly_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS anomaly_viewable ON anomaly_events;
 CREATE POLICY anomaly_viewable ON anomaly_events FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS anomaly_managing ON anomaly_events;
 CREATE POLICY anomaly_managing ON anomaly_events FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 

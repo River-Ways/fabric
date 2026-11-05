@@ -41,8 +41,10 @@ CREATE TABLE IF NOT EXISTS public.clients (
   UNIQUE (business_id, email)
 );
 ALTER TABLE public.clients ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "clients_business_select" ON public.clients;
 CREATE POLICY "clients_business_select" ON public.clients
   FOR SELECT USING (business_id = (SELECT business_id FROM public.get_current_staff()));
+DROP POLICY IF EXISTS "clients_business_modify" ON public.clients;
 CREATE POLICY "clients_business_modify" ON public.clients
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
@@ -72,13 +74,16 @@ CREATE TABLE IF NOT EXISTS public.services (
   updated_at       TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "services_business_select" ON public.services;
 CREATE POLICY "services_business_select" ON public.services
   FOR SELECT USING (business_id = (SELECT business_id FROM public.get_current_staff())
                      OR is_active = TRUE);             -- active services are public
+DROP POLICY IF EXISTS "services_business_modify" ON public.services;
 CREATE POLICY "services_business_modify" ON public.services
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_services_business ON public.services(business_id);
+DROP TRIGGER IF EXISTS services_updated_at ON public.services;
 CREATE TRIGGER services_updated_at BEFORE UPDATE ON public.services
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -104,21 +109,25 @@ CREATE TABLE IF NOT EXISTS public.appointments (
 );
 ALTER TABLE public.appointments ENABLE ROW LEVEL SECURITY;
 -- Business staff can read everything.
+DROP POLICY IF EXISTS "appointments_business_select" ON public.appointments;
 CREATE POLICY "appointments_business_select" ON public.appointments
   FOR SELECT USING (business_id = (SELECT business_id FROM public.get_current_staff()));
 -- Business staff manage their own appointments.
+DROP POLICY IF EXISTS "appointments_business_modify" ON public.appointments;
 CREATE POLICY "appointments_business_modify" ON public.appointments
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_appointments_business_time ON public.appointments(business_id, start_time);
 CREATE INDEX IF NOT EXISTS idx_appointments_staff_time ON public.appointments(staff_id, start_time) WHERE staff_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_appointments_reference ON public.appointments(booking_reference);
+DROP TRIGGER IF EXISTS appointments_updated_at ON public.appointments;
 CREATE TRIGGER appointments_updated_at BEFORE UPDATE ON public.appointments
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
 -- Public booking: allow anonymous INSERT of an appointment + its client.
 -- RLS FOR INSERT has no staff context, so we validate business_id against the
 -- service the booker picked (service must belong to that business).
+DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
 CREATE POLICY "appointments_public_insert" ON public.appointments
   FOR INSERT WITH CHECK (
     EXISTS (SELECT 1 FROM public.services s
@@ -127,10 +136,12 @@ CREATE POLICY "appointments_public_insert" ON public.appointments
   );
 
 -- A booker must be able to create their own client row to attach to the booking.
+DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
 CREATE POLICY "clients_public_insert" ON public.clients
   FOR INSERT WITH CHECK (business_id IS NOT NULL);
 
 -- Bookers confirm their booking via the reference number; they may read by ref.
+DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
 CREATE POLICY "appointments_public_select_by_ref" ON public.appointments
   FOR SELECT USING (booking_reference IS NOT NULL);
 
@@ -155,13 +166,16 @@ CREATE TABLE IF NOT EXISTS public.signature_requests (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.signature_requests ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "sigreq_business_select" ON public.signature_requests;
 CREATE POLICY "sigreq_business_select" ON public.signature_requests
   FOR SELECT USING (business_id = (SELECT business_id FROM public.get_current_staff()));
+DROP POLICY IF EXISTS "sigreq_business_modify" ON public.signature_requests;
 CREATE POLICY "sigreq_business_modify" ON public.signature_requests
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_sigreq_business_created ON public.signature_requests(business_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sigreq_status ON public.signature_requests(status);
+DROP TRIGGER IF EXISTS sigreq_updated_at ON public.signature_requests;
 CREATE TRIGGER sigreq_updated_at BEFORE UPDATE ON public.signature_requests
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -194,14 +208,18 @@ CREATE TABLE IF NOT EXISTS public.signature_signers (
 );
 ALTER TABLE public.signature_signers ENABLE ROW LEVEL SECURITY;
 -- Business staff see all signers for their requests.
+DROP POLICY IF EXISTS "sigsig_business_select" ON public.signature_signers;
 CREATE POLICY "sigsig_business_select" ON public.signature_signers
   FOR SELECT USING (business_id = (SELECT business_id FROM public.get_current_staff()));
+DROP POLICY IF EXISTS "sigsig_business_modify" ON public.signature_signers;
 CREATE POLICY "sigsig_business_modify" ON public.signature_signers
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 -- External signer can read & update their own signer row via token (no login).
+DROP POLICY IF EXISTS "sigsig_signer_select_by_token" ON public.signature_signers;
 CREATE POLICY "sigsig_signer_select_by_token" ON public.signature_signers
   FOR SELECT USING (signing_token IS NOT NULL AND signing_token = current_setting('signer_token', true));
+DROP POLICY IF EXISTS "sigsig_signer_update_by_token" ON public.signature_signers;
 CREATE POLICY "sigsig_signer_update_by_token" ON public.signature_signers
   FOR UPDATE USING (signing_token IS NOT NULL AND signing_token = current_setting('signer_token', true))
   WITH CHECK (signing_token IS NOT NULL AND signing_token = current_setting('signer_token', true));
@@ -209,6 +227,7 @@ CREATE INDEX IF NOT EXISTS idx_sigsig_request_order ON public.signature_signers(
 CREATE INDEX IF NOT EXISTS idx_sigsig_business ON public.signature_signers(business_id);
 CREATE INDEX IF NOT EXISTS idx_sigsig_status ON public.signature_signers(status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sigsig_token ON public.signature_signers(signing_token) WHERE signing_token IS NOT NULL;
+DROP TRIGGER IF EXISTS sigsig_updated_at ON public.signature_signers;
 CREATE TRIGGER sigsig_updated_at BEFORE UPDATE ON public.signature_signers
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 

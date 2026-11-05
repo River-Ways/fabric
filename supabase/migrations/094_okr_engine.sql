@@ -85,6 +85,7 @@ CREATE INDEX IF NOT EXISTS idx_kr_business ON key_results(business_id);
 CREATE INDEX IF NOT EXISTS idx_kr_objective ON key_results(objective_id);
 
 -- updated_at trigger (uses the helper from 007).
+DROP TRIGGER IF EXISTS key_results_updated_at ON key_results;
 CREATE TRIGGER key_results_updated_at
   BEFORE UPDATE ON key_results
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
@@ -104,39 +105,47 @@ DROP POLICY IF EXISTS strategic_objectives_insert ON strategic_objectives;
 DROP POLICY IF EXISTS strategic_objectives_update ON strategic_objectives;
 DROP POLICY IF EXISTS strategic_objectives_delete ON strategic_objectives;
 
+DROP POLICY IF EXISTS strategic_objectives_select ON strategic_objectives;
 CREATE POLICY strategic_objectives_select ON strategic_objectives
   FOR SELECT USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS strategic_objectives_insert ON strategic_objectives;
 CREATE POLICY strategic_objectives_insert ON strategic_objectives
   FOR INSERT WITH CHECK (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS strategic_objectives_update ON strategic_objectives;
 CREATE POLICY strategic_objectives_update ON strategic_objectives
   FOR UPDATE USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
   ) WITH CHECK (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS strategic_objectives_delete ON strategic_objectives;
 CREATE POLICY strategic_objectives_delete ON strategic_objectives
   FOR DELETE USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
 
+DROP POLICY IF EXISTS key_results_select ON key_results;
 CREATE POLICY key_results_select ON key_results
   FOR SELECT USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS key_results_insert ON key_results;
 CREATE POLICY key_results_insert ON key_results
   FOR INSERT WITH CHECK (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS key_results_update ON key_results;
 CREATE POLICY key_results_update ON key_results
   FOR UPDATE USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
   ) WITH CHECK (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS key_results_delete ON key_results;
 CREATE POLICY key_results_delete ON key_results
   FOR DELETE USING (
     business_id = (SELECT business_id FROM public.get_current_staff())

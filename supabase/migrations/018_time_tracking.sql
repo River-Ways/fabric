@@ -122,14 +122,17 @@ ALTER TABLE daily_time_summaries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE time_off_requests ENABLE ROW LEVEL SECURITY;
 
 -- Time entries: own entries, or managers see all
+DROP POLICY IF EXISTS "Time entries view own" ON time_entries;
 CREATE POLICY "Time entries view own"
   ON time_entries FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Time entries view business" ON time_entries;
 CREATE POLICY "Time entries view business"
   ON time_entries FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
+DROP POLICY IF EXISTS "Time entries manage" ON time_entries;
 CREATE POLICY "Time entries manage"
   ON time_entries FOR ALL
   USING (
@@ -138,6 +141,7 @@ CREATE POLICY "Time entries manage"
   );
 
 -- Time blocks: own blocks
+DROP POLICY IF EXISTS "Time blocks view" ON time_blocks;
 CREATE POLICY "Time blocks view"
   ON time_blocks FOR SELECT
   USING (
@@ -145,11 +149,13 @@ CREATE POLICY "Time blocks view"
     OR business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager'))
   );
 
+DROP POLICY IF EXISTS "Time blocks manage" ON time_blocks;
 CREATE POLICY "Time blocks manage"
   ON time_blocks FOR ALL
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Daily summaries: own or manager
+DROP POLICY IF EXISTS "Daily summaries view" ON daily_time_summaries;
 CREATE POLICY "Daily summaries view"
   ON daily_time_summaries FOR SELECT
   USING (
@@ -158,18 +164,22 @@ CREATE POLICY "Daily summaries view"
   );
 
 -- Time off: own requests, or managers approve
+DROP POLICY IF EXISTS "Time off view own" ON time_off_requests;
 CREATE POLICY "Time off view own"
   ON time_off_requests FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Time off view business" ON time_off_requests;
 CREATE POLICY "Time off view business"
   ON time_off_requests FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
+DROP POLICY IF EXISTS "Time off create" ON time_off_requests;
 CREATE POLICY "Time off create"
   ON time_off_requests FOR INSERT
   WITH CHECK (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 
+DROP POLICY IF EXISTS "Time off update" ON time_off_requests;
 CREATE POLICY "Time off update"
   ON time_off_requests FOR UPDATE
   USING (
@@ -375,7 +385,11 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS time_entries_updated_at ON time_entries;
 CREATE TRIGGER time_entries_updated_at BEFORE UPDATE ON time_entries FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS time_blocks_updated_at ON time_blocks;
 CREATE TRIGGER time_blocks_updated_at BEFORE UPDATE ON time_blocks FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS daily_time_summaries_updated_at ON daily_time_summaries;
 CREATE TRIGGER daily_time_summaries_updated_at BEFORE UPDATE ON daily_time_summaries FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS time_off_requests_updated_at ON time_off_requests;
 CREATE TRIGGER time_off_requests_updated_at BEFORE UPDATE ON time_off_requests FOR EACH ROW EXECUTE FUNCTION update_updated_at();

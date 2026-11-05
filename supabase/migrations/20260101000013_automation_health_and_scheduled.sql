@@ -188,4 +188,5 @@ COMMENT ON FUNCTION run_due_automations IS 'Scheduled-automation executor (#20):
 -- ============================================================================
 UPDATE module_status
 SET notes = 'Real execution engine (007: execute_automation_action for deal/invoice/task/staff triggers) + scheduled-automations executor (20260101000013: run_due_automations, hourly pg_cron) + automation_health RPC. Ready where the migration is applied.'
-WHERE module_key = 'automations';
+WHERE module_key = 'automations'
+  AND notes IS DISTINCT FROM 'Real execution engine (007: execute_automation_action for deal/invoice/task/staff triggers) + scheduled-automations executor (20260101000013: run_due_automations, hourly pg_cron) + automation_health RPC. Ready where the migration is applied.';

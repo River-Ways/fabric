@@ -47,12 +47,14 @@ CREATE TABLE IF NOT EXISTS public.e_invoices (
   updated_at      TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.e_invoices ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "e_invoices_business_all" ON public.e_invoices;
 CREATE POLICY "e_invoices_business_all" ON public.e_invoices
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_einv_business ON public.e_invoices(business_id);
 CREATE INDEX IF NOT EXISTS idx_einv_status ON public.e_invoices(itcmn_status);
 CREATE INDEX IF NOT EXISTS idx_einv_invoice ON public.e_invoices(invoice_id) WHERE invoice_id IS NOT NULL;
+DROP TRIGGER IF EXISTS einv_updated_at ON public.e_invoices;
 CREATE TRIGGER einv_updated_at BEFORE UPDATE ON public.e_invoices
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -77,12 +79,14 @@ CREATE TABLE IF NOT EXISTS public.chat_conversations (
   updated_at      TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.chat_conversations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "chat_conv_business_all" ON public.chat_conversations;
 CREATE POLICY "chat_conv_business_all" ON public.chat_conversations
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_chatconv_business ON public.chat_conversations(business_id);
 CREATE INDEX IF NOT EXISTS idx_chatconv_status ON public.chat_conversations(status);
 CREATE INDEX IF NOT EXISTS idx_chatconv_last_msg ON public.chat_conversations(last_message_at DESC);
+DROP TRIGGER IF EXISTS chatconv_updated_at ON public.chat_conversations;
 CREATE TRIGGER chatconv_updated_at BEFORE UPDATE ON public.chat_conversations
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -99,6 +103,7 @@ CREATE TABLE IF NOT EXISTS public.chat_messages (
   created_at      TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "chat_msg_business_all" ON public.chat_messages;
 CREATE POLICY "chat_msg_business_all" ON public.chat_messages
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
@@ -120,6 +125,7 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+DROP TRIGGER IF EXISTS chat_msg_touch_conv ON public.chat_messages;
 CREATE TRIGGER chat_msg_touch_conv AFTER INSERT ON public.chat_messages
   FOR EACH ROW EXECUTE FUNCTION public.touch_conversation_on_message();
 
@@ -143,12 +149,14 @@ CREATE TABLE IF NOT EXISTS public.payroll_records (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.payroll_records ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "payroll_business_all" ON public.payroll_records;
 CREATE POLICY "payroll_business_all" ON public.payroll_records
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_payroll_staff ON public.payroll_records(staff_id);
 CREATE INDEX IF NOT EXISTS idx_payroll_period ON public.payroll_records(pay_period);
 CREATE INDEX IF NOT EXISTS idx_payroll_business ON public.payroll_records(business_id);
+DROP TRIGGER IF EXISTS payroll_updated_at ON public.payroll_records;
 CREATE TRIGGER payroll_updated_at BEFORE UPDATE ON public.payroll_records
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -175,11 +183,13 @@ CREATE TABLE IF NOT EXISTS public.training_records (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.training_records ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "training_business_all" ON public.training_records;
 CREATE POLICY "training_business_all" ON public.training_records
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_training_staff ON public.training_records(staff_id) WHERE staff_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_training_status ON public.training_records(status);
+DROP TRIGGER IF EXISTS training_updated_at ON public.training_records;
 CREATE TRIGGER training_updated_at BEFORE UPDATE ON public.training_records
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -196,10 +206,12 @@ CREATE TABLE IF NOT EXISTS public.sms_templates (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.sms_templates ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "sms_templates_business_all" ON public.sms_templates;
 CREATE POLICY "sms_templates_business_all" ON public.sms_templates
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_sms_templates_business ON public.sms_templates(business_id);
+DROP TRIGGER IF EXISTS sms_templates_updated_at ON public.sms_templates;
 CREATE TRIGGER sms_templates_updated_at BEFORE UPDATE ON public.sms_templates
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -230,6 +242,7 @@ CREATE TABLE IF NOT EXISTS public.jobs (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.jobs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "jobs_business_all" ON public.jobs;
 CREATE POLICY "jobs_business_all" ON public.jobs
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
@@ -237,6 +250,7 @@ CREATE INDEX IF NOT EXISTS idx_jobs_business ON public.jobs(business_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_stage ON public.jobs(stage);
 CREATE INDEX IF NOT EXISTS idx_jobs_staff ON public.jobs(staff_id) WHERE staff_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_number_unique ON public.jobs(business_id, job_number);
+DROP TRIGGER IF EXISTS jobs_updated_at ON public.jobs;
 CREATE TRIGGER jobs_updated_at BEFORE UPDATE ON public.jobs
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -259,12 +273,14 @@ CREATE TABLE IF NOT EXISTS public.cashflow (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.cashflow ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "cashflow_business_all" ON public.cashflow;
 CREATE POLICY "cashflow_business_all" ON public.cashflow
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_cashflow_business ON public.cashflow(business_id);
 CREATE INDEX IF NOT EXISTS idx_cashflow_date ON public.cashflow(date DESC);
 CREATE INDEX IF NOT EXISTS idx_cashflow_direction ON public.cashflow(direction);
+DROP TRIGGER IF EXISTS cashflow_updated_at ON public.cashflow;
 CREATE TRIGGER cashflow_updated_at BEFORE UPDATE ON public.cashflow
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
 
@@ -278,12 +294,16 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Allow authenticated users to read avatars (public bucket) and the owner to
 -- manage their own file path under user_<uid>/.
+DROP POLICY IF EXISTS "avatars_read_public" ON storage.objects;
 CREATE POLICY "avatars_read_public" ON storage.objects
   FOR SELECT USING (bucket_id = 'avatars');
+DROP POLICY IF EXISTS "avatars_insert_auth" ON storage.objects;
 CREATE POLICY "avatars_insert_auth" ON storage.objects
   FOR INSERT TO authenticated WITH CHECK (bucket_id = 'avatars');
+DROP POLICY IF EXISTS "avatars_update_auth" ON storage.objects;
 CREATE POLICY "avatars_update_auth" ON storage.objects
   FOR UPDATE TO authenticated USING (bucket_id = 'avatars');
+DROP POLICY IF EXISTS "avatars_delete_auth" ON storage.objects;
 CREATE POLICY "avatars_delete_auth" ON storage.objects
   FOR DELETE TO authenticated USING (bucket_id = 'avatars');
 
@@ -327,6 +347,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+DROP TRIGGER IF EXISTS approval_requests_update ON public.approval_requests;
 CREATE TRIGGER approval_requests_update
   INSTEAD OF UPDATE ON public.approval_requests
   FOR EACH ROW EXECUTE FUNCTION public.approval_requests_update();
@@ -346,9 +367,11 @@ CREATE TABLE IF NOT EXISTS public.settings (
   UNIQUE (business_id, key)
 );
 ALTER TABLE public.settings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "settings_business_all" ON public.settings;
 CREATE POLICY "settings_business_all" ON public.settings
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE INDEX IF NOT EXISTS idx_settings_business_key ON public.settings(business_id, key);
+DROP TRIGGER IF EXISTS settings_updated_at ON public.settings;
 CREATE TRIGGER settings_updated_at BEFORE UPDATE ON public.settings
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();

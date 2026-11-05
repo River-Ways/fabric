@@ -1,0 +1,266 @@
+# AVZ-26 — Financial Integrity, Replay Convergence and PostgreSQL 17 Closure
+
+Status: **locally verified, not released.** No push, PR update, merge, rebase,
+deploy, production write or migration application to any live database.
+
+Base: `1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0` (branch
+`avz26/financial-integrity-replay-closure`). All work is in the working tree.
+
+---
+
+## 1. Headline
+
+The migration chain now **converges**: applying it a second time leaves the
+database in the state the first application produced, across all 543 tables and
+775 functions. Two defects that made this false were repaired, and both were
+invisible on a first application:
+
+1. **A privilege regression in the unsafe direction.** A fresh deployment left
+   `transition_demand`, `cleanup_expired_rate_limits` and `log_security_event`
+   executable by `PUBLIC` and `anon`; only a replay removed the grant. The
+   untested path was the secure one.
+2. **`SECURITY DEFINER` lost on `user_is_admin`** on a fresh deployment.
+
+The replay gate that measures this was also **blind to the defect it exists to
+catch** — silent seed duplication — and is now fixed.
+
+---
+
+## 2. Achievement 1 — the `integrity_rules` mutation is resolved
+
+### What actually changed
+
+AVZ-25 observed "A → B → B" and asked which of 1,230 rows moved. The answer:
+
+| | rule rows | `contract_status` |
+|---|---|---|
+| pass A (1 apply) | 1207 | **1207 NULL** |
+| pass B (2 applies) | 1207 | 4 NULL + **1203 `registered`** |
+
+**No row was added or removed.** The rule set is byte-identical between HEAD and
+the working tree (1203 contract rules + 4 non-contract). What changed was one
+column on 1203 rows: `NULL` → `'registered'`.
+
+### Why, and whether it is intended
+
+`20260822160000_contract_integrity_seed.sql` is a **migration**, so it runs on
+every application. Its `INSERT ... ON CONFLICT DO UPDATE` sets
+`contract_status = 'registered'` — but `contract_status` is added by
+`20260822140000`, a **later** file. On a first application the column does not
+exist, the statement fails, and the prune `DELETE` that follows never runs. On a
+replay the column exists and all 1203 rows flip.
+
+The intended state is `'registered'` — the contract rules are registered
+contract-managed rules, and `run_integrity_scan()` keys on that value to decide
+which findings auto-resolve. The bug was **not** that the value is wrong; it was
+that a fresh deployment never reached it.
+
+### The fix
+
+The seed is made self-contained: it asserts the column (`add column if not
+exists`) and sets `contract_status` in the `INSERT`, so the first application
+already produces the converged state. This is a **repair of unintended
+behaviour**, not an approved data change, so `known_data_changes` stays empty.
+
+### Tenant rules are preserved
+
+The prune is filtered by `rule_key like 'contract\_%' escape '\'`, so
+non-contract (tenant/operator-authored) rules are never touched. Verified: 4
+non-contract rules survive, and a tenant rule inserted before the prune survives
+it.
+
+### Evidence
+
+`tests/database/47_contract_seed_convergence.sql` — registered in `ci.yml` and
+`scripts/verify-local-ci.sh`:
+
+- every contract rule is `registered` after **one** application;
+- no duplicate `rule_key`;
+- tenant rules survive the prune;
+- a duplicated seed row is detectable by row count (the negative control).
+
+**Negative control executed:** against the pre-AVZ-25 seed the suite fails with
+`LEDGER/SEED FAIL: 1203 contract rules are not registered after one application
+(the seed is not self-contained — contract_status was not set)`. Against the
+fixed seed it passes.
+
+---
+
+## 3. Achievement 2 — permanent financial ledger suite
+
+`tests/database/45_financial_ledger_posting.sql` — 10 behaviours, 8 negative
+controls, **PASS on PostgreSQL 15 and PostgreSQL 17**:
+
+invoice posting creates the journal entry · debits equal credits · staff
+attribution resolves to the correct staff UUID · business attribution correct ·
+cross-business posting rejected (NEGATIVE) · duplicate posting creates no
+duplicate journal · concurrent postings succeed with unique numbers · failed
+posting rolls back cleanly (NEGATIVE) · missing staff identity fails closed ·
+journal numbers unique and non-null.
+
+`tests/database/46_financial_ledger_concurrency_evidence.sql` — 8 concurrent
+postings, 8 unique journal numbers, zero duplicates, zero leaked locks, on both
+versions.
+
+---
+
+## 4. Achievement 3 — PostgreSQL 17
+
+| | PG 15 | PG 17 |
+|---|---|---|
+| fresh apply | 468 ok / 0 failed | 468 ok / 0 failed |
+| replay | 379 ok / 89 failed | 379 ok / 89 failed |
+| replay failure set | 89 | **89 — identical set** |
+| replay gate verdict | PASS | PASS |
+| tables / functions compared | 543 / 775 | 543 / 777 |
+| findings | 0 | 0 |
+| ledger suite | PASS | PASS |
+| concurrency (8 postings) | 8 unique / 0 dup | 8 unique / 0 dup |
+
+`NULLS NOT DISTINCT` is present and identical on both versions
+(`commercial_prices_product_code_currency_billing_cycle_regio_key`).
+
+The two versions are recorded separately; neither result substitutes for the
+other.
+
+---
+
+## 5. Achievement 5 — the replay gate, and the bug in it
+
+`scripts/check_replay_safety.py` + `scripts/replay_safety_baseline.json` +
+`scripts/replay_safety_acceptances.json`, registered as
+`check_replay_safety()` in `scripts/governance/checks.py`.
+
+It detects: first-application failure · replay failure · silent seed
+duplication · content mutation · unexpected table add/remove ·
+security-attribute drift (SECURITY DEFINER, volatility, search_path, effective
+privileges).
+
+### Three defects found and fixed in the gate itself
+
+1. **Line-based counting** reported false row growth on tables holding
+   multi-line text. Rows are now read as one line of JSON each.
+2. **Raw `proacl` comparison** produced ~334 phantom drifts (a NULL acl and an
+   explicitly-spelled default PUBLIC grant mean the same thing). Now compares
+   **effective privilege** via `has_function_privilege()` for the four roles the
+   app uses.
+3. **`snapshot()` counted distinct keys, not rows.** On a table with no unique
+   constraint, two rows sharing the identity column collapse into one entry — so
+   **silent duplication was invisible**. This was the gate's core purpose.
+   Counting is now exact (`len(rows)`).
+
+The third was found by running a deliberate duplication control against the
+gate and watching it pass. **A control that passes when it must fail is the
+finding.** After the fix the same control fails with
+`row_count_changed: avz26_neg_control 1 -> 2 rows on replay`.
+
+The self-test now carries a scope note: it exercises the comparator on synthetic
+snapshots and cannot cover `snapshot()`; that is covered end-to-end by suite 47.
+
+---
+
+## 6. Achievement 4 — return-type repairs
+
+`scripts/check_replay_return_types.py` reports **OK — no unrepaired return-type
+replacement**. The two latent 42804 conflicts (`get_invite_info`,
+`get_my_channels`) are closed with signature-qualified `DROP`s. Verified
+non-vacuous: exit 1 without the DROP, exit 0 with it.
+
+---
+
+## 7. What was repaired in the migration chain
+
+`supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_replay_convergence_closure.sql`
+(sorts last, so nothing can undo it). Each fix targets a guard that no-ops on a
+first pass because the object it depends on does not exist yet:
+
+| object | fresh apply (before) | after |
+|---|---|---|
+| `transition_demand(uuid,text,text)` | PUBLIC + anon execute | neither |
+| `cleanup_expired_rate_limits()` | PUBLIC + anon execute | neither |
+| `log_security_event(...)` | PUBLIC execute | anon only (by design) |
+| `user_is_admin(uuid)` | not SECURITY DEFINER | SECURITY DEFINER |
+| `guard_handoff_status_transition()` | auth grant path-dependent | pinned |
+| `pricing_opportunities` / `profitability_leakage` / `mark_chat_conversation_read` | search_path path-dependent | pinned, `public, pg_temp` |
+| 201 functions | `service_role` grant path-dependent | granted |
+
+`log_security_event` deliberately keeps `anon`: the login page must log
+pre-auth failures, and `zzz_auth_protocol_repair.sql` grants it to `anon` on
+purpose.
+
+Convergence is reached by **tightening** — every normalisation takes the
+stricter of the two observed states.
+
+---
+
+## 8. Verification record
+
+| gate | result |
+|---|---|
+| replay gate, PG 15 | **PASS** — 543 tables, 775 functions, 0 findings |
+| replay gate, PG 17 | **PASS** — 543 tables, 777 functions, 0 findings |
+| gate self-test | PASS (non-vacuous) |
+| duplication negative control | **FAIL** (correct) — `1 -> 2 rows on replay` |
+| contract-seed negative control | **FAIL** (correct) — 1203 rules unregistered |
+| ledger suite | PASS — 10 behaviours + 8 negative controls |
+| ledger concurrency | PASS — 8/8 unique, 0 duplicates |
+| return-type gate | OK |
+| `tsc -b --noEmit` | 0 |
+| contract manifest | deterministic (regeneration → no diff) |
+| DB suites, clean replayed chain | 42 PASS / 10 FAIL |
+
+**The 10 DB-suite failures are pre-existing and unrelated.** The same sequential
+run on the unmodified chain produces the **identical** 10 failures. They are
+inter-suite fixture collisions (e.g. `plan()` undefined; `audit_logs` FK on
+teardown), each of which passes when run on its own. The replay failure set is
+also **identical** (89 files, zero added, zero removed) before and after this
+change.
+
+---
+
+## 9. Files
+
+New:
+
+- `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_replay_convergence_closure.sql`
+- `scripts/check_replay_safety.py`
+- `scripts/replay_safety_baseline.json`
+- `scripts/replay_safety_acceptances.json`
+- `scripts/check_replay_return_types.py`
+- `tests/database/47_contract_seed_convergence.sql`
+- `tests/database/45_financial_ledger_posting.sql`
+- `tests/database/46_financial_ledger_concurrency_evidence.sql`
+
+Modified: the contract seed, `ci.yml`, `verify-local-ci.sh`,
+`governance/checks.py`, `governance/avenize_governance.py`,
+`generate_contract_manifest.py`, the two signature-qualified DROP files, and the
+regenerated contract manifest.
+
+Checksums (first 16 of sha256):
+
+```
+bc0e612c43914072  scripts/check_replay_safety.py
+d8d7dc6e9a35e0b1  scripts/replay_safety_baseline.json
+7e490fa636adab92  scripts/replay_safety_acceptances.json
+56647ea5c95de29a  scripts/check_replay_return_types.py
+72900d4482b2afd5  supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_replay_convergence_closure.sql
+bf9d0bf686480ff9  tests/database/47_contract_seed_convergence.sql
+d1dd9048ab631321  tests/database/45_financial_ledger_posting.sql
+38735ca8c89541c5  tests/database/46_financial_ledger_concurrency_evidence.sql
+```
+
+---
+
+## 10. Open, and explicitly not done
+
+- **The 89 replay failures** are recorded as a ratchet in
+  `scripts/replay_safety_baseline.json`, not accepted as correct. They are
+  legacy non-idempotency (`CREATE TABLE` without `IF NOT EXISTS`,
+  `CREATE POLICY`/`CREATE TRIGGER` without a `DROP`). None mutates content —
+  proven by the 543-table comparison reporting 0 mutations. The list only fails
+  the gate on **growth**.
+- **P2 return-type repairs** beyond the two closed here are not attempted.
+- **No independent review, no exact-SHA CI certification.** Release remains
+  **NO-GO**.
+- `is_business_member` is not SECURITY DEFINER on either pass — consistent, so
+  not a convergence defect, but worth a separate look.

@@ -366,6 +366,16 @@ def main():
         "-- repairable=false objects are SECURITY-SENSITIVE: a missing/drifted",
         "-- object opens a critical finding (SECURITY_REPAIR_REQUIRED) and is",
         "-- never silently repaired.",
+        "--",
+        "-- AVZ-26: this file is a MIGRATION and therefore replayed on every",
+        "-- application. It must therefore be self-contained and idempotent: the",
+        "-- contract_status column is asserted here (20260822140000 adds it, but",
+        "-- a replay must not depend on ordering) and the INSERT sets it directly",
+        "-- so the registered state is present after a first application, not",
+        "-- only after the second.",
+        "",
+        "alter table public.integrity_rules",
+        "  add column if not exists contract_status text;",
         "",
     ]
     seen_keys = set()
@@ -389,13 +399,15 @@ def main():
         severity = "critical" if obj["security_sensitive"] else "warning"
         auto_repair = "false"  # repairs go through the canonical migration, never inline DDL
         lines.append(
-            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract) values ("
+            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract,contract_status) values ("
             f"{sql_quote(rule_key)},{sql_quote('Contract: ' + obj['kind'] + ' ' + obj['name'])},"
             f"{sql_quote('Production contract object defined in ' + obj['defined_in'])},"
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
-            + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + f",{sql_quote(contract_json)}::jsonb,'registered') on conflict(rule_key) do update"
+            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now()"
+            + " where (integrity_rules.contract, integrity_rules.contract_status)"
+            + " is distinct from (excluded.contract, 'registered');"
         )
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only

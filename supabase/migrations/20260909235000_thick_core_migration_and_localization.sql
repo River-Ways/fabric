@@ -30,9 +30,12 @@ on conflict(country_code) do update set currency_code=excluded.currency_code,tax
 
 do $$ begin
   alter table public.avenize_import_jobs enable row level security;
-  create policy avenize_import_jobs_select on public.avenize_import_jobs for select to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1));
-  create policy avenize_import_jobs_insert on public.avenize_import_jobs for insert to authenticated with check (business_id=(select business_id from public.get_current_staff() limit 1));
-  create policy avenize_import_jobs_update on public.avenize_import_jobs for update to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1)) with check (business_id=(select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_import_jobs_select ON public.avenize_import_jobs;
+    create policy avenize_import_jobs_select on public.avenize_import_jobs for select to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_import_jobs_insert ON public.avenize_import_jobs;
+    create policy avenize_import_jobs_insert on public.avenize_import_jobs for insert to authenticated with check (business_id=(select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_import_jobs_update ON public.avenize_import_jobs;
+    create policy avenize_import_jobs_update on public.avenize_import_jobs for update to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1)) with check (business_id=(select business_id from public.get_current_staff() limit 1));
 end $$;
 
 create index if not exists idx_avenize_import_jobs on public.avenize_import_jobs(business_id,status,created_at desc);

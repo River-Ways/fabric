@@ -27,8 +27,10 @@ CREATE TABLE IF NOT EXISTS ai_capability_authorities (
 );
 
 ALTER TABLE ai_capability_authorities ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS aicap_viewable ON ai_capability_authorities;
 CREATE POLICY aicap_viewable ON ai_capability_authorities FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS aicap_managing ON ai_capability_authorities;
 CREATE POLICY aicap_managing ON ai_capability_authorities FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -102,8 +104,10 @@ CREATE TABLE IF NOT EXISTS agent_guardrail_checks (
 );
 
 ALTER TABLE agent_guardrail_checks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS guardrail_viewable ON agent_guardrail_checks;
 CREATE POLICY guardrail_viewable ON agent_guardrail_checks FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS guardrail_managing ON agent_guardrail_checks;
 CREATE POLICY guardrail_managing ON agent_guardrail_checks FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -168,8 +172,10 @@ CREATE TABLE IF NOT EXISTS circuit_breaker_events (
 );
 
 ALTER TABLE circuit_breaker_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS circuit_breaker_viewable ON circuit_breaker_events;
 CREATE POLICY circuit_breaker_viewable ON circuit_breaker_events FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS circuit_breaker_managing ON circuit_breaker_events;
 CREATE POLICY circuit_breaker_managing ON circuit_breaker_events FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -221,8 +227,10 @@ CREATE TABLE IF NOT EXISTS process_drift_findings (
 );
 
 ALTER TABLE process_drift_findings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS drift_viewable ON process_drift_findings;
 CREATE POLICY drift_viewable ON process_drift_findings FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS drift_managing ON process_drift_findings;
 CREATE POLICY drift_managing ON process_drift_findings FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -257,11 +265,14 @@ CREATE TABLE IF NOT EXISTS configuration_changes (
 );
 
 ALTER TABLE configuration_changes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS config_viewable ON configuration_changes;
 CREATE POLICY config_viewable ON configuration_changes FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS config_managing ON configuration_changes;
 CREATE POLICY config_managing ON configuration_changes FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS configuration_changes_updated_at ON configuration_changes;
 CREATE TRIGGER configuration_changes_updated_at BEFORE UPDATE ON configuration_changes
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 

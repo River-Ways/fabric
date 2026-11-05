@@ -33,8 +33,10 @@ CREATE TABLE IF NOT EXISTS ai_agents (
 );
 
 ALTER TABLE ai_agents ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ai_agents_viewable ON ai_agents;
 CREATE POLICY ai_agents_viewable ON ai_agents FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS ai_agents_managing ON ai_agents;
 CREATE POLICY ai_agents_managing ON ai_agents FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -57,8 +59,10 @@ CREATE TABLE IF NOT EXISTS ai_agent_logs (
 );
 
 ALTER TABLE ai_agent_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ai_agent_logs_viewable ON ai_agent_logs;
 CREATE POLICY ai_agent_logs_viewable ON ai_agent_logs FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS ai_agent_logs_managing ON ai_agent_logs;
 CREATE POLICY ai_agent_logs_managing ON ai_agent_logs FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -109,8 +113,10 @@ CREATE TABLE IF NOT EXISTS automation_proposals (
 );
 
 ALTER TABLE automation_proposals ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS automation_proposals_viewable ON automation_proposals;
 CREATE POLICY automation_proposals_viewable ON automation_proposals FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS automation_proposals_managing ON automation_proposals;
 CREATE POLICY automation_proposals_managing ON automation_proposals FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -137,8 +143,10 @@ CREATE TABLE IF NOT EXISTS friction_metrics (
 );
 
 ALTER TABLE friction_metrics ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS friction_viewable ON friction_metrics;
 CREATE POLICY friction_viewable ON friction_metrics FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS friction_managing ON friction_metrics;
 CREATE POLICY friction_managing ON friction_metrics FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -186,8 +194,10 @@ CREATE TABLE IF NOT EXISTS portal_accounts (
 );
 
 ALTER TABLE portal_accounts ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS portal_accounts_viewable ON portal_accounts;
 CREATE POLICY portal_accounts_viewable ON portal_accounts FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS portal_accounts_managing ON portal_accounts;
 CREATE POLICY portal_accounts_managing ON portal_accounts FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -226,11 +236,14 @@ CREATE TABLE IF NOT EXISTS migration_jobs (
 );
 
 ALTER TABLE migration_jobs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS migration_viewable ON migration_jobs;
 CREATE POLICY migration_viewable ON migration_jobs FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS migration_managing ON migration_jobs;
 CREATE POLICY migration_managing ON migration_jobs FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
+DROP TRIGGER IF EXISTS migration_jobs_updated_at ON migration_jobs;
 CREATE TRIGGER migration_jobs_updated_at BEFORE UPDATE ON migration_jobs
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -272,8 +285,10 @@ CREATE TABLE IF NOT EXISTS backup_runs (
 );
 
 ALTER TABLE backup_runs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS backup_viewable ON backup_runs;
 CREATE POLICY backup_viewable ON backup_runs FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS backup_managing ON backup_runs;
 CREATE POLICY backup_managing ON backup_runs FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -294,8 +309,10 @@ CREATE TABLE IF NOT EXISTS retention_policies (
 );
 
 ALTER TABLE retention_policies ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS retention_viewable ON retention_policies;
 CREATE POLICY retention_viewable ON retention_policies FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS retention_managing ON retention_policies;
 CREATE POLICY retention_managing ON retention_policies FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 

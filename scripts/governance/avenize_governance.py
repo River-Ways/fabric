@@ -31,6 +31,7 @@ MODE_SUBSETS = {
     "drift": {"supabase.drift", "supabase.contract.deterministic", "supabase.contract.frontend"},
     "contracts": {
         "supabase.contract.deterministic", "supabase.contract.frontend",
+        "supabase.replay.return_types", "supabase.replay.safety",
         "edge.functions", "edge.source.integrity", "supabase.manifests",
         "platform.observability", "money.pricing.constitution",
         "ux.no_dead_ui", "ux.accessible_button_names", "tests.discoverable",

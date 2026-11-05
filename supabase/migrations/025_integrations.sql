@@ -83,6 +83,7 @@ ALTER TABLE sms_integrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sms_messages ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for social_integrations
+DROP POLICY IF EXISTS "Users can view own business social integrations" ON social_integrations;
 CREATE POLICY "Users can view own business social integrations"
   ON social_integrations FOR SELECT
   USING (
@@ -91,6 +92,7 @@ CREATE POLICY "Users can view own business social integrations"
     )
   );
 
+DROP POLICY IF EXISTS "Users can manage own business social integrations" ON social_integrations;
 CREATE POLICY "Users can manage own business social integrations"
   ON social_integrations FOR ALL
   USING (
@@ -100,6 +102,7 @@ CREATE POLICY "Users can manage own business social integrations"
   );
 
 -- RLS Policies for sms_integrations
+DROP POLICY IF EXISTS "Users can view own business SMS integrations" ON sms_integrations;
 CREATE POLICY "Users can view own business SMS integrations"
   ON sms_integrations FOR SELECT
   USING (
@@ -108,6 +111,7 @@ CREATE POLICY "Users can view own business SMS integrations"
     )
   );
 
+DROP POLICY IF EXISTS "Users can manage own business SMS integrations" ON sms_integrations;
 CREATE POLICY "Users can manage own business SMS integrations"
   ON sms_integrations FOR ALL
   USING (
@@ -117,6 +121,7 @@ CREATE POLICY "Users can manage own business SMS integrations"
   );
 
 -- RLS Policies for sms_messages
+DROP POLICY IF EXISTS "Users can view own business SMS messages" ON sms_messages;
 CREATE POLICY "Users can view own business SMS messages"
   ON sms_messages FOR SELECT
   USING (
@@ -125,6 +130,7 @@ CREATE POLICY "Users can view own business SMS messages"
     )
   );
 
+DROP POLICY IF EXISTS "Users can insert own business SMS messages" ON sms_messages;
 CREATE POLICY "Users can insert own business SMS messages"
   ON sms_messages FOR INSERT
   WITH CHECK (
@@ -143,11 +149,13 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Triggers for updated_at
+DROP TRIGGER IF EXISTS update_social_integrations_updated_at ON social_integrations;
 CREATE TRIGGER update_social_integrations_updated_at
   BEFORE UPDATE ON social_integrations
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_sms_integrations_updated_at ON sms_integrations;
 CREATE TRIGGER update_sms_integrations_updated_at
   BEFORE UPDATE ON sms_integrations
   FOR EACH ROW

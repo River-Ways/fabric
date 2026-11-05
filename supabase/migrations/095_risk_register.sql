@@ -62,29 +62,35 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS business_risks_before_insert ON business_risks;
 CREATE TRIGGER business_risks_before_insert
   BEFORE INSERT ON business_risks
   FOR EACH ROW EXECUTE FUNCTION br_set_risk_score();
+DROP TRIGGER IF EXISTS business_risks_before_update ON business_risks;
 CREATE TRIGGER business_risks_before_update
   BEFORE UPDATE ON business_risks
   FOR EACH ROW EXECUTE FUNCTION br_set_risk_score();
 
 -- RLS — get_current_staff tenant isolation (§15-19).
 ALTER TABLE business_risks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS business_risks_select ON business_risks;
 CREATE POLICY business_risks_select ON business_risks
   FOR SELECT USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS business_risks_insert ON business_risks;
 CREATE POLICY business_risks_insert ON business_risks
   FOR INSERT WITH CHECK (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS business_risks_update ON business_risks;
 CREATE POLICY business_risks_update ON business_risks
   FOR UPDATE USING (
     business_id = (SELECT business_id FROM public.get_current_staff())
   ) WITH CHECK (
     business_id = (SELECT business_id FROM public.get_current_staff())
   );
+DROP POLICY IF EXISTS business_risks_delete ON business_risks;
 CREATE POLICY business_risks_delete ON business_risks
   FOR DELETE USING (
     business_id = (SELECT business_id FROM public.get_current_staff())

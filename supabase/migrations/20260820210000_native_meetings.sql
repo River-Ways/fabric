@@ -103,8 +103,16 @@ do $_$
 begin
   if exists (select 1 from pg_namespace n join pg_class c on c.relnamespace=n.oid where n.nspname='realtime' and c.relname='messages') then
     execute $$drop policy if exists native_meeting_realtime_select on realtime.messages$$;
-    execute $$create policy native_meeting_realtime_select on realtime.messages for select to authenticated using (realtime.messages.extension in ('broadcast','presence') and realtime.topic() ~ '^meeting:[0-9a-fA-F-]{36}$' and exists(select 1 from public.meetings m where m.id=split_part(realtime.topic(),':',2)::uuid and exists(select 1 from public.get_current_staff() s where s.business_id=m.business_id)))$$;
+DROP POLICY IF EXISTS native_meeting_realtime_select ON realtime.messages;
+        BEGIN
+          execute $$create policy native_meeting_realtime_select on realtime.messages for select to authenticated using (realtime.messages.extension in ('broadcast','presence') and realtime.topic() ~ '^meeting:[0-9a-fA-F-]{36}$' and exists(select 1 from public.meetings m where m.id=split_part(realtime.topic(),':',2)::uuid and exists(select 1 from public.get_current_staff() s where s.business_id=m.business_id)))$$;
+          EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
     execute $$drop policy if exists native_meeting_realtime_insert on realtime.messages$$;
-    execute $$create policy native_meeting_realtime_insert on realtime.messages for insert to authenticated with check (realtime.messages.extension in ('broadcast','presence') and realtime.topic() ~ '^meeting:[0-9a-fA-F-]{36}$' and exists(select 1 from public.meetings m where m.id=split_part(realtime.topic(),':',2)::uuid and exists(select 1 from public.get_current_staff() s where s.business_id=m.business_id)))$$;
+DROP POLICY IF EXISTS native_meeting_realtime_insert ON realtime.messages;
+        BEGIN
+          execute $$create policy native_meeting_realtime_insert on realtime.messages for insert to authenticated with check (realtime.messages.extension in ('broadcast','presence') and realtime.topic() ~ '^meeting:[0-9a-fA-F-]{36}$' and exists(select 1 from public.meetings m where m.id=split_part(realtime.topic(),':',2)::uuid and exists(select 1 from public.get_current_staff() s where s.business_id=m.business_id)))$$;
+          EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
   end if;
 end $_$;

@@ -1,6 +1,6 @@
 -- Fix transactional idempotency so source-specific references are durable and retry-safe.
 drop index if exists public.uq_avenize_journal_entry_idempotency;
-create unique index uq_avenize_journal_entry_idempotency on public.journal_entries (business_id, source_type, reference) where reference is not null;
+create unique index IF NOT EXISTS uq_avenize_journal_entry_idempotency on public.journal_entries (business_id, source_type, reference) where reference is not null;
 
 create or replace function public.avenize_post_journal_entry(
   p_business_id uuid,

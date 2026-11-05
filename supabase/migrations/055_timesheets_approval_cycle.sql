@@ -37,20 +37,24 @@ CREATE TABLE IF NOT EXISTS timesheets (
 
 ALTER TABLE timesheets ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS timesheets_viewable_by_business ON timesheets;
 CREATE POLICY timesheets_viewable_by_business
   ON timesheets FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 
+DROP POLICY IF EXISTS timesheets_manageable_by_business ON timesheets;
 CREATE POLICY timesheets_manageable_by_business
   ON timesheets FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
 -- Staff can read their own timesheets even if business lookup is restricted.
+DROP POLICY IF EXISTS timesheets_self_select ON timesheets;
 CREATE POLICY timesheets_self_select
   ON timesheets FOR SELECT
   USING (staff_id = (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Staff can create/update their own draft/submitted timesheets.
+DROP POLICY IF EXISTS timesheets_self_update ON timesheets;
 CREATE POLICY timesheets_self_update
   ON timesheets FOR UPDATE
   USING (staff_id = (SELECT id FROM staff WHERE user_id = auth.uid()));
@@ -67,6 +71,7 @@ ALTER TABLE time_entries
 
 CREATE INDEX IF NOT EXISTS idx_time_entries_timesheet ON time_entries(timesheet_id);
 
+DROP TRIGGER IF EXISTS timesheets_updated_at ON timesheets;
 CREATE TRIGGER timesheets_updated_at BEFORE UPDATE ON timesheets
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -119,6 +124,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+DROP TRIGGER IF EXISTS time_entries_recompute_timesheet ON time_entries;
 CREATE TRIGGER time_entries_recompute_timesheet
   AFTER INSERT OR UPDATE OR DELETE ON time_entries
   FOR EACH ROW EXECUTE FUNCTION timesheet_recompute_on_entry_change();
@@ -160,6 +166,9 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Approve / reject a timesheet (called by the approval action handler).
+-- 20261008212000 re-declares this with a DEFAULT on p_approver_id.
+-- CREATE OR REPLACE cannot add a default, so drop the overload first.
+DROP FUNCTION IF EXISTS decide_timesheet(UUID, TEXT, UUID, TEXT);
 CREATE OR REPLACE FUNCTION decide_timesheet(p_timesheet_id UUID, p_decision TEXT, p_approver_id UUID, p_reason TEXT DEFAULT NULL)
 RETURNS TABLE(id UUID, status TEXT) AS $$
 DECLARE

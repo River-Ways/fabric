@@ -27,19 +27,22 @@
 -- action_reversals (may not exist if 20260101000004 failed)
 DO $$ BEGIN
   ALTER TABLE action_reversals ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "action_reversals_business" ON action_reversals
+DROP POLICY IF EXISTS "action_reversals_business" ON action_reversals;
+    CREATE POLICY "action_reversals_business" ON action_reversals
     FOR ALL USING (business_id = (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id = (SELECT business_id FROM get_current_staff()));
 EXCEPTION WHEN undefined_table THEN RAISE NOTICE 'action_reversals not found, skipping'; END $$;
 
 -- commission_plans
 ALTER TABLE commission_plans ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "commission_plans_business" ON commission_plans;
 CREATE POLICY "commission_plans_business" ON commission_plans
   FOR ALL USING (business_id = (SELECT business_id FROM get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM get_current_staff()));
 
 -- customer_risk_scores
 ALTER TABLE customer_risk_scores ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "customer_risk_scores_business" ON customer_risk_scores;
 CREATE POLICY "customer_risk_scores_business" ON customer_risk_scores
   FOR ALL USING (business_id = (SELECT business_id FROM get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM get_current_staff()));
@@ -47,7 +50,8 @@ CREATE POLICY "customer_risk_scores_business" ON customer_risk_scores
 -- security_audit_log (business_id is nullable — platform events have no business)
 DO $$ BEGIN
   ALTER TABLE security_audit_log ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "security_audit_log_business_read" ON security_audit_log
+DROP POLICY IF EXISTS "security_audit_log_business_read" ON security_audit_log;
+    CREATE POLICY "security_audit_log_business_read" ON security_audit_log
     FOR SELECT USING (
     business_id IS NULL OR business_id = (SELECT business_id FROM get_current_staff())
   );
@@ -61,7 +65,8 @@ EXCEPTION WHEN undefined_table THEN RAISE NOTICE 'security_audit_log not found, 
 -- purchase_request_items -> purchase_requests.business_id (may not exist)
 DO $$ BEGIN
   ALTER TABLE purchase_request_items ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "purchase_request_items_business" ON purchase_request_items
+DROP POLICY IF EXISTS "purchase_request_items_business" ON purchase_request_items;
+    CREATE POLICY "purchase_request_items_business" ON purchase_request_items
   FOR ALL USING (
     EXISTS (SELECT 1 FROM purchase_requests pr
            WHERE pr.id = purchase_request_items.request_id
@@ -77,7 +82,8 @@ EXCEPTION WHEN undefined_table THEN RAISE NOTICE 'purchase_request_items not fou
 -- rfq_line_items -> rfqs.business_id (may not exist)
 DO $$ BEGIN
   ALTER TABLE rfq_line_items ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "rfq_line_items_business" ON rfq_line_items
+DROP POLICY IF EXISTS "rfq_line_items_business" ON rfq_line_items;
+    CREATE POLICY "rfq_line_items_business" ON rfq_line_items
   FOR ALL USING (
     EXISTS (SELECT 1 FROM rfqs r
            WHERE r.id = rfq_line_items.rfq_id
@@ -94,7 +100,8 @@ EXCEPTION WHEN undefined_table THEN RAISE NOTICE 'rfq_line_items not found, skip
 DO $$ BEGIN ALTER TABLE webhook_logs ENABLE ROW LEVEL SECURITY;
 EXCEPTION WHEN undefined_table THEN RAISE NOTICE 'webhook_logs not found, skipping'; END $$;
 DO $$ BEGIN
-  CREATE POLICY "webhook_logs_business" ON webhook_logs
+DROP POLICY IF EXISTS "webhook_logs_business" ON webhook_logs;
+    CREATE POLICY "webhook_logs_business" ON webhook_logs
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM webhooks w
            WHERE w.id = webhook_logs.webhook_id

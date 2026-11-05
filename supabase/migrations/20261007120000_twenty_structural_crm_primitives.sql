@@ -55,13 +55,21 @@ ALTER TABLE business_objects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_object_fields ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_object_relations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_object_views ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can view object metadata" ON business_objects;
 CREATE POLICY "Business staff can view object metadata" ON business_objects FOR SELECT USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Business admins can manage object metadata" ON business_objects;
 CREATE POLICY "Business admins can manage object metadata" ON business_objects FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner','admin')));
+DROP POLICY IF EXISTS "Business staff can view object fields" ON business_object_fields;
 CREATE POLICY "Business staff can view object fields" ON business_object_fields FOR SELECT USING (business_object_id IN (SELECT id FROM business_objects WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())));
+DROP POLICY IF EXISTS "Business admins can manage object fields" ON business_object_fields;
 CREATE POLICY "Business admins can manage object fields" ON business_object_fields FOR ALL USING (business_object_id IN (SELECT id FROM business_objects WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner','admin')))) WITH CHECK (business_object_id IN (SELECT id FROM business_objects WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner','admin'))));
+DROP POLICY IF EXISTS "Business staff can view object relations" ON business_object_relations;
 CREATE POLICY "Business staff can view object relations" ON business_object_relations FOR SELECT USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Business admins can manage object relations" ON business_object_relations;
 CREATE POLICY "Business admins can manage object relations" ON business_object_relations FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner','admin')));
+DROP POLICY IF EXISTS "Users can view permitted object views" ON business_object_views;
 CREATE POLICY "Users can view permitted object views" ON business_object_views FOR SELECT USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()) AND (owner_user_id = auth.uid() OR is_shared = TRUE));
+DROP POLICY IF EXISTS "Users can manage own object views" ON business_object_views;
 CREATE POLICY "Users can manage own object views" ON business_object_views FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()) AND owner_user_id = auth.uid()) WITH CHECK (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()) AND owner_user_id = auth.uid());
 
 -- Register the first Avenize business objects against existing authoritative domain tables.

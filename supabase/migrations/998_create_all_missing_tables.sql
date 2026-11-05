@@ -554,6 +554,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+-- AVZ-26 A2: the canonical 3-arg calendar read path is the 10-column shape
+-- in zz_rpc_tenant_guards_closure.sql. This file's 7-column shape aborts on
+-- replay with 42804 because CREATE OR REPLACE cannot change a return type.
+-- Drop the stale signature first; a no-op on a fresh database.
+DROP FUNCTION IF EXISTS public.get_events_in_range(uuid, timestamp with time zone, timestamp with time zone);
+
 -- get_events_in_range function
 CREATE OR REPLACE FUNCTION get_events_in_range(
   p_business_id UUID,
@@ -1273,9 +1279,24 @@ ON CONFLICT DO NOTHING;
 -- ============================================
 -- ENABLE REALTIME (optional)
 -- ============================================
-ALTER PUBLICATION supabase_realtime ADD TABLE channels;
-ALTER PUBLICATION supabase_realtime ADD TABLE messages;
-ALTER PUBLICATION supabase_realtime ADD TABLE tasks;
+DO $avz27$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'channels') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE channels;
+  END IF;
+END $avz27$;
+DO $avz27$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'messages') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE messages;
+  END IF;
+END $avz27$;
+DO $avz27$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'tasks') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE tasks;
+  END IF;
+END $avz27$;
 
 -- ============================================
 -- Done!

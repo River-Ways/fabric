@@ -292,16 +292,27 @@ ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS business_id UUID;
 ALTER TABLE recruitment_stages ADD COLUMN IF NOT EXISTS business_id UUID;
 
 -- RLS Policies
+DROP POLICY IF EXISTS "Staff access leave_types" ON leave_types;
 CREATE POLICY "Staff access leave_types" ON leave_types FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access own leave_balances" ON leave_balances;
 CREATE POLICY "Staff access own leave_balances" ON leave_balances FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access own leave_requests" ON leave_requests;
 CREATE POLICY "Staff access own leave_requests" ON leave_requests FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access own attendance" ON attendance_records;
 CREATE POLICY "Staff access own attendance" ON attendance_records FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access own performance" ON performance_reviews;
 CREATE POLICY "Staff access own performance" ON performance_reviews FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access recruitment_stages" ON recruitment_stages;
 CREATE POLICY "Staff access recruitment_stages" ON recruitment_stages FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access job_postings" ON job_postings;
 CREATE POLICY "Staff access job_postings" ON job_postings FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access job_applications" ON job_applications;
 CREATE POLICY "Staff access job_applications" ON job_applications FOR ALL USING (job_id IN (SELECT id FROM job_postings WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())));
+DROP POLICY IF EXISTS "Staff access own contracts" ON staff_contracts;
 CREATE POLICY "Staff access own contracts" ON staff_contracts FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access own documents" ON staff_documents;
 CREATE POLICY "Staff access own documents" ON staff_documents FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
+DROP POLICY IF EXISTS "Staff access own benefits" ON staff_benefits;
 CREATE POLICY "Staff access own benefits" ON staff_benefits FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Insert default leave types for Nigeria

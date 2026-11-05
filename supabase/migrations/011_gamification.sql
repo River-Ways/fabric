@@ -128,45 +128,54 @@ ALTER TABLE onboarding_progress ENABLE ROW LEVEL SECURITY;
 ALTER TABLE feature_tips ENABLE ROW LEVEL SECURITY;
 
 -- User XP: own record only
+DROP POLICY IF EXISTS "XP own" ON user_xp;
 CREATE POLICY "XP own"
   ON user_xp FOR ALL
   USING (user_id = auth.uid());
 
 -- XP Transactions: own only
+DROP POLICY IF EXISTS "XP transactions own" ON xp_transactions;
 CREATE POLICY "XP transactions own"
   ON xp_transactions FOR ALL
   USING (user_id = auth.uid());
 
 -- Achievements: viewable by all business members, managed by owner
+DROP POLICY IF EXISTS "Achievements view" ON achievements;
 CREATE POLICY "Achievements view"
   ON achievements FOR SELECT
   USING (TRUE);
 
 -- User Achievements: own only
+DROP POLICY IF EXISTS "User achievements own" ON user_achievements;
 CREATE POLICY "User achievements own"
   ON user_achievements FOR ALL
   USING (user_id = auth.uid());
 
 -- Daily Challenges: business scope
+DROP POLICY IF EXISTS "Challenges business" ON daily_challenges;
 CREATE POLICY "Challenges business"
   ON daily_challenges FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Challenges create" ON daily_challenges;
 CREATE POLICY "Challenges create"
   ON daily_challenges FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Challenge Completions: own only
+DROP POLICY IF EXISTS "Completions own" ON challenge_completions;
 CREATE POLICY "Completions own"
   ON challenge_completions FOR ALL
   USING (user_id = auth.uid());
 
 -- Onboarding: own only
+DROP POLICY IF EXISTS "Onboarding own" ON onboarding_progress;
 CREATE POLICY "Onboarding own"
   ON onboarding_progress FOR ALL
   USING (user_id = auth.uid());
 
 -- Feature Tips: own only
+DROP POLICY IF EXISTS "Tips own" ON feature_tips;
 CREATE POLICY "Tips own"
   ON feature_tips FOR ALL
   USING (user_id = auth.uid());
@@ -339,5 +348,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGER
 -- ============================================
+DROP TRIGGER IF EXISTS user_xp_updated_at ON user_xp;
 CREATE TRIGGER user_xp_updated_at BEFORE UPDATE ON user_xp FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS onboarding_progress_updated_at ON onboarding_progress;
 CREATE TRIGGER onboarding_progress_updated_at BEFORE UPDATE ON onboarding_progress FOR EACH ROW EXECUTE FUNCTION update_updated_at();

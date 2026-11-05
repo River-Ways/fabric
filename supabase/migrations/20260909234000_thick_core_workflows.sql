@@ -76,9 +76,18 @@ create table if not exists public.avenize_approval_requests (
 do $$ declare t text; begin
   foreach t in array array['avenize_workflow_steps','avenize_event_subscriptions','avenize_order_fulfillments','avenize_stock_reservations','avenize_approval_requests'] loop
     execute format('alter table public.%I enable row level security',t);
-    execute format('create policy %I on public.%I for select to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_select',t);
-    execute format('create policy %I on public.%I for insert to authenticated with check (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_insert',t);
-    execute format('create policy %I on public.%I for update to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1)) with check (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_update',t);
+    BEGIN
+      execute format('create policy %I on public.%I for select to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_select',t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
+    BEGIN
+      execute format('create policy %I on public.%I for insert to authenticated with check (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_insert',t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
+    BEGIN
+      execute format('create policy %I on public.%I for update to authenticated using (business_id = (select business_id from public.get_current_staff() limit 1)) with check (business_id = (select business_id from public.get_current_staff() limit 1))',t||'_update',t);
+      EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
   end loop;
 end $$;
 

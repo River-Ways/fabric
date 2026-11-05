@@ -214,6 +214,11 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_financial_ledger_posting
+        46_financial_ledger_concurrency_evidence
+        47_contract_seed_convergence
+        48_financial_ledger_extended
+        49_events_range_authorization
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -228,6 +233,16 @@ if [ "$WITH_DB" = "1" ]; then
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
         psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
+
+      # Replay-safety gate. It needs a live database, so it must run HERE —
+      # `governance contracts` runs before the container exists and would only
+      # ever report UNKNOWN. It provisions its own database from the chain, so
+      # it is independent of the migrated test_avenize above.
+      export REPLAY_SAFETY_PORT="$PGPORT"
+      run_gate "replay safety" "replay-safety" \
+        python3 scripts/check_replay_safety.py --port "$PGPORT" --db replay_safety
+      run_gate "replay return types" "replay-return-types" \
+        python3 scripts/check_replay_return_types.py
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi

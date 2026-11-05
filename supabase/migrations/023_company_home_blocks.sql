@@ -2,7 +2,7 @@
 -- Enables businesses to create/edit a customizable company home page
 
 -- Main table for home page content blocks
-CREATE TABLE company_home_blocks (
+CREATE TABLE IF NOT EXISTS company_home_blocks (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   block_type TEXT NOT NULL CHECK (block_type IN (
@@ -34,14 +34,15 @@ CREATE TABLE company_home_blocks (
 );
 
 -- Index for efficient queries
-CREATE INDEX idx_company_home_blocks_business ON company_home_blocks(business_id);
-CREATE INDEX idx_company_home_blocks_order ON company_home_blocks(business_id, "order");
-CREATE INDEX idx_company_home_blocks_published ON company_home_blocks(business_id, published);
+CREATE INDEX IF NOT EXISTS idx_company_home_blocks_business ON company_home_blocks(business_id);
+CREATE INDEX IF NOT EXISTS idx_company_home_blocks_order ON company_home_blocks(business_id, "order");
+CREATE INDEX IF NOT EXISTS idx_company_home_blocks_published ON company_home_blocks(business_id, published);
 
 -- RLS Policies
 ALTER TABLE company_home_blocks ENABLE ROW LEVEL SECURITY;
 
 -- Everyone in the business can view published blocks
+DROP POLICY IF EXISTS "View published blocks" ON company_home_blocks;
 CREATE POLICY "View published blocks" ON company_home_blocks
   FOR SELECT USING (
     published = true AND 
@@ -51,6 +52,7 @@ CREATE POLICY "View published blocks" ON company_home_blocks
   );
 
 -- Only owners and managers can view all blocks (including drafts)
+DROP POLICY IF EXISTS "View all blocks for editors" ON company_home_blocks;
 CREATE POLICY "View all blocks for editors" ON company_home_blocks
   FOR SELECT USING (
     business_id IN (
@@ -60,6 +62,7 @@ CREATE POLICY "View all blocks for editors" ON company_home_blocks
   );
 
 -- Only owners and managers can create blocks
+DROP POLICY IF EXISTS "Create blocks" ON company_home_blocks;
 CREATE POLICY "Create blocks" ON company_home_blocks
   FOR INSERT WITH CHECK (
     business_id IN (
@@ -69,6 +72,7 @@ CREATE POLICY "Create blocks" ON company_home_blocks
   );
 
 -- Only owners and managers can update blocks
+DROP POLICY IF EXISTS "Update blocks" ON company_home_blocks;
 CREATE POLICY "Update blocks" ON company_home_blocks
   FOR UPDATE USING (
     business_id IN (
@@ -78,6 +82,7 @@ CREATE POLICY "Update blocks" ON company_home_blocks
   );
 
 -- Only owners and managers can delete blocks
+DROP POLICY IF EXISTS "Delete blocks" ON company_home_blocks;
 CREATE POLICY "Delete blocks" ON company_home_blocks
   FOR DELETE USING (
     business_id IN (
@@ -87,7 +92,7 @@ CREATE POLICY "Delete blocks" ON company_home_blocks
   );
 
 -- Comments on announcements
-CREATE TABLE home_block_comments (
+CREATE TABLE IF NOT EXISTS home_block_comments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   block_id UUID NOT NULL REFERENCES company_home_blocks(id) ON DELETE CASCADE,
   staff_id UUID NOT NULL REFERENCES staff(id),
@@ -99,6 +104,7 @@ CREATE TABLE home_block_comments (
 ALTER TABLE home_block_comments ENABLE ROW LEVEL SECURITY;
 
 -- Anyone in business can view comments
+DROP POLICY IF EXISTS "View comments" ON home_block_comments;
 CREATE POLICY "View comments" ON home_block_comments
   FOR SELECT USING (
     staff_id IN (
@@ -109,6 +115,7 @@ CREATE POLICY "View comments" ON home_block_comments
   );
 
 -- Anyone in business can comment
+DROP POLICY IF EXISTS "Create comments" ON home_block_comments;
 CREATE POLICY "Create comments" ON home_block_comments
   FOR INSERT WITH CHECK (
     staff_id IN (
@@ -119,14 +126,16 @@ CREATE POLICY "Create comments" ON home_block_comments
   );
 
 -- Only comment author can update/delete
+DROP POLICY IF EXISTS "Update own comments" ON home_block_comments;
 CREATE POLICY "Update own comments" ON home_block_comments
   FOR UPDATE USING (staff_id = auth.uid());
 
+DROP POLICY IF EXISTS "Delete own comments" ON home_block_comments;
 CREATE POLICY "Delete own comments" ON home_block_comments
   FOR DELETE USING (staff_id = auth.uid());
 
 -- Reactions on announcements
-CREATE TABLE home_block_reactions (
+CREATE TABLE IF NOT EXISTS home_block_reactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   block_id UUID NOT NULL REFERENCES company_home_blocks(id) ON DELETE CASCADE,
   staff_id UUID NOT NULL REFERENCES staff(id),
@@ -138,6 +147,7 @@ CREATE TABLE home_block_reactions (
 ALTER TABLE home_block_reactions ENABLE ROW LEVEL SECURITY;
 
 -- View reactions if you can see the block
+DROP POLICY IF EXISTS "View reactions" ON home_block_reactions;
 CREATE POLICY "View reactions" ON home_block_reactions
   FOR SELECT USING (
     staff_id IN (
@@ -148,6 +158,7 @@ CREATE POLICY "View reactions" ON home_block_reactions
   );
 
 -- Add reaction if in business
+DROP POLICY IF EXISTS "Add reactions" ON home_block_reactions;
 CREATE POLICY "Add reactions" ON home_block_reactions
   FOR INSERT WITH CHECK (
     staff_id IN (
@@ -158,18 +169,22 @@ CREATE POLICY "Add reactions" ON home_block_reactions
   );
 
 -- Remove own reactions
+DROP POLICY IF EXISTS "Remove own reactions" ON home_block_reactions;
 CREATE POLICY "Remove own reactions" ON home_block_reactions
   FOR DELETE USING (staff_id = auth.uid());
 
 -- Update own reactions
+DROP POLICY IF EXISTS "Update own reactions" ON home_block_reactions;
 CREATE POLICY "Update own reactions" ON home_block_reactions
   FOR UPDATE USING (staff_id = auth.uid());
 
 -- Trigger to update updated_at
+DROP TRIGGER IF EXISTS update_company_home_blocks_updated_at ON company_home_blocks;
 CREATE TRIGGER update_company_home_blocks_updated_at
   BEFORE UPDATE ON company_home_blocks
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_home_block_comments_updated_at ON home_block_comments;
 CREATE TRIGGER update_home_block_comments_updated_at
   BEFORE UPDATE ON home_block_comments
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -437,51 +452,62 @@ ALTER TABLE departments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE department_members ENABLE ROW LEVEL SECURITY;
 
 -- Reporting structure: visible to business
+DROP POLICY IF EXISTS "Reporting structure view" ON reporting_structure;
 CREATE POLICY "Reporting structure view"
   ON reporting_structure FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Reporting structure manage" ON reporting_structure;
 CREATE POLICY "Reporting structure manage"
   ON reporting_structure FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Organogram nodes
+DROP POLICY IF EXISTS "Organogram view" ON organogram_nodes;
 CREATE POLICY "Organogram view"
   ON organogram_nodes FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Organogram manage" ON organogram_nodes;
 CREATE POLICY "Organogram manage"
   ON organogram_nodes FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Reporting channels
+DROP POLICY IF EXISTS "Channels view" ON reporting_channels;
 CREATE POLICY "Channels view"
   ON reporting_channels FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Channels manage" ON reporting_channels;
 CREATE POLICY "Channels manage"
   ON reporting_channels FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Reporting updates
+DROP POLICY IF EXISTS "Updates view" ON reporting_updates;
 CREATE POLICY "Updates view"
   ON reporting_updates FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Updates manage" ON reporting_updates;
 CREATE POLICY "Updates manage"
   ON reporting_updates FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Escalation paths
+DROP POLICY IF EXISTS "Escalation view" ON escalation_paths;
 CREATE POLICY "Escalation view"
   ON escalation_paths FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Escalation manage" ON escalation_paths;
 CREATE POLICY "Escalation manage"
   ON escalation_paths FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Performance reviews
+DROP POLICY IF EXISTS "Reviews view" ON performance_reviews;
 CREATE POLICY "Reviews view"
   ON performance_reviews FOR SELECT
   USING (
@@ -490,24 +516,29 @@ CREATE POLICY "Reviews view"
          OR reviewee_id IN (SELECT id FROM staff WHERE user_id = auth.uid()))
   );
 
+DROP POLICY IF EXISTS "Reviews manage" ON performance_reviews;
 CREATE POLICY "Reviews manage"
   ON performance_reviews FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Departments
+DROP POLICY IF EXISTS "Departments view" ON departments;
 CREATE POLICY "Departments view"
   ON departments FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Departments manage" ON departments;
 CREATE POLICY "Departments manage"
   ON departments FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Department members
+DROP POLICY IF EXISTS "Dept members view" ON department_members;
 CREATE POLICY "Dept members view"
   ON department_members FOR SELECT
   USING (department_id IN (SELECT id FROM departments WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Dept members manage" ON department_members;
 CREATE POLICY "Dept members manage"
   ON department_members FOR ALL
   USING (department_id IN (SELECT id FROM departments WHERE business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager'))));
@@ -745,9 +776,15 @@ ON CONFLICT DO NOTHING;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS reporting_structure_updated_at ON reporting_structure;
 CREATE TRIGGER reporting_structure_updated_at BEFORE UPDATE ON reporting_structure FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS organogram_nodes_updated_at ON organogram_nodes;
 CREATE TRIGGER organogram_nodes_updated_at BEFORE UPDATE ON organogram_nodes FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS reporting_channels_updated_at ON reporting_channels;
 CREATE TRIGGER reporting_channels_updated_at BEFORE UPDATE ON reporting_channels FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS escalation_paths_updated_at ON escalation_paths;
 CREATE TRIGGER escalation_paths_updated_at BEFORE UPDATE ON escalation_paths FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS performance_reviews_updated_at ON performance_reviews;
 CREATE TRIGGER performance_reviews_updated_at BEFORE UPDATE ON performance_reviews FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS departments_updated_at ON departments;
 CREATE TRIGGER departments_updated_at BEFORE UPDATE ON departments FOR EACH ROW EXECUTE FUNCTION update_updated_at();

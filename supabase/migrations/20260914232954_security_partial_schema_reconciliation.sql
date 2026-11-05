@@ -25,19 +25,23 @@ BEGIN
   IF to_regclass('public.business_entitlements') IS NOT NULL THEN
     DROP POLICY IF EXISTS business_entitlements_member_manage ON public.business_entitlements;
     DROP POLICY IF EXISTS business_entitlements_member_read ON public.business_entitlements;
-    CREATE POLICY business_entitlements_member_manage ON public.business_entitlements FOR ALL TO authenticated
+DROP POLICY IF EXISTS business_entitlements_member_manage ON public.business_entitlements;
+        CREATE POLICY business_entitlements_member_manage ON public.business_entitlements FOR ALL TO authenticated
       USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin')))
       WITH CHECK (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid() AND s.role IN ('owner','admin')));
-    CREATE POLICY business_entitlements_member_read ON public.business_entitlements FOR SELECT TO authenticated
+DROP POLICY IF EXISTS business_entitlements_member_read ON public.business_entitlements;
+        CREATE POLICY business_entitlements_member_read ON public.business_entitlements FOR SELECT TO authenticated
       USING (business_id IN (SELECT s.business_id FROM public.staff s WHERE s.user_id=auth.uid()));
   END IF;
   IF to_regclass('public.payments') IS NOT NULL THEN
     DROP POLICY IF EXISTS payments_member_manage ON public.payments;
     DROP POLICY IF EXISTS payments_member_read ON public.payments;
-    CREATE POLICY payments_member_manage ON public.payments FOR ALL TO authenticated
+DROP POLICY IF EXISTS payments_member_manage ON public.payments;
+        CREATE POLICY payments_member_manage ON public.payments FOR ALL TO authenticated
       USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')))
       WITH CHECK (business_id IN (SELECT s.business_id FROM public.get_current_staff() s WHERE s.role IN ('owner','manager')));
-    CREATE POLICY payments_member_read ON public.payments FOR SELECT TO authenticated
+DROP POLICY IF EXISTS payments_member_read ON public.payments;
+        CREATE POLICY payments_member_read ON public.payments FOR SELECT TO authenticated
       USING (business_id IN (SELECT s.business_id FROM public.get_current_staff() s));
   END IF;
 END $$;

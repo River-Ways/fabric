@@ -34,15 +34,21 @@ alter table public.avenize_financial_controls enable row level security;
 drop policy if exists avenize_reconciliation_runs_select on public.avenize_reconciliation_runs;
 drop policy if exists avenize_reconciliation_runs_insert on public.avenize_reconciliation_runs;
 drop policy if exists avenize_reconciliation_runs_update on public.avenize_reconciliation_runs;
+DROP POLICY IF EXISTS avenize_reconciliation_runs_select ON public.avenize_reconciliation_runs;
 create policy avenize_reconciliation_runs_select on public.avenize_reconciliation_runs for select to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_reconciliation_runs_insert ON public.avenize_reconciliation_runs;
 create policy avenize_reconciliation_runs_insert on public.avenize_reconciliation_runs for insert to authenticated with check (business_id=(select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_reconciliation_runs_update ON public.avenize_reconciliation_runs;
 create policy avenize_reconciliation_runs_update on public.avenize_reconciliation_runs for update to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1)) with check (business_id=(select business_id from public.get_current_staff() limit 1));
 
 drop policy if exists avenize_financial_controls_select on public.avenize_financial_controls;
 drop policy if exists avenize_financial_controls_insert on public.avenize_financial_controls;
 drop policy if exists avenize_financial_controls_update on public.avenize_financial_controls;
+DROP POLICY IF EXISTS avenize_financial_controls_select ON public.avenize_financial_controls;
 create policy avenize_financial_controls_select on public.avenize_financial_controls for select to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_financial_controls_insert ON public.avenize_financial_controls;
 create policy avenize_financial_controls_insert on public.avenize_financial_controls for insert to authenticated with check (business_id=(select business_id from public.get_current_staff() limit 1));
+DROP POLICY IF EXISTS avenize_financial_controls_update ON public.avenize_financial_controls;
 create policy avenize_financial_controls_update on public.avenize_financial_controls for update to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1)) with check (business_id=(select business_id from public.get_current_staff() limit 1));
 
 create index if not exists idx_avenize_reconciliation_runs_business on public.avenize_reconciliation_runs(business_id,created_at desc);

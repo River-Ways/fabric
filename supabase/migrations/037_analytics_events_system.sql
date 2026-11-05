@@ -4,7 +4,9 @@
 -- ============================================
 
 -- Event categories
-CREATE TYPE event_category AS ENUM (
+DO $avz27$
+BEGIN
+  CREATE TYPE event_category AS ENUM (
   'page_view',
   'user_action',
   'feature_usage',
@@ -19,9 +21,13 @@ CREATE TYPE event_category AS ENUM (
   'performance',
   'engagement'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $avz27$;
 
 -- User engagement metrics
-CREATE TYPE engagement_type AS ENUM (
+DO $avz27$
+BEGIN
+  CREATE TYPE engagement_type AS ENUM (
   'session_start',
   'session_end',
   'feature_discovered',
@@ -32,6 +38,8 @@ CREATE TYPE engagement_type AS ENUM (
   'streak_maintained',
   'onboarding_completed'
 );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $avz27$;
 
 -- ============================================
 -- Analytics Events Table
@@ -75,7 +83,7 @@ CREATE INDEX IF NOT EXISTS idx_events_user ON analytics_events(user_id);
 CREATE INDEX IF NOT EXISTS idx_events_category ON analytics_events(category);
 CREATE INDEX IF NOT EXISTS idx_events_name ON analytics_events(event_name);
 CREATE INDEX IF NOT EXISTS idx_events_created ON analytics_events(created_at DESC);
-CREATE INDEX idx_events_session ON analytics_events(session_id);
+CREATE INDEX IF NOT EXISTS idx_events_session ON analytics_events(session_id);
 
 -- ============================================
 -- User Engagement Tracking
@@ -120,9 +128,9 @@ CREATE TABLE IF NOT EXISTS user_engagement (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_engagement_user ON user_engagement(user_id);
-CREATE INDEX idx_engagement_business ON user_engagement(business_id);
-CREATE INDEX idx_engagement_date ON user_engagement(last_active_date);
+CREATE INDEX IF NOT EXISTS idx_engagement_user ON user_engagement(user_id);
+CREATE INDEX IF NOT EXISTS idx_engagement_business ON user_engagement(business_id);
+CREATE INDEX IF NOT EXISTS idx_engagement_date ON user_engagement(last_active_date);
 
 -- ============================================
 -- User Activity Summary (Daily)
@@ -152,7 +160,7 @@ CREATE TABLE IF NOT EXISTS user_activity_daily (
   UNIQUE(user_id, activity_date)
 );
 
-CREATE INDEX idx_activity_user_date ON user_activity_daily(user_id, activity_date DESC);
+CREATE INDEX IF NOT EXISTS idx_activity_user_date ON user_activity_daily(user_id, activity_date DESC);
 
 -- ============================================
 -- Feature Adoption Metrics
@@ -185,7 +193,7 @@ CREATE TABLE IF NOT EXISTS feature_adoption (
   UNIQUE(business_id, feature_name)
 );
 
-CREATE INDEX idx_adoption_feature ON feature_adoption(feature_name);
+CREATE INDEX IF NOT EXISTS idx_adoption_feature ON feature_adoption(feature_name);
 
 -- ============================================
 -- User Personalization & Learning Loop
@@ -489,6 +497,7 @@ ALTER TABLE user_achievements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE analytics_summary ENABLE ROW LEVEL SECURITY;
 
 -- Analytics events - admins can view all, users can view own
+DROP POLICY IF EXISTS "Admins can view all analytics" ON analytics_events;
 CREATE POLICY "Admins can view all analytics"
   ON analytics_events FOR SELECT
   USING (
@@ -498,30 +507,36 @@ CREATE POLICY "Admins can view all analytics"
     )
   );
 
+DROP POLICY IF EXISTS "Users can view own analytics" ON analytics_events;
 CREATE POLICY "Users can view own analytics"
   ON analytics_events FOR SELECT
   USING (user_id = auth.uid());
 
 -- Engagement - users can view own
+DROP POLICY IF EXISTS "Users can view own engagement" ON user_engagement;
 CREATE POLICY "Users can view own engagement"
   ON user_engagement FOR SELECT
   USING (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "Service can update engagement" ON user_engagement;
 CREATE POLICY "Service can update engagement"
   ON user_engagement FOR INSERT
   WITH CHECK (TRUE);
 
 -- Learning - users can view own
+DROP POLICY IF EXISTS "Users can view own learning" ON user_learning;
 CREATE POLICY "Users can view own learning"
   ON user_learning FOR SELECT
   USING (user_id = auth.uid());
 
 -- Achievements - users can view own
+DROP POLICY IF EXISTS "Users can view own achievements" ON user_achievements;
 CREATE POLICY "Users can view own achievements"
   ON user_achievements FOR SELECT
   USING (user_id = auth.uid());
 
 -- Summary - admins only
+DROP POLICY IF EXISTS "Admins can view summary" ON analytics_summary;
 CREATE POLICY "Admins can view summary"
   ON analytics_summary FOR SELECT
   USING (
@@ -534,14 +549,17 @@ CREATE POLICY "Admins can view summary"
 -- ============================================
 -- Trigger for updated_at
 -- ============================================
+DROP TRIGGER IF EXISTS update_user_engagement_updated_at ON user_engagement;
 CREATE TRIGGER update_user_engagement_updated_at
   BEFORE UPDATE ON user_engagement
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_user_learning_updated_at ON user_learning;
 CREATE TRIGGER update_user_learning_updated_at
   BEFORE UPDATE ON user_learning
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_feature_adoption_updated_at ON feature_adoption;
 CREATE TRIGGER update_feature_adoption_updated_at
   BEFORE UPDATE ON feature_adoption
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

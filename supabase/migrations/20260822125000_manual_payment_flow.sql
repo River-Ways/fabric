@@ -377,9 +377,14 @@ begin
     delete from public.platform_integration_status where integration in ('paystack','flutterwave','termii','resend','whatsapp','meta');
   end if;
   if to_regclass('public.platform_alert_thresholds') is not null then
+    -- Replay safety: 20260822150000 re-seeds paystack/resend below with the
+    -- exact values this delete removes, so each replay deleted and recreated
+    -- them with a new updated_at. Keep the keys that are about to be
+    -- re-seeded; the final content is unchanged and now stable.
     delete from public.platform_alert_thresholds
-    where key ~ '^(paystack|flutterwave|termii|resend|whatsapp|meta)\.'
-       or (system in ('payments','notifications') and key not like 'supabase.%');
+    where key not in ('paystack.consecutive_failures','resend.consecutive_failures')
+      and (key ~ '^(paystack|flutterwave|termii|resend|whatsapp|meta)\.'
+       or (system in ('payments','notifications') and key not like 'supabase.%'));
   end if;
 end $$;
 

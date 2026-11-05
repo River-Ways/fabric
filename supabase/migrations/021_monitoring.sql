@@ -323,96 +323,117 @@ ALTER TABLE status_page_subscribers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE status_page_incidents ENABLE ROW LEVEL SECURITY;
 
 -- Monitors
+DROP POLICY IF EXISTS "Monitors view" ON monitors;
 CREATE POLICY "Monitors view"
   ON monitors FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Monitors manage" ON monitors;
 CREATE POLICY "Monitors manage"
   ON monitors FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Checks (append only)
+DROP POLICY IF EXISTS "Checks insert" ON monitor_checks;
 CREATE POLICY "Checks insert"
   ON monitor_checks FOR INSERT
   WITH CHECK (monitor_id IN (SELECT id FROM monitors WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Checks view" ON monitor_checks;
 CREATE POLICY "Checks view"
   ON monitor_checks FOR SELECT
   USING (monitor_id IN (SELECT id FROM monitors WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Uptime records
+DROP POLICY IF EXISTS "Uptime view" ON uptime_records;
 CREATE POLICY "Uptime view"
   ON uptime_records FOR SELECT
   USING (monitor_id IN (SELECT id FROM monitors WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Incidents
+DROP POLICY IF EXISTS "Incidents view" ON incidents;
 CREATE POLICY "Incidents view"
   ON incidents FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Incidents manage" ON incidents;
 CREATE POLICY "Incidents manage"
   ON incidents FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Incident timeline
+DROP POLICY IF EXISTS "Timeline view" ON incident_timeline;
 CREATE POLICY "Timeline view"
   ON incident_timeline FOR SELECT
   USING (incident_id IN (SELECT id FROM incidents WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Timeline create" ON incident_timeline;
 CREATE POLICY "Timeline create"
   ON incident_timeline FOR INSERT
   WITH CHECK (incident_id IN (SELECT id FROM incidents WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Alert rules
+DROP POLICY IF EXISTS "Alert rules view" ON alert_rules;
 CREATE POLICY "Alert rules view"
   ON alert_rules FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Alert rules manage" ON alert_rules;
 CREATE POLICY "Alert rules manage"
   ON alert_rules FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Alert history
+DROP POLICY IF EXISTS "Alert history view" ON alert_history;
 CREATE POLICY "Alert history view"
   ON alert_history FOR SELECT
   USING (rule_id IN (SELECT id FROM alert_rules WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Alert history update" ON alert_history;
 CREATE POLICY "Alert history update"
   ON alert_history FOR UPDATE
   USING (TRUE); -- Staff can acknowledge
 
 -- Heartbeats
+DROP POLICY IF EXISTS "Heartbeats view" ON heartbeats;
 CREATE POLICY "Heartbeats view"
   ON heartbeats FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Heartbeats manage" ON heartbeats;
 CREATE POLICY "Heartbeats manage"
   ON heartbeats FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
+DROP POLICY IF EXISTS "Heartbeat logs insert" ON heartbeat_logs;
 CREATE POLICY "Heartbeat logs insert"
   ON heartbeat_logs FOR INSERT
   WITH CHECK (heartbeat_id IN (SELECT id FROM heartbeats WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Status pages: public view
+DROP POLICY IF EXISTS "Status pages public view" ON status_pages;
 CREATE POLICY "Status pages public view"
   ON status_pages FOR SELECT
   USING (is_published = TRUE OR business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Status pages manage" ON status_pages;
 CREATE POLICY "Status pages manage"
   ON status_pages FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Subscribers
+DROP POLICY IF EXISTS "Subscribers view" ON status_page_subscribers;
 CREATE POLICY "Subscribers view"
   ON status_page_subscribers FOR SELECT
   USING (status_page_id IN (SELECT id FROM status_pages WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Subscribers create" ON status_page_subscribers;
 CREATE POLICY "Subscribers create"
   ON status_page_subscribers FOR INSERT
   WITH CHECK (TRUE);
 
 -- Status page incidents
+DROP POLICY IF EXISTS "Status incidents view" ON status_page_incidents;
 CREATE POLICY "Status incidents view"
   ON status_page_incidents FOR SELECT
   USING (status_page_id IN (SELECT id FROM status_pages WHERE is_published = TRUE OR business_id IN (SELECT business_id FROM get_current_staff())));
@@ -540,8 +561,13 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS monitors_updated_at ON monitors;
 CREATE TRIGGER monitors_updated_at BEFORE UPDATE ON monitors FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS incidents_updated_at ON incidents;
 CREATE TRIGGER incidents_updated_at BEFORE UPDATE ON incidents FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS alert_rules_updated_at ON alert_rules;
 CREATE TRIGGER alert_rules_updated_at BEFORE UPDATE ON alert_rules FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS heartbeats_updated_at ON heartbeats;
 CREATE TRIGGER heartbeats_updated_at BEFORE UPDATE ON heartbeats FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS status_pages_updated_at ON status_pages;
 CREATE TRIGGER status_pages_updated_at BEFORE UPDATE ON status_pages FOR EACH ROW EXECUTE FUNCTION update_updated_at();

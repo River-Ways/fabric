@@ -161,24 +161,29 @@ ALTER TABLE file_attachments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE file_access ENABLE ROW LEVEL SECURITY;
 
 -- Notifications: own only
+DROP POLICY IF EXISTS "Notifications own" ON notifications;
 CREATE POLICY "Notifications own"
   ON notifications FOR ALL
   USING (user_id = auth.uid());
 
 -- Notification preferences: own only
+DROP POLICY IF EXISTS "Preferences own" ON notification_preferences;
 CREATE POLICY "Preferences own"
   ON notification_preferences FOR ALL
   USING (user_id = auth.uid());
 
 -- Events: business scope
+DROP POLICY IF EXISTS "Events view" ON events;
 CREATE POLICY "Events view"
   ON events FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Events create" ON events;
 CREATE POLICY "Events create"
   ON events FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Events update" ON events;
 CREATE POLICY "Events update"
   ON events FOR UPDATE
   USING (
@@ -186,6 +191,7 @@ CREATE POLICY "Events update"
     AND (organizer_id = (SELECT id FROM staff WHERE user_id = auth.uid()) OR organizer_id IS NULL)
   );
 
+DROP POLICY IF EXISTS "Events delete" ON events;
 CREATE POLICY "Events delete"
   ON events FOR DELETE
   USING (
@@ -194,6 +200,7 @@ CREATE POLICY "Events delete"
   );
 
 -- Event participants: visible to event attendees
+DROP POLICY IF EXISTS "Participants view" ON event_participants;
 CREATE POLICY "Participants view"
   ON event_participants FOR SELECT
   USING (
@@ -201,6 +208,7 @@ CREATE POLICY "Participants view"
     OR staff_id = (SELECT id FROM staff WHERE user_id = auth.uid())
   );
 
+DROP POLICY IF EXISTS "Participants create" ON event_participants;
 CREATE POLICY "Participants create"
   ON event_participants FOR INSERT
   WITH CHECK (
@@ -208,14 +216,17 @@ CREATE POLICY "Participants create"
   );
 
 -- File attachments: business scope
+DROP POLICY IF EXISTS "Files view" ON file_attachments;
 CREATE POLICY "Files view"
   ON file_attachments FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Files upload" ON file_attachments;
 CREATE POLICY "Files upload"
   ON file_attachments FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Files update" ON file_attachments;
 CREATE POLICY "Files update"
   ON file_attachments FOR UPDATE
   USING (
@@ -224,6 +235,7 @@ CREATE POLICY "Files update"
   );
 
 -- File access: visible to owner and those with access
+DROP POLICY IF EXISTS "Access view" ON file_access;
 CREATE POLICY "Access view"
   ON file_access FOR SELECT
   USING (
@@ -231,6 +243,7 @@ CREATE POLICY "Access view"
     OR staff_id = (SELECT id FROM staff WHERE user_id = auth.uid())
   );
 
+DROP POLICY IF EXISTS "Access create" ON file_access;
 CREATE POLICY "Access create"
   ON file_access FOR INSERT
   WITH CHECK (
@@ -357,7 +370,11 @@ $$ LANGUAGE plpgsql IMMUTABLE;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS notifications_updated_at ON notifications;
 CREATE TRIGGER notifications_updated_at BEFORE UPDATE ON notifications FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS preferences_updated_at ON notification_preferences;
 CREATE TRIGGER preferences_updated_at BEFORE UPDATE ON notification_preferences FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS events_updated_at ON events;
 CREATE TRIGGER events_updated_at BEFORE UPDATE ON events FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS file_attachments_updated_at ON file_attachments;
 CREATE TRIGGER file_attachments_updated_at BEFORE UPDATE ON file_attachments FOR EACH ROW EXECUTE FUNCTION update_updated_at();

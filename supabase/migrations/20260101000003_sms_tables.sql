@@ -6,7 +6,7 @@
 -- ============================================
 
 -- SMS Logs
-CREATE TABLE sms_logs (
+CREATE TABLE IF NOT EXISTS sms_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID REFERENCES businesses(id) ON DELETE CASCADE,
   recipient TEXT NOT NULL,
@@ -24,12 +24,12 @@ CREATE TABLE sms_logs (
 );
 
 -- Create index for faster queries
-CREATE INDEX idx_sms_logs_business_id ON sms_logs(business_id);
-CREATE INDEX idx_sms_logs_created_at ON sms_logs(created_at DESC);
-CREATE INDEX idx_sms_logs_status ON sms_logs(status);
+CREATE INDEX IF NOT EXISTS idx_sms_logs_business_id ON sms_logs(business_id);
+CREATE INDEX IF NOT EXISTS idx_sms_logs_created_at ON sms_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sms_logs_status ON sms_logs(status);
 
 -- OTP Requests (for 2FA via SMS)
-CREATE TABLE otp_requests (
+CREATE TABLE IF NOT EXISTS otp_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID REFERENCES businesses(id) ON DELETE CASCADE,
   phone TEXT NOT NULL,
@@ -42,8 +42,8 @@ CREATE TABLE otp_requests (
 );
 
 -- Create index for faster queries
-CREATE INDEX idx_otp_requests_pin_id ON otp_requests(pin_id);
-CREATE INDEX idx_otp_requests_phone ON otp_requests(phone);
+CREATE INDEX IF NOT EXISTS idx_otp_requests_pin_id ON otp_requests(pin_id);
+CREATE INDEX IF NOT EXISTS idx_otp_requests_phone ON otp_requests(phone);
 
 -- ============================================
 -- ROW LEVEL SECURITY
@@ -53,6 +53,7 @@ ALTER TABLE sms_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE otp_requests ENABLE ROW LEVEL SECURITY;
 
 -- SMS Logs: Business members can view their business logs
+DROP POLICY IF EXISTS "Business members can view SMS logs" ON sms_logs;
 CREATE POLICY "Business members can view SMS logs"
   ON sms_logs FOR SELECT
   USING (
@@ -62,11 +63,13 @@ CREATE POLICY "Business members can view SMS logs"
   );
 
 -- SMS Logs: Service role can do everything
+DROP POLICY IF EXISTS "Service role can manage SMS logs" ON sms_logs;
 CREATE POLICY "Service role can manage SMS logs"
   ON sms_logs FOR ALL
   USING (auth.jwt()->>'role' = 'service_role');
 
 -- OTP Requests: Business members can view their business requests
+DROP POLICY IF EXISTS "Business members can view OTP requests" ON otp_requests;
 CREATE POLICY "Business members can view OTP requests"
   ON otp_requests FOR SELECT
   USING (
@@ -76,6 +79,7 @@ CREATE POLICY "Business members can view OTP requests"
   );
 
 -- OTP Requests: Service role can do everything
+DROP POLICY IF EXISTS "Service role can manage OTP requests" ON otp_requests;
 CREATE POLICY "Service role can manage OTP requests"
   ON otp_requests FOR ALL
   USING (auth.jwt()->>'role' = 'service_role');

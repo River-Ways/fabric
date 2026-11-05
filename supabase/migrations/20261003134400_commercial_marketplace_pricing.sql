@@ -29,7 +29,14 @@ create table if not exists public.commercial_prices (
   provider_price_code text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique(product_code,currency,billing_cycle,region_code)
+  -- AVZ-26 A4: region_code is nullable and PostgreSQL treats NULLs as
+  -- distinct in a plain UNIQUE, so the seed's ON CONFLICT
+  -- (product_code,currency,billing_cycle,region_code) never matched and
+  -- replayed the price list on every pass (7 rows -> 14 -> 21).
+  -- NULLS NOT DISTINCT (PostgreSQL 15+) makes the conflict target
+  -- actually fire for the region-less prices. A business may sell one
+  -- product per currency and billing cycle with no region.
+  unique nulls not distinct (product_code,currency,billing_cycle,region_code)
 );
 
 create table if not exists public.business_product_entitlements (
@@ -173,7 +180,8 @@ on conflict (product_code) do update set
  description=excluded.description,
  feature_key=excluded.feature_key,
  is_sellable=excluded.is_sellable,
- updated_at=now();
+ updated_at=now()
+where not (commercial_products.display_name is not distinct from (excluded.display_name) and commercial_products.description is not distinct from (excluded.description) and commercial_products.feature_key is not distinct from (excluded.feature_key) and commercial_products.is_sellable is not distinct from (excluded.is_sellable));
 
 insert into public.commercial_prices
 (product_code,currency,billing_cycle,amount_minor,future_amount_minor,effective_at,region_code,is_sellable,price_locked)
@@ -189,7 +197,8 @@ on conflict (product_code,currency,billing_cycle,region_code) do update set
  amount_minor=excluded.amount_minor,
  future_amount_minor=excluded.future_amount_minor,
  is_sellable=excluded.is_sellable,
- updated_at=now();
+ updated_at=now()
+where not (commercial_prices.amount_minor is not distinct from (excluded.amount_minor) and commercial_prices.future_amount_minor is not distinct from (excluded.future_amount_minor) and commercial_prices.is_sellable is not distinct from (excluded.is_sellable));
 
 insert into public.marketplace_fee_schedules
 (fee_code,currency,min_transaction_minor,max_transaction_minor,percentage_bps,fixed_fee_minor,active)
@@ -199,7 +208,8 @@ values
 on conflict (fee_code) do update set
  percentage_bps=excluded.percentage_bps,
  fixed_fee_minor=excluded.fixed_fee_minor,
- updated_at=now();
+ updated_at=now()
+where not (marketplace_fee_schedules.percentage_bps is not distinct from (excluded.percentage_bps) and marketplace_fee_schedules.fixed_fee_minor is not distinct from (excluded.fixed_fee_minor));
 
 insert into public.feature_flags
 (key,name,enabled_for_beta,enabled_globally,rollout_percentage,business_id)
@@ -217,7 +227,8 @@ on conflict (feature_key) do update set
  category=excluded.category,
  description=excluded.description,
  is_marketable=excluded.is_marketable,
- updated_at=now();
+ updated_at=now()
+where not (platform_feature_catalog.feature_name is not distinct from (excluded.feature_name) and platform_feature_catalog.category is not distinct from (excluded.category) and platform_feature_catalog.description is not distinct from (excluded.description) and platform_feature_catalog.is_marketable is not distinct from (excluded.is_marketable));
 
 create or replace function public.can_access_marketplace(p_business_id uuid, p_product_code text default 'marketplace_access')
 returns boolean

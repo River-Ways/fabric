@@ -45,14 +45,17 @@ CREATE TABLE IF NOT EXISTS decisions (
 );
 
 ALTER TABLE decisions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS decisions_viewable ON decisions;
 CREATE POLICY decisions_viewable ON decisions FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS decisions_managing ON decisions;
 CREATE POLICY decisions_managing ON decisions FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
 CREATE INDEX IF NOT EXISTS idx_decisions_review ON decisions(business_id, review_date) WHERE status = 'made';
 CREATE INDEX IF NOT EXISTS idx_decisions_tags ON decisions USING GIN (learning_tags);
 
+DROP TRIGGER IF EXISTS decisions_updated_at ON decisions;
 CREATE TRIGGER decisions_updated_at BEFORE UPDATE ON decisions
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -148,14 +151,17 @@ CREATE TABLE IF NOT EXISTS authority_graph (
 );
 
 ALTER TABLE authority_graph ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS authority_viewable ON authority_graph;
 CREATE POLICY authority_viewable ON authority_graph FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS authority_managing ON authority_graph;
 CREATE POLICY authority_managing ON authority_graph FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
 CREATE INDEX IF NOT EXISTS idx_authority_staff ON authority_graph(business_id, staff_id, entity_type);
 CREATE INDEX IF NOT EXISTS idx_authority_scope ON authority_graph(business_id, scope_type, scope_id);
 
+DROP TRIGGER IF EXISTS authority_graph_updated_at ON authority_graph;
 CREATE TRIGGER authority_graph_updated_at BEFORE UPDATE ON authority_graph
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -231,8 +237,10 @@ CREATE TABLE IF NOT EXISTS company_entities (
 );
 
 ALTER TABLE company_entities ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS company_entities_viewable ON company_entities;
 CREATE POLICY company_entities_viewable ON company_entities FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS company_entities_managing ON company_entities;
 CREATE POLICY company_entities_managing ON company_entities FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 
@@ -254,8 +262,10 @@ CREATE TABLE IF NOT EXISTS intercompany_transactions (
 );
 
 ALTER TABLE intercompany_transactions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS intercompany_viewable ON intercompany_transactions;
 CREATE POLICY intercompany_viewable ON intercompany_transactions FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
+DROP POLICY IF EXISTS intercompany_managing ON intercompany_transactions;
 CREATE POLICY intercompany_managing ON intercompany_transactions FOR ALL
   USING (business_id IN (SELECT id FROM businesses));
 

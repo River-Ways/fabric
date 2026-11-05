@@ -27,6 +27,7 @@ begin
   end if;
 end $$;
 
+DROP POLICY IF EXISTS brand_assets_member_write ON storage.objects;
 create policy brand_assets_member_write on storage.objects
   for all to authenticated
   using (

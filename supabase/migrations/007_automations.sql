@@ -68,49 +68,60 @@ ALTER TABLE notification_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE automation_logs ENABLE ROW LEVEL SECURITY;
 
 -- Automations: business members can view/manage
+DROP POLICY IF EXISTS "Automations view" ON automations;
 CREATE POLICY "Automations view"
   ON automations FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Automations create" ON automations;
 CREATE POLICY "Automations create"
   ON automations FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Automations update" ON automations;
 CREATE POLICY "Automations update"
   ON automations FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Automations delete" ON automations;
 CREATE POLICY "Automations delete"
   ON automations FOR DELETE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Automation runs: visible to business
+DROP POLICY IF EXISTS "Runs view" ON automation_runs;
 CREATE POLICY "Runs view"
   ON automation_runs FOR SELECT
   USING (automation_id IN (SELECT id FROM automations WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Runs create" ON automation_runs;
 CREATE POLICY "Runs create"
   ON automation_runs FOR INSERT
   WITH CHECK (automation_id IN (SELECT id FROM automations WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Notification templates: business members
+DROP POLICY IF EXISTS "Templates view" ON notification_templates;
 CREATE POLICY "Templates view"
   ON notification_templates FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Templates create" ON notification_templates;
 CREATE POLICY "Templates create"
   ON notification_templates FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Templates update" ON notification_templates;
 CREATE POLICY "Templates update"
   ON notification_templates FOR UPDATE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Templates delete" ON notification_templates;
 CREATE POLICY "Templates delete"
   ON notification_templates FOR DELETE
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Automation logs: visible to business
+DROP POLICY IF EXISTS "Logs view" ON automation_logs;
 CREATE POLICY "Logs view"
   ON automation_logs FOR SELECT
   USING (automation_id IN (SELECT id FROM automations WHERE business_id IN (SELECT business_id FROM get_current_staff())));
@@ -327,6 +338,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS on_deal_updated_automation ON deals;
 CREATE TRIGGER on_deal_updated_automation
   AFTER UPDATE ON deals
   FOR EACH ROW
@@ -368,6 +380,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS on_invoice_updated_automation ON invoices;
 CREATE TRIGGER on_invoice_updated_automation
   AFTER UPDATE ON invoices
   FOR EACH ROW
@@ -395,6 +408,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS on_task_updated_automation ON tasks;
 CREATE TRIGGER on_task_updated_automation
   AFTER UPDATE ON tasks
   FOR EACH ROW
@@ -420,6 +434,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS on_staff_created_automation ON staff;
 CREATE TRIGGER on_staff_created_automation
   AFTER INSERT ON staff
   FOR EACH ROW
@@ -428,4 +443,5 @@ CREATE TRIGGER on_staff_created_automation
 -- ============================================
 -- UPDATED_AT TRIGGER
 -- ============================================
+DROP TRIGGER IF EXISTS automations_updated_at ON automations;
 CREATE TRIGGER automations_updated_at BEFORE UPDATE ON automations FOR EACH ROW EXECUTE FUNCTION update_updated_at();

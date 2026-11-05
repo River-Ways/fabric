@@ -43,9 +43,11 @@ CREATE TABLE IF NOT EXISTS public.business_approval_config (
 );
 
 ALTER TABLE public.business_approval_config ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS business_approval_config_read ON public.business_approval_config;
 CREATE POLICY business_approval_config_read ON public.business_approval_config
   FOR SELECT TO authenticated
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
+DROP POLICY IF EXISTS business_approval_config_owner ON public.business_approval_config;
 CREATE POLICY business_approval_config_owner ON public.business_approval_config
   FOR ALL TO authenticated
   USING (business_id IN (SELECT business_id FROM get_current_staff())

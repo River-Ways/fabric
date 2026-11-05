@@ -176,15 +176,18 @@ ALTER TABLE escalation_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE approval_workflow_log ENABLE ROW LEVEL SECURITY;
 
 -- Categories: business scope
+DROP POLICY IF EXISTS "Categories view" ON requisition_categories;
 CREATE POLICY "Categories view"
   ON requisition_categories FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Categories manage" ON requisition_categories;
 CREATE POLICY "Categories manage"
   ON requisition_categories FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Requisitions: requester can see own, managers see all
+DROP POLICY IF EXISTS "Requisitions view" ON requisitions;
 CREATE POLICY "Requisitions view"
   ON requisitions FOR SELECT
   USING (
@@ -195,10 +198,12 @@ CREATE POLICY "Requisitions view"
     )
   );
 
+DROP POLICY IF EXISTS "Requisitions create" ON requisitions;
 CREATE POLICY "Requisitions create"
   ON requisitions FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Requisitions update" ON requisitions;
 CREATE POLICY "Requisitions update"
   ON requisitions FOR UPDATE
   USING (
@@ -209,17 +214,20 @@ CREATE POLICY "Requisitions update"
   );
 
 -- Approval decisions: approvers and managers
+DROP POLICY IF EXISTS "Decisions view" ON approval_decisions;
 CREATE POLICY "Decisions view"
   ON approval_decisions FOR SELECT
   USING (
     requisition_id IN (SELECT id FROM requisitions WHERE business_id IN (SELECT business_id FROM get_current_staff()))
   );
 
+DROP POLICY IF EXISTS "Decisions create" ON approval_decisions;
 CREATE POLICY "Decisions create"
   ON approval_decisions FOR INSERT
   WITH CHECK (approver_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 
 -- Follow-ups: related to business
+DROP POLICY IF EXISTS "Followups view" ON requisition_follow_ups;
 CREATE POLICY "Followups view"
   ON requisition_follow_ups FOR SELECT
   USING (
@@ -227,19 +235,23 @@ CREATE POLICY "Followups view"
   );
 
 -- Escalation rules: managers only
+DROP POLICY IF EXISTS "Escalation view" ON escalation_rules;
 CREATE POLICY "Escalation view"
   ON escalation_rules FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Escalation manage" ON escalation_rules;
 CREATE POLICY "Escalation manage"
   ON escalation_rules FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Workflow log: managers
+DROP POLICY IF EXISTS "Workflow log view" ON approval_workflow_log;
 CREATE POLICY "Workflow log view"
   ON approval_workflow_log FOR SELECT
   USING (requisition_id IN (SELECT id FROM requisitions WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Workflow log create" ON approval_workflow_log;
 CREATE POLICY "Workflow log create"
   ON approval_workflow_log FOR INSERT
   WITH CHECK (requisition_id IN (SELECT id FROM requisitions WHERE business_id IN (SELECT business_id FROM get_current_staff())));
@@ -381,6 +393,10 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Deny requisition
+-- 20261008211000 re-declares this with the same signature but no default
+-- on p_denial_reason. CREATE OR REPLACE cannot remove a default, so the
+-- function must be dropped before it is recreated on replay.
+DROP FUNCTION IF EXISTS deny_requisition(UUID, TEXT, TEXT);
 CREATE OR REPLACE FUNCTION deny_requisition(
   p_requisition_id UUID,
   p_denial_reason TEXT,
@@ -578,5 +594,7 @@ ON CONFLICT DO NOTHING;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS requisition_categories_updated_at ON requisition_categories;
 CREATE TRIGGER requisition_categories_updated_at BEFORE UPDATE ON requisition_categories FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS requisitions_updated_at ON requisitions;
 CREATE TRIGGER requisitions_updated_at BEFORE UPDATE ON requisitions FOR EACH ROW EXECUTE FUNCTION update_updated_at();

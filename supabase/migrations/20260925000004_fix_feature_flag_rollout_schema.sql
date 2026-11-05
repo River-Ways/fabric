@@ -8,4 +8,6 @@ alter table public.feature_flags
   check (rollout_percentage between 0 and 100);
 update public.feature_flags
 set rollout_percentage=100
-where key='automations';
+-- Replay safety: this repair already holds after the first pass, but the
+-- table's updated_at trigger fired on every replay and moved the row.
+where key='automations' and rollout_percentage is distinct from 100;

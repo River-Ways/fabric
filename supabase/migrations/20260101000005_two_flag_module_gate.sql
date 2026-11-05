@@ -137,7 +137,8 @@ INSERT INTO module_plan_tiers (module_key, min_plan_tier, display_name, category
 ON CONFLICT (module_key) DO UPDATE SET
   min_plan_tier = EXCLUDED.min_plan_tier,
   display_name = EXCLUDED.display_name,
-  category = EXCLUDED.category;
+  category = EXCLUDED.category
+where not (module_plan_tiers.min_plan_tier is not distinct from (EXCLUDED.min_plan_tier) and module_plan_tiers.display_name is not distinct from (EXCLUDED.display_name) and module_plan_tiers.category is not distinct from (EXCLUDED.category));
 
 -- ============================================
 -- SEED: module readiness — STRICT. Only true where the module persists
@@ -171,7 +172,10 @@ INSERT INTO module_status (module_key, ready, notes) VALUES
   ('api',            false, 'API key management page exists; key issuance/gating not enforced server-side'),
   ('multi_company',   false, 'single-business only; no multi-tenant switching'),
   ('security',       false, 'security settings page exists; audit enforcement incomplete')
-ON CONFLICT (module_key) DO UPDATE SET ready = EXCLUDED.ready, notes = EXCLUDED.notes;
+-- Replay safety: the catalog seed only establishes rows. Later migrations
+-- correct individual notes, so re-asserting the seeded values on every
+-- replay would fight them and move updated_at twice per pass.
+ON CONFLICT (module_key) DO NOTHING;
 
 -- ============================================
 -- RLS + grants
@@ -181,8 +185,10 @@ ALTER TABLE module_status ENABLE ROW LEVEL SECURITY;
 
 -- The tier/readiness config is safe to read by any authenticated user in
 -- the business (it's product config, not customer data).
+DROP POLICY IF EXISTS "Authenticated read module_plan_tiers" ON module_plan_tiers;
 CREATE POLICY "Authenticated read module_plan_tiers"
   ON module_plan_tiers FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "Authenticated read module_status" ON module_status;
 CREATE POLICY "Authenticated read module_status"
   ON module_status FOR SELECT TO authenticated USING (true);
 
@@ -194,6 +200,7 @@ GRANT EXECUTE ON FUNCTION can_access_module(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION list_accessible_modules(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION resolve_plan_tier(UUID) TO authenticated;
 
+DROP TRIGGER IF EXISTS trg_module_status_updated ON module_status;
 CREATE TRIGGER trg_module_status_updated
   BEFORE UPDATE ON module_status
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();

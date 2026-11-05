@@ -71,10 +71,12 @@ CREATE TABLE IF NOT EXISTS metric_definitions (
 ALTER TABLE metric_definitions ENABLE ROW LEVEL SECURITY;
 -- Definitions are non-secret reference data; any authenticated user may read
 -- them. Writes are service-role only (migrations / admin), never the client.
+DROP POLICY IF EXISTS metric_definitions_read ON metric_definitions;
 CREATE POLICY metric_definitions_read
   ON metric_definitions FOR SELECT TO authenticated
   USING (TRUE);
 
+DROP TRIGGER IF EXISTS metric_definitions_updated_at ON metric_definitions;
 CREATE TRIGGER metric_definitions_updated_at BEFORE UPDATE ON metric_definitions
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -252,7 +254,8 @@ ON CONFLICT (key) DO UPDATE SET
   min_sample = EXCLUDED.min_sample,
   insufficient_note = EXCLUDED.insufficient_note,
   category = EXCLUDED.category,
-  updated_at = NOW();
+  updated_at = NOW()
+where not (metric_definitions.name is not distinct from (EXCLUDED.name) and metric_definitions.definition is not distinct from (EXCLUDED.definition) and metric_definitions.formula is not distinct from (EXCLUDED.formula) and metric_definitions.sources is not distinct from (EXCLUDED.sources) and metric_definitions.unit is not distinct from (EXCLUDED.unit) and metric_definitions.period is not distinct from (EXCLUDED.period) and metric_definitions.min_sample is not distinct from (EXCLUDED.min_sample) and metric_definitions.insufficient_note is not distinct from (EXCLUDED.insufficient_note) and metric_definitions.category is not distinct from (EXCLUDED.category));
 
 -- ============================================================
 -- 4. THE REFRESH ENGINE — refresh_business_metrics(business_id)
@@ -502,7 +505,7 @@ GRANT EXECUTE ON FUNCTION refresh_business_metrics(UUID) TO authenticated;
 
 COMMENT ON TABLE metric_definitions IS
   'Canonical metric registry (§7). The single source of metric definitions — formula, sources, period, min_sample. No dashboard may re-derive a governed metric.';
-COMMENT ON FUNCTION refresh_business_metrics IS
+COMMENT ON FUNCTION refresh_business_metrics(UUID) IS
   'The only writer of governed metric rows into kpi_metrics. Best-effort per metric (§24). Emits confidence + sample_size; NULL value below min_sample (§21).';
 
 -- NOTE: refresh_business_metrics is the ONLY writer of governed metric rows.

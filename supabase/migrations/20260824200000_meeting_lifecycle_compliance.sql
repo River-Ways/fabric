@@ -19,7 +19,7 @@ BEGIN
     WHERE schemaname = 'public'
       AND indexname = 'meeting_participants_meeting_staff_key'
   ) THEN
-    CREATE UNIQUE INDEX meeting_participants_meeting_staff_key
+    CREATE UNIQUE INDEX IF NOT EXISTS meeting_participants_meeting_staff_key
       ON public.meeting_participants (meeting_id, staff_id)
       WHERE staff_id IS NOT NULL;
   END IF;

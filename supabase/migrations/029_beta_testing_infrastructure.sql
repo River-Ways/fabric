@@ -142,21 +142,25 @@ ALTER TABLE beta_feedback ENABLE ROW LEVEL SECURITY;
 ALTER TABLE analytics_events ENABLE ROW LEVEL SECURITY;
 
 -- Feature flags readable by all authenticated users
+DROP POLICY IF EXISTS "Feature flags readable" ON feature_flags;
 CREATE POLICY "Feature flags readable"
   ON feature_flags FOR SELECT
   USING (auth.role() = 'authenticated');
 
 -- Feature flags writable by service role only
+DROP POLICY IF EXISTS "Feature flags admin only" ON feature_flags;
 CREATE POLICY "Feature flags admin only"
   ON feature_flags FOR ALL
   USING (auth.role() = 'service_role');
 
 -- Business overrides readable by same business
+DROP POLICY IF EXISTS "Business overrides same business" ON business_feature_overrides;
 CREATE POLICY "Business overrides same business"
   ON business_feature_overrides FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Business overrides writable by admin/owner only
+DROP POLICY IF EXISTS "Business overrides admin only" ON business_feature_overrides;
 CREATE POLICY "Business overrides admin only"
   ON business_feature_overrides FOR ALL
   USING (
@@ -168,11 +172,13 @@ CREATE POLICY "Business overrides admin only"
   );
 
 -- Beta feedback insertable by authenticated users
+DROP POLICY IF EXISTS "Beta feedback insertable" ON beta_feedback;
 CREATE POLICY "Beta feedback insertable"
   ON beta_feedback FOR INSERT
   WITH CHECK (auth.role() = 'authenticated');
 
 -- Beta feedback readable by admin/owner only
+DROP POLICY IF EXISTS "Beta feedback admin only" ON beta_feedback;
 CREATE POLICY "Beta feedback admin only"
   ON beta_feedback FOR SELECT
   USING (
@@ -185,11 +191,13 @@ CREATE POLICY "Beta feedback admin only"
   );
 
 -- Analytics events insertable by authenticated users
+DROP POLICY IF EXISTS "Analytics events insertable" ON analytics_events;
 CREATE POLICY "Analytics events insertable"
   ON analytics_events FOR INSERT
   WITH CHECK (auth.role() = 'authenticated');
 
 -- Analytics events readable by admin/owner only
+DROP POLICY IF EXISTS "Analytics events admin only" ON analytics_events;
 CREATE POLICY "Analytics events admin only"
   ON analytics_events FOR SELECT
   USING (
@@ -224,6 +232,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS feature_flags_updated_at ON feature_flags;
 CREATE TRIGGER feature_flags_updated_at
   BEFORE UPDATE ON feature_flags
   FOR EACH ROW EXECUTE FUNCTION update_feature_flag_timestamp();

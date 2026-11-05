@@ -280,10 +280,12 @@ ALTER TABLE event_emails ENABLE ROW LEVEL SECURITY;
 ALTER TABLE event_analytics ENABLE ROW LEVEL SECURITY;
 
 -- Event types
+DROP POLICY IF EXISTS "Event types view" ON event_types;
 CREATE POLICY "Event types view"
   ON event_types FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
+DROP POLICY IF EXISTS "Event types manage" ON event_types;
 CREATE POLICY "Event types manage"
   ON event_types FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
@@ -312,16 +314,19 @@ CREATE POLICY "Events update"
   );
 
 -- Registrations: public sign-up + view own
+DROP POLICY IF EXISTS "Registrations view" ON event_registrations;
 CREATE POLICY "Registrations view"
   ON event_registrations FOR SELECT
   USING (
     event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff()))
   );
 
+DROP POLICY IF EXISTS "Registrations create" ON event_registrations;
 CREATE POLICY "Registrations create"
   ON event_registrations FOR INSERT
   WITH CHECK (TRUE); -- Public registration
 
+DROP POLICY IF EXISTS "Registrations update" ON event_registrations;
 CREATE POLICY "Registrations update"
   ON event_registrations FOR UPDATE
   USING (
@@ -330,46 +335,56 @@ CREATE POLICY "Registrations update"
   );
 
 -- Waitlist
+DROP POLICY IF EXISTS "Waitlist view" ON event_waitlist;
 CREATE POLICY "Waitlist view"
   ON event_waitlist FOR SELECT
   USING (event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Waitlist manage" ON event_waitlist;
 CREATE POLICY "Waitlist manage"
   ON event_waitlist FOR ALL
   USING (event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Sessions
+DROP POLICY IF EXISTS "Sessions view" ON event_sessions;
 CREATE POLICY "Sessions view"
   ON event_sessions FOR SELECT
   USING (event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Sessions manage" ON event_sessions;
 CREATE POLICY "Sessions manage"
   ON event_sessions FOR ALL
   USING (event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Session registrations
+DROP POLICY IF EXISTS "Session regs view" ON session_registrations;
 CREATE POLICY "Session regs view"
   ON session_registrations FOR SELECT
   USING (session_id IN (SELECT id FROM event_sessions WHERE event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff()))));
 
+DROP POLICY IF EXISTS "Session regs manage" ON session_registrations;
 CREATE POLICY "Session regs manage"
   ON session_registrations FOR ALL
   USING (session_id IN (SELECT id FROM event_sessions WHERE event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff()))));
 
 -- Emails
+DROP POLICY IF EXISTS "Emails view" ON event_emails;
 CREATE POLICY "Emails view"
   ON event_emails FOR SELECT
   USING (event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Emails manage" ON event_emails;
 CREATE POLICY "Emails manage"
   ON event_emails FOR ALL
   USING (event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
 -- Analytics
+DROP POLICY IF EXISTS "Event analytics view" ON event_analytics;
 CREATE POLICY "Event analytics view"
   ON event_analytics FOR SELECT
   USING (event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff())));
 
+DROP POLICY IF EXISTS "Event analytics manage" ON event_analytics;
 CREATE POLICY "Event analytics manage"
   ON event_analytics FOR ALL
   USING (event_id IN (SELECT id FROM events WHERE business_id IN (SELECT business_id FROM get_current_staff())));
@@ -520,7 +535,11 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS event_types_updated_at ON event_types;
 CREATE TRIGGER event_types_updated_at BEFORE UPDATE ON event_types FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS events_updated_at ON events;
 CREATE OR REPLACE TRIGGER events_updated_at BEFORE UPDATE ON events FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS event_registrations_updated_at ON event_registrations;
 CREATE TRIGGER event_registrations_updated_at BEFORE UPDATE ON event_registrations FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS event_analytics_updated_at ON event_analytics;
 CREATE TRIGGER event_analytics_updated_at BEFORE UPDATE ON event_analytics FOR EACH ROW EXECUTE FUNCTION update_updated_at();

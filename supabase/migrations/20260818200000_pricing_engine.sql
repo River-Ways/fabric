@@ -65,8 +65,10 @@ CREATE TABLE IF NOT EXISTS public.pricing_tiers (
 ALTER TABLE public.pricing_tiers ENABLE ROW LEVEL SECURITY;
 -- The pricing catalog is public (anyone can see the prices — it's marketing).
 -- Only the service role writes it (Riverwayse sets prices, not customers).
+DROP POLICY IF EXISTS pricing_tiers_read ON public.pricing_tiers;
 CREATE POLICY pricing_tiers_read ON public.pricing_tiers
   FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS pricing_tiers_anon_read ON public.pricing_tiers;
 CREATE POLICY pricing_tiers_anon_read ON public.pricing_tiers
   FOR SELECT TO anon USING (true);
 
@@ -130,7 +132,8 @@ ON CONFLICT (plan_code) DO UPDATE SET
   seats_included = EXCLUDED.seats_included,
   display_order = EXCLUDED.display_order,
   is_popular = EXCLUDED.is_popular,
-  updated_at = NOW();
+  updated_at = NOW()
+where not (pricing_tiers.display_name is not distinct from (EXCLUDED.display_name) and pricing_tiers.tagline is not distinct from (EXCLUDED.tagline) and pricing_tiers.features is not distinct from (EXCLUDED.features) and pricing_tiers.founding_monthly_cents is not distinct from (EXCLUDED.founding_monthly_cents) and pricing_tiers.founding_yearly_cents is not distinct from (EXCLUDED.founding_yearly_cents) and pricing_tiers.future_monthly_cents is not distinct from (EXCLUDED.future_monthly_cents) and pricing_tiers.future_yearly_cents is not distinct from (EXCLUDED.future_yearly_cents) and pricing_tiers.founding_label is not distinct from (EXCLUDED.founding_label) and pricing_tiers.seats_included is not distinct from (EXCLUDED.seats_included) and pricing_tiers.display_order is not distinct from (EXCLUDED.display_order) and pricing_tiers.is_popular is not distinct from (EXCLUDED.is_popular));
 
 -- ----------------------------------------------------------------------------
 -- get_pricing_tiers() — the single read path for the Pricing page + edge fn.

@@ -33,18 +33,21 @@ DROP POLICY IF EXISTS "Users can update assigned leads" ON leads;
 -- Public insert: anonymous users can submit a lead for a specific business
 -- (business_id is provided by the public form). Platform-level leads
 -- (business_id NULL) are also allowed from the public marketing form.
+DROP POLICY IF EXISTS "leads_public_insert" ON leads;
 CREATE POLICY "leads_public_insert"
   ON leads FOR INSERT
   TO anon, authenticated
   WITH CHECK (TRUE);
 
 -- Business members can see leads scoped to their business
+DROP POLICY IF EXISTS "leads_business_select" ON leads;
 CREATE POLICY "leads_business_select"
   ON leads FOR SELECT
   TO authenticated
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Business members can update leads in their business
+DROP POLICY IF EXISTS "leads_business_update" ON leads;
 CREATE POLICY "leads_business_update"
   ON leads FOR UPDATE
   TO authenticated
@@ -52,6 +55,7 @@ CREATE POLICY "leads_business_update"
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
 
 -- Business members can delete leads in their business
+DROP POLICY IF EXISTS "leads_business_delete" ON leads;
 CREATE POLICY "leads_business_delete"
   ON leads FOR DELETE
   TO authenticated
