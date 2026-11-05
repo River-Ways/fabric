@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
+import { consumePendingPostLoginDestination, isSafePostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
 
 describe('post-login destination', () => {
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
@@ -19,6 +19,19 @@ describe('post-login destination', () => {
   it('preserves a safe in-app destination', () => {
     expect(resolvePostLoginDestination('/app/finance?tab=reports', 'member'))
       .toBe('/app/finance?tab=reports')
+  })
+
+  it('preserves a same-origin invite callback through login and MFA', () => {
+    const inviteCallback = `/auth/callback?token=${'a'.repeat(48)}`
+    expect(isSafePostLoginDestination(inviteCallback)).toBe(true)
+    expect(resolvePostLoginDestination(inviteCallback, 'member')).toBe(inviteCallback)
+    expect(resolvePostLoginDestination(inviteCallback, 'onboarding_required')).toBe(inviteCallback)
+  })
+
+  it('rejects malformed or extended invite callback redirects', () => {
+    expect(isSafePostLoginDestination('/auth/callback?token=short')).toBe(false)
+    expect(resolvePostLoginDestination('/auth/callback?token=short', 'onboarding_required')).toBe('/onboarding')
+    expect(resolvePostLoginDestination(`/auth/callback?token=${'a'.repeat(48)}&next=https://attacker.example`, 'member')).toBe('/app')
   })
 
   it('does not return to checkout when membership resolution failed', () => {
