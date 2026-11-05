@@ -5,11 +5,14 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    cooldown:
+      default-days: 7
     groups:
       production-dependencies:
         dependency-type: production
       development-dependencies:
         dependency-type: development
+  # nosemgrep: package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown -- Dependabot does not support cooldown for github-actions; weekly checks plus immutable SHA pins are used.
   - package-ecosystem: github-actions
     directory: /
     schedule:
