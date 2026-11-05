@@ -85,7 +85,33 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Enforce GPL license policy
+        run: |
+          npx --yes license-checker@25.0.1 --production --json --out license-report.json
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('license-report.json', 'utf8'));
+          const denied = [];
+          for (const [name, metadata] of Object.entries(report)) {
+            const value = metadata.licenses ?? metadata.license ?? 'UNKNOWN';
+            const licenses = Array.isArray(value) ? value.join(' OR ') : String(value);
+            if (/\\bGPL-(?:2|3)\\.0(?:-(?:only|or-later)|\\+)?\\b/i.test(licenses)) denied.push({ name, licenses });
+          }
+          if (denied.length) {
+            console.error('Prohibited GPL-2.0 / GPL-3.0 production dependencies found:');
+            for (const item of denied) console.error(`- ${item.name}: ${item.licenses}`);
+            process.exit(1);
+          }
+          console.log(`Production dependency license gate passed: ${Object.keys(report).length} packages checked.`);
+          NODE
 
   scorecard:
     name: OpenSSF Scorecard
