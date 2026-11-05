@@ -113,7 +113,7 @@ export default function AuthCallback() {
         // The invite token is needed for the authenticated accept_invite RPC,
         // but must not remain visible in browser history/address-bar state.
         if (searchParams.has('token')) {
-          window.history.replaceState({}, document.title, \`\${window.location.origin}\${window.location.pathname}\`)
+          window.history.replaceState({}, document.title, window.location.origin + window.location.pathname)
         }
       }
 
