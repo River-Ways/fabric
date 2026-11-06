@@ -1,11 +1,11 @@
 -- Social publishing foundation: isolate provider credentials from the browser API.
 -- This migration is intentionally additive/idempotent and is not applied to production here.
 
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
+create schema if not exists social_private;
+revoke all on schema social_private from public, anon, authenticated;
+grant usage on schema social_private to service_role;
 
-create table if not exists private.social_integration_secrets (
+create table if not exists social_private.social_integration_secrets (
   integration_id uuid primary key references public.social_integrations(id) on delete cascade,
   business_id uuid not null references public.businesses(id) on delete cascade,
   access_token_ciphertext text,
@@ -15,12 +15,12 @@ create table if not exists private.social_integration_secrets (
   updated_at timestamptz not null default now()
 );
 
-revoke all on private.social_integration_secrets from public, anon, authenticated;
-grant select, insert, update, delete on private.social_integration_secrets to service_role;
+revoke all on social_private.social_integration_secrets from public, anon, authenticated;
+grant select, insert, update, delete on social_private.social_integration_secrets to service_role;
 
 -- Preserve any previously stored ciphertext before removing secret-bearing
 -- columns from the PostgREST-exposed table.
-insert into private.social_integration_secrets (
+insert into social_private.social_integration_secrets (
   integration_id, business_id, access_token_ciphertext, refresh_token_ciphertext,
   token_expires_at, created_at, updated_at
 )
@@ -109,12 +109,12 @@ returns table (
 )
 language sql
 security definer
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog, public, social_private
 as $$
   select i.id, i.business_id, i.platform, i.account_id,
          s.access_token_ciphertext, s.refresh_token_ciphertext, s.token_expires_at
   from public.social_integrations i
-  join private.social_integration_secrets s on s.integration_id = i.id
+  join social_private.social_integration_secrets s on s.integration_id = i.id
   where i.id = p_integration_id and i.connected = true;
 $$;
 
@@ -130,7 +130,7 @@ create or replace function public.social_store_integration_secret(
 returns void
 language plpgsql
 security definer
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog, public, social_private
 as $$
 declare
   v_business_id uuid;
@@ -147,7 +147,7 @@ begin
     raise exception 'Social integration not found';
   end if;
 
-  insert into private.social_integration_secrets (
+  insert into social_private.social_integration_secrets (
     integration_id, business_id, access_token_ciphertext,
     refresh_token_ciphertext, token_expires_at, updated_at
   ) values (
@@ -196,5 +196,5 @@ create index if not exists idx_social_posts_due
   on public.social_posts (scheduled_at)
   where status = 'scheduled';
 
-comment on table private.social_integration_secrets is
+comment on table social_private.social_integration_secrets is
   'Server-only encrypted OAuth credentials. Never expose through PostgREST browser roles.';
