@@ -133,7 +133,36 @@ A static check is not browser proof. A green local build is not production proof
 - Do not weaken security, authorization, privacy, or data-integrity controls to accommodate visual changes.
 - Independent review and evidence remain separate from the author’s implementation claims.
 
-## 8. First implementation finding
+## 8. Current implementation progress — 2026-11-06
+
+The programme is in active source implementation on `redesign/global-excellence-20261106`, draft PR #659. The structural baseline is 157 page files, 181 route declarations, 96 component files, 14 stylesheet files, five primary navigation groups, and 68 distinct static navigation destination paths.
+
+### Completed in source on this branch
+- Brand tokens and contrast-aware light/dark theme foundation, including public homepage/product surfaces.
+- Canonical page header adopted by 24 core business pages.
+- Canonical segmented control adopted by eight view-heavy modules.
+- Progressive-disclosure shell navigation, active-route group expansion, labelled navigation landmarks, and keyboard skip navigation across the app and four core public pages.
+- Shared twelve-state primitive retained and expanded across representative loading, error, first-use, and no-results workflows.
+- Inventory now blocks false empty states while loading or when its source fails; Accounting does not present zero financial statements before ledger setup.
+- Business Home no longer claims an all-clear without a business-health snapshot.
+- Sarah uses the shared page header, explicit history loading, and semantic contrast-safe actions; execution and approval logic were not changed.
+- Global preference foundation: 40 language codes (10 complete/live, 30 planned), 46 currency codes, browser locale/time-zone defaults, editable workspace time zone, and timezone-aware shared date/time formatters.
+
+### Evidence status
+Static closeout gates, locale/unit tests, and Playwright regression cases have been added. They have not yet executed successfully. The latest observed GitHub Actions jobs failed before running steps because a runner could not be allocated. No browser screenshots, WCAG audit, full route/role matrix, or independent review has been completed.
+
+### Work still open
+- Migrate and review the remaining page files and subviews against the shared patterns.
+- Capture desktop/tablet/mobile screenshots across representative and high-risk routes.
+- Complete role and tenant-boundary checks for all affected pages.
+- Verify all loading, error, permission, offline, partial, first-use, and no-results states.
+- Run typecheck, lint, unit, integration, UX/E2E, visual, accessibility, and performance checks using a working runner.
+- Complete translation, RTL, country-specific and regulatory work; do not expose the 30 planned languages as complete.
+- Obtain independent review of the exact final candidate before any merge or release decision.
+
+This is progress, not certification. Production remains frozen, PR #659 remains draft, and the ads gate remains a separate decision.
+
+## 9. First implementation finding
 
 The current `main` baseline already contains substantial Avenize design governance and a single global stylesheet entrypoint. The first implementation change on the redesign branch removes retired blue fallback values from the shared focus-state refinement layer so focus treatment resolves through the active Avenize primary token in light and dark themes.
 
