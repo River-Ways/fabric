@@ -54,6 +54,14 @@ Implemented:
 
 Role, module, tool-authorization, and direct-route protection logic was not changed.
 
+### 1.5 Shared module page header
+
+The seven core business entry pages — CRM, Projects, Finance, HR, Inventory, Social, and Operations — used different heading sizes, weights, spacing, description colours, and action placement. A canonical `AvenizePageHeader` component and shared responsive style were added, then adopted by all seven pages without changing their data or workflow logic. The redesign closeout gate and UI constitution registry now enforce the shared primitive, and the UX suite checks the CRM header at a mobile viewport.
+
+### 1.6 Keyboard navigation
+
+The app shell now includes a visible-on-focus skip link to the main workspace, labelled desktop and mobile navigation landmarks, and stable disclosure semantics. The keyboard UX suite checks that the first Tab reaches the skip link and Enter moves focus to the main workspace.
+
 ## 2. Files changed in this pass
 
 - `src/index.css`
@@ -63,9 +71,14 @@ Role, module, tool-authorization, and direct-route protection logic was not chan
 - `src/styles/dark-theme-overrides.css` (new)
 - `src/lib/BrandingContext.tsx`
 - `src/components/Shell.tsx`
+- `src/components/AvenizePageHeader.tsx` (new)
+- `src/styles/accessibility-overrides.css`
 - `scripts/check_brand_constitution.py`
 - `tests/ux/navigation.spec.ts`
 - `tests/ux/theme-mode.spec.ts` (new)
+- `tests/ux/keyboard-navigation.spec.ts`
+- `scripts/check_redesign_closeout.mjs`
+- `scripts/ui_constitution_registry.json`
 
 ## 3. Verification contract added
 
@@ -78,6 +91,7 @@ The brand constitution gate now checks:
 
 The UX suite now includes:
 - active navigation group expansion, manual disclosure, and disclosure semantics;
+- shared CRM page header at a 390px viewport;
 - keyboard skip navigation to the main workspace;
 - explicit Light → Dark → Light selection, root mode state, and computed app-surface background;
 - the theme test intercepts branding writes so the test does not persist a user's preference.
