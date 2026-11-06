@@ -718,38 +718,54 @@ const LocaleContext = createContext<LocaleContextType | undefined>(undefined)
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState(() => {
-    if (typeof window === 'undefined') return 'NGN'
-    try {
-      const stored = (window.localStorage.getItem(CURRENCY_STORAGE_KEY) || 'NGN').toUpperCase()
-      return CURRENCY_CATALOG.some((option) => option.code === stored) ? stored : 'NGN'
-    } catch {
-      return 'NGN'
+    let selected = 'NGN'
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = (window.localStorage.getItem(CURRENCY_STORAGE_KEY) || 'NGN').toUpperCase()
+        selected = CURRENCY_CATALOG.some((option) => option.code === stored) ? stored : 'NGN'
+      } catch {
+        selected = 'NGN'
+      }
     }
+    setActiveCurrency(selected)
+    return selected
   })
 
   const [locale, setLocale] = useState<Locale>(() => {
-    if (typeof window === 'undefined') return DEFAULT_LOCALE
+    let initial = DEFAULT_LOCALE
+    if (typeof window === 'undefined') {
+      setActiveLocale(initial.regional_locale)
+      setActiveTimeZone(initial.timezone)
+      return initial
+    }
     try {
       const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY)
       const browserDefaults = getBrowserDefaultLocale()
-      if (!stored) return browserDefaults
-      const parsed = JSON.parse(stored) as Partial<Locale>
-      const code = typeof parsed.language === 'string' ? parsed.language : browserDefaults.language
-      if (!LANGUAGES.some((item) => item.code === code)) return browserDefaults
-      const regional = typeof parsed.regional_locale === 'string' && parsed.regional_locale.startsWith(code + '-')
-        ? parsed.regional_locale
-        : REGIONAL_LOCALES.find((item) => item.language === code)?.locale ?? code
-      const requestedTimeZone = typeof parsed.timezone === 'string' ? parsed.timezone : browserDefaults.timezone
-      let timezone = browserDefaults.timezone
-      try {
-        timezone = new Intl.DateTimeFormat('en', { timeZone: requestedTimeZone }).resolvedOptions().timeZone
-      } catch {
-        // Ignore invalid persisted IANA identifiers and fall back to the browser zone.
+      if (!stored) initial = browserDefaults
+      else {
+        const parsed = JSON.parse(stored) as Partial<Locale>
+        const code = typeof parsed.language === 'string' ? parsed.language : browserDefaults.language
+        if (!LANGUAGES.some((item) => item.code === code)) initial = browserDefaults
+        else {
+          const regional = typeof parsed.regional_locale === 'string' && parsed.regional_locale.startsWith(code + '-')
+            ? parsed.regional_locale
+            : REGIONAL_LOCALES.find((item) => item.language === code)?.locale ?? code
+          const requestedTimeZone = typeof parsed.timezone === 'string' ? parsed.timezone : browserDefaults.timezone
+          let timezone = browserDefaults.timezone
+          try {
+            timezone = new Intl.DateTimeFormat('en', { timeZone: requestedTimeZone }).resolvedOptions().timeZone
+          } catch {
+            // Ignore invalid persisted IANA identifiers and fall back to the browser zone.
+          }
+          initial = { ...DEFAULT_LOCALE, ...parsed, language: code, regional_locale: regional, timezone }
+        }
       }
-      return { ...DEFAULT_LOCALE, ...parsed, language: code, regional_locale: regional, timezone }
     } catch {
-      return getBrowserDefaultLocale()
+      initial = getBrowserDefaultLocale()
     }
+    setActiveLocale(initial.regional_locale || initial.language)
+    setActiveTimeZone(initial.timezone)
+    return initial
   })
   const [loading] = useState(false)
 
