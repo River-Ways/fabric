@@ -731,16 +731,24 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     if (typeof window === 'undefined') return DEFAULT_LOCALE
     try {
       const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY)
-      if (!stored) return getBrowserDefaultLocale()
+      const browserDefaults = getBrowserDefaultLocale()
+      if (!stored) return browserDefaults
       const parsed = JSON.parse(stored) as Partial<Locale>
-      const code = typeof parsed.language === 'string' ? parsed.language : DEFAULT_LOCALE.language
-      if (!LANGUAGES.some((item) => item.code === code)) return DEFAULT_LOCALE
+      const code = typeof parsed.language === 'string' ? parsed.language : browserDefaults.language
+      if (!LANGUAGES.some((item) => item.code === code)) return browserDefaults
       const regional = typeof parsed.regional_locale === 'string' && parsed.regional_locale.startsWith(code + '-')
         ? parsed.regional_locale
         : REGIONAL_LOCALES.find((item) => item.language === code)?.locale ?? code
-      return { ...DEFAULT_LOCALE, ...parsed, language: code, regional_locale: regional }
+      const requestedTimeZone = typeof parsed.timezone === 'string' ? parsed.timezone : browserDefaults.timezone
+      let timezone = browserDefaults.timezone
+      try {
+        timezone = new Intl.DateTimeFormat('en', { timeZone: requestedTimeZone }).resolvedOptions().timeZone
+      } catch {
+        // Ignore invalid persisted IANA identifiers and fall back to the browser zone.
+      }
+      return { ...DEFAULT_LOCALE, ...parsed, language: code, regional_locale: regional, timezone }
     } catch {
-      return DEFAULT_LOCALE
+      return getBrowserDefaultLocale()
     }
   })
   const [loading] = useState(false)
