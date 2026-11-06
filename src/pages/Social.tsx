@@ -389,7 +389,7 @@ export default function Social() {
                   value={scheduledAt}
                   onChange={(e) => {
                     setScheduledAt(e.target.value)
-                    setIsScheduled(true)
+                    setIsScheduled(Boolean(e.target.value))
                   }}
                   className="border border-black/10 rounded px-2 py-1"
                 />
