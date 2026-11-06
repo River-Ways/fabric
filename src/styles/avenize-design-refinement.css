@@ -136,3 +136,5 @@ html[data-avenize-surface="app"] :is(
   }
   .av-page-header__actions { justify-content: flex-start; }
 }
+
+.av-page-header--flush { margin-block-end: 0; }
