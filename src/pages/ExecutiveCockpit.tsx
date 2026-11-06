@@ -188,7 +188,7 @@ export default function ExecutiveCockpit() {
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors ${
                   lens === l.key ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]'
                   : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}
-                title={l.blurb}>
+                title={l.blurb} aria-pressed={lens === l.key}>
                 <Icon size={15} /> {l.label}
               </button>
             )
