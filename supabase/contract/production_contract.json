@@ -4,7 +4,7 @@
     "views": 6,
     "functions": 648,
     "buckets": 10,
-    "edge_functions": 39
+    "edge_functions": 40
   },
   "objects": [
     {
@@ -13644,6 +13644,7 @@
     "social-oauth-callback",
     "social-oauth-start",
     "social-publish",
+    "social-publish-due",
     "subscription-checkout",
     "subscription-management",
     "transcribe-meeting",
