@@ -173,8 +173,9 @@ export default function Pricing() {
   ]
   return (
     <div data-avenize-surface="public" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-pricing-page min-h-screen bg-[var(--av-surface-muted)] text-[var(--av-text)]">
+      <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
       <PricingNavbar />
-      <main>
+      <main id="avenize-public-main" tabIndex={-1}>
         <section className="relative overflow-hidden border-b border-black/5 bg-white px-4 pb-10 pt-28 sm:pb-14 sm:pt-32">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute -right-24 -top-36 h-96 w-96 rounded-full bg-[var(--av-primary)]/8 blur-3xl"/>
