@@ -1,4 +1,5 @@
 import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/format'
+import AvenizeState from '../components/AvenizeState'
 import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
@@ -92,7 +93,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
     setLoading(false)
   }
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
+  if (loading) return <AvenizeState kind="loading" title="Preparing people" description="Loading your team and HR workspace." />
 
   const cards = [
     { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: '#111111', bg: 'rgba(17, 17, 17, 0.08)' },
