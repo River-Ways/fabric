@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 634
+    "indexes": 635
   },
   "indexes": [
     {
@@ -2667,6 +2667,11 @@
       "defined_in": "025_integrations.sql",
       "index": "idx_social_integrations_platform",
       "table": "social_integrations"
+    },
+    {
+      "table": "social_posts",
+      "index": "idx_social_posts_due",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql"
     },
     {
       "defined_in": "053_sso_providers.sql",
