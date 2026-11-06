@@ -9,8 +9,8 @@
   --av-home-soft:#f4f4f1;
   --av-home-paper:#fbfbf8;
   --av-home-dark:#111214;
-  --av-home-gold:#d4af37;
-  --av-home-blue:#0b1f44;
+  --av-home-gold:#C6F36A;
+  --av-home-blue:#171D20;
   --av-home-crm:#3659e8;
   --av-home-finance:#16834f;
   --av-home-people:#b56b00;
@@ -35,7 +35,7 @@
 .av-home-nav__cta:hover{background:#25272c;transform:translateX(2px);box-shadow:0 8px 22px rgba(16,17,20,.16)}
 .av-home-nav__menu{display:none}
 .av-home-nav__mobile{display:none}
-.av-home-hero{position:relative;min-height:min(920px,100svh);display:flex;align-items:center;padding-top:150px;padding-bottom:80px;background:radial-gradient(circle at 76% 30%,rgba(212,175,55,.16),transparent 24%),radial-gradient(circle at 48% 78%,rgba(72,101,185,.10),transparent 30%),linear-gradient(180deg,#fcfcfa 0%,#f0f0ec 100%);color:var(--av-home-ink)}
+.av-home-hero{position:relative;min-height:min(920px,100svh);display:flex;align-items:center;padding-top:150px;padding-bottom:80px;background:radial-gradient(circle at 76% 30%,rgba(198,243,106,.16),transparent 24%),radial-gradient(circle at 48% 78%,rgba(72,101,185,.10),transparent 30%),linear-gradient(180deg,#fcfcfa 0%,#f0f0ec 100%);color:var(--av-home-ink)}
 .av-home-hero:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:rgba(255,255,255,.14)}
 .av-home-hero__grid{position:relative;z-index:1}
 .av-home-kicker{display:inline-flex;align-items:center;gap:9px;margin-bottom:22px;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#70757d}
