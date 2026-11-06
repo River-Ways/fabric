@@ -35,9 +35,9 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: 'rgb(6, 74, 143)', accent_color: 'rgb(22, 138, 85)',
-  background_color: 'rgb(247, 249, 252)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(17, 24, 39)',
-  dark_primary_color: 'rgb(96, 165, 250)', dark_accent_color: 'rgb(74, 222, 128)', dark_background_color: 'rgb(11, 18, 32)', dark_surface_color: 'rgb(17, 24, 39)', dark_text_color: 'rgb(248, 250, 252)',
+  primary_color: 'rgb(23, 29, 32)', accent_color: 'rgb(198, 243, 106)',
+  background_color: 'rgb(244, 246, 241)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(23, 29, 32)',
+  dark_primary_color: 'rgb(198, 243, 106)', dark_accent_color: 'rgb(198, 243, 106)', dark_background_color: 'rgb(18, 23, 25)', dark_surface_color: 'rgb(27, 34, 36)', dark_text_color: 'rgb(244, 246, 241)',
   theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
@@ -49,13 +49,62 @@ const BrandingContext = createContext<BrandingContextType | undefined>(undefined
 function setThemeVariables(branding: Branding) {
   const root = document.documentElement
   const dark = branding.theme_mode === 'dark' || (branding.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  const primary = dark ? branding.dark_primary_color : branding.primary_color; const accent = dark ? branding.dark_accent_color : branding.accent_color
-  const bg = dark ? branding.dark_background_color : branding.background_color; const surface = dark ? branding.dark_surface_color : branding.surface_color; const text = dark ? branding.dark_text_color : branding.text_color
-  root.style.setProperty('--av-primary', primary); root.style.setProperty('--av-primary-hover', primary); root.style.setProperty('--av-primary-soft', `${primary}18`); root.style.setProperty('--av-accent', accent); root.style.setProperty('--av-bg', bg); root.style.setProperty('--av-background', bg); root.style.setProperty('--av-surface', surface); root.style.setProperty('--av-surface-2', surface); root.style.setProperty('--av-surface-3', bg); root.style.setProperty('--av-text', text); root.style.setProperty('--av-text-primary', text); root.style.setProperty('--av-text-secondary', `color-mix(in srgb, ${text} 72%, transparent)`); root.style.setProperty('--av-text-muted', `color-mix(in srgb, ${text} 52%, transparent)`); root.style.setProperty('--av-border', `color-mix(in srgb, ${text} 20%, transparent)`)
-  root.style.setProperty('--avenize-primary', primary); root.style.setProperty('--avenize-accent', accent); root.style.setProperty('--avenize-bg', bg); root.style.setProperty('--avenize-background', bg); root.style.setProperty('--avenize-offwhite', bg); root.style.setProperty('--avenize-accent-start', primary); root.style.setProperty('--avenize-accent-end', accent); root.style.setProperty('--avenize-text', text)
+  const primary = dark ? branding.dark_primary_color : branding.primary_color
+  const accent = dark ? branding.dark_accent_color : branding.accent_color
+  const bg = dark ? branding.dark_background_color : branding.background_color
+  const surface = dark ? branding.dark_surface_color : branding.surface_color
+  const text = dark ? branding.dark_text_color : branding.text_color
+  const secondary = `color-mix(in srgb, ${text} 72%, transparent)`
+  const muted = `color-mix(in srgb, ${text} 52%, transparent)`
+  const border = `color-mix(in srgb, ${text} 20%, transparent)`
+  const onPrimary = dark ? '#171D20' : '#FFFFFF'
+
+  // Canonical semantic tokens consumed by the public and authenticated surfaces.
+  root.style.setProperty('--av-primary', primary)
+  root.style.setProperty('--av-primary-hover', primary)
+  root.style.setProperty('--av-primary-active', primary)
+  root.style.setProperty('--av-primary-soft', `color-mix(in srgb, ${primary} 18%, transparent)`)
+  root.style.setProperty('--av-primary-subtle', `color-mix(in srgb, ${primary} 8%, transparent)`)
+  root.style.setProperty('--av-accent', accent)
+  root.style.setProperty('--av-accent-soft', `color-mix(in srgb, ${accent} 18%, transparent)`)
+  root.style.setProperty('--av-bg', bg)
+  root.style.setProperty('--av-background', bg)
+  root.style.setProperty('--av-home-bg', bg)
+  root.style.setProperty('--av-surface', surface)
+  root.style.setProperty('--av-surface-2', bg)
+  root.style.setProperty('--av-surface-3', `color-mix(in srgb, ${surface} 82%, ${bg})`)
+  root.style.setProperty('--av-surface-elevated', surface)
+  root.style.setProperty('--av-glass-bg', surface)
+  root.style.setProperty('--av-glass-bg-strong', surface)
+  root.style.setProperty('--av-glass-border', border)
+  root.style.setProperty('--av-text', text)
+  root.style.setProperty('--av-text-primary', text)
+  root.style.setProperty('--av-text-secondary', secondary)
+  root.style.setProperty('--av-text-muted', muted)
+  root.style.setProperty('--av-text-disabled', `color-mix(in srgb, ${text} 36%, transparent)`)
+  root.style.setProperty('--av-border', border)
+  root.style.setProperty('--av-border-strong', `color-mix(in srgb, ${text} 32%, transparent)`)
+  root.style.setProperty('--av-on-primary', onPrimary)
+  root.style.setProperty('--av-primary-contrast', onPrimary)
+
+  // Stable aliases let scoped app styles consume the selected theme without
+  // redeclaring a token in terms of itself.
+  root.style.setProperty('--avenize-primary', primary)
+  root.style.setProperty('--avenize-accent', accent)
+  root.style.setProperty('--avenize-bg', bg)
+  root.style.setProperty('--avenize-background', bg)
+  root.style.setProperty('--avenize-surface', surface)
+  root.style.setProperty('--avenize-offwhite', bg)
+  root.style.setProperty('--avenize-accent-start', primary)
+  root.style.setProperty('--avenize-accent-end', accent)
+  root.style.setProperty('--avenize-text', text)
+  root.style.setProperty('--avenize-on-primary', onPrimary)
+
   if (branding.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[branding.border_radius])
-  if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family); else root.style.removeProperty('--av-font-family')
-  root.dataset.brandTheme = branding.theme_mode; root.classList.toggle('dark', dark)
+  if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family)
+  else root.style.removeProperty('--av-font-family')
+  root.dataset.brandTheme = branding.theme_mode
+  root.classList.toggle('dark', dark)
 }
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
