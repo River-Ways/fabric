@@ -15,6 +15,7 @@ type SocialPost = {
   scheduled_at: string | null
   published_at: string | null
   status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed'
+  publish_error: string | null
   likes_count: number
   comments_count: number
   shares_count: number
