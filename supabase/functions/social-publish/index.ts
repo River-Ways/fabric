@@ -13,6 +13,10 @@ type PublishPost = {
   attempt_count: number
 }
 
+class PublishOutcomeUnknown extends Error {}
+
+class PublishRejected extends Error {}
+
 type IntegrationSecret = {
   integration_id: string
   business_id: string
@@ -61,20 +65,24 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 2500
 async function graphRequest(path: string, fields: Record<string, string>, accessToken: string, version: string) {
   const endpoint = new URL(`https://graph.facebook.com/${version}/${path}`)
   const body = new URLSearchParams({ ...fields, access_token: accessToken })
-  const response = await fetchWithTimeout(endpoint.toString(), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-  })
+  let response: Response
+  try {
+    response = await fetchWithTimeout(endpoint.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    })
+  } catch {
+    throw new PublishOutcomeUnknown('Provider response was not received. Reconcile the account before retrying.')
+  }
   const result = await response.json().catch(() => ({})) as {
     id?: string
     error?: { code?: number; message?: string; type?: string }
   }
-  if (!response.ok || result.error || !result.id) {
-    const error = new Error('Meta rejected the publish request')
-    Object.assign(error, { providerCode: result.error?.code ?? response.status })
-    throw error
+  if (response.status >= 500 || (response.ok && !result.id)) {
+    throw new PublishOutcomeUnknown('Meta returned an ambiguous result. Reconcile the account before retrying.')
   }
+  if (!response.ok || result.error) throw new PublishRejected('Meta rejected the publish request')
   return result.id
 }
 
@@ -147,7 +155,7 @@ serve(async (req) => {
     p_integration_id: integration.id,
   })
   const secret = (secretRows as IntegrationSecret[] | null)?.[0]
-  if (secretError || !secret?.access_token_ciphertext) {
+  if (secretError || !secret?.access_token_ciphertext || secret.business_id !== staff.business_id) {
     return json({ error: 'The connected account has no usable server-side credential. Reconnect it after OAuth setup is complete.' }, 409, corsHeaders)
   }
   if (secret.token_expires_at && new Date(secret.token_expires_at).getTime() <= Date.now() + 120000) {
@@ -190,12 +198,13 @@ serve(async (req) => {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Provider publish failed'
+    const needsReconciliation = error instanceof PublishOutcomeUnknown
     const safeMessage = message.slice(0, 240)
     await admin.from('social_posts').update({
-      status: 'failed',
+      status: needsReconciliation ? 'review_required' : 'failed',
       publish_error: safeMessage,
     }).eq('id', post.id).eq('business_id', staff.business_id).eq('status', 'publishing')
-    return json({ error: safeMessage, status: 'failed' }, 502, corsHeaders)
+    return json({ error: safeMessage, status: needsReconciliation ? 'review_required' : 'failed' }, needsReconciliation ? 202 : 502, corsHeaders)
   }
 
   const { error: finishError } = await admin.from('social_posts').update({
