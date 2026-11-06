@@ -20,13 +20,16 @@ The module pilot establishes three reusable page-level contracts:
 - **Inventory:** loading and source failure now block the inventory view rather than allowing an empty-looking list; failure offers a retry. First-use and filtered no-results states are distinct, and the first-use state opens the existing product form.
 - **Accounting:** ledger loading and source failure are explicit; missing accounts and an empty journal have separate first-use guidance with existing creation actions.
 - **Campaigns:** campaign and contact loading/first-use states now use the shared state component and existing create/add actions.
+- **Meetings:** list loading, source failure/retry, and first-use versus filtered no-results states now use the shared component.
+- **Requests:** list loading now uses the shared component while preserving the richer milestone/tip empty state.
+- **Executive Cockpit:** the top-level intelligence loading and error states now use the shared component.
 - **CRM, Projects, Finance, Payments, and People:** existing shared state usage was preserved.
 
 ## Important data-integrity correction
 
 Inventory previously set a loading flag and tracked a source error but still rendered its list shell while loading or after failure. It now returns a clear loading/error state before computing and presenting stock totals. This prevents an unavailable inventory source from being mistaken for an empty stock catalogue.
 
-Accounting retains its existing rule that ledger totals are not presented as zero when the source ledger cannot be read.
+Accounting retains its existing rule that ledger totals are not presented as zero when the source ledger cannot be read. It also no longer presents zero financial statements before a chart of accounts has been configured.
 
 ## Static acceptance
 
@@ -36,7 +39,9 @@ The redesign closeout gate now checks:
 - shared state vocabulary and implementation;
 - inventory loading/error/first-use/no-results handling;
 - accounting loading/error/first-use handling;
-- campaign loading and first-use handling.
+- campaign loading and first-use handling;
+- meetings loading, error and contextual empty handling;
+- executive cockpit loading/error handling and requests loading handling.
 
 ## Remaining rollout
 
