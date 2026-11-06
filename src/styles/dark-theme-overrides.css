@@ -120,6 +120,10 @@ html.dark [data-avenize-surface="app"] :is(.av-shell-sidebar, .av-mobile-nav, .a
   border-color: var(--av-border) !important;
 }
 
+html.dark [data-avenize-surface="app"] .avenize-gradient {
+  color: var(--av-on-primary) !important;
+}
+
 html.dark [data-avenize-surface="app"] .av-ask-button {
   background: var(--av-primary) !important;
   color: var(--av-on-primary) !important;
