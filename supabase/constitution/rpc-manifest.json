@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 622
+    "functions": 626
   },
   "functions": [
     {
@@ -3838,6 +3838,34 @@
       "name": "snapshot_config",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "name": "social_consume_oauth_state",
+      "signature": "p_state_hash text",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true
+    },
+    {
+      "name": "social_create_oauth_state",
+      "signature": "p_state_hash text, p_user_id uuid, p_business_id uuid, p_expires_at timestamptz",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true
+    },
+    {
+      "name": "social_get_integration_secret",
+      "signature": "p_integration_id uuid",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true
+    },
+    {
+      "name": "social_store_integration_secret",
+      "signature": "p_integration_id uuid, p_access_token_ciphertext text, p_refresh_token_ciphertext text, p_token_expires_at timestamptz",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true
     },
     {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
