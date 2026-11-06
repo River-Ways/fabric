@@ -256,7 +256,7 @@ export default function LeadsPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
-        <AvenizePageHeader title="Leads" description="Manage and convert your sales leads">
+        <AvenizePageHeader className="av-page-header--flush" title="Leads" description="Manage and convert your sales leads">
           <div className="flex flex-wrap items-center gap-2">
             <input ref={importInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) importLeads(file) }} />
             <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-elevated)] text-sm font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)]" title="Download CSV template">
