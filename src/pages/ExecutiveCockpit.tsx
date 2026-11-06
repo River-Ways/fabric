@@ -28,11 +28,11 @@ import {
 } from '../lib/businessOS'
 import {
   TrendingUp, DollarSign, Users, Activity, AlertTriangle, Target,
-  ArrowRight, Loader2, Banknote, Receipt, Briefcase, ShieldAlert,
+  ArrowRight, Banknote, Receipt, Briefcase, ShieldAlert,
   CalendarClock, Gauge, Sparkles, Check, X, Lightbulb, HeartPulse, HelpCircle, ListTodo,
   History, ChevronDown, Network, Wallet, Tag, BarChart3, CheckCircle2,
 } from 'lucide-react'
-import { ClaimTag, ClaimNote, EvidencePanel } from '../components/Evidence'
+import { ClaimTag, EvidencePanel } from '../components/Evidence'
 import { RepresentationEngine, type RepresentableData } from '../components/RepresentationEngine'
 
 type Lens = 'ceo' | 'cfo' | 'coo'
