@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach } from 'vitest'
 import { LocaleProvider, useLocale, getLiveTranslationCoverage, LANGUAGES } from '../../../src/lib/LocaleContext'
 import { GLOBAL_LANGUAGE_REGISTRY, GLOBAL_LANGUAGE_TARGET, LIVE_LANGUAGE_CODES, PLANNED_LANGUAGE_CODES } from '../../../src/lib/languageRegistry'
-import { getActiveCurrency, getActiveLocale } from '../../../src/lib/localizationRuntime'
+import { getActiveCurrency, getActiveLocale, getActiveTimeZone } from '../../../src/lib/localizationRuntime'
+import { formatDate } from '../../../src/lib/format'
 import { CURRENCY_CATALOG } from '../../../src/lib/currencyCatalog'
 
 function Probe() {
@@ -67,6 +68,32 @@ describe('LocaleProvider runtime foundation', () => {
 
     await user.click(screen.getByRole('button', { name: 'Invalid currency' }))
     expect(screen.getByTestId('currency')).toHaveTextContent('USD')
+  })
+
+  it('allows a valid workspace timezone and applies it to formatted dates', async () => {
+    const user = userEvent.setup()
+    function TimezoneProbe() {
+      const { locale, setTimezone } = useLocale()
+      return (
+        <>
+          <span data-testid="timezone">{locale.timezone}</span>
+          <button onClick={() => setTimezone('America/Los_Angeles')}>Los Angeles</button>
+          <button onClick={() => setTimezone('Not/A_Timezone')}>Invalid timezone</button>
+        </>
+      )
+    }
+
+    render(<LocaleProvider><TimezoneProbe /></LocaleProvider>)
+    await user.click(screen.getByRole('button', { name: 'Los Angeles' }))
+
+    expect(screen.getByTestId('timezone')).toHaveTextContent('America/Los_Angeles')
+    expect(getActiveTimeZone()).toBe('America/Los_Angeles')
+    expect(JSON.parse(window.localStorage.getItem('avenize.locale') || '{}').timezone).toBe('America/Los_Angeles')
+    const instant = new Date('2026-11-06T00:30:00.000Z')
+    expect(formatDate(instant)).toBe(new Intl.DateTimeFormat(getActiveLocale(), { dateStyle: 'medium', timeZone: 'America/Los_Angeles' }).format(instant))
+
+    await user.click(screen.getByRole('button', { name: 'Invalid timezone' }))
+    expect(screen.getByTestId('timezone')).toHaveTextContent('America/Los_Angeles')
   })
 
   it('uses a supported browser locale and system timezone for a new workspace', () => {
