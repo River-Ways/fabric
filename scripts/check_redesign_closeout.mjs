@@ -14,12 +14,21 @@ const required = [
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
+const appRoutesSource = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8')
+const shellSource = fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8')
+const declaredRoutes = new Set([...appRoutesSource.matchAll(/<Route\\s+(?:\\n\\s*)?path=["']([^"']+)["']/g)].map(match => match[1]))
+const navigationTargets = [...shellSource.matchAll(/\\bto(?:=|:)\\s*["']([^"']+)["']/g)]
+  .map(match => match[1])
+  .filter(target => target.startsWith('/app/'))
+const missingNavigationTargets = [...new Set(navigationTargets)]
+  .filter(target => !declaredRoutes.has(target.slice('/app/'.length)) && !declaredRoutes.has(target))
 const legacyPaths = ['src/pages/LandingEnhanced.tsx', 'src/pages/Landing.tsx']
 const legacyBridge = 'src/main.tsx'
 const legacyMissing = legacyPaths.filter(file => fs.existsSync(path.join(root, file)))
 const mainSource = fs.readFileSync(path.join(root, legacyBridge), 'utf8')
 const bridgePresent = mainSource.includes('MarketingLaunchBridge')
-if (missing.length || legacyMissing.length || bridgePresent) {
+if (missingNavigationTargets.length) console.error('Navigation targets without app routes:', missingNavigationTargets.join(', '))
+if (missing.length || legacyMissing.length || bridgePresent || missingNavigationTargets.length) {
   if (missing.length) console.error('Missing redesign files:', missing.join(', '))
   if (legacyMissing.length) console.error('Retired landing files still present:', legacyMissing.join(', '))
   if (bridgePresent) console.error('Retired MarketingLaunchBridge still wired in src/main.tsx')
