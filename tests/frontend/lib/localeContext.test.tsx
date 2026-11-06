@@ -91,6 +91,8 @@ describe('LocaleProvider runtime foundation', () => {
     expect(JSON.parse(window.localStorage.getItem('avenize.locale') || '{}').timezone).toBe('America/Los_Angeles')
     const instant = new Date('2026-11-06T00:30:00.000Z')
     expect(formatDate(instant)).toBe(new Intl.DateTimeFormat(getActiveLocale(), { dateStyle: 'medium', timeZone: 'America/Los_Angeles' }).format(instant))
+    const dateOnlyInstant = new Date('2026-11-06T12:00:00.000Z')
+    expect(formatDate('2026-11-06')).toBe(new Intl.DateTimeFormat(getActiveLocale(), { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(dateOnlyInstant))
 
     await user.click(screen.getByRole('button', { name: 'Invalid timezone' }))
     expect(screen.getByTestId('timezone')).toHaveTextContent('America/Los_Angeles')
