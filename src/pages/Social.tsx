@@ -14,7 +14,7 @@ type SocialPost = {
   image_url: string | null
   scheduled_at: string | null
   published_at: string | null
-  status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed'
+  status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'review_required'
   publish_error: string | null
   likes_count: number
   comments_count: number
@@ -120,7 +120,7 @@ export default function Social() {
       showToast('Failed to create post', 'error')
       return null
     } else {
-      showToast(!publishImmediately && isScheduled ? 'Post scheduled!' : 'Draft saved!', 'success')
+      showToast(publishImmediately ? 'Post created; sending to the platform…' : isScheduled ? 'Post scheduled!' : 'Draft saved!', 'success')
       setContent('')
       setScheduledAt('')
       setIsScheduled(false)
@@ -306,6 +306,7 @@ export default function Social() {
                         post.status === 'published' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                         post.status === 'scheduled' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
                         post.status === 'failed' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
+                        post.status === 'review_required' ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' :
                         'bg-white text-black'
                       }`}>
                         {post.status}
@@ -336,6 +337,9 @@ export default function Social() {
                       <span className="flex items-center gap-1"><Share2 size={12} /> {post.shares_count}</span>
                       <span className="flex items-center gap-1"><Eye size={12} /> {post.impressions_count} views</span>
                     </div>
+                  )}
+                  {post.status === 'review_required' && (
+                    <p className="text-xs text-[var(--av-warning)] mb-2">Provider result needs reconciliation. Do not retry until the account is checked.</p>
                   )}
                   {post.status === 'failed' && post.publish_error && (
                     <p className="text-xs text-[var(--av-danger)] mb-2">{post.publish_error}</p>
