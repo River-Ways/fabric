@@ -104,7 +104,7 @@
 .av-map-node--decision small{color:#656a72}.av-map-node--decision span{color:#5d626b}
 .av-map-svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .av-map-path{fill:none;stroke:rgba(255,255,255,.20);stroke-width:1.5;stroke-dasharray:5 8;animation:av-dash 8s linear infinite}
-.av-map-path--gold{stroke:rgba(212,175,55,.65);stroke-width:2;stroke-dasharray:1 8}
+.av-map-path--accent{stroke:rgba(212,175,55,.65);stroke-width:2;stroke-dasharray:1 8}
 .av-module-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
 .av-module-tile{padding:24px;border:1px solid var(--av-home-line);border-radius:20px;background:#fff;min-height:180px;transition:transform .2s ease,box-shadow .2s ease}
 .av-module-tile:hover{transform:translateY(-4px);box-shadow:0 18px 45px rgba(23,29,32,.08)}
@@ -445,7 +445,7 @@
   background-size: 56px 56px;
 }
 .av-map-path { animation: none; stroke-dasharray: 3 9; }
-.av-map-path--gold { stroke: rgba(255,255,255,.35); stroke-dasharray: 1 10; }
+.av-map-path--accent { stroke: rgba(255,255,255,.35); stroke-dasharray: 1 10; }
 .av-map-node { border-radius: 14px; box-shadow: none; backdrop-filter: blur(8px); }
 .av-map-node:hover { transform: translateY(-2px); }
 .av-map-node--decision { border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.18); }
@@ -566,7 +566,7 @@
 .av-perspective-mini:hover { transform: translateY(-4px); background: #fff; box-shadow: 0 10px 26px rgba(17,24,39,.07); }
 .av-business-map { overflow: hidden; }
 .av-map-path { animation: av-path-flow 16s linear infinite !important; }
-.av-map-path--gold { animation-duration: 23s !important; }
+.av-map-path--accent { animation-duration: 23s !important; }
 @keyframes av-path-flow { to { stroke-dashoffset: -120; } }
 .av-map-node {
   cursor: pointer; text-align: left; color: inherit; font: inherit;
@@ -608,7 +608,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .av-home-hero, .av-business-stage__halo, .av-business-stage__ring, .av-map-path,
-  .av-map-path--gold { animation: none !important; }
+  .av-map-path--accent { animation: none !important; }
   .av-home-excellence *, .av-home-excellence *:before, .av-home-excellence *:after {
     transition-duration: .01ms !important; scroll-behavior: auto !important;
   }
