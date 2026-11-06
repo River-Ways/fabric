@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { FileText, Send, Check, X, Plus, Trash2, Download } from 'lucide-react'
