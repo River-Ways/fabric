@@ -19,6 +19,7 @@ const required = [
   'src/lib/timezoneCatalog.ts',
   'tests/frontend/lib/localeContext.test.tsx',
   'tests/frontend/lib/avenizeState.test.tsx',
+  'tests/frontend/lib/avenizeSegmentedControl.test.tsx',
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
@@ -145,6 +146,7 @@ const checks = [
   ['shared segmented control adopted by eight modules', segmentedControlAdoption],
   ['shared page header styling', /av-page-title/.test(refinement) && /av-page-header__actions/.test(refinement)],
   ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
+  ['segmented control selection test', /reports selection changes/.test(fs.readFileSync(path.join(root, 'tests/frontend/lib/avenizeSegmentedControl.test.tsx'), 'utf8'))],
   ['public homepage system-dark UX test', fs.existsSync(path.join(root, 'tests/ux/public-theme.spec.ts'))],
   ['public skip navigation on core marketing pages', publicSkipCoverage],
   ['40-language global registry', /GLOBAL_LANGUAGE_TARGET = 40/.test(languageSource) && registeredLanguageCount === 40],
