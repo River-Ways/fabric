@@ -1,4 +1,5 @@
 import { formatDate as formatDateLocale, formatCurrency as formatCurrencyLocale } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -210,27 +211,11 @@ export default function Approvals() {
 
   return (
     <div className="pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-xl font-bold text-[var(--av-text)]">Approvals</h1>
-          <p className="text-sm text-[var(--av-text)]">
-            {pending.length} pending request{pending.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-        
-        <div className="flex gap-3">
-          <select
-            value={filterType}
-            onChange={e => setFilterType(e.target.value)}
-            className="px-4 py-2 rounded-xl border border-[var(--av-border-strong)] text-sm"
-          >
-            <option value="all">All Types</option>
-            <option value="expense">Expenses</option>
-            <option value="leave">Leave</option>
-            <option value="purchase_order">Purchase Orders</option>
-          </select>
-        </div>
-      </div>
+      <AvenizePageHeader title="Approvals" description={pending.length + " pending request" + (pending.length !== 1 ? "s" : "")}>
+        <select value={filterType} onChange={e => setFilterType(e.target.value)} className="px-4 py-2 rounded-xl border border-[var(--av-border-strong)] text-sm" aria-label="Filter approval type">
+          <option value="all">All Types</option><option value="expense">Expenses</option><option value="leave">Leave</option><option value="purchase_order">Purchase Orders</option>
+        </select>
+      </AvenizePageHeader>
 
       {/* Pending Requests */}
       <div className="space-y-4 mb-8">
