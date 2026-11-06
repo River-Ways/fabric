@@ -1,5 +1,6 @@
 let activeLocale = 'en-NG'
 let activeCurrency = 'NGN'
+let activeTimeZone = 'Africa/Lagos'
 
 export function setActiveLocale(locale: string) {
   activeLocale = locale || 'en-NG'
