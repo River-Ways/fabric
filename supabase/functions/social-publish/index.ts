@@ -88,7 +88,7 @@ serve(async (req) => {
   if (!url || !serviceKey) return json({ error: 'Server configuration incomplete' }, 500, corsHeaders)
 
   const authorization = req.headers.get('Authorization') || ''
-  const token = authorization.replace(/^Bearer\\s+/i, '')
+  const token = authorization.replace(/^Bearer\s+/i, '')
   if (!token) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
   const admin = createClient(url, serviceKey)
@@ -139,7 +139,7 @@ serve(async (req) => {
   if (!integration?.account_id) return json({ error: `Connect a ${post.platform} account before publishing` }, 409, corsHeaders)
 
   const graphVersion = Deno.env.get('META_GRAPH_API_VERSION') || ''
-  if (!/^v\\d+\\.\\d+$/.test(graphVersion)) {
+  if (!/^v\d+\.\d+$/.test(graphVersion)) {
     return json({ error: 'Meta publishing is not configured: set META_GRAPH_API_VERSION' }, 503, corsHeaders)
   }
 
