@@ -91,6 +91,16 @@ const segmentedControlPages = [
 const segmentedControlAdoption = segmentedControlPages.every((file) =>
   fs.readFileSync(path.join(root, file), 'utf8').includes('AvenizeSegmentedControl')
 )
+const publicSkipPages = [
+  'src/pages/LandingCanonical.tsx',
+  'src/pages/Pricing.tsx',
+  'src/pages/Contact.tsx',
+  'src/pages/GrowthResources.tsx',
+]
+const publicSkipCoverage = publicSkipPages.every((file) => {
+  const source = fs.readFileSync(path.join(root, file), 'utf8')
+  return source.includes('av-skip-link') && source.includes('id="avenize-public-main"')
+})
 const checks = [
   ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
   ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
@@ -118,6 +128,7 @@ const checks = [
   ['shared page header styling', /av-page-title/.test(refinement) && /av-page-header__actions/.test(refinement)],
   ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
   ['public homepage system-dark UX test', fs.existsSync(path.join(root, 'tests/ux/public-theme.spec.ts'))],
+  ['public skip navigation on core marketing pages', publicSkipCoverage],
   ['complete state primitive', /type StateKind/.test(stateSource)],
   ['twelve state implementations', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => stateSource.includes(`'${state}'`))],
   ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
