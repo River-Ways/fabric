@@ -46,6 +46,25 @@ type BrandingContextType = { branding: Branding; loading: boolean; saving: boole
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
+function contrastTextColor(color: string): string {
+  const hex = color.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+  const rgb = color.match(/rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i)
+  let channels: number[] | null = null
+  if (hex) {
+    const value = hex[1].length === 3 ? hex[1].split('').map((part) => part + part).join('') : hex[1]
+    channels = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16))
+  } else if (rgb) {
+    channels = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
+  }
+  if (!channels || channels.some((channel) => !Number.isFinite(channel))) return '#FFFFFF'
+  const linear = channels.map((channel) => {
+    const normalized = Math.max(0, Math.min(255, channel)) / 255
+    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  return luminance > 0.179 ? '#171D20' : '#FFFFFF'
+}
+
 function setThemeVariables(branding: Branding) {
   const root = document.documentElement
   const dark = branding.theme_mode === 'dark' || (branding.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
@@ -57,7 +76,7 @@ function setThemeVariables(branding: Branding) {
   const secondary = `color-mix(in srgb, ${text} 72%, transparent)`
   const muted = `color-mix(in srgb, ${text} 52%, transparent)`
   const border = `color-mix(in srgb, ${text} 20%, transparent)`
-  const onPrimary = dark ? '#171D20' : '#FFFFFF'
+  const onPrimary = contrastTextColor(primary)
 
   // Canonical semantic tokens consumed by the public and authenticated surfaces.
   root.style.setProperty('--av-primary', primary)
