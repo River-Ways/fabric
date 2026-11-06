@@ -286,6 +286,7 @@ SELECT tests.led_assert_raises(
 DO $$
 DECLARE
   v_conn text;
+  v_conn_ok text;
   v_ok boolean := false;
   v_candidates text[];
   v_n int := 8;              -- >= 8 concurrent postings (AVZ-26 requirement)
@@ -296,6 +297,7 @@ DECLARE
   v_lines text;
   v_ref text;
   v_dummy text;
+  v_drained bigint;
   v_nums text[];
   v_distinct int;
 BEGIN
@@ -320,6 +322,7 @@ BEGIN
     BEGIN
       PERFORM dblink_connect('avz26_conc', v_conn);
       v_ok := true;
+      v_conn_ok := v_conn;
       EXIT;
     EXCEPTION WHEN others THEN
       BEGIN
@@ -346,6 +349,12 @@ BEGIN
     $q$SELECT set_config('request.jwt.claims', %L, false)$q$,
     json_build_object('sub', v_user::text, 'role', 'authenticated')::text)) AS t(x text);
 
+  -- Open v_n SEPARATE named connections and dispatch every posting with
+  -- dblink_send_query BEFORE collecting any result. dblink() is synchronous:
+  -- a loop of dblink() calls runs the postings one after another and proves
+  -- nothing about numbering under contention. dblink_send_query is
+  -- asynchronous, so all v_n statements are in flight at once and the server
+  -- executes them concurrently.
   FOR i IN 1..v_n LOOP
     v_lines := format(
       $f$'[{"account_id":"%s","debit":%s,"credit":0},{"account_id":"%s","debit":0,"credit":%s}]'$f$,
@@ -360,10 +369,25 @@ BEGIN
       v_ref,
       v_ref
     );
-    SELECT r INTO v_id FROM dblink('avz26_conc', v_sql) AS t(r uuid);
+    PERFORM dblink_connect('avz26_conc_' || i, v_conn_ok);
+    -- Carry the same JWT claims into this connection. dblink_exec refuses a
+    -- statement that returns rows and set_config always returns one, so run it
+    -- through dblink() and discard the value (the GUC is session-scoped).
+    SELECT x INTO v_dummy FROM dblink('avz26_conc_' || i, format(
+      $q$SELECT set_config('request.jwt.claims', %L, false)$q$,
+      json_build_object('sub', v_user::text, 'role', 'authenticated')::text)) AS t(x text);
+    PERFORM dblink_send_query('avz26_conc_' || i, v_sql);
+  END LOOP;
+
+  -- Collect the results only after every statement is already running.
+  FOR i IN 1..v_n LOOP
+    SELECT r INTO v_id FROM dblink_get_result('avz26_conc_' || i) AS t(r uuid);
     IF v_id IS NULL THEN
       RAISE EXCEPTION 'LEDGER SUITE FAIL: concurrent posting % returned no journal id', i;
     END IF;
+    -- Drain the (empty) trailing result set so the connection returns to idle.
+    SELECT count(*) INTO v_drained FROM dblink_get_result('avz26_conc_' || i) AS t(r uuid);
+    PERFORM dblink_disconnect('avz26_conc_' || i);
   END LOOP;
 
   PERFORM dblink_disconnect('avz26_conc');
