@@ -67,8 +67,8 @@ export default function Social() {
   // Branding state
   const [brandName, setBrandName] = useState('')
   const [brandTagline, setBrandTagline] = useState('')
-  const [primaryColor, setPrimaryColor] = useState('#111111')
-  const [secondaryColor, setSecondaryColor] = useState('#111111')
+  const [primaryColor, setPrimaryColor] = useState('#171D20')
+  const [secondaryColor, setSecondaryColor] = useState('#171D20')
   const [brandAssets, setBrandAssets] = useState<BrandAsset[]>([])
 
   const load = async () => {
@@ -235,7 +235,7 @@ export default function Social() {
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     platform === p.id
                       ? `${p.color} text-white`
-                      : 'bg-black/[0.04] text-[var(--av-text)]/60 hover:bg-black/[0.08]'
+                      : 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)] hover:bg-[var(--av-surface-3)]'
                   }`}
                 >
                   <p.icon size={12} />
@@ -311,7 +311,7 @@ export default function Social() {
                       {post.status === 'draft' && (
                         <button
                           onClick={() => publishPost(post.id)}
-                          className="text-xs text-[#111111] hover:underline"
+                          className="text-xs text-[var(--av-primary)] hover:underline"
                         >
                           Publish
                         </button>
