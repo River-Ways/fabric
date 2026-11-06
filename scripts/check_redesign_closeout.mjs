@@ -14,6 +14,9 @@ const required = [
   'src/components/AvenizePageHeader.tsx',
   'src/components/AvenizeSegmentedControl.tsx',
   'tests/ux/public-theme.spec.ts',
+  'src/lib/languageRegistry.ts',
+  'src/lib/currencyCatalog.ts',
+  'tests/frontend/lib/localeContext.test.tsx',
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
@@ -49,6 +52,13 @@ const campaignsSource = fs.readFileSync(path.join(root, 'src/pages/Campaigns.tsx
 const meetingsSource = fs.readFileSync(path.join(root, 'src/pages/Meetings.tsx'), 'utf8')
 const requestsSource = fs.readFileSync(path.join(root, 'src/pages/Requests.tsx'), 'utf8')
 const executiveSource = fs.readFileSync(path.join(root, 'src/pages/ExecutiveCockpit.tsx'), 'utf8')
+const languageSource = fs.readFileSync(path.join(root, 'src/lib/languageRegistry.ts'), 'utf8')
+const currencySource = fs.readFileSync(path.join(root, 'src/lib/currencyCatalog.ts'), 'utf8')
+const localeSource = fs.readFileSync(path.join(root, 'src/lib/LocaleContext.tsx'), 'utf8')
+const localeTestSource = fs.readFileSync(path.join(root, 'tests/frontend/lib/localeContext.test.tsx'), 'utf8')
+const languageEntries = languageSource.match(/const entries = \[([\s\S]*?)\n\] as const/)?.[1] ?? ''
+const registeredLanguageCount = (languageEntries.match(/^\s*\['/gm) ?? []).length
+const registeredCurrencyCount = (currencySource.match(/\"code\": \"[A-Z]{3}\"/g) ?? []).length
 const pageHeaderPages = [
   'src/pages/CRM.tsx',
   'src/pages/ProjectsNigeria.tsx',
@@ -129,6 +139,11 @@ const checks = [
   ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
   ['public homepage system-dark UX test', fs.existsSync(path.join(root, 'tests/ux/public-theme.spec.ts'))],
   ['public skip navigation on core marketing pages', publicSkipCoverage],
+  ['40-language global registry', /GLOBAL_LANGUAGE_TARGET = 40/.test(languageSource) && registeredLanguageCount === 40],
+  ['only complete language catalogs are exposed', /LIVE_LANGUAGE_CODES\.includes\(language\.code\)/.test(localeSource) && /getLiveTranslationCoverage/.test(localeTestSource)],
+  ['global currency catalogue', registeredCurrencyCount >= 40 && /CURRENCY_CATALOG\.some/.test(localeSource)],
+  ['browser locale and timezone defaults', /navigator\.language/.test(localeSource) && /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone/.test(localeSource)],
+  ['global locale and currency tests', /40-language registry/.test(localeTestSource) && /global currency readiness catalog/.test(localeTestSource)],
   ['complete state primitive', /type StateKind/.test(stateSource)],
   ['twelve state implementations', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => stateSource.includes(`'${state}'`))],
   ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
