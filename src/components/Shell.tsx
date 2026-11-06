@@ -80,7 +80,7 @@ const ROUTE_MODULE: Record<string, ModuleKey> = {
 }
 
 const NAV_GROUPS: NavGroup[] = [
-  { id: 'home', label: 'Home', icon: Home, defaultOpen: false, items: [
+  { id: 'home', label: 'Home', icon: Home, items: [
     { to: '/app', label: 'Dashboard', icon: Home, toolKey: 'dashboard', end: true },
     { to: '/app/cockpit', label: 'Executive Cockpit', icon: Target, toolKey: 'dashboard' },
     { to: '/app/capture', label: 'Quick Capture', icon: Sparkles, toolKey: 'dashboard' },
@@ -89,7 +89,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/intelligence', label: 'Insights', icon: Brain, toolKey: 'dashboard' },
     { to: '/app/market', label: 'Market Index', icon: Globe, toolKey: 'dashboard' },
   ] },
-  { id: 'reach', label: 'Reach', icon: Users2, defaultOpen: false, items: [
+  { id: 'reach', label: 'Reach', icon: Users2, items: [
     { to: '/app/crm', label: 'CRM', icon: Users2, toolKey: 'crm' }, { to: '/app/leads', label: 'Leads', icon: UserPlus, toolKey: 'crm' },
     { to: '/app/requests', label: 'Requests', icon: ClipboardList, toolKey: 'crm' }, { to: '/app/quotes', label: 'Quotes', icon: FileText, toolKey: 'crm' },
     { to: '/app/orders', label: 'Orders', icon: PackageOpen, toolKey: 'crm' }, { to: '/app/properties', label: 'Properties', icon: Building, toolKey: 'projects' },
@@ -99,19 +99,19 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/meeting-capture', label: 'Capture', icon: Video, toolKey: 'meetings' }, { to: '/app/meeting-analytics', label: 'Meeting Analytics', icon: BarChart3, toolKey: 'meetings' },
     { to: '/app/announcements', label: 'Announcements', icon: Megaphone, toolKey: 'dashboard' }, { to: '/app/wall', label: 'Company Wall', icon: Sparkles, toolKey: 'dashboard' },
   ] },
-  { id: 'money', label: 'Money', icon: Wallet, defaultOpen: false, items: [
+  { id: 'money', label: 'Money', icon: Wallet, items: [
     { to: '/app/finance', label: 'Finance & Invoices', icon: Wallet, toolKey: 'finance' }, { to: '/app/invoices', label: 'Invoices', icon: FileTextIcon, toolKey: 'finance' },
     { to: '/app/payments', label: 'Payments', icon: DollarSign, toolKey: 'finance' }, { to: '/app/budgets', label: 'Budgets', icon: Target, toolKey: 'finance' },
     { to: '/app/expenses', label: 'Expenses', icon: Receipt, toolKey: 'finance' }, { to: '/app/receipts', label: 'Receipts', icon: ScanLine, toolKey: 'finance' },
     { to: '/app/payroll', label: 'Payroll', icon: CreditCard, toolKey: 'payroll' }, { to: '/app/accounting', label: 'Accounting', icon: Calculator, toolKey: 'finance' },
   ] },
-  { id: 'people', label: 'People', icon: Contact, defaultOpen: false, items: [
+  { id: 'people', label: 'People', icon: Contact, items: [
     { to: '/app/organization', label: 'Organization', icon: Landmark, toolKey: 'people' }, { to: '/app/hr', label: 'Team', icon: Contact, toolKey: 'people' },
     { to: '/app/recruitment', label: 'Recruit', icon: Briefcase, toolKey: 'people' }, { to: '/app/appraisals', label: 'Appraisals', icon: Award, toolKey: 'people' },
     { to: '/app/okrs', label: 'Objectives', icon: Target, toolKey: 'people' }, { to: '/app/leave', label: 'Leave', icon: CalendarIcon, toolKey: 'people' },
     { to: '/app/attendance', label: 'Attendance', icon: Clock, toolKey: 'people' }, { to: '/app/organogram', label: 'Org Chart', icon: Network, toolKey: 'merit' },
   ] },
-  { id: 'operations', label: 'Operations', icon: FolderKanban, defaultOpen: false, items: [
+  { id: 'operations', label: 'Operations', icon: FolderKanban, items: [
     { to: '/app/tasks', label: 'Tasks', icon: CheckSquare, toolKey: 'tasks' }, { to: '/app/calendar', label: 'Calendar', icon: CalendarIcon, toolKey: 'calendar' },
     { to: '/app/time', label: 'Time Tracking', icon: Clock, toolKey: 'time-tracking' }, { to: '/app/approvals', label: 'Approvals', icon: ShieldCheck, toolKey: 'approvals' },
     { to: '/app/knowledge', label: 'Docs', icon: Book, toolKey: 'knowledge' }, { to: '/app/memory', label: 'Org Memory', icon: BookOpen, toolKey: 'knowledge' },
@@ -233,8 +233,8 @@ export default function Shell() {
         </div>
         <div className={`${sidebarCollapsed ? 'px-2' : 'px-3'} pt-3`}><button onClick={() => navigate('/app/capture')} className={`${sidebarCollapsed ? 'w-10 h-10 mx-auto' : 'w-full py-2.5'} flex items-center justify-center gap-2 rounded-[var(--av-radius-md)] bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] transition shadow-[var(--av-shadow-sm)]`} title={sidebarCollapsed ? shellLabel('Quick Capture') : undefined} aria-label={shellLabel('Quick Capture')}><Sparkles size={16} />{!sidebarCollapsed && shellLabel('Quick Capture')}</button></div>
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-          {orderedGroups.map((group) => { const GIcon = group.icon; const open = effectiveOpen(group); const active = groupHasActive(group); const visibleItems = group.items.filter(itemVisible); if (visibleItems.length === 0) return null; return (<div key={group.id}>
-            <button onClick={() => setOpenGroups(s => ({ ...s, [group.id]: !open }))} className={`av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} w-full flex items-center gap-2 rounded-lg py-2 text-xs font-semibold uppercase tracking-wide transition ${active ? 'text-[var(--av-text)]' : 'text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'}`} title={sidebarCollapsed ? shellLabel(group.label) : undefined}><GIcon size={15} strokeWidth={2.2} />{!sidebarCollapsed && <><span className="flex-1 text-left">{shellLabel(group.label)}</span><ChevronDown size={14} className={`transition-transform ${open ? '' : '-rotate-90'}`} /></>}</button>
+          {orderedGroups.map((group) => { const GIcon = group.icon; const open = effectiveOpen(group); const active = groupHasActive(group); const visibleItems = group.items.filter(itemVisible); if (visibleItems.length === 0) return null; return (<div key={group.id} id={`nav-group-${group.id}`}>
+            <button aria-expanded={open} aria-controls={`nav-group-${group.id}`} onClick={() => setOpenGroups(s => ({ ...s, [group.id]: !open }))} className={`av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} w-full flex items-center gap-2 rounded-lg py-2 text-xs font-semibold uppercase tracking-wide transition ${active ? 'text-[var(--av-text)]' : 'text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'}`} title={sidebarCollapsed ? shellLabel(group.label) : undefined}><GIcon size={15} strokeWidth={2.2} />{!sidebarCollapsed && <><span className="flex-1 text-left">{shellLabel(group.label)}</span><ChevronDown size={14} className={`transition-transform ${open ? '' : '-rotate-90'}`} /></>}</button>
             {open && <div className="ml-1 mt-0.5 space-y-0.5">{visibleItems.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} title={sidebarCollapsed ? shellLabel(item.label) : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><Icon size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel(item.label)}</NavLink>) })}</div>}
           </div>) })}
           <div className="pt-2 mt-2 border-t border-[var(--av-border)]">{SECONDARY_LINKS.filter(itemVisible).map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} title={sidebarCollapsed ? item.label : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${item.to === '/app/owner-intelligence' && businessFunction !== 'general' ? 'text-[var(--av-text-muted)]' : ''} ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><Icon size={16} strokeWidth={2} />{!sidebarCollapsed && item.label}</NavLink>) })}<NavLink to="/app/more" title={sidebarCollapsed ? shellLabel('More') : undefined} className={({ isActive }) => `av-direct-manipulation ${sidebarCollapsed ? 'justify-center px-0' : 'px-2.5'} flex items-center gap-2.5 rounded-lg py-1.5 text-sm transition ${isActive ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)] font-medium' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]'}`}><LayoutGrid size={16} strokeWidth={2} />{!sidebarCollapsed && shellLabel('More')}</NavLink></div>
