@@ -24,6 +24,14 @@ type SocialPost = {
   created_at: string
 }
 
+type SocialConnection = {
+  id: string
+  platform: string
+  account_name: string | null
+  account_username: string | null
+  connected: boolean
+}
+
 type SocialMetrics = {
   platform: string
   followers_count: number
@@ -57,6 +65,7 @@ export default function Social() {
   
   // Posts state
   const [posts, setPosts] = useState<SocialPost[]>([])
+  const [connections, setConnections] = useState<SocialConnection[]>([])
   const [content, setContent] = useState('')
   const [platform, setPlatform] = useState<SocialPost['platform']>('instagram')
   const [scheduledAt, setScheduledAt] = useState('')
@@ -76,10 +85,11 @@ export default function Social() {
     setLoading(true)
     
     try {
-      const [{ data: postsData }, { data: metricsData }, { data: assetsData }] = await Promise.all([
+      const [{ data: postsData }, { data: metricsData }, { data: assetsData }, { data: connectionsData }] = await Promise.all([
         supabase.from('social_posts').select('*').order('created_at', { ascending: false }),
         supabase.from('social_metrics').select('*').order('date', { ascending: false }).limit(30),
         supabase.from('brand_assets').select('*').order('created_at'),
+        supabase.from('social_integrations').select('id,platform,account_name,account_username,connected').order('platform'),
       ])
       
       if (postsData && postsData.length > 0) {
@@ -93,6 +103,7 @@ export default function Social() {
         setMetrics([])
       }
       setBrandAssets((assetsData as BrandAsset[]) ?? [])
+      setConnections((connectionsData as SocialConnection[]) ?? [])
     } catch {
       setPosts([])
       setMetrics([])
@@ -102,6 +113,36 @@ export default function Social() {
 
   useEffect(() => {
     load()
+  }, [])
+
+  useEffect(() => {
+    const callbackUrl = new URL(window.location.href)
+    const code = callbackUrl.searchParams.get('code')
+    const state = callbackUrl.searchParams.get('state')
+    const providerError = callbackUrl.searchParams.get('error_description') || callbackUrl.searchParams.get('error')
+    if (providerError) {
+      callbackUrl.searchParams.delete('error')
+      callbackUrl.searchParams.delete('error_description')
+      callbackUrl.searchParams.delete('state')
+      window.history.replaceState({}, '', callbackUrl.toString())
+      showToast('Meta account connection was cancelled or denied.', 'error')
+      return
+    }
+    if (!code || !state) return
+
+    callbackUrl.searchParams.delete('code')
+    callbackUrl.searchParams.delete('state')
+    callbackUrl.searchParams.delete('auth_type')
+    callbackUrl.searchParams.delete('expires_in')
+    window.history.replaceState({}, '', callbackUrl.toString())
+    supabase.functions.invoke('social-oauth-callback', { body: { code, state } }).then(({ data, error }) => {
+      if (error || !data?.connected) {
+        showToast(data?.error || 'Could not connect the Meta account.', 'error')
+      } else {
+        showToast(data.instagram ? 'Facebook and Instagram connected.' : 'Facebook Page connected.', 'success')
+      }
+      load()
+    })
   }, [])
 
   const createPost = async (publishImmediately = false): Promise<string | null> => {
@@ -127,6 +168,15 @@ export default function Social() {
       load()
       return createdPost.id
     }
+  }
+
+  const connectMeta = async () => {
+    const { data, error } = await supabase.functions.invoke('social-oauth-start', { body: {} })
+    if (error || !data?.authorizationUrl) {
+      showToast(data?.error || 'Meta connection is not configured yet.', 'error')
+      return
+    }
+    window.location.assign(data.authorizationUrl)
   }
 
   const publishPost = async (id: string) => {
@@ -204,7 +254,20 @@ export default function Social() {
           <h1 className="text-xl font-medium text-black">Social Media</h1>
           <p className="text-sm text-black mt-0.5">Manage posts, track metrics, and build your brand</p>
         </div>
+        <button onClick={connectMeta} className="inline-flex items-center gap-2 rounded-lg avenize-gradient text-white px-4 py-2 text-sm font-medium hover:opacity-90 transition">
+          <Globe size={14} /> Connect Meta
+        </button>
       </div>
+      {connections.some((connection) => connection.connected) && (
+        <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-black">
+          <span className="font-medium">Connected:</span>
+          {connections.filter((connection) => connection.connected).map((connection) => (
+            <span key={connection.id} className="rounded-full border border-black/10 px-3 py-1">
+              {connection.platform} · {connection.account_username || connection.account_name || 'Account'}
+            </span>
+          ))}
+        </div>
+      )
 
       {/* Tabs */}
       <div className="flex gap-1 bg-white rounded-xl p-1 border border-black/[0.06] mb-6 w-fit">
