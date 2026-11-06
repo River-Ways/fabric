@@ -32,6 +32,9 @@
     "sarah-execute",
     "sarah-plan",
     "sarah-specialist-run",
+    "social-oauth-callback",
+    "social-oauth-start",
+    "social-publish",
     "subscription-checkout",
     "subscription-management",
     "transcribe-meeting",
@@ -50,6 +53,9 @@
     "sarah-approval",
     "sarah-execute",
     "sarah-plan",
+    "social-oauth-callback",
+    "social-oauth-start",
+    "social-publish",
     "transcribe-meeting",
     "webauthn"
   ]
