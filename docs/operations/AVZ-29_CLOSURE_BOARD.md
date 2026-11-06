@@ -1,6 +1,6 @@
 # AVZ-29 — ADS GATE Closure Board
 
-Successor candidate: `08057bb2d283333ca982de1773055499b68ecb24`
+Successor candidate: `5bebf3964dd57165657f3f5223007dd87048df97`
 Branch: `release/ads-gate-candidate-r2`
 Base: `1fb8f88c` | Parent: `b00712f7` | Frozen: `f182ea21` (unaltered)
 
@@ -14,9 +14,9 @@ with the evidence named in its closure test.
 | 3 | Secret detection preserved | CLOSED | Negative controls for real-shaped AWS/Stripe/GitHub tokens | AI dev | `secretScannerPrecision.test.ts` 8/8; disabling exclusions breaks it | none |
 | 4 | Full regression at exact SHA | CLOSED | Typecheck, unit, build, lint, security suites | AI dev | unit 1402/1402 (150 files); build exit 0 | none |
 | 5 | Database replay | CLOSED | Fresh PG15 replay | AI dev | 467/467 migrations apply cleanly; closure idempotent x3 | none |
-| 6 | Database suite accounting | CLOSED | Record 33/33 with 0 failures | AI dev | evidence doc states 33 passed / 33 total, 0 failed | none |
+| 6 | Database suite accounting | CLOSED | Record 35/35 with 0 failures | AI dev | evidence doc states 35 passed / 35 total, 0 failed | none |
 | 7 | Two failing DB suites root-caused | CLOSED | Investigate rather than waive | AI dev | both were PRODUCT defects (injected NULL assertion + link_entities mis-injection); fixed, both now PASS | none |
-| 8 | Exact-SHA CI execution | **BLOCKED** | Allocate a runner, then re-run at `08057bb2` | Repository owner | CI run at exact SHA completes with allocated runners | restore Actions quota or register a Windows x64 runner labelled `avenize-free`; run 42237190657 executes on allocation |
+| 8 | Exact-SHA CI execution | **BLOCKED** | Allocate a runner, then re-run at `5bebf396` | Repository owner | CI run at exact SHA completes with allocated runners | restore Actions quota or register a Windows x64 runner labelled `avenize-free`; run 42241287418 executes on allocation |
 | 9 | Independent review | **BLOCKED** | Grant a non-author read access; obtain attributable verdict | Repository owner | reviewer returns PASS/FAIL/BLOCKED per item at exact SHA | provide reviewer access |
 | 10 | Payment lifecycle verification | **NOT STARTED** | Run controlled real payment + attribution check | Owner (last) | ledger settles, entitlement unlocks, attribution recorded | authorize transaction, amount, method, conditions |
 | 11 | Production deployment | NOT AUTHORIZED | — | Owner | — | after 8, 9, 10 |
