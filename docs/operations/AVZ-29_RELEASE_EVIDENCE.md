@@ -34,7 +34,8 @@ Source and build:
 | Secret scan | PASS (604 files) |
 | Full security suite | exit 0, 6 entrypoint audits PASS |
 
-Database suites — **33 passed / 33 total, 0 failed**.
+Database suites — **35 passed / 35 total, 0 failed** (includes both
+`14_operational_business_graph_e2e` and `16_cross_module_journeys`).
 
 The two suites that previously failed are now green, and the investigation
 established they were **product defects, not environmental**:
@@ -57,8 +58,12 @@ A second, distinct defect: the closure's injection filter omitted
 `link_entities` (a self-guarding best-effort writer whose documented denial is to
 return without writing) was injected with the raising assertion by mistake.
 
-The earlier "environmental, absent `net` schema" explanation was **wrong** — the
-`net` warnings are unrelated noise from outbound-HTTP triggers. The fix is
+The earlier "environmental, absent `net` schema" explanation was **wrong**, and
+that was demonstrated rather than asserted: the `net` schema is indeed absent
+(0 rows in `information_schema.schemata`), four functions reference it, and
+suite 14 still **passes** while emitting two `schema "net" does not exist`
+warnings. The warnings are non-fatal noise from outbound-HTTP triggers, so they
+were never the cause. The fix is
 `zzzzzzzzzzzzzzzzzzzzzzzzzz_assert_null_scope_and_link_entities_guard_closure.sql`
 (26 `z` characters, so it sorts last and wins over the closure's re-injection).
 
