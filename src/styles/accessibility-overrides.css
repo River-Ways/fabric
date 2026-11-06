@@ -50,3 +50,5 @@ a[href="/privacy"]:hover {
 @media (prefers-reduced-motion: reduce) {
   .av-skip-link { transition: none; }
 }
+
+#avenize-public-main:focus { outline: 2px solid var(--av-primary); outline-offset: -2px; }
