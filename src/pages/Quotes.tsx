@@ -271,11 +271,7 @@ export default function Quotes() {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--av-text)]">Quotes</h1>
-          <p className="text-[var(--av-text)]">Create and manage quotes for your deals</p>
-        </div>
+      <AvenizePageHeader title="Quotes" description="Create and manage quotes for your deals">
         <button
           onClick={() => setShowNewQuote(true)}
           className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg font-medium hover:bg-[var(--av-primary)] transition"
@@ -283,7 +279,7 @@ export default function Quotes() {
           <AvenizeIcon name="add" size={18} />
           New Quote
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {deals.filter(d => !['won', 'lost'].includes(d.stage)).length > 0 && (
         <AvenizeVisualCard kind="relationship" className="p-4 mb-6">
