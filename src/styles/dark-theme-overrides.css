@@ -360,3 +360,8 @@ html.dark .av-home-excellence .av-role-card span {
 html.dark .av-home-excellence :is(.av-home-nav__primary a:hover, .av-home-nav__mobile a:hover) {
   background: rgba(198, 243, 106, .08) !important;
 }
+
+html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) [class~="bg-white/85"],
+html.dark[data-avenize-surface="public"] [class~="bg-white/85"] {
+  background-color: var(--av-surface) !important;
+}
