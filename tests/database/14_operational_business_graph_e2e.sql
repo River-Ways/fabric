@@ -544,7 +544,19 @@ BEGIN
     json_build_object('sub', 'aa000000-0000-4000-8000-000000000099')::text,
     false
   );
-  PERFORM public.scan_exceptions(v_biz);
+  -- A non-member must not be able to make the scan write. Two denial shapes
+  -- are acceptable and both must be tolerated here, because the security
+  -- property under test is "no row was written", not which shape produced it:
+  --   * graceful refusal - the function returns without writing; or
+  --   * canonical refusal - assert_business_access raises 42501.
+  -- The tenant closure deliberately standardised on raising, so asserting the
+  -- graceful shape specifically would test the older contract instead of the
+  -- property this leg exists for.
+  BEGIN
+    PERFORM public.scan_exceptions(v_biz);
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL; -- refused by raising; the row-count assertion below still applies.
+  END;
   SELECT count(*) INTO v_n
   FROM public.attention_exceptions
   WHERE business_id = v_biz AND entity_id = '0e2e0000-0000-4000-8000-0000000000fa';
