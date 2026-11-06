@@ -37,7 +37,8 @@ Implemented:
 - `BrandingProvider` now publishes complete semantic tokens and stable `--avenize-*` aliases, including surface, home background, elevated/glass surface, border, disabled text, and on-primary contrast;
 - Tailwind's `dark:` variant now follows the explicit `.dark` class set by Light/Dark/System selection;
 - a final `dark-theme-overrides.css` layer maps the app and public surfaces to the selected theme and normalizes common legacy neutral utilities while preserving semantic success/warning/danger colours;
-- the dark theme layer is imported last through the single canonical stylesheet entrypoint;\n- public product-story surfaces, legacy neutral utility classes, and primary/gradient action buttons have explicit dark-mode overrides.
+- the dark theme layer is imported last through the single canonical stylesheet entrypoint;
+- public product-story surfaces, legacy neutral utility classes, and primary/gradient action buttons have explicit dark-mode overrides.
 
 Existing saved workspace branding remains user-controlled. This change updates defaults and theme plumbing; it does not rewrite existing business-branding records or production data.
 
