@@ -1,4 +1,5 @@
 import { formatCurrency } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, Package, Plus, Search, X } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -134,15 +135,11 @@ export default function InventoryNigeria() {
 
   return (
     <div className="pb-20">
-      <div className="flex flex-wrap justify-between gap-3 mb-6">
-        <div>
-          <h1 className="text-xl font-medium">Inventory</h1>
-          <p className="text-sm opacity-70 mt-1">Products and atomic stock movements</p>
-        </div>
+      <AvenizePageHeader title="Inventory" description="Products and atomic stock movements">
         <button onClick={() => setShowItem(true)} className="px-4 py-2 rounded-lg avenize-gradient text-white flex items-center gap-2">
           <Plus size={16} /> Product
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {error && <div className="p-4 mb-5 rounded-xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{error}</div>}
 
