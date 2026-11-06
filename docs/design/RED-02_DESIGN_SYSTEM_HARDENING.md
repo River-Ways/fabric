@@ -56,7 +56,7 @@ Role, module, tool-authorization, and direct-route protection logic was not chan
 
 ### 1.5 Shared module page header
 
-The seven core business entry pages — CRM, Projects, Finance, HR, Inventory, Social, and Operations — used different heading sizes, weights, spacing, description colours, and action placement. A canonical `AvenizePageHeader` component and shared responsive style were added, then adopted by all seven pages without changing their data or workflow logic. The redesign closeout gate and UI constitution registry now enforce the shared primitive, and the UX suite checks the CRM header at a mobile viewport.
+The seven core business entry pages — CRM, Projects, Finance, HR, Inventory, Social, and Operations — used different heading sizes, weights, spacing, description colours, and action placement. A canonical `AvenizePageHeader` component and shared responsive style were added, then adopted by 18 pages spanning CRM, Projects, Finance, HR, Inventory, Social, Operations, Campaigns, Accounting, Payments, Settings, Events, Quotes, Tasks, Calendar, Approvals, Payroll, and Procurement. Data and workflow logic were left intact. The redesign closeout gate and UI constitution registry now enforce the shared primitive, and the UX suite checks the CRM header at a mobile viewport.
 
 ### 1.6 Keyboard navigation
 
