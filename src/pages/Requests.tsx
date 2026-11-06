@@ -1,4 +1,5 @@
 // Requests — the demand inbox. Every customer request across all leads.
+import AvenizeState from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 
 import { formatCurrency, formatDate, formatNumber } from '../lib/format'
@@ -51,7 +52,7 @@ export default function Requests() {
         </div>
 
         {loading ? (
-          <AvenizeVisualCard kind="story" className="p-6"><p className="text-sm text-[var(--av-text-muted)]">Loading requests…</p></AvenizeVisualCard>
+          <AvenizeState compact kind="loading" title="Loading requests" description="Bringing your customer demand into view." />
         ) : shown.length === 0 ? (
           <EmptyState
             gamified
