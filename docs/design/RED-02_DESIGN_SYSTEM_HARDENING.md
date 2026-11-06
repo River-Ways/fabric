@@ -48,8 +48,9 @@ All five shell groups previously declared `defaultOpen: false`, which suppressed
 Implemented:
 - removed the hard false defaults so the active route's group opens naturally;
 - added `aria-expanded` and `aria-controls` to the group disclosure buttons;
-- added stable IDs to group containers;
-- added an authenticated Playwright check for the CRM route's active Reach group.
+- kept each controlled panel mounted while collapsed so every `aria-controls` target exists; added stable panel IDs; added explicit navigation landmark labels;
+- added authenticated Playwright checks for active-route expansion, manual disclosure, and the controlled panel;
+- added a keyboard skip link to move directly to the main workspace and labelled the desktop/mobile navigation landmarks.
 
 Role, module, tool-authorization, and direct-route protection logic was not changed.
 
@@ -76,7 +77,8 @@ The brand constitution gate now checks:
 - the final dark token layer is wired for authenticated app surfaces.
 
 The UX suite now includes:
-- active navigation group expansion and disclosure semantics;
+- active navigation group expansion, manual disclosure, and disclosure semantics;
+- keyboard skip navigation to the main workspace;
 - explicit Light → Dark → Light selection, root mode state, and computed app-surface background;
 - the theme test intercepts branding writes so the test does not persist a user's preference.
 
