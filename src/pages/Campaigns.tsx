@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
