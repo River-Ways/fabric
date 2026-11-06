@@ -138,6 +138,22 @@ test.describe('Navigation (authenticated)', () => {
     expect(bounds?.width).toBeLessThanOrEqual(390)
   })
 
+  test('[Design] Finance uses the shared segmented view control', async ({ page }) => {
+    await page.goto('/app/finance')
+    await page.waitForLoadState('networkidle')
+
+    const views = page.getByRole('group', { name: 'Finance sections' })
+    await expect(views).toBeVisible()
+    const banking = views.getByRole('button', { name: /banking/i })
+    await banking.click()
+    await expect(banking).toHaveAttribute('aria-pressed', 'true')
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const bounds = await views.boundingBox()
+    expect(bounds?.width).toBeLessThanOrEqual(390)
+    expect(await banking.evaluate((element) => getComputedStyle(element).minHeight)).toBe('44px')
+  })
+
   test('[Navigation] Dashboard loads correctly', async ({ page }) => {
     await page.goto('/app')
     await page.waitForLoadState('networkidle')
