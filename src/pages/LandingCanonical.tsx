@@ -81,7 +81,8 @@ export default function LandingCanonical() {
   }
 
   return (
-    <main data-avenize-surface="public" className="av-home-excellence min-h-screen">
+    <main id="avenize-public-main" tabIndex={-1} data-avenize-surface="public" className="av-home-excellence min-h-screen">
+      <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
