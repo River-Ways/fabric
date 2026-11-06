@@ -368,3 +368,71 @@ It is **not** equivalent evidence for:
 So this alternative unblocks *nothing* by itself. It is the honest maximum while
 the account-level condition holds, and it should be recorded as
 `CI: local route at <anchor>, digest <sha256>` rather than as a green check.
+
+## §10 — Local route results, and the three defects it caught
+
+Run at the code anchor on this branch, `--all --with-db`:
+
+```
+57 PASS / 0 FAIL / 0 BLOCKED     RESULT: PASS
+```
+
+`edge functions` passes (21 tests) when a deno binary is supplied
+(`DENO_BIN`, or `npm i -D deno`). It is reported BLOCKED, not PASS, when deno is
+absent — the correct behaviour. Deno was provided locally as a binary and then
+**removed from `package.json`/`package-lock.json`/`deno.lock`**: it must not
+become a declared dependency of this change.
+
+### Three defects found by running the route, not by reading it
+
+1. **Stale generated contract — in this branch's own work.** The governance
+   gate failed on `supabase.contract.deterministic`: closure `08057bb2`
+   re-declares `link_entities`, so the generated contract must record that file
+   as its definition. Fixed by regenerating deterministically (a second run
+   produces no diff), committed as `dd6d6b76`. The gate caught a real drift the
+   code change caused.
+
+2. **Two secret scanners disagreed — pre-existing.** The Python scanner
+   allowlists `AKIATYCACAMLQCQAUEBR` (a byte sequence in the vendored Tesseract
+   WASM payload); the JS audit did not, so the same string passed one control and
+   failed the other. The failure was invisible to CI because `ci.yml` does not run
+   `audit-infrastructure.mjs` — only `avenize-chain-verification.yml` does.
+   Present since `b00712f7`, i.e. not introduced here. Fixed in `25b9819a` by
+   reusing the Python scanner's exact semantics, including the AWS-reserved
+   `EXAMPLE` form. The match loop was replaced with `hasCredential()`, which
+   tests every match rather than breaking on the first, so an allowlisted token
+   can no longer mask a later real credential in the same file. Negative control:
+   a file containing `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails.
+
+3. **The database gate was blocked by this session, not by the environment.**
+   `db:*` reported BLOCKED with "could not start postgres:15 container"; the
+   cause was this session's own replay container holding port 55441, the
+   script's default. Recorded because it is exactly the kind of "environmental"
+   label that hides a self-inflicted cause.
+
+### Two abortive readings worth recording
+
+- The first route run reported `ux gate` FAIL with 125 Mobile Safari tests
+  failing in ~2ms. That is a webkit launch failure, not a test result; fixed with
+  `sudo npx playwright install-deps webkit`. The chromium half of the same run
+  passed. A per-browser failure count, not a total, is what identifies this.
+- The `net`-schema warnings remain non-fatal noise (see §7 of the evidence doc)
+  and were disproved as the cause of the earlier suite failure.
+
+## §11 — Updated gate position
+
+| Gate | State | Evidence |
+|---|---|---|
+| Database migration + security suites | PASS | 35/35 DB suites; §7 replay pass 1 = 0/467 |
+| Candidate identity | RECORDED | branch head `25b9819a`; code anchor `08057bb2` |
+| Frozen baseline | PRESERVED | `f182ea21` unaltered; `main` `1fb8f88c` unaltered |
+| Local gate matrix | PASS | 57 PASS / 0 FAIL / 0 BLOCKED at the anchor |
+| Hosted CI | **BLOCKED (owner)** | run 42241287418 pending; hosted run 42233721391 failed pre-allocation |
+| Independent review | **BLOCKED (owner)** | no reviewer has executed the boundary tests against the anchor |
+| Live = candidate | **OPEN** | §6 — ledgers do not correspond |
+| Live carries the fixed defect | **OPEN** | §6b — `create_invoice`/`record_invoice_payment` bare on live |
+| Production + payment verification | NOT PERFORMED | deliberately; needs owner authorisation |
+
+The local route turning PASS does **not** move the release to YES. It closes the
+"no evidence" objection, not the independence, hosted-CI, or live-convergence
+objections. ADS gate remains **NO-GO**.
