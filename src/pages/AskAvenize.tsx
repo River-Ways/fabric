@@ -473,7 +473,9 @@ export default function AskAvenize() {
       ) : null}
 
       <div className="av-card flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite" aria-busy={busy}>
-        {!historyLoaded ? <AvenizeState compact kind="loading" title="Loading your conversation" description="Restoring your recent Sarah context." /> : null}\n\n        {messages.length === 0 && historyLoaded ? (
+        {!historyLoaded ? <AvenizeState compact kind="loading" title="Loading your conversation" description="Restoring your recent Sarah context." /> : null}
+
+        {messages.length === 0 && historyLoaded ? (
           <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-8">
             <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-primary)' }}>
               <Sparkles size={22} className="text-[var(--av-on-primary)]" aria-hidden="true" />
