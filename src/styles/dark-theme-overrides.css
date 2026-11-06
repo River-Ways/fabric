@@ -221,7 +221,7 @@ html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is
 html.dark[data-avenize-surface="public"] :is([class~="border-black/5"], [class~="border-black/10"], [class~="border-black/[0.06]"], [class~="border-black/[0.08]"], [class~="border-black/[0.12]"]) {
   border-color: var(--av-border) !important;
 }
-html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is([class~="text-black/50"], [class~="text-black/60"], [class~="text-black/70"]),
+html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is([class~="text-black/50"], [class~="text-black/55"], [class~="text-black/60"], [class~="text-black/70"]),
 html.dark[data-avenize-surface="public"] :is([class~="text-black/50"], [class~="text-black/60"], [class~="text-black/70"]) {
   color: var(--av-text-secondary) !important;
 }
@@ -229,4 +229,134 @@ html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is
 html.dark[data-avenize-surface="public"] :is([class~="bg-[#F8F9FA]"], [class~="bg-[#F4F4F5]"], [class~="bg-[#F5F5F5]"], [class~="bg-[#FAFAFA]"]) {
   background-color: var(--av-surface-2) !important;
   color: var(--av-text);
+}
+
+/* Canonical public homepage: the same Obsidian/Lime system in system-dark mode. */
+html.dark .av-home-excellence {
+  --av-home-ink: #F4F6F1;
+  --av-home-muted: #B7C0B9;
+  --av-home-line: rgba(244, 246, 241, .14);
+  --av-home-soft: #1B2224;
+  --av-home-paper: #121719;
+  --av-home-dark: #171D20;
+  --av-home-accent: #C6F36A;
+  --av-home-ink-accent: #C6F36A;
+  --av-home-crm: #C6F36A;
+  --av-home-finance: #C6F36A;
+  --av-home-people: #C6F36A;
+  --av-home-work: #C6F36A;
+  background: var(--av-home-paper) !important;
+  color: var(--av-home-ink) !important;
+}
+html.dark .av-home-excellence .av-home-nav__inner,
+html.dark .av-home-excellence .av-home-nav__mobile {
+  background: rgba(27, 34, 36, .94) !important;
+  border-color: var(--av-home-line) !important;
+  color: var(--av-home-ink) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .32);
+}
+html.dark .av-home-excellence :is(.av-home-nav__brand, .av-home-nav__primary a, .av-home-nav__login, .av-home-nav__menu, .av-home-nav__mobile a) {
+  color: var(--av-home-ink) !important;
+  border-color: var(--av-home-line) !important;
+}
+html.dark .av-home-excellence :is(.av-home-nav__brand-mark, .av-home-nav__mobile-intro, .av-home-nav__mobile a) {
+  background: var(--av-surface) !important;
+  border-color: var(--av-home-line) !important;
+}
+html.dark .av-home-excellence .av-home-nav__brand-type,
+html.dark .av-home-excellence .av-home-nav__primary b,
+html.dark .av-home-excellence .av-home-nav__status,
+html.dark .av-home-excellence .av-home-nav__mobile-intro small {
+  color: var(--av-home-muted) !important;
+}
+html.dark .av-home-excellence :is(.av-home-nav__cta, .av-home-nav__mobile-actions a:last-child, .av-home-primary) {
+  background: var(--av-home-accent) !important;
+  color: #171D20 !important;
+}
+html.dark .av-home-excellence .av-home-hero {
+  background:
+    radial-gradient(circle at 76% 30%, rgba(198, 243, 106, .13), transparent 24%),
+    radial-gradient(circle at 48% 78%, rgba(198, 243, 106, .035), transparent 30%),
+    linear-gradient(180deg, #171D20 0%, #121719 100%) !important;
+  color: var(--av-home-ink) !important;
+}
+html.dark .av-home-excellence :is(.av-home-title, .av-home-title em, .av-home-section-title, .av-home-final h2) {
+  color: var(--av-home-ink) !important;
+}
+html.dark .av-home-excellence :is(.av-home-kicker, .av-home-eyebrow, .av-home-scroll-cue, .av-scroll-cue) {
+  color: var(--av-home-muted) !important;
+}
+html.dark .av-home-excellence :is(.av-home-copy, .av-home-section-copy, .av-home-proof, .av-module-tile p) {
+  color: var(--av-home-muted) !important;
+}
+html.dark .av-home-excellence .av-home-secondary {
+  background: var(--av-surface) !important;
+  border-color: var(--av-home-line) !important;
+  color: var(--av-home-ink) !important;
+}
+html.dark .av-home-excellence :is(.av-business-core, .av-flow-node, .av-perspective-display, .av-perspective-mini, .av-module-tile) {
+  background: var(--av-surface) !important;
+  border-color: var(--av-home-line) !important;
+  color: var(--av-home-ink) !important;
+}
+html.dark .av-home-excellence .av-business-core__mark,
+html.dark .av-home-excellence .av-flow-node b,
+html.dark .av-home-excellence .av-module-tile__icon {
+  background: var(--av-surface-2) !important;
+  color: var(--av-home-accent) !important;
+}
+html.dark .av-home-excellence :is(.av-business-core__top, .av-business-core__state, .av-perspective-display__bar, .av-perspective-mini span) {
+  color: var(--av-home-muted) !important;
+}
+html.dark .av-home-excellence .av-perspective-tab {
+  color: var(--av-home-muted) !important;
+}
+html.dark .av-home-excellence .av-perspective-tab:hover {
+  background: var(--av-surface) !important;
+  color: var(--av-home-ink) !important;
+}
+html.dark .av-home-excellence .av-perspective-tab[data-active="true"] {
+  background: var(--av-home-accent) !important;
+  color: #171D20 !important;
+}
+html.dark .av-home-excellence .av-perspective-display__bar {
+  border-color: var(--av-home-line) !important;
+}
+html.dark .av-home-excellence .av-business-map {
+  background: #0D1214 !important;
+  border-color: var(--av-home-line) !important;
+}
+html.dark .av-home-excellence .av-map-node--decision {
+  background: var(--av-home-accent) !important;
+  border-color: var(--av-home-accent) !important;
+  color: #171D20 !important;
+}
+html.dark .av-home-excellence .av-map-node--decision :is(small, span) {
+  color: #27321A !important;
+}
+html.dark .av-home-excellence .av-role-card {
+  border-color: var(--av-home-line) !important;
+}
+html.dark .av-home-excellence .av-home-section--dark {
+  background: #0D1214 !important;
+  color: var(--av-home-ink) !important;
+}
+html.dark .av-home-excellence .av-home-section--soft,
+html.dark .av-home-excellence .av-home-final {
+  background: #121719 !important;
+}
+html.dark .av-home-excellence .av-home-final__panel {
+  background: #1B2224 !important;
+  color: var(--av-home-ink) !important;
+}
+html.dark .av-home-excellence .av-home-final__panel:after {
+  background: radial-gradient(circle, rgba(198, 243, 106, .18), transparent 65%) !important;
+}
+html.dark .av-home-excellence .av-home-final p,
+html.dark .av-home-excellence .av-role-card p,
+html.dark .av-home-excellence .av-role-card span {
+  color: var(--av-home-muted) !important;
+}
+html.dark .av-home-excellence :is(.av-home-nav__primary a:hover, .av-home-nav__mobile a:hover) {
+  background: rgba(198, 243, 106, .08) !important;
 }
