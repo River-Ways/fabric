@@ -41,11 +41,11 @@ type BrandAsset = {
 }
 
 const PLATFORMS = [
-  { id: 'instagram', name: 'Instagram', icon: Camera, color: 'bg-[var(--av-danger-soft)]500' },
-  { id: 'linkedin', name: 'LinkedIn', icon: Globe, color: 'bg-blue-600' },
+  { id: 'instagram', name: 'Instagram', icon: Camera, color: 'bg-[var(--av-danger)]' },
+  { id: 'linkedin', name: 'LinkedIn', icon: Globe, color: 'bg-[#0A66C2]' },
   { id: 'facebook', name: 'Facebook', icon: Globe, color: 'bg-[var(--av-primary-soft)]' },
   { id: 'twitter', name: 'X/Twitter', icon: Globe, color: 'bg-black' },
-  { id: 'tiktok', name: 'TikTok', icon: () => <span className="text-lg">🎵</span>, color: 'bg-[var(--av-danger-soft)]600' },
+  { id: 'tiktok', name: 'TikTok', icon: () => <span className="text-lg">🎵</span>, color: 'bg-[var(--av-primary)]' },
 ]
 
 export default function Social() {
@@ -196,13 +196,13 @@ export default function Social() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-medium text-black">Social Media</h1>
-          <p className="text-sm text-black mt-0.5">Manage posts, track metrics, and build your brand</p>
+          <h1 className="text-xl font-medium text-[var(--av-text)]">Social Media</h1>
+          <p className="text-sm text-[var(--av-text)] mt-0.5">Manage posts, track metrics, and build your brand</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-white rounded-xl p-1 border border-black/[0.06] mb-6 w-fit">
+      <div className="flex gap-1 bg-[var(--av-surface)] rounded-xl p-1 border border-[var(--av-border)] mb-6 w-fit">
         {tabs.map((tab) => {
           const Icon = tab.icon
           return (
@@ -212,7 +212,7 @@ export default function Social() {
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition ${
                 activeTab === tab.id
                   ? 'avenize-gradient text-white'
-                  : 'text-black hover:text-black'
+                  : 'text-[var(--av-text)] hover:text-[var(--av-text)]'
               }`}
             >
               <Icon size={14} />
@@ -226,7 +226,7 @@ export default function Social() {
       {activeTab === 'posts' && (
         <div className="space-y-6">
           {/* Compose */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+          <div className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] p-4">
             <div className="flex flex-wrap gap-2 mb-3">
               {PLATFORMS.map((p) => (
                 <button
@@ -235,7 +235,7 @@ export default function Social() {
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     platform === p.id
                       ? `${p.color} text-white`
-                      : 'bg-black/[0.04] text-black/60 hover:bg-black/[0.08]'
+                      : 'bg-black/[0.04] text-[var(--av-text)]/60 hover:bg-black/[0.08]'
                   }`}
                 >
                   <p.icon size={12} />
@@ -247,10 +247,10 @@ export default function Social() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="What's on your mind? Write your post here..."
-              className="w-full h-28 resize-none rounded-lg border border-black/10 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#111111]/30"
+              className="w-full h-28 resize-none rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
             />
             <div className="flex items-center justify-between mt-3">
-              <label className="flex items-center gap-2 text-xs text-black cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[var(--av-text)] cursor-pointer">
                 <Calendar size={14} />
                 <input
                   type="datetime-local"
@@ -259,7 +259,7 @@ export default function Social() {
                     setScheduledAt(e.target.value)
                     setIsScheduled(true)
                   }}
-                  className="border border-black/10 rounded px-2 py-1"
+                  className="border border-[var(--av-border)] rounded px-2 py-1"
                 />
               </label>
               <div className="flex gap-2">
@@ -292,17 +292,17 @@ export default function Social() {
           ) : (
             <div className="space-y-3">
               {posts.map((post) => (
-                <div key={post.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+                <div key={post.id} className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                       <span className={`w-8 h-8 rounded-full ${PLATFORMS.find(p => p.id === post.platform)?.color} flex items-center justify-center text-white`}>
                         <PlatformIcon platform={post.platform} />
                       </span>
-                      <span className="text-sm font-medium text-black capitalize">{post.platform}</span>
+                      <span className="text-sm font-medium text-[var(--av-text)] capitalize">{post.platform}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full ${
                         post.status === 'published' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                         post.status === 'scheduled' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
-                        'bg-white text-black'
+                        'bg-[var(--av-surface)] text-[var(--av-text)]'
                       }`}>
                         {post.status}
                       </span>
@@ -324,9 +324,9 @@ export default function Social() {
                       </button>
                     </div>
                   </div>
-                  <p className="text-sm text-black mb-3">{post.content}</p>
+                  <p className="text-sm text-[var(--av-text)] mb-3">{post.content}</p>
                   {post.status === 'published' && (
-                    <div className="flex items-center gap-4 text-xs text-black">
+                    <div className="flex items-center gap-4 text-xs text-[var(--av-text)]">
                       <span className="flex items-center gap-1"><Heart size={12} /> {post.likes_count}</span>
                       <span className="flex items-center gap-1"><MessageCircle size={12} /> {post.comments_count}</span>
                       <span className="flex items-center gap-1"><Share2 size={12} /> {post.shares_count}</span>
@@ -334,14 +334,14 @@ export default function Social() {
                     </div>
                   )}
                   {post.status === 'scheduled' && post.scheduled_at && (
-                    <p className="text-xs text-black">
+                    <p className="text-xs text-[var(--av-text)]">
                       Scheduled for {formatDateTime(post.scheduled_at)}
                     </p>
                   )}
                 </div>
               ))}
               {posts.length === 0 && (
-                <div className="text-center py-12 text-black">
+                <div className="text-center py-12 text-[var(--av-text)]">
                   <Send size={32} className="mx-auto mb-2 opacity-30" />
                   <p className="text-sm">No posts yet. Create your first post above!</p>
                 </div>
@@ -365,7 +365,7 @@ export default function Social() {
                   const totalFollowers = platformMetrics.reduce((sum, m) => sum + m.followers_count, 0)
                   const totalEngagement = platformMetrics.reduce((sum, m) => sum + m.engagement_count, 0)
                   return (
-                    <div key={p.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+                    <div key={p.id} className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] p-4">
                       <div className="flex items-center gap-2 mb-3">
                         <span className={`w-8 h-8 rounded-full ${p.color} flex items-center justify-center text-white`}>
                           <p.icon size={14} />
@@ -374,11 +374,11 @@ export default function Social() {
                       </div>
                       <div className="space-y-1">
                         <div className="flex justify-between text-xs">
-                          <span className="text-black">Followers</span>
+                          <span className="text-[var(--av-text)]">Followers</span>
                           <span className="font-medium">{formatNumber(totalFollowers)}</span>
                         </div>
                         <div className="flex justify-between text-xs">
-                          <span className="text-black">Engagement</span>
+                          <span className="text-[var(--av-text)]">Engagement</span>
                           <span className="font-medium">{formatNumber(totalEngagement)}</span>
                         </div>
                       </div>
@@ -388,38 +388,38 @@ export default function Social() {
               </div>
 
               {/* Quick Stats */}
-              <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
-                <p className="text-sm font-medium text-black mb-3">Total Performance</p>
+              <div className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] p-4">
+                <p className="text-sm font-medium text-[var(--av-text)] mb-3">Total Performance</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="text-center p-3 bg-black/[0.02] rounded-xl">
-                    <p className="text-2xl font-semibold text-black">
+                  <div className="text-center p-3 bg-[var(--av-surface-2)] rounded-xl">
+                    <p className="text-2xl font-semibold text-[var(--av-text)]">
                       {formatNumber(metrics.reduce((sum, m) => sum + m.followers_count, 0))}
                     </p>
-                    <p className="text-xs text-black mt-1">Total Followers</p>
+                    <p className="text-xs text-[var(--av-text)] mt-1">Total Followers</p>
                   </div>
-                  <div className="text-center p-3 bg-black/[0.02] rounded-xl">
-                    <p className="text-2xl font-semibold text-black">
+                  <div className="text-center p-3 bg-[var(--av-surface-2)] rounded-xl">
+                    <p className="text-2xl font-semibold text-[var(--av-text)]">
                       {formatNumber(metrics.reduce((sum, m) => sum + m.engagement_count, 0))}
                     </p>
-                    <p className="text-xs text-black mt-1">Engagements</p>
+                    <p className="text-xs text-[var(--av-text)] mt-1">Engagements</p>
                   </div>
-                  <div className="text-center p-3 bg-black/[0.02] rounded-xl">
-                    <p className="text-2xl font-semibold text-black">
+                  <div className="text-center p-3 bg-[var(--av-surface-2)] rounded-xl">
+                    <p className="text-2xl font-semibold text-[var(--av-text)]">
                       {formatNumber(metrics.reduce((sum, m) => sum + m.impressions_count, 0))}
                     </p>
-                    <p className="text-xs text-black mt-1">Impressions</p>
+                    <p className="text-xs text-[var(--av-text)] mt-1">Impressions</p>
                   </div>
-                  <div className="text-center p-3 bg-black/[0.02] rounded-xl">
-                    <p className="text-2xl font-semibold text-black">
+                  <div className="text-center p-3 bg-[var(--av-surface-2)] rounded-xl">
+                    <p className="text-2xl font-semibold text-[var(--av-text)]">
                       {formatNumber(metrics.reduce((sum, m) => sum + m.reach_count, 0))}
                     </p>
-                    <p className="text-xs text-black mt-1">Reach</p>
+                    <p className="text-xs text-[var(--av-text)] mt-1">Reach</p>
                   </div>
                 </div>
               </div>
 
               {/* Note about manual metrics entry */}
-              <p className="text-xs text-black text-center">
+              <p className="text-xs text-[var(--av-text)] text-center">
                 Metrics are synced manually or via integrations. Full analytics connections come in a later phase.
               </p>
             </>
@@ -431,25 +431,25 @@ export default function Social() {
       {activeTab === 'branding' && (
         <div className="space-y-6">
           {/* Brand Identity */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
-            <p className="text-sm font-medium text-black mb-4">Brand Identity</p>
+          <div className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] p-4">
+            <p className="text-sm font-medium text-[var(--av-text)] mb-4">Brand Identity</p>
             <div className="space-y-4">
               <div>
-                <label className="text-xs text-black block mb-1">Brand Name</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Brand Name</label>
                 <input
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
                   placeholder="Your brand name"
-                  className="w-full max-w-sm rounded-lg border border-black/10 px-3 py-2 text-sm"
+                  className="w-full max-w-sm rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="text-xs text-black block mb-1">Tagline</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Tagline</label>
                 <input
                   value={brandTagline}
                   onChange={(e) => setBrandTagline(e.target.value)}
                   placeholder="Your brand tagline"
-                  className="w-full max-w-sm rounded-lg border border-black/10 px-3 py-2 text-sm"
+                  className="w-full max-w-sm rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
                 />
               </div>
               <button
@@ -462,38 +462,38 @@ export default function Social() {
           </div>
 
           {/* Brand Colors */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
-            <p className="text-sm font-medium text-black mb-4">Brand Colors</p>
+          <div className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] p-4">
+            <p className="text-sm font-medium text-[var(--av-text)] mb-4">Brand Colors</p>
             <div className="flex items-center gap-4">
               <div>
-                <label className="text-xs text-black block mb-1">Primary</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Primary</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     value={primaryColor}
                     onChange={(e) => setPrimaryColor(e.target.value)}
-                    className="w-10 h-10 rounded-lg border border-black/10 cursor-pointer"
+                    className="w-10 h-10 rounded-lg border border-[var(--av-border)] cursor-pointer"
                   />
                   <input
                     value={primaryColor}
                     onChange={(e) => setPrimaryColor(e.target.value)}
-                    className="rounded-lg border border-black/10 px-2 py-1 text-xs w-20"
+                    className="rounded-lg border border-[var(--av-border)] px-2 py-1 text-xs w-20"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-xs text-black block mb-1">Secondary</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Secondary</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     value={secondaryColor}
                     onChange={(e) => setSecondaryColor(e.target.value)}
-                    className="w-10 h-10 rounded-lg border border-black/10 cursor-pointer"
+                    className="w-10 h-10 rounded-lg border border-[var(--av-border)] cursor-pointer"
                   />
                   <input
                     value={secondaryColor}
                     onChange={(e) => setSecondaryColor(e.target.value)}
-                    className="rounded-lg border border-black/10 px-2 py-1 text-xs w-20"
+                    className="rounded-lg border border-[var(--av-border)] px-2 py-1 text-xs w-20"
                   />
                 </div>
               </div>
@@ -514,14 +514,14 @@ export default function Social() {
           </div>
 
           {/* Brand Assets */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
-            <p className="text-sm font-medium text-black mb-4">Brand Assets</p>
+          <div className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] p-4">
+            <p className="text-sm font-medium text-[var(--av-text)] mb-4">Brand Assets</p>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               {['logo', 'banner', 'avatar', 'template'].map((type) => (
                 <button
                   key={type}
                   onClick={() => addBrandAsset(type as BrandAsset['asset_type'])}
-                  className="aspect-square rounded-xl border-2 border-dashed border-black/10 flex flex-col items-center justify-center gap-2 text-black hover:border-[#111111] hover:text-[#111111] transition"
+                  className="aspect-square rounded-xl border-2 border-dashed border-[var(--av-border)] flex flex-col items-center justify-center gap-2 text-[var(--av-text)] hover:border-[var(--av-primary)] hover:text-[var(--av-primary)] transition"
                 >
                   <Image size={20} />
                   <span className="text-xs capitalize">{type}</span>
@@ -531,7 +531,7 @@ export default function Social() {
             {brandAssets.length > 0 && (
               <div className="mt-4 space-y-2">
                 {brandAssets.map((asset) => (
-                  <div key={asset.id} className="flex items-center justify-between py-2 border-b border-black/5">
+                  <div key={asset.id} className="flex items-center justify-between py-2 border-b border-[var(--av-border)]">
                     <div className="flex items-center gap-2">
                       {asset.color_hex && (
                         <div
@@ -540,7 +540,7 @@ export default function Social() {
                         />
                       )}
                       <span className="text-sm">{asset.name}</span>
-                      <span className="text-xs text-black capitalize">({asset.asset_type})</span>
+                      <span className="text-xs text-[var(--av-text)] capitalize">({asset.asset_type})</span>
                     </div>
                   </div>
                 ))}
