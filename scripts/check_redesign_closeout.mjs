@@ -16,8 +16,8 @@ const required = [
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
 const appRoutesSource = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8')
 const shellSource = fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8')
-const declaredRoutes = new Set([...appRoutesSource.matchAll(/<Route\\s+(?:\\n\\s*)?path=["']([^"']+)["']/g)].map(match => match[1]))
-const navigationTargets = [...shellSource.matchAll(/\\bto(?:=|:)\\s*["']([^"']+)["']/g)]
+const declaredRoutes = new Set([...appRoutesSource.matchAll(/<Route\s+(?:\n\s*)?path=["']([^"']+)["']/g)].map(match => match[1]))
+const navigationTargets = [...shellSource.matchAll(/\bto(?:=|:)\s*["']([^"']+)["']/g)]
   .map(match => match[1])
   .filter(target => target.startsWith('/app/'))
 const missingNavigationTargets = [...new Set(navigationTargets)]
