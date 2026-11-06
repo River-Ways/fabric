@@ -33,10 +33,11 @@ Accounting retains its existing rule that ledger totals are not presented as zer
 
 ## Static acceptance
 
-The redesign closeout gate now checks:
+A focused frontend component test now exercises all twelve state kinds, the live status/alert roles, the busy announcement, and the retry action. The redesign closeout gate now checks:
 - all 24 page-header adopters;
 - all eight segmented-control adopters;
 - shared state vocabulary and implementation;
+- the twelve-state component accessibility/action test;
 - inventory loading/error/first-use/no-results handling;
 - accounting loading/error/first-use handling;
 - campaign loading and first-use handling;
