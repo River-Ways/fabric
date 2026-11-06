@@ -94,7 +94,7 @@ def main() -> int:
         fail("src/main.tsx must load the self-hosted Hanken Grotesk Variable font", failures)
     if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
         fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
-    if not re.search(r"--av-font-editorial:\\s*var\\(--av-font-product\\)", visual_css):
+    if not re.search(r"--av-font-editorial:\s*var\(--av-font-product\)", visual_css):
         fail("editorial hierarchy must use the canonical Hanken product font, not a second typeface", failures)
     if "#product .feature-visual span{font-family:var(--av-font-product)!important}" not in constitution_css:
         fail("public product feature labels must use the canonical Hanken product font", failures)
