@@ -454,7 +454,7 @@ export default function AskAvenize() {
                   <button
                     disabled={reviewingRun === run.id}
                     onClick={() => reviewApproval(run, true)}
-                    className="flex-1 rounded-lg px-3 py-2 text-xs border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 min-h-11 rounded-lg px-3 py-2 text-xs border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <CheckCircle2 size={12} aria-hidden="true" /> Approve
                   </button>
@@ -476,7 +476,7 @@ export default function AskAvenize() {
         {!historyLoaded ? <AvenizeState compact kind="loading" title="Loading your conversation" description="Restoring your recent Sarah context." /> : null}\n\n        {messages.length === 0 && historyLoaded ? (
           <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-8">
             <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-primary)' }}>
-              <Sparkles size={22} className="text-white" aria-hidden="true" />
+              <Sparkles size={22} className="text-[var(--av-on-primary)]" aria-hidden="true" />
             </div>
             <div>
               <p className="text-sm font-medium text-[var(--av-text)]">Sarah is ready</p>
@@ -489,7 +489,7 @@ export default function AskAvenize() {
                 <button
                   key={s}
                   onClick={() => ask(s)}
-                  className="text-xs px-3 py-2 rounded-full border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] hover:text-[var(--av-primary)] transition"
+                  className="min-h-11 text-xs px-3 py-2 rounded-full border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] hover:text-[var(--av-primary)] transition"
                 >
                   {s}
                 </button>
