@@ -40,13 +40,14 @@
     }
   },
   "tokens": {
-    "$comment": "The token foundation. Components must consume these, never re-declare. `foundation`/`brand`/`runtime_override` are the precedence order for a token redeclared across them; `runtime_layers` names further sheets that legitimately re-declare foundation tokens at :root. A conflict involving a sheet NOT named here is drift and fails the gate.",
+    "$comment": "The token foundation. Components must consume these, never re-declare. `foundation`/`brand`/`runtime_override` are the precedence order; `runtime_layers` names explicit theme/visual layers allowed to refine tokens. A conflict involving a sheet NOT named here is drift and fails the gate.",
     "foundation": "src/styles/avenize-design-constitution.css",
     "brand": "src/styles/avenize-brand.css",
     "runtime_override": "src/styles/avenize-brand-final.css",
     "runtime_layers": [
       "src/styles/avenize-visual-system.css",
-      "src/styles/organism.css"
+      "src/styles/organism.css",
+      "src/styles/dark-theme-overrides.css"
     ]
   },
   "baseline": {
