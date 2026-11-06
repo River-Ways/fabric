@@ -61,6 +61,22 @@ const DEFAULT_LOCALE: Locale = {
 const LOCALE_STORAGE_KEY = 'avenize.locale'
 const CURRENCY_STORAGE_KEY = 'avenize.currency'
 
+function getBrowserDefaultLocale(): Locale {
+  if (typeof navigator === 'undefined') return DEFAULT_LOCALE
+  try {
+    const browserLocale = navigator.language || 'en-NG'
+    const requestedLanguage = browserLocale.split('-')[0].toLowerCase()
+    const language = LANGUAGES.some((item) => item.code === requestedLanguage) ? requestedLanguage : 'en'
+    const regionalLocale = browserLocale.toLowerCase().startsWith(language + '-')
+      ? browserLocale
+      : REGIONAL_LOCALES.find((item) => item.language === language)?.locale ?? language
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_LOCALE.timezone
+    return { ...DEFAULT_LOCALE, language, regional_locale: regionalLocale, timezone }
+  } catch {
+    return DEFAULT_LOCALE
+  }
+}
+
 // Translation strings scaffold
 type TranslationKeys = {
   // Common
@@ -714,7 +730,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     if (typeof window === 'undefined') return DEFAULT_LOCALE
     try {
       const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY)
-      if (!stored) return DEFAULT_LOCALE
+      if (!stored) return getBrowserDefaultLocale()
       const parsed = JSON.parse(stored) as Partial<Locale>
       const code = typeof parsed.language === 'string' ? parsed.language : DEFAULT_LOCALE.language
       if (!LANGUAGES.some((item) => item.code === code)) return DEFAULT_LOCALE
