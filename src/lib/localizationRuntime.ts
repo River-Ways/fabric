@@ -1,6 +1,9 @@
 let activeLocale = 'en-NG'
 let activeCurrency = 'NGN'
-let activeTimeZone = 'Africa/Lagos'
+let activeTimeZone = (() => {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Lagos' }
+  catch { return 'Africa/Lagos' }
+})()
 
 export function setActiveLocale(locale: string) {
   activeLocale = locale || 'en-NG'
