@@ -16,7 +16,13 @@
 #     EMAIL_FROM="Avenize <hello@avenize.app>" RESEND_WEBHOOK_SECRET=... \
 #     APP_URL=https://app.avenize.com \
 #     EMAIL_SERVICE_CRON_SECRET=<random> PLATFORM_HEALTH_CRON_SECRET=<random> \
+#     META_APP_ID=... META_APP_SECRET=... META_GRAPH_API_VERSION=vX.Y \
+#     SOCIAL_META_REDIRECT_URI=https://app.avenize.com/app/social \
+#     SOCIAL_TOKEN_ENCRYPTION_KEY=<base64url-32-byte-key> \
+#     SOCIAL_PUBLISH_CRON_SECRET=<random-32+-char-secret> \
 #     --project-ref $PROJECT_REF
+# Also store SOCIAL_PUBLISH_CRON_SECRET in Supabase Vault as
+# social_publish_cron_secret; pg_cron reads it for scheduled worker calls.
 set -u
 
 PROJECT_REF="${PROJECT_REF:-kgsgqvatyleetyquffya}"
