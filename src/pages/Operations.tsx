@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import AvenizeState from '../components/AvenizeState'
 import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
@@ -85,7 +86,7 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
     setLoading(false)
   }
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
+  if (loading) return <AvenizeState kind="loading" title="Preparing operations" description="Loading your operating workspace and current work." />
 
   return (
     <div>
