@@ -14,7 +14,7 @@ type SocialPost = {
   image_url: string | null
   scheduled_at: string | null
   published_at: string | null
-  status: 'draft' | 'scheduled' | 'published' | 'failed'
+  status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed'
   likes_count: number
   comments_count: number
   shares_count: number
@@ -103,40 +103,44 @@ export default function Social() {
     load()
   }, [])
 
-  const createPost = async () => {
+  const createPost = async (publishImmediately = false): Promise<string | null> => {
     if (!content.trim()) {
       showToast('Write something first', 'error')
-      return
+      return null
     }
-    const { error } = await supabase.from('social_posts').insert({
+    const { data: createdPost, error } = await supabase.from('social_posts').insert({
       platform,
       content,
-      scheduled_at: isScheduled && scheduledAt ? new Date(scheduledAt).toISOString() : null,
-      status: isScheduled ? 'scheduled' : 'draft',
+      scheduled_at: !publishImmediately && isScheduled && scheduledAt ? new Date(scheduledAt).toISOString() : null,
+      status: !publishImmediately && isScheduled ? 'scheduled' : 'draft',
       created_by: staff?.id,
-    })
-    if (error) {
+    }).select('id').single()
+    if (error || !createdPost) {
       showToast('Failed to create post', 'error')
+      return null
     } else {
       showToast(isScheduled ? 'Post scheduled!' : 'Draft saved!', 'success')
       setContent('')
       setScheduledAt('')
       setIsScheduled(false)
       load()
+      return createdPost.id
     }
   }
 
   const publishPost = async (id: string) => {
-    const { error } = await supabase.from('social_posts').update({
-      status: 'published',
-      published_at: new Date().toISOString(),
-    }).eq('id', id)
+    const { data, error } = await supabase.functions.invoke('social-publish', { body: { postId: id } })
     if (error) {
-      showToast('Failed to publish', 'error')
-    } else {
-      showToast('Post published! 🚀', 'success')
-      load()
+      showToast('Publishing failed. Check the connection and try again.', 'error')
+      return
     }
+    if (data?.status !== 'published') {
+      showToast(data?.error || 'The platform did not confirm publication.', 'error')
+      load()
+      return
+    }
+    showToast('Post published successfully', 'success')
+    load()
   }
 
   const deletePost = async (id: string) => {
@@ -272,10 +276,8 @@ export default function Social() {
                 {content.trim() && (
                   <button
                     onClick={async () => {
-                      await createPost()
-                      if (posts.length > 0) {
-                        await publishPost(posts[0].id)
-                      }
+                      const postId = await createPost(true)
+                      if (postId) await publishPost(postId)
                     }}
                     className="rounded-lg avenize-gradient text-white px-4 py-2 text-sm font-medium hover:opacity-90 transition"
                   >
@@ -302,13 +304,14 @@ export default function Social() {
                       <span className={`text-xs px-2 py-0.5 rounded-full ${
                         post.status === 'published' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                         post.status === 'scheduled' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
+                        post.status === 'failed' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
                         'bg-white text-black'
                       }`}>
                         {post.status}
                       </span>
                     </div>
                     <div className="flex gap-2">
-                      {post.status === 'draft' && (
+                      {(post.status === 'draft' || post.status === 'failed') && (
                         <button
                           onClick={() => publishPost(post.id)}
                           className="text-xs text-[#111111] hover:underline"
@@ -332,6 +335,12 @@ export default function Social() {
                       <span className="flex items-center gap-1"><Share2 size={12} /> {post.shares_count}</span>
                       <span className="flex items-center gap-1"><Eye size={12} /> {post.impressions_count} views</span>
                     </div>
+                  )}
+                  {post.status === 'failed' && post.publish_error && (
+                    <p className="text-xs text-[var(--av-danger)] mb-2">{post.publish_error}</p>
+                  )}
+                  {post.status === 'publishing' && (
+                    <p className="text-xs text-black mb-2">Publishing to {post.platform}…</p>
                   )}
                   {post.status === 'scheduled' && post.scheduled_at && (
                     <p className="text-xs text-black">
