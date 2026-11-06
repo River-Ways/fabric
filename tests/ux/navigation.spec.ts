@@ -96,6 +96,23 @@ test.describe('Navigation (authenticated)', () => {
     await expect(panel).toBeVisible()
   })
 
+  test('[Navigation] Large groups progressively disclose the remaining destinations', async ({ page }) => {
+    await page.goto('/app')
+    await page.waitForLoadState('networkidle')
+
+    const reachDisclosure = page.locator('aside button[aria-controls="nav-group-reach-items"]')
+    await reachDisclosure.click()
+    const panel = page.locator('#nav-group-reach-items')
+    const showAll = panel.getByRole('button', { name: /^show all \d+/i })
+    await expect(showAll).toBeVisible()
+    await showAll.click()
+    await expect(panel.getByRole('button', { name: /^show less$/i })).toBeVisible()
+    expect(await panel.locator('a').count()).toBeGreaterThan(6)
+
+    await panel.getByRole('button', { name: /^show less$/i }).click()
+    expect(await panel.locator('a').count()).toBe(6)
+  })
+
   test('[Navigation] Active section expands and exposes its disclosure state', async ({ page }) => {
     await page.goto('/app/crm')
     await page.waitForLoadState('networkidle')
