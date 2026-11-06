@@ -45,7 +45,11 @@ alter table public.social_integrations
 -- the service role and the private credential store.
 drop policy if exists "Users can view own business social integrations" on public.social_integrations;
 drop policy if exists "Users can manage own business social integrations" on public.social_integrations;
-create policy "Business staff can view social connection metadata"
+drop policy if exists social_integrations_business_staff_select on public.social_integrations;
+drop policy if exists social_integrations_business_admin_insert on public.social_integrations;
+drop policy if exists social_integrations_business_admin_update on public.social_integrations;
+drop policy if exists social_integrations_business_admin_delete on public.social_integrations;
+create policy social_integrations_business_staff_select
   on public.social_integrations for select
   to authenticated
   using (
@@ -55,7 +59,7 @@ create policy "Business staff can view social connection metadata"
         and s.business_id = social_integrations.business_id
     )
   );
-create policy "Business admins can insert social connection metadata"
+create policy social_integrations_business_admin_insert
   on public.social_integrations for insert
   to authenticated
   with check (
@@ -66,7 +70,7 @@ create policy "Business admins can insert social connection metadata"
         and s.role in ('owner', 'admin')
     )
   );
-create policy "Business admins can update social connection metadata"
+create policy social_integrations_business_admin_update
   on public.social_integrations for update
   to authenticated
   using (
@@ -85,7 +89,7 @@ create policy "Business admins can update social connection metadata"
         and s.role in ('owner', 'admin')
     )
   );
-create policy "Business admins can delete social connection metadata"
+create policy social_integrations_business_admin_delete
   on public.social_integrations for delete
   to authenticated
   using (
