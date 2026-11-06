@@ -69,6 +69,8 @@ export default function Social() {
   const [content, setContent] = useState('')
   const [platform, setPlatform] = useState<SocialPost['platform']>('instagram')
   const [scheduledAt, setScheduledAt] = useState('')
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+  const [uploadingMedia, setUploadingMedia] = useState(false)
   const [isScheduled, setIsScheduled] = useState(false)
   
   // Metrics state
@@ -154,6 +156,7 @@ export default function Social() {
       business_id: staff?.business_id,
       platform,
       content,
+      image_url: imageUrl,
       scheduled_at: !publishImmediately && isScheduled && scheduledAt ? new Date(scheduledAt).toISOString() : null,
       status: !publishImmediately && isScheduled ? 'scheduled' : 'draft',
       created_by: staff?.id,
@@ -164,11 +167,46 @@ export default function Social() {
     } else {
       showToast(publishImmediately ? 'Post created; sending to the platform…' : isScheduled ? 'Post scheduled!' : 'Draft saved!', 'success')
       setContent('')
+      setImageUrl(null)
       setScheduledAt('')
       setIsScheduled(false)
       load()
       return createdPost.id
     }
+  }
+
+  const uploadSocialMedia = async (file?: File) => {
+    if (!file) return
+    if (!staff?.business_id) {
+      showToast('Select a business before uploading media.', 'error')
+      return
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showToast('Use a JPG, PNG, or WebP image.', 'error')
+      return
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showToast('Social images must be 8 MB or smaller.', 'error')
+      return
+    }
+
+    setUploadingMedia(true)
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+    const path = `${staff.business_id}/social/${crypto.randomUUID()}-${safeName}`
+    const { error: uploadError } = await supabase.storage.from('brand-assets').upload(path, file, {
+      contentType: file.type,
+      cacheControl: '3600',
+      upsert: false,
+    })
+    if (uploadError) {
+      showToast('Image upload failed. Try again.', 'error')
+      setUploadingMedia(false)
+      return
+    }
+    const { data: publicUrl } = supabase.storage.from('brand-assets').getPublicUrl(path)
+    setImageUrl(publicUrl.publicUrl)
+    setUploadingMedia(false)
+    showToast('Image ready for your social post.', 'success')
   }
 
   const connectMeta = async () => {
@@ -319,6 +357,30 @@ export default function Social() {
               placeholder="What's on your mind? Write your post here..."
               className="w-full h-28 resize-none rounded-lg border border-black/10 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#111111]/30"
             />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-black/10 px-3 py-2 text-xs font-medium text-black hover:bg-black/[0.03]">
+                <Image size={14} />
+                {uploadingMedia ? 'Uploading image…' : 'Add image'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={uploadingMedia}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    void uploadSocialMedia(file)
+                    event.target.value = ''
+                  }}
+                  className="sr-only"
+                />
+              </label>
+              {imageUrl && (
+                <div className="flex items-center gap-2">
+                  <img src={imageUrl} alt="Social post preview" className="h-12 w-12 rounded-lg object-cover" />
+                  <button type="button" onClick={() => setImageUrl(null)} className="text-xs text-[var(--av-danger)] hover:underline">Remove image</button>
+                </div>
+              )}
+              {platform === 'instagram' && <span className="text-xs text-black/60">Instagram feed posts require an image.</span>}
+            </div>
             <div className="flex items-center justify-between mt-3">
               <label className="flex items-center gap-2 text-xs text-black cursor-pointer">
                 <Calendar size={14} />
