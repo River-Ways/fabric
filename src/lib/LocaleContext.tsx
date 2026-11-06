@@ -10,6 +10,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES, REGIONAL_LOCALES } from './languageRegistry'
 import { setActiveCurrency, setActiveLocale } from './localizationRuntime'
+import { CURRENCY_CATALOG } from './currencyCatalog'
 
 export type Language = {
   code: string
@@ -701,7 +702,12 @@ const LocaleContext = createContext<LocaleContextType | undefined>(undefined)
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState(() => {
     if (typeof window === 'undefined') return 'NGN'
-    try { return window.localStorage.getItem(CURRENCY_STORAGE_KEY) || 'NGN' } catch { return 'NGN' }
+    try {
+      const stored = (window.localStorage.getItem(CURRENCY_STORAGE_KEY) || 'NGN').toUpperCase()
+      return CURRENCY_CATALOG.some((option) => option.code === stored) ? stored : 'NGN'
+    } catch {
+      return 'NGN'
+    }
   })
 
   const [locale, setLocale] = useState<Locale>(() => {
@@ -731,7 +737,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     setActiveCurrency(currency)
   }, [language, locale.regional_locale, currency])
 
-  const setCurrency = useCallback((code: string) => { setCurrencyState(code.toUpperCase()) }, [])
+  const setCurrency = useCallback((code: string) => {
+    const normalized = code.trim().toUpperCase()
+    if (CURRENCY_CATALOG.some((option) => option.code === normalized)) setCurrencyState(normalized)
+  }, [])
 
   const setLanguage = useCallback((code: string) => {
     if (!LANGUAGES.some((item) => item.code === code)) return
