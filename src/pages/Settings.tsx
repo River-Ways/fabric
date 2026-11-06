@@ -11,9 +11,9 @@ export default function Settings() {
   const { staff } = useAuth()
   const { locale, currency, setCurrency, setLanguage, setTimezone, translations } = useLocale()
   const timeZoneGroups = groupTimeZones(getSupportedTimeZones())
-  if (!timeZoneGroups[locale.timezone.split('/')[0]]?.includes(locale.timezone)) {
-    const region = locale.timezone.includes('/') ? locale.timezone.split('/')[0] : 'Other'
-    timeZoneGroups[region] = [...(timeZoneGroups[region] ?? []), locale.timezone].sort((a, b) => a.localeCompare(b))
+  const currentTimeZoneRegion = locale.timezone.includes('/') ? locale.timezone.split('/')[0] : 'Other'
+  if (!timeZoneGroups[currentTimeZoneRegion]?.includes(locale.timezone)) {
+    timeZoneGroups[currentTimeZoneRegion] = [...(timeZoneGroups[currentTimeZoneRegion] ?? []), locale.timezone].sort((a, b) => a.localeCompare(b))
   }
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
 
