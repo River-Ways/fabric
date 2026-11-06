@@ -1,4 +1,5 @@
 // Executive Cockpit — role-segregated decision view for CEO/CFO/COO.
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // Master Build Guide §10: revenue, cash, pipeline, people, operational
 // health, exceptions, goals — with drill-down. Distinct from the
 // personal Dashboard: this is the whole-business mirror for leaders.
@@ -178,15 +179,7 @@ export default function ExecutiveCockpit() {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <DbStateBanner state={dbState} />
-      <div className="mb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--av-text)] flex items-center gap-2">
-            <Target size={24} className="text-[var(--av-primary)]" /> Executive Cockpit
-          </h1>
-          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
-            The whole business on one screen. Drill into any metric. Every number is tagged by what it is — fact, inference or estimate.
-          </p>
-        </div>
+<AvenizePageHeader title={<><Target size={22} className="text-[var(--av-primary)]" /> Executive Cockpit</>} description="The whole business on one screen. Drill into any metric. Every number is tagged by what it is — fact, inference or estimate.">
         <div className="flex gap-1 p-1 rounded-xl bg-[var(--av-surface-3)]">
           {LENSES.map(l => {
             const Icon = l.icon
@@ -201,7 +194,8 @@ export default function ExecutiveCockpit() {
             )
           })}
         </div>
-      </div>
+
+      </AvenizePageHeader>
 
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
