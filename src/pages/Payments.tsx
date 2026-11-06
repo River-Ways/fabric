@@ -1,4 +1,5 @@
 import { formatCurrency } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Plus, Search, X } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
