@@ -14,8 +14,8 @@ The inventory was taken from the recursive Git tree and the application route/sh
 | Surface | Observed footprint | Interpretation |
 |---|---:|---|
 | React page source files | 157 | Page modules, including public, authenticated, admin, portal, and supporting views |
-| React component source files | 94 | Shared and feature-level components |
-| CSS files under `src/styles` | 13 | Multiple historical and active styling layers |
+| React component source files | 96 | Shared and feature-level components |
+| CSS files under `src/styles` | 14 | Multiple historical and active styling layers |
 | Route declarations in `src/App.tsx` | 181 | Includes nested routes, aliases, redirects, parameterized routes, and fallback routes; not 181 unique screens |
 | Global language registry | 40 codes | Registry target is met |
 | Languages marked live | 10 | `en, zh, es, hi, ar, fr, pt, yo, ha, ig` |
@@ -50,6 +50,8 @@ The shell defines five primary groups: **Home, Reach, Money, People, Operations*
 ## 3. Existing shared foundations to reuse
 
 - `src/components/AvenizeState.tsx` defines twelve states: loading, first-use, empty, refreshing, saving, success, error, partial, offline, permission, not-found, and no-results.
+- `src/components/AvenizePageHeader.tsx` is the canonical responsive page identity/action header; it is now adopted by 24 business pages.
+- `src/components/AvenizeSegmentedControl.tsx` is the canonical accessible view/filter selector; it is now adopted by eight modules.
 - `src/styles/avenize-visual-system.css` defines typography, spacing, density, shape, motion, and icon tokens.
 - `src/styles/avenize-design-constitution.css` defines the canonical Obsidian/Electric Lime identity and shared primitives.
 - `src/styles/avenize-final-experience.css` normalizes shared application surfaces and mobile shell behaviour.
@@ -57,6 +59,18 @@ The shell defines five primary groups: **Home, Reach, Money, People, Operations*
 - Existing scripts include brand, design constitution, UI contract, legacy UI, redesign closeout, localization catalog, and localization-format gates.
 
 **Important distinction:** existence of a shared primitive or gate does not prove universal adoption or a passing result. RED-02/03 must establish and test the actual adoption contract.
+
+## 3.1 Current redesign implementation progress
+
+The source baseline has been extended on this branch:
+- 24 core business pages now use the shared page header; eight view-heavy modules use the shared segmented control.
+- Desktop navigation opens the active section by route, progressively discloses large groups, preserves the active destination, and retains all authorized destinations in the collapsed icon rail.
+- App and core public pages now have keyboard skip navigation; desktop/mobile navigation landmarks are labelled.
+- The canonical public homepage and product story now have explicit Obsidian/Lime system-dark surfaces.
+- Representative module loading/error/first-use/no-results states have been migrated to the shared state primitive; inventory and accounting no longer present unavailable or unconfigured sources as a valid empty/zero state.
+- Business Home no longer claims an all-clear when the business-health snapshot is unavailable.
+- The 40-language registry remains split between 10 complete/live catalogs and 30 planned catalogs; the currency catalog has 46 codes; timezone selection now uses the browser's IANA catalog and the selected timezone is applied to shared date/time formatters.
+- Static gates and browser regression cases cover these additions, but none has yet been executed successfully in this environment.
 
 ## 4. Baseline defects found and corrected in this workstream
 
