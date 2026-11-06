@@ -461,7 +461,7 @@ export default function AskAvenize() {
                   <button
                     disabled={reviewingRun === run.id}
                     onClick={() => reviewApproval(run, false)}
-                    className="flex-1 rounded-lg px-3 py-2 text-xs border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 min-h-11 rounded-lg px-3 py-2 text-xs border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <XCircle size={12} aria-hidden="true" /> Decline
                   </button>
