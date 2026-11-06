@@ -41,6 +41,7 @@ const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), '
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
 const refinement = fs.readFileSync(path.join(root, 'src/styles/avenize-design-refinement.css'), 'utf8')
 const stateSource = fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8')
+const commandCenterSource = fs.readFileSync(path.join(root, 'src/components/BusinessCommandCenter.tsx'), 'utf8')
 const pageHeaderPages = [
   'src/pages/CRM.tsx',
   'src/pages/ProjectsNigeria.tsx',
@@ -93,6 +94,7 @@ const checks = [
   // "one Sarah surface", so the retired component must stay gone.
   ['Sarah canonical surface', !fs.existsSync(path.join(root, 'src/components/SarahChat.tsx')) && fs.existsSync(path.join(root, 'src/pages/AskAvenize.tsx'))],
   ['home orientation surface', /data-avenize-home/.test(fs.readFileSync(path.join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8'))],
+  ['home does not claim all-clear without health data', /health == null \? 'data unavailable'/.test(commandCenterSource) && /business health snapshot is unavailable/.test(commandCenterSource)],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['skip navigation', /av-skip-link/.test(shellSource) && /id="avenize-main-content"/.test(shellSource)],
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
