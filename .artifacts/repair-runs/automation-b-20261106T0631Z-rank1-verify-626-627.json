@@ -1,0 +1,70 @@
+{
+  "artifact": "repair-run",
+  "run_id": "automation-b-20261106T0631Z",
+  "timestamp_utc": "2026-11-06T06:36:00Z",
+  "stage": "Automation B - autonomous repair loop",
+  "mode": "DEDUP_VERIFY",
+  "queue_source": ".artifacts/engineering-queue.json (generated 2026-11-06T06:07:00Z)",
+  "queue_rank": 1,
+  "queue_id": "626 / PR 627 / PR 657",
+  "issue": 626,
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git; git rev-parse HEAD",
+  "prs_under_verification": {
+    "627": {"head": "bc7c66a318e23e965daec2baaf313cf8eb225e9a", "base": "main", "draft": true, "scope": "narrow: package.json override + package-lock.json + regression test"},
+    "657": {"head": "e6be95e331cd2237f21e8aaea9bed6a7314cdf54", "base": "main", "draft": true, "scope": "consolidated (64 files): includes the same dompurify override + lockfile + deno.lock + regression test, plus unrelated auth/CI/Cloudflare work"}
+  },
+  "verdict": "COMPLETE_FOR_ISSUE_626__NO_COMPETING_FIX__MINOR_RESIDUAL_IN_627_DENO_LOCK",
+  "tool_versions": {"node": "v24.21.0", "npm": "11.21.0", "python3": "3.13.15", "git": "2.47.3"},
+  "commands": [
+    {"cmd": "git show 1fb8f88c:package.json | jq .overrides.dompurify", "result": "^3.4.16", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "git show pr627:package.json | jq .overrides.dompurify", "result": "^3.4.17", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "git show pr657:package.json | jq .overrides.dompurify", "result": "^3.4.17", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "npm audit --omit=dev (main worktree @ 1fb8f88c)", "exit": 1, "result": "{critical:1, total:1} dompurify 3.4.16", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "npm audit --omit=dev (pr627 worktree @ bc7c66a3)", "exit": 0, "result": "{critical:0, total:0}", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "npm audit --omit=dev (pr657 worktree @ e6be95e3)", "exit": 0, "result": "{critical:0, total:0}", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/checkdom.mjs (main, replicated PR627 test assertions)", "exit": 1, "result": "2 FAIL (override floor, lockfile version)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/checkdom.mjs (pr627)", "exit": 0, "result": "ALL PASS", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/checkdom.mjs --deno (pr657)", "exit": 0, "result": "ALL PASS (incl. deno.lock)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "GET https://registry.npmjs.org/dompurify/{3.4.16,3.4.17}", "result": "3.4.16 sha512-sqo+pNp3qRhCIpbgRi1y8Tgk27Bo2Ry7w...; 3.4.17 sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF... (both match the lockfiles)", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "GET /advisories?ecosystem=npm&affects=dompurify", "result": "GHSA-cg2g-xh64-v4q7 critical (>=3.4.4,<=3.4.16, patched 3.4.17); GHSA-mrv2-3pqr-j5jr high; GHSA-c6gr-qvv4-5v3f low", "evidence": "SOURCE-CONFIRMED"}
+  ],
+  "reachability": {
+    "status": "SOURCE-CONFIRMED",
+    "chain": "src/lib/PDFGenerator.ts:96,196,366 dynamic-imports jspdf; jspdf 4.2.1 declares dompurify ^3.3.1 in optionalDependencies; root override ^3.4.16 forces the resolved (optional) 3.4.16.",
+    "note": "The override is load-bearing: without it jspdf's own floor ^3.3.1 admits the vulnerable release."
+  },
+  "input_hashes_sha256": {
+    "main:package.json": "39e26cfa6e10929d217640ebcebede7f8accf755428201511fad819da9f74b62",
+    "main:package-lock.json": "75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f",
+    "main:deno.lock": "7a92974d004850fb40cbed74a9d0c3af3ad83cdb85010d9ec18cb01c3718f348",
+    "pr627:package.json": "7c0ae7498561d8fdc328928290183c2835a756553672129e3113ac2bd3a781f7",
+    "pr627:package-lock.json": "87cecdbd4f46d77e17651c470b2e9e90baa41c608daa5d19678c2591a0c33f59",
+    "pr627:deno.lock": "7a92974d004850fb40cbed74a9d0c3af3ad83cdb85010d9ec18cb01c3718f348",
+    "pr657:package.json": "0a23e55bb421ba336e1fb7bed6a8ebbe27e3c2cddab8165a767562c9909cb4d0",
+    "pr657:package-lock.json": "87cecdbd4f46d77e17651c470b2e9e90baa41c608daa5d19678c2591a0c33f59",
+    "pr657:deno.lock": "ae78697b705fd14d403936e62cab7a434372f396a30cef2afe75a2fb2cf37dd5"
+  },
+  "ci_wiring": {
+    "npm_audit_in_blocking_ci": true,
+    "workflows": [".github/workflows/asal5-security.yml:44", ".github/workflows/security-battery.yml:92", ".github/workflows/security-launch.yml:37", ".github/workflows/free-security-certification.yml:159"],
+    "unit_tests_in_blocking_ci": true,
+    "workflows_unit": [".github/workflows/ci.yml", ".github/workflows/capability-foundation.yml", ".github/workflows/asal5-security.yml"],
+    "note": "The npm audit gate and the vitest unit suite are both wired into CI. Execution is INFRASTRUCTURE BLOCKED this cycle (runner_id=0, zero steps per the queue's infrastructure_truth). Wiring present != executed."
+  },
+  "gap_found": {
+    "id": "626-RESIDUAL-DENO-LOCK",
+    "severity": "low",
+    "applies_to": 627,
+    "detail": "PR #627 lifts package.json/package-lock.json but leaves deno.lock at dompurify 3.4.14 (override ^3.4.16), which is inside the vulnerable range of the same critical advisory. PR #657 lifts deno.lock to 3.4.17 as well.",
+    "reachability_of_deno_lock": "INFERRED-NOT-REACHABLE: no supabase/functions Edge Function imports dompurify or jspdf (grep found none), so the Deno lockfile entry is not shown to be production-reachable. Reported, not treated as a production exposure.",
+    "action_taken": "None. A commit to #627 would add a lockfile conflict against #657, which the queue explicitly warns a human should resolve by picking one canonical PR. #657 already closes this residual."
+  },
+  "not_verified": [
+    "CI execution of any workflow on either PR head: runner_id=0, zero steps => INFRASTRUCTURE BLOCKED, never PASS.",
+    "vitest was NOT installed (no node_modules in this sandbox); the PR regression tests were replicated as a standalone node script that reproduces their exact assertions rather than executed under vitest.",
+    "No production probe, no database, no production credential used (none authorized)."
+  ],
+  "authority": "Verification only. No competing fix written. No branch created, no code pushed to either PR, no PR opened, no merge. No production contact.",
+  "merge_method_note": "Issue 626 is independent of the squash-merge provenance concern in #617/#635."
+}
