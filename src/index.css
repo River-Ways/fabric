@@ -1,6 +1,9 @@
 /* Avenize Design System v7 — constitution-backed runtime */
 /* Canonical runtime font: Hanken Grotesk Variable — self-hosted by main.tsx */
 @import "tailwindcss";
+
+/* Theme mode is explicitly controlled by BrandingProvider (.dark on <html>). */
+@custom-variant dark (&:where(.dark, .dark *));
 @import "./styles/avenize-brand.css";
 
 /* ============================================
