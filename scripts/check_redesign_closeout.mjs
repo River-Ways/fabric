@@ -103,6 +103,7 @@ const checks = [
   ['home does not claim all-clear without health data', /health == null \? 'data unavailable'/.test(commandCenterSource) && /business health snapshot is unavailable/.test(commandCenterSource)],
   ['inventory loading, error and empty states', /AvenizeState kind="loading"/.test(inventorySource) && /AvenizeState kind="error"/.test(inventorySource) && /kind=\{products.length === 0/.test(inventorySource)],
   ['accounting loading, error and first-use states', /AvenizeState compact kind="loading"/.test(accountingSource) && /AvenizeState compact kind="error"/.test(accountingSource) && /kind="first-use"/.test(accountingSource)],
+  ['accounting does not report zero before ledger setup', /accounts.length===0\?/.test(accountingSource) && /Financial statements are not shown as zero/.test(accountingSource)],
   ['campaign loading and first-use states', /AvenizeState compact kind="loading"/.test(campaignsSource) && /kind="first-use"/.test(campaignsSource)],
   ['meetings loading, error and contextual empty states', /AvenizeState kind="loading"/.test(meetingsSource) && /AvenizeState kind="error"/.test(meetingsSource) && /kind=\{query \? "no-results" : "first-use"\}/.test(meetingsSource)],
   ['requests shared loading state', /AvenizeState compact kind="loading"/.test(requestsSource)],
