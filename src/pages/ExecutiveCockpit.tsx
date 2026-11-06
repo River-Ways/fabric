@@ -1,4 +1,5 @@
 // Executive Cockpit — role-segregated decision view for CEO/CFO/COO.
+import AvenizeState from '../components/AvenizeState'
 import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // Master Build Guide §10: revenue, cash, pipeline, people, operational
@@ -191,9 +192,9 @@ export default function ExecutiveCockpit() {
       </AvenizePageHeader>
 
       {loading ? (
-        <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
+        <AvenizeState kind="loading" title="Preparing executive intelligence" description="Bringing the business state, decisions and value signals together." />
       ) : error ? (
-        <ClaimNote tone="warn">{error}</ClaimNote>
+        <AvenizeState kind="error" title="Executive intelligence is unavailable" description={error} />
       ) : (
         <>
           <p className="text-xs text-[var(--av-text-muted)] mb-3">
