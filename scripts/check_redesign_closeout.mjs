@@ -18,6 +18,7 @@ const required = [
   'src/lib/currencyCatalog.ts',
   'src/lib/timezoneCatalog.ts',
   'tests/frontend/lib/localeContext.test.tsx',
+  'tests/frontend/lib/avenizeState.test.tsx',
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
@@ -158,6 +159,7 @@ const checks = [
   ['global locale and currency tests', /global language readiness registry/.test(localeTestSource) && /global currency readiness catalog/.test(localeTestSource)],
   ['complete state primitive', /type StateKind/.test(stateSource)],
   ['twelve state implementations', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => stateSource.includes(`'${state}'`))],
+  ['twelve-state accessibility and action tests', /all twelve canonical states/.test(fs.readFileSync(path.join(root, 'tests/frontend/lib/avenizeState.test.tsx'), 'utf8')) && /aria-busy/.test(fs.readFileSync(path.join(root, 'tests/frontend/lib/avenizeState.test.tsx'), 'utf8'))],
   ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
   ['UX constitution quality gate', /REMOVE BEFORE ADD/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8')) && /FINAL LAW/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8'))],
 ]
