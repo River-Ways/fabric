@@ -1,0 +1,200 @@
+-- Social publishing foundation: isolate provider credentials from the browser API.
+-- This migration is intentionally additive/idempotent and is not applied to production here.
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to service_role;
+
+create table if not exists private.social_integration_secrets (
+  integration_id uuid primary key references public.social_integrations(id) on delete cascade,
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  access_token_ciphertext text,
+  refresh_token_ciphertext text,
+  token_expires_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+revoke all on private.social_integration_secrets from public, anon, authenticated;
+grant select, insert, update, delete on private.social_integration_secrets to service_role;
+
+-- Preserve any previously stored ciphertext before removing secret-bearing
+-- columns from the PostgREST-exposed table.
+insert into private.social_integration_secrets (
+  integration_id, business_id, access_token_ciphertext, refresh_token_ciphertext,
+  token_expires_at, created_at, updated_at
+)
+select id, business_id, access_token_encrypted, refresh_token_encrypted,
+       token_expires_at, coalesce(created_at, now()), coalesce(updated_at, now())
+from public.social_integrations
+where access_token_encrypted is not null
+   or refresh_token_encrypted is not null
+on conflict (integration_id) do update
+set business_id = excluded.business_id,
+    access_token_ciphertext = excluded.access_token_ciphertext,
+    refresh_token_ciphertext = excluded.refresh_token_ciphertext,
+    token_expires_at = excluded.token_expires_at,
+    updated_at = now();
+
+alter table public.social_integrations
+  drop column if exists access_token_encrypted,
+  drop column if exists refresh_token_encrypted;
+
+-- Browser clients may read connection metadata, never credentials. Only
+-- business owners/admins can manage connection metadata; Edge Functions use
+-- the service role and the private credential store.
+drop policy if exists "Users can view own business social integrations" on public.social_integrations;
+drop policy if exists "Users can manage own business social integrations" on public.social_integrations;
+create policy "Business staff can view social connection metadata"
+  on public.social_integrations for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.staff s
+      where s.user_id = auth.uid()
+        and s.business_id = social_integrations.business_id
+    )
+  );
+create policy "Business admins can insert social connection metadata"
+  on public.social_integrations for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from public.staff s
+      where s.user_id = auth.uid()
+        and s.business_id = social_integrations.business_id
+        and s.role in ('owner', 'admin')
+    )
+  );
+create policy "Business admins can update social connection metadata"
+  on public.social_integrations for update
+  to authenticated
+  using (
+    exists (
+      select 1 from public.staff s
+      where s.user_id = auth.uid()
+        and s.business_id = social_integrations.business_id
+        and s.role in ('owner', 'admin')
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.staff s
+      where s.user_id = auth.uid()
+        and s.business_id = social_integrations.business_id
+        and s.role in ('owner', 'admin')
+    )
+  );
+create policy "Business admins can delete social connection metadata"
+  on public.social_integrations for delete
+  to authenticated
+  using (
+    exists (
+      select 1 from public.staff s
+      where s.user_id = auth.uid()
+        and s.business_id = social_integrations.business_id
+        and s.role in ('owner', 'admin')
+    )
+  );
+
+create or replace function public.social_get_integration_secret(p_integration_id uuid)
+returns table (
+  integration_id uuid,
+  business_id uuid,
+  platform text,
+  account_id text,
+  access_token_ciphertext text,
+  refresh_token_ciphertext text,
+  token_expires_at timestamptz
+)
+language sql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+  select i.id, i.business_id, i.platform, i.account_id,
+         s.access_token_ciphertext, s.refresh_token_ciphertext, s.token_expires_at
+  from public.social_integrations i
+  join private.social_integration_secrets s on s.integration_id = i.id
+  where i.id = p_integration_id and i.connected = true;
+$$;
+
+revoke all on function public.social_get_integration_secret(uuid) from public, anon, authenticated;
+grant execute on function public.social_get_integration_secret(uuid) to service_role;
+
+create or replace function public.social_store_integration_secret(
+  p_integration_id uuid,
+  p_access_token_ciphertext text,
+  p_refresh_token_ciphertext text default null,
+  p_token_expires_at timestamptz default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $$
+declare
+  v_business_id uuid;
+begin
+  if p_access_token_ciphertext is null or length(p_access_token_ciphertext) < 20 then
+    raise exception 'Invalid encrypted access token';
+  end if;
+
+  select business_id into v_business_id
+  from public.social_integrations
+  where id = p_integration_id;
+
+  if v_business_id is null then
+    raise exception 'Social integration not found';
+  end if;
+
+  insert into private.social_integration_secrets (
+    integration_id, business_id, access_token_ciphertext,
+    refresh_token_ciphertext, token_expires_at, updated_at
+  ) values (
+    p_integration_id, v_business_id, p_access_token_ciphertext,
+    p_refresh_token_ciphertext, p_token_expires_at, now()
+  )
+  on conflict (integration_id) do update
+  set business_id = excluded.business_id,
+      access_token_ciphertext = excluded.access_token_ciphertext,
+      refresh_token_ciphertext = excluded.refresh_token_ciphertext,
+      token_expires_at = excluded.token_expires_at,
+      updated_at = now();
+end;
+$$;
+
+revoke all on function public.social_store_integration_secret(uuid, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.social_store_integration_secret(uuid, text, text, timestamptz) to service_role;
+
+-- The publisher uses an explicit in-flight state to prevent concurrent
+-- requests from publishing the same post twice.
+alter table public.social_posts add column if not exists external_post_id text;
+alter table public.social_posts add column if not exists publish_error text;
+alter table public.social_posts add column if not exists attempt_count integer not null default 0;
+
+do $$
+declare
+  v_constraint record;
+begin
+  for v_constraint in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.social_posts'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) ilike '%status%'
+  loop
+    execute format('alter table public.social_posts drop constraint %I', v_constraint.conname);
+  end loop;
+end;
+$$;
+
+alter table public.social_posts
+  add constraint social_posts_status_check
+  check (status in ('draft', 'scheduled', 'publishing', 'published', 'failed'));
+
+create index if not exists idx_social_posts_due
+  on public.social_posts (scheduled_at)
+  where status = 'scheduled';
+
+comment on table private.social_integration_secrets is
+  'Server-only encrypted OAuth credentials. Never expose through PostgREST browser roles.';
