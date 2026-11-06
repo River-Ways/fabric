@@ -46,7 +46,7 @@ a[href="/privacy"]:hover {
   outline: 2px solid var(--av-accent);
   outline-offset: 2px;
 }
-#avenize-main-content:focus { outline: none; }
+#avenize-main-content:focus { outline: 2px solid var(--av-primary); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
   .av-skip-link { transition: none; }
 }
