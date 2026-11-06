@@ -189,6 +189,14 @@ def main() -> int:
                 fail(f"stylesheet import cannot be resolved: {raw_import}", failures)
                 continue
             later_source = later_path.read_text(encoding="utf-8", errors="ignore")
+            if raw_import == "./dark-theme-overrides.css":
+                # Dark mode is the one intentional, explicit theme layer allowed
+                # to override brand tokens, and only beneath html.dark.
+                for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", later_source, re.S):
+                    selector, declarations = match.group(1).strip(), match.group(2)
+                    if any(re.search(re.escape(token) + r"\s*:", declarations) for token in protected_tokens) and "html.dark" not in selector:
+                        fail("dark theme token overrides must be scoped to html.dark", failures)
+                continue
             for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", later_source, re.S):
                 selector, declarations = match.group(1).strip(), match.group(2)
                 if ":root" not in selector and '[data-avenize-surface="app"]' not in selector:
