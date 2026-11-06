@@ -120,6 +120,18 @@ html.dark [data-avenize-surface="app"] :is(.av-shell-sidebar, .av-mobile-nav, .a
   border-color: var(--av-border) !important;
 }
 
+html.dark [data-avenize-surface="app"] .av-ask-button {
+  background: var(--av-primary) !important;
+  color: var(--av-on-primary) !important;
+  border-color: var(--av-primary) !important;
+}
+html.dark [data-avenize-surface="app"] :is([class~="bg-[var(--av-primary)]"], [class~="bg-[var(--av-primary-hover)]"]) {
+  color: var(--av-on-primary) !important;
+}
+html.dark [data-avenize-surface="app"] :is([class~="bg-[var(--av-primary)]"], [class~="bg-[var(--av-primary-hover)]"]) .text-white {
+  color: var(--av-on-primary) !important;
+}
+
 html.dark [data-avenize-surface="app"] :is(.btn-filled, .btn-primary, button.bg-blue-600, a.bg-blue-600) {
   background-color: var(--av-primary) !important;
   color: var(--av-on-primary) !important;
