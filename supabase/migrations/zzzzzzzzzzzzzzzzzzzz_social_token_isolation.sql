@@ -265,7 +265,7 @@ do $$
 begin
   if to_regclass('cron.job') is null
      or to_regclass('vault.decrypted_secrets') is null
-     or to_regclass('net.http_post') is null then
+     or to_regnamespace('net') is null then
     return;
   end if;
 
