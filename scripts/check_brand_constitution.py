@@ -78,6 +78,7 @@ def main() -> int:
 
     main_ts = read("src/main.tsx")
     index_css = read("src/index.css")
+    dark_theme_css = read("src/styles/dark-theme-overrides.css")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     visual_css = read("src/styles/avenize-visual-system.css")
@@ -99,6 +100,8 @@ def main() -> int:
         fail("editorial hierarchy must use the canonical Hanken product font, not a second typeface", failures)
     if 'button, [role="button"] { min-height: 44px; }' not in index_css:
         fail("mobile interactive controls must preserve the 44px touch-target baseline", failures)
+    if "@custom-variant dark (&:where(.dark, .dark *));" not in index_css or 'html.dark [data-avenize-surface="app"]' not in dark_theme_css:
+        fail("light/dark mode must be controlled by the selected theme and map authenticated surfaces to semantic tokens", failures)
     if "#product .feature-visual span{font-family:var(--av-font-product)!important}" not in constitution_css:
         fail("public product feature labels must use the canonical Hanken product font", failures)
     for path, text in {
