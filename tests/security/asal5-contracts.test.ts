@@ -48,6 +48,9 @@ describe('ASAL-5 repository security contracts', () => {
     const scriptSrc = worker.match(/script-src([^;]*)/)?.[1] ?? ''
     expect(scriptSrc).not.toContain('unsafe-inline')
     expect(scriptSrc).not.toContain('unsafe-eval')
+    expect(scriptSrc).toContain('https://static.cloudflareinsights.com')
+    expect(scriptSrc).toContain("'sha256-j+kMAkcO6joA7u4ZL0/kWznjMn/qKzxLpm9M+Kcy48k='")
+    expect(scriptSrc).toContain("'sha256-Bw14o4IOFg4hLIW05e/WP4QsTLcXobvSq7Xku31lV2w='")
   })
 
   it('keeps the payment-plan mapping service-only and meeting captures private/bounded', () => {
