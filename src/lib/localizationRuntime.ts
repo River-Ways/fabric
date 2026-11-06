@@ -26,3 +26,15 @@ export function setActiveCurrency(currency: string) {
 export function getActiveCurrency() {
   return activeCurrency
 }
+
+export function setActiveTimeZone(timeZone: string) {
+  try {
+    activeTimeZone = new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone
+  } catch {
+    // Keep the last valid workspace time zone.
+  }
+}
+
+export function getActiveTimeZone() {
+  return activeTimeZone
+}
