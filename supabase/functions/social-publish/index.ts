@@ -1,0 +1,214 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { getCorsHeaders } from '../_shared/security.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+
+type PublishPost = {
+  id: string
+  business_id: string
+  platform: string
+  content: string
+  image_url: string | null
+  status: string
+  attempt_count: number
+}
+
+type IntegrationSecret = {
+  integration_id: string
+  business_id: string
+  platform: string
+  account_id: string
+  access_token_ciphertext: string
+  refresh_token_ciphertext: string | null
+  token_expires_at: string | null
+}
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
+
+function decodeBase64Url(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/')
+  const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4)
+  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0))
+}
+
+async function decryptToken(envelope: string): Promise<string> {
+  const keyValue = Deno.env.get('SOCIAL_TOKEN_ENCRYPTION_KEY') || ''
+  const keyBytes = decodeBase64Url(keyValue)
+  if (keyBytes.byteLength !== 32) throw new Error('Social token encryption key must decode to 32 bytes')
+
+  const parts = envelope.split('.')
+  if (parts.length !== 3 || parts[0] !== 'v1') throw new Error('Unsupported social token ciphertext format')
+  const iv = decodeBase64Url(parts[1])
+  const ciphertext = decodeBase64Url(parts[2])
+  if (iv.byteLength !== 12 || ciphertext.byteLength < 17) throw new Error('Invalid social token ciphertext')
+
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt'])
+  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext)
+  return new TextDecoder().decode(plaintext)
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 25000): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function graphRequest(path: string, fields: Record<string, string>, accessToken: string, version: string) {
+  const endpoint = new URL(`https://graph.facebook.com/${version}/${path}`)
+  const body = new URLSearchParams({ ...fields, access_token: accessToken })
+  const response = await fetchWithTimeout(endpoint.toString(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  })
+  const result = await response.json().catch(() => ({})) as {
+    id?: string
+    error?: { code?: number; message?: string; type?: string }
+  }
+  if (!response.ok || result.error || !result.id) {
+    const error = new Error('Meta rejected the publish request')
+    Object.assign(error, { providerCode: result.error?.code ?? response.status })
+    throw error
+  }
+  return result.id
+}
+
+serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req.headers.get('Origin'))
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405, corsHeaders)
+
+  const url = Deno.env.get('SUPABASE_URL')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !serviceKey) return json({ error: 'Server configuration incomplete' }, 500, corsHeaders)
+
+  const authorization = req.headers.get('Authorization') || ''
+  const token = authorization.replace(/^Bearer\\s+/i, '')
+  if (!token) return json({ error: 'Unauthorized' }, 401, corsHeaders)
+
+  const admin = createClient(url, serviceKey)
+  const { data: authData, error: authError } = await admin.auth.getUser(token)
+  if (authError || !authData.user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
+
+  const parsed = await parseStrictJsonObject(req)
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status, corsHeaders)
+  if (rejectUnknownFields(parsed.value, ['postId']).length) return json({ error: 'Unknown request fields' }, 400, corsHeaders)
+  const postId = typeof parsed.value.postId === 'string' ? parsed.value.postId.trim() : ''
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(postId)) {
+    return json({ error: 'postId is invalid' }, 400, corsHeaders)
+  }
+
+  const { data: staff, error: staffError } = await admin.from('staff')
+    .select('id,business_id,is_active,active,role')
+    .eq('user_id', authData.user.id)
+    .limit(1)
+    .maybeSingle()
+  if (staffError) return json({ error: 'Unable to resolve business membership' }, 500, corsHeaders)
+  if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, corsHeaders)
+  if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can publish social posts' }, 403, corsHeaders)
+
+  const { data: post, error: postError } = await admin.from('social_posts')
+    .select('id,business_id,platform,content,image_url,status,attempt_count')
+    .eq('id', postId)
+    .eq('business_id', staff.business_id)
+    .maybeSingle()
+  if (postError) return json({ error: 'Failed to load post' }, 500, corsHeaders)
+  if (!post) return json({ error: 'Post not found' }, 404, corsHeaders)
+
+  // This first adapter release intentionally supports Meta only. Other platforms
+  // must remain drafts until their own reviewed OAuth and publishing adapters ship.
+  if (!['facebook', 'instagram'].includes(post.platform)) {
+    return json({ error: `${post.platform} publishing is not enabled yet; your post remains unchanged` }, 501, corsHeaders)
+  }
+  if (post.status !== 'draft' && post.status !== 'failed') {
+    return json({ error: `Post cannot be published from ${post.status} status` }, 409, corsHeaders)
+  }
+
+  const { data: integration, error: integrationError } = await admin.from('social_integrations')
+    .select('id,account_id,connected')
+    .eq('business_id', staff.business_id)
+    .eq('platform', post.platform)
+    .eq('connected', true)
+    .maybeSingle()
+  if (integrationError) return json({ error: 'Failed to load social connection' }, 500, corsHeaders)
+  if (!integration?.account_id) return json({ error: `Connect a ${post.platform} account before publishing` }, 409, corsHeaders)
+
+  const graphVersion = Deno.env.get('META_GRAPH_API_VERSION') || ''
+  if (!/^v\\d+\\.\\d+$/.test(graphVersion)) {
+    return json({ error: 'Meta publishing is not configured: set META_GRAPH_API_VERSION' }, 503, corsHeaders)
+  }
+
+  const { data: secretRows, error: secretError } = await admin.rpc('social_get_integration_secret', {
+    p_integration_id: integration.id,
+  })
+  const secret = (secretRows as IntegrationSecret[] | null)?.[0]
+  if (secretError || !secret?.access_token_ciphertext) {
+    return json({ error: 'The connected account has no usable server-side credential. Reconnect it after OAuth setup is complete.' }, 409, corsHeaders)
+  }
+  if (secret.token_expires_at && new Date(secret.token_expires_at).getTime() <= Date.now() + 120000) {
+    return json({ error: 'The social account token is expired or expiring. Reconnect the account before publishing.' }, 409, corsHeaders)
+  }
+
+  // Atomically claim the post. A second click/request cannot send it again.
+  const { data: claimed, error: claimError } = await admin.from('social_posts')
+    .update({ status: 'publishing', publish_error: null, attempt_count: (post.attempt_count || 0) + 1 })
+    .eq('id', post.id)
+    .eq('business_id', staff.business_id)
+    .in('status', ['draft', 'failed'])
+    .select('id')
+    .maybeSingle()
+  if (claimError) return json({ error: 'Unable to claim post for publishing' }, 500, corsHeaders)
+  if (!claimed) return json({ error: 'Post is already being published or is no longer eligible' }, 409, corsHeaders)
+
+  let externalPostId: string
+  try {
+    const accessToken = await decryptToken(secret.access_token_ciphertext)
+    if (!accessToken) throw new Error('Empty social access token')
+
+    if (post.platform === 'facebook') {
+      const fields: Record<string, string> = post.image_url
+        ? { url: post.image_url, caption: post.content }
+        : { message: post.content }
+      const endpoint = post.image_url ? `${integration.account_id}/photos` : `${integration.account_id}/feed`
+      externalPostId = await graphRequest(endpoint, fields, accessToken, graphVersion)
+    } else {
+      if (!post.image_url) throw new Error('Instagram feed publishing requires a publicly reachable image URL')
+      const imageUrl = new URL(post.image_url)
+      if (imageUrl.protocol !== 'https:') throw new Error('Instagram image URL must use HTTPS')
+      const creationId = await graphRequest(`${integration.account_id}/media`, {
+        image_url: imageUrl.toString(),
+        caption: post.content,
+      }, accessToken, graphVersion)
+      externalPostId = await graphRequest(`${integration.account_id}/media_publish`, {
+        creation_id: creationId,
+      }, accessToken, graphVersion)
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Provider publish failed'
+    const safeMessage = message.slice(0, 240)
+    await admin.from('social_posts').update({
+      status: 'failed',
+      publish_error: safeMessage,
+    }).eq('id', post.id).eq('business_id', staff.business_id).eq('status', 'publishing')
+    return json({ error: safeMessage, status: 'failed' }, 502, corsHeaders)
+  }
+
+  const { error: finishError } = await admin.from('social_posts').update({
+    status: 'published',
+    published_at: new Date().toISOString(),
+    external_post_id: externalPostId,
+    publish_error: null,
+  }).eq('id', post.id).eq('business_id', staff.business_id).eq('status', 'publishing')
+  if (finishError) {
+    // The provider may have accepted the post. Do not retry automatically here:
+    // preserve the external ID in the response so an operator can reconcile it.
+    return json({ error: 'Provider accepted the post but Avenize could not record the result. Reconcile before retrying.', externalPostId }, 500, corsHeaders)
+  }
+
+  return json({ status: 'published', externalPostId }, 200, corsHeaders)
+})
