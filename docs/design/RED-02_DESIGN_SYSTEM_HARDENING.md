@@ -59,6 +59,10 @@ Role, module, tool-authorization, and direct-route protection logic was not chan
 
 The seven core business entry pages — CRM, Projects, Finance, HR, Inventory, Social, and Operations — used different heading sizes, weights, spacing, description colours, and action placement. A canonical `AvenizePageHeader` component and shared responsive style were added, then adopted by 24 pages spanning CRM, Projects, Finance, HR, Inventory, Social, Operations, Campaigns, Accounting, Payments, Settings, Events, Quotes, Tasks, Calendar, Approvals, Payroll, Procurement, Executive Cockpit, Reports, Leads, People, and Requests, and Meetings. Data and workflow logic were left intact. The redesign closeout gate and UI constitution registry now enforce the shared primitive, and the UX suite checks the CRM header at a mobile viewport.
 
+### 1.6 Shared view and filter controls
+
+A canonical `AvenizeSegmentedControl` now provides a single visual and accessible pressed-button group for view/filter selection. It has consistent selected/unselected states, horizontal overflow behavior, a 44px mobile target, and `aria-pressed` semantics. It is adopted by Finance, HR, Operations, Social, Campaigns, Executive Cockpit, Accounting, and Payments. The UI registry and redesign closeout gate enforce this primitive; the Finance UX check verifies selection and mobile sizing.
+
 ### 1.6 Keyboard navigation
 
 The app shell now includes a visible-on-focus skip link to the main workspace, labelled desktop and mobile navigation landmarks, and stable disclosure semantics. Large desktop groups progressively show six destinations plus the active destination, with a Show all / Show less control for the rest; collapsed sidebars retain icon navigation. The keyboard UX suite checks that the first Tab reaches the skip link and Enter moves focus to the main workspace.
@@ -73,7 +77,10 @@ The app shell now includes a visible-on-focus skip link to the main workspace, l
 - `src/lib/BrandingContext.tsx`
 - `src/components/Shell.tsx`
 - `src/components/AvenizePageHeader.tsx` (new)
+- `src/components/AvenizeSegmentedControl.tsx` (new)
 - `src/styles/accessibility-overrides.css`
+- `scripts/check_redesign_closeout.mjs`
+- `scripts/ui_constitution_registry.json`
 - `scripts/check_brand_constitution.py`
 - `tests/ux/navigation.spec.ts`
 - `tests/ux/theme-mode.spec.ts` (new)
