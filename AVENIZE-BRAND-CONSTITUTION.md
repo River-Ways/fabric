@@ -1,8 +1,8 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Version:** 4.0
+**Effective:** 2026-11-06
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
 
