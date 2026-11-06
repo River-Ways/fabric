@@ -151,6 +151,7 @@ export default function Social() {
       return null
     }
     const { data: createdPost, error } = await supabase.from('social_posts').insert({
+      business_id: staff?.business_id,
       platform,
       content,
       scheduled_at: !publishImmediately && isScheduled && scheduledAt ? new Date(scheduledAt).toISOString() : null,
@@ -222,6 +223,7 @@ export default function Social() {
     if (!name) return
     const url = prompt(`Enter file URL (or leave empty):`)
     const { error } = await supabase.from('brand_assets').insert({
+      business_id: staff?.business_id,
       name,
       asset_type: type,
       file_url: url || null,
