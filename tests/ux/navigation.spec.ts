@@ -81,6 +81,16 @@ test.describe('Navigation (authenticated)', () => {
     }
   })
 
+  test('[Navigation] Active section expands and exposes its disclosure state', async ({ page }) => {
+    await page.goto('/app/crm')
+    await page.waitForLoadState('networkidle')
+
+    const reachDisclosure = page.locator('aside button[aria-controls="nav-group-reach"]')
+    await expect(reachDisclosure).toBeVisible()
+    await expect(reachDisclosure).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('#nav-group-reach a[href="/app/crm"]')).toBeVisible()
+  })
+
   test('[Navigation] Dashboard loads correctly', async ({ page }) => {
     await page.goto('/app')
     await page.waitForLoadState('networkidle')
