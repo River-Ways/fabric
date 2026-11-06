@@ -28,8 +28,8 @@
 - Settings now exposes a workspace time-zone selector using the browser's complete `Intl.supportedValuesOf('timeZone')` catalog, with a portable fallback list.
 - Invalid persisted and newly selected time-zone identifiers fall back safely or are ignored.
 - The selected time zone is published to the shared localization runtime.
-- Shared date, month, and time formatters use the workspace time zone.
-- Tests cover browser locale/time-zone defaults, explicit time-zone selection, persistence, invalid identifiers, and a date that crosses a UTC/local calendar boundary.
+- Shared date, month, and time formatters use the workspace time zone for timestamps; ISO date-only values remain calendar dates and do not shift to the previous/next day across time zones.
+- Tests cover browser locale/time-zone defaults, explicit time-zone selection, persistence, invalid identifiers, a timestamp that crosses a UTC/local calendar boundary, and date-only preservation.
 
 ## Explicitly incomplete
 
