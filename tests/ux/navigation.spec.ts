@@ -88,7 +88,7 @@ test.describe('Navigation (authenticated)', () => {
     const reachDisclosure = page.locator('aside button[aria-controls="nav-group-reach"]')
     await expect(reachDisclosure).toBeVisible()
     await expect(reachDisclosure).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('#nav-group-reach a[href="/app/crm"]')).toBeVisible()
+    await expect(page.locator('#nav-group-reach-items a[href="/app/crm"]')).toBeVisible()
   })
 
   test('[Navigation] Dashboard loads correctly', async ({ page }) => {
