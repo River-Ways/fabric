@@ -1,4 +1,5 @@
 // Requests — the demand inbox. Every customer request across all leads.
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 
 import { formatCurrency, formatDate, formatNumber } from '../lib/format'
 import { useEffect, useState } from 'react'
@@ -31,13 +32,7 @@ export default function Requests() {
   return (
     <div className="min-h-screen bg-[var(--av-surface-2)]">
       <div className="border-b border-[var(--av-border)] bg-[var(--av-surface)] px-6 py-4">
-        <h1 className="text-xl font-semibold text-[var(--av-text)]">Requests</h1>
-        <p className="mt-0.5 text-sm text-[var(--av-text-muted)]">
-          Every customer request across your leads — the first step of the demand → revenue chain.
-        </p>
-        <p className="mt-1 text-xs text-[var(--av-text-muted)]">
-          {openCount} open · {requests.length} total
-        </p>
+        <AvenizePageHeader className="av-page-header--flush" title="Requests" description={"Every customer request across your leads — the first step of the demand → revenue chain. " + openCount + " open · " + requests.length + " total"} />
       </div>
 
       <div className="p-6">
