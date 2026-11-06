@@ -1,4 +1,5 @@
 import { formatDate, formatNumber } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BarChart3, FileText, Plus, Wallet, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
