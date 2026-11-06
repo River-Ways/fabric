@@ -81,6 +81,7 @@ declare
   v_graph      jsonb;
 
   v_fail text := '';
+  v_refused boolean := false;
 begin
   ---------------------------------------------------------------------------
   -- FIXTURES
@@ -369,11 +370,22 @@ begin
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  -- The refusal is the expected outcome, so it must be caught here: letting it
+  -- propagate aborts the matrix before the J8 assertions below can report.
+  v_refused := false;
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  exception when insufficient_privilege then
+    v_refused := true;
+  end;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
+
+  if not v_refused then
+    v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller was NOT refused';
+  end if;
 
   if coalesce(v_edges_after, 0) <> 0 then
     v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller wrote to another tenant''s graph';

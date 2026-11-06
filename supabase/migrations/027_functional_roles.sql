@@ -232,10 +232,12 @@ BEGIN
   END LOOP;
 END $$;
 
--- Add functional_role_id to staff table (optional link to primary role)
-ALTER TABLE staff ADD COLUMN IF NOT EXISTS functional_role_id UUID REFERENCES functional_roles(id);
-
--- Note: For existing staff, they'll get access via staff_functional_roles
+-- Functional roles are many-to-many and are modelled only by
+-- staff_functional_roles, which is unique on (staff_id, functional_role_id).
+-- A scalar staff.functional_role_id was added here historically, but it cannot
+-- represent a staff member holding more than one role, and production never
+-- received it. Do not re-add it: the frontend reads tool access through
+-- staff_functional_roles (see useToolAccess).
 -- The Shell.tsx will use staff_functional_roles for tool access (many-to-many)
 
 COMMENT ON TABLE functional_roles IS 'Business-configurable functional roles (Sales, Marketing, etc.)';

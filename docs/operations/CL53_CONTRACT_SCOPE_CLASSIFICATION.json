@@ -1,0 +1,644 @@
+{
+  "absent_now": 44,
+  "plan": "convergence_plan.json",
+  "restored_by_set": 2,
+  "reviewed_apply_set_size": 31,
+  "rows": [
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "037_analytics_events_system.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "analytics_summary",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "038_critical_infrastructure.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "api_usage",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "approval_templates",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "asset_assignments",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "asset_depreciation",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "attendance_settings",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "attendance_summary",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "booking_conflicts",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "budget_allocations",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "budget_transactions",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_business_id uuid",
+          "function": "intelligence_early_warnings",
+          "migration": "zz_rpc_role_authorization_closure.sql"
+        }
+      ]
+    },
+    {
+      "classification": "restored_by_set",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "object": "comment_attachments"
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "031_business_infrastructure.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "cost_allocations",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "cost_governor_limits",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_business_id uuid, p_provider_key text",
+          "function": "cost_governor_limit_for",
+          "migration": "20260824170000_cost_governor.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "038_critical_infrastructure.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "currency_balances",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "customer_cost_ledger",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_business_id uuid, p_month date default null",
+          "function": "cost_governor_compute_ledger",
+          "migration": "20260824170000_cost_governor.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "023_company_home_blocks.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "department_members",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "email_bounces",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "email_clicks",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "email_variables",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "023_company_home_blocks.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "escalation_paths",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_trigger_type text, p_entity_type text, -- 'task', 'ticket', 'deal' p_entity_id uuid, p_metadata jsonb default '{}'",
+          "function": "trigger_escalation",
+          "migration": "023_company_home_blocks.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "037_analytics_events_system.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "feature_adoption",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "998_create_all_missing_tables.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "inventory_categories",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "leave_request_history",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "023_company_home_blocks.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "organogram_nodes",
+      "unguarded_function_dependencies": [
+        {
+          "args": "",
+          "function": "sync_organogram",
+          "migration": "023_company_home_blocks.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "platform_error_ingest_limits",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "property_enquiries",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "property_inspections",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "provider_cost_catalog",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_business_id uuid, p_month date default null",
+          "function": "cost_governor_compute_ledger",
+          "migration": "20260824170000_cost_governor.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "provider_module_map",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_business_id uuid default null",
+          "function": "cost_governor_rollup",
+          "migration": "20260824170000_cost_governor.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "038_critical_infrastructure.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "rate_limits",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "023_company_home_blocks.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "reporting_structure",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_staff_id uuid, p_manager_id uuid, p_position_title text, p_department text default null",
+          "function": "set_reporting_manager",
+          "migration": "20261008210000_reporting_manager_tenant_guard.sql"
+        },
+        {
+          "args": "p_staff_id uuid",
+          "function": "get_direct_reports",
+          "migration": "023_company_home_blocks.sql"
+        },
+        {
+          "args": "p_staff_id uuid",
+          "function": "get_full_team",
+          "migration": "023_company_home_blocks.sql"
+        },
+        {
+          "args": "",
+          "function": "sync_organogram",
+          "migration": "023_company_home_blocks.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "023_company_home_blocks.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "reporting_updates",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_channel_id uuid, p_date date",
+          "function": "generate_reporting_update",
+          "migration": "023_company_home_blocks.sql"
+        },
+        {
+          "args": "p_trigger_type text, p_entity_type text, -- 'task', 'ticket', 'deal' p_entity_id uuid, p_metadata jsonb default '{}'",
+          "function": "trigger_escalation",
+          "migration": "023_company_home_blocks.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "039_operations_backbone.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "resource_availability",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "classification": "restored_by_set",
+      "defined_in": "zzzb_security_audit_log_bootstrap.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "object": "security_audit_log"
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "031_business_infrastructure.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "staff_branch_assignments",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "032_fix_plan_pricing.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "staff_documents",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "998_create_all_missing_tables.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "ticket_comments",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "054_maintenance_unification.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "view",
+      "live_function_dependencies": [],
+      "object": "unified_maintenance",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "20260824170000_cost_governor.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "usage_meter_monthly",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_business_id uuid, p_provider_key text",
+          "function": "cost_governor_limit_for",
+          "migration": "20260824170000_cost_governor.sql"
+        },
+        {
+          "args": "p_business_id uuid default null",
+          "function": "cost_governor_rollup",
+          "migration": "20260824170000_cost_governor.sql"
+        },
+        {
+          "args": "p_business_id uuid, p_month date default null",
+          "function": "cost_governor_compute_ledger",
+          "migration": "20260824170000_cost_governor.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "037_analytics_events_system.sql",
+      "frontend_referenced": false,
+      "impact": "DORMANT",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "user_engagement",
+      "unguarded_function_dependencies": [
+        {
+          "args": "p_user_id uuid, p_session_id text, p_event_type text, p_feature_name text default null, p_duration_seconds integer default null",
+          "function": "update_user_engagement",
+          "migration": "037_analytics_events_system.sql"
+        },
+        {
+          "args": "p_user_id uuid",
+          "function": "update_user_streak",
+          "migration": "037_analytics_events_system.sql"
+        },
+        {
+          "args": "p_user_id uuid, p_date date",
+          "function": "update_daily_activity",
+          "migration": "037_analytics_events_system.sql"
+        }
+      ]
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "038_critical_infrastructure.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "validation_rules",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "vendor_invoices",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "whatsapp_optins",
+      "unguarded_function_dependencies": []
+    },
+    {
+      "app_referenced_by": [],
+      "classification": "still_absent",
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "frontend_referenced": false,
+      "impact": "NO_CURRENT_CONSUMER",
+      "kind": "table",
+      "live_function_dependencies": [],
+      "object": "whatsapp_templates",
+      "unguarded_function_dependencies": []
+    }
+  ],
+  "scope": "canonical contract tables+views vs the reviewed apply set",
+  "still_absent": 42,
+  "still_absent_with_live_impact": 0,
+  "summary": {
+    "live_defects": [],
+    "the_set_does_not_restore": [
+      "analytics_summary",
+      "api_usage",
+      "approval_templates",
+      "asset_assignments",
+      "asset_depreciation",
+      "attendance_settings",
+      "attendance_summary",
+      "booking_conflicts",
+      "budget_allocations",
+      "budget_transactions",
+      "cost_allocations",
+      "cost_governor_limits",
+      "currency_balances",
+      "customer_cost_ledger",
+      "department_members",
+      "email_bounces",
+      "email_clicks",
+      "email_variables",
+      "escalation_paths",
+      "feature_adoption",
+      "inventory_categories",
+      "leave_request_history",
+      "organogram_nodes",
+      "platform_error_ingest_limits",
+      "property_enquiries",
+      "property_inspections",
+      "provider_cost_catalog",
+      "provider_module_map",
+      "rate_limits",
+      "reporting_structure",
+      "reporting_updates",
+      "resource_availability",
+      "staff_branch_assignments",
+      "staff_documents",
+      "ticket_comments",
+      "unified_maintenance",
+      "usage_meter_monthly",
+      "user_engagement",
+      "validation_rules",
+      "vendor_invoices",
+      "whatsapp_optins",
+      "whatsapp_templates"
+    ],
+    "the_set_restores": [
+      "comment_attachments",
+      "security_audit_log"
+    ]
+  }
+}

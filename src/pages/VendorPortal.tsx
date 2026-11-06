@@ -2,9 +2,10 @@
 // Vendors get controlled access to their POs, invoices, delivery and payment status.
 
 import { formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { Truck, Loader2, Plus, UserCheck, Mail } from 'lucide-react'
 
@@ -24,32 +25,58 @@ type Contact = { id: string; name: string }
 
 export default function VendorPortal() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
   const { showToast } = useToast()
-  const bid = staff?.business_id
+  const bid = activeBusinessId ?? staff?.business_id ?? null
   const [accounts, setAccounts] = useState<PortalAccount[]>([])
   const [vendors, setVendors] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const activeBusinessRef = useRef(bid ?? null)
+  activeBusinessRef.current = bid ?? null
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', contact_id: '', portal_type: 'vendor' as PortalType })
 
   async function load() {
-    if (!bid) {
+    const request = ++requestId.current
+    const businessId = bid ?? null
+    if (!businessId) {
+      setAccounts([]); setVendors([])
+      setLoadError('Choose a business workspace to manage vendor portal accounts.')
       setLoading(false)
       return
     }
-    const [a, v] = await Promise.all([
-      supabase.from('portal_accounts').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
-      supabase.from('contacts').select('id, name').eq('business_id', bid).limit(200),
-    ])
-    setAccounts((a.data || []) as PortalAccount[])
-    setVendors((v.data || []) as Contact[])
-    setLoading(false)
+    setLoading(true); setLoadError(null)
+    setAccounts([]); setVendors([])
+    try {
+      const [a, v] = await Promise.all([
+        supabase.from('portal_accounts').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('contacts').select('id, name').eq('business_id', businessId).limit(200),
+      ])
+      if (a.error) throw a.error
+      if (v.error) throw v.error
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      setAccounts((a.data || []) as PortalAccount[])
+      setVendors((v.data || []) as Contact[])
+    } catch (error) {
+      if (request !== requestId.current || activeBusinessRef.current !== businessId) return
+      console.error('Failed to load vendor portal:', error)
+      setAccounts([]); setVendors([])
+      setLoadError('Vendor portal data could not be loaded. Please try again.')
+    } finally {
+      if (request === requestId.current && activeBusinessRef.current === businessId) setLoading(false)
+    }
   }
 
-  useEffect(() => { void load() }, [bid])
+  useEffect(() => {
+    void load()
+    return () => { requestId.current += 1 }
+  }, [bid])
 
   async function invite() {
-    if (!bid) return
+    const businessId = bid
+    if (!businessId || activeBusinessRef.current !== businessId) return
 
     const name = form.name.trim()
     const email = form.email.trim().toLowerCase()
@@ -71,7 +98,7 @@ export default function VendorPortal() {
           .from('contacts')
           .select('id')
           .eq('id', contactId)
-          .eq('business_id', bid)
+          .eq('business_id', businessId)
           .maybeSingle()
         if (contactError || !contact) {
           showToast('Selected contact is not available in this business', 'error')
@@ -79,8 +106,12 @@ export default function VendorPortal() {
         }
       }
 
+      // A workspace switch while the contact lookup was in flight must not
+      // submit a portal account into the previously selected business.
+      if (activeBusinessRef.current !== businessId) return
+
       const { error } = await supabase.from('portal_accounts').insert({
-        business_id: bid,
+        business_id: businessId,
         portal_type: portalType,
         name,
         email,
@@ -88,6 +119,7 @@ export default function VendorPortal() {
         scope: contactId ? { contact_id: contactId } : {},
       })
       if (error) throw error
+      if (activeBusinessRef.current !== businessId) return
 
       showToast('Vendor portal account created', 'success')
       setForm({ name: '', email: '', contact_id: '', portal_type: 'vendor' })
@@ -144,7 +176,12 @@ export default function VendorPortal() {
         </div>
       )}
 
-      {accounts.length === 0 ? (
+      {loadError ? (
+        <div role="alert" className="rounded-xl border border-[var(--av-danger)]/30 bg-white p-6 text-center">
+          <p className="text-sm text-[var(--av-danger)] mb-3">{loadError}</p>
+          <button onClick={() => void load()} className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium">Try again</button>
+        </div>
+      ) : accounts.length === 0 ? (
         <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">
           No vendor portal accounts yet. Invite a vendor to give them scoped access to their POs and payment status.
         </div>

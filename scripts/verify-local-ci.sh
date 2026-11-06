@@ -129,10 +129,12 @@ run_gate "anti-slop"            "anti-slop"            npm run avenize:anti-slop
 run_gate "design skill stack"   "design-skill-stack"   npm run avenize:design:skill-stack
 run_gate "agent harness"        "agent-harness"        node scripts/agent-harness-gate.mjs
 run_gate "ci burn budget"       "ci-burn"              node scripts/check-ci-burn-budget.mjs
+run_gate "local CI parity"      "local-ci-parity"      python3 scripts/check_local_ci_parity.py
 run_gate "ui contract"          "ui-contract"          npm run test:ui-contract
 run_gate "localization catalog" "localization-catalog" npm run avenize:localization:gate
 run_gate "localization format"  "localization-format"  npm run avenize:localization:format-gate
 run_gate "governance contracts" "governance-contracts" npm run avenize:governance:contracts
+run_gate "closure ledger ids"   "closure-ledger-ids"   npm run avenize:closure-ledger
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
 # Deno may be installed without being on PATH (the npm-distributed binary lives
@@ -182,53 +184,48 @@ if [ "$WITH_DB" = "1" ]; then
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
-      db_specs=(
-        04_rls_attack_suite
-        17_money_table_write_lockdown
-        18_auth_rate_limit_rpc_lockdown
-        19_public_legacy_rpc_lockdown
-        20_quote_portal_contract
-        20_platform_error_ingest_scope
-        21_passkey_rate_limit_rpc
-        22_signature_token_expiry_state_guard
-        23_public_schema_create_lockdown
-        08_security_event_isolation
-        09_trigger_field_resolution
-        25_staff_active_flag_consistency
-        26_staff_active_flag_migration_reconcile
-        27_handoff_authorization
-        28_channel_messaging_authorization
-        29_live_chat_read
-        30_export_authorization
-        31_staff_directory_privacy
-        32_tenant_rpc_authorization
-        33_unprotected_table_rls
-        34_rls_policy_closure
-        35_reports_scope_boundary
-        36_notification_email_canonical_route
-        37_departments_duplicate_column_guard
-        38_notification_recipient_tenant
-        39_notification_read_confidentiality
-        40_export_runtime_context
-        41_multi_user_journeys
-        42_written_column_runtime
-        43_copilot_read_confidentiality
-        44_offboard_actor_business_scope
-        45_financial_ledger_posting
-        46_financial_ledger_concurrency_evidence
-        47_contract_seed_convergence
-        48_financial_ledger_extended
-        49_events_range_authorization
-      )
-      if [ "$EXCLUDE_PAYMENT" != "1" ]; then
-        db_specs+=(06_payment_e2e_closeout)
+# The RPC authorization gate needs a live schema, so it belongs here and
+      # not with the source-level gates. It was absent from every local run
+      # while the anon-reachable writer hole was open; its own parser defect
+      # (see the closure migration header) is why it reported clean anyway.
+      # The gate needs a live schema to resolve anon reachability. Without a
+      # driver it fails closed and reports every finding as BLOCKING UNVERIFIED
+      # -- correct, but it reads as ~87 security failures rather than "one
+      # dependency is missing". Check for the driver and say so instead, so the
+      # route distinguishes an absent prerequisite from a real finding.
+      # (CI installs it: .github/workflows/schema-drift.yml.)
+      if python3 -c 'import psycopg2' >/dev/null 2>&1; then
+        run_gate "rpc authorization" "rpc-authorization" \
+          env AVENIZE_AUDIT_DB_URL="postgresql://postgres:postgres@localhost:${PGPORT}/test_avenize" \
+          python3 scripts/check_rpc_authorization.py
       else
-        skipped "db:06_payment_e2e_closeout" "deferred by --pre-payment; payment verification is the final workstream"
+        blocked "rpc authorization" "psycopg2 missing ('pip install psycopg2-binary'); without it every finding reports BLOCKING UNVERIFIED"
       fi
-      for spec in "${db_specs[@]}"; do
-        run_gate "db:$spec" "db-$spec" \
-          psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
-      done
+
+      # Same runner CI uses, so local and CI coverage cannot drift apart again.
+      # Previously this enumerated 33 suites by name while CI enumerated 25;
+      # both lists silently excluded suites that were added later. The runner
+      # now discovers suites by glob, so a suite added later is covered without
+      # editing this file.
+      #
+      # --pre-payment defers the payment suites as a group. They are named
+      # explicitly rather than dropped, so the deferral is visible in the
+      # summary instead of silently shrinking the run.
+      if [ "$EXCLUDE_PAYMENT" = "1" ]; then
+        run_gate "db:all-suites-isolated" "db-all-suites" \
+          bash scripts/run_db_suites.sh --exclude-legacy \
+            --exclude 06_payment_e2e_closeout \
+            --exclude 07_paystack_atomic_settlement \
+            --exclude 08_invoice_payment_constraint_alignment \
+            --exclude 42_paddle_atomic_settlement
+        skipped "db:06_payment_e2e_closeout" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:07_paystack_atomic_settlement" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:08_invoice_payment_constraint_alignment" "deferred by --pre-payment; payment verification is the final workstream"
+        skipped "db:42_paddle_atomic_settlement" "deferred by --pre-payment; payment verification is the final workstream"
+      else
+        run_gate "db:all-suites-isolated" "db-all-suites" \
+          bash scripts/run_db_suites.sh --exclude-legacy
+      fi
 
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
@@ -269,6 +266,15 @@ fi
 
 # SSO provider lookup source contract is independent of database availability.
 run_gate "security:sso-provider-lookup" "security-sso-provider-lookup" node scripts/security/audit-sso-provider-lookup.mjs
+
+# Browser-storage contract is source-only too. It ran in
+# avenize-chain-verification.yml but had no local counterpart, so a local green
+# covered less than CI on exactly this check.
+run_gate "security:browser-storage" "security-browser-storage" node scripts/security/audit-browser-storage.mjs
+
+# The public booking surface must stay RPC-scoped; this is the audit that fails
+# if anon regains table-level access to the tenant booking tables.
+run_gate "security:public-surface" "security-public-surface" node scripts/security/audit-public-surface.mjs
 
 # ---- summary ----------------------------------------------------------------
 echo

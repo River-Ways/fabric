@@ -36,6 +36,7 @@
     "avenize:governance:drift": "python3 scripts/governance/avenize_governance.py drift",
     "avenize:governance:contracts": "python3 scripts/governance/avenize_governance.py contracts",
     "avenize:governance:security": "python3 scripts/governance/avenize_governance.py security",
+    "avenize:governance:test": "python3 scripts/governance/test_governance_engine.py",
     "avenize:governance:e2e": "python3 scripts/governance/avenize_governance.py e2e",
     "avenize:governance:reconcile": "python3 scripts/governance/avenize_governance.py reconcile",
     "avenize:governance:report": "python3 scripts/governance/production_certification.py",
@@ -68,6 +69,7 @@
     "avenize:harness": "node scripts/agent-harness-gate.mjs",
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
+    "avenize:closure-ledger": "node scripts/check-closure-ledger-ids.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
   },
@@ -84,6 +86,7 @@
     "@sentry/react": "^10.70.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@supabase/supabase-js": "^2.111.0",
+    "deno": "^2.9.6",
     "gsap": "^3.15.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.0",
@@ -118,5 +121,8 @@
     "vercel": "^62.1.0",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"
+  },
+  "allowScripts": {
+    "deno@2.9.6": true
   }
 }

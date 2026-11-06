@@ -114,6 +114,29 @@ def check_contract_manifest_deterministic() -> CheckResult:
     return CheckResult("PASS", detail={"regenerated": True})
 
 
+def check_reviewed_set_table_coverage() -> CheckResult:
+    """Every table a reviewed migration reads must exist when the set applies.
+
+    Production has `log_security_event` but not the `security_audit_log` table it
+    writes to. `zzzc_my_security_events.sql` (in the reviewed set) declares a
+    SQL-language function reading that table, and Postgres validates a SQL body
+    at CREATE time — so the apply aborted with
+    `relation "public.security_audit_log" does not exist`.
+
+    Two existing gates miss this class by construction: the order-dependency
+    preflight compares COLUMN dependencies and never asks whether a table exists;
+    the contract verifier compares a manifest built from FRONTEND references, so
+    a backend-only table no frontend query names is absent from it.
+    """
+    script = ROOT / "scripts/check_reviewed_set_table_coverage.py"
+    if not script.exists():
+        return CheckResult("FAIL", "P1", True, {"missing": str(script.name)})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"unresolved_reads": out[-1200:]})
+    return CheckResult("PASS", detail={"checked": True})
+
+
 def check_frontend_contract_backed() -> CheckResult:
     # generate_contract_manifest.py exits 1 when a frontend reference lacks a
     # canonical definition (same guarantee as the CI contract-manifest job).
@@ -253,6 +276,25 @@ def check_test_discovery() -> CheckResult:
     code, out = _run([sys.executable, str(script)])
     if code != 0:
         return CheckResult("FAIL", "P1", True, {"undiscoverable": out[-600:]})
+    return CheckResult("PASS")
+
+
+def check_local_ci_parity() -> CheckResult:
+    """The local runner must not silently cover fewer DB suites than CI (P1).
+
+    `scripts/verify-local-ci.sh` is the zero-cost verification path while the
+    Actions allowance is exhausted, and its result is compared against CI. That
+    comparison is only valid if both run the same database suites. Three payment
+    suites were in ci.yml's database-tests job but absent from the local runner,
+    so `--with-db` printed "0 FAIL" while never executing them. A local green
+    that covers less than CI cannot be trusted.
+    """
+    script = ROOT / "scripts/check_local_ci_parity.py"
+    if not script.exists():
+        return CheckResult("UNKNOWN", "P1", True, {"missing": "check_local_ci_parity.py"})
+    code, out = _run([sys.executable, str(script)])
+    if code != 0:
+        return CheckResult("FAIL", "P1", True, {"unaccounted": out[-600:]})
     return CheckResult("PASS")
 
 
@@ -494,9 +536,10 @@ def check_production_dependency_vulnerabilities() -> CheckResult:
     """npm audit for the runtime-shipped (production) dependency surface.
 
     Dev-toolchain findings (vercel CLI, playwright, vitest…) are intentionally
-    excluded: they never reach the client bundle (prod audit =  today; the
-    full audit's 31 findings are all devDeps). npm audit can fail offline —
-    that is UNKNOWN (never counts as healthy, never blocks on registry flake).
+    excluded: they never reach the shipped runtime surface, so only
+    `--omit=dev` is graded. `npm audit` exiting 0/1 with parseable JSON is the
+    contract; anything else (offline, registry flake) is UNKNOWN — never counts
+    as healthy, never blocks on registry flake.
     """
     rc, out = _run(["npm", "audit", "--omit=dev", "--json"], timeout=120)
     if rc not in (0, 1) or not out.strip():
@@ -679,6 +722,13 @@ CHECKS = {
         "fn": check_contract_manifest_deterministic,
         "summary": "Production contract regenerates deterministically",
     },
+    "supabase.reviewed_set.table_coverage": {
+        "layer": "supabase",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_reviewed_set_table_coverage,
+        "summary": "Reviewed migrations only read tables the set creates or that exist",
+    },
     "supabase.contract.frontend": {
         "layer": "supabase",
         "severity": "P1",
@@ -755,6 +805,13 @@ CHECKS = {
         "blocking": True,
         "fn": check_test_discovery,
         "summary": "Every explicit CI test path is actually discoverable by its runner",
+    },
+    "tests.local_ci_parity": {
+        "layer": "developer",
+        "severity": "P1",
+        "blocking": True,
+        "fn": check_local_ci_parity,
+        "summary": "The zero-cost local runner covers every database suite CI runs",
     },
     "types.clean": {
         "layer": "developer",

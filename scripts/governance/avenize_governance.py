@@ -28,13 +28,17 @@ REPORT_PATH = ROOT / "governance" / "reports" / "governance-report.json"
 
 MODE_SUBSETS = {
     "check": None,  # everything
-    "drift": {"supabase.drift", "supabase.contract.deterministic", "supabase.contract.frontend"},
+    "drift": {
+        "supabase.drift", "supabase.contract.deterministic",
+        "supabase.contract.frontend", "supabase.reviewed_set.table_coverage",
+    },
     "contracts": {
         "supabase.contract.deterministic", "supabase.contract.frontend",
         "supabase.replay.return_types", "supabase.replay.safety",
         "edge.functions", "edge.source.integrity", "supabase.manifests",
         "platform.observability", "money.pricing.constitution",
         "ux.no_dead_ui", "ux.accessible_button_names", "tests.discoverable",
+        "tests.local_ci_parity",
     },
     "security": {
         "security.secrets", "security.dependency", "supabase.drift",
@@ -79,7 +83,11 @@ def compute(results: dict[str, dict]) -> dict:
     severity_counts = {"P0": 0, "P1": 0, "P2": 0, "P3": 0, "P4": 0}
     for rule_id, res in results.items():
         if res["status"] in ("FAIL", "UNKNOWN"):
-            severity_counts[meta["severity"]] += 1
+            # Must read THIS rule's severity. `meta` is left over from the loop
+            # above and points at the last rule in sorted order, which attributed
+            # every failure to one arbitrary rule's severity (e.g. a P2 advisory
+            # failure was reported as P1).
+            severity_counts[CHECKS[rule_id]["severity"]] += 1
 
     return {
         "result": "RELEASE APPROVED" if approved else "RELEASE BLOCKED",

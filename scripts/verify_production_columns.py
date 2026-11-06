@@ -156,6 +156,17 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", dest="json_out", default=str(ROOT / "supabase" / "contract" / "column_drift_report.json"))
     ap.add_argument("--limit", type=int, default=600)
+    ap.add_argument(
+        "--allow-inconclusive",
+        action="store_true",
+        help=(
+            "Write the report even when the probe was inconclusive. Off by default: "
+            "this file is a committed input to the convergence planner, and an "
+            "inconclusive run (rate-limited, timed out, or a key that PostgREST "
+            "refuses) reports 0 drift / all-unknown — a false-clean that would make "
+            "the planner emit a smaller, wrong plan."
+        ),
+    )
     args = ap.parse_args()
 
     base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
@@ -196,7 +207,49 @@ def main() -> int:
         "summary": {"probed": len(probes), "ok": ok, "drift": len(drift), "unknown": unknown},
         "column_drift": drift,
     }
-    Path(args.json_out).write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    # A probe that reached nothing is not evidence of no drift. Every column
+    # reporting `unknown` means the endpoint refused the key (401/403), the run
+    # was rate-limited or cut short, or the limit truncated the probe — and the
+    # report would read "0 drift", which is a false-clean. This file is a
+    # committed input to scripts/plan_migration_convergence.py, so writing it in
+    # that state silently shrinks the convergence plan. Refuse unless the caller
+    # says the inconclusive result is itself what they want to record.
+    out_path = Path(args.json_out)
+    # "Reached nothing" is the degenerate case, but it is not the only
+    # inconclusive one. A run can classify a handful of columns and leave the
+    # rest unknown — measured live 2026-10-23: probed=600, ok=0, drift=16,
+    # unknown=584. That is 2.7% classified, yet the old test (ok == 0 and
+    # drift == 0) was false because drift was 16, so the report was written and
+    # the tracked input to scripts/plan_migration_convergence.py was replaced by
+    # a probe that had reached almost nothing.
+    #
+    # The question is not whether the probe found drift, it is whether it
+    # classified enough of what it attempted for the result to mean anything. A
+    # probe that could not classify the majority of its targets is inconclusive
+    # regardless of what the minority said.
+    classified = ok + len(drift)
+    inconclusive = classified * 2 <= len(probes)
+    if inconclusive and not args.allow_inconclusive:
+        print("Avenize production column drift")
+        print("───────────────────────────────")
+        print(f"columns probed : {len(probes)}")
+        print(f"ok             : {ok}")
+        print(f"column drift   : {len(drift)}")
+        print(f"unknown        : {unknown}")
+        print(
+            f"\nREFUSING TO WRITE {out_path}: the probe classified only "
+            f"{classified} of {len(probes)} columns ({unknown} unknown). A probe "
+            "that reached no column, or could not classify the majority of them, "
+            "is an inconclusive run rather than a clean one, and this file feeds "
+            "the convergence planner — writing it would shrink the plan. Re-run "
+            "when the endpoint answers, or pass --allow-inconclusive to record "
+            "the inconclusive result deliberately.",
+            file=sys.stderr,
+        )
+        return 2
+
+    out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     print("Avenize production column drift")
     print("───────────────────────────────")
