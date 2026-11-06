@@ -80,6 +80,7 @@ def main() -> int:
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
+    marketing_css = read("src/styles/avenize-marketing-site-refinement.css")
     index_html = read("index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
@@ -131,6 +132,16 @@ def main() -> int:
     for fragment in required_app_fragments:
         if fragment not in app_css:
             fail(f"authenticated app override missing canonical v4 token: {fragment}", failures)
+
+    required_marketing_fragments = [
+        "background: var(--av-home-bg)",
+        "border-bottom: 1px solid var(--av-border)",
+        "background: var(--av-surface-2)",
+        "outline: 2px solid var(--av-primary)",
+    ]
+    for fragment in required_marketing_fragments:
+        if fragment not in marketing_css:
+            fail(f"public marketing refinement missing shared design token: {fragment}", failures)
 
     # The final runtime layer is imported after the compatibility layer. Guard
     # against the exact cascade regression that previously reintroduced the
