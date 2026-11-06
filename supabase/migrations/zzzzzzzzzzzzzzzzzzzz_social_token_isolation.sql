@@ -18,24 +18,24 @@ create table if not exists social_private.social_integration_secrets (
 revoke all on social_private.social_integration_secrets from public, anon, authenticated;
 grant select, insert, update, delete on social_private.social_integration_secrets to service_role;
 
--- Preserve any previously stored ciphertext before removing secret-bearing
--- columns from the PostgREST-exposed table.
-insert into social_private.social_integration_secrets (
-  integration_id, business_id, access_token_ciphertext, refresh_token_ciphertext,
-  token_expires_at, created_at, updated_at
-)
-select id, business_id, access_token_encrypted, refresh_token_encrypted,
-       token_expires_at, coalesce(created_at, now()), coalesce(updated_at, now())
-from public.social_integrations
-where access_token_encrypted is not null
-   or refresh_token_encrypted is not null
-on conflict (integration_id) do update
-set business_id = excluded.business_id,
-    access_token_ciphertext = excluded.access_token_ciphertext,
-    refresh_token_ciphertext = excluded.refresh_token_ciphertext,
-    token_expires_at = excluded.token_expires_at,
-    updated_at = now();
+-- The legacy columns have no verified encryption envelope/format in this
+-- repository. Fail closed rather than copying potentially plaintext or
+-- incompatible ciphertext into the new server-only store. The inspected live
+-- table had zero rows; non-empty environments require a separately reviewed
+-- credential rotation/import before this migration can proceed.
+do $
+begin
+  if exists (
+    select 1 from public.social_integrations
+    where access_token_encrypted is not null
+       or refresh_token_encrypted is not null
+  ) then
+    raise exception 'Legacy social credentials exist; stop and perform a reviewed server-side credential rotation before isolating columns';
+  end if;
+end $;
 
+-- With the legacy credential table verified empty, remove the obsolete
+-- browser-exposed token columns rather than carrying unknown ciphertext.
 alter table public.social_integrations
   drop column if exists access_token_encrypted,
   drop column if exists refresh_token_encrypted;
