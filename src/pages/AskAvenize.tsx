@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import AvenizeState from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock3, GitBranch, Loader2, RotateCcw, Send, ShieldCheck, Sparkles, Square, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -419,26 +421,18 @@ export default function AskAvenize() {
 
   return (
     <div className="max-w-2xl mx-auto p-4 md:p-6 flex flex-col av-full-height av-full-height-app">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className="text-xl font-semibold flex items-center gap-2 text-[var(--av-text)]">
-            <Sparkles size={20} className="text-[var(--av-primary)]" aria-hidden="true" /> Sarah
-          </h1>
-          <p className="text-sm text-[var(--av-text-muted)] mt-1">
-            Your Avenize business operating assistant — grounded in your live business data.
-          </p>
-        </div>
+      <AvenizePageHeader title={<><Sparkles size={20} className="text-[var(--av-primary)]" aria-hidden="true" /> Sarah</>} description="Your Avenize business operating assistant — grounded in your live business data.">
         {messages.length > 0 ? (
           <button
             onClick={() => setMessages([])}
-            className="p-2 rounded-lg text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]"
+            className="min-h-11 min-w-11 rounded-lg text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]"
             aria-label="Clear conversation view"
             title="Clear view"
           >
             <RotateCcw size={16} aria-hidden="true" />
           </button>
         ) : null}
-      </div>
+      </AvenizePageHeader>
 
       {pendingApprovals.length > 0 ? (
         <div className="mb-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-3">
@@ -479,9 +473,9 @@ export default function AskAvenize() {
       ) : null}
 
       <div className="av-card flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite" aria-busy={busy}>
-        {messages.length === 0 && historyLoaded ? (
+        {!historyLoaded ? <AvenizeState compact kind="loading" title="Loading your conversation" description="Restoring your recent Sarah context." /> : null}\n\n        {messages.length === 0 && historyLoaded ? (
           <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-8">
-            <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-gradient)' }}>
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-primary)' }}>
               <Sparkles size={22} className="text-white" aria-hidden="true" />
             </div>
             <div>
@@ -507,7 +501,7 @@ export default function AskAvenize() {
         {messages.map((m, i) =>
           m.role === 'user' ? (
             <div key={i} className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl px-4 py-3 text-sm bg-[var(--av-primary)] text-white">
+              <div className="max-w-[85%] rounded-2xl px-4 py-3 text-sm bg-[var(--av-primary)] text-[var(--av-on-primary)]">
                 <p className="whitespace-pre-wrap">{m.content}</p>
               </div>
             </div>
