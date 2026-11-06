@@ -286,3 +286,85 @@ Release-certification milestone: **NOT complete**. ADS gate remains **NO-GO**.
 
 The decisive blockers are §6 (live is not the candidate, and carries the defect
 the candidate fixes) plus hosted CI and independent review.
+
+## §9 — Hosted CI: blocker and the supported alternative
+
+Item 3 of the handoff asked for either a real `avenize-free` runner execution or
+a documented supported alternative producing equivalent exact-SHA evidence,
+without changing billing. Both were investigated; the alternative is what can
+actually be delivered.
+
+### The blocker is account-level, and it is not specific to the self-hosted lane
+
+The self-hosted run never allocates:
+
+```
+run 42241287418  Avenize Free Self-Hosted Certification
+  runs-on: [self-hosted, Windows, X64, avenize-free]
+  status=pending conclusion=null runner=none
+```
+
+More decisive: the **hosted** fallback fails identically, before allocation.
+`Avenize Free CI Proof` is `runs-on: ubuntu-24.04` — an ordinary GitHub-hosted
+label, no self-hosted runner involved:
+
+```
+run 42233721391  Avenize Free CI Proof
+  job "Typecheck and unit tests"
+  status=completed conclusion=failure runner=  steps=0   head=d2c6fbb3
+```
+
+`runner=` empty with `steps=0` means the job failed **before a runner was
+assigned**. That is not a test result and cannot be read as one. Since the
+hosted lane also fails this way, registering a self-hosted runner would not by
+itself produce green CI.
+
+The registration path is also closed to this token:
+
+```
+$ gh api repos/akinsify00511-cpu/fabric/actions/runners
+{"message":"Resource not accessible by integration", "status":"403"}
+```
+
+403 on `/actions/runners` (and, previously, on `/actions/permissions`) means the
+token lacks Administration scope. The cause is therefore not diagnosable from
+the repository, and it is not fixable by any workflow edit. Per the constraint,
+no billing change was made.
+
+### The supported alternative: the repository's own zero-cost CI route
+
+`scripts/verify-local-ci.sh` runs the **exact commands** `ci.yml` runs and prints
+a PASS/FAIL/SKIP/BLOCKED table, one log per gate under `.artifacts/local-ci/`.
+A missing prerequisite is reported BLOCKED with a reason — never PASS.
+
+```bash
+bash scripts/verify-local-ci.sh --all          # full gate matrix
+bash scripts/verify-local-ci.sh --with-db      # adds the database suites
+```
+
+Exact-SHA binding: run it on a checkout of the code anchor, and record both the
+anchor and the script's output digest:
+
+```bash
+git checkout 08057bb2d283333ca982de1773055499b68ecb24
+git rev-parse HEAD                                   # must equal the anchor
+bash scripts/verify-local-ci.sh --with-db | tee .artifacts/local-ci-08057bb2.txt
+sha256sum .artifacts/local-ci-08057bb2.txt
+```
+
+The database half of that route, reproducible without the script, is the replay
+in §7 (pass 1 = 0/467 failures, pass 2 = 92 pre-existing).
+
+### What this alternative does NOT substitute for
+
+It is **not** equivalent evidence for:
+
+- **Independence.** The same agent produced the change and the evidence. Only a
+  reviewer who did not author `08057bb2` can close the review gate.
+- **A different machine.** Local execution shares this container's toolchain,
+  which is exactly the failure mode the Node-version alignment work fixed.
+- **The live database.** §6 shows live is not the candidate.
+
+So this alternative unblocks *nothing* by itself. It is the honest maximum while
+the account-level condition holds, and it should be recorded as
+`CI: local route at <anchor>, digest <sha256>` rather than as a green check.
