@@ -155,3 +155,54 @@ html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) ::s
   background: color-mix(in srgb, var(--av-accent) 28%, transparent);
   color: var(--av-text);
 }
+
+/* Public product story surfaces also follow the visitor's selected system mode. */
+html.dark #product {
+  background: var(--av-home-bg, #121719) !important;
+  color: var(--av-text, #F4F6F1);
+}
+html.dark #product :is(h1, h2, h3, h4, p, li, span) {
+  color: var(--av-text);
+}
+html.dark #product .feature-row {
+  background: var(--av-surface) !important;
+  border-color: var(--av-border) !important;
+  box-shadow: var(--av-shadow-float) !important;
+}
+html.dark #product .feature-copy > div:first-child,
+html.dark #product > .max-w-7xl > div:first-child > div:first-child {
+  background: var(--av-primary) !important;
+  border-color: var(--av-primary) !important;
+  color: var(--av-on-primary) !important;
+}
+html.dark #product .feature-copy > div:first-child,
+html.dark #product > .max-w-7xl > div:first-child > div:first-child {
+  color: var(--av-on-primary) !important;
+}
+html.dark #product .feature-copy :is(h2, h3, p),
+html.dark #product .feature-copy > div:nth-child(2) p {
+  color: var(--av-text) !important;
+}
+html.dark #product .feature-visual :is(.bg-white, .bg-gray-50, .bg-slate-50) {
+  background: var(--av-surface-2) !important;
+  color: var(--av-text);
+  border-color: var(--av-border) !important;
+}
+html.dark :is(.av-secondary-cta, .av-product-panel) {
+  background: var(--av-surface) !important;
+  color: var(--av-text) !important;
+  border-color: var(--av-border) !important;
+}
+html.dark .av-product-window__bar,
+html.dark .av-action-index,
+html.dark .av-metric-card,
+html.dark .av-metric-card--green,
+html.dark .av-explain-card {
+  background: var(--av-surface-2) !important;
+  color: var(--av-text) !important;
+  border-color: var(--av-border) !important;
+}
+html.dark .av-product-window__bar :is(span, p),
+html.dark .av-action-index {
+  color: var(--av-text-secondary) !important;
+}
