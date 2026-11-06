@@ -59,6 +59,20 @@ SELECT tests.assert_true(
 );
 
 SELECT tests.assert_true(
+  to_regclass('social_private.social_oauth_states') IS NOT NULL,
+  'OAuth state is stored in the private schema rather than in a browser-readable table'
+);
+
+SELECT tests.assert_true(
+  NOT has_function_privilege('anon', 'public.social_create_oauth_state(text,uuid,uuid,timestamp with time zone)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.social_create_oauth_state(text,uuid,uuid,timestamp with time zone)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.social_create_oauth_state(text,uuid,uuid,timestamp with time zone)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.social_consume_oauth_state(text)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.social_consume_oauth_state(text)', 'EXECUTE'),
+  'OAuth state creation and consumption are restricted to server-side functions'
+);
+
+SELECT tests.assert_true(
   (SELECT count(*) = 4 FROM pg_policies
    WHERE schemaname = 'public'
      AND tablename = 'social_integrations'
