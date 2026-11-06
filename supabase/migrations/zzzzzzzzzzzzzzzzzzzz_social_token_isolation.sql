@@ -257,3 +257,40 @@ as $$
 $$;
 revoke all on function public.social_consume_oauth_state(text) from public, anon, authenticated;
 grant execute on function public.social_consume_oauth_state(text) to service_role;
+
+
+-- Supabase-only scheduler. The worker and publisher independently verify the
+-- same high-entropy secret; no service-role credential is embedded in SQL.
+do $$
+begin
+  if to_regclass('cron.job') is null
+     or to_regclass('vault.decrypted_secrets') is null
+     or to_regclass('net.http_post') is null then
+    return;
+  end if;
+
+  begin
+    perform cron.unschedule('avenize-social-publish-due');
+  exception when others then
+    null;
+  end;
+
+  perform cron.schedule(
+    'avenize-social-publish-due',
+    '* * * * *',
+    $job$
+      select net.http_post(
+        url := 'https://kgsgqvatyleetyquffya.supabase.co/functions/v1/social-publish-due',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'x-social-cron-secret',
+          (select decrypted_secret from vault.decrypted_secrets where name = 'social_publish_cron_secret' limit 1)
+        ),
+        body := jsonb_build_object('source', 'supabase-cron', 'scheduled_at', now()),
+        timeout_milliseconds := 60000
+      );
+    $job$
+  );
+exception when others then
+  raise notice 'Avenize social publishing cron was not scheduled: %', SQLERRM;
+end $$;
