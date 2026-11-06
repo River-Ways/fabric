@@ -39,6 +39,8 @@ if (missing.length || legacyMissing.length || bridgePresent || missingNavigation
 
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
+const refinement = fs.readFileSync(path.join(root, 'src/styles/avenize-design-refinement.css'), 'utf8')
+const stateSource = fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8')
 const pageHeaderPages = [
   'src/pages/CRM.tsx',
   'src/pages/ProjectsNigeria.tsx',
@@ -97,7 +99,10 @@ const checks = [
   ['labelled navigation landmarks', /aria-label="Primary navigation"/.test(shellSource) && /aria-label="Mobile navigation"/.test(shellSource)],
   ['shared page header adopted by twenty-four business pages', pageHeaderAdoption],
   ['shared segmented control adopted by eight modules', segmentedControlAdoption],
-  ['complete state primitive', /type StateKind/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8'))],
+  ['shared page header styling', /av-page-title/.test(refinement) && /av-page-header__actions/.test(refinement)],
+  ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
+  ['complete state primitive', /type StateKind/.test(stateSource)],
+  ['twelve state implementations', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => stateSource.includes(`'${state}'`))],
   ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
   ['UX constitution quality gate', /REMOVE BEFORE ADD/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8')) && /FINAL LAW/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8'))],
 ]
