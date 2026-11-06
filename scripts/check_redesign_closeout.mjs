@@ -154,6 +154,7 @@ const checks = [
   ['workspace timezone setting and validation', /setTimezone/.test(settingsSource) && /setTimezone/.test(localeSource) && /new Intl\.DateTimeFormat\('en', \{ timeZone: timezone \}\)/.test(localeSource)],
   ['date and time formatting respects workspace timezone', /getActiveTimeZone\(\)/.test(formatSource) && /setActiveTimeZone\(locale\.timezone\)/.test(localeSource)],
   ['timezone selection and date-format tests', /allows a valid workspace timezone/.test(localeTestSource) && /browser locale and system timezone/.test(localeTestSource)],
+  ['timezone preferences translated in live catalogs', (localeSource.match(/timezoneDescription:/g) ?? []).length >= 11 && /'timezoneDescription'/.test(localeSource)],
   ['global locale and currency tests', /global language readiness registry/.test(localeTestSource) && /global currency readiness catalog/.test(localeTestSource)],
   ['complete state primitive', /type StateKind/.test(stateSource)],
   ['twelve state implementations', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => stateSource.includes(`'${state}'`))],
