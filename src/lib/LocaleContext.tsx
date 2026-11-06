@@ -709,6 +709,7 @@ type LocaleContextType = {
   currency: string
   setCurrency: (code: string) => void
   setLanguage: (code: string) => void
+  setTimezone: (timezone: string) => void
   t: (key: keyof TranslationKeys, fallback?: string) => string
   translations: Partial<TranslationKeys>
 }
@@ -751,7 +752,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale.regional_locale || language.code
     setActiveLocale(locale.regional_locale || language.code)
     setActiveCurrency(currency)
-  }, [language, locale.regional_locale, currency])
+    setActiveTimeZone(locale.timezone)
+  }, [language, locale.regional_locale, locale.timezone, currency])
 
   const setTimezone = useCallback((timezone: string) => {
     try {
@@ -798,7 +800,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const currentTranslations = translations[locale.language] || translations.en
 
   return (
-    <LocaleContext.Provider value={{ locale, loading, currency, setCurrency, setLanguage, t, translations: currentTranslations }}>
+    <LocaleContext.Provider value={{ locale, loading, currency, setCurrency, setLanguage, setTimezone, t, translations: currentTranslations }}>
       {children}
     </LocaleContext.Provider>
   )
