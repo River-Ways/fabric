@@ -106,6 +106,21 @@ test.describe('Navigation (authenticated)', () => {
     await expect(page.locator('#nav-group-reach-items a[href="/app/crm"]')).toBeVisible()
   })
 
+  test('[Design] CRM uses the shared responsive page header', async ({ page }) => {
+    await page.goto('/app/crm')
+    await page.waitForLoadState('networkidle')
+
+    const header = page.locator('[data-avenize-pattern="page-header"]')
+    await expect(header).toBeVisible()
+    await expect(header.getByRole('heading', { level: 1, name: 'CRM' })).toBeVisible()
+    await expect(header.locator('.av-page-description')).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(header).toBeVisible()
+    const bounds = await header.boundingBox()
+    expect(bounds?.width).toBeLessThanOrEqual(390)
+  })
+
   test('[Navigation] Dashboard loads correctly', async ({ page }) => {
     await page.goto('/app')
     await page.waitForLoadState('networkidle')
