@@ -204,8 +204,8 @@ export default function LandingCanonical() {
             <svg className="av-map-svg" viewBox="0 0 1000 580" preserveAspectRatio="none" aria-hidden="true">
               <path className="av-map-path" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
               <path className="av-map-path" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
-              <path className="av-map-path av-map-path--gold" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
-              <path className="av-map-path av-map-path--gold" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
+              <path className="av-map-path av-map-path--accent" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
+              <path className="av-map-path av-map-path--accent" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
             </svg>
             {mapNodes.map((node) => <button key={node.key} type="button" aria-pressed={selectedMapNode === node.key} onClick={() => setSelectedMapNode(node.key)} className={`av-map-node av-map-node--${node.key}`} data-selected={selectedMapNode === node.key}>
               <small>{node.label}<span className="av-map-node__hint">{selectedMapNode === node.key ? 'Selected' : 'Explore'}</span></small><strong>{node.title}</strong><span>{node.detail}</span>
