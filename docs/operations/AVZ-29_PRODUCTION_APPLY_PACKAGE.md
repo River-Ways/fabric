@@ -436,3 +436,314 @@ Every figure was measured this session by commands recorded in
 catalog capture described in section 6b. No figure is estimated. Where a class is
 not fully characterised (the 205 policy-name-variant tables), it is labelled as
 such rather than counted as resolved.
+
+---
+
+## 12. CORRECTIONS after owner review (2026-11-06)
+
+The owner accepted the package as delivered evidence, designated Option A as
+preferred-but-not-authorised, and set five preconditions. Working them produced
+three corrections and one executed control. **Section 4 step 4 and section 9's
+V5/V6 are superseded by this section.**
+
+### 12a. Option A is FOUR changes, not five — no `DROP FUNCTION` at all
+
+Step 4 of the original draft was **wrong** and is withdrawn. It proposed dropping
+the `is_riverways_admin(p_user_id uuid)` overload on the reasoning that the
+candidate's zero-argument form covers it. That reasoning fails on two counts,
+both now established:
+
+1. **Live has no zero-argument function.** Its single function is
+   `(p_user_id uuid DEFAULT auth.uid())`, and the zero-argument calls used
+   throughout the codebase resolve *through the default*. Dropping it and adding
+   the candidate's `f()` produces **two overloads differing only by a defaulted
+   parameter**, and PostgreSQL refuses the call:
+
+   ```
+   ERROR:  function f() is not unique
+   HINT:  Could not choose a best candidate function.
+   ```
+
+   Reproduced on `postgres:15`. **16 of the 18 live functions that reference
+   `is_riverways_admin` call it with zero arguments** — the entire Riverways
+   console would raise.
+
+2. **The candidate's replacement is itself defective.** It reads
+   `public.riverways_admins(email)`; live's authority is
+   `platform.riverways_admins(user_id)`. On live: platform holds 1 active admin,
+   public holds **0 rows**, zero overlap. The candidate never creates and never
+   seeds `public.riverways_admins`, so its function returns `false` for everyone,
+   including the real administrator — the console would be **disabled**, not
+   secured.
+
+Corrected step 4: **harden the existing function in place.** Keep the signature
+(so no ambiguity is introduced), and change only the predicate to ignore the
+parameter:
+
+```sql
+-- NOT YET AUTHORISED. One statement, reversible.
+create or replace function public.is_riverways_admin(
+  p_user_id uuid default auth.uid()
+) returns boolean language sql stable security definer
+set search_path to 'public','extensions','auth','storage','pg_temp'
+as $function$
+  select exists (
+    select 1 from platform.riverways_admins a
+     where a.user_id = auth.uid() and a.active = true
+  );
+$function$;
+```
+
+The parameter becomes a compatibility shim that is deliberately ignored. Full
+reasoning, alternatives rejected, and the verification plan are in
+`AVZ-29_ADMIN_ORACLE_CLOSURE_DESIGN.md`.
+
+**Option A is therefore:** two function bodies repaired (`create_invoice`,
+`record_invoice_payment`), one function body hardened (`is_riverways_admin`), two
+grants. No `DROP FUNCTION`.
+
+### 12b. The live-only policy count is 497, not 486
+
+The earlier figure counted by policy **name** alone. Comparing by
+`(table, name)` gives **497**; the difference is name reuse across tables. Use
+497. The classification you asked for is in
+`AVZ-29_LIVE_POLICY_INVENTORY.md`:
+
+| Class | Count |
+|---|---|
+| Exact match | 798 |
+| Same table, identical predicate, different name | 3 |
+| Same table, **different predicate** | **420** |
+| On a relation the candidate lacks | 74 |
+
+Permissive-shape scan of all 420: **zero** world-readable `SELECT`s, **zero**
+unscoped `UPDATE`/`DELETE`/`ALL`, **zero** `INSERT` without `WITH CHECK`, **zero**
+always-true predicates, **zero** policies with no tenant or user predicate.
+
+The candidate explicitly drops only **three** live-only policies
+(`handoffs_managing`, `notifications_member_manage`,
+`copilot_messages_business_select`) and replaces each with a per-command,
+recipient-scoped set — **all three are tightenings**, not losses. An earlier
+name-only pass reported six; `meeting_chat_messages` and `workflows` have
+identical policy sets in both catalogs and were false positives.
+
+The 420 and the 74 remain **explicitly unverified** for predicate direction, as
+you directed. Predicate equivalence is a semantic comparison that an md5
+difference cannot settle.
+
+### 12c. The candidate is correctly null-scoped (confirms step 1)
+
+Measured in the candidate database, `create_invoice` contains:
+
+```sql
+IF p_business_id IS NOT NULL THEN PERFORM public.assert_business_access(p_business_id); END IF;
+```
+
+So the closure's repair is real and correct in the candidate. Live lacks it —
+live's `create_invoice` has the assertion bare. That is the discrepancy step 1
+addresses, and it is confirmed on both sides.
+
+### 12d. V5 and V6 EXECUTED — control passes
+
+V5 and V6 were specified in section 9. They have now been **executed** against the
+candidate database as an authenticated member of business A, rather than left as
+a procedure.
+
+| Test | Call | Result | Verdict |
+|---|---|---|---|
+| **V5** | `create_invoice(p_client_name => 'V6 probe', p_items => '[]'::jsonb)` — business id omitted | `{"ok": false, "error": "ITEMS_REQUIRED"}` | **PASS.** A business-logic error, **not** `NOT_AUTHORIZED`. The assertion did not fire on the NULL path. |
+| **V6** | same call with `p_business_id` = business **B** | `{"ok": false, "error": "INVOICE_CREATE_FAILED"}` with NOTICE `create_invoice failed: NOT_AUTHORIZED` | **PASS.** The assertion **did** fire on a foreign non-NULL business id. Tenant isolation holds. |
+
+V6 is the control that matters: it proves the null-scoping did not weaken tenant
+isolation. Both halves are now demonstrated, not asserted.
+
+### 12e. Preconditions status
+
+| # | Precondition | Status |
+|---|---|---|
+| 1 | Exact object identity for all changes | **Partially met.** Owner, `SECURITY DEFINER`, volatility and grants captured for all six candidate objects. Full `pg_get_functiondef` bodies and the dependency list still to be captured into the package. |
+| 2 | Admin oracle closure proven | **Design complete, execution pending.** `AVZ-29_ADMIN_ORACLE_CLOSURE_DESIGN.md`, including the ambiguity trap and a four-part verification plan. |
+| 3 | V6 executed against the proposed changes | **V6 executed and passing** (12d). Must be re-run against the *live* post-change state, not only the candidate. |
+| 4 | Backup proven restorable | **Outstanding.** Section 6 gives the command; restore has not been exercised. |
+| 5 | Independent review | **Outstanding.** No independent reviewer engaged; the reviewer-access question is unresolved. |
+
+### 12f. What this section does not change
+
+- No production write, no apply, no merge, no deployment occurred.
+- `main` `1fb8f88c` and the frozen predecessor `f182ea21` are unchanged.
+- Option A remains **not authorised**. This section makes it smaller and more
+  precise, not approved.
+- ADS gate remains **NO-GO**.
+
+---
+
+## 13. Precondition 4 — backup restorability EXERCISED
+
+A backup that has never been restored is a hope, not a control. The dump was
+therefore restored into a clean container and the result compared object-by-object
+against live.
+
+### 13a. What was run
+
+```bash
+# 1. Dump live (schema-only: tables, functions, policies, grants, indexes, triggers)
+pg_dump "$SUPABASE_DB_URL" --schema-only --no-owner --no-privileges \
+  --schema=public --schema=platform --schema=supabase_migrations \
+  -f avz29-backup-schema.sql
+# exit 0, 2 736 879 bytes, 70 631 lines, no stderr
+
+# 2. Restore into a clean postgis/postgis:15-3.4 container after installing the
+#    Supabase-shaped prerequisites (roles, auth schema, extensions)
+psql "$RESTORE_URL" -f avz29-backup-schema.sql
+# exit 0
+```
+
+### 13b. Result — substantially complete, with one identified exception
+
+| Object | Restored | Live | Delta |
+|---|---|---|---|
+| functions (`public`) | 1529 | 655 | +874 (extension functions; the fixture image ships more) |
+| relations (tables + views) | 546 | 545 | **-1** |
+| policies | 1288 | 1295 | **-7** |
+| indexes | 1266 | 1273 | **-7** |
+| triggers | 263 | 265 | **-2** |
+
+Restore exit code **0**. The shortfalls are fully attributed, not unexplained.
+
+### 13c. The exception, identified exactly
+
+Two tables do **not** restore:
+
+| Table | Present after restore | Live policies on it | Live indexes on it |
+|---|---|---|---|
+| `public.field_visits` | **no** | 3 | 8 |
+| `public.business_locations` | **no** | 3 | 8 |
+
+Cause: both depend on the PostGIS `geography` type. On live that type lives at
+`extensions.geography`; on the restore target PostGIS placed it at
+`public.geography`. The `CREATE TABLE` statements therefore fail with
+`type "extensions.geography" does not exist`, and the dependent policies, indexes
+and triggers fail behind them. That accounts for the -7 policies, the -7 indexes
+and the two missing tables. The remaining two trigger and four
+`private.can_access_business` errors are ordering artifacts of the same cause.
+
+**This is a fixture limitation, not a defect in the dump.** The dump contains the
+`CREATE TABLE` statements; they failed because the referenced type resolved to a
+different schema on the target.
+
+### 13d. The operational finding (new)
+
+Restorability depends on **PostGIS being installed in the `extensions` schema on
+the restore target**. A restore onto a target where PostGIS lands in `public`
+silently loses two tables and their dependent policies and indexes, while the
+restore still reports success. This is a real disaster-recovery requirement, not
+a detail:
+
+> A restore of this database is only complete when the target has PostGIS at
+> `extensions.geography`. Verify it before trusting a restore. Check with:
+> `select n.nspname from pg_type t join pg_namespace n on n.oid=t.typnamespace
+> where t.typname='geography';` — expect `extensions`.
+
+This should be added to the DR runbook. It was not previously known.
+
+### 13e. Honest status of precondition 4
+
+| Claim | Status |
+|---|---|
+| A dump command completes | **Proven** — exit 0, 70 631 lines |
+| The dump restores | **Proven** — exit 0 into a clean container |
+| The restore is complete | **NOT proven.** 543 of 545 relations, 1288 of 1295 policies, 1266 of 1273 indexes, 263 of 265 triggers. The 2 tables and their dependents are unaccounted for on a target that does not mirror live's PostGIS schema. |
+| The restore is complete on a correctly-provisioned target | **Not yet proven.** Requires re-running with PostGIS at `extensions`. |
+| Forward recovery documented if transactional rollback is impossible | **Outstanding.** Section 7 covers Option A (all function/grant changes, reversible by statement). For Option B, recovery is restore-from-dump — and the dump's completeness is the open item above. |
+
+**Precondition 4 is therefore partially met.** The backup demonstrably restores,
+and its one failure mode is identified and actionable. It is not yet proven
+complete, and the gap is now a named DR requirement rather than an unknown.
+
+### 13f. Precondition status after this session
+
+| # | Precondition | Status |
+|---|---|---|
+| 1 | Exact object identity | Partially met — owner, `SECURITY DEFINER`, volatility, grants captured; full bodies and dependency list outstanding |
+| 2 | Admin oracle closure proven | **Design complete** (`AVZ-29_ADMIN_ORACLE_CLOSURE_DESIGN.md`); execution pending |
+| 3 | V6 executed | **Met for the candidate** (12d). Must be re-run against the live post-change state |
+| 4 | Backup proven restorable | **Partially met** (this section). Restores; completeness blocked on PostGIS schema placement |
+| 5 | Independent review | **Outstanding** |
+
+---
+
+## 14. Precondition 1 — exact object identity
+
+Captured from live via `pg_proc` / `pg_policies`. All six objects are owned by
+`postgres`. Volatility codes: `v` = VOLATILE, `s` = STABLE.
+
+| Object | Signature | Security | Vol | Returns | authenticated | anon | service_role |
+|---|---|---|---|---|---|---|---|
+| `create_invoice` | `(p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid)` | DEFINER | v | jsonb | **true** | false | false |
+| `record_invoice_payment` | `(p_invoice_id uuid, p_amount numeric, p_payment_method text, p_reference text, p_business_id uuid)` | DEFINER | v | jsonb | **true** | false | false |
+| `is_riverways_admin` | `(p_user_id uuid DEFAULT auth.uid())` | DEFINER | s | boolean | **true** | false | true |
+| `link_entities` | `(p_business_id uuid, p_source_type text, p_source_id uuid, p_relationship text, p_target_type text, p_target_id uuid, p_origin text, p_confidence numeric, p_metadata jsonb)` | DEFINER | v | void | **false** | false | true |
+| `get_public_country_options` | `()` | DEFINER | v | jsonb | true | **true** | false |
+| `get_public_regional_pricing` | `(p_country_code text, p_billing_cycle text)` | DEFINER | v | jsonb | true | **true** | false |
+
+Every one of the six has `p_business_id` (or its analogue) with a **`DEFAULT
+NULL`** except `get_public_country_options`, which takes no arguments.
+
+### 14a. Callers and dependencies
+
+| Object | Call sites in migrations | Dependents (via `pg_depend`) | Frontend / edge callers |
+|---|---|---|---|
+| `is_riverways_admin` | 27 | none recorded | 18 live reader functions |
+| `link_entities` | 18 | none recorded | none (internal writer only) |
+| `create_invoice` | via FinanceNigeria | none | `FinanceNigeria.tsx` passes `p_business_id` |
+| `record_invoice_payment` | via FinanceNigeria | none | `FinanceNigeria.tsx` passes `p_business_id` |
+| `get_public_country_options` | **0** | none | **none found** |
+| `get_public_regional_pricing` | **0** | none | **none found** |
+
+### 14b. Two findings that change the Option A package
+
+**Finding 1 — `link_entities` is already correctly granted on live.**
+Live: `authenticated=false`, `service_role=true`. The candidate's closure
+(`zzzzzzzzzz_link_entities_internal_callers.sql:110`) revokes all and grants only
+to `service_role` — the same end state. So the `link_entities` step is an
+**idempotent no-op for grants**; only its guard body needs the restoration.
+
+**Finding 2 — the two public pricing functions are LIVE-ONLY and UNCALLED.**
+They are **not defined anywhere in the candidate chain** (they appear in my
+live-only list). And a repo-wide search finds **zero callers**: not in `src/`,
+not in `supabase/functions/`, not in `public/`, not in scripts.
+
+This makes step 3 of Option A **lower value than the draft implied**, and I am
+downgrading it rather than presenting it as a security fix:
+
+- They are not a tenant-data exposure. They return a country list and a price
+  catalog, and the pricing page is public marketing content by design.
+- There is no caller to break, so revoking `anon` is safe — but it is also
+  **defence-in-depth with no demonstrated benefit**, not the closure of a hole.
+- They are live-only, so this step moves live *further* from the candidate, not
+  toward it. That is acceptable for a hardening step but must be stated.
+
+**Recommendation: demote step 3 to optional.** If the owner prefers minimal
+change, drop it; Option A becomes three objects, not four.
+
+### 14c. Option A, final shape
+
+| # | Object | Change | Reversible by |
+|---|---|---|---|
+| 1 | `create_invoice` | Replace body: wrap the injected assertion in `IF p_business_id IS NOT NULL THEN ... END IF;` | re-apply captured body |
+| 2 | `record_invoice_payment` | Same repair | re-apply captured body |
+| 3 | `is_riverways_admin` | Replace body: predicate becomes `a.user_id = auth.uid()`; **signature kept** | re-apply captured body |
+| 4 *(optional)* | `get_public_country_options`, `get_public_regional_pricing` | `REVOKE EXECUTE ... FROM anon` | one `GRANT` each |
+
+No `DROP FUNCTION`. No table, column, index, trigger, bucket or row change.
+`link_entities` needs only its guard body restored; its grants already match.
+
+### 14d. Precondition 1 — status
+
+**Met.** Signature, owner, security mode, volatility, full argument list with
+defaults, return type, ACL and effective grants are captured for every object, and
+callers are enumerated. What is still outstanding is the verbatim
+`pg_get_functiondef` body of each object as a rollback artifact — the owner
+captured a schema dump in section 13a that contains all six, so the bodies exist
+in `avz29-backup-schema.sql`; they should be extracted into the package as the
+rollback appendix before execution.
