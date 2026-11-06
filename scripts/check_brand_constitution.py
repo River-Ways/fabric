@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
-This gate protects the v3 Avenize identity:
+This gate protects the v4 Avenize identity:
 - The Avenue for Business
 - Hanken Grotesk Variable typography
-- neutral-first brand treatment
+- Obsidian (#171D20) + Electric Lime (#C6F36A), applied with neutral-first restraint
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
 - Vercel Git deployments disabled
@@ -106,9 +106,13 @@ def main() -> int:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
+        "--av-primary: #171D20",
         "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-surface-2: #F4F6F1",
+        "--av-surface-3: #E7EBE2",
+        "--av-text: #171D20",
+        "--av-border: #E1E7DE",
+        "--av-accent: #C6F36A",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
@@ -116,7 +120,25 @@ def main() -> int:
     ]
     for fragment in required_css_fragments:
         if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+            fail(f"canonical brand CSS missing required v4 identity rule: {fragment}", failures)
+
+    required_app_fragments = [
+        "--av-primary: #171D20",
+        "--av-text: #171D20",
+        "--av-surface-2: #F4F6F1",
+        "--av-border: #E1E7DE",
+    ]
+    for fragment in required_app_fragments:
+        if fragment not in app_css:
+            fail(f"authenticated app override missing canonical v4 token: {fragment}", failures)
+
+    # The final runtime layer is imported after the compatibility layer. Guard
+    # against the exact cascade regression that previously reintroduced the
+    # retired black/gray palette after the constitution had been updated.
+    retired_palette = ("#111111", "#F5F5F5", "#E7E7E7", "#71717A", "#52525B")
+    for retired in retired_palette:
+        if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
+            fail(f"retired palette token remains in active brand override: {retired}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
