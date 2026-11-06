@@ -91,6 +91,15 @@ serve(async (req) => {
   const savedState = (consumedStates as Array<{ user_id: string; business_id: string }> | null)?.[0]
   if (stateError || !savedState) return json({ error: 'OAuth state expired or already used. Start the connection again.' }, 409, cors)
   if (savedState.user_id !== authData.user.id) return json({ error: 'OAuth session does not match the signed-in user' }, 403, cors)
+  const { data: currentStaff, error: membershipError } = await admin.from('staff')
+    .select('business_id,is_active,active,role')
+    .eq('user_id', authData.user.id)
+    .eq('business_id', savedState.business_id)
+    .maybeSingle()
+  if (membershipError) return json({ error: 'Unable to revalidate business membership' }, 500, cors)
+  if (!currentStaff || currentStaff.is_active === false || currentStaff.active === false || !['owner', 'admin'].includes(currentStaff.role)) {
+    return json({ error: 'Business owner/admin access is required to complete this connection' }, 403, cors)
+  }
 
   try {
     const exchangeUrl = new URL(`https://graph.facebook.com/${graphVersion}/oauth/access_token`)
