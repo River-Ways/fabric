@@ -1,4 +1,5 @@
 import { formatNumber, formatDateTime } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -194,12 +195,7 @@ export default function Social() {
   return (
     <EntitlementGate feature="social_media" modal={true}>
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-medium text-[var(--av-text)]">Social Media</h1>
-          <p className="text-sm text-[var(--av-text)] mt-0.5">Manage posts, track metrics, and build your brand</p>
-        </div>
-      </div>
+      <AvenizePageHeader title="Social Media" description="Manage posts, track metrics, and build your brand" />
 
       {/* Tabs */}
       <div className="flex gap-1 bg-[var(--av-surface)] rounded-xl p-1 border border-[var(--av-border)] mb-6 w-fit">
