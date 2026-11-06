@@ -107,6 +107,15 @@ describe('LocaleProvider runtime foundation', () => {
     expect(screen.getByTestId('timezone')).toHaveTextContent(Intl.DateTimeFormat().resolvedOptions().timeZone)
   })
 
+  it('falls back to the browser timezone when persisted data is invalid', () => {
+    window.localStorage.setItem('avenize.locale', JSON.stringify({ language: 'en', timezone: 'Not/A_Timezone' }))
+    render(<LocaleProvider><Probe /></LocaleProvider>)
+
+    const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    expect(screen.getByTestId('timezone')).toHaveTextContent(browserTimeZone)
+    expect(getActiveTimeZone()).toBe(browserTimeZone)
+  })
+
   it('restores a persisted supported language', () => {
     window.localStorage.setItem('avenize.locale', JSON.stringify({ language: 'ar' }))
 
