@@ -14,7 +14,8 @@ html.dark {
 }
 
 html.dark [data-avenize-surface="app"],
-html.dark [data-avenize-surface="public"] {
+html.dark [data-avenize-surface="public"],
+html.dark[data-avenize-surface="public"] {
   --av-primary: var(--avenize-primary, #C6F36A);
   --av-primary-hover: var(--avenize-primary, #C6F36A);
   --av-primary-active: var(--avenize-primary, #C6F36A);
@@ -60,7 +61,8 @@ html.dark [data-avenize-surface="public"] .av-backdrop {
 }
 
 html.dark [data-avenize-surface="app"] :is(.av-card, .card, .card-stat, .card-flat, .tile-launcher, .glass-card, .av-glass-card),
-html.dark [data-avenize-surface="public"] :is(.av-card, .card, .card-stat, .card-flat, .tile-launcher, .glass-card, .av-glass-card) {
+html.dark [data-avenize-surface="public"] :is(.av-card, .card, .card-stat, .card-flat, .tile-launcher, .glass-card, .av-glass-card),
+html.dark[data-avenize-surface="public"] :is(.av-card, .card, .card-stat, .card-flat, .tile-launcher, .glass-card, .av-glass-card) {
   background: var(--av-surface-elevated) !important;
   color: var(--av-text);
   border-color: var(--av-border) !important;
@@ -73,22 +75,43 @@ html.dark [data-avenize-surface="public"] :is(.av-card, .card, .card-stat, .card
 html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.bg-white, .bg-gray-50, .bg-slate-50, .bg-zinc-50) {
   background-color: var(--av-surface) !important;
 }
+html.dark[data-avenize-surface="public"] :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.bg-white, .bg-gray-50, .bg-slate-50, .bg-zinc-50) {
+  background-color: var(--av-surface) !important;
+}
 html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.bg-gray-100, .bg-slate-100, .bg-zinc-100, .bg-neutral-100) {
+  background-color: var(--av-surface-2) !important;
+}
+html.dark[data-avenize-surface="public"] :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.bg-gray-100, .bg-slate-100, .bg-zinc-100, .bg-neutral-100) {
   background-color: var(--av-surface-2) !important;
 }
 html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.bg-gray-200, .bg-slate-200, .bg-zinc-200, .bg-neutral-200) {
   background-color: var(--av-surface-3) !important;
 }
+html.dark[data-avenize-surface="public"] :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.bg-gray-200, .bg-slate-200, .bg-zinc-200, .bg-neutral-200) {
+  background-color: var(--av-surface-3) !important;
+}
 html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.text-black, .text-gray-900, .text-slate-900, .text-zinc-900, .text-neutral-900, .text-gray-800, .text-slate-800, .text-zinc-800) {
+  color: var(--av-text) !important;
+}
+html.dark[data-avenize-surface="public"] :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.text-black, .text-gray-900, .text-slate-900, .text-zinc-900, .text-neutral-900, .text-gray-800, .text-slate-800, .text-zinc-800) {
   color: var(--av-text) !important;
 }
 html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.text-gray-700, .text-slate-700, .text-zinc-700, .text-neutral-700) {
   color: var(--av-text-secondary) !important;
 }
+html.dark[data-avenize-surface="public"] :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.text-gray-700, .text-slate-700, .text-zinc-700, .text-neutral-700) {
+  color: var(--av-text-secondary) !important;
+}
 html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.text-gray-600, .text-slate-600, .text-zinc-600, .text-neutral-600, .text-gray-500, .text-slate-500, .text-zinc-500, .text-neutral-500) {
   color: var(--av-text-muted) !important;
 }
+html.dark[data-avenize-surface="public"] :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.text-gray-600, .text-slate-600, .text-zinc-600, .text-neutral-600, .text-gray-500, .text-slate-500, .text-zinc-500, .text-neutral-500) {
+  color: var(--av-text-muted) !important;
+}
 html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.border-gray-100, .border-gray-200, .border-slate-100, .border-slate-200, .border-zinc-100, .border-zinc-200, .border-neutral-100, .border-neutral-200) {
+  border-color: var(--av-border) !important;
+}
+html.dark[data-avenize-surface="public"] :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is(.border-gray-100, .border-gray-200, .border-slate-100, .border-slate-200, .border-zinc-100, .border-zinc-200, .border-neutral-100, .border-neutral-200) {
   border-color: var(--av-border) !important;
 }
 
