@@ -6,6 +6,12 @@ test.describe('Public marketing theme', () => {
     await page.goto('/')
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
 
+    await page.keyboard.press('Tab')
+    const skipLink = page.getByRole('link', { name: /skip to main content/i })
+    await expect(skipLink).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#avenize-public-main')).toBeFocused()
+
     const heroText = await page.locator('.av-home-hero').evaluate(
       (element) => getComputedStyle(element).color,
     )
