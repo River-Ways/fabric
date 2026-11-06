@@ -1,16 +1,12 @@
 {
   "issue": 626,
-  "run_id": "automation-b-20261025T0631Z",
-  "claimed_at": "2026-10-25T06:33:00Z",
-  "completed_at": "2026-10-25T06:38:00Z",
-  "status": "completed",
-  "branch": "openhands/dompurify-critical-upgrade",
+  "run_id": "automation-b-20261106T0631Z",
+  "claimed_at": "2026-11-06T06:33:00Z",
+  "status": "in_progress",
+  "branch": "verification-only",
   "base": "main",
-  "base_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
-  "head_sha": "bc7c66a318e23e965daec2baaf313cf8eb225e9a",
-  "pr": 627,
-  "pr_draft": true,
-  "mode": "NEW_FIX",
-  "evidence": ".artifacts/repair-runs/20261025T0631Z-issue-626.json",
-  "note": "Queue rank 1 (new:dompurify-cve). No open PR covers it (dependabot PR #538 leaves override at ^3.4.16). Claim updated in place from in_progress to completed by the owning run_id."
+  "base_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "mode": "DEDUP_VERIFY",
+  "note": "Queue rank 1 (fresh queue 2026-11-06, recommended_handoff). Two open draft PRs already implement issue 626: #627 (narrow dompurify override ^3.4.16->^3.4.17) and #657 (consolidated). Per dedup rule: verify a PR head, do NOT write a competing fix. No production contact, no DB. Prior claim (run automation-b-20261025T0631Z) was NEW_FIX and is completed/stale; taken over in place.",
+  "prs_verified": []
 }
