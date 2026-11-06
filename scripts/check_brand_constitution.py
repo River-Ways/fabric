@@ -99,12 +99,12 @@ def main() -> int:
     if not re.search(r"--av-font-editorial:\s*var\(--av-font-product\)", visual_css):
         fail("editorial hierarchy must use the canonical Hanken product font, not a second typeface", failures)
     home_css = (ROOT / "src/styles/avenize-homepage-excellence.css").read_text(encoding="utf-8")
-if any(token in home_css for token in ("--av-home-gold", "--av-home-blue", "rgba(212,175,55")):
-    fail("public homepage must not retain legacy gold/blue accent tokens", failures)
-if "html.dark .av-home-excellence" not in dark_theme_css:
-    fail("public homepage must define the dark theme surface", failures)
+    if any(token in home_css for token in ("--av-home-gold", "--av-home-blue", "rgba(212,175,55")):
+        fail("public homepage must not retain legacy gold/blue accent tokens", failures)
+    if "html.dark .av-home-excellence" not in dark_theme_css:
+        fail("public homepage must define the dark theme surface", failures)
 
-if 'button, [role="button"] { min-height: 44px; }' not in index_css:
+    if 'button, [role="button"] { min-height: 44px; }' not in index_css:
         fail("mobile interactive controls must preserve the 44px touch-target baseline", failures)
     if "@custom-variant dark (&:where(.dark, .dark *));" not in index_css or 'html.dark [data-avenize-surface="app"]' not in dark_theme_css:
         fail("light/dark mode must be controlled by the selected theme and map authenticated surfaces to semantic tokens", failures)
