@@ -11,7 +11,7 @@ function currentIntlLocale(countryCode?: string) {
 }
 
 export function formatDate(dateStr: string | Date, opts: Intl.DateTimeFormatOptions = {}): string {
-  const dateOnly = typeof dateStr === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(dateStr)
+  const dateOnly = typeof dateStr === 'string' && /^\d{4}-\\d{2}-\\d{2}$/.test(dateStr)
   const d = typeof dateStr === 'string' ? new Date(dateOnly ? `${dateStr}T12:00:00.000Z` : dateStr) : dateStr
   if (Number.isNaN(d.getTime())) return '—'
   return new Intl.DateTimeFormat(currentIntlLocale(), {
@@ -24,7 +24,7 @@ export function formatDateTime(dateStr: string | Date): string {
 }
 
 export function formatMonth(date: string | Date): string {
-  const dateOnly = typeof date === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(date)
+  const dateOnly = typeof date === 'string' && /^\d{4}-\\d{2}-\\d{2}$/.test(date)
   const d = typeof date === 'string' ? new Date(dateOnly ? `${date}T12:00:00.000Z` : date) : date
   if (Number.isNaN(d.getTime())) return '—'
   return new Intl.DateTimeFormat(currentIntlLocale(), { month: 'long', timeZone: dateOnly ? 'UTC' : getActiveTimeZone() }).format(d)
