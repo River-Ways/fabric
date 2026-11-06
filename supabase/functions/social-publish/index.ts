@@ -3,17 +3,6 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
-type PublishPost = {
-  id: string
-  business_id: string
-  platform: string
-  content: string
-  image_url: string | null
-  status: string
-  scheduled_at: string | null
-  attempt_count: number
-}
-
 class PublishOutcomeUnknown extends Error {}
 
 class PublishRejected extends Error {}
@@ -91,6 +80,7 @@ async function graphRequest(path: string, fields: Record<string, string>, access
     throw new PublishOutcomeUnknown('Meta returned an ambiguous result. Reconcile the account before retrying.')
   }
   if (!response.ok || result.error) throw new PublishRejected('Meta rejected the publish request')
+  if (!result.id) throw new PublishOutcomeUnknown('Meta returned no post identifier. Reconcile before retrying.')
   return result.id
 }
 
