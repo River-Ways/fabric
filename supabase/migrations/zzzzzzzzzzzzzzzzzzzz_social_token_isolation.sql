@@ -190,7 +190,7 @@ $$;
 
 alter table public.social_posts
   add constraint social_posts_status_check
-  check (status in ('draft', 'scheduled', 'publishing', 'published', 'failed'));
+  check (status in ('draft', 'scheduled', 'publishing', 'published', 'failed', 'review_required'));
 
 create index if not exists idx_social_posts_due
   on public.social_posts (scheduled_at)
