@@ -159,6 +159,32 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
+    # Core brand tokens are owned by the final brand layer. Later layers may
+    # consume them and define surface-specific tokens, but must not silently
+    # redefine the global or authenticated-app palette after the owner layer.
+    imports = re.findall(r"""@import\\s+[\"']([^\"']+)[\"']""", css_entry)
+    try:
+        brand_index = imports.index("./avenize-brand-final.css")
+    except ValueError:
+        brand_index = -1
+    if brand_index < 0:
+        fail("canonical brand owner layer is missing from stylesheet import order", failures)
+    else:
+        protected_tokens = ("--av-primary", "--av-primary-hover", "--av-text", "--av-text-secondary", "--av-text-muted", "--av-border", "--av-surface-2", "--av-accent")
+        for raw_import in imports[brand_index + 1:]:
+            later_path = (ROOT / "src/styles" / raw_import).resolve()
+            if not later_path.exists():
+                fail(f"stylesheet import cannot be resolved: {raw_import}", failures)
+                continue
+            later_source = later_path.read_text(encoding="utf-8", errors="ignore")
+            for match in re.finditer(r"([^{}]+)\\{([^{}]*)\\}", later_source, re.S):
+                selector, declarations = match.group(1).strip(), match.group(2)
+                if ":root" not in selector and '[data-avenize-surface="app"]' not in selector:
+                    continue
+                for token in protected_tokens:
+                    if re.search(re.escape(token) + r"\\s*:", declarations):
+                        fail(f"{raw_import} redefines protected brand token {token} after the canonical brand layer", failures)
+
     if vercel.get("git", {}).get("deploymentEnabled") is not False:
         fail("vercel.json must set git.deploymentEnabled=false", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
