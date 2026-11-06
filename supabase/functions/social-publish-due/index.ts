@@ -67,12 +67,18 @@ Deno.serve(async (req) => {
       // Only convert a still-scheduled post to failed for a definite pre-send
       // configuration/validation rejection. Never overwrite publishing or
       // review_required: either may represent a provider side effect in flight.
-      if (current?.status === 'scheduled' && response.status >= 400 && response.status < 500) {
+      if (current?.status === 'scheduled' && response.status >= 400) {
         await admin.from('social_posts').update({
           status: 'failed',
-          publish_error: (result.error || 'Scheduled publishing was rejected').slice(0, 240),
+          publish_error: (result.error || 'Scheduled publishing was rejected before provider delivery').slice(0, 240),
         }).eq('id', post.id).eq('business_id', post.business_id).eq('status', 'scheduled')
         failed++
+      } else if (current?.status === 'publishing' && response.status >= 500) {
+        await admin.from('social_posts').update({
+          status: 'review_required',
+          publish_error: 'The publisher stopped after claiming this post. Reconcile the provider account before retrying.',
+        }).eq('id', post.id).eq('business_id', post.business_id).eq('status', 'publishing')
+        reviewRequired++
       } else {
         deferred++
       }
