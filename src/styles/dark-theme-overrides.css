@@ -206,3 +206,22 @@ html.dark .av-product-window__bar :is(span, p),
 html.dark .av-action-index {
   color: var(--av-text-secondary) !important;
 }
+
+/* Translate the most common legacy black-alpha and neutral surface utilities. */
+html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is([class~="bg-black/[0.02]"], [class~="bg-black/[0.03]"], [class~="bg-black/[0.04]"], [class~="bg-black/[0.05]"], [class~="bg-black/5"], [class~="bg-black/10"]),
+html.dark[data-avenize-surface="public"] :is([class~="bg-black/[0.02]"], [class~="bg-black/[0.03]"], [class~="bg-black/[0.04]"], [class~="bg-black/[0.05]"], [class~="bg-black/5"], [class~="bg-black/10"]) {
+  background-color: var(--av-surface-2) !important;
+}
+html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is([class~="border-black/5"], [class~="border-black/10"], [class~="border-black/[0.06]"], [class~="border-black/[0.08]"], [class~="border-black/[0.12]"]),
+html.dark[data-avenize-surface="public"] :is([class~="border-black/5"], [class~="border-black/10"], [class~="border-black/[0.06]"], [class~="border-black/[0.08]"], [class~="border-black/[0.12]"]) {
+  border-color: var(--av-border) !important;
+}
+html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is([class~="text-black/50"], [class~="text-black/60"], [class~="text-black/70"]),
+html.dark[data-avenize-surface="public"] :is([class~="text-black/50"], [class~="text-black/60"], [class~="text-black/70"]) {
+  color: var(--av-text-secondary) !important;
+}
+html.dark :is([data-avenize-surface="app"], [data-avenize-surface="public"]) :is([class~="bg-[#F8F9FA]"], [class~="bg-[#F4F4F5]"], [class~="bg-[#F5F5F5]"], [class~="bg-[#FAFAFA]"]),
+html.dark[data-avenize-surface="public"] :is([class~="bg-[#F8F9FA]"], [class~="bg-[#F4F4F5]"], [class~="bg-[#F5F5F5]"], [class~="bg-[#FAFAFA]"]) {
+  background-color: var(--av-surface-2) !important;
+  color: var(--av-text);
+}
