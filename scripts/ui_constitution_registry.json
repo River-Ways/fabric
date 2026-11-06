@@ -91,6 +91,15 @@
         "ModulePageHeaderV2",
         "BusinessPageHeaderV2"
       ]
+    },
+    "segmented-control": {
+      "owner": "src/components/AvenizeSegmentedControl.tsx",
+      "summary": "The canonical compact toggle group for module view and filter selection.",
+      "forbidden_names": [
+        "ModuleTabsV2",
+        "AvenizeTabsV2",
+        "SegmentedTabsV2"
+      ]
     }
   },
   "tokens": {
