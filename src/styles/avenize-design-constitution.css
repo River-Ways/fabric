@@ -985,7 +985,7 @@ button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visibl
 #product .feature-visual .space-y-3>div,#product .feature-visual .space-y-4>div{border-radius:14px!important;background:#191919!important;border-color:#292929!important;box-shadow:none!important}
 #product .feature-visual .space-y-3>div:hover,#product .feature-visual .space-y-2>div:hover,#product .feature-visual .space-y-4>div:hover{transform:translateX(4px);border-color:#555!important}
 #product .feature-visual p{color:#d4d4d8!important}
-#product .feature-visual span{font-family:system-ui!important}
+#product .feature-visual span{font-family:var(--av-font-product)!important}
 #product .feature-visual button,#product .feature-visual [class*="bg-[var(--av-primary)]"]{border-radius:9px!important;font-weight:800!important;letter-spacing:.01em}
 
 /* Chat/communication visual becomes an operational event feed. */
