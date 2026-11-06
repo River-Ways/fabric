@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 345
   },
   "policies": [
     {
@@ -1502,6 +1502,26 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "sla_track_viewable",
       "table": "sla_trackers"
+    },
+    {
+      "table": "social_integrations",
+      "policy": "social_integrations_business_admin_delete",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql"
+    },
+    {
+      "table": "social_integrations",
+      "policy": "social_integrations_business_admin_insert",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql"
+    },
+    {
+      "table": "social_integrations",
+      "policy": "social_integrations_business_admin_update",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql"
+    },
+    {
+      "table": "social_integrations",
+      "policy": "social_integrations_business_staff_select",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql"
     },
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
