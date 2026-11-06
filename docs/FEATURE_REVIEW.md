@@ -119,11 +119,14 @@ This document reviews all features in the Avenize codebase against their actual 
 ---
 
 ### 12. Social (Social Media Management)
-**Status**: 🚫 FAKE
+**Status**: 🟠 PARTIAL — implementation on `feat/social-auto-publishing`; not production-verified
 - **File**: `src/pages/Social.tsx`
-- **Issue**: Uses hardcoded demo data for posts and metrics
-- **Table**: `social_posts`, `social_metrics` exist in migration
-- **Publishing**: UI only - no actual social media API integration
+- **Persistence**: posts, metrics, integrations, and brand assets read from Supabase; new post/asset writes are business-scoped
+- **Security**: migration isolates encrypted provider credentials in `social_private`; browser roles cannot read the secret table or call credential RPCs
+- **OAuth**: Meta OAuth start/callback added with one-time user-bound state and AES-GCM credential storage
+- **Publishing**: server-side Facebook Page feed/photo and Instagram professional-account image publishing adapter added; provider confirmation is required before `published`
+- **Scheduling**: pg_cron/pg_net worker added for due posts; ambiguous provider outcomes move to `review_required` to prevent duplicate sends
+- **Limitations**: Meta app credentials, encryption key, Vault cron secret, migration, Edge Function deployment, Meta app review, and real-account verification are still required. First managed Facebook Page is selected; LinkedIn, TikTok, X, YouTube, approvals, analytics, inbox, refresh/re-auth, and automatic transient retries remain incomplete.
 
 ---
 
