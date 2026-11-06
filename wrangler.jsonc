@@ -5,6 +5,7 @@
   "compatibility_date": "2026-09-17",
   "workers_dev": false,
   "previews": {},
+  "preview_urls": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
