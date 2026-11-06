@@ -162,7 +162,7 @@ def main() -> int:
     # Core brand tokens are owned by the final brand layer. Later layers may
     # consume them and define surface-specific tokens, but must not silently
     # redefine the global or authenticated-app palette after the owner layer.
-    imports = re.findall(r"""@import\\s+[\"']([^\"']+)[\"']""", css_entry)
+    imports = re.findall(r"""@import\s+[\"']([^\"']+)[\"']""", css_entry)
     try:
         brand_index = imports.index("./avenize-brand-final.css")
     except ValueError:
@@ -177,12 +177,12 @@ def main() -> int:
                 fail(f"stylesheet import cannot be resolved: {raw_import}", failures)
                 continue
             later_source = later_path.read_text(encoding="utf-8", errors="ignore")
-            for match in re.finditer(r"([^{}]+)\\{([^{}]*)\\}", later_source, re.S):
+            for match in re.finditer(r"([^{}]+)\{([^{}]*)\}", later_source, re.S):
                 selector, declarations = match.group(1).strip(), match.group(2)
                 if ":root" not in selector and '[data-avenize-surface="app"]' not in selector:
                     continue
                 for token in protected_tokens:
-                    if re.search(re.escape(token) + r"\\s*:", declarations):
+                    if re.search(re.escape(token) + r"\s*:", declarations):
                         fail(f"{raw_import} redefines protected brand token {token} after the canonical brand layer", failures)
 
     if vercel.get("git", {}).get("deploymentEnabled") is not False:
