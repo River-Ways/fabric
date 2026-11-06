@@ -12,6 +12,7 @@ const required = [
   'src/pages/AskAvenize.tsx',
   'src/components/AvenizeState.tsx',
   'src/components/AvenizePageHeader.tsx',
+  'src/components/AvenizeSegmentedControl.tsx',
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
@@ -67,6 +68,19 @@ const pageHeaderPages = [
 const pageHeaderAdoption = pageHeaderPages.every((file) =>
   fs.readFileSync(path.join(root, file), 'utf8').includes('AvenizePageHeader')
 )
+const segmentedControlPages = [
+  'src/pages/FinanceCenter.tsx',
+  'src/pages/HumanResources.tsx',
+  'src/pages/Operations.tsx',
+  'src/pages/Social.tsx',
+  'src/pages/Campaigns.tsx',
+  'src/pages/ExecutiveCockpit.tsx',
+  'src/pages/Accounting.tsx',
+  'src/pages/Payments.tsx',
+]
+const segmentedControlAdoption = segmentedControlPages.every((file) =>
+  fs.readFileSync(path.join(root, file), 'utf8').includes('AvenizeSegmentedControl')
+)
 const checks = [
   ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
   ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
@@ -82,6 +96,7 @@ const checks = [
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
   ['labelled navigation landmarks', /aria-label="Primary navigation"/.test(shellSource) && /aria-label="Mobile navigation"/.test(shellSource)],
   ['shared page header adopted by twenty-four business pages', pageHeaderAdoption],
+  ['shared segmented control adopted by eight modules', segmentedControlAdoption],
   ['complete state primitive', /type StateKind/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8'))],
   ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
   ['UX constitution quality gate', /REMOVE BEFORE ADD/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8')) && /FINAL LAW/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8'))],
