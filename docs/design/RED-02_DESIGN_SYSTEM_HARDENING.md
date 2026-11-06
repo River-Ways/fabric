@@ -65,7 +65,7 @@ A canonical `AvenizeSegmentedControl` now provides a single visual and accessibl
 
 ### 1.6 Keyboard navigation
 
-The app shell now includes a visible-on-focus skip link to the main workspace, labelled desktop and mobile navigation landmarks, and stable disclosure semantics. Large desktop groups progressively show six destinations plus the active destination, with a Show all / Show less control for the rest; collapsed sidebars retain icon navigation. The keyboard UX suite checks that the first Tab reaches the skip link and Enter moves focus to the main workspace.
+The app shell now includes a visible-on-focus skip link to the main workspace, labelled desktop and mobile navigation landmarks, and stable disclosure semantics. The canonical landing page, pricing, contact, and growth-resources pages also have a skip link to their main landmark. Large desktop groups progressively show six destinations plus the active destination, with a Show all / Show less control for the rest; collapsed sidebars retain icon navigation. The keyboard UX suite checks that the first Tab reaches the skip link and Enter moves focus to the main workspace.
 
 ## 2. Files changed in this pass
 
@@ -100,7 +100,7 @@ The brand constitution gate now checks:
 The UX suite now includes:
 - active navigation group expansion, manual disclosure, progressive Show all / Show less behavior, and disclosure semantics;
 - shared CRM page header at a 390px viewport;
-- keyboard skip navigation to the main workspace;
+- keyboard skip navigation to the main workspace and core public marketing pages;
 - explicit Light → Dark → Light selection, root mode state, and computed app-surface background;
 - the theme test intercepts branding writes so the test does not persist a user's preference.
 
