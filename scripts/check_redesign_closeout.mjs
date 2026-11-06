@@ -53,6 +53,7 @@ const campaignsSource = fs.readFileSync(path.join(root, 'src/pages/Campaigns.tsx
 const meetingsSource = fs.readFileSync(path.join(root, 'src/pages/Meetings.tsx'), 'utf8')
 const requestsSource = fs.readFileSync(path.join(root, 'src/pages/Requests.tsx'), 'utf8')
 const executiveSource = fs.readFileSync(path.join(root, 'src/pages/ExecutiveCockpit.tsx'), 'utf8')
+const sarahSource = fs.readFileSync(path.join(root, 'src/pages/AskAvenize.tsx'), 'utf8')
 const languageSource = fs.readFileSync(path.join(root, 'src/lib/languageRegistry.ts'), 'utf8')
 const currencySource = fs.readFileSync(path.join(root, 'src/lib/currencyCatalog.ts'), 'utf8')
 const localeSource = fs.readFileSync(path.join(root, 'src/lib/LocaleContext.tsx'), 'utf8')
@@ -133,6 +134,8 @@ const checks = [
   ['meetings loading, error and contextual empty states', /AvenizeState kind="loading"/.test(meetingsSource) && /AvenizeState kind="error"/.test(meetingsSource) && /kind=\{query \? "no-results" : "first-use"\}/.test(meetingsSource)],
   ['requests shared loading state', /AvenizeState compact kind="loading"/.test(requestsSource)],
   ['executive cockpit shared loading and error states', /AvenizeState kind="loading"/.test(executiveSource) && /AvenizeState kind="error"/.test(executiveSource)],
+  ['Sarah shared header and history loading state', /AvenizePageHeader/.test(sarahSource) && /AvenizeState compact kind="loading"/.test(sarahSource)],
+  ['Sarah semantic action contrast', /text-\[var\(--av-on-primary\)\]/.test(sarahSource) && /background: 'var\(--av-primary\)'/.test(sarahSource)],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['skip navigation', /av-skip-link/.test(shellSource) && /id="avenize-main-content"/.test(shellSource)],
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
