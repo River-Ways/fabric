@@ -1,283 +1,285 @@
 {
   "artifact": "engineering-queue",
-  "stage": "automation-a-daily-engineering-queue",
-  "generated_at": "2026-11-05T06:26:00Z",
+  "stage": "Automation A - Daily engineering queue",
+  "generated_at": "2026-11-06T06:07:00Z",
   "repository": "akinsify00511-cpu/fabric",
   "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
-  "candidate_sha_source": "git rev-parse HEAD after shallow clone of main",
-  "authority": "read + investigate only (no branch, no push except automation/state, no PR, no code change)",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git; git rev-parse HEAD",
+  "candidate_commit_date": "2026-10-28T00:15:04+01:00",
+  "default_branch": "main",
+  "authority": "read + investigate only. No code branch, no code push, no PR from this stage. Only .artifacts/ is written, to the durable automation/state branch.",
+  "run_started_epoch": 1793944943,
   "tool_versions": {
-    "python3": "3.13.15",
+    "git": "2.47.3",
     "node": "v24.21.0",
     "npm": "11.21.0",
-    "git": "2.47.3"
+    "python3": "3.13.15"
   },
-  "evidence_legend": [
-    "SOURCE-CONFIRMED",
-    "TEST-CONFIRMED",
-    "BROWSER-CONFIRMED",
-    "SECURITY-CONFIRMED",
-    "INFERRED",
-    "UNRESOLVED"
-  ],
+  "evidence_legend": {
+    "SOURCE-CONFIRMED": "read directly from repository files at the candidate SHA or from the GitHub API",
+    "TEST-CONFIRMED": "a command was executed in this sandbox and its exit code / observed output recorded",
+    "BROWSER-CONFIRMED": "observed in a browser",
+    "SECURITY-CONFIRMED": "a security control's presence/absence verified from source or an executed check",
+    "INFERRED": "reasoned from other evidence, not directly observed",
+    "UNRESOLVED": "could not be determined in this run"
+  },
   "infrastructure_truth": {
-    "method": "GET /repos/{repo}/actions/runs then /actions/runs/{id}/jobs; inspect runner_id and steps[]",
-    "sample": "42 jobs across 15 completed runs on the newest head aa74490a (PR #654 branch)",
-    "jobs_executed_runner_allocated": 40,
-    "jobs_infra_blocked_runner_id_0_zero_steps": 0,
-    "jobs_skipped_runner_id_0": 2,
-    "finding": "Runner allocation REMAINS RECOVERED. The only runner_id=0 / zero-step jobs are the two intentionally if:-skipped Nuclei/ZAP jobs. Every non-skipped job executed real steps and produced real per-step conclusions.",
-    "consequence": "Executed failures below (ranks 1,2,3,6,14) are REAL code/config defects, not infrastructure noise. Do not report any of them as infrastructure-blocked. The standing 'runner_id=0 => infrastructure BLOCKED' rule is retained for future runs but does not apply to any current failure."
-  },
-  "job_log_access": {
-    "pull_request_runs": "GET /actions/jobs/{id}/logs returned HTTP 200 for PR-branch jobs; per-step conclusions read via /actions/runs/{id}/jobs",
-    "main_push_runs": "GET /actions/jobs/{id}/logs returned HTTP 401 (auth scope) for main-branch job logs this run; per-step names and conclusions WERE still readable from /jobs",
-    "impact": "Newly-wired-on-main failures (Platform Ops Cron, Avenize Control Plane, Contract Sentinel) are SOURCE-CONFIRMED at step level; their exact stderr is UNRESOLVED this run."
+    "method": "GET /repos/akinsify00511-cpu/fabric/actions/runs?per_page=50 then /actions/runs/{id}/jobs?per_page=50; inspect runner_id, runner_name, steps[]",
+    "runs_inspected_this_run": 50,
+    "jobs_inspected_this_run": 147,
+    "jobs_with_runner_id_0_or_null": 147,
+    "jobs_with_a_steps_array": 0,
+    "repository_workflow_jobs_executed_this_cycle": 0,
+    "infrastructure_blocked_run_count_on_main_last_15": 12,
+    "main_runs_last_15": {
+      "failure": 12,
+      "success": 3,
+      "note": "The 3 'success' runs on main are ALL the same scheduled workflow 'Standalone Feature Completeness Gate' (run 41985808679 on 2026-11-05T07:14:18Z etc.), event=schedule. Its single job 'Standalone Feature Registry' executed on a GitHub-hosted runner (runner_id=1000118902, runner_name='GitHub Actions 1000118902', labels=[ubuntu-24.04], 7 steps, all success)."
+    },
+    "total_run_count_reported_by_api": 40000,
+    "verdict": "INFRASTRUCTURE_BLOCKED_FOR_PR_AND_MOST_MAIN_WORKFLOWS__ONE_SCHEDULED_WORKFLOW_EXECUTED",
+    "statement": "Every failed job in every run inspected this cycle reports runner_id=0, runner_name='', steps=[] - the runner-never-allocated signature. It is NOT true that zero repository workflows can execute: the scheduled 'Standalone Feature Completeness Gate' ran successfully on a GitHub-hosted ubuntu-24.04 runner on 2026-11-05T07:14Z (7 steps, all success). No PR-triggered workflow has executed this cycle. No workflow is reported as PASS anywhere in this queue except the one scheduled Standalone Feature Registry job, whose success is SOURCE-CONFIRMED from the job steps array.",
+    "no_pass_claimed": true,
+    "consequence": "No CI result can confirm or refute any code change on a PR head or on most main workflows this cycle. All code-defect entries rest on SOURCE-CONFIRMED or TEST-CONFIRMED local evidence, never on a CI run.",
+    "runner_allocation_note": "GET /repos/.../actions/runners returns runners:[] (no self-hosted runner is currently registered to the repository). .github/workflows/free-self-hosted-certification.yml and three other workflows declare runs-on: [self-hosted, Windows, X64, avenize-free]; with no self-hosted runner registered those jobs cannot be allocated. Do not change billing or buy minutes."
   },
   "local_check_results": [
     {
-      "check": "bash scripts/test_convergence_guards.sh (no DB, no network)",
+      "check": "bash scripts/test_convergence_guards.sh",
+      "result": "PASS",
+      "detail": "guards passed: 21 | failed: 0",
+      "evidence": "TEST-CONFIRMED",
       "exit_code": 0,
-      "result": "guards passed: 21 | failed: 0",
-      "evidence_class": "TEST-CONFIRMED"
+      "needs_database": false,
+      "input_hashes": {
+        "scripts/test_convergence_guards.sh": "present at candidate SHA, 7142 bytes, executable"
+      }
     },
     {
-      "check": "npm audit --omit=dev",
+      "check": "npm audit --omit=dev --json",
+      "result": "FAIL",
+      "detail": "metadata.vulnerabilities: {info:0, low:0, moderate:0, high:0, critical:1, total:1}. The one critical is dompurify range <=3.4.16, via GHSA-cg2g-xh64-v4q7 (critical), GHSA-mrv2-3pqr-j5jr (high), GHSA-c6gr-qvv4-5v3f (low). Reached in the PRODUCTION tree via jspdf -> dompurify.",
+      "evidence": "TEST-CONFIRMED",
       "exit_code": 1,
-      "result": "1 critical severity vulnerability (dompurify <=3.4.16; GHSA-c6gr-qvv4-5v3f). Note: this advisory is NEWER than the one cited in the 2026-11-04 queue (GHSA-cg2g-xh64-v4q7) and is not mentioned in PR #627's body.",
-      "evidence_class": "TEST-CONFIRMED"
+      "needs_database": false
     },
     {
-      "check": "python3 scripts/check_brand_constitution.py",
-      "exit_code": 1,
-      "result": "BRAND CONSTITUTION VIOLATIONS: index.html must expose the canonical brand line: The Avenue for Business (checker requires the exact capitalised string; index.html only carries the lower-case keywords meta 'the avenue for business')",
-      "evidence_class": "TEST-CONFIRMED (deterministic, reproducible on candidate 1fb8f88c)"
-    },
-    {
-      "check": "node scripts/security/audit-browser-storage.mjs (the exact CI step 'Browser storage audit' in avenize-chain-verification.yml)",
-      "exit_code": 1,
-      "result": "6 findings: CookieConsent.tsx:69, CookieConsent.tsx:152, metaPixel.ts:32 (sensitive browser-storage key/pattern) + Join.tsx:95, Onboarding.tsx:174, Onboarding.tsx:366 (legacy onboarding/invite state must not use localStorage)",
-      "evidence_class": "TEST-CONFIRMED (reproduces the exact CI failure on the newest head aa74490a)"
-    },
-    {
-      "check": "pg_isready / psql probe",
-      "exit_code": "n/a",
-      "result": "NOT INSTALLED - no database in sandbox (BLOCKED: no database in sandbox)",
-      "evidence_class": "UNRESOLVED"
+      "check": "pg_isready / psql -c 'select 1'",
+      "result": "BLOCKED (no database in sandbox)",
+      "detail": "Neither pg_isready nor psql is installed (command not found). The charter forbids installing a database. No database-dependent suite was run. Migration-chain idempotency replay is BLOCKED, never a pass.",
+      "evidence": "TEST-CONFIRMED",
+      "exit_code": null,
+      "needs_database": true
     }
   ],
-  "new_findings_this_run": [
-    {
-      "id": "brand:index.html-canonical-line",
-      "class": "code-defect",
-      "detail": "scripts/check_brand_constitution.py requires the exact string 'The Avenue for Business' in index.html. index.html does not contain it (only the lower-case keywords meta). The Avenize Brand Constitution workflow therefore fails at step 'Enforce Avenize Brand Constitution' on every branch.",
-      "why_it_matters": "This is a release-gate brand-certification failure that the 2026-11-04 queue recorded as an unverifiable BRAND-CONFIRMED claim ('The Avenue for Business'). It is deterministic, local, credential-free and one line to fix.",
-      "evidence_class": "TEST-CONFIRMED"
-    },
-    {
-      "id": "chain:browser-storage-audit",
-      "class": "code-defect",
-      "detail": "CI step 'Browser storage audit' fails first in Avenize Chain Verification, which skips the 10 downstream audits (public surface, storage, mass assignment, payment entrypoint, webhook egress, workflow safety, infrastructure, internal RPC exposure, session lifecycle, type check) - so those audits never execute and cannot be claimed as passing.",
-      "why_it_matters": "One deterministic fix unblocks ten security audits that currently never run on any candidate.",
-      "evidence_class": "TEST-CONFIRMED"
-    },
-    {
-      "id": "dedup:auditor-weakening-in-open-prs",
-      "class": "security",
-      "detail": "Open PR #594 and PR #646 both modify scripts/security/audit-browser-storage.mjs to add a negative lookahead 'cookie(?!_consent)' to the sensitiveKey regex. Running PR #594's auditor against candidate main still exits 1 on the three legacy-onboarding findings, so the change does NOT make the gate pass; it only narrows which 'cookie' keys are flagged. The change is nevertheless an auditor-assertion change and must be reviewed, not merged silently.",
-      "why_it_matters": "Charter prohibition 1 (never weaken a check to make it pass) - verify intent before merge; the finding files themselves are NOT fixed by either PR.",
-      "evidence_class": "SOURCE-CONFIRMED (diff) + TEST-CONFIRMED (PR #594 auditor still exit 1)"
-    },
-    {
-      "id": "ci:newly-failing-on-main",
-      "class": "external-evidence-required",
-      "detail": "Recurring failures on main at candidate 1fb8f88c: 'Platform Ops Cron' (step 'Validate production health-check configuration'), 'Avenize Control Plane' (step 'Run Avenize Control Plane'), 'Contract Sentinel' (steps 'Production Contract verification (verify-production.sh)' and 'Critical journeys E2E (e2e-production.sh)'). All three execute and fail with a runner allocated.",
-      "why_it_matters": "These are production-facing gates that require production secrets and live production contact, so they are BLOCKED for the repair loop (no production access authorized). Record them, do not attempt them.",
-      "evidence_class": "SOURCE-CONFIRMED (step level); exact stderr UNRESOLVED (main log read returned HTTP 401)"
-    },
-    {
-      "id": "pr:mergeable-conflicts",
-      "class": "scope-change",
-      "detail": "PR #599 and PR #602 report mergeable=false (conflicts) against base reconcile/pre-ads-final-certification. PR #654 is the newest active branch (head aa74490a) and carries 13 executed failures.",
-      "why_it_matters": "Conflicted PRs cannot be merged without a rebase; the newest candidate (aa74490a) is ahead of the 2026-11-04 queue candidate.",
-      "evidence_class": "SOURCE-CONFIRMED"
-    }
-  ],
-  "input_hashes_sha256": {
-    "index.html": "5e9538057ed660a89ce78b9a7a1bc723eab07833829ce78def7f3ada2e688680",
-    "scripts/check_brand_constitution.py": "0950ba89e376acca3dcc5f8cb270f85de894ce98e403bae7b32c87549863901a",
-    "scripts/security/audit-browser-storage.mjs": "135bccf924b9c8bc8dc660cc81851b71c28260c22a6ae080f183cbb78d964bcd",
-    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
-    "package-lock.json": "75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f",
-    ".github/workflows/avenize-chain-verification.yml": "687098f5cc39792b1e5dd0f464a05466e902104f1f8413b9eae6f429c488eacc",
-    ".github/workflows/brand-constitution.yml": "c9c61caf5ff1aae3ab59420c8c34b20bae2ef9d85e4d58da4a7f730b3b93b03f",
-    ".github/workflows/free-security-certification.yml": "6233da7cc3e9b56486e5e7d8667eb2e892eff2281b62cd71a28b6d55014f981c"
-  },
   "deduplication": {
     "open_prs_scanned": 100,
-    "method": "GET /repos/{repo}/pulls?state=open plus per-PR /files; searched titles, bodies, branch names for each candidate issue number and for the browser-storage finding files and auditors",
-    "issue_to_open_pr": {
-      "614": ["617"],
-      "618": ["619"],
-      "622": ["617", "643"],
-      "626": ["627"],
-      "636": ["638", "641", "653"],
-      "640": ["641"],
-      "645": ["653"],
-      "651": ["652"]
+    "open_issues": 11,
+    "open_issue_numbers": [651, 645, 640, 636, 635, 626, 622, 618, 614, 596, 580],
+    "issue_to_open_pr_map": {
+      "651": [652],
+      "645": [],
+      "640": [641],
+      "636": [638, 641, 643, 650, 653],
+      "635": [],
+      "626": [627, 657],
+      "622": [656, 630, 617],
+      "618": [619],
+      "614": [617, 619, 610],
+      "596": [599],
+      "580": [586, 583]
     },
-    "result": "No open PR fixes the browser-storage findings (Join.tsx:95, Onboarding.tsx:174/366) or adds the index.html canonical brand line. No open PR covers the Platform Ops Cron / Control Plane / Contract Sentinel main-branch failures or the Operationalization 'Reject uncommitted automated changes' failure. Issues listed in issue_to_open_pr DO have open PRs - those entries are marked VERIFY, not new-fix.",
-    "auditor_overlap": "PR #594 and PR #646 touch scripts/security/audit-browser-storage.mjs (see dedup:auditor-weakening-in-open-prs)."
+    "issues_with_no_open_pr": [645, 635],
+    "note_645": "Issue #645 (first-replay RLS surface mutation, re-opens public.user_xp to anon) is filed by Automation C; no open PR references it. PR #653 (automation-c/migration-rehearsal-2026-11-04, open, non-draft) MENTIONS 645 in its body as the rehearsal that produced the evidence, but it is a docs(ops) rehearsal artifact, not a fix. There is no competing fix and none should be written unattended: the repair touches the reviewed migration/RLS surface, which is a human scope decision.",
+    "rule_applied": "For every issue that already has an open PR, no competing fix was drafted; the queue records a verify/complete action against that PR. This stage makes no code changes.",
+    "open_pr_heads_referenced": {
+      "652": "openhands/mobsfscan-strandhogg-false-positive head 64c384c8 (draft)",
+      "641": "openhands/640-migration-replay-guard head b4c9dd5c (draft)",
+      "638": "fix/issue-636-migration-replay-idempotency head d26f5549 (draft)",
+      "656": "ci/wire-convergence-guards head 989a882c (non-draft)",
+      "617": "fix/issue-614-convergence-provenance head d0a7bc04 (draft)",
+      "627": "openhands/dompurify-critical-upgrade head bc7c66a3 (draft)",
+      "657": "fix/dompurify-security-floor-mainline head e6be95e3 (draft)",
+      "655": "openhands/brand-index-canonical-line head bbcc040b (draft)"
+    }
   },
+  "changes_since_prior_queue_2026-11-05": [
+    "main tip UNCHANGED at 1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0 (candidate identical to the 2026-10-30..2026-11-05 queue runs).",
+    "NEW PR #657 (draft, head e6be95e3, updated 2026-11-05T12:52Z) 'fix(security): consolidate auth, supply chain and Cloudflare release controls' - a large consolidation that raises the DOMPurify floor to 3.4.17 in npm AND Deno lockfiles, pins 17 workflows to 40-char SHAs, replaces the Nuclei pipe with a SHA-256-verified archive, and replaces the unavailable Dependency Review API. Its own body states CI/Semgrep/unit/type/build/browser are UNVERIFIED because the runner did not execute. This SUPERSEDES/OVERLAPS the narrower PR #627 (dompurify only).",
+    "NEW PR #656 (non-draft, head 989a882c, updated 2026-11-05T07:07Z) 'ci: wire fail-closed convergence guards into the schema-drift gate (#622)' - covers #622 and overlaps #643.",
+    "NEW PR #655 (draft, head bbcc040b) - brand canonical line fix (claimed 2026-11-05 by automation-b; claim closed 'completed').",
+    "The 2026-11-05 queue listed rank-1 'ci:security-certification-runner-failures' and rank-2 'chain:browser-storage-audit' as code-defects. The rank-2 browser-storage item now appears addressed inside PR #657 (localStorage invite-token/OAuth-name removal). Re-confirmation is NOT possible from CI (no runner); treat as SOURCE-CONFIRMED-in-PR, UNVERIFIED."
+  ],
   "queue": [
     {
       "rank": 1,
-      "id": "ci:security-certification-runner-failures",
-      "title": "Avenize Free Security Certification: 6 executed job failures - causes LOG-RESOLVED, first fixes are local and credential-free",
+      "id": "626 / PR 627 / PR 657",
+      "kind": "issue+prs",
+      "title": "P0 critical dompurify XSS advisory (GHSA-cg2g-xh64-v4q7) still present on the candidate; two competing draft PRs (#627 narrow, #657 consolidated) fix it",
       "severity": "P0",
-      "class": "code-defect",
-      "why_it_matters": "Six security-certification jobs fail with a runner allocated (not infrastructure). Causes: Gitleaks 22 leaks (no .gitleaks.toml exists), TruffleHog 10 unverified / 0 verified secrets (DNS blocked in runner), MobSFscan StrandHogg on AndroidManifest.xml:17 launchMode=singleTask, CodeQL 'Resource not accessible by integration' (GHAS not enabled on private repo). Fixing the manifest and adding a scoped .gitleaks.toml are local, no-credential, no-production.",
-      "next_permitted_action": "Hand to the repair loop: (a) AndroidManifest taskAffinity/launchMode fix; (b) .gitleaks.toml allowlist for confirmed fixtures WITHOUT deleting the scanner; (c) TruffleHog unknown-secret handling. Leave CodeQL/Scorecard as owner repo-settings items; never mark them passing."
+      "class": "security",
+      "evidence": "TEST-CONFIRMED + SOURCE-CONFIRMED",
+      "why_it_matters": "The candidate SHA still resolves the PRODUCTION tree to dompurify 3.4.16, which npm audit reports as 1 critical + 2 lower advisories (TEST-CONFIRMED, exit 1). dompurify is reached on a live production path via jspdf (src/lib/PDFGenerator.ts dynamic imports). This is a credential-free, database-free, fully independently actionable fix - the safest possible hand-off. It is a release blocker for the ads gate.",
+      "open_pr": [627, 657],
+      "next_permitted_action": "DEDUP_VERIFY (do NOT write a competing fix). Two open draft PRs already implement it: #627 (narrow: override ^3.4.16->^3.4.17 + lockfile) and #657 (consolidated, also raises the Deno lockfile floor and pins workflows). Per the dedup rule: check out the chosen PR head, run its own verification (npm audit --omit=dev must exit 0 at the head), and report TEST-CONFIRMED/UNRESOLVED. If a genuine gap is found, push a minimal commit to THAT SAME branch. Note the overlap: #627 and #657 both touch the dompurify override; a human should pick one canonical PR to avoid a lockfile conflict. No production contact."
     },
     {
       "rank": 2,
-      "id": "chain:browser-storage-audit",
-      "title": "Avenize Chain Verification: 'Browser storage audit' fails first and skips 10 downstream security audits",
+      "id": "645",
+      "kind": "issue",
+      "title": "P0 (security): first migration replay mutates the RLS surface and re-opens public.user_xp to anon",
       "severity": "P0",
-      "class": "code-defect",
-      "why_it_matters": "Reproduced locally: node scripts/security/audit-browser-storage.mjs exits 1 on 6 findings. Because the step fails, the next 10 audit steps are skipped, so no candidate currently runs the public-surface / storage / mass-assignment / payment-entrypoint / webhook-egress / workflow-safety / infrastructure / internal-RPC / session-lifecycle / type-check audits.",
-      "next_permitted_action": "Repair loop: remove legacy localStorage onboarding/invite state in src/pages/Join.tsx:95 and src/pages/Onboarding.tsx:174,366 (use sessionStorage or server state), and decide the three 'cookie_consent' findings deliberately. Do NOT weaken the auditor regex to silence them."
+      "class": "security",
+      "evidence": "SOURCE-CONFIRMED (issue text) / verification itself BLOCKED (no database)",
+      "why_it_matters": "A replay of the migration chain changes the policy/function object counts (policies 1093->1091, functions 775->776) and CREATES a permissive policy 'user_xp | Allow all on user_xp' that does not exist after a clean apply - i.e. a replay silently re-opens a table to anonymous reads. This is a distinct consequence from #636 (RPC closure) and #640 (unguarded RPC last definitions). It is the strongest anon-exposure class in the open set and blocks the ads gate's migration reproducibility.",
+      "open_pr": null,
+      "next_permitted_action": "NO competing fix is authorized unattended: any repair edits the reviewed migration/RLS surface, which is a SCOPE DECISION for a human (charter: 'Change approved-plan scope or weaken a security control -> Requires explicit review'). The permitted, independently-actionable work is the no-DB part: land the static replay guard scanner (already authored at .artifacts/proposed/check_migration_replay_guards.py) as scripts/check_migration_replay_guards.py with a regression test and wire it into a blocking workflow - it needs no database. The DB-backed proof (apply the chain twice on disposable postgres:15 and assert the RLS surface is replay-neutral) is BLOCKED here and must be recorded as a verification gap, never a pass."
     },
     {
       "rank": 3,
-      "id": "brand:index.html-canonical-line",
-      "title": "Avenize Brand Constitution: index.html is missing the required canonical brand line 'The Avenue for Business'",
-      "severity": "P0",
-      "class": "code-defect",
-      "why_it_matters": "python3 scripts/check_brand_constitution.py exits 1 on candidate 1fb8f88c with 'index.html must expose the canonical brand line: The Avenue for Business'. The brand gate therefore fails on every branch, including the newest head aa74490a. This corrects an unverifiable BRAND-CONFIRMED claim in the 2026-11-04 queue.",
-      "next_permitted_action": "Repair loop: add the canonical capitalised brand line to index.html (title/og:title/visible copy) so the checker's exact-string test passes. One-line, local, credential-free."
+      "id": "640",
+      "kind": "issue",
+      "title": "P1 (security): systemic replay hazard - last definition of 6 tenant SECURITY DEFINER RPCs is unguarded (follow-up to #636)",
+      "severity": "P1",
+      "class": "security",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "37 SECURITY DEFINER RPCs accepting p_business_id are defined more than once; for 6 of them the LAST definition in apply order is unguarded (country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary). Last-writer-wins means a clean-chain replay can re-open an anon/authenticated-reachable writer. No scanner in the repository checks definition multiplicity (check_rpc_authorization.py audits final state only).",
+      "open_pr": [641],
+      "next_permitted_action": "DEDUP_VERIFY open draft PR #641 (head b4c9dd5c): it lands the no-DB static scanner + regression test + blocking-CI ratchet. Verify its negative control fails on main and passes at the head. Part B (re-asserting guards for all 37 RPCs / editing the approved apply set) is a HUMAN SCOPE DECISION and must NOT be attempted. Independently SOURCE-VERIFY the other five last-definition RPCs against migration source and record each confirmed/refuted - a legitimate no-DB task."
     },
     {
       "rank": 4,
-      "id": "626 / PR 627",
-      "title": "P0 critical dompurify XSS advisory (GHSA-c6gr-qvv4-5v3f) - transitive, still present on candidate",
+      "id": "636",
+      "kind": "issue",
+      "title": "P0: migration chain is not idempotent - tenant RPC authorization closure does not hold on replay (intelligence_capacity left unguarded)",
       "severity": "P0",
       "class": "security",
-      "why_it_matters": "npm audit --omit=dev exits 1 with 1 critical vulnerability in dompurify. PR #627 already lifts the override; verify it covers the CURRENT advisory id (GHSA-c6gr-qvv4-5v3f), which is newer than the one cited in PR #627's body.",
-      "next_permitted_action": "VERIFY (not new-fix): check out PR #627 head, confirm package-lock resolves dompurify >3.4.16 and that `npm audit --omit=dev` exits 0 there. If it targets the older advisory only, push a minimal commit to the SAME branch (#627) - do not open a second PR."
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "public.intelligence_capacity(uuid) is defined twice; the earlier LANGUAGE sql SECURITY DEFINER form has no membership guard and line 255 re-grants EXECUTE to authenticated. On a replay the closure file aborts early (return-type change), so the unguarded body is reinstalled - cross-tenant reads via p_business_id become possible. The canonical repair already exists on release/pre-ads-combined (PR #610 closure section C).",
+      "open_pr": [638, 641, 643, 650, 653],
+      "next_permitted_action": "VERIFY-ONLY. Five open PRs reference #636; #638 (draft, d26f5549) is evidence-only (reproduces the defect, no source fix) and #641/#643/#650/#653 are the guard/rehearsal lineage. Do NOT write a sixth. Pick the guard PR (#641) for verification; confirm the canonical repair is carried by the release lineage. No production contact."
     },
     {
       "rank": 5,
-      "id": "PR 654",
-      "title": "Newest active candidate (head aa74490a) carries 13 executed failures on the 'fix/cloudflare-worker-name-fabric' branch",
+      "id": "635 / 614 / PR 617",
+      "kind": "issue+pr",
+      "title": "P0 ads gate: convergence provenance candidate binding breaks under squash-merge (PR #617 GAP-C); #614 provenance reproducibility",
       "severity": "P0",
-      "class": "code-defect",
-      "why_it_matters": "The newest head in the repo is aa74490a (PR #654), ahead of the 2026-11-04 queue candidate 1fb8f88c. Its failures include the brand gate, the browser-storage audit, Operationalization 'Reject uncommitted automated changes', Acquisition Readiness, Launch Security, CodeQL and Dependency Review.",
-      "next_permitted_action": "Investigate: fetch refs/pull/654/head and diff against main to determine which failures are inherited from main (ranks 1-3) versus introduced by the PR. Report, do not fix on this branch."
+      "class": "scope-change",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "probe_artifact.json names candidate_sha 085570a8, which exists only on fix/issue-614-convergence-provenance. This repo squash-merges, so after merging #617 the candidate is unreachable and the gate refuses even though the evidence is correct. The provenance fix itself is sound (REPRODUCIBLE, controls 8/8) but the binding does not survive the merge convention. Every candidate repair touches the approved-plan/provenance contract.",
+      "open_pr": [617],
+      "next_permitted_action": "VERIFY-ONLY on open draft PR #617 (head d0a7bc04); prior runs verified it 3x and filed #635 as the human scope decision. #635 is a SCOPE CHANGE requiring explicit review - do not implement it unattended. The only permitted work is to reproduce the REFUSED (provenance) exit-13 result at the PR head and record it as TEST-CONFIRMED."
     },
     {
       "rank": 6,
-      "id": "ci:adversarial-battery-semgrep",
-      "title": "Free Adversarial Security Battery: Semgrep reports blocking findings",
-      "severity": "P0",
+      "id": "618 / PR 619",
+      "kind": "issue+pr",
+      "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED plan and fails open on an empty set",
+      "severity": "P1",
       "class": "code-defect",
-      "why_it_matters": "A blocking adversarial security gate fails with an allocated runner. No open PR covers it.",
-      "next_permitted_action": "Repair loop: reproduce with the pinned semgrep ruleset locally (no network needed for the repo's own rules), triage each finding as true-positive vs fixture, and fix the true positives. Do not delete rules or lower severity to pass."
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "A coverage checker that defaults to the unapproved plan and fails OPEN on an empty set lets the gate pass while auditing the wrong set - a fail-open integrity defect in a release gate. Open draft PR #619 (head efa3f881) implements the fix.",
+      "open_pr": [619],
+      "next_permitted_action": "DEDUP_VERIFY PR #619: confirm the checker inspects the APPROVED set and fails closed on an empty set; run its regression test (fails pre-fix, passes post-fix). No competing fix."
     },
     {
       "rank": 7,
-      "id": "645",
-      "title": "P0 (security): first migration replay mutates the RLS surface and re-opens authorization closure",
+      "id": "622 / PR 656",
+      "kind": "issue+pr",
+      "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches",
       "severity": "P0",
-      "class": "security",
-      "why_it_matters": "Replaying the migration chain from scratch changes RLS state versus production, which can silently re-open tenant authorization closures. PRs #638/#641/#653 and the migration-rehearsal docs address adjacent aspects.",
-      "next_permitted_action": "VERIFY: check out PR #638/#641 heads and confirm the replay guard covers the first-migration RLS mutation. DB-backed proof is BLOCKED (no database in sandbox) - name that gap, do not mark it passing."
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "The convergence guards are not triggered on the release/reconcile branches that the ads gate actually certifies, so the guard can never run where it matters. PR #656 (non-draft, head 989a882c) widens the trigger and wires the guards into the schema-drift gate.",
+      "open_pr": [656, 630, 617],
+      "next_permitted_action": "DEDUP_VERIFY PR #656: read the trigger widening and the guard invocation, and confirm the guard job is wired (not merely scheduled). Its own CI cannot confirm execution (no runner) - record that as infrastructure BLOCKED, not PASS."
     },
     {
       "rank": 8,
-      "id": "ci:main-production-gates",
-      "title": "Recurring main-branch failures: Platform Ops Cron, Avenize Control Plane, Contract Sentinel",
-      "severity": "P1",
-      "class": "external-evidence-required",
-      "why_it_matters": "These gates execute and fail on main at the candidate SHA, but every one depends on production secrets (SUPABASE_URL, PLATFORM_HEALTH_CRON_SECRET, SUPABASE_SERVICE_ROLE_KEY, VERCEL_TOKEN) and live production contact. The repair loop has no production authority.",
-      "next_permitted_action": "Record as BLOCKED (requires production authorization). Confirm the exact failing assertion via source review only; do not run the scripts, do not contact production, do not read SUPABASE_DB_URL."
+      "id": "651 / PR 652",
+      "kind": "issue+pr",
+      "title": "P0 (CI): MobSFscan StrandHogg findings are a manifest-only false positive (Android targetSdk declared in Gradle, not the manifest)",
+      "severity": "P0",
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "Two ERROR-severity android_task_hijacking findings block the Free Security Certification job. Root cause is a scanner limitation: mobsfscan reads targetSdk only from <uses-sdk>, which the Capacitor manifest omits, so it falls back to 26 on a targetSdk=36 app. Fix is a manifest declaration. Open draft PR #652 (head 64c384c8) implements it.",
+      "open_pr": [652],
+      "next_permitted_action": "DEDUP_VERIFY PR #652: confirm the manifest now declares the target SDK and that mobsfscan exits 0 at the head. The reproduction needs a pip install of mobsfscan; if the network is unavailable, record it UNRESOLVED - never a pass."
     },
     {
       "rank": 9,
-      "id": "636 / 640",
-      "title": "Migration chain is not idempotent; systemic replay hazard for 6 tenant SECURITY DEFINER functions",
+      "id": "ci:security-certification-runner-failures",
+      "kind": "ci",
+      "title": "Avenize Free Security Certification / PR-triggered workflows: every failed job is runner-never-allocated (runner_id=0, zero steps)",
       "severity": "P0",
-      "class": "security",
-      "why_it_matters": "Multiply-defined functions mean the last definition wins on replay, which can change the effective authorization surface. PR #641 adds a guard for new unguarded forms; PR #638 reproduces the P0.",
-      "next_permitted_action": "VERIFY: run the hermetic guard harness (scripts/test_convergence_guards.sh, 21/0 locally) and PR #641's own guard. DB-backed replay proof is BLOCKED."
+      "class": "infrastructure-blocked",
+      "evidence": "TEST-CONFIRMED (GitHub API)",
+      "why_it_matters": "147/147 jobs across the last 50 runs report runner_id=0 or null with steps=[]. No PR-triggered workflow executed this cycle. This is not a code defect and must never stand in for a passing check. It is the single largest blocker to certifying anything from CI.",
+      "open_pr": null,
+      "next_permitted_action": "Report as INFRASTRUCTURE_BLOCKED. Bounded retry of a failed run is permitted by the authority table, but the account has no runner capacity and no self-hosted runner is registered (GET /actions/runners -> runners:[]). Do NOT change billing or buy minutes. Do NOT report any unexecuted check as a pass. Owner action: restore runner availability. Counter-example: the scheduled Standalone Feature Completeness Gate DID execute (runner 1000118902, 7 steps, success), so scheduled workflows may succeed where PR runs do not."
     },
     {
       "rank": 10,
-      "id": "614 / 622 / 618",
-      "title": "Ads-gate integrity: convergence-plan provenance not independently reproducible; guards not wired on release branches; coverage checker defaults to the UNAPPROVED set",
+      "id": "596",
+      "kind": "issue",
+      "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production convergence",
       "severity": "P0",
-      "class": "code-defect",
-      "why_it_matters": "Three gate-integrity defects that let an unreproducible plan stand in for verification. PRs #617, #643 and #619 already implement fixes; issue #622 asks that the guards run on release/pre-ads-* and reconcile/* branches.",
-      "next_permitted_action": "VERIFY: check out PR #617, #643, #619 heads, run their guard harnesses, and confirm #619 makes the coverage checker inspect the APPROVED set. Report completeness; do not open competing PRs."
+      "class": "external-evidence-required",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "The live convergence probe shows public.security_audit_log = NULL and public.my_security_events(integer) = NULL on the target; the reviewed convergence set omits the table, and zzzc_my_security_events.sql selects from it - a hidden dependency. The required closure needs live-derived regeneration and an owner-approved production step.",
+      "open_pr": [599],
+      "next_permitted_action": "Read-only. The remaining closure steps require production credentials and owner authorization (regenerate the live-derived plan from a fresh production probe; verify after authorized deployment) - BLOCKED. Prior verification found PR #599 dirty and superseded by zzzb_security_audit_log_bootstrap.sql on the release lineage. Human action: close PR #599 and record the missing production evidence."
     },
     {
       "rank": 11,
-      "id": "ci:no-migration-replay-step",
-      "title": "No blocking CI step replays the migration chain on pull requests",
+      "id": "ci:main-production-gates",
+      "kind": "ci",
+      "title": "Recurring main-branch failures: Platform Ops Cron, Avenize Control Plane, Contract Sentinel",
       "severity": "P1",
-      "class": "code-defect",
-      "why_it_matters": "The chain-verification workflow has a 'Fresh database migration chain' job that passed, but the claim file ci-no-migration-replay-step records that no PR-blocking step replays the chain, so a replay regression can merge undetected.",
-      "next_permitted_action": "Repair loop: wire the existing migration-replay job into the pull_request trigger (guards already exist). Local, no-credential."
+      "class": "external-evidence-required",
+      "evidence": "TEST-CONFIRMED (API) / cause UNRESOLVED",
+      "why_it_matters": "These three workflows fail on every main run and would be the gate for production delivery. Their cause cannot be attributed to code or infrastructure here without job logs (which return HTTP 403 to this token), so they are UNRESOLVED rather than classified.",
+      "open_pr": null,
+      "next_permitted_action": "Record UNRESOLVED. Job logs are not retrievable with this token, so no cause can be asserted. Do not claim a pass or a code defect. Re-triage when runner capacity returns and logs are downloadable."
     },
     {
       "rank": 12,
-      "id": "596",
-      "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production configuration",
-      "severity": "P0",
-      "class": "external-evidence-required",
-      "why_it_matters": "The reviewed production configuration is missing a security_audit_log table, which the pre-auth audit writer depends on. PR #599 addresses it but currently reports mergeable=false (conflicts).",
-      "next_permitted_action": "Record as BLOCKED (production configuration evidence required). Note PR #599 conflict; do not attempt production bootstrap."
+      "id": "dependency-gaps:dependabot",
+      "kind": "dependency",
+      "title": "5 open dependabot PRs (2 npm groups, 3 GitHub Actions bumps) are all unexecuted and partly superseded by PR #657",
+      "severity": "P2",
+      "class": "code-defect",
+      "evidence": "SOURCE-CONFIRMED",
+      "why_it_matters": "PR #647 (production-dependencies group, 13 updates) and PR #539 (development-dependencies group, 14 updates) are open and non-draft but have never been verified by CI (no runner). PR #657 already raises the dompurify floor and pins the Actions SHAs, so the Actions bumps (#629, #537, #536) may be redundant with #657.",
+      "open_pr": [647, 539, 629, 537, 536],
+      "next_permitted_action": "Read-only triage. Do not merge (human-only). Recommend a human sequence the dependency PRs against #657 to avoid lockfile conflicts. Confirm whether PR #647 leaves dompurify at a non-vulnerable version before it is considered."
     },
     {
       "rank": 13,
-      "id": "651 / PR 652",
-      "title": "MobSFscan StrandHogg findings are a manifest-only false positive (Android targetSdk/launchMode)",
-      "severity": "P0",
-      "class": "code-defect",
-      "why_it_matters": "PR #652 declares Android targetSdk in the manifest to close the StrandHogg finding. The cause is confirmed; the fix is on an open PR.",
-      "next_permitted_action": "VERIFY: check out PR #652 head (64c384c8), confirm the manifest change addresses the exact MobSFscan rule and that the job log clears. Do not open a competing PR."
-    },
-    {
-      "rank": 14,
-      "id": "ci:operationalization-uncommitted",
-      "title": "Avenize Operationalization fails at 'Reject uncommitted automated changes' on the newest head",
+      "id": "580 / 546 / 493 / 544",
+      "kind": "issues",
+      "title": "Standing audits (feature/usability certification, platform adminship least-privilege roles, design-constitution alignment, vulnerability intake)",
       "severity": "P1",
-      "class": "code-defect",
-      "why_it_matters": "The workflow's own guard detects that an automated step left the tree dirty. This is a self-inflicted gate failure that blocks the operationalization verdict on the newest candidate.",
-      "next_permitted_action": "Investigate on PR #654's head: identify which automated step writes uncommitted files and whether the guard or the step is wrong. Report; do not weaken the guard."
+      "class": "external-evidence-required",
+      "evidence": "SOURCE-CONFIRMED (issue text)",
+      "why_it_matters": "These are broad, execution-dependent audits. #580 requires browser/E2E runs; #546 requires a new authorization system with negative SQL tests; #493 requires rendered-browser verification; #544 requires an independent penetration test and production evidence. None can be closed from this sandbox.",
+      "open_pr": [586, 583, 547],
+      "next_permitted_action": "Read-only. Each is blocked on browser/production execution or on owner-approved scope. Do not claim any as complete. Prefer the narrow, independently-actionable defects (ranks 1-8) over these broad audits this cycle."
     }
   ],
-  "recommended_next_task": {
-    "id": "chain:browser-storage-audit",
-    "type": "code-defect",
-    "title": "Hand the browser-storage audit failure to the repair loop - it is the single unblocking fix for ten skipped security audits, is local, needs no credentials, and has no open PR that actually fixes it",
-    "reason": "Rank 1's manifest/gitleaks work is partly on open PR #652 and needs scanner judgement; rank 3 (brand line) is a one-liner best batched with it. Rank 2 is the strongest do-not-stop-at-the-first-blocker candidate: NOT covered by any open PR that resolves it (PR #594/#646 only adjust the auditor regex and still exit 1), requires no production credentials, reproduces deterministically in seconds, and unblocks 10 downstream audits that currently never execute. Sequence: (a) remove legacy localStorage onboarding/invite state in Join.tsx:95 and Onboarding.tsx:174,366; (b) resolve the three cookie_consent findings deliberately; (c) add the canonical brand line to index.html (rank 3, same run).",
-    "bounded_by": "Maximum three repair attempts per failure; stop after two consecutive identical failures."
+  "infrastructure_blocked_summary": {
+    "count": 1,
+    "ids": ["ci:security-certification-runner-failures"],
+    "jobs_runner_never_allocated": 147,
+    "runs_inspected": 50,
+    "note": "Counted as ONE queue entry (the whole runner-allocation condition), not 147 entries."
   },
-  "hard_rules_respected": [
-    "No file outside .artifacts/ modified",
-    "No branch/commit/PR created (only the automation/state state commit)",
-    "No unexecuted check reported as a pass",
-    "No production contact, no SUPABASE_DB_URL, no production credentials used",
-    "No failing check weakened, deleted, or shrunk",
-    "runner_id=0 / zero-step jobs counted separately (2 skipped, 0 infra-blocked)"
-  ],
-  "assessment": {
-    "verdict": "QUEUE BUILT - 14 ranked items; 3 new deterministic local findings this run",
-    "SOURCE-CONFIRMED": "Newest head aa74490a and its per-step failures; infra truth (40 executed / 2 skipped / 0 infra-blocked); open-PR and issue states; conflicted PRs #599/#602; main-branch recurring failures at step level",
-    "TEST-CONFIRMED": "Convergence guards 21/0; npm audit --omit=dev exit 1 (critical dompurify); check_brand_constitution.py exit 1 (index.html brand line); audit-browser-storage.mjs exit 1 (6 findings); PR #594's auditor still exit 1 on main src",
-    "SECURITY-CONFIRMED": "dompurify critical advisory GHSA-c6gr-qvv4-5v3f",
-    "INFERRED": "CodeQL 'Resource not accessible by integration' root cause is a GHAS/plan setting (the 403 message is SOURCE-CONFIRMED; the licensing requirement is standard behaviour, not observed directly)",
-    "UNRESOLVED": "DB-backed replay verification for #636/#640/#645 (no database in sandbox); exact stderr for the three main-branch production gates (job-log read returned HTTP 401); full head-branch CI for PR #652"
+  "recommended_handoff": {
+    "rank": 1,
+    "id": "626 / PR 627 (narrow) or PR 657 (consolidated)",
+    "why": "Highest severity (P0 security), fully credential-free and database-free, independently verifiable in this sandbox (npm audit --omit=dev must exit 0 at the PR head), and an open PR already implements it - so the repair loop can do a DEDUP_VERIFY without writing a competing fix or touching production. It is the cheapest task that removes a critical, production-reachable vulnerability from the release path.",
+    "mode": "DEDUP_VERIFY",
+    "explicit_gap_if_any": "A human should choose between the two competing dompurify PRs (#627 narrow vs #657 consolidated) to avoid a lockfile conflict; the loop should verify the chosen head and report TEST-CONFIRMED/UNRESOLVED, never a pass derived from a plan."
   }
 }
