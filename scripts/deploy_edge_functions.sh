@@ -44,6 +44,8 @@ fi
 #   (paystack/resend svix), an internal shared secret (cron/automation), its
 #   own API-key verification (api-gateway), or a mixed flow (webauthn's
 #   pre-auth assertion ceremony would be rejected by platform JWT).
+# social-publish is verify-jwt OFF by design: it validates user JWTs itself
+# and accepts the cron secret only for the server-side scheduled worker.
 VERIFY_JWT="ask-avenize maxkb-knowledge parse-intent paystack-verify subscription-management social-oauth-start social-oauth-callback"
 
 FAIL=0
