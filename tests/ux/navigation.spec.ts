@@ -81,6 +81,21 @@ test.describe('Navigation (authenticated)', () => {
     }
   })
 
+  test('[Navigation] Collapsed groups retain a valid controlled panel', async ({ page }) => {
+    await page.goto('/app')
+    await page.waitForLoadState('networkidle')
+
+    const reachDisclosure = page.locator('aside button[aria-controls="nav-group-reach-items"]')
+    await expect(reachDisclosure).toHaveAttribute('aria-expanded', 'false')
+    const panel = page.locator('#nav-group-reach-items')
+    await expect(panel).toHaveCount(1)
+    await expect(panel).toBeHidden()
+
+    await reachDisclosure.click()
+    await expect(reachDisclosure).toHaveAttribute('aria-expanded', 'true')
+    await expect(panel).toBeVisible()
+  })
+
   test('[Navigation] Active section expands and exposes its disclosure state', async ({ page }) => {
     await page.goto('/app/crm')
     await page.waitForLoadState('networkidle')
