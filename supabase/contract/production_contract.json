@@ -2,9 +2,9 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 644,
+    "functions": 648,
     "buckets": 10,
-    "edge_functions": 36
+    "edge_functions": 39
   },
   "objects": [
     {
@@ -3661,7 +3661,7 @@
       "defined_in": "025_integrations.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -10629,6 +10629,50 @@
     },
     {
       "kind": "function",
+      "name": "social_consume_oauth_state",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_state_hash text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "social_create_oauth_state",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_state_hash text, p_user_id uuid, p_business_id uuid, p_expires_at timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "social_get_integration_secret",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_integration_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "social_store_integration_secret",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_social_token_isolation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_integration_id uuid, p_access_token_ciphertext text, p_refresh_token_ciphertext text, p_token_expires_at timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "staff_hr_sensitive",
       "defined_in": "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
       "repairable": false,
@@ -13308,6 +13352,18 @@
     "snapshot_config": [
       "p_business_id uuid, p_object_type text, p_object_id uuid, p_snapshot jsonb"
     ],
+    "social_consume_oauth_state": [
+      "p_state_hash text"
+    ],
+    "social_create_oauth_state": [
+      "p_state_hash text, p_user_id uuid, p_business_id uuid, p_expires_at timestamptz"
+    ],
+    "social_get_integration_secret": [
+      "p_integration_id uuid"
+    ],
+    "social_store_integration_secret": [
+      "p_integration_id uuid, p_access_token_ciphertext text, p_refresh_token_ciphertext text, p_token_expires_at timestamptz"
+    ],
     "staff_hr_sensitive": [
       "p_staff_id uuid"
     ],
@@ -13585,6 +13641,9 @@
     "sarah-execute",
     "sarah-plan",
     "sarah-specialist-run",
+    "social-oauth-callback",
+    "social-oauth-start",
+    "social-publish",
     "subscription-checkout",
     "subscription-management",
     "transcribe-meeting",
@@ -13809,6 +13868,7 @@
       "signature_signers",
       "simulations",
       "smart_call_list",
+      "social_integrations",
       "social_metrics",
       "social_posts",
       "sso_connections",
@@ -14142,6 +14202,9 @@
       "sarah-approval",
       "sarah-execute",
       "sarah-plan",
+      "social-oauth-callback",
+      "social-oauth-start",
+      "social-publish",
       "transcribe-meeting",
       "webauthn"
     ]
