@@ -19,7 +19,7 @@ BEGIN
 END $$;
 
 SELECT tests.assert_true(
-  (SELECT bool_and(c.relrowsecurity)
+  (SELECT count(*) = 4 AND bool_and(c.relrowsecurity)
    FROM pg_class c
    JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public'
@@ -42,9 +42,21 @@ SELECT tests.assert_true(
 
 SELECT tests.assert_true(
   NOT has_table_privilege('anon', 'public.businesses', 'SELECT')
+  AND NOT has_table_privilege('anon', 'public.businesses', 'INSERT')
+  AND NOT has_table_privilege('anon', 'public.businesses', 'UPDATE')
+  AND NOT has_table_privilege('anon', 'public.businesses', 'DELETE')
   AND NOT has_table_privilege('anon', 'public.staff', 'SELECT')
+  AND NOT has_table_privilege('anon', 'public.staff', 'INSERT')
+  AND NOT has_table_privilege('anon', 'public.staff', 'UPDATE')
+  AND NOT has_table_privilege('anon', 'public.staff', 'DELETE')
   AND NOT has_table_privilege('anon', 'public.business_branding', 'SELECT')
-  AND NOT has_table_privilege('anon', 'public.user_xp', 'SELECT'),
+  AND NOT has_table_privilege('anon', 'public.business_branding', 'INSERT')
+  AND NOT has_table_privilege('anon', 'public.business_branding', 'UPDATE')
+  AND NOT has_table_privilege('anon', 'public.business_branding', 'DELETE')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'SELECT')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'INSERT')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'UPDATE')
+  AND NOT has_table_privilege('anon', 'public.user_xp', 'DELETE'),
   'anon has no SELECT privilege on tenant-sensitive tables');
 
 SELECT tests.assert_true(
@@ -63,9 +75,15 @@ SELECT tests.assert_true(
   EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='businesses'
           AND policyname='businesses_own_select')
   AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff'
-          AND policyname='staff_business_select')
+          AND policyname='staff_member_read')
+  AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff'
+          AND policyname='staff_owner_admin_manage')
+  AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff'
+          AND policyname='staff_self_update')
   AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='business_branding'
-          AND policyname='branding_business_select'),
-  'business, staff and branding tenant-scoped policies are present');
+          AND policyname='business_branding_member_read')
+  AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='business_branding'
+          AND policyname='business_branding_owner_manager_write'),
+  'final business, staff and branding tenant-scoped policies are present after later hardening');
 
 ROLLBACK;
