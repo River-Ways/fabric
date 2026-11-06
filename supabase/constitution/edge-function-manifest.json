@@ -35,6 +35,7 @@
     "social-oauth-callback",
     "social-oauth-start",
     "social-publish",
+    "social-publish-due",
     "subscription-checkout",
     "subscription-management",
     "transcribe-meeting",
