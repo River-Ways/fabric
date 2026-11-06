@@ -136,6 +136,10 @@ type TranslationKeys = {
   more: string
   upgradeToPro: string
   signOut: string
+  timezone: string
+  timezoneDescription: string
+  workspaceTimezone: string
+  timezoneHint: string
 }
 
 export const TRANSLATION_KEYS: readonly (keyof TranslationKeys)[] = [
@@ -158,6 +162,10 @@ export const TRANSLATION_KEYS: readonly (keyof TranslationKeys)[] = [
   'more',
   'upgradeToPro',
   'signOut',
+  'timezone',
+  'timezoneDescription',
+  'workspaceTimezone',
+  'timezoneHint',
 ]
 
 const translations: Record<string, Partial<TranslationKeys>> = {
@@ -214,6 +222,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "More",
     upgradeToPro: "Upgrade to Pro",
     signOut: "Sign out",
+    timezone: "Time zone",
+    timezoneDescription: "Dates and times across your workspace use this IANA time zone.",
+    workspaceTimezone: "Workspace time zone",
+    timezoneHint: "New workspaces start with your browser time zone. You can change it independently of your language and business currency.",
   },
   yo: {
     dashboard: 'Ẹ̀bù ilé',
@@ -268,6 +280,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Síi",
     upgradeToPro: "Gbélárugẹ sí Pro",
     signOut: "Jáde",
+    timezone: "Agbègbè àkókò",
+    timezoneDescription: "Àwọn ọjọ́ àti àkókò inú ààyè iṣẹ́ rẹ lo agbègbè àkókò IANA yìí.",
+    workspaceTimezone: "Agbègbè àkókò ààyè iṣẹ́",
+    timezoneHint: "Àwọn ààyè iṣẹ́ tuntun bẹ̀rẹ̀ pẹ̀lú agbègbè àkókò aṣàwákiri rẹ. O lè yí i padà lọ́tọ̀ sí èdè àti owó iṣẹ́ rẹ.",
   },
   ha: {
     dashboard: 'Dashboard',
@@ -322,6 +338,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Ƙari",
     upgradeToPro: "Haɓaka zuwa Pro",
     signOut: "Fita",
+    timezone: "Yankin lokaci",
+    timezoneDescription: "Kwanaki da lokuta a wurin aikinku suna amfani da wannan yankin lokacin IANA.",
+    workspaceTimezone: "Yankin lokacin wurin aiki",
+    timezoneHint: "Sabbin wuraren aiki suna farawa da yankin lokacin burauzarku. Kuna iya canza shi ba tare da canza harshe ko kuɗin kasuwancinku ba.",
   },
   ig: {
     dashboard: 'Ncheta',
@@ -376,6 +396,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Ọzọ",
     upgradeToPro: "Bulite na Pro",
     signOut: "Pụọ",
+    timezone: "Mpaghara oge",
+    timezoneDescription: "Ụbọchị na oge dị na ebe ọrụ gị na-eji mpaghara oge IANA a.",
+    workspaceTimezone: "Mpaghara oge ebe ọrụ",
+    timezoneHint: "Ebe ọrụ ọhụrụ na-amalite na mpaghara oge ihe nchọgharị gị. Ị nwere ike ịgbanwe ya iche na asụsụ na ego azụmahịa gị.",
   },
   fr: {
     dashboard: 'Tableau de bord',
@@ -430,6 +454,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Plus",
     upgradeToPro: "Passer à Pro",
     signOut: "Se déconnecter",
+    timezone: "Fuseau horaire",
+    timezoneDescription: "Les dates et heures de votre espace de travail utilisent ce fuseau horaire IANA.",
+    workspaceTimezone: "Fuseau horaire de l’espace de travail",
+    timezoneHint: "Les nouveaux espaces de travail utilisent le fuseau horaire de votre navigateur. Vous pouvez le modifier indépendamment de la langue et de la devise de votre entreprise.",
   },
   es: {
     dashboard: 'Panel',
@@ -484,6 +512,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Más",
     upgradeToPro: "Actualizar a Pro",
     signOut: "Cerrar sesión",
+    timezone: "Zona horaria",
+    timezoneDescription: "Las fechas y horas de tu espacio de trabajo usan esta zona horaria IANA.",
+    workspaceTimezone: "Zona horaria del espacio de trabajo",
+    timezoneHint: "Los nuevos espacios de trabajo comienzan con la zona horaria de tu navegador. Puedes cambiarla independientemente del idioma y la moneda de tu empresa.",
   },
   ar: {
     dashboard: 'لوحة القيادة',
@@ -538,6 +570,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "المزيد",
     upgradeToPro: "الترقية إلى Pro",
     signOut: "تسجيل الخروج",
+    timezone: "المنطقة الزمنية",
+    timezoneDescription: "تستخدم التواريخ والأوقات في مساحة العمل هذه المنطقة الزمنية من IANA.",
+    workspaceTimezone: "المنطقة الزمنية لمساحة العمل",
+    timezoneHint: "تبدأ مساحات العمل الجديدة بالمنطقة الزمنية لمتصفحك. يمكنك تغييرها بشكل مستقل عن اللغة وعملة النشاط التجاري.",
   },
   pt: {
     dashboard: 'Painel',
@@ -592,6 +628,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "Mais",
     upgradeToPro: "Atualizar para Pro",
     signOut: "Sair",
+    timezone: "Fuso horário",
+    timezoneDescription: "As datas e horas do espaço de trabalho usam este fuso horário IANA.",
+    workspaceTimezone: "Fuso horário do espaço de trabalho",
+    timezoneHint: "Novos espaços de trabalho começam com o fuso horário do seu navegador. Pode alterá-lo independentemente do idioma e da moeda da empresa.",
   },
   zh: {
     dashboard: '仪表板',
@@ -646,6 +686,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "更多",
     upgradeToPro: "升级到 Pro",
     signOut: "退出",
+    timezone: "时区",
+    timezoneDescription: "工作区中的日期和时间使用此 IANA 时区。",
+    workspaceTimezone: "工作区时区",
+    timezoneHint: "新工作区默认使用浏览器时区。你可以独立于语言和业务货币更改它。",
   },
   hi: {
     dashboard: 'डैशबोर्ड',
@@ -700,6 +744,10 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     more: "अधिक",
     upgradeToPro: "Pro में अपग्रेड करें",
     signOut: "लॉग आउट",
+    timezone: "समय क्षेत्र",
+    timezoneDescription: "आपके कार्यक्षेत्र की तारीखें और समय इस IANA समय क्षेत्र का उपयोग करते हैं।",
+    workspaceTimezone: "कार्यस्थल का समय क्षेत्र",
+    timezoneHint: "नए कार्यक्षेत्र आपके ब्राउज़र के समय क्षेत्र से शुरू होते हैं। आप इसे भाषा और व्यवसाय की मुद्रा से अलग बदल सकते हैं.",
   },
 }
 
