@@ -62,6 +62,13 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 2500
   }
 }
 
+function constantTimeEqual(left: string, right: string): boolean {
+  if (!left || left.length !== right.length) return false
+  let difference = 0
+  for (let index = 0; index < left.length; index++) difference |= left.charCodeAt(index) ^ right.charCodeAt(index)
+  return difference === 0
+}
+
 async function graphRequest(path: string, fields: Record<string, string>, accessToken: string, version: string) {
   const endpoint = new URL(`https://graph.facebook.com/${version}/${path}`)
   const body = new URLSearchParams({ ...fields, access_token: accessToken })
@@ -96,12 +103,28 @@ serve(async (req) => {
   if (!url || !serviceKey) return json({ error: 'Server configuration incomplete' }, 500, corsHeaders)
 
   const authorization = req.headers.get('Authorization') || ''
-  const token = authorization.replace(/^Bearer\s+/i, '')
-  if (!token) return json({ error: 'Unauthorized' }, 401, corsHeaders)
+  const token = authorization.replace(/^Bearer\\s+/i, '')
+  const expectedCronSecret = Deno.env.get('SOCIAL_PUBLISH_CRON_SECRET') || ''
+  const suppliedCronSecret = req.headers.get('x-social-cron-secret') || ''
+  const isCronRequest = expectedCronSecret.length >= 32 && constantTimeEqual(suppliedCronSecret, expectedCronSecret)
+  if (!isCronRequest && !token) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
   const admin = createClient(url, serviceKey)
-  const { data: authData, error: authError } = await admin.auth.getUser(token)
-  if (authError || !authData.user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
+  let callerBusinessId: string | null = null
+  if (!isCronRequest) {
+    const { data: authData, error: authError } = await admin.auth.getUser(token)
+    if (authError || !authData.user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
+
+    const { data: staff, error: staffError } = await admin.from('staff')
+      .select('id,business_id,is_active,active,role')
+      .eq('user_id', authData.user.id)
+      .limit(1)
+      .maybeSingle()
+    if (staffError) return json({ error: 'Unable to resolve business membership' }, 500, corsHeaders)
+    if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, corsHeaders)
+    if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can publish social posts' }, 403, corsHeaders)
+    callerBusinessId = businessId
+  }
 
   const parsed = await parseStrictJsonObject(req)
   if (!parsed.ok) return json({ error: parsed.error }, parsed.status, corsHeaders)
@@ -111,22 +134,14 @@ serve(async (req) => {
     return json({ error: 'postId is invalid' }, 400, corsHeaders)
   }
 
-  const { data: staff, error: staffError } = await admin.from('staff')
-    .select('id,business_id,is_active,active,role')
-    .eq('user_id', authData.user.id)
-    .limit(1)
-    .maybeSingle()
-  if (staffError) return json({ error: 'Unable to resolve business membership' }, 500, corsHeaders)
-  if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, corsHeaders)
-  if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can publish social posts' }, 403, corsHeaders)
-
-  const { data: post, error: postError } = await admin.from('social_posts')
+  let postQuery = admin.from('social_posts')
     .select('id,business_id,platform,content,image_url,status,attempt_count')
     .eq('id', postId)
-    .eq('business_id', staff.business_id)
-    .maybeSingle()
+  if (callerBusinessId) postQuery = postQuery.eq('business_id', callerBusinessId)
+  const { data: post, error: postError } = await postQuery.maybeSingle()
   if (postError) return json({ error: 'Failed to load post' }, 500, corsHeaders)
   if (!post) return json({ error: 'Post not found' }, 404, corsHeaders)
+  const businessId = post.business_id
 
   // This first adapter release intentionally supports Meta only. Other platforms
   // must remain drafts until their own reviewed OAuth and publishing adapters ship.
@@ -139,7 +154,7 @@ serve(async (req) => {
 
   const { data: integration, error: integrationError } = await admin.from('social_integrations')
     .select('id,account_id,connected')
-    .eq('business_id', staff.business_id)
+    .eq('business_id', businessId)
     .eq('platform', post.platform)
     .eq('connected', true)
     .maybeSingle()
@@ -155,7 +170,7 @@ serve(async (req) => {
     p_integration_id: integration.id,
   })
   const secret = (secretRows as IntegrationSecret[] | null)?.[0]
-  if (secretError || !secret?.access_token_ciphertext || secret.business_id !== staff.business_id) {
+  if (secretError || !secret?.access_token_ciphertext || secret.business_id !== businessId) {
     return json({ error: 'The connected account has no usable server-side credential. Reconnect it after OAuth setup is complete.' }, 409, corsHeaders)
   }
   if (secret.token_expires_at && new Date(secret.token_expires_at).getTime() <= Date.now() + 120000) {
@@ -166,7 +181,7 @@ serve(async (req) => {
   const { data: claimed, error: claimError } = await admin.from('social_posts')
     .update({ status: 'publishing', publish_error: null, attempt_count: (post.attempt_count || 0) + 1 })
     .eq('id', post.id)
-    .eq('business_id', staff.business_id)
+    .eq('business_id', businessId)
     .in('status', ['draft', 'failed'])
     .select('id')
     .maybeSingle()
@@ -203,7 +218,7 @@ serve(async (req) => {
     await admin.from('social_posts').update({
       status: needsReconciliation ? 'review_required' : 'failed',
       publish_error: safeMessage,
-    }).eq('id', post.id).eq('business_id', staff.business_id).eq('status', 'publishing')
+    }).eq('id', post.id).eq('business_id', businessId).eq('status', 'publishing')
     return json({ error: safeMessage, status: needsReconciliation ? 'review_required' : 'failed' }, needsReconciliation ? 202 : 502, corsHeaders)
   }
 
@@ -212,7 +227,7 @@ serve(async (req) => {
     published_at: new Date().toISOString(),
     external_post_id: externalPostId,
     publish_error: null,
-  }).eq('id', post.id).eq('business_id', staff.business_id).eq('status', 'publishing')
+  }).eq('id', post.id).eq('business_id', businessId).eq('status', 'publishing')
   if (finishError) {
     // The provider may have accepted the post. Do not retry automatically here:
     // preserve the external ID in the response so an operator can reconcile it.
