@@ -10,7 +10,7 @@ html[data-avenize-surface="public"] .av-home-excellence :is(a, button, [role="bu
 }
 
 html[data-avenize-surface="public"] .av-home-excellence :is(a, button, [role="button"]):focus-visible {
-  outline: 3px solid var(--av-home-blue, #0b1f44);
+  outline: 3px solid var(--av-primary);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -47,7 +47,7 @@ html[data-avenize-surface="app"] :is(
   [role="menuitem"],
   [tabindex]:not([tabindex="-1"])
 ):focus-visible {
-  outline: 2px solid var(--av-primary, #2458d3);
+  outline: 2px solid var(--av-primary);
   outline-offset: 3px;
 }
 
@@ -64,7 +64,7 @@ html[data-avenize-surface="app"] :is(
   .card-interactive,
   .tile-launcher
 ):focus-within {
-  outline: 2px solid var(--av-primary, #2458d3);
+  outline: 2px solid var(--av-primary);
   outline-offset: 2px;
 }
 
