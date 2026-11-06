@@ -24,7 +24,7 @@ export default function Settings() {
 
   return (
     <div className="pb-20" data-avenize-surface="settings" data-avenize-perspective="see-understand-decide-act-learn-improve">
-      <h1 className="text-xl font-medium text-[var(--av-text)] mb-6">{tr('settings', 'Settings')}</h1>
+      <AvenizePageHeader title={tr('settings', 'Settings')} />
 
       {/* User Info */}
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-6 mb-6">
