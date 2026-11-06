@@ -9,7 +9,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES, REGIONAL_LOCALES } from './languageRegistry'
-import { setActiveCurrency, setActiveLocale } from './localizationRuntime'
+import { setActiveCurrency, setActiveLocale, setActiveTimeZone } from './localizationRuntime'
 import { CURRENCY_CATALOG } from './currencyCatalog'
 
 export type Language = {
@@ -752,6 +752,15 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     setActiveLocale(locale.regional_locale || language.code)
     setActiveCurrency(currency)
   }, [language, locale.regional_locale, currency])
+
+  const setTimezone = useCallback((timezone: string) => {
+    try {
+      const normalized = new Intl.DateTimeFormat('en', { timeZone: timezone }).resolvedOptions().timeZone
+      setLocale((current) => ({ ...current, timezone: normalized }))
+    } catch {
+      // Ignore unsupported time-zone identifiers and keep the last valid selection.
+    }
+  }, [])
 
   const setCurrency = useCallback((code: string) => {
     const normalized = code.trim().toUpperCase()
