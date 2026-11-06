@@ -198,3 +198,58 @@ create index if not exists idx_social_posts_due
 
 comment on table social_private.social_integration_secrets is
   'Server-only encrypted OAuth credentials. Never expose through PostgREST browser roles.';
+
+
+-- One-time, user-bound OAuth state. Only server-side Edge Functions may use it.
+create table if not exists social_private.social_oauth_states (
+  state_hash text primary key,
+  user_id uuid not null,
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint social_oauth_state_hash_check check (state_hash ~ '^[a-f0-9]{64}$')
+);
+revoke all on social_private.social_oauth_states from public, anon, authenticated;
+grant select, insert, update, delete on social_private.social_oauth_states to service_role;
+
+create or replace function public.social_create_oauth_state(
+  p_state_hash text,
+  p_user_id uuid,
+  p_business_id uuid,
+  p_expires_at timestamptz
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public, social_private
+as $$
+begin
+  if p_state_hash !~ '^[a-f0-9]{64}$'
+     or p_expires_at <= now()
+     or p_expires_at > now() + interval '15 minutes' then
+    raise exception 'Invalid OAuth state request';
+  end if;
+
+  insert into social_private.social_oauth_states (state_hash, user_id, business_id, expires_at)
+  values (p_state_hash, p_user_id, p_business_id, p_expires_at);
+end;
+$$;
+revoke all on function public.social_create_oauth_state(text, uuid, uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.social_create_oauth_state(text, uuid, uuid, timestamptz) to service_role;
+
+create or replace function public.social_consume_oauth_state(p_state_hash text)
+returns table (user_id uuid, business_id uuid)
+language sql
+security definer
+set search_path = pg_catalog, public, social_private
+as $$
+  update social_private.social_oauth_states as state_row
+  set consumed_at = now()
+  where state_row.state_hash = p_state_hash
+    and state_row.consumed_at is null
+    and state_row.expires_at > now()
+  returning state_row.user_id, state_row.business_id;
+$$;
+revoke all on function public.social_consume_oauth_state(text) from public, anon, authenticated;
+grant execute on function public.social_consume_oauth_state(text) to service_role;
