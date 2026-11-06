@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -29,12 +30,7 @@ export default function Operations() {
 
   return (
     <div className="pb-20">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-black">Operations</h1>
-          <p className="text-sm text-black">Processes, compliance & organization</p>
-        </div>
-      </div>
+      <AvenizePageHeader title="Operations" description="Processes, compliance & organization" />
 
       {/* Tabs */}
       <div className="flex gap-1 overflow-x-auto pb-2 mb-6 scrollbar-hide">
