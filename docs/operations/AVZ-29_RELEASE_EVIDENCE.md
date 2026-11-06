@@ -14,6 +14,15 @@ Production was not modified, migrated, deployed, promoted or tagged.
 | Tree SHA | `83424850f6985d89b31241e7fb2527c48eba7b75` |
 | Parent | `b00712f750c95de78f935b4e6effdce6cdbba1cd` |
 | Frozen candidate | `f182ea2163e64ac969e5fddcdd051b23fd06afb2` |
+
+> **Which SHA to cite.** The branch head advances whenever documentation changes.
+> The code under review is pinned by the code-fix commit
+> `08057bb2d283333ca982de1773055499b68ecb24`. Everything after it is
+> documentation and repository memory only, verifiable with
+> `git diff --name-only 08057bb2 <head> | grep -vE '^(docs/|AGENTS\.md$)'`,
+> which returns nothing. Cite the branch plus that anchor, or resolve the head
+> yourself with `git rev-parse origin/release/ads-gate-candidate-r2`.
+
 | Base | `1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0` |
 
 The frozen candidate `f182ea2` remains on `release/ads-gate-candidate-recovery`

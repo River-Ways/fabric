@@ -1,6 +1,15 @@
 # AVZ-29 — ADS GATE Closure Board
 
 Successor candidate: `5bebf3964dd57165657f3f5223007dd87048df97`
+
+> **Which SHA to cite.** The branch head advances whenever documentation changes.
+> The code under review is pinned by the code-fix commit
+> `08057bb2d283333ca982de1773055499b68ecb24`. Everything after it is
+> documentation and repository memory only, verifiable with
+> `git diff --name-only 08057bb2 <head> | grep -vE '^(docs/|AGENTS\.md$)'`,
+> which returns nothing. Cite the branch plus that anchor, or resolve the head
+> yourself with `git rev-parse origin/release/ads-gate-candidate-r2`.
+
 Branch: `release/ads-gate-candidate-r2`
 Base: `1fb8f88c` | Parent: `b00712f7` | Frozen: `f182ea21` (unaltered)
 

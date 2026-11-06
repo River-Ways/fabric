@@ -21,6 +21,15 @@ git rev-parse origin/release/ads-gate-candidate-r2^{tree}
 
 ## The three changes that need adversarial scrutiny
 
+> **Which SHA to cite.** The branch head advances whenever documentation changes.
+> The code under review is pinned by the code-fix commit
+> `08057bb2d283333ca982de1773055499b68ecb24`. Everything after it is
+> documentation and repository memory only, verifiable with
+> `git diff --name-only 08057bb2 <head> | grep -vE '^(docs/|AGENTS\.md$)'`,
+> which returns nothing. Cite the branch plus that anchor, or resolve the head
+> yourself with `git rev-parse origin/release/ads-gate-candidate-r2`.
+
+
 ### 1. `scripts/security_launch_audit.py` — secret-scanning control
 
 A flagged string (`AKIATYCACAMLQCQAUEBR`) is an AWS-key-pattern match **inside a
