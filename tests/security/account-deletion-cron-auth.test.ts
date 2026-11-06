@@ -51,15 +51,28 @@ describe('account-deletion scheduler authentication', () => {
   })
 
   it('keeps the Vault-backed authorization RPC service-role only', () => {
-    expect(closure).toContain('REVOKE ALL ON FUNCTION public.account_deletion_cron_authorized(text) FROM PUBLIC')
+    // REVOKE ... FROM PUBLIC does NOT remove a grant made directly to a role, and
+    // 998_create_all_missing_tables.sql grants EXECUTE to `authenticated` explicitly.
+    // A PUBLIC-only revoke therefore leaves the secret oracle client-executable on
+    // replay (measured: authenticated=true on pass B, false on pass A), so the client
+    // roles must be named explicitly.
+    expect(closure).toMatch(
+      /REVOKE ALL ON FUNCTION public\.account_deletion_cron_authorized\(text\)\s+FROM PUBLIC, anon, authenticated/,
+    )
+    expect(closure).not.toMatch(
+      /REVOKE ALL ON FUNCTION public\.account_deletion_cron_authorized\(text\) FROM PUBLIC;/,
+    )
     expect(closure).toContain('GRANT EXECUTE ON FUNCTION public.account_deletion_cron_authorized(text) TO service_role')
     // The closure must also re-assert the revoke for the sibling cron RPC, which
     // 998's blanket grant leaves client-executable on a fresh replay.
     expect(closure).toContain('paystack_reconcile_cron_authorized')
     expect(closure).toMatch(/REVOKE EXECUTE ON FUNCTION public\.paystack_reconcile_cron_authorized\(text\) FROM PUBLIC, anon, authenticated/)
-    // And it must fail loudly if the ordering is ever broken.
+    // And it must fail loudly if the ordering is ever broken: negative controls for
+    // every client role plus a positive control for the trusted principal.
     expect(closure).toContain('has_function_privilege')
     expect(closure).toContain('RAISE EXCEPTION')
+    expect(closure).toMatch(/anon can execute account_deletion_cron_authorized/)
+    expect(closure).toMatch(/service_role cannot execute account_deletion_cron_authorized/)
   })
 
   it('places the authorization RPC after the 998 blanket grant', () => {

@@ -31,7 +31,12 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.account_deletion_cron_authorized(text) FROM PUBLIC;
+-- REVOKE ... FROM PUBLIC does NOT remove a grant made directly to a role.
+-- 998_create_all_missing_tables.sql grants EXECUTE to `authenticated` explicitly,
+-- so PUBLIC-only would leave the secret oracle client-executable on replay.
+-- The sibling paystack RPC below already revokes the explicit roles; match it.
+REVOKE ALL ON FUNCTION public.account_deletion_cron_authorized(text)
+  FROM PUBLIC, anon, authenticated;
 DO $grant$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
@@ -55,11 +60,20 @@ $paystack$;
 -- Fail loudly if the blanket grant is ever re-ordered ahead of this closure.
 DO $$
 BEGIN
-  IF to_regprocedure('public.account_deletion_cron_authorized(text)') IS NOT NULL
-     AND has_function_privilege('authenticated', 'public.account_deletion_cron_authorized(text)', 'EXECUTE') THEN
-    RAISE EXCEPTION
-      'cron auth closure failed: authenticated can execute account_deletion_cron_authorized(text)';
-  END IF;
+    IF to_regprocedure('public.account_deletion_cron_authorized(text)') IS NOT NULL THEN
+      -- Negative controls: no client role may execute the secret oracle.
+      IF has_function_privilege('authenticated', 'public.account_deletion_cron_authorized(text)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'cron auth closure failed: authenticated can execute account_deletion_cron_authorized(text)';
+      END IF;
+      IF has_function_privilege('anon', 'public.account_deletion_cron_authorized(text)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'cron auth closure failed: anon can execute account_deletion_cron_authorized(text)';
+      END IF;
+      -- Positive control: the intended trusted principal must still be able to execute.
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role')
+         AND NOT has_function_privilege('service_role', 'public.account_deletion_cron_authorized(text)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'cron auth closure failed: service_role cannot execute account_deletion_cron_authorized(text)';
+      END IF;
+    END IF;
   IF to_regprocedure('public.paystack_reconcile_cron_authorized(text)') IS NOT NULL
      AND has_function_privilege('authenticated', 'public.paystack_reconcile_cron_authorized(text)', 'EXECUTE') THEN
     RAISE EXCEPTION

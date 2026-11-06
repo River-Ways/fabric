@@ -64,7 +64,6 @@
   "045_purchase_vendor_workflow.sql",
   "046_missing_table_backfill.sql",
   "053_sso_providers.sql",
-  "055_timesheets_approval_cycle.sql",
   "057_multi_currency_and_payment_rails.sql",
   "058_business_event_bus.sql",
   "059_event_emitter_triggers.sql",

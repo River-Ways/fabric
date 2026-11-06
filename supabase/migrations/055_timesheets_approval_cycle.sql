@@ -131,6 +131,17 @@ CREATE TRIGGER time_entries_recompute_timesheet
 
 -- Submit a timesheet: flip status, stamp submitted_at, create an approvals
 -- row the manager can act on (reuses the Approvals engine).
+-- Replay safety: a later migration (20261023090000) re-declares this with
+-- `p_submitter_id UUID DEFAULT NULL`. CREATE OR REPLACE cannot REMOVE a
+-- parameter default, so on a second pass this statement would abort with
+-- `cannot remove parameter defaults from existing function`. Drop the
+-- known signature first so both a clean apply and a full replay converge.
+-- Replay safety: a later migration (20261023090000) re-declares this with
+-- `p_submitter_id UUID DEFAULT NULL`. CREATE OR REPLACE cannot REMOVE a
+-- parameter default, so on a second pass this statement would abort with
+-- `cannot remove parameter defaults from existing function`. Drop the
+-- known signature first so both a clean apply and a full replay converge.
+DROP FUNCTION IF EXISTS submit_timesheet(UUID, UUID);
 CREATE OR REPLACE FUNCTION submit_timesheet(p_timesheet_id UUID, p_submitter_id UUID)
 RETURNS TABLE(id UUID, status TEXT, approval_id UUID) AS $$
 DECLARE

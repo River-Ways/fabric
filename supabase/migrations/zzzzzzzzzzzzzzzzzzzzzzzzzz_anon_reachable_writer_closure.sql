@@ -124,6 +124,38 @@ BEGIN
     END LOOP;
   END LOOP;
 
+    -- Replay convergence for authenticated EXECUTE.
+    --
+    -- The blanket 998 grant (GRANT EXECUTE ON ALL FUNCTIONS ... TO authenticated)
+    -- sorts BEFORE this file, so on pass B every function here starts out
+    -- authenticated-executable. The revoke loop above only touches anon, so a
+    -- function with no explicit authenticated grant of its own ends up
+    -- authenticated=true on pass B but authenticated=false on pass A -- a replay
+    -- state divergence the replay-safety gate reports as function_attribute_drift.
+    --
+    -- check_api_key_usage is the observed case. It is internal plumbing: no
+    -- frontend reference, no edge-function call, and no migration grants it
+    -- authenticated EXECUTE. Removing the blanket-derived grant is therefore the
+    -- converged, least-privilege state -- not a functional removal.
+    --
+    -- Scoped deliberately to one function this file can prove is callerless. Do
+    -- not widen to the whole v_fns list: several entries (submit_timesheet,
+    -- mark_notification_read) carry an explicit authenticated grant and are
+    -- reachable from the client; revoking those would be a regression.
+    FOR v_sig IN
+      SELECT p.oid::regprocedure::text
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'public'
+         AND p.proname = 'check_api_key_usage'
+    LOOP
+      BEGIN
+        EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', v_sig);
+      EXCEPTION WHEN undefined_function OR undefined_object THEN
+        RAISE NOTICE 'skip (absent in this chain position): %', v_sig;
+      END;
+    END LOOP;
+
   -- Fail closed: assert the outcome rather than trusting the loop. Any
   -- overload still executable by anon is a hard error, because the whole point
   -- of this file is that no unauthenticated caller can reach these writers.
@@ -133,6 +165,15 @@ BEGIN
    WHERE n.nspname = 'public'
      AND p.proname = ANY (v_fns)
      AND has_function_privilege('anon', p.oid, 'EXECUTE');
+    -- Negative control for the converged state above: if any future migration
+    -- re-grants authenticated on this callerless function, replay must fail
+    -- rather than silently diverge again.
+    IF to_regprocedure('public.check_api_key_usage(uuid)') IS NOT NULL
+       AND has_function_privilege('authenticated', 'public.check_api_key_usage(uuid)', 'EXECUTE') THEN
+      RAISE EXCEPTION
+        'writer closure failed: authenticated can execute check_api_key_usage(uuid)';
+    END IF;
+
   IF v_left > 0 THEN
     RAISE EXCEPTION
       'anon EXECUTE still granted on % overload(s) after the revoke loop', v_left;
