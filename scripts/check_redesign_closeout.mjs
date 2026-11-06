@@ -42,6 +42,9 @@ const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-cons
 const refinement = fs.readFileSync(path.join(root, 'src/styles/avenize-design-refinement.css'), 'utf8')
 const stateSource = fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8')
 const commandCenterSource = fs.readFileSync(path.join(root, 'src/components/BusinessCommandCenter.tsx'), 'utf8')
+const inventorySource = fs.readFileSync(path.join(root, 'src/pages/InventoryNigeria.tsx'), 'utf8')
+const accountingSource = fs.readFileSync(path.join(root, 'src/pages/Accounting.tsx'), 'utf8')
+const campaignsSource = fs.readFileSync(path.join(root, 'src/pages/Campaigns.tsx'), 'utf8')
 const pageHeaderPages = [
   'src/pages/CRM.tsx',
   'src/pages/ProjectsNigeria.tsx',
@@ -95,6 +98,9 @@ const checks = [
   ['Sarah canonical surface', !fs.existsSync(path.join(root, 'src/components/SarahChat.tsx')) && fs.existsSync(path.join(root, 'src/pages/AskAvenize.tsx'))],
   ['home orientation surface', /data-avenize-home/.test(fs.readFileSync(path.join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8'))],
   ['home does not claim all-clear without health data', /health == null \? 'data unavailable'/.test(commandCenterSource) && /business health snapshot is unavailable/.test(commandCenterSource)],
+  ['inventory loading, error and empty states', /AvenizeState kind="loading"/.test(inventorySource) && /AvenizeState kind="error"/.test(inventorySource) && /kind=\{products.length === 0/.test(inventorySource)],
+  ['accounting loading, error and first-use states', /AvenizeState compact kind="loading"/.test(accountingSource) && /AvenizeState compact kind="error"/.test(accountingSource) && /kind="first-use"/.test(accountingSource)],
+  ['campaign loading and first-use states', /AvenizeState compact kind="loading"/.test(campaignsSource) && /kind="first-use"/.test(campaignsSource)],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['skip navigation', /av-skip-link/.test(shellSource) && /id="avenize-main-content"/.test(shellSource)],
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
