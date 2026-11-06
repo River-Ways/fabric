@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, beforeEach } from 'vitest'
-import { LocaleProvider, useLocale, getLiveTranslationCoverage } from '../../../src/lib/LocaleContext'
+import { LocaleProvider, useLocale, getLiveTranslationCoverage, LANGUAGES } from '../../../src/lib/LocaleContext'
+import { GLOBAL_LANGUAGE_REGISTRY, GLOBAL_LANGUAGE_TARGET, LIVE_LANGUAGE_CODES, PLANNED_LANGUAGE_CODES } from '../../../src/lib/languageRegistry'
 import { getActiveCurrency, getActiveLocale } from '../../../src/lib/localizationRuntime'
 
 function Probe() {
@@ -110,6 +111,17 @@ describe('LocaleProvider runtime foundation', () => {
   })
 })
 
+
+describe('global language readiness registry', () => {
+  it('maintains the 40-language target while exposing only complete live catalogs', () => {
+    const codes = GLOBAL_LANGUAGE_REGISTRY.map((language) => language.code)
+    expect(GLOBAL_LANGUAGE_REGISTRY).toHaveLength(GLOBAL_LANGUAGE_TARGET)
+    expect(GLOBAL_LANGUAGE_TARGET).toBe(40)
+    expect(new Set(codes).size).toBe(GLOBAL_LANGUAGE_TARGET)
+    expect(LIVE_LANGUAGE_CODES.length + PLANNED_LANGUAGE_CODES.length).toBe(GLOBAL_LANGUAGE_TARGET)
+    expect(LANGUAGES.map((language) => language.code)).toEqual(LIVE_LANGUAGE_CODES)
+  })
+})
 
 describe('live catalog coverage', () => {
   it('has a complete catalog for every exposed language', () => {
