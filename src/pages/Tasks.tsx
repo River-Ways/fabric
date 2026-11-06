@@ -255,8 +255,7 @@ export default function Tasks() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-black">Tasks</h1>
+      <AvenizePageHeader title="Tasks">
         {canCreate && (
           <button
             onClick={() => setShowForm((v) => !v)}
@@ -266,7 +265,7 @@ export default function Tasks() {
             {showForm ? 'Cancel' : canManage ? 'Assign Task' : 'New Task'}
           </button>
         )}
-      </div>
+      </AvenizePageHeader>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
