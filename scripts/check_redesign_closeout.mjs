@@ -13,6 +13,7 @@ const required = [
   'src/components/AvenizeState.tsx',
   'src/components/AvenizePageHeader.tsx',
   'src/components/AvenizeSegmentedControl.tsx',
+  'tests/ux/public-theme.spec.ts',
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
 const missing = required.filter(file => !fs.existsSync(path.join(root, file)))
@@ -116,6 +117,7 @@ const checks = [
   ['shared segmented control adopted by eight modules', segmentedControlAdoption],
   ['shared page header styling', /av-page-title/.test(refinement) && /av-page-header__actions/.test(refinement)],
   ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
+  ['public homepage system-dark UX test', fs.existsSync(path.join(root, 'tests/ux/public-theme.spec.ts'))],
   ['complete state primitive', /type StateKind/.test(stateSource)],
   ['twelve state implementations', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => stateSource.includes(`'${state}'`))],
   ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
