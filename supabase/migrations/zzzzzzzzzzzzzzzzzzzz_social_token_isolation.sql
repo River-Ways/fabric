@@ -283,12 +283,14 @@ begin
         url := 'https://kgsgqvatyleetyquffya.supabase.co/functions/v1/social-publish-due',
         headers := jsonb_build_object(
           'Content-Type', 'application/json',
-          'x-social-cron-secret',
-          (select decrypted_secret from vault.decrypted_secrets where name = 'social_publish_cron_secret' limit 1)
+          'x-social-cron-secret', decrypted_secret
         ),
         body := jsonb_build_object('source', 'supabase-cron', 'scheduled_at', now()),
         timeout_milliseconds := 60000
-      );
+      )
+      from vault.decrypted_secrets
+      where name = 'social_publish_cron_secret'
+      limit 1;
     $job$
   );
 exception when others then
