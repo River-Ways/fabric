@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Avenize canonical mobile brand tokens. -->
-    <color name="colorPrimary">#0B1F44</color>
-    <color name="colorPrimaryDark">#081833</color>
-    <color name="colorAccent">#086CFF</color>
+    <color name="colorPrimary">#171D20</color>
+    <color name="colorPrimaryDark">#101416</color>
+    <color name="colorAccent">#C6F36A</color>
 </resources>
