@@ -6559,3 +6559,130 @@ candidate, the ancestry check, and the cross-tenant attempt a reviewer must make
 before any PASS. Payment verification is prepared in
 `AVZ-29_PAYMENT_VERIFICATION_PROCEDURE.md` and deliberately **not executed**.
 ADS gate remains **NO-GO** — no merge, no deployment, no production change.
+
+## Session (2026-11-06b): AVZ-29 finding reconciliation — the live DB is not the candidate
+
+Continued the AVZ-29 remediation by reconciling every previously raised security
+finding against the exact candidate tree and the **live** database (read-only).
+`SUPABASE_DB_URL` was available this session, which changed what could be proven.
+Register: `docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md`.
+
+### Dispositions of the four named findings
+- **`account_deletion_cron_authorized(text)` — NOT REPRODUCED.** The function does
+  not exist anywhere in the repo. The cron-shaped gate is
+  `paystack_reconcile_cron_authorized(text)`: authenticated **false**, anon
+  **false**, service_role true. No `%_authorized`/`%cron%` function is
+  authenticated-callable on live. `account_deletion_retention_check(uuid)` is
+  **not** SECURITY DEFINER, so RLS applies (`account_deletion_requests`
+  `relrowsecurity=t`). LESSON: a reported finding can name a function that does
+  not exist — enumerate the surface, do not infer from the name.
+- **Migration 055 parameter defaults — NOT A DEFECT at 055.** Proven on
+  postgres:15: **removing** a default fails (`cannot remove parameter defaults
+  from existing function`), **adding** one (middle or trailing) succeeds. 055
+  *adds* (`p_reason TEXT DEFAULT NULL`) over a no-default predecessor. Zero
+  occurrences in either full-chain pass. `decide_timesheet` *is* repaired for two
+  genuine defects by `20261008212000` (ambiguous `id` making every call fail, and
+  a missing authz check on a SECURITY DEFINER fn exposed to anon by the 998
+  blanket).
+- **`bootstrap_business(text,text,text,text)` — FIXED.** That 4-arg form does not
+  exist; `bootstrap_business(text,text,uuid)` refuses anything but the caller
+  (`IF auth.uid() IS NULL OR p_user_id IS DISTINCT FROM auth.uid() THEN RAISE`).
+- **`seed_golden_dataset(text)` — FIXED.** anon false, authenticated false,
+  service_role true. 098's own `GRANT ... TO authenticated` is **superseded** by
+  `20261003141014_harden_internal_rpc_execute_grants.sql`. LESSON: never read an
+  in-file GRANT as the final state; later bulk-revoke migrations win.
+
+### THE FINDING THAT MATTERS: live is not the candidate, and carries the defect
+- **Live carries the very defect this candidate fixes.** `create_invoice` and
+  `record_invoice_payment` are **bare** on live (`assert_business_access` injected,
+  `p_business_id DEFAULT NULL`, no `IF ... IS NOT NULL` wrap), and live
+  `assert_business_access` raises on NULL. Scoped honestly: `FinanceNigeria.tsx`
+  passes `p_business_id: staff.business_id` to **both** calls, so the primary UI
+  path works; the latent break is the documented DEFAULT NULL path.
+  `log_security_event`/`log_governance_event`/`track_analytics_event`/
+  `record_analytics_event`/`riverways_activity_feed`/`cost_governor_rollup` carry
+  `assert=false` on live, so they are not exposed there.
+- **The ledgers do not correspond.** Live `schema_migrations` = **480** rows, all
+  under 14-digit timestamps and tool-assigned names (`m001_initial_schema`,
+  `fabric_layer1_core_schema`, `drop_old_schema_before_rebuild`); the candidate
+  tree = **467** files, only 154 of them numbered. String comparison is therefore
+  meaningless (417 "live-only" / 251 "candidate-only"). The candidate's newest
+  logical migrations ARE on live under other versions
+  (`attendance_single_open_session_invariant` = 20261014134115, etc.), and every
+  candidate-unique object exists (`module_plan_tiers`, `payment_transactions`,
+  `business_search`, `assert_business_access`, `metric_definitions`,
+  `key_results`, `business_risks`, `meeting_participants`, `capture_attachments`).
+  **So it is a provenance problem, not schema absence — and it still blocks
+  certification**, because live cannot be shown to be a replay of this candidate.
+- The reported "472-migration" figure is **not reproducible**: this tree has 467.
+  LESSON: compare migration ledgers by identity (name + object presence), never by
+  version-string diff, when the two systems number differently.
+
+### A pre-existing defect found by the closure's own verification
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` fails on the
+**second** apply: `tenant rpc closure failed: ... still accepts p_business_id
+without a membership guard`. The single tripping function is
+`intelligence_capacity(p_business_id uuid)` — it has none of the exclusion tokens.
+NOT caused by this work and NOT exploitable on live (`auth=false`; the same shape
+query returns **0** rows live). Mechanism, not inspection: `zz_rpc_role_authorization_closure.sql`
+fails EARLIER in the same pass at line 1520 with `cannot change return type of
+existing function`, so its revoke never runs and the grant survives. Pass-2 debt.
+
+### Two secret scanners disagreed (pre-existing, invisible to CI)
+`AKIATYCACAMLQCQAUEBR` (a byte sequence in the vendored Tesseract WASM payload) is
+allowlisted in `scripts/security_launch_audit.py` via `KNOWN_BENIGN_TOKENS` but was
+NOT in `scripts/security/audit-infrastructure.mjs` — so it passed one control and
+failed the other. Invisible to CI because `ci.yml` does not run the `.mjs` audit;
+only `avenize-chain-verification.yml` does. Present since `b00712f7`. Fixed by
+reusing the Python scanner's exact semantics (incl. the AWS-reserved `EXAMPLE`
+form) and replacing the break-on-first-match loop with `hasCredential()`, which
+tests **every** match so an allowlisted token cannot mask a later real credential.
+Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails.
+LESSON: two controls that encode the same intent drift silently. Diff their
+allowance lists, and prefer testing all matches over breaking on the first.
+
+### The generated contract caught this branch's own drift
+`supabase.contract.deterministic` FAILED because closure `08057bb2` re-declares
+`link_entities`, so the generated manifest must record that file as its
+`defined_in` (was `zzzzzzzzzz_link_entities_internal_callers.sql`). Regenerated
+deterministically (second run = no diff), committed `dd6d6b76`. LESSON:
+re-declaring a function in a closure moves its `defined_in`; regenerate.
+
+### CI: both lanes fail before runner allocation
+The self-hosted run is `pending` (`runner=none`). More decisive: the **hosted**
+fallback `Avenize Free CI Proof` (`runs-on: ubuntu-24.04`, no self-hosted runner)
+completed with `runner=` empty and `steps=0` — failure **before** runner
+allocation, i.e. not a test result. `gh api .../actions/runners` → 403 (token
+lacks Administration scope). Account-level; no workflow edit fixes it; no billing
+change made. The supported alternative is `scripts/verify-local-ci.sh` (runs the
+exact `ci.yml` commands, reports BLOCKED never PASS), bound to the anchor with a
+recorded output digest. It does NOT substitute for independence, a different
+machine, or the live DB.
+
+### Local route result at the anchor
+**57 PASS / 0 FAIL / 0 BLOCKED.** Edge functions pass (21 tests) with
+`DENO_BIN=node_modules/.bin/deno`; deno was then **reverted out of
+`package.json`/`package-lock.json`/`deno.lock`** so it does not become a declared
+dependency of this change. It is reported BLOCKED, not PASS, when deno is absent.
+
+### Environment gotchas (this container resets)
+- `psql` and the Docker daemon both vanish after a reset:
+  `sudo apt-get update -qq && sudo apt-get install -y postgresql-client`, and
+  `sudo -n dockerd > /tmp/dockerd.log 2>&1 &`.
+- Playwright webkit needs `sudo npx playwright install-deps webkit`. Without it,
+  **125 Mobile Safari tests fail in ~2ms** — a launch failure, not a test result.
+  Read the **per-browser** failure count, not the total.
+- **Do not leave a container on the port a gate uses.** My replay container held
+  55441 (the script's default), so `db:*` reported BLOCKED with "could not start
+  postgres:15 container" — a self-inflicted cause wearing an environmental label.
+- `git push` prompted for a password when the embedded token went stale; refresh
+  with `git remote set-url origin https://${GITHUB_TOKEN}@github.com/...` and push
+  with `GIT_TERMINAL_PROMPT=0`.
+- Re-running a `python3 - <<EOF` heredoc that appends to a file can double-append.
+  Verify with `grep -c` before committing.
+
+### Standing position
+ADS gate remains **NO-GO**. Not because evidence is missing — the local matrix is
+green — but because the local route cannot close independence, hosted CI, or live
+convergence, and §6 shows live is not the candidate. Payment verification stays
+prepared and unexecuted.
