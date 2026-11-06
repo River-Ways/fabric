@@ -30,6 +30,17 @@ revoke execute on function public.get_events_in_range(uuid, timestamp with time 
 grant execute on function public.get_events_in_range(uuid, timestamp with time zone, timestamp with time zone)
   to authenticated, service_role;
 
+-- Pin the search_path. This function is SECURITY DEFINER and resolves `events`
+-- and `staff` unqualified, so an unpinned path is the classic definer hijack
+-- shape: whoever controls an earlier schema on the caller's search_path could
+-- shadow those relations. Not exploitable here — `authenticated` has no CREATE
+-- on the database or on schema public, so it cannot insert a shadowing schema —
+-- but every other definer in this chain pins it, and the next grant of schema
+-- CREATE would silently reopen it. ALTER FUNCTION is used rather than a
+-- drop/recreate so the ACL, owner and dependent objects above are untouched.
+alter function public.get_events_in_range(uuid, timestamp with time zone, timestamp with time zone)
+  set search_path = public, pg_temp;
+
 comment on function public.get_events_in_range(uuid, timestamp with time zone, timestamp with time zone) is
   'AVZ-26: tenant-scoped events reader. EXECUTE is limited to authenticated (membership enforced '
   'inside via assert_business_access + get_current_staff) and service_role. PUBLIC/anon revoked.';

@@ -186,6 +186,16 @@ SELECT tests.evr_assert(
     'EXECUTE'),
   '5. anon cannot execute the tenant-scoped events reader');
 
+-- A SECURITY DEFINER body resolves unqualified relations through the caller's
+-- search_path unless the function pins one. An unpinned path is the definer
+-- hijack shape, so the attribute is asserted here to keep it from regressing.
+SELECT tests.evr_assert(
+  (SELECT EXISTS (
+     SELECT 1 FROM unnest(proconfig) c
+     WHERE c LIKE 'search_path=%public%')
+   FROM pg_proc WHERE proname = 'get_events_in_range'),
+  '5. get_events_in_range pins search_path (SECURITY DEFINER hardening)');
+
 -- ---------------------------------------------------------------------------
 -- Teardown
 -- ---------------------------------------------------------------------------
