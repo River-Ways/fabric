@@ -1,4 +1,5 @@
 import { formatNumber, formatDateTime } from '../lib/format'
+import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -197,26 +198,7 @@ export default function Social() {
     <div>
       <AvenizePageHeader title="Social Media" description="Manage posts, track metrics, and build your brand" />
 
-      {/* Tabs */}
-      <div className="flex gap-1 bg-[var(--av-surface)] rounded-xl p-1 border border-[var(--av-border)] mb-6 w-fit">
-        {tabs.map((tab) => {
-          const Icon = tab.icon
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition ${
-                activeTab === tab.id
-                  ? 'avenize-gradient text-white'
-                  : 'text-[var(--av-text)] hover:text-[var(--av-text)]'
-              }`}
-            >
-              <Icon size={14} />
-              {tab.label}
-            </button>
-          )
-        })}
-      </div>
+      <AvenizeSegmentedControl label="Social media sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as typeof activeTab)} className="mb-6" />
 
       {/* POSTS TAB */}
       {activeTab === 'posts' && (
