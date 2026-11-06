@@ -16,6 +16,7 @@ const required = [
   'tests/ux/public-theme.spec.ts',
   'src/lib/languageRegistry.ts',
   'src/lib/currencyCatalog.ts',
+  'src/lib/timezoneCatalog.ts',
   'tests/frontend/lib/localeContext.test.tsx',
   'AVENIZE-DESIGN-CONSTITUTION.md',
 ]
@@ -56,6 +57,9 @@ const languageSource = fs.readFileSync(path.join(root, 'src/lib/languageRegistry
 const currencySource = fs.readFileSync(path.join(root, 'src/lib/currencyCatalog.ts'), 'utf8')
 const localeSource = fs.readFileSync(path.join(root, 'src/lib/LocaleContext.tsx'), 'utf8')
 const localeTestSource = fs.readFileSync(path.join(root, 'tests/frontend/lib/localeContext.test.tsx'), 'utf8')
+const timezoneSource = fs.readFileSync(path.join(root, 'src/lib/timezoneCatalog.ts'), 'utf8')
+const formatSource = fs.readFileSync(path.join(root, 'src/lib/format.ts'), 'utf8')
+const settingsSource = fs.readFileSync(path.join(root, 'src/pages/Settings.tsx'), 'utf8')
 const languageEntries = languageSource.match(/const entries = \[([\s\S]*?)\n\] as const/)?.[1] ?? ''
 const registeredLanguageCount = (languageEntries.match(/^\s*\['/gm) ?? []).length
 const registeredCurrencyCount = (currencySource.match(/\"code\": \"[A-Z]{3}\"/g) ?? []).length
@@ -143,6 +147,10 @@ const checks = [
   ['only complete language catalogs are exposed', /LIVE_LANGUAGE_CODES\.includes\(language\.code\)/.test(localeSource) && /getLiveTranslationCoverage/.test(localeTestSource)],
   ['global currency catalogue', registeredCurrencyCount >= 40 && /CURRENCY_CATALOG\.some/.test(localeSource)],
   ['browser locale and timezone defaults', /navigator\.language/.test(localeSource) && /Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone/.test(localeSource)],
+  ['complete IANA timezone catalog with fallback', /supportedValuesOf/.test(timezoneSource) && /FALLBACK_TIME_ZONES/.test(timezoneSource)],
+  ['workspace timezone setting and validation', /setTimezone/.test(settingsSource) && /setTimezone/.test(localeSource) && /new Intl\.DateTimeFormat\('en', \{ timeZone: timezone \}\)/.test(localeSource)],
+  ['date and time formatting respects workspace timezone', /getActiveTimeZone\(\)/.test(formatSource) && /setActiveTimeZone\(locale\.timezone\)/.test(localeSource)],
+  ['timezone selection and date-format tests', /allows a valid workspace timezone/.test(localeTestSource) && /browser locale and system timezone/.test(localeTestSource)],
   ['global locale and currency tests', /global language readiness registry/.test(localeTestSource) && /global currency readiness catalog/.test(localeTestSource)],
   ['complete state primitive', /type StateKind/.test(stateSource)],
   ['twelve state implementations', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => stateSource.includes(`'${state}'`))],
