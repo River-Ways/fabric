@@ -29,15 +29,15 @@ The application already had a `BrandingProvider` with Light, Dark, and System mo
 - default workspace colours were legacy blue/green rather than the Avenize neutral/lime palette;
 - selected mode updated root variables and a `.dark` class, while app-scoped CSS continued to re-declare light surface tokens;
 - Tailwind's dark variant had not been explicitly bound to the class controlled by the provider;
-- the theme publisher did not populate all shared surface/elevated/glass/contrast tokens used by the design system.
+- the theme publisher did not populate all shared surface/elevated/glass/contrast tokens used by the design system; primary-action text contrast was not calculated from a custom workspace colour.
 
 Implemented:
 - default light workspace palette now starts from Obsidian, Electric Lime, Mist, White, and Obsidian text;
-- default dark palette uses Obsidian-dark canvas/surface, Mist text, and Electric Lime primary/accent;
+- default dark palette uses Obsidian-dark canvas/surface, Mist text, and Electric Lime primary/accent; foreground text for primary actions is now selected from the primary colour's sRGB luminance;
 - `BrandingProvider` now publishes complete semantic tokens and stable `--avenize-*` aliases, including surface, home background, elevated/glass surface, border, disabled text, and on-primary contrast;
 - Tailwind's `dark:` variant now follows the explicit `.dark` class set by Light/Dark/System selection;
 - a final `dark-theme-overrides.css` layer maps the app and public surfaces to the selected theme and normalizes common legacy neutral utilities while preserving semantic success/warning/danger colours;
-- the dark theme layer is imported last through the single canonical stylesheet entrypoint.
+- the dark theme layer is imported last through the single canonical stylesheet entrypoint;\n- public product-story surfaces, legacy neutral utility classes, and primary/gradient action buttons have explicit dark-mode overrides.
 
 Existing saved workspace branding remains user-controlled. This change updates defaults and theme plumbing; it does not rewrite existing business-branding records or production data.
 
