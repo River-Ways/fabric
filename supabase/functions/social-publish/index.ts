@@ -225,8 +225,12 @@ serve(async (req) => {
   }).eq('id', post.id).eq('business_id', businessId).eq('status', 'publishing')
   if (finishError) {
     // The provider may have accepted the post. Do not retry automatically here:
-    // preserve the external ID in the response so an operator can reconcile it.
-    return json({ error: 'Provider accepted the post but Avenize could not record the result. Reconcile before retrying.', externalPostId }, 500, corsHeaders)
+    // quarantine the record so a human reconciles it before another send.
+    await admin.from('social_posts').update({
+      status: 'review_required',
+      publish_error: 'Provider accepted the post but Avenize could not record the result. Reconcile before retrying.',
+    }).eq('id', post.id).eq('business_id', businessId).eq('status', 'publishing')
+    return json({ error: 'Provider accepted the post but Avenize could not record the result. Reconcile before retrying.', status: 'review_required', externalPostId }, 202, corsHeaders)
   }
 
   return json({ status: 'published', externalPostId }, 200, corsHeaders)
