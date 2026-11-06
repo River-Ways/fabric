@@ -1,4 +1,5 @@
 import { Avatar } from '../components/ImageComponents'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
