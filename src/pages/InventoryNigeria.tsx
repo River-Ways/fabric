@@ -1,4 +1,5 @@
 import { formatCurrency } from '../lib/format'
+import AvenizeState from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, Package, Plus, Search, X } from 'lucide-react'
@@ -130,6 +131,9 @@ export default function InventoryNigeria() {
     setSaving(false)
   }
 
+  if (loading) return <AvenizeState kind="loading" title="Preparing inventory" description="Loading products and the latest stock movements." />
+  if (error) return <AvenizeState kind="error" title="Inventory is unavailable" description={error} action={{ label: 'Try again', onClick: () => void load() }} />
+
   const lowCount = products.filter((product) => Number(product.stock ?? 0) <= Number(product.low_stock_threshold ?? 0)).length
   const value = products.reduce((sum, product) => sum + Number(product.stock ?? 0) * Number(product.cost ?? 0), 0)
 
@@ -141,15 +145,11 @@ export default function InventoryNigeria() {
         </button>
       </AvenizePageHeader>
 
-      {error && <div className="p-4 mb-5 rounded-xl border border-[var(--av-danger)]/20 bg-[var(--av-danger-soft)] text-sm">{error}</div>}
-
-      {!error && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
           <div className="rounded-2xl border p-4"><p className="text-xs opacity-60">Products</p><p className="text-2xl font-semibold">{products.length}</p></div>
           <div className="rounded-2xl border p-4"><p className="text-xs opacity-60">Low stock</p><p className="text-2xl font-semibold">{lowCount}</p></div>
           <div className="rounded-2xl border p-4"><p className="text-xs opacity-60">Stock cost value</p><p className="text-2xl font-semibold">{money(value)}</p><p className="text-[11px] opacity-50">Current quantity × recorded unit cost</p></div>
-        </div>
-      )}
+      </div>
 
       <div className="flex flex-wrap gap-2 mb-5">
         <div className="relative flex-1 min-w-[200px]">
@@ -162,8 +162,7 @@ export default function InventoryNigeria() {
       </div>
 
       <div className="rounded-2xl border divide-y">
-        {loading && <div className="p-8 text-center opacity-60">Loading inventory…</div>}
-        {!loading && !error && visible.map((product) => {
+        {visible.map((product) => {
           const stock = Number(product.stock ?? 0)
           const threshold = Number(product.low_stock_threshold ?? 0)
           return (
@@ -182,7 +181,7 @@ export default function InventoryNigeria() {
             </div>
           )
         })}
-        {!loading && !error && visible.length === 0 && <div className="p-8 text-center opacity-60">No products match this view.</div>}
+        {visible.length === 0 && <AvenizeState compact kind={products.length === 0 && !query && !lowOnly ? "first-use" : "no-results"} title={products.length === 0 && !query && !lowOnly ? "No products yet" : "No matching products"} description={products.length === 0 && !query && !lowOnly ? "Add your first product to start tracking stock and value." : "Try another search or clear the low-stock filter."} action={{ label: products.length === 0 && !query && !lowOnly ? "Add product" : "Clear filters", onClick: () => { if (products.length === 0 && !query && !lowOnly) setShowItem(true); else { setQuery(""); setLowOnly(false) } } }} />}
       </div>
 
       <section className="mt-6 rounded-2xl border p-5">
@@ -193,7 +192,7 @@ export default function InventoryNigeria() {
             <span className="flex items-center gap-1">{movement.change > 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />} {movement.change > 0 ? '+' : ''}{movement.change}</span>
           </div>
         ))}
-        {!loading && movements.length === 0 && <p className="text-sm opacity-60">No stock movements recorded.</p>}
+        {movements.length === 0 && <AvenizeState compact kind="first-use" title="No stock movements yet" description="Stock adjustments and receipts will appear here." />}
       </section>
 
       {showItem && (
