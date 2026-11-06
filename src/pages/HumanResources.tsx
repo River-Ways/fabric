@@ -1,4 +1,5 @@
 import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/format'
+import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -37,23 +38,7 @@ export default function HumanResources() {
     <div className="pb-20" data-avenize-surface="people" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <AvenizePageHeader title="Human Resources" description="Staff management & HR operations" />
 
-      {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-2 mb-6 scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as HRTab)}
-            className={`av-direct-manipulation flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
-              activeTab === tab.id
-                ? 'bg-[var(--av-primary)] text-white'
-                : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]'
-            }`}
-          >
-            <tab.icon size={16} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <AvenizeSegmentedControl label="People and HR sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as HRTab)} className="mb-6" />
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
