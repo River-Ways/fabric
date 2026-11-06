@@ -274,7 +274,7 @@ export default function PayrollPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
-        <AvenizePageHeader title="Payroll" description="Manage payroll runs and salary payments">
+        <AvenizePageHeader className="av-page-header--flush" title="Payroll" description="Manage payroll runs and salary payments">
           {canManage && <button onClick={() => openModal()} className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"><Plus className="w-4 h-4" />New Payroll Run</button>}
         </AvenizePageHeader>
       </div>
