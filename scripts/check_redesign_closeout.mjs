@@ -62,6 +62,7 @@ const pageHeaderPages = [
   'src/pages/Leads.tsx',
   'src/pages/People.tsx',
   'src/pages/Requests.tsx',
+  'src/pages/Meetings.tsx',
 ]
 const pageHeaderAdoption = pageHeaderPages.every((file) =>
   fs.readFileSync(path.join(root, file), 'utf8').includes('AvenizePageHeader')
@@ -77,7 +78,7 @@ const checks = [
   ['Sarah canonical surface', !fs.existsSync(path.join(root, 'src/components/SarahChat.tsx')) && fs.existsSync(path.join(root, 'src/pages/AskAvenize.tsx'))],
   ['home orientation surface', /data-avenize-home/.test(fs.readFileSync(path.join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8'))],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
-  ['shared page header adopted by twenty-three business pages', pageHeaderAdoption],
+  ['shared page header adopted by twenty-four business pages', pageHeaderAdoption],
   ['complete state primitive', /type StateKind/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8'))],
   ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
   ['UX constitution quality gate', /REMOVE BEFORE ADD/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8')) && /FINAL LAW/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8'))],
