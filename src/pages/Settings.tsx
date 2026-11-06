@@ -124,13 +124,13 @@ export default function Settings() {
             <Clock size={18} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium">Time zone</p>
-            <p className="text-xs text-[var(--av-text)]">Dates and times across your workspace use this IANA time zone.</p>
+            <p className="font-medium">{tr('timezone', 'Time zone')}</p>
+            <p className="text-xs text-[var(--av-text)]">{tr('timezoneDescription', 'Dates and times across your workspace use this IANA time zone.')}</p>
           </div>
           <select
             value={locale.timezone}
             onChange={(event) => setTimezone(event.target.value)}
-            aria-label="Workspace time zone"
+            aria-label={tr('workspaceTimezone', 'Workspace time zone')}
             className="w-full sm:max-w-[320px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
           >
             {Object.entries(timeZoneGroups).map(([region, zones]) => (
@@ -140,7 +140,7 @@ export default function Settings() {
             ))}
           </select>
         </div>
-        <p className="mt-3 text-xs text-[var(--av-text-muted)]">New workspaces start with your browser time zone. You can change this independently of your language and business currency.</p>
+        <p className="mt-3 text-xs text-[var(--av-text-muted)]">{tr('timezoneHint', 'New workspaces start with your browser time zone. You can change this independently of your language and business currency.')}</p>
       </div>
     </div>
   )
