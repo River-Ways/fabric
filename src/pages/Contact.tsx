@@ -31,7 +31,7 @@ export default function Contact() {
           </p>
           <Link
             to="/knowledge"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-black/90 transition"
           >
             <HelpCircle size={18} />
             Visit Help Center
