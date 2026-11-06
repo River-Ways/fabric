@@ -10,6 +10,7 @@ type PublishPost = {
   content: string
   image_url: string | null
   status: string
+  scheduled_at: string | null
   attempt_count: number
 }
 
@@ -135,7 +136,7 @@ serve(async (req) => {
   }
 
   let postQuery = admin.from('social_posts')
-    .select('id,business_id,platform,content,image_url,status,attempt_count')
+    .select('id,business_id,platform,content,image_url,status,scheduled_at,attempt_count')
     .eq('id', postId)
   if (callerBusinessId) postQuery = postQuery.eq('business_id', callerBusinessId)
   const { data: post, error: postError } = await postQuery.maybeSingle()
@@ -148,7 +149,11 @@ serve(async (req) => {
   if (!['facebook', 'instagram'].includes(post.platform)) {
     return json({ error: `${post.platform} publishing is not enabled yet; your post remains unchanged` }, 501, corsHeaders)
   }
-  if (post.status !== 'draft' && post.status !== 'failed') {
+  if (isCronRequest) {
+    if (post.status !== 'scheduled' || !post.scheduled_at || new Date(post.scheduled_at).getTime() > Date.now()) {
+      return json({ error: 'Scheduled post is not due for publishing' }, 409, corsHeaders)
+    }
+  } else if (post.status !== 'draft' && post.status !== 'failed') {
     return json({ error: `Post cannot be published from ${post.status} status` }, 409, corsHeaders)
   }
 
@@ -182,7 +187,7 @@ serve(async (req) => {
     .update({ status: 'publishing', publish_error: null, attempt_count: (post.attempt_count || 0) + 1 })
     .eq('id', post.id)
     .eq('business_id', businessId)
-    .in('status', ['draft', 'failed'])
+    .in('status', isCronRequest ? ['scheduled'] : ['draft', 'failed'])
     .select('id')
     .maybeSingle()
   if (claimError) return json({ error: 'Unable to claim post for publishing' }, 500, corsHeaders)
