@@ -119,7 +119,7 @@ const NAV_GROUPS: NavGroup[] = [
     { to: '/app/inventory', label: 'Inventory', icon: Boxes, toolKey: 'inventory' }, { to: '/app/vendors', label: 'Vendors', icon: Truck, toolKey: 'inventory' },
     { to: '/app/purchase-orders', label: 'Purchase Orders', icon: ClipboardList, toolKey: 'inventory' }, { to: '/app/procurement', label: 'Procurement & RFQs', icon: ShoppingCart, toolKey: 'inventory' },
     { to: '/app/legal', label: 'Legal', icon: Scale, toolKey: 'settings' }, { to: '/app/services', label: 'Services', icon: Tag, toolKey: 'settings' },
-    { to: '/app/requisitions', label: 'Requests', icon: FileText, toolKey: 'requisitions' }, { to: '/app/assets', label: 'Assets', icon: Wrench, toolKey: 'dashboard' },
+    { to: '/app/requisitions', label: 'Requisitions', icon: FileText, toolKey: 'requisitions' }, { to: '/app/assets', label: 'Assets', icon: Wrench, toolKey: 'dashboard' },
   ] },
 ]
 
