@@ -6455,3 +6455,107 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-11-06): AVZ-29 — the injected tenant assertion broke the DEFAULT NULL contract
+
+Candidate `b6237620` on `release/ads-gate-candidate-r2`; base `1fb8f88c`; frozen
+predecessor `f182ea21` (unaltered). Two database suites that an earlier revision
+of the evidence package recorded as "environmental (absent `net` schema)" were
+**product defects**, fixed at root cause. That correction matters more than the
+fix: the wrong explanation would have waived two real regressions.
+
+### Defect 1 — the closure injected an assertion that contradicts its own contract
+`zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` injects
+`PERFORM public.assert_business_access(p_business_id);` into every
+authenticated-callable SECURITY DEFINER function accepting `p_business_id`, and
+that helper raises on NULL. **Eight** such functions declare
+`p_business_id uuid DEFAULT NULL` on purpose, so their documented default call
+path raised `NOT_AUTHORIZED`. Measured as an authenticated member with otherwise
+correct arguments: `create_invoice`, `record_invoice_payment`,
+`track_analytics_event`, `log_governance_event`, `log_security_event`.
+`log_security_event` is the worst case — it runs **before a session exists**, so
+it can never pass a business id, and an earlier auth repair had deliberately
+made it pre-auth-aware. The assertion silently undid that fix.
+
+### Defect 2 — the injection filter disagreed with its own verification regex
+The closure skips bodies already mentioning `is_business_member`, `auth.uid()` or
+`get_current_staff` — but the filter **omitted `get_current_staff`** while the
+closure's verification regex **included** it. So `link_entities`, which guards
+itself with a claims check plus `get_current_staff()`, was injected by mistake.
+Its documented denial for a browser non-member is to **return without writing**
+(the event bus treats it as best-effort); the assertion raised 42501 instead and
+aborted journey 8. Two guards disagreeing about the denial *shape* is the whole
+bug. LESSON: when a generated/injected edit has a filter and a verifier, diff
+the two — they encode the same intent and drift silently.
+
+### The fix must satisfy BOTH suites, not the one in front of you
+The obvious repair — make `assert_business_access` treat NULL as a no-op — is
+**wrong**: `tests/database/32_tenant_rpc_authorization.sql` asserts
+`assert_business_access(NULL)` is DENIED. Relaxing the helper trades one failing
+suite for another and weakens a control. The fix instead wraps the injected line
+in `IF p_business_id IS NOT NULL THEN ... END IF` **only** for functions whose
+signature says `DEFAULT NULL`, applied generically so it cannot drift from the
+injected shape. The helper is left untouched. LESSON: before "fixing" a failing
+assertion, grep the whole suite set for the opposite assertion — a contract has
+two sides.
+
+### Before relaxing a guard, enumerate what the allowance admits
+The relaxation is safe because each affected function guards itself. Verified by
+query rather than assumption: exactly **one** function carrying the injected
+assertion (`cost_governor_rollup`) treats NULL as "all businesses" and has no
+independent guard — and it is reachable only by `service_role` (EXECUTE is not
+granted to `authenticated`/`anon`, and no other function calls it).
+`riverways_activity_feed` also treats NULL as "all" and is `is_riverways_admin()`
+gated. Do this enumeration *before* writing the allowance, not after.
+
+### Ordering is the durability mechanism
+The closure re-injects on **every apply**, so the correction must sort last. The
+new file carries **26** leading `z` characters, one more than every other
+migration including the 25-`z` closures. Verified: 467/467 apply clean on fresh
+postgres:15, the closure is idempotent ×3, and all eight functions carry the
+wrap with **zero** bare.
+
+### Evidence, re-verified at the candidate (not carried forward)
+`create_invoice` omitting the business id → `total: 215000.00`; a member of A is
+refused business B; `record_invoice_payment(B)` → `PAYMENT_RECORD_FAILED` with
+**0** rows written into B; pre-auth `log_security_event(NULL)` accepted.
+DB suites **35/35**, security suites all green, tsc 0, unit **1402/1402**
+(150 files), audit 12 PASS / 0 FAIL / 0 BLOCKED. The new unit suite fails 5/5
+with the migration removed and passes 5/5 with it.
+
+### Disprove an explanation, do not merely replace it
+The `net`-schema claim was tested, not argued away: the schema is absent (0 rows
+in `information_schema.schemata`), four functions reference it, and suite 14
+**passes** while emitting two `schema "net" does not exist` warnings — non-fatal
+noise from outbound-HTTP triggers. Recording *why the old explanation was wrong*
+is what stops it being reused as a premise.
+
+### Test-editing discipline
+One test file changed: `tests/database/14_*.sql` now tolerates either denial
+shape (`42501` **or** graceful return) while still asserting **no row was
+written**. The property under test is "nothing was written", not which shape
+produced the refusal. State that explicitly in the test so a reviewer can judge
+whether it preserved or diluted the property.
+
+### Environment gotchas (this container resets)
+- `psql` disappears after a reset → `sudo apt-get update -qq && sudo apt-get
+  install -y postgresql-client` (the first attempt fails with "Unable to locate
+  package" until `update` runs).
+- The Docker daemon dies too → `sudo -n dockerd > /tmp/dockerd.log 2>&1 &`.
+- `gh` loses its token → export `GH_TOKEN="$GITHUB_TOKEN"` before `gh api`.
+- Heredoc-escaping JSON into `psql -c` mangles quotes (`22P02 invalid input
+  syntax for type json`). That was **my** error, not a product defect — confirm
+  with a clean `-c` call before believing a new failure.
+- Bare postgres resolves a record field at execution time, so a `COALESCE` chain
+  naming an absent column raises on **every** write. Branch on `TG_TABLE_NAME`
+  instead (see the `emit_inventory_low` repair).
+
+### Standing blockers (unchanged, owner-gated)
+Run `42241287418` is `pending` — no Windows x64 runner labelled `avenize-free`
+has ever been registered, and `/actions/runners` + `/actions/permissions` return
+403 to this token. This is account-level, not a repository defect. Independent
+review is likewise an owner action; `AVZ-29_REVIEWER_PACKAGE.md` names the exact
+candidate, the ancestry check, and the cross-tenant attempt a reviewer must make
+before any PASS. Payment verification is prepared in
+`AVZ-29_PAYMENT_VERIFICATION_PROCEDURE.md` and deliberately **not executed**.
+ADS gate remains **NO-GO** — no merge, no deployment, no production change.
