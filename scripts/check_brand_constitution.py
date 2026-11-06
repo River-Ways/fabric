@@ -77,6 +77,7 @@ def main() -> int:
         return 1
 
     main_ts = read("src/main.tsx")
+    index_css = read("src/index.css")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     visual_css = read("src/styles/avenize-visual-system.css")
@@ -96,6 +97,8 @@ def main() -> int:
         fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
     if not re.search(r"--av-font-editorial:\s*var\(--av-font-product\)", visual_css):
         fail("editorial hierarchy must use the canonical Hanken product font, not a second typeface", failures)
+    if not re.search(r'button, \\[role="button"\\] \\{ min-height: 44px; \}', index_css):
+        fail("mobile interactive controls must preserve the 44px touch-target baseline", failures)
     if "#product .feature-visual span{font-family:var(--av-font-product)!important}" not in constitution_css:
         fail("public product feature labels must use the canonical Hanken product font", failures)
     for path, text in {
