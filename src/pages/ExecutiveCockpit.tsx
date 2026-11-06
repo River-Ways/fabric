@@ -1,4 +1,5 @@
 // Executive Cockpit — role-segregated decision view for CEO/CFO/COO.
+import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // Master Build Guide §10: revenue, cash, pipeline, people, operational
 // health, exceptions, goals — with drill-down. Distinct from the
@@ -180,20 +181,12 @@ export default function ExecutiveCockpit() {
     <div className="p-6 max-w-7xl mx-auto">
       <DbStateBanner state={dbState} />
 <AvenizePageHeader title={<><Target size={22} className="text-[var(--av-primary)]" /> Executive Cockpit</>} description="The whole business on one screen. Drill into any metric. Every number is tagged by what it is — fact, inference or estimate.">
-        <div className="flex gap-1 p-1 rounded-xl bg-[var(--av-surface-3)]">
-          {LENSES.map(l => {
-            const Icon = l.icon
-            return (
-              <button key={l.key} onClick={() => setLens(l.key)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors ${
-                  lens === l.key ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]'
-                  : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}
-                title={l.blurb} aria-pressed={lens === l.key}>
-                <Icon size={15} /> {l.label}
-              </button>
-            )
-          })}
-        </div>
+        <AvenizeSegmentedControl
+          label="Executive lens"
+          items={LENSES.map((item) => ({ id: item.key, label: item.label, icon: item.icon }))}
+          value={lens}
+          onChange={(value) => setLens(value as Lens)}
+        />
 
       </AvenizePageHeader>
 
