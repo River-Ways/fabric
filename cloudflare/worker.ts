@@ -109,7 +109,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
-  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
+  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com 'sha256-j+kMAkcO6joA7u4ZL0/kWznjMn/qKzxLpm9M+Kcy48k=' 'sha256-Bw14o4IOFg4hLIW05e/WP4QsTLcXobvSq7Xku31lV2w='; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
   // X-Robots-Tag is a host-level policy and is independent of caching.
