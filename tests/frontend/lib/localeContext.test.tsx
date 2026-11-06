@@ -4,6 +4,7 @@ import { describe, expect, it, beforeEach } from 'vitest'
 import { LocaleProvider, useLocale, getLiveTranslationCoverage, LANGUAGES } from '../../../src/lib/LocaleContext'
 import { GLOBAL_LANGUAGE_REGISTRY, GLOBAL_LANGUAGE_TARGET, LIVE_LANGUAGE_CODES, PLANNED_LANGUAGE_CODES } from '../../../src/lib/languageRegistry'
 import { getActiveCurrency, getActiveLocale } from '../../../src/lib/localizationRuntime'
+import { CURRENCY_CATALOG } from '../../../src/lib/currencyCatalog'
 
 function Probe() {
   const { locale, setLanguage, t } = useLocale()
@@ -50,6 +51,7 @@ describe('LocaleProvider runtime foundation', () => {
         <>
           <span data-testid="currency">{currency}</span>
           <button onClick={() => setCurrency('USD')}>USD</button>
+          <button onClick={() => setCurrency('INVALID')}>Invalid currency</button>
         </>
       )
     }
@@ -60,6 +62,9 @@ describe('LocaleProvider runtime foundation', () => {
     expect(screen.getByTestId('currency')).toHaveTextContent('USD')
     expect(getActiveCurrency()).toBe('USD')
     expect(window.localStorage.getItem('avenize.currency')).toBe('USD')
+
+    await user.click(screen.getByRole('button', { name: 'Invalid currency' }))
+    expect(screen.getByTestId('currency')).toHaveTextContent('USD')
   })
 
   it('restores a persisted supported language', () => {
@@ -111,6 +116,17 @@ describe('LocaleProvider runtime foundation', () => {
   })
 })
 
+
+describe('global currency readiness catalog', () => {
+  it('offers a broad global set and unique ISO currency codes', () => {
+    const codes = CURRENCY_CATALOG.map((currency) => currency.code)
+    expect(CURRENCY_CATALOG.length).toBeGreaterThanOrEqual(40)
+    expect(new Set(codes).size).toBe(codes.length)
+    for (const code of ['NGN', 'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY', 'INR', 'ZAR']) {
+      expect(codes).toContain(code)
+    }
+  })
+})
 
 describe('global language readiness registry', () => {
   it('maintains the 40-language target while exposing only complete live catalogs', () => {
