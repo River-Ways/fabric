@@ -123,7 +123,7 @@ serve(async (req) => {
     if (staffError) return json({ error: 'Unable to resolve business membership' }, 500, corsHeaders)
     if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, corsHeaders)
     if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can publish social posts' }, 403, corsHeaders)
-    callerBusinessId = businessId
+    callerBusinessId = staff.business_id
   }
 
   const parsed = await parseStrictJsonObject(req)
