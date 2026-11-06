@@ -15,13 +15,18 @@ Production was not modified, migrated, deployed, promoted or tagged.
 | Parent | `b00712f750c95de78f935b4e6effdce6cdbba1cd` |
 | Frozen candidate | `f182ea2163e64ac969e5fddcdd051b23fd06afb2` |
 
-> **Which SHA to cite.** The branch head advances whenever documentation changes.
-> The code under review is pinned by the code-fix commit
-> `08057bb2d283333ca982de1773055499b68ecb24`. Everything after it is
-> documentation and repository memory only, verifiable with
-> `git diff --name-only 08057bb2 <head> | grep -vE '^(docs/|AGENTS\.md$)'`,
-> which returns nothing. Cite the branch plus that anchor, or resolve the head
-> yourself with `git rev-parse origin/release/ads-gate-candidate-r2`.
+> **Which revision to cite.** The reviewed code is the branch
+> `release/ads-gate-candidate-r2`. Three files outside `docs/`, in two commits,
+> changed after the original fix commit
+> `08057bb2d283333ca982de1773055499b68ecb24`:
+> `dd6d6b76` (regenerated contract after the closure re-declared `link_entities`)
+> and `25b9819a` (secret-scanner parity). Both are recorded in
+> `AVZ-29_SECURITY_FINDING_RECONCILIATION.md` sections 10-11 with their
+> negative controls. Do not cite `08057bb2` as "the code under review" without
+> that qualification, and do not assume the branch is documentation-only after
+> it. Resolve the head with `git rev-parse origin/release/ads-gate-candidate-r2`
+> and re-run the local route there.
+
 
 | Base | `1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0` |
 
