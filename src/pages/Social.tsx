@@ -120,7 +120,7 @@ export default function Social() {
       showToast('Failed to create post', 'error')
       return null
     } else {
-      showToast(isScheduled ? 'Post scheduled!' : 'Draft saved!', 'success')
+      showToast(!publishImmediately && isScheduled ? 'Post scheduled!' : 'Draft saved!', 'success')
       setContent('')
       setScheduledAt('')
       setIsScheduled(false)
