@@ -12,6 +12,7 @@ function Probe() {
     <div>
       <span data-testid="language">{locale.language}</span>
       <span data-testid="dashboard">{t('dashboard')}</span>
+      <span data-testid="timezone">{locale.timezone}</span>
       <button onClick={() => setLanguage('fr')}>French</button>
     </div>
   )
@@ -22,6 +23,7 @@ describe('LocaleProvider runtime foundation', () => {
     window.localStorage.clear()
     document.documentElement.lang = 'en'
     document.documentElement.dir = 'ltr'
+    Object.defineProperty(window.navigator, 'language', { configurable: true, value: 'en-NG' })
   })
 
   it('changes language, direction and persists the selection', async () => {
@@ -65,6 +67,15 @@ describe('LocaleProvider runtime foundation', () => {
 
     await user.click(screen.getByRole('button', { name: 'Invalid currency' }))
     expect(screen.getByTestId('currency')).toHaveTextContent('USD')
+  })
+
+  it('uses a supported browser locale and system timezone for a new workspace', () => {
+    Object.defineProperty(window.navigator, 'language', { configurable: true, value: 'fr-CA' })
+    render(<LocaleProvider><Probe /></LocaleProvider>)
+
+    expect(screen.getByTestId('language')).toHaveTextContent('fr')
+    expect(document.documentElement.lang).toBe('fr-CA')
+    expect(screen.getByTestId('timezone')).toHaveTextContent(Intl.DateTimeFormat().resolvedOptions().timeZone)
   })
 
   it('restores a persisted supported language', () => {
