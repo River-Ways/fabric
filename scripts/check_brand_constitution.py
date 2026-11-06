@@ -79,6 +79,8 @@ def main() -> int:
     main_ts = read("src/main.tsx")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
+    visual_css = read("src/styles/avenize-visual-system.css")
+    constitution_css = read("src/styles/avenize-design-constitution.css")
     app_css = read("src/styles/app-brand-overrides.css")
     marketing_css = read("src/styles/avenize-marketing-site-refinement.css")
     index_html = read("index.html")
@@ -92,6 +94,10 @@ def main() -> int:
         fail("src/main.tsx must load the self-hosted Hanken Grotesk Variable font", failures)
     if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
         fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
+    if not re.search(r"--av-font-editorial:\\s*var\\(--av-font-product\\)", visual_css):
+        fail("editorial hierarchy must use the canonical Hanken product font, not a second typeface", failures)
+    if "#product .feature-visual span{font-family:var(--av-font-product)!important}" not in constitution_css:
+        fail("public product feature labels must use the canonical Hanken product font", failures)
     for path, text in {
         "src/main.tsx": main_ts,
         "src/styles/avenize-brand-final.css": brand_css,
