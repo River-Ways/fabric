@@ -1,0 +1,197 @@
+{
+  "automation": "C",
+  "task": "database-and-migration-safety-rehearsal",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "candidate_branch": "main",
+  "run_date_utc": "2026-11-06",
+  "run_start_epoch": 1793948499,
+  "database": {
+    "engine": "PostgreSQL 15.19 (Debian 15.19-1.pgdg13+2)",
+    "provisioned": "disposable docker container 'avenize-rehearsal' (postgres:15, host port 5433), scratch dbs avenize_rehearsal / avenize_fresh / avenize_fixture",
+    "client": "psql (PostgreSQL) 17.11 (Debian 17.11-0+deb13u1)",
+    "production_contact": false,
+    "production_credentials_read": false
+  },
+  "chain": {
+    "migration_count": 466,
+    "chain_sha256": "c8647ca7985130624ad3626b6e16bef9864af57081ff4aeaecb4f2bfc9c77f58",
+    "shim": "tests/database/ci_shim.sql"
+  },
+  "input_hashes": {
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee"
+  },
+  "tool_versions": {
+    "psql": "17.11",
+    "python": "3.13.15",
+    "docker": "29.9.2",
+    "postgres_server": "15.19"
+  },
+  "steps": {
+    "shim_apply": {
+      "command": "psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "fresh_apply": {
+      "command": "python3 scripts/check_migration_apply.py",
+      "exit_code": 0,
+      "applied": "466/466",
+      "seconds": 28,
+      "status": "PASS"
+    },
+    "idempotency_replay": {
+      "command": "psql -v ON_ERROR_STOP=1 -q -f <each migration, sorted>  (second application on the same database)",
+      "applied_cleanly": "374/466",
+      "failed": 92,
+      "seconds": 22,
+      "status": "FAIL",
+      "failure_classes": {
+        "object_already_exists": 87,
+        "cannot_change_return_type": 3,
+        "function_not_unique": 1,
+        "tenant_rpc_closure_failed": 1
+      },
+      "non_already_exists_failures": {
+        "20260818260000_profitability_decomposition.sql": "ERROR: function name \"profitability_leakage\" is not unique",
+        "20260903150000_production_contract_reconciliation.sql": "ERROR: cannot change return type of existing function",
+        "998_create_all_missing_tables.sql": "ERROR: cannot change return type of existing function",
+        "zz_rpc_role_authorization_closure.sql": "ERROR: cannot change return type of existing function",
+        "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql": "ERROR: tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard"
+      },
+      "sample_failures": {
+        "001_initial_schema.sql": "ERROR: relation \"businesses\" already exists",
+        "002_frontend_compat.sql": "ERROR: policy \"Projects same business\" for table \"projects\" already exists",
+        "010_accounting.sql": "ERROR: type \"account_type\" already exists",
+        "039_operations_backbone.sql": "ERROR: relation \"idx_teams_business\" already exists"
+      }
+    },
+    "missing_object_baseline": {
+      "probe": "CREATE TABLE IF NOT EXISTS on a pre-existing drifted table (activity_timeline without entity_type), isolated fixture db avenize_fixture",
+      "cols_before": "id,title",
+      "after_redeclare_cols": "id,title",
+      "entity_type_present_after": 0,
+      "status": "CONFIRMED_SILENT_NOOP"
+    },
+    "prerequisites": {
+      "extensions": ["ltree 1.2", "pgcrypto 1.3", "plpgsql 1.0"],
+      "roles": ["anon", "authenticated", "postgres", "service_role"],
+      "functions": ["gen_random_uuid (present)", "auth.uid (present)"],
+      "status": "PASS"
+    },
+    "scope_match": {
+      "validator": "scripts/validate_convergence_plan.py",
+      "exit_code": 0,
+      "proposed_equals_approved": true,
+      "reviewed_apply_migrations": 13,
+      "status": "PASS"
+    },
+    "negative_controls": {
+      "guard_suite": "scripts/test_convergence_guards.sh",
+      "guards": "21 passed / 0 failed",
+      "verifier_negatives": "8 passed / 0 failed",
+      "validator_mutations": {
+        "NC0_unmutated_baseline": 0,
+        "NC1_drop_entry": 5,
+        "NC2_reorder_set": 5,
+        "NC3_mutated_approved_hash": 8,
+        "NC4_missing_plan": 2,
+        "NC5_missing_approved": 6
+      },
+      "status": "PASS",
+      "note": "validator fails closed on every mutation; it is a real control"
+    }
+  },
+  "rls_surface_delta": {
+    "fresh_counts": { "policies": 1097, "tables": 543, "functions": 775, "triggers": 377 },
+    "replay_counts": { "policies": 1091, "tables": 543, "functions": 776, "triggers": 379 },
+    "net_policy_change": -6,
+    "surface_line_delta": { "fresh_only_lines": 183, "replay_only_lines": 14 },
+    "confirmed_findings": [
+      {
+        "table": "public.user_xp",
+        "issue": 645,
+        "effect": "replay re-adds permissive 'Allow all on user_xp' (ALL, roles={public}, USING true, WITH CHECK true) plus 'XP own' (ALL)",
+        "live_probe": "insert into auth.users + public.user_xp; `set role anon; select count(*) from public.user_xp` -> fresh=0, replay=1",
+        "severity": "P0",
+        "evidence_class": "TEST-CONFIRMED"
+      },
+      {
+        "table": "public.business_entitlements",
+        "issue": 636,
+        "effect": "4 hardened policies lost on replay (Admins can manage / members update / members view / staff read own)",
+        "severity": "P0",
+        "evidence_class": "SOURCE-CONFIRMED"
+      },
+      {
+        "table": "public.requisitions",
+        "issue": 636,
+        "effect": "3 business-membership policies lost on replay",
+        "severity": "P0",
+        "evidence_class": "SOURCE-CONFIRMED"
+      },
+      {
+        "table": "public.meetings",
+        "effect": "policies silently weakened roles {public}->{authenticated} and re-pointed from staff-subquery to get_current_staff()",
+        "severity": "P1",
+        "evidence_class": "SOURCE-CONFIRMED"
+      },
+      {
+        "table": "public.channel_members / strategic_objectives / action_reversals / user_xp",
+        "effect": "additional policy churn between fresh and replay snapshots (10 replay-only policy lines, 12 fresh-only policy lines)",
+        "severity": "P1",
+        "evidence_class": "SOURCE-CONFIRMED"
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "severity": "P0",
+      "summary": "Migration chain is not idempotent: 92/466 fail on the second application; the replay destructively mutates the RLS surface.",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "id": "B2",
+      "severity": "P0",
+      "summary": "Replay re-opens public.user_xp to the anon role (issue #645); live anon read reproduced (fresh=0 rows, replay=1 row).",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "id": "B3",
+      "severity": "P0",
+      "summary": "Replay drops hardened tenant policies on business_entitlements (4) and requisitions (3) and weakens meetings (issue #636/#640).",
+      "evidence_class": "SOURCE-CONFIRMED"
+    },
+    {
+      "id": "B4",
+      "severity": "P0",
+      "summary": "Issue #614 (P0 ads gate: convergence-plan provenance independently reproducible) remains OPEN: the approved snapshot's provenance (verification_report.json) is gitignored, so the reviewed set cannot be independently reproduced from source in this run.",
+      "evidence_class": "UNRESOLVED"
+    },
+    {
+      "id": "B5",
+      "severity": "INFO",
+      "summary": "GitHub Actions cannot allocate runners (runner_id=0, zero steps). CI execution not claimed.",
+      "evidence_class": "INFERRED"
+    }
+  ],
+  "evidence_standard": {
+    "SOURCE-CONFIRMED": ["RLS policy deltas from pg_policies snapshots", "convergence_plan.approved.json contents"],
+    "TEST-CONFIRMED": ["shim apply", "fresh apply 466/466", "replay 92 failures", "anon probe", "missing-object no-op", "prerequisites", "scope match", "negative controls"],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": ["CI runner unavailability"],
+    "UNRESOLVED": ["issue #614 provenance reproducibility", "tests/database/*.sql suite as a standalone run"]
+  },
+  "verdict": "NOT CERTIFIED",
+  "unverified": [
+    "issue #614 convergence-plan provenance (verification_report.json gitignored) could not be independently reproduced",
+    "No CI-runner confirmation (runner_id=0)"
+  ],
+  "disposable_db_destroyed": true
+}
