@@ -26,6 +26,7 @@
 
 - New workspaces default to the browser's IANA time zone rather than a fixed Nigeria time zone.
 - Settings now exposes a workspace time-zone selector using the browser's complete `Intl.supportedValuesOf('timeZone')` catalog, with a portable fallback list.
+- Time-zone preference labels and help text are translated across all 10 complete live catalogs.
 - Invalid persisted and newly selected time-zone identifiers fall back safely or are ignored.
 - The selected time zone is published to the shared localization runtime.
 - Shared date, month, and time formatters use the workspace time zone for timestamps; ISO date-only values remain calendar dates and do not shift to the previous/next day across time zones.
