@@ -127,6 +127,7 @@ const checks = [
   ['authenticated shell shares the global brand atmosphere', /data-avenize-shell/.test(homepageSource) && /html\.dark \[data-avenize-shell/.test(homepageSource)],
   ['authenticated desktop and mobile shell use intentional glass chrome', /\.av-shell-sidebar[\s\S]*?backdrop-filter: blur\(18px\) saturate\(125%\) !important/.test(homepageSource) && /\.av-shell-header[\s\S]*?backdrop-filter: blur\(16px\) saturate\(120%\) !important/.test(homepageSource) && /\.av-shell-nav[\s\S]*?backdrop-filter: blur\(18px\) saturate\(125%\) !important/.test(homepageSource)],
   ['mobile active navigation has a visible brand indicator', /\.av-shell-nav a\[aria-current="page"\]::before/.test(homepageSource)],
+  ['desktop shell navigation and command controls meet 44px target baseline', /\.av-shell-sidebar nav a[\s\S]*?min-height: 44px/.test(homepageSource) && /\.av-shell-sidebar nav > div > button[\s\S]*?min-height: 44px !important/.test(homepageSource) && /\.av-shell-search[\s\S]*?min-height: 44px/.test(homepageSource)],
   ['shell focus treatment and reduced-motion glass fallback', /\.av-shell-search:focus-visible/.test(homepageSource) && /backdrop-filter: none !important/.test(homepageSource)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],
