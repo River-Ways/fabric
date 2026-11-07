@@ -332,6 +332,36 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      - name: Internal RPC execute lockdown
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_internal_rpc_execute_lockdown.sql
+
+      - name: Public storage bucket allowlist
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_storage_public_bucket_lockdown.sql
+
+      - name: Retired client-side MFA table lockdown
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_legacy_user_mfa_lockdown.sql
+
+      - name: Native MFA AAL2 database enforcement
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_mfa_aal2_sensitive_access.sql
+
+      - name: Bearer token expiry and entropy guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_bearer_token_expiry_guards.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
