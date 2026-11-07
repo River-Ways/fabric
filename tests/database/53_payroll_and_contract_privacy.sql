@@ -430,7 +430,44 @@ BEGIN
   SELECT count(*) INTO v_payroll FROM public.performance_reviews;
   IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both performance reviews'; END IF;
 
-  RAISE NOTICE 'PASS: payroll and HR privacy boundaries hold';
+  SELECT count(*) INTO v_payroll FROM public.company_documents;
+  IF v_payroll <> 3 THEN RAISE EXCEPTION 'FAIL: owner cannot see all shared company documents'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.legal_contracts;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both legal contracts'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.receipt_documents;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both receipts'; END IF;
+
+  PERFORM public.finalize_receipt_extraction(
+    'c5300000-0000-4000-8000-000000000922',
+    'member B receipt',
+    '{"total":"2750","vendor":"Member B Shop","category":"operations"}'::jsonb
+  );
+  PERFORM public.confirm_receipt('c5300000-0000-4000-8000-000000000922');
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.receipt_documents
+    WHERE id = 'c5300000-0000-4000-8000-000000000921' AND status = 'rejected'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.receipt_documents
+    WHERE id = 'c5300000-0000-4000-8000-000000000922'
+      AND status = 'confirmed'
+      AND linked_transaction_id IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: receipt ownership and management confirmation controls did not persist';
+  END IF;
+
+  SELECT count(*) INTO v_payroll FROM public.staff_commissions;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both staff commissions'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.staff_assignments;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both staff assignments'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.staff_offboarding_cases;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both offboarding cases'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.staff_offboarding_items;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both offboarding items'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.staff_secondary_roles;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both secondary role records'; END IF;
+
+  RAISE NOTICE 'PASS: payroll and sensitive HR records are scoped correctly';
 END
 $owner$;
 
