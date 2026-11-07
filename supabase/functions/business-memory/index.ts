@@ -89,7 +89,7 @@ Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: getCorsHeaders(origin) })
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405, origin)
   const declaredLength = Number(request.headers.get('Content-Length') || 0)
-  if (declaredLength > 20000) return json({ error: 'Request body is too large.' }, 413, origin)
+  if (declaredLength > 50000) return json({ error: 'Request body is too large.' }, 413, origin)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
@@ -124,7 +124,11 @@ Deno.serve(async (request) => {
 
   let body: unknown
   try {
-    body = await request.json()
+    const rawBody = await request.text()
+    if (new TextEncoder().encode(rawBody).byteLength > 50000) {
+      return json({ error: 'Request body is too large.' }, 413, origin)
+    }
+    body = JSON.parse(rawBody)
   } catch {
     return json({ error: 'A valid JSON request is required.' }, 400, origin)
   }
@@ -133,6 +137,26 @@ Deno.serve(async (request) => {
   }
 
   try {
+    const limits: Record<string, number> = {
+      index_manual_note: 10,
+      search: 60,
+      delete_manual_note: 20,
+    }
+    const operationLimit = limits[body.operation]
+    if (!operationLimit) return json({ error: 'Unsupported operation.' }, 400, origin)
+    const limiterClient = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const { data: allowed, error: rateLimitError } = await limiterClient.rpc('consume_business_memory_rate_limit', {
+      p_user_id: authData.user.id,
+      p_operation: body.operation,
+      p_limit: operationLimit,
+      p_window_seconds: 60,
+    })
+    if (rateLimitError) throw rateLimitError
+    if (allowed !== true) {
+      return json({ error: 'Business memory request limit reached. Please try again shortly.' }, 429, origin)
+    }
     if (body.operation === 'index_manual_note') {
       const sourceId = body.source_id
       const title = cleanText(body.title, 180)
