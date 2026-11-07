@@ -4,11 +4,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
-import {
-  getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
-  verifyBackupCode, consumeBackupCode, setMfaVerified,
-  type UserMfaRow,
-} from '../lib/mfa'
+import { needsMfaStepUp } from '../lib/nativeMfa'
+import { MfaChallengeForm } from '../components/NativeMfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
@@ -45,40 +42,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
-  const [mfaChallenge, setMfaChallenge] = useState<UserMfaRow | null>(null)
-  const [mfaCode, setMfaCode] = useState('')
-  const [mfaVerifying, setMfaVerifying] = useState(false)
-  const [useBackupCode, setUseBackupCode] = useState(false)
-
-  const handleMfaVerify = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!mfaChallenge || !mfaChallenge.user_id) return
-    setMfaVerifying(true)
-    setError(null)
-    try {
-      if (useBackupCode) {
-        const stored = parseBackupCodeHashes(mfaChallenge.backup_codes_hash)
-        const { ok, remaining } = await verifyBackupCode(stored, mfaCode)
-        if (!ok) {
-          setError('Invalid backup code')
-          setMfaVerifying(false)
-          return
-        }
-        await consumeBackupCode(mfaChallenge.user_id, remaining, mfaChallenge.backup_codes_used + 1)
-      } else if (!verifyTotpCode(mfaChallenge.totp_secret || '', mfaCode)) {
-        setError('Invalid verification code')
-        setMfaVerifying(false)
-        return
-      }
-      setMfaVerified(mfaChallenge.user_id)
-      setMfaChallenge(null)
-      setMfaVerifying(false)
-    } catch (err) {
-      console.error('MFA verify error:', err)
-      setError('Verification failed. Please try again.')
-      setMfaVerifying(false)
-    }
-  }
+  const [mfaChallenge, setMfaChallenge] = useState(false)
 
   const resolveDestination = (state: MembershipState): string => {
     const explicitRedirect = searchParams.get('redirect')
@@ -98,13 +62,13 @@ export default function Login() {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (!error && needsMfaStepUp(data.currentLevel, data.nextLevel)) {
+        setMfaChallenge(true)
         setLoading(false)
       }
     }
-    checkSession()
+    void checkSession()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
@@ -144,9 +108,14 @@ export default function Login() {
       return
     }
     if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (assuranceError) {
+        setError('Could not verify your authentication status. Please try again.')
+        setLoading(false)
+        return
+      }
+      if (needsMfaStepUp(assurance.currentLevel, assurance.nextLevel)) {
+        setMfaChallenge(true)
         setLoading(false)
         return
       }
@@ -186,26 +155,7 @@ export default function Login() {
         <p className="text-sm mb-6" style={{ color: BRAND.textSecondary }}>{mfaChallenge ? 'Enter your verification code' : 'Sign in to your workspace'}</p>
         {error && <div role="alert" className="av-state-error text-sm rounded-lg px-3 py-2 mb-4" style={{ color: BRAND.danger, backgroundColor: BRAND.dangerSoft }}>{error}</div>}
         {mfaChallenge ? (
-          <form onSubmit={handleMfaVerify} className="space-y-4 mb-4">
-            <div>
-              <label className="text-sm font-medium block mb-2" style={{ color: BRAND.text }}>{useBackupCode ? 'Backup code' : 'Authentication code'}</label>
-              <input type="text" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.trim().slice(0, useBackupCode ? 20 : 6))} placeholder={useBackupCode ? 'XXXX-XXXX' : '000000'} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', textAlign: 'center', letterSpacing: useBackupCode ? '0.1em' : '0.4em', fontSize: useBackupCode ? '0.875rem' : '1.5rem' }} autoFocus autoComplete="one-time-code" inputMode={useBackupCode ? 'text' : 'numeric'} />
-              <p className="text-xs mt-2 text-center" style={{ color: BRAND.textSecondary }}>{useBackupCode ? 'Enter one of your saved backup codes' : 'Enter the 6-digit code from your authenticator app'}</p>
-            </div>
-            <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-white py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
-            <button type="button" onClick={() => { setUseBackupCode(v => !v); setMfaCode(''); setError(null) }} className="w-full text-center text-xs transition" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>{useBackupCode ? 'Use authentication code instead' : 'Use a backup code instead'}</button>
-            <button type="button" onClick={async () => {
-              // scope MUST be 'local'. supabase-js defaults signOut() to
-              // scope: 'global', so abandoning the MFA challenge would revoke
-              // every session on every device — the user would be signed out of
-              // their phone and other browser too, having only cancelled a
-              // prompt. Abandoning a challenge ends this device's session only.
-              await supabase.auth.signOut({ scope: 'local' })
-              setMfaChallenge(null)
-              setMfaCode('')
-              setError(null)
-            }} className="w-full text-center text-xs transition" style={{ color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Back to sign in</button>
-          </form>
+          <MfaChallengeForm onVerified={() => setMfaChallenge(false)} />
         ) : (
           <>
             <div className="space-y-3 mb-6">
