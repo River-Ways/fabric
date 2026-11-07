@@ -46,7 +46,12 @@ Model changes require a new embedding version and a controlled re-index. Never c
 6. Added authenticated manual-note ingestion, semantic search, and creator-authorized deletion in `supabase/functions/business-memory/index.ts`. It verifies the user JWT, derives business membership from the user-scoped `staff` query, never accepts caller-supplied `business_id`, uses Cloudflare Workers AI for embeddings, and writes only through a service-role client after the membership check. Search uses the caller JWT and the `SECURITY INVOKER` RPC.
 7. Existing notes can only be replaced or deleted by their creator. Search output omits the internal `created_by` user identifier.
 8. Added validation tests for UUIDs, text normalization, and embedding dimensions. Added typed frontend service wrappers for index, search, and delete.
-9. Added a Sarah Business Memory panel for explicit note creation, semantic search, and creator-authorized deletion; integrated it into the canonical Ask Avenize page.\n10. Sarah now attempts tenant-scoped retrieval of relevant saved manual notes for each question when the embedding provider is configured; retrieval degrades safely when the provider is unavailable and labels saved notes as user-submitted context to verify against current records.\n11. Manual-note source identifiers are deterministically namespaced per creator to prevent two users choosing the same UUID and colliding on a tenant-shared upsert key. Creator identity is stored in a dedicated database column that authenticated members cannot select; the search RPC does not return it.\n12. Added frontend component tests for the panel. These tests and the Edge Function checks have not yet been observed passing.\n13. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+9. Added a Sarah Business Memory panel for explicit note creation, semantic search, and creator-authorized deletion; integrated it into the canonical Ask Avenize page.
+10. Added a durable per-user rate limiter in a private schema for note indexing, search, and deletion; request bodies are bounded by actual UTF-8 byte length, not only the optional Content-Length header.
+11. Sarah now attempts tenant-scoped retrieval of relevant saved manual notes for each question when the embedding provider is configured; retrieval degrades safely when the provider is unavailable and labels saved notes as user-submitted context to verify against current records.
+12. Manual-note source identifiers are deterministically namespaced per creator to prevent two users choosing the same UUID and colliding on a tenant-shared upsert key. Creator identity is stored in a dedicated database column that authenticated members cannot select; the search RPC does not return it.
+13. Added frontend component tests for the panel. These tests and the Edge Function checks have not yet been observed passing.
+14. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
 ## Next implementation stages
 
@@ -55,9 +60,13 @@ Model changes require a new embedding version and a controlled re-index. Never c
 - [x] Derive tenant identity from the verified user's active staff membership; ignore caller-supplied tenant IDs.
 - [x] Keep the initial source class limited to explicitly submitted manual notes; no payroll, HR, finance, secrets, or private document ingestion.
 - [x] Generate embeddings, store content hashes and model version, and make retries idempotent through the unique source key.
-- [x] Add a frontend service wrapper using the logged-in Supabase client.\n- [x] Add the Business Memory controls to Sarah and connect saved-note retrieval to Sarah's answer flow (optional until provider secrets are configured).\n- [x] Add focused frontend component tests for save, search, and creator deletion (execution still pending).
+- [x] Add a frontend service wrapper using the logged-in Supabase client.
+- [x] Add the Business Memory controls to Sarah and connect saved-note retrieval to Sarah's answer flow (optional until provider secrets are configured).
+- [x] Add focused frontend component tests for save, search, and creator deletion (execution still pending).
 - [ ] Add the required Edge Function secrets (`CF_ACCOUNT_ID`, `CF_API_TOKEN`) in a non-production rehearsal project; no secret configuration or paid usage has been authorized/performed.
-- [ ] Verify cross-tenant denial with two real tenant JWTs, creator ownership, rate limiting, and service-role ingestion.\n- [ ] Verify authenticated column-level SELECT cannot read `created_by`, while the invoker search RPC still works under RLS.
+- [x] Add durable per-user operation limits and actual request-body byte bounds.
+- [ ] Verify cross-tenant denial with two real tenant JWTs, creator ownership, rate limiting, and service-role ingestion.
+- [ ] Verify authenticated column-level SELECT cannot read `created_by`, while the invoker search RPC still works under RLS.
 - [ ] Rehearse migration and function in a disposable PostgreSQL 17 / Supabase project before any production release.
 
 ### Stage 2 — R2 document migration
@@ -80,7 +89,13 @@ Model changes require a new embedding version and a controlled re-index. Never c
 
 The `business-memory` function requires `CF_ACCOUNT_ID` and `CF_API_TOKEN` in addition to the Supabase runtime variables. It must be deployed with platform JWT verification enabled. `scripts/deploy_edge_functions.sh` now includes it in the `VERIFY_JWT` allowlist. Do not set secrets or deploy this function to production as part of this branch. The initial ingestion operation accepts only explicit `manual_note` content; private document ingestion and automatic indexing are deliberately not enabled.
 
-## Current verification status\n\n- Latest branch head at this update: `fefd0769b60c59f78bf9d89d43430edf2d710636`.\n- PR #665 CI runs observed for commit `1c914b89def635e5ebf79ba5ae5e7557495122ec` reported failures across CI/security jobs; the GitHub connector could not retrieve job logs (artifact endpoint returned `BlobNotFound`). The failure cause is therefore **unknown**, not proven to be code or runner exhaustion.\n- No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed.\n\n## Release and verification gates
+## Current verification status
+
+- Latest branch head at this update: `dc0534ac1829f642482a6b5e04bbb9e4e4fdbeba`.
+- PR #665 CI runs observed for commit `1c914b89def635e5ebf79ba5ae5e7557495122ec` reported failures across CI/security jobs; the GitHub connector could not retrieve job logs (artifact endpoint returned `BlobNotFound`). The failure cause is therefore **unknown**, not proven to be code or runner exhaustion.
+- No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed.
+
+## Release and verification gates
 
 - No production DDL, migration application, R2 binding, KV creation, Vectorize creation, Worker deployment, or billing change is part of this branch.
 - Run migration from a clean PostgreSQL 17 rehearsal and against a disposable clone of the live schema before approval.
