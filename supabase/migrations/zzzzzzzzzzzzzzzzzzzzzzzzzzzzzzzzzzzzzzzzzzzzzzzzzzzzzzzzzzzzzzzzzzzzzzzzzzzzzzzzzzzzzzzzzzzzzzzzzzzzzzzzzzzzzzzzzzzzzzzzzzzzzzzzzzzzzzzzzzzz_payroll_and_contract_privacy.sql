@@ -225,6 +225,8 @@ DROP POLICY IF EXISTS leave_balances_tenant_read ON public.leave_balances;
 DROP POLICY IF EXISTS "Staff access own leave_balances" ON public.leave_balances;
 DROP POLICY IF EXISTS "Staff access own leave_requests" ON public.leave_requests;
 DROP POLICY IF EXISTS "Staff access own attendance" ON public.attendance_records;
+DROP POLICY IF EXISTS attendance_records_self_insert ON public.attendance_records;
+DROP POLICY IF EXISTS attendance_records_self_update ON public.attendance_records;
 DROP POLICY IF EXISTS "Staff access own performance" ON public.performance_reviews;
 DROP POLICY IF EXISTS leave_requests_tenant_read ON public.leave_requests;
 DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
@@ -356,6 +358,15 @@ BEGIN
       AND policyname IN ('leave_balances_tenant_read','attendance_records_tenant_read','performance_reviews_tenant_read')
   ) THEN
     RAISE EXCEPTION 'A tenant-wide HR/payroll policy remains';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'attendance_records'
+      AND policyname IN ('attendance_records_self_insert','attendance_records_self_update')
+  ) THEN
+    RAISE EXCEPTION 'Direct employee attendance writes remain enabled';
   END IF;
 
   IF EXISTS (
