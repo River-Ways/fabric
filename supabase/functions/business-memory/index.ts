@@ -100,11 +100,12 @@ Deno.serve(async (request) => {
   // from the caller and never use service-role membership lookup as authorization.
   const { data: staff, error: staffError } = await userClient
     .from('staff')
-    .select('id,business_id,is_active,active')
+    .select('id,business_id')
     .eq('user_id', authData.user.id)
+    .eq('is_active', true)
     .limit(1)
     .maybeSingle()
-  if (staffError || !staff?.business_id || staff.is_active === false || staff.active === false) {
+  if (staffError || !staff?.business_id) {
     return json({ error: 'An active business membership is required.' }, 403, origin)
   }
 
