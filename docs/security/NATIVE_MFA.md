@@ -17,7 +17,7 @@ Avenize uses Supabase Auth's native TOTP MFA factors. The former browser-only
   database. A release migration removes client-role privileges and policies
   while retaining the table for schema compatibility.
 - A second release migration adds opt-in AAL2 restrictive policies to 58
-  sensitive tables and AAL2 checks inside 13 high-impact SECURITY DEFINER
+  sensitive tables and AAL2 checks inside 14 high-impact SECURITY DEFINER
   mutation RPCs. Users without a verified factor retain existing access;
   users who enrol must use an AAL2 session for those resources and operations.
 
