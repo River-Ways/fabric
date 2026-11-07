@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 622
+    "functions": 624
   },
   "functions": [
     {
@@ -730,6 +730,13 @@
       "name": "confirm_receipt",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "defined_in": "20261107130400_avenize_business_memory_vector_foundation.sql",
+      "frontend_referenced": false,
+      "name": "consume_business_memory_rate_limit",
+      "security_sensitive": true,
+      "signature": "p_user_id UUID, p_operation TEXT, p_limit INTEGER, p_window_seconds INTEGER"
     },
     {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
@@ -3642,6 +3649,13 @@
       "name": "search_audit",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "defined_in": "20261107130400_avenize_business_memory_vector_foundation.sql",
+      "frontend_referenced": true,
+      "name": "search_business_knowledge_chunks",
+      "security_sensitive": true,
+      "signature": "p_business_id UUID, p_query_embedding extensions.vector(1024), p_match_threshold DOUBLE PRECISION, p_match_count INTEGER"
     },
     {
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
