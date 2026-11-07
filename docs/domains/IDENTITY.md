@@ -21,8 +21,8 @@ passkey login (discoverable credentials, counter-monotonic clone detection).
 
 **Permissions:** only explicitly token-gated workflows are public. The browser must
 never create, reset or lock another account's rate-limit record using a caller-supplied
-email and lockout threshold. log_security_event remains best-effort telemetry;
-client-callable lockout RPCs are revoked by the final auth-hardening migration.
+email and lockout threshold. Browser clients cannot write security-audit events;
+log_security_event is service-role-only, and client-callable lockout RPCs are revoked.
 
 **Database:** zzz_auth_protocol_repair.sql contains historical auth helpers;
 zzzzzzzzzzzzzz_auth_rate_limit_rpc_lockdown.sql revokes client execution and makes
