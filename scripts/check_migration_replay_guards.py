@@ -53,7 +53,12 @@ WHAT COUNTS AS A GUARD
         `memberships`.
 
     `auth.uid()` alone is an actor lookup and authorizes nothing, so a body that
-    mentions only `auth.uid()` is still reported.
+    mentions only `auth.uid()` is still reported. Mentioning a membership
+    relation and `auth.uid()` in the same body is not enough either: the row of
+    the relation must be selected *for this caller* (`s.user_id = auth.uid()`,
+    or a variable bound to `auth.uid()` and then compared). `SELECT count(*)
+    FROM public.staff` beside `auth.uid()` authorizes nothing and is reported,
+    so the scanner fails closed on a non-correlated body.
 
 A NOTE ON FALSE NEGATIVES
     This is a static scanner, not a database. A body whose membership predicate
@@ -104,12 +109,23 @@ HELPER_GUARD_RE = re.compile(
     r"|get_current_staff|export_authority_for_user",
     re.IGNORECASE,
 )
-# Inline membership predicate: a staff/membership relation joined to auth.uid().
+# Inline membership predicate: a staff/membership relation read by the caller.
 INLINE_MEMBERSHIP_RE = re.compile(
     r"(?:public\.)?(?:staff|business_members|organization_members|memberships)\b",
     re.IGNORECASE,
 )
 ACTOR_RE = re.compile(r"auth\.uid\(\)", re.IGNORECASE)
+# The caller must be *correlated* with the membership relation, not merely
+# mentioned next to it. `SELECT count(*) FROM public.staff` beside
+# `auth.uid()` authorizes nothing; a row of the relation has to be selected
+# for this caller. Accept a direct comparison, or a variable bound to the
+# actor and then compared.
+CORRELATED_ACTOR_RE = re.compile(
+    r"(?:user_id|auth_user_id|member_id|created_by|owner_id)\s*=\s*auth\.uid\(\)"
+    r"|auth\.uid\(\)\s*=\s*[\w.]*(?:user_id|member_id)",
+    re.IGNORECASE,
+)
+ACTOR_VAR_RE = re.compile(r"(\w+)\s+uuid\s*:=\s*auth\.uid\(\)", re.IGNORECASE)
 
 
 def strip_sql_comments(text: str) -> str:
@@ -123,7 +139,21 @@ def body_is_guarded(body: str) -> bool:
     if HELPER_GUARD_RE.search(code):
         return True
     # An inline predicate is a membership relation tested against the caller.
-    return bool(INLINE_MEMBERSHIP_RE.search(code) and ACTOR_RE.search(code))
+    # Mentioning a membership relation and `auth.uid()` in the same body is not
+    # enough: the relation must be correlated with the actor, or the body is
+    # unguarded and the scanner must fail closed.
+    if not (INLINE_MEMBERSHIP_RE.search(code) and ACTOR_RE.search(code)):
+        return False
+    if CORRELATED_ACTOR_RE.search(code):
+        return True
+    for var in ACTOR_VAR_RE.findall(code):
+        if re.search(
+            rf"(?:user_id|member_id|auth_user_id)\s*=\s*{re.escape(var)}\b",
+            code,
+            re.IGNORECASE,
+        ):
+            return True
+    return False
 
 
 # `CREATE [OR REPLACE] FUNCTION [schema.]name(args) ... <body>` up to the next

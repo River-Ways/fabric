@@ -127,7 +127,41 @@ RETURNS int LANGUAGE sql SECURITY DEFINER AS $$ SELECT 2 $$;
 SQL
 run_case "auth-uid-alone-is-not-a-guard" 1 "$CASE_G"
 
-# --- Case H: the real tree must pass the ratchet -----------------------------
+# --- Case H: a non-correlated membership mention is not a guard -> exit 1 -----
+# The fail-open shape: `public.staff` and `auth.uid()` appear in the body but no
+# row of the relation is selected for this caller. Authorizes nothing.
+read -r -d '' CASE_H <<'SQL' || true
+CREATE OR REPLACE FUNCTION public.widget(p_business_id uuid)
+RETURNS int LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT (SELECT count(*) FROM public.staff) + length(auth.uid()::text)
+$$;
+CREATE OR REPLACE FUNCTION public.widget(p_business_id uuid)
+RETURNS int LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT (SELECT count(*) FROM public.staff) + length(auth.uid()::text)
+$$;
+SQL
+run_case "non-correlated-membership-mention" 1 "$CASE_H"
+
+# --- Case I: actor bound to a variable, then correlated -> exit 0 -------------
+read -r -d '' CASE_I <<'SQL' || true
+CREATE OR REPLACE FUNCTION public.widget(p_business_id uuid)
+RETURNS int LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE v_user_id uuid := auth.uid();
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.staff s
+                 WHERE s.user_id = v_user_id AND s.business_id = p_business_id)
+  THEN RAISE EXCEPTION 'Not authorized for this business'; END IF;
+  RETURN 1;
+END $$;
+CREATE OR REPLACE FUNCTION public.widget(p_business_id uuid)
+RETURNS int LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT 2 WHERE EXISTS (SELECT 1 FROM public.staff s
+                         WHERE s.user_id = auth.uid() AND s.business_id = p_business_id)
+$$;
+SQL
+run_case "actor-variable-correlated" 0 "$CASE_I"
+
+# --- Case J: the real tree must pass the ratchet -----------------------------
 if python3 "$SCANNER" >"$TMP/real.txt" 2>&1; then
   echo "  PASS  real-tree-ratchet (exit 0)"
   pass=$((pass + 1))
