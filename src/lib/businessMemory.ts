@@ -1,0 +1,73 @@
+import { supabase } from './supabase'
+
+export interface BusinessMemoryItem {
+  chunk_id: string
+  source_type: string
+  source_id: string
+  chunk_index: number
+  title: string
+  content: string
+  metadata: Record<string, unknown>
+  similarity: number
+}
+
+export interface BusinessMemorySearchResult {
+  success: true
+  results: BusinessMemoryItem[]
+}
+
+export interface BusinessMemoryIndexResult {
+  success: true
+  item: {
+    id: string
+    source_type: 'manual_note'
+    source_id: string
+    title: string
+    updated_at: string
+  }
+}
+
+/**
+ * Index a user-submitted business note for semantic retrieval.
+ * The Edge Function derives business scope from the authenticated staff
+ * membership; callers must never pass a business_id.
+ */
+export async function indexBusinessMemoryNote(input: {
+  sourceId: string
+  title: string
+  content: string
+}): Promise<BusinessMemoryIndexResult> {
+  const sourceId = input.sourceId.trim()
+  const title = input.title.trim()
+  const content = input.content.trim()
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sourceId)) {
+    throw new Error('A valid note identifier is required.')
+  }
+  if (!title || title.length > 180 || content.length < 20 || content.length > 12000) {
+    throw new Error('A title and 20–12,000 characters of note content are required.')
+  }
+  const { data, error } = await supabase.functions.invoke<BusinessMemoryIndexResult>('business-memory', {
+    body: { operation: 'index_manual_note', source_id: sourceId, title, content },
+  })
+  if (error) throw new Error(error.message || 'Unable to index business note.')
+  if (!data?.success || !data.item?.id) throw new Error('Business memory returned an invalid indexing response.')
+  return data
+}
+
+/** Search business memory using the current user's tenant-scoped session. */
+export async function searchBusinessMemory(
+  query: string,
+  limit = 8,
+): Promise<BusinessMemorySearchResult> {
+  const normalizedQuery = query.trim()
+  if (normalizedQuery.length < 3 || normalizedQuery.length > 2000) {
+    throw new Error('Search query must contain 3–2,000 characters.')
+  }
+  const boundedLimit = Math.min(Math.max(Math.trunc(limit) || 8, 1), 20)
+  const { data, error } = await supabase.functions.invoke<BusinessMemorySearchResult>('business-memory', {
+    body: { operation: 'search', query: normalizedQuery, limit: boundedLimit },
+  })
+  if (error) throw new Error(error.message || 'Unable to search business memory.')
+  if (!data?.success || !Array.isArray(data.results)) throw new Error('Business memory returned an invalid search response.')
+  return data
+}
