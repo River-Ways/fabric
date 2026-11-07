@@ -75,6 +75,10 @@ const expenseClaimsSource = fs.readFileSync(path.join(root, 'src/pages/ExpenseCl
 const salesOrdersSource = fs.readFileSync(path.join(root, 'src/pages/SalesOrders.tsx'), 'utf8')
 const cashFlowSource = fs.readFileSync(path.join(root, 'src/pages/CashFlow.tsx'), 'utf8')
 const timeTrackingSource = fs.readFileSync(path.join(root, 'src/pages/TimeTracking.tsx'), 'utf8')
+const accountingSource = fs.readFileSync(path.join(root, 'src/pages/Accounting.tsx'), 'utf8')
+const financeNigeriaSource = fs.readFileSync(path.join(root, 'src/pages/FinanceNigeria.tsx'), 'utf8')
+const financeCenterSource = fs.readFileSync(path.join(root, 'src/pages/FinanceCenter.tsx'), 'utf8')
+const payrollSource = fs.readFileSync(path.join(root, 'src/pages/Payroll.tsx'), 'utf8')
 const languageSource = fs.readFileSync(path.join(root, 'src/lib/languageRegistry.ts'), 'utf8')
 const currencySource = fs.readFileSync(path.join(root, 'src/lib/currencyCatalog.ts'), 'utf8')
 const localeSource = fs.readFileSync(path.join(root, 'src/lib/LocaleContext.tsx'), 'utf8')
@@ -121,6 +125,7 @@ const pageHeaderPages = [
   'src/pages/SalesOrders.tsx',
   'src/pages/CashFlow.tsx',
   'src/pages/TimeTracking.tsx',
+  'src/pages/FinanceNigeria.tsx',
 ]
 const pageHeaderAdoption = pageHeaderPages.every((file) =>
   fs.readFileSync(path.join(root, file), 'utf8').includes('AvenizePageHeader')
@@ -191,11 +196,15 @@ const checks = [
   ['sales-order read failures do not become a zero-revenue empty order book', /fetchOrdersResult/.test(salesOrdersSource) && /loadError/.test(salesOrdersSource) && /AvenizeState kind="error"/.test(salesOrdersSource) && /orders.length === 0/.test(salesOrdersSource)],
   ['cash-flow source failures do not appear as zero balances and can be retried', /setLoadError/.test(cashFlowSource) && /AvenizeState kind="error"/.test(cashFlowSource) && /onClick: \(\) => void loadData\(\)/.test(cashFlowSource) && /AvenizePageHeader/.test(cashFlowSource)],
   ['time tracking checks all reads and clears stale timer or prior-week data on successful empty results', /activeError/.test(timeTrackingSource) && /entriesError/.test(timeTrackingSource) && /summaryError/.test(timeTrackingSource) && /timesheetError/.test(timeTrackingSource) && /setActiveEntry\(null\)/.test(timeTrackingSource) && /setEntries\(\(entriesData \?\? \[\]\)/.test(timeTrackingSource) && /AvenizeState kind="error"/.test(timeTrackingSource) && /AvenizePageHeader/.test(timeTrackingSource)],
+  ['accounting preserves the ledger and blocks false-zero figures on any source error', /setError\('Choose a business workspace/.test(accountingSource) && /a\.error \|\| e\.error \|\| l\.error/.test(accountingSource) && /AvenizeState compact kind="error"/.test(accountingSource) && !/setAccounts\(\[\]\)/.test(accountingSource)],
+  ['Nigeria finance checks invoice and payment sources before rendering totals', /invError/.test(financeNigeriaSource) && /payError/.test(financeNigeriaSource) && /loadError/.test(financeNigeriaSource) && /AvenizeState kind="error"/.test(financeNigeriaSource) && /AvenizePageHeader/.test(financeNigeriaSource)],
+  ['Finance Center checks overview and all five bank/tax/receivable sources', (financeCenterSource.match(/setLoadError/g) ?? []).length >= 6 && (financeCenterSource.match(/if \(error\) throw error/g) ?? []).length >= 5 && /AvenizeState kind="error"/.test(financeCenterSource)],
+  ['payroll distinguishes run, staff and employee-line failures before presenting zero pay', /loadError/.test(payrollSource) && /staffLoadError/.test(payrollSource) && /itemsError/.test(payrollSource) && /AvenizeState kind="error"/.test(payrollSource)],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['skip navigation', /av-skip-link/.test(shellSource) && /id="avenize-main-content"/.test(shellSource)],
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
   ['labelled navigation landmarks', /aria-label="Primary navigation"/.test(shellSource) && /aria-label="Mobile navigation"/.test(shellSource)],
-  ['shared page header adopted by thirty-five business pages', pageHeaderAdoption],
+  ['shared page header adopted by thirty-six business pages', pageHeaderAdoption],
   ['shared segmented control adopted by eight modules', segmentedControlAdoption],
   ['shared page header styling', /av-page-title/.test(refinement) && /av-page-header__actions/.test(refinement)],
   ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
