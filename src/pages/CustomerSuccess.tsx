@@ -1,6 +1,6 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { HeartHandshake, Plus, Search, CalendarClock, X } from 'lucide-react'
+import { HeartHandshake, Plus, Search, CalendarClock, X, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
