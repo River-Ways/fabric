@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
 
   if (action === 'load') {
     if (!['pending', 'viewed', 'signed'].includes(signer.status)
-        || !['pending', 'viewed', 'partially_signed', 'signed'].includes(request.status)) {
+        || !['pending', 'sent', 'viewed', 'partially_signed', 'signed'].includes(request.status)) {
       return json({ error: 'This signing link is no longer available' }, 410, cors)
     }
 
@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
 
   if (action === 'sign') {
     if (!['pending', 'viewed'].includes(signer.status)
-        || !['pending', 'viewed', 'partially_signed'].includes(request.status)) {
+        || !['pending', 'sent', 'viewed', 'partially_signed'].includes(request.status)) {
       return json({ error: 'This signing link is no longer available' }, 409, cors)
     }
     if (!isValidSignatureImage(body.signatureImage)) return json({ error: 'Signature image is invalid or too large' }, 400, cors)
