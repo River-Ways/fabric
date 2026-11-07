@@ -16,7 +16,8 @@ Avenize uses polyglot persistence only where a workload has a demonstrated need.
 - Cloudflare account already has R2 bucket `avenize-26`.
 - No Cloudflare Vectorize index or KV namespace was returned by read-only inventory.
 - The PostgreSQL `vector` extension is not installed in production.
-- Read-only aggregate inventory returned 2 relationship edges, 90 ontology aliases, 0 active authority rules, and 39 business events. This confirms the graph/ontology structures exist but the graph is sparsely populated; do not mistake schema existence for broad graph coverage.
+- Read-only aggregate inventory returned 2 relationship edges (both `member_of`), 90 ontology aliases, 0 active authority rules, and 39 business events. All 39 events were marked processed with no recorded processing errors. The live registry had no `handler_derive_relationships` registrations, explaining why the graph did not expand beyond the two staff-membership edges.
+- Live event breakdown: 34 `EmployeeJoined`, 2 `lead_created`, 2 `task_created`, and 1 `EmployeeExited`. The two lead and two task records referenced by historical events no longer exist in their source tables, so the staged backfill will not create orphan edges; future events will map live foreign-key relationships.
 
 This means Avenize already has the relational, event, and graph-shaped foundations. Do not create duplicate stores for those capabilities.
 
@@ -56,7 +57,10 @@ Model changes require a new embedding version and a controlled re-index. Never c
 15. Sarah's memory retrieval now requires an active staff membership, matching the dedicated business-memory Edge Function.
 16. Added a Business Graph tab to Governance & Memory using the existing tenant-authorized `graph_overview` RPC; it displays node/edge counts and connected hubs without exposing raw entity IDs.
 17. Added focused UI tests for graph counts, access denial, and unavailable-RPC fallback.
-18. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+18. Added a staged graph-event repair migration that registers relationship derivation for DealWon, PaymentReceived, EmployeeJoined, lead_created, and task_created. It backfills only the graph projection from existing events and deliberately does not replay unrelated workflows.
+19. Added SQL invariants for the graph handler's SECURITY DEFINER status, internal-only execute permissions, and five active event registrations.
+20. Registered the vector and graph migrations plus their schema/RPC contracts in the repository governance manifests.
+21. No automatic document ingestion or object-storage migration is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
 ## Next implementation stages
 
@@ -70,6 +74,7 @@ Model changes require a new embedding version and a controlled re-index. Never c
 - [x] Add focused frontend component tests for save, search, and creator deletion (execution still pending).
 - [x] Add SQL assertions for RLS, tenant policy, creator-column privacy, and rate-limit function grants.
 - [x] Surface existing business graph overview in Governance & Memory and add focused UI tests.
+- [x] Add graph event-handler registration and safe graph-only historical backfill for supported event types; SQL rehearsal still pending.
 - [ ] Add the required Edge Function secrets (`CF_ACCOUNT_ID`, `CF_API_TOKEN`) in a non-production rehearsal project; no secret configuration or paid usage has been authorized/performed.
 - [x] Add durable per-user operation limits and actual request-body byte bounds.
 - [ ] Verify cross-tenant denial with two real tenant JWTs, creator ownership, rate limiting, and service-role ingestion.
@@ -100,7 +105,7 @@ The `business-memory` function requires `CF_ACCOUNT_ID` and `CF_API_TOKEN` in ad
 
 - Latest branch head at this update: `f55a13bb1da7026a82f28899f79d244e6ed4ae60`.
 - Earlier PR #665 CI runs reported failures across CI/security/UX jobs. Job logs were not retrievable (`BlobNotFound`), so causes remain unknown.
-- GitHub workflow query returned no completed run records for the latest branch head. No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed.
+- GitHub workflow query returned no completed run records for the latest branch head. No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed. The two new SQL assertion files are authored but not yet executed.
 - Supabase `avenize-staging` is PostgreSQL 17.11 but currently INACTIVE; migration-list retrieval timed out. It has not been restored because restoration may incur charges and no explicit cost approval exists.
 
 ## Release and verification gates
