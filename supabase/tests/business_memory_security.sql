@@ -59,6 +59,33 @@ BEGIN
     RAISE EXCEPTION 'authenticated must execute business-memory search under RLS';
   END IF;
 
+  IF NOT has_column_privilege('authenticated', 'public.business_knowledge_chunks', 'search_document', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated must read the generated search_document through the invoker fallback';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'business_knowledge_chunks_search_document_gin_idx'
+  ) THEN
+    RAISE EXCEPTION 'business-memory full-text GIN index is missing';
+  END IF;
+
+  IF has_function_privilege('anon',
+    'public.search_business_knowledge_chunks_text(uuid,text,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute business-memory full-text search';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated',
+    'public.search_business_knowledge_chunks_text(uuid,text,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must execute business-memory full-text search under RLS';
+  END IF;
+
+  IF (SELECT prosecdef FROM pg_proc WHERE oid =
+    'public.search_business_knowledge_chunks_text(uuid,text,integer)'::regprocedure) IS DISTINCT FROM FALSE THEN
+    RAISE EXCEPTION 'business-memory full-text RPC must remain SECURITY INVOKER';
+  END IF;
+
   IF has_function_privilege('authenticated',
     'public.consume_business_memory_rate_limit(uuid,text,integer,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated must not call the service-only rate-limit function';
