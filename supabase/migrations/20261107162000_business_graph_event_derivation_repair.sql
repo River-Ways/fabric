@@ -251,18 +251,19 @@ AS $function$
        OR (er.target_type = w.entity_type AND er.target_id = w.entity_id)
      )
     WHERE w.depth < LEAST(GREATEST(COALESCE(p_max_depth, 3), 1), 5)
-      AND NOT (
+      AND NOT ((
         CASE
           WHEN er.source_type = w.entity_type AND er.source_id = w.entity_id
             THEN er.target_type || ':' || er.target_id::TEXT
           ELSE er.source_type || ':' || er.source_id::TEXT
         END
-      ) = ANY(w.visited)
+      ) = ANY(w.visited))
   )
   SELECT DISTINCT entity_type, entity_id, depth, path
   FROM walk
   WHERE depth > 0
-  ORDER BY depth, entity_type;
+  ORDER BY depth, entity_type
+  LIMIT 200;
 $function$;
 
 REVOKE ALL ON FUNCTION public.business_relationships_bidirectional(UUID, TEXT, UUID, INTEGER)
