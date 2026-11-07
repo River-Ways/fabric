@@ -56,10 +56,10 @@ Model changes require a new embedding version and a controlled re-index. Never c
 14. Added a SQL security-invariant test for RLS, tenant policy, creator-column denial, anonymous denial, RPC execution grants, and private rate-limit schema boundaries.
 15. Sarah's memory retrieval now requires an active staff membership, matching the dedicated business-memory Edge Function.
 16. Added a Business Graph tab to Governance & Memory using the existing tenant-authorized `graph_overview` RPC; it displays node/edge counts and connected hubs without exposing raw entity IDs.
-17. Added a tenant-scoped relationship explorer: it searches people, contacts, leads and tasks through `business_search`, traverses up to three graph steps through `business_relationships`, and displays relationship labels without rendering raw entity IDs.
+17. Added a tenant-scoped relationship explorer: it searches people, contacts, leads and tasks through `business_search`, traverses inbound and outbound relationships up to three graph steps through `business_relationships`, and displays relationship labels without rendering raw entity IDs.
 18. Added focused UI tests for graph counts, access denial, unavailable-RPC fallback, and relationship traversal.
 19. Added a staged graph-event repair migration that registers relationship derivation for DealWon, PaymentReceived, EmployeeJoined, lead_created, and task_created. It backfills only the graph projection from existing events and deliberately does not replay unrelated workflows.
-20. Added SQL invariants for the graph handler's SECURITY DEFINER status, internal-only execute permissions, and five active event registrations.
+20. Added SQL invariants for the graph handler's SECURITY DEFINER status, internal-only execute permissions, five active event registrations, and tenant guards on the directed/bidirectional graph and business-search RPCs.
 20. Registered the vector and graph migrations plus their schema/RPC contracts in the repository governance manifests.
 22. Updated both GitHub database workflows and the zero-cost local verification script to use the pgvector-enabled PostgreSQL 15 image; created the Supabase `extensions` schema in the CI shim and wired both SQL security assertion files into the CI and local database runs.
 23. Added streaming UTF-8 request-body size enforcement and Deno tests for normal, oversized, and multibyte request bodies.
