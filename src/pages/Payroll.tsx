@@ -1,5 +1,6 @@
 import { formatCurrency, formatDate as formatDateLocale } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import AvenizeState from '../components/AvenizeState'
 // Payroll Page
 // Payroll runs, salary calculations, and payment management
 
@@ -74,8 +75,12 @@ export default function PayrollPage() {
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
-  const [,setAllStaff] = useState<Staff[]>([])
+  const [allStaff, setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [staffLoadError, setStaffLoadError] = useState<string | null>(null)
+  const [itemsLoading, setItemsLoading] = useState(false)
+  const [itemsError, setItemsError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [showDetailModal, setShowDetailModal] = useState(false)
@@ -93,16 +98,25 @@ export default function PayrollPage() {
 
   useEffect(() => {
     if (staff?.business_id) {
-      fetchPayrollRuns()
-      fetchStaff()
+      void fetchPayrollRuns()
+      void fetchStaff()
+    } else {
+      setLoadError('Choose a business workspace to view payroll records.')
+      setLoading(false)
+      setStaffLoadError('An active business workspace is required to load staff for payroll.')
     }
   }, [staff?.business_id])
 
   async function fetchPayrollRuns() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setLoadError('Choose a business workspace to view payroll records.')
+      setLoading(false)
+      return
+    }
 
     try {
       setLoading(true)
+      setLoadError(null)
       const { data, error } = await supabase
         .from('payroll_runs')
         .select(`
@@ -116,6 +130,7 @@ export default function PayrollPage() {
       setPayrollRuns(data || [])
     } catch (error) {
       console.error('Error fetching payroll runs:', error)
+      setLoadError('Payroll runs could not be loaded. Existing payroll records have been preserved.')
       showToast('Failed to load payroll runs', 'error')
     } finally {
       setLoading(false)
@@ -123,23 +138,32 @@ export default function PayrollPage() {
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setStaffLoadError('An active business workspace is required to load staff for payroll.')
+      return
+    }
 
+    setStaffLoadError(null)
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('staff')
         .select('id, full_name, email')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('full_name')
-
-      if (data) setAllStaff(data)
+      if (error) throw error
+      setAllStaff(data ?? [])
+      if (!data?.length) setStaffLoadError('No active staff records are available. Payroll runs cannot be created until staff records are configured.')
     } catch (error) {
       console.error('Error fetching staff:', error)
+      setStaffLoadError('Active staff records could not be loaded. Creating a payroll run is disabled until the staff source is available.')
     }
   }
 
   async function fetchPayrollItems(runId: string) {
+    setItemsLoading(true)
+    setItemsError(null)
+    setSelectedItems([])
     try {
       const { data, error } = await supabase
         .from('payroll_items')
@@ -159,7 +183,10 @@ export default function PayrollPage() {
       setSelectedItems(itemsWithNames)
     } catch (error) {
       console.error('Error fetching payroll items:', error)
+      setItemsError('Payroll line items could not be loaded. The run totals are not enough to verify employee-level pay.')
       showToast('Failed to load payroll details', 'error')
+    } finally {
+      setItemsLoading(false)
     }
   }
 
@@ -174,6 +201,9 @@ export default function PayrollPage() {
 
     return { totalRuns, pendingRuns, paidRuns, totalPaid }
   }, [payrollRuns])
+
+  if (loading) return <div className="pb-20"><AvenizePageHeader title="Payroll" description="Run payroll, review employee pay and track approvals." /><AvenizeState kind="loading" title="Loading payroll" description="Checking payroll runs and active staff records." /></div>
+  if (loadError) return <div className="pb-20"><AvenizePageHeader title="Payroll" description="Run payroll, review employee pay and track approvals." /><AvenizeState kind="error" title="Payroll records are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void fetchPayrollRuns() }} /></div>
 
   function openModal(run?: PayrollRun) {
     if (run) {
@@ -275,7 +305,7 @@ export default function PayrollPage() {
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <AvenizePageHeader className="av-page-header--flush" title="Payroll" description="Manage payroll runs and salary payments">
-          {canManage && <button onClick={() => openModal()} className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] flex items-center gap-2"><Plus className="w-4 h-4" />New Payroll Run</button>}
+          {canManage && <button disabled={!!staffLoadError} title={staffLoadError || undefined} onClick={() => openModal()} className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"><Plus className="w-4 h-4" />New Payroll Run</button>}
         </AvenizePageHeader>
       </div>
 
@@ -555,10 +585,14 @@ export default function PayrollPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {selectedItems.length === 0 ? (
+                    {itemsLoading ? (
+                      <tr><td colSpan={6} className="p-3"><AvenizeState compact kind="loading" title="Loading employee pay lines" description="Checking each employee's salary and deductions." /></td></tr>
+                    ) : itemsError ? (
+                      <tr><td colSpan={6} className="p-3"><AvenizeState compact kind="error" title="Employee pay details unavailable" description={itemsError} action={{ label: 'Retry', onClick: () => selectedRun && void fetchPayrollItems(selectedRun.id) }} /></td></tr>
+                    ) : selectedItems.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-4 py-4 text-center text-[var(--av-text-muted)]">
-                          No employees in this payroll run
+                          No employee pay lines are recorded for this run.
                         </td>
                       </tr>
                     ) : (
