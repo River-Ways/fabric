@@ -217,7 +217,74 @@ DECLARE
   v_request record;
   v_signers jsonb;
 BEGIN
-  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+    RETURN jsonb_build_object('error', 'not_found');
+  END IF;
+
+  SELECT * INTO v_signer
+  FROM public.signature_signers
+  WHERE signing_token = p_token
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'not_found');
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.signature_requests
+  WHERE id = v_signer.request_id
+    AND expires_at > now()
+    AND status IN ('pending', 'viewed', 'partially_signed', 'signed', 'declined')
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'not_found');
+  END IF;
+
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', s.id,
+        'name', s.name,
+        'email', s.email,
+        'order_index', s.order_index,
+        'status', s.status,
+        'signed_at', s.signed_at
+      )
+      ORDER BY s.order_index
+    ),
+    '[]'::jsonb
+  )
+  INTO v_signers
+  FROM public.signature_signers AS s
+  WHERE s.request_id = v_signer.request_id;
+
+  RETURN jsonb_build_object(
+    'signer', jsonb_build_object(
+      'id', v_signer.id,
+      'name', v_signer.name,
+      'email', v_signer.email,
+      'order_index', v_signer.order_index,
+      'status', v_signer.status,
+      'viewed_at', v_signer.viewed_at,
+      'signed_at', v_signer.signed_at,
+      'signature_image_url', v_signer.signature_image_url
+    ),
+    'request', jsonb_build_object(
+      'id', v_request.id,
+      'title', v_request.title,
+      'description', v_request.description,
+      'document_name', v_request.document_name,
+      'document_url', v_request.document_url,
+      'status', v_request.status,
+      'message', v_request.message,
+      'expires_at', v_request.expires_at,
+      'created_at', v_request.created_at
+    ),
+    'all_signers', v_signers
+  );
+END;
+$function$; THEN
     RETURN jsonb_build_object('error', 'not_found');
   END IF;
 
@@ -296,7 +363,50 @@ DECLARE
   v_signer_id uuid;
   v_request_id uuid;
 BEGIN
-  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+    RETURN;
+  END IF;
+
+  -- Use the same signer-then-request lock order as record_signature.
+  SELECT s.id, s.request_id
+    INTO v_signer_id, v_request_id
+  FROM public.signature_signers AS s
+  WHERE s.signing_token = p_token
+    AND s.status IN ('pending', 'viewed')
+  FOR UPDATE OF s;
+
+  IF v_signer_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  SELECT r.id
+    INTO v_request_id
+  FROM public.signature_requests AS r
+  WHERE r.id = v_request_id
+    AND r.expires_at > now()
+    AND r.status IN ('pending', 'viewed', 'partially_signed')
+  FOR UPDATE OF r;
+
+  IF v_request_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.signature_signers
+  SET status = 'declined'
+  WHERE id = v_signer_id
+    AND status IN ('pending', 'viewed')
+  RETURNING request_id INTO v_request_id;
+
+  IF v_request_id IS NOT NULL THEN
+    UPDATE public.signature_requests
+    SET status = 'declined',
+        updated_at = now()
+    WHERE id = v_request_id
+      AND expires_at > now()
+      AND status IN ('pending', 'viewed', 'partially_signed');
+  END IF;
+END;
+$function$; THEN
     RETURN;
   END IF;
 
@@ -351,7 +461,41 @@ DECLARE
   v_signer_id uuid;
   v_request_id uuid;
 BEGIN
-  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+    RETURN;
+  END IF;
+
+  -- Keep the same signer-then-request lock order as record_signature.
+  SELECT s.id, s.request_id
+    INTO v_signer_id, v_request_id
+  FROM public.signature_signers AS s
+  WHERE s.signing_token = p_token
+    AND s.status IN ('pending', 'viewed')
+  FOR UPDATE OF s;
+
+  IF v_signer_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  SELECT r.id
+    INTO v_request_id
+  FROM public.signature_requests AS r
+  WHERE r.id = v_request_id
+    AND r.expires_at > now()
+    AND r.status IN ('pending', 'viewed', 'partially_signed')
+  FOR UPDATE OF r;
+
+  IF v_request_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.signature_signers
+  SET viewed_at = COALESCE(viewed_at, now()),
+      status = CASE WHEN status = 'pending' THEN 'viewed' ELSE status END
+  WHERE id = v_signer_id
+    AND status IN ('pending', 'viewed');
+END;
+$function$; THEN
     RETURN;
   END IF;
 
@@ -400,7 +544,206 @@ DECLARE
   v_remaining integer;
   v_url text;
 BEGIN
-  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
+  END IF;
+
+  v_url := nullif(btrim(p_signature_image_url), '');
+  IF v_url IS NULL OR length(v_url) > 350000 OR v_url !~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}
+    RETURN jsonb_build_object('error', 'invalid_signature');
+  END IF;
+
+  SELECT * INTO v_signer
+  FROM public.signature_signers
+  WHERE signing_token = p_token
+    AND status IN ('pending', 'viewed')
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
+  END IF;
+
+  v_request_id := v_signer.request_id;
+
+  -- Only sent requests with outstanding signers are actionable. Drafts and
+  -- terminal/expired requests cannot be signed even if a token leaks.
+  SELECT * INTO v_request
+  FROM public.signature_requests
+  WHERE id = v_request_id
+    AND expires_at > now()
+    AND status IN ('pending', 'viewed', 'partially_signed')
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_expired_request');
+  END IF;
+
+  UPDATE public.signature_signers
+  SET status = 'signed',
+      signed_at = now(),
+      signature_image_url = v_url,
+      ip_address = p_ip_address,
+      user_agent = left(p_user_agent, 1024)
+  WHERE id = v_signer.id
+    AND status IN ('pending', 'viewed');
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
+  END IF;
+
+  SELECT count(*) INTO v_remaining
+  FROM public.signature_signers
+  WHERE request_id = v_request_id
+    AND status NOT IN ('signed', 'declined');
+
+  IF v_remaining = 0 THEN
+    UPDATE public.signature_requests
+    SET status = 'signed',
+        updated_at = now()
+    WHERE id = v_request_id
+      AND status IN ('pending', 'viewed', 'partially_signed');
+  ELSE
+    UPDATE public.signature_requests
+    SET status = 'partially_signed',
+        updated_at = now()
+    WHERE id = v_request_id
+      AND status IN ('pending', 'viewed');
+  END IF;
+
+  RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
+END;
+$function$; THEN
+    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
+  END IF;
+
+  v_url := nullif(btrim(p_signature_image_url), '');
+  IF v_url IS NULL OR length(v_url) > 2048 THEN
+    RETURN jsonb_build_object('error', 'invalid_signature');
+  END IF;
+
+  SELECT * INTO v_signer
+  FROM public.signature_signers
+  WHERE signing_token = p_token
+    AND status IN ('pending', 'viewed')
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
+  END IF;
+
+  v_request_id := v_signer.request_id;
+
+  -- Only sent requests with outstanding signers are actionable. Drafts and
+  -- terminal/expired requests cannot be signed even if a token leaks.
+  SELECT * INTO v_request
+  FROM public.signature_requests
+  WHERE id = v_request_id
+    AND expires_at > now()
+    AND status IN ('pending', 'viewed', 'partially_signed')
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_expired_request');
+  END IF;
+
+  UPDATE public.signature_signers
+  SET status = 'signed',
+      signed_at = now(),
+      signature_image_url = v_url,
+      ip_address = p_ip_address,
+      user_agent = left(p_user_agent, 1024)
+  WHERE id = v_signer.id
+    AND status IN ('pending', 'viewed');
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
+  END IF;
+
+  SELECT count(*) INTO v_remaining
+  FROM public.signature_signers
+  WHERE request_id = v_request_id
+    AND status NOT IN ('signed', 'declined');
+
+  IF v_remaining = 0 THEN
+    UPDATE public.signature_requests
+    SET status = 'signed',
+        updated_at = now()
+    WHERE id = v_request_id
+      AND status IN ('pending', 'viewed', 'partially_signed');
+  ELSE
+    UPDATE public.signature_requests
+    SET status = 'partially_signed',
+        updated_at = now()
+    WHERE id = v_request_id
+      AND status IN ('pending', 'viewed');
+  END IF;
+
+  RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
+END;
+$function$; THEN
+    RETURN jsonb_build_object('error', 'invalid_signature');
+  END IF;
+
+  SELECT * INTO v_signer
+  FROM public.signature_signers
+  WHERE signing_token = p_token
+    AND status IN ('pending', 'viewed')
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
+  END IF;
+
+  v_request_id := v_signer.request_id;
+
+  -- Only sent requests with outstanding signers are actionable. Drafts and
+  -- terminal/expired requests cannot be signed even if a token leaks.
+  SELECT * INTO v_request
+  FROM public.signature_requests
+  WHERE id = v_request_id
+    AND expires_at > now()
+    AND status IN ('pending', 'viewed', 'partially_signed')
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_expired_request');
+  END IF;
+
+  UPDATE public.signature_signers
+  SET status = 'signed',
+      signed_at = now(),
+      signature_image_url = v_url,
+      ip_address = p_ip_address,
+      user_agent = left(p_user_agent, 1024)
+  WHERE id = v_signer.id
+    AND status IN ('pending', 'viewed');
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
+  END IF;
+
+  SELECT count(*) INTO v_remaining
+  FROM public.signature_signers
+  WHERE request_id = v_request_id
+    AND status NOT IN ('signed', 'declined');
+
+  IF v_remaining = 0 THEN
+    UPDATE public.signature_requests
+    SET status = 'signed',
+        updated_at = now()
+    WHERE id = v_request_id
+      AND status IN ('pending', 'viewed', 'partially_signed');
+  ELSE
+    UPDATE public.signature_requests
+    SET status = 'partially_signed',
+        updated_at = now()
+    WHERE id = v_request_id
+      AND status IN ('pending', 'viewed');
+  END IF;
+
+  RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
+END;
+$function$; THEN
     RETURN jsonb_build_object('error', 'invalid_or_already_signed');
   END IF;
 
@@ -745,3 +1088,21 @@ BEGIN
   INSERT INTO public.meeting_participant_events(meeting_id,participant_id,event_type) SELECT p_meeting_id,id,'invited' FROM public.meeting_participants WHERE meeting_id=p_meeting_id AND guest_token=v_token;
   RETURN v_token;
 END; $function$;
+
+
+-- Public signers must use the rate-limited signature-public Edge Function.
+-- Keep these bearer-token RPCs service-role-only so clients cannot bypass the
+-- broker's IP throttling, response minimization or private-document signing.
+REVOKE EXECUTE ON FUNCTION public.get_signature_request_by_token(text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.mark_signature_viewed(text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.record_signature(text, text, inet, text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.decline_signature(text)
+  FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.get_signature_request_by_token(text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.mark_signature_viewed(text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.record_signature(text, text, inet, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.decline_signature(text) TO service_role;
