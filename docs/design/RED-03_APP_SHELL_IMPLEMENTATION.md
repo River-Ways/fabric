@@ -70,3 +70,7 @@ The app shell had a style-cascade conflict: the global app-normalisation layer i
 The change is limited to shell presentation. It does not alter route definitions, navigation destinations, role/module filtering, workspace selection, search, notifications, or business data.
 
 The closeout gate now checks the desktop/mobile glass treatment, mobile active-route marker, focus treatment, and reduced-motion fallback. These are source-level assertions; real browser screenshots and contrast checks remain mandatory before production deployment.
+
+## Cloudflare preview pipeline correction
+
+The Cloudflare preview build log exposed a deployment-command configuration defect after the application build had completed: `npx wrangler preview` requires a top-level `"previews": {}` block in Wrangler configuration. The redesign branch now adds that empty preview-only configuration and both the Cloudflare configuration verifier and redesign closeout gate assert it remains present. The live production Worker configuration has not been changed; this is a branch-local configuration fix awaiting a fresh preview build.
