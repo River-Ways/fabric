@@ -27,6 +27,8 @@ export default function BusinessHomeExperience() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [ledger, setLedger] = useState<ValueLedger | null>(null)
   const [actions, setActions] = useState<ActionItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [partial, setPartial] = useState(false)
 
   const fn = useMemo(() => deriveFunction(staff?.job_title, staff?.department, ctx.activeTools ?? []), [staff?.job_title, staff?.department, ctx.activeTools])
   const sen = useMemo(() => deriveSeniority(staff?.active_role ?? staff?.role ?? null), [staff?.active_role, staff?.role])
@@ -41,16 +43,20 @@ export default function BusinessHomeExperience() {
       setRecommendations([])
       setLedger(null)
       setActions([])
+      setPartial(false)
+      setLoading(false)
       return
     }
 
     let active = true
     const load = async () => {
+      setLoading(true)
+      let hadReadFailure = false
       const [brainResult, healthResult, recommendationsResult, ledgerResult, approvalsResult, tasksResult] = await Promise.all([
-        fetchBusinessBrain(bid).catch(() => null),
-        fetchBusinessHealth(bid).catch(() => null),
-        fetchOpenRecommendations(bid, 20).catch(() => []),
-        fetchValueLedger(bid).catch(() => null),
+        fetchBusinessBrain(bid).catch(() => { hadReadFailure = true; return null }),
+        fetchBusinessHealth(bid).catch(() => { hadReadFailure = true; return null }),
+        fetchOpenRecommendations(bid, 20).catch(() => { hadReadFailure = true; return [] }),
+        fetchValueLedger(bid).catch(() => { hadReadFailure = true; return null }),
         supabase.from('approvals').select('id, description, status').eq('business_id', bid).eq('status', 'pending').limit(5),
         supabase.from('tasks').select('id, title, due_date').eq('business_id', bid).neq('status', 'done').limit(8),
       ])
@@ -59,6 +65,8 @@ export default function BusinessHomeExperience() {
       setHealth(healthResult)
       setRecommendations(recommendationsResult ?? [])
       setLedger(ledgerResult)
+      setPartial(hadReadFailure || Boolean(approvalsResult.error) || Boolean(tasksResult.error))
+      setLoading(false)
 
       const next: ActionItem[] = []
       if (!approvalsResult.error) {
