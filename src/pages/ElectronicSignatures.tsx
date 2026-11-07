@@ -134,7 +134,9 @@ export default function ElectronicSignatures() {
     expiresAt.setDate(expiresAt.getDate() + formData.expires_in_days)
 
     const allowedDocumentTypes = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp'])
-    if (!allowedDocumentTypes.has(documentFile.type) || documentFile.size > 10 * 1024 * 1024) {
+    if (!allowedDocumentTypes.has(documentFile.type)
+        || !/\.(pdf|png|jpe?g|webp)$/i.test(documentFile.name)
+        || documentFile.size > 10 * 1024 * 1024) {
       showToast('Use a PDF, PNG, JPEG or WebP document up to 10 MB.', 'error')
       return
     }
