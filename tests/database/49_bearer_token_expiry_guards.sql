@@ -22,7 +22,10 @@ BEGIN
   IF (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='quotes' AND column_name='access_token') NOT LIKE '%gen_random_bytes(32)%'
      OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='signature_signers' AND column_name='signing_token') NOT LIKE '%gen_random_bytes(32)%'
      OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='portal_sessions' AND column_name='expires_at') IS NULL
-     OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='portal_invitations' AND column_name='expires_at') IS NULL THEN
+     OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='portal_invitations' AND column_name='expires_at') IS NULL
+     OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='portal_sessions' AND column_name='token') NOT LIKE '%gen_random_bytes(32)%'
+     OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='portal_invitations' AND column_name='token') NOT LIKE '%gen_random_bytes(32)%'
+     OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='invites' AND column_name='token') NOT LIKE '%gen_random_bytes(32)%' THEN
     RAISE EXCEPTION 'TEST FAIL: token entropy or expiry defaults are missing';
   END IF;
 
@@ -50,7 +53,9 @@ BEGIN
      OR pg_get_functiondef('public.respond_to_quote(text,boolean)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
      OR pg_get_functiondef('public.accept_portal_invitation(text)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
      OR pg_get_functiondef('public.verify_portal_session(text)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
+     OR pg_get_functiondef('public.accept_invite(text,text)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
      OR pg_get_functiondef('public.accept_invite(text,text)'::regprocedure) NOT LIKE '%assert_aal2_if_mfa_enrolled%'
+     OR pg_get_functiondef('public.get_invite_info(text)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
      OR pg_get_functiondef('public.get_quote_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.respond_to_quote(text,boolean)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.get_signature_request_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
