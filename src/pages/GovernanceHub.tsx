@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
-import { fetchGraphOverview, type GraphOverview } from '../lib/businessOS'
+import { businessSearch, fetchGraphOverview, fetchRelationships, type BusinessSearchHit, type GraphNeighbor, type GraphOverview } from '../lib/businessOS'
 import {
   Shield, Brain, Repeat, Gauge, Database, BookOpen,
   Loader2, AlertTriangle, Network
@@ -66,6 +66,49 @@ function MemoryTab({ bid }: { bid?: string }) {
   const [decisions, setDecisions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [entityQuery, setEntityQuery] = useState('')
+  const [entityHits, setEntityHits] = useState<BusinessSearchHit[]>([])
+  const [selectedEntity, setSelectedEntity] = useState<BusinessSearchHit | null>(null)
+  const [neighbors, setNeighbors] = useState<GraphNeighbor[]>([])
+  const [searchBusy, setSearchBusy] = useState(false)
+  const [traverseBusy, setTraverseBusy] = useState(false)
+  const [graphActionError, setGraphActionError] = useState<string | null>(null)
+
+  const searchGraphEntities = async () => {
+    if (!entityQuery.trim() || searchBusy) return
+    setSearchBusy(true)
+    setGraphActionError(null)
+    setSelectedEntity(null)
+    setNeighbors([])
+    try {
+      const result = await businessSearch(entityQuery.trim(), ['staff', 'contact', 'lead', 'task'], 10)
+      if (!result || !result.authorized) throw new Error('Business entity search is unavailable for this membership.')
+      setEntityHits(result.results)
+      if (!result.results.length) setGraphActionError('No matching people, contacts, leads or tasks were found.')
+    } catch (error) {
+      setEntityHits([])
+      setGraphActionError(error instanceof Error ? error.message : 'Could not search business entities.')
+    } finally {
+      setSearchBusy(false)
+    }
+  }
+
+  const inspectEntityRelationships = async (hit: BusinessSearchHit) => {
+    if (!bid || traverseBusy) return
+    setSelectedEntity(hit)
+    setTraverseBusy(true)
+    setGraphActionError(null)
+    setNeighbors([])
+    try {
+      const graphType = hit.type === 'contact' ? 'customer' : hit.type
+      const linked = await fetchRelationships(bid, graphType, hit.id, 3)
+      setNeighbors(linked.filter((item) => item.depth > 0))
+    } catch (error) {
+      setGraphActionError(error instanceof Error ? error.message : 'Could not traverse this business relationship.')
+    } finally {
+      setTraverseBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (!bid) return
@@ -183,6 +226,71 @@ export function GraphTab({ bid }: { bid?: string }) {
           <p className="mt-1 text-2xl font-semibold text-[var(--av-text)]">{edges.length}</p>
         </div>
       </div>
+
+      <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4 space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold text-[var(--av-text)]">Explore business relationships</h3>
+          <p className="mt-1 text-xs text-[var(--av-text-muted)]">Find a person, contact, lead or task, then inspect the connected records up to three relationship steps away.</p>
+        </div>
+        <div className="flex gap-2">
+          <input
+            value={entityQuery}
+            onChange={(event) => setEntityQuery(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void searchGraphEntities() } }}
+            maxLength={160}
+            placeholder="Search people, contacts, leads or tasks"
+            aria-label="Search graph entities"
+            className="min-w-0 flex-1 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-xs text-[var(--av-text)]"
+          />
+          <button
+            type="button"
+            onClick={() => void searchGraphEntities()}
+            disabled={searchBusy || entityQuery.trim().length < 2}
+            className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-xs font-medium text-[var(--av-text)] disabled:opacity-50"
+          >
+            {searchBusy ? 'Searching…' : 'Search'}
+          </button>
+        </div>
+        {entityHits.length > 0 && (
+          <div className="space-y-1">
+            {entityHits.map((hit) => (
+              <button
+                key={`${hit.type}:${hit.id}`}
+                type="button"
+                onClick={() => void inspectEntityRelationships(hit)}
+                className={`w-full rounded-lg px-3 py-2 text-left transition ${selectedEntity?.id === hit.id && selectedEntity?.type === hit.type ? 'bg-[var(--av-primary-soft)]' : 'bg-[var(--av-surface)] hover:bg-[var(--av-surface-2)]'}`}
+              >
+                <span className="block text-xs font-medium capitalize text-[var(--av-text)]">{hit.title}</span>
+                <span className="block text-[10px] capitalize text-[var(--av-text-muted)]">{hit.type}{hit.subtitle ? ` · ${hit.subtitle}` : ''}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {selectedEntity && (
+          <div className="border-t border-[var(--av-border)] pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[var(--av-text)]">Connections for {selectedEntity.title}</p>
+              <span className="text-[10px] text-[var(--av-text-muted)]">{neighbors.length} linked record(s)</span>
+            </div>
+            {traverseBusy ? <p className="mt-2 text-xs text-[var(--av-text-muted)]">Tracing relationships…</p> : neighbors.length ? (
+              <div className="mt-2 space-y-2">
+                {neighbors.map((neighbor, index) => (
+                  <div key={`${neighbor.entity_type}:${neighbor.entity_id}:${neighbor.depth}:${index}`} className="rounded-lg bg-[var(--av-surface)] px-3 py-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium capitalize text-[var(--av-text)]">{neighbor.entity_type.replace(/_/g, ' ')}</span>
+                      <span className="text-[10px] text-[var(--av-text-muted)]">Depth {neighbor.depth}</span>
+                    </div>
+                    <p className="mt-1 text-[10px] text-[var(--av-text-muted)]">
+                      {neighbor.path.filter((part) => !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(part)).map((part) => part.replace(/_/g, ' ')).join(' → ')}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : !traverseBusy ? <p className="mt-2 text-xs text-[var(--av-text-muted)]">No downstream relationships are mapped from this record yet.</p> : null}
+          </div>
+        )}
+        {graphActionError && <p role="status" className="text-xs text-[var(--av-text-muted)]">{graphActionError}</p>}
+      </section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
