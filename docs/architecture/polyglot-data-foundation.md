@@ -43,9 +43,10 @@ Model changes require a new embedding version and a controlled re-index. Never c
 3. RLS SELECT policy scoped through `get_current_staff()`.
 4. Authenticated users receive read-only access; ingestion writes are reserved for the trusted service role.
 5. Search RPC is `SECURITY INVOKER`, so the caller's RLS remains in force. It caps result count at 50 and returns similarity plus source provenance.
-6. Added `supabase/functions/business-memory/index.ts`: authenticated manual-note ingestion and semantic search. It verifies the user JWT, derives business membership from the user-scoped `staff` query, never accepts caller-supplied `business_id`, uses Cloudflare Workers AI for embeddings, and writes only through a service-role client after the membership check. Search uses the caller JWT and the `SECURITY INVOKER` RPC.
-7. Added validation tests for UUIDs, text normalization, and embedding dimensions. Added a frontend service wrapper.
-8. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+6. Added authenticated manual-note ingestion, semantic search, and creator-authorized deletion in `supabase/functions/business-memory/index.ts`. It verifies the user JWT, derives business membership from the user-scoped `staff` query, never accepts caller-supplied `business_id`, uses Cloudflare Workers AI for embeddings, and writes only through a service-role client after the membership check. Search uses the caller JWT and the `SECURITY INVOKER` RPC.
+7. Existing notes can only be replaced or deleted by their creator. Search output omits the internal `created_by` user identifier.
+8. Added validation tests for UUIDs, text normalization, and embedding dimensions. Added typed frontend service wrappers for index, search, and delete.
+9. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
 ## Next implementation stages
 
