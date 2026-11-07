@@ -235,3 +235,8 @@ Exact source and static-assertion SHAs are recorded in `docs/design/RED-05_MODUL
 Expense Claims now explicitly scopes both employee claims and manager approvals to the active business. Time Tracking clears stale timer/session data on successful empty results and blocks misleading zero-hour displays on query failures. Support Tickets separates ticket-list failures from reply-thread failures. Cash Flow retry is now recoverable without a hard browser reload. These additions are included in the 35-page header/source-state closeout inventory.
 
 See `docs/design/RED-05_MODULE_PATTERN_PILOT.md` for exact source commits and the current verification boundary. The latest exact-SHA Cloudflare build remains pending; no production deployment or authenticated browser sign-off is claimed.
+## 16. Core finance and payroll source integrity — 2026-11-07
+
+The shared page-header adoption gate is now 36 business pages. Accounting, Nigeria Finance & Invoicing, all six Finance Center sections, and Payroll now block false-zero financial summaries when their source reads fail. Payroll separately protects the run list, active staff source and employee-level pay-line detail. The directly imported `playwright-core` package is now explicitly declared at the already locked version.
+
+Exact source commits and verification boundaries are recorded in `docs/design/RED-05_MODULE_PATTERN_PILOT.md`. Latest changes remain unverified by the next exact-SHA build; authenticated role and finance workflow testing remains outstanding.
