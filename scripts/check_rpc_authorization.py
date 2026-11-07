@@ -132,7 +132,6 @@ PREAUTH_ALLOWED = {
     "book_appointment_by_slug",
     "register_for_event",
     "verify_api_key",
-    "log_security_event",
     "get_invite_info",
     "accept_invite",
     "validate_sso_domain",
