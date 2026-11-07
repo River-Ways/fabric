@@ -344,17 +344,57 @@ CREATE POLICY avenize_payroll_lines_management_write
     )
   );
 
--- Leave balances and requests, attendance, and performance reviews contain
--- personal HR information. Remove the tenant-wide permissive read paths.
+-- Leave balances, requests, attendance, and performance reviews contain
+-- personal HR information. Remove permissive and legacy self-write policies.
 DROP POLICY IF EXISTS leave_balances_tenant_read ON public.leave_balances;
 DROP POLICY IF EXISTS "Staff access own leave_balances" ON public.leave_balances;
-DROP POLICY IF EXISTS "Staff access own leave_requests" ON public.leave_requests;
-DROP POLICY IF EXISTS "Staff access own attendance" ON public.attendance_records;
-DROP POLICY IF EXISTS attendance_records_self_insert ON public.attendance_records;
-DROP POLICY IF EXISTS attendance_records_self_update ON public.attendance_records;
-DROP POLICY IF EXISTS "Staff access own performance" ON public.performance_reviews;
+DROP POLICY IF EXISTS "Staff can view own balances" ON public.leave_balances;
+DROP POLICY IF EXISTS "Admins can manage balances" ON public.leave_balances;
+DROP POLICY IF EXISTS leave_balances_self_read ON public.leave_balances;
+DROP POLICY IF EXISTS leave_balances_manager_all ON public.leave_balances;
+
+CREATE POLICY leave_balances_self_read
+  ON public.leave_balances
+  FOR SELECT
+  TO authenticated
+  USING (
+    staff_id IN (SELECT cs.id FROM public.get_current_staff() cs)
+  );
+
+CREATE POLICY leave_balances_manager_all
+  ON public.leave_balances
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = leave_balances.staff_id
+        AND target.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
+        )
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = leave_balances.staff_id
+        AND target.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
+        )
+    )
+  );
+
 DROP POLICY IF EXISTS leave_requests_tenant_read ON public.leave_requests;
 DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff access own leave_requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff can view own leave requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff can create leave requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff can update own pending requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Admins can manage all leave requests" ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_update ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_insert ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_read ON public.leave_requests;
@@ -366,10 +406,9 @@ CREATE POLICY leave_requests_manager_read
   FOR SELECT
   TO authenticated
   USING (
-    business_id = (
+    business_id IN (
       SELECT cs.business_id FROM public.get_current_staff() cs
       WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
-      LIMIT 1
     )
   );
 
@@ -378,8 +417,8 @@ CREATE POLICY leave_requests_self_insert
   FOR INSERT
   TO authenticated
   WITH CHECK (
-    staff_id = (SELECT cs.id FROM public.get_current_staff() cs LIMIT 1)
-    AND business_id = (SELECT cs.business_id FROM public.get_current_staff() cs LIMIT 1)
+    staff_id IN (SELECT cs.id FROM public.get_current_staff() cs)
+    AND business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs)
     AND status = 'pending'
     AND approved_by IS NULL
     AND approved_at IS NULL
@@ -390,18 +429,109 @@ CREATE POLICY leave_requests_self_read
   FOR SELECT
   TO authenticated
   USING (
-    staff_id = (SELECT cs.id FROM public.get_current_staff() cs LIMIT 1)
+    staff_id IN (SELECT cs.id FROM public.get_current_staff() cs)
   );
 
+-- Employees use clock_in_staff/clock_out_staff RPCs; direct table writes are
+-- reserved for authorized management. This prevents clients forging GPS,
+-- verification, timestamps, work hours, or correction metadata.
 DROP POLICY IF EXISTS attendance_records_tenant_read ON public.attendance_records;
+DROP POLICY IF EXISTS "Staff access own attendance" ON public.attendance_records;
+DROP POLICY IF EXISTS "Staff can view own attendance" ON public.attendance_records;
+DROP POLICY IF EXISTS "Staff can check in/out" ON public.attendance_records;
+DROP POLICY IF EXISTS "Staff can update own records" ON public.attendance_records;
+DROP POLICY IF EXISTS "Admins can manage all attendance" ON public.attendance_records;
+DROP POLICY IF EXISTS attendance_records_self_insert ON public.attendance_records;
+DROP POLICY IF EXISTS attendance_records_self_update ON public.attendance_records;
+DROP POLICY IF EXISTS attendance_records_select ON public.attendance_records;
+DROP POLICY IF EXISTS attendance_records_manager_all ON public.attendance_records;
+
+CREATE POLICY attendance_records_select
+  ON public.attendance_records
+  FOR SELECT
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = attendance_records.staff_id
+        AND (
+          target.user_id = auth.uid()
+          OR EXISTS (
+            SELECT 1
+            FROM public.get_current_staff() manager
+            WHERE manager.business_id = target.business_id
+              AND manager.role = ANY (ARRAY['owner', 'admin', 'manager', 'team_lead'])
+          )
+        )
+    )
+  );
+
+CREATE POLICY attendance_records_manager_all
+  ON public.attendance_records
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = attendance_records.staff_id
+        AND target.business_id IN (
+          SELECT manager.business_id FROM public.get_current_staff() manager
+          WHERE manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
+        )
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = attendance_records.staff_id
+        AND target.business_id IN (
+          SELECT manager.business_id FROM public.get_current_staff() manager
+          WHERE manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
+        )
+    )
+  );
+
 DROP POLICY IF EXISTS performance_reviews_tenant_read ON public.performance_reviews;
+DROP POLICY IF EXISTS "Staff access own performance" ON public.performance_reviews;
 DROP POLICY IF EXISTS performance_reviews_self_read ON public.performance_reviews;
+DROP POLICY IF EXISTS performance_reviews_manager_all ON public.performance_reviews;
+
 CREATE POLICY performance_reviews_self_read
   ON public.performance_reviews
   FOR SELECT
   TO authenticated
   USING (
-    staff_id = (SELECT cs.id FROM public.get_current_staff() cs LIMIT 1)
+    staff_id IN (SELECT cs.id FROM public.get_current_staff() cs)
+  );
+
+CREATE POLICY performance_reviews_manager_all
+  ON public.performance_reviews
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = performance_reviews.staff_id
+        AND target.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
+        )
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = performance_reviews.staff_id
+        AND target.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
+        )
+    )
   );
 
 -- Employment contracts are visible to the employee concerned and to
