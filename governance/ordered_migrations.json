@@ -76,7 +76,9 @@
     "029_beta_testing_infrastructure.sql",
     "046_missing_table_backfill.sql",
     "1001_documents_storage_bucket.sql",
-    "082_schema_drift_repair.sql"
+    "082_schema_drift_repair.sql",
+    "20261107130400_avenize_business_memory_vector_foundation.sql",
+    "20261107162000_business_graph_event_derivation_repair.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
@@ -447,6 +449,11 @@
     ],
     "082_schema_drift_repair.sql": [
       "signatures"
-    ]
+    ],
+    "20261107130400_avenize_business_memory_vector_foundation.sql": [
+      "search_business_knowledge_chunks",
+      "consume_business_memory_rate_limit"
+    ],
+    "20261107162000_business_graph_event_derivation_repair.sql": []
   }
 }
