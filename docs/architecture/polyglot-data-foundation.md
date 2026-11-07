@@ -51,7 +51,9 @@ Model changes require a new embedding version and a controlled re-index. Never c
 11. Sarah now attempts tenant-scoped retrieval of relevant saved manual notes for each question when the embedding provider is configured; retrieval degrades safely when the provider is unavailable and labels saved notes as user-submitted context to verify against current records.
 12. Manual-note source identifiers are deterministically namespaced per creator to prevent two users choosing the same UUID and colliding on a tenant-shared upsert key. Creator identity is stored in a dedicated database column that authenticated members cannot select; the search RPC does not return it.
 13. Added frontend component tests for the panel. These tests and the Edge Function checks have not yet been observed passing.
-14. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+14. Added a SQL security-invariant test for RLS, tenant policy, creator-column denial, anonymous denial, RPC execution grants, and private rate-limit schema boundaries.
+15. Sarah's memory retrieval now requires an active staff membership, matching the dedicated business-memory Edge Function.
+16. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
 ## Next implementation stages
 
@@ -63,6 +65,7 @@ Model changes require a new embedding version and a controlled re-index. Never c
 - [x] Add a frontend service wrapper using the logged-in Supabase client.
 - [x] Add the Business Memory controls to Sarah and connect saved-note retrieval to Sarah's answer flow (optional until provider secrets are configured).
 - [x] Add focused frontend component tests for save, search, and creator deletion (execution still pending).
+- [x] Add SQL assertions for RLS, tenant policy, creator-column privacy, and rate-limit function grants.
 - [ ] Add the required Edge Function secrets (`CF_ACCOUNT_ID`, `CF_API_TOKEN`) in a non-production rehearsal project; no secret configuration or paid usage has been authorized/performed.
 - [x] Add durable per-user operation limits and actual request-body byte bounds.
 - [ ] Verify cross-tenant denial with two real tenant JWTs, creator ownership, rate limiting, and service-role ingestion.
@@ -91,7 +94,7 @@ The `business-memory` function requires `CF_ACCOUNT_ID` and `CF_API_TOKEN` in ad
 
 ## Current verification status
 
-- Latest branch head at this update: `dc0534ac1829f642482a6b5e04bbb9e4e4fdbeba`.
+- Latest branch head at this update: `f11dc7d226c28c5e2cbcbf5fbcc8129d14aee8ad`.
 - PR #665 CI runs observed for commit `1c914b89def635e5ebf79ba5ae5e7557495122ec` reported failures across CI/security jobs; the GitHub connector could not retrieve job logs (artifact endpoint returned `BlobNotFound`). The failure cause is therefore **unknown**, not proven to be code or runner exhaustion.
 - No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed.
 
