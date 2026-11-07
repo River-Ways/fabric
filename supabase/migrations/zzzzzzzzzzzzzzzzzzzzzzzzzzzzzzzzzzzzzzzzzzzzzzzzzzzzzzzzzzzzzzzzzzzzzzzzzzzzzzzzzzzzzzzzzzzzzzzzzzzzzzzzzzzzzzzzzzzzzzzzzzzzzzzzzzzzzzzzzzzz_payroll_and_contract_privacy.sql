@@ -845,8 +845,225 @@ CREATE POLICY documents_manager_delete
     )
   );
 
+-- Receipt processing is uploader-scoped; final expense confirmation is
+-- a management action and locks the receipt row to prevent double posting.
+CREATE OR REPLACE FUNCTION public.create_receipt_upload_path(p_filename text)
+RETURNS TABLE(p_receipt_id uuid, p_storage_path text)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_staff public.staff%ROWTYPE;
+  v_receipt_id uuid;
+  v_path text;
+  v_ext text;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND COALESCE(s.is_active, s.active, true) IS TRUE
+  LIMIT 1;
+
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Only active business members can upload receipts.' USING ERRCODE = '42501';
+  END IF;
+
+  v_ext := lower(COALESCE(NULLIF(split_part(p_filename, '.', -1), ''), 'jpg'));
+  IF v_ext NOT IN ('jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'pdf') THEN
+    RAISE EXCEPTION 'Unsupported file type. Use a receipt image or PDF.' USING ERRCODE = '23514';
+  END IF;
+
+  v_receipt_id := gen_random_uuid();
+  v_path := v_staff.business_id::text || '/' || v_receipt_id::text || '.' || v_ext;
+
+  INSERT INTO public.receipt_documents (id, business_id, uploaded_by, storage_path, original_filename, status)
+  VALUES (v_receipt_id, v_staff.business_id, v_staff.id, v_path, p_filename, 'uploaded');
+
+  RETURN QUERY SELECT v_receipt_id, v_path;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.finalize_receipt_extraction(
+  p_receipt_id uuid,
+  p_raw_text text,
+  p_fields jsonb
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_staff public.staff%ROWTYPE;
+  v_receipt public.receipt_documents%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND COALESCE(s.is_active, s.active, true) IS TRUE
+  LIMIT 1;
+
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Only active business members can finalize receipts.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_receipt
+  FROM public.receipt_documents rd
+  WHERE rd.id = p_receipt_id
+    AND rd.business_id = v_staff.business_id
+  FOR UPDATE;
+
+  IF v_receipt.id IS NULL
+     OR (v_receipt.uploaded_by IS DISTINCT FROM v_staff.id
+         AND v_staff.role NOT IN ('owner','admin','manager'))
+     OR v_receipt.status NOT IN ('uploaded','processing','extracted') THEN
+    RAISE EXCEPTION 'Receipt not found or not authorized.' USING ERRCODE = 'P0002';
+  END IF;
+
+  UPDATE public.receipt_documents
+  SET status = 'extracted',
+      raw_text = p_raw_text,
+      vendor = NULLIF(p_fields->>'vendor',''),
+      receipt_number = NULLIF(p_fields->>'receipt_number',''),
+      receipt_date = NULLIF(p_fields->>'receipt_date','')::date,
+      currency = COALESCE(NULLIF(p_fields->>'currency',''),'NGN'),
+      subtotal = NULLIF(p_fields->>'subtotal','')::numeric,
+      tax = NULLIF(p_fields->>'tax','')::numeric,
+      discount = NULLIF(p_fields->>'discount','')::numeric,
+      total = NULLIF(p_fields->>'total','')::numeric,
+      payment_method = NULLIF(p_fields->>'payment_method',''),
+      category = NULLIF(p_fields->>'category',''),
+      expense_account = NULLIF(p_fields->>'expense_account',''),
+      line_items = COALESCE(p_fields->'line_items','[]'::jsonb),
+      field_confidence = COALESCE(p_fields->'field_confidence','{}'::jsonb),
+      overall_confidence = NULLIF(p_fields->>'overall_confidence','')::numeric
+  WHERE id = p_receipt_id;
+
+  RETURN TRUE;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.confirm_receipt(p_receipt_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_staff public.staff%ROWTYPE;
+  v_receipt public.receipt_documents%ROWTYPE;
+  v_entry_id uuid;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND COALESCE(s.is_active, s.active, true) IS TRUE
+  LIMIT 1;
+
+  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') THEN
+    RAISE EXCEPTION 'Only active business management can confirm receipts.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_receipt
+  FROM public.receipt_documents rd
+  WHERE rd.id = p_receipt_id
+    AND rd.business_id = v_staff.business_id
+  FOR UPDATE;
+
+  IF v_receipt.id IS NULL THEN
+    RAISE EXCEPTION 'Receipt not found.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF v_receipt.status = 'confirmed' AND v_receipt.linked_transaction_id IS NOT NULL THEN
+    RETURN v_receipt.linked_transaction_id;
+  END IF;
+
+  IF v_receipt.status <> 'extracted' THEN
+    RAISE EXCEPTION 'Receipt must be extracted before confirmation.' USING ERRCODE = '23514';
+  END IF;
+
+  IF v_receipt.total IS NULL OR v_receipt.total <= 0 THEN
+    RAISE EXCEPTION 'A receipt needs a total amount before it can be confirmed.' USING ERRCODE = '23514';
+  END IF;
+
+  INSERT INTO public.cashflow_entries (business_id, type, category, amount, description, date, staff_id)
+  VALUES (
+    v_receipt.business_id,
+    'expense',
+    COALESCE(v_receipt.category, 'operations'),
+    v_receipt.total,
+    COALESCE('Receipt: ' || v_receipt.vendor, 'Receipt ' || COALESCE(v_receipt.receipt_number, p_receipt_id::text)),
+    COALESCE(v_receipt.receipt_date, CURRENT_DATE),
+    v_staff.id
+  )
+  RETURNING id INTO v_entry_id;
+
+  UPDATE public.receipt_documents
+  SET status = 'confirmed',
+      linked_transaction_id = v_entry_id,
+      confirmed_by = v_staff.id,
+      confirmed_at = now()
+  WHERE id = p_receipt_id;
+
+  RETURN v_entry_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.reject_receipt(p_receipt_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_staff public.staff%ROWTYPE;
+  v_receipt public.receipt_documents%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND COALESCE(s.is_active, s.active, true) IS TRUE
+  LIMIT 1;
+
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Only active business members can reject receipts.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_receipt
+  FROM public.receipt_documents rd
+  WHERE rd.id = p_receipt_id
+    AND rd.business_id = v_staff.business_id
+  FOR UPDATE;
+
+  IF v_receipt.id IS NULL
+     OR (v_receipt.uploaded_by IS DISTINCT FROM v_staff.id
+         AND v_staff.role NOT IN ('owner','admin','manager')) THEN
+    RAISE EXCEPTION 'Receipt not found or not authorized.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF v_receipt.status NOT IN ('uploaded','processing','extracted') THEN
+    RAISE EXCEPTION 'Receipt cannot be rejected in its current state.' USING ERRCODE = '23514';
+  END IF;
+
+  UPDATE public.receipt_documents
+  SET status = 'rejected'
+  WHERE id = p_receipt_id;
+
+  RETURN TRUE;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.create_receipt_upload_path(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.finalize_receipt_extraction(uuid,text,jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.confirm_receipt(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.reject_receipt(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_receipt_upload_path(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.finalize_receipt_extraction(uuid,text,jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.confirm_receipt(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.reject_receipt(uuid) TO authenticated;
+
 -- Secondary roles are assigned by business admins, never self-granted.
-DO $verify$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
