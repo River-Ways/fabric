@@ -1123,6 +1123,28 @@ BEGIN
     RAISE EXCEPTION 'A permissive receipt/document storage policy remains';
   END IF;
 
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='company_documents' AND policyname='company_documents_tenant_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='company_documents' AND policyname='company_documents_member_insert')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='legal_contracts' AND policyname='legal_contracts_management_all')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='receipt_documents' AND policyname='receipt_documents_manager_all')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_commissions' AND policyname='staff_commissions_manager_all')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_assignments' AND policyname='staff_assignments_manager_all')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_offboarding_cases' AND policyname='staff_offboarding_cases_management_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_offboarding_items' AND policyname='staff_offboarding_items_management_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_secondary_roles' AND policyname='staff_secondary_roles_self_read') THEN
+    RAISE EXCEPTION 'Scoped document and personnel policies are missing';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='receipts_self_or_manager_select')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='receipts_owner_insert')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='receipts_manager_update')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='receipts_manager_delete')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='documents_manager_update')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='documents_manager_delete')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='brand_assets_manager_all') THEN
+    RAISE EXCEPTION 'Storage policy replacements are incomplete';
+  END IF;
+
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='payroll_records' AND policyname='payroll_select_same_business')
      OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='payroll_records' AND policyname='payroll_manage_admin')
      OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='payroll_items' AND policyname='payroll_items_self_or_management_read')
