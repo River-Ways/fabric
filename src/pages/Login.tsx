@@ -62,7 +62,14 @@ export default function Login() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) return
       const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-      if (!error && needsMfaStepUp(data.currentLevel, data.nextLevel)) {
+      if (error) {
+        // Do not retain a first-factor session when its assurance cannot be checked.
+        await supabase.auth.signOut({ scope: 'local' })
+        setError('Your authentication assurance could not be verified. Please sign in again.')
+        setLoading(false)
+        return
+      }
+      if (needsMfaStepUp(data.currentLevel, data.nextLevel)) {
         setMfaChallenge(true)
         setLoading(false)
       }
@@ -107,7 +114,10 @@ export default function Login() {
     if (data.session) {
       const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
       if (assuranceError) {
-        setError('Could not verify your authentication status. Please try again.')
+        // The password succeeded, but the assurance level is unknown.
+        // End the local session rather than allowing the login redirect to proceed.
+        await supabase.auth.signOut({ scope: 'local' })
+        setError('Could not verify your authentication status. Please sign in again.')
         setLoading(false)
         return
       }
