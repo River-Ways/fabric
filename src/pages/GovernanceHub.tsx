@@ -7,15 +7,17 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
+import { fetchGraphOverview, type GraphOverview } from '../lib/businessOS'
 import {
   Shield, Brain, Repeat, Gauge, Database, BookOpen,
   Loader2, AlertTriangle, Network
 } from 'lucide-react'
 
-type Tab = 'memory' | 'authority' | 'ai' | 'automation' | 'convenience' | 'continuity'
+type Tab = 'memory' | 'graph' | 'authority' | 'ai' | 'automation' | 'convenience' | 'continuity'
 
 const TABS: { key: Tab; label: string; icon: any }[] = [
   { key: 'memory', label: 'Memory & Learning', icon: BookOpen },
+  { key: 'graph', label: 'Business Graph', icon: Network },
   { key: 'authority', label: 'Authority Graph', icon: Shield },
   { key: 'ai', label: 'AI Roles', icon: Brain },
   { key: 'automation', label: 'Automations', icon: Repeat },
@@ -49,6 +51,7 @@ export default function GovernanceHub() {
       </div>
 
       {tab === 'memory' && <MemoryTab bid={staff?.business_id} />}
+      {tab === 'graph' && <GraphTab bid={staff?.business_id} />}
       {tab === 'authority' && <AuthorityTab bid={staff?.business_id} staffId={staff?.id} />}
       {tab === 'ai' && <AITab bid={staff?.business_id} />}
       {tab === 'automation' && <AutomationTab bid={staff?.business_id} />}
@@ -113,6 +116,120 @@ function MemoryTab({ bid }: { bid?: string }) {
         ))}
       </div>
       {reviewed.length === 0 && decisions.length > 0 && <p className="text-sm text-[var(--av-text-tertiary)]">No decisions have been reviewed yet — close the loop by recording what actually happened.</p>}
+    </div>
+  )
+}
+
+// ---------- Business Context Graph ----------
+function GraphTab({ bid }: { bid?: string }) {
+  const [graph, setGraph] = useState<GraphOverview | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!bid) {
+      setLoading(false)
+      return
+    }
+    let active = true
+    setLoading(true)
+    fetchGraphOverview(bid)
+      .then((data) => {
+        if (active) setGraph(data)
+      })
+      .catch((error) => {
+        if (active) setLoadError(error instanceof Error ? error.message : 'Could not load the business graph.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [bid])
+
+  if (loading) return <Loading />
+  if (loadError) return <LoadFailure message={loadError} />
+  if (!graph) return <Empty text="The business graph is not available in this database environment yet." />
+  if (!graph.authorized) return <LoadFailure message="You do not have access to this business graph." />
+
+  const nodes = graph.nodes_by_type || []
+  const edges = graph.edges_by_relationship || []
+  const hubs = graph.hub_entities || []
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">
+        <div className="flex items-center gap-2 font-semibold text-[var(--av-text)]">
+          <Network size={17} className="text-[var(--av-primary)]" />
+          One connected business
+        </div>
+        <p className="mt-1">
+          Avenize connects customers, deals, invoices, payments, people and other business entities through tenant-scoped relationships. These are evidence-backed links, not a second copy of your business records.
+        </p>
+        {graph.note && <p className="mt-2 text-[var(--av-warning)]">{graph.note}</p>}
+        {graph.error && <p role="alert" className="mt-2 text-[var(--av-danger)]">{graph.error}</p>}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+          <p className="text-xs text-[var(--av-text-muted)]">Relationship edges</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--av-text)]">{graph.total_edges ?? 0}</p>
+        </div>
+        <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+          <p className="text-xs text-[var(--av-text-muted)]">Entity types</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--av-text)]">{nodes.length}</p>
+        </div>
+        <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+          <p className="text-xs text-[var(--av-text-muted)]">Relationship types</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--av-text)]">{edges.length}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+          <h3 className="text-sm font-semibold text-[var(--av-text)]">Connected entity types</h3>
+          {nodes.length ? (
+            <div className="mt-3 space-y-2">
+              {nodes.map((node) => (
+                <div key={node.entity_type} className="flex items-center justify-between text-sm">
+                  <span className="capitalize text-[var(--av-text-secondary)]">{node.entity_type.replace(/_/g, ' ')}</span>
+                  <span className="font-semibold tabular-nums text-[var(--av-text)]">{node.node_count}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="mt-2 text-xs text-[var(--av-text-muted)]">No connected entities have been mapped yet.</p>}
+        </section>
+
+        <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+          <h3 className="text-sm font-semibold text-[var(--av-text)]">Relationship types</h3>
+          {edges.length ? (
+            <div className="mt-3 space-y-2">
+              {edges.map((edge) => (
+                <div key={edge.relationship} className="flex items-center justify-between text-sm">
+                  <span className="capitalize text-[var(--av-text-secondary)]">{edge.relationship.replace(/_/g, ' ')}</span>
+                  <span className="font-semibold tabular-nums text-[var(--av-text)]">{edge.edge_count}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="mt-2 text-xs text-[var(--av-text-muted)]">Relationship types will appear as the graph is populated.</p>}
+        </section>
+      </div>
+
+      <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+        <h3 className="text-sm font-semibold text-[var(--av-text)]">Most connected entities</h3>
+        {hubs.length ? (
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {hubs.map((hub, index) => (
+              <div key={`${hub.entity_type}:${hub.entity_id}`} className="rounded-lg bg-[var(--av-surface)] px-3 py-2">
+                <p className="text-xs font-medium capitalize text-[var(--av-text)]">{hub.entity_type.replace(/_/g, ' ')}</p>
+                <p className="text-[11px] text-[var(--av-text-muted)]">{hub.connections} connection{hub.connections === 1 ? '' : 's'} · graph hub {index + 1}</p>
+              </div>
+            ))}
+          </div>
+        ) : <p className="mt-2 text-xs text-[var(--av-text-muted)]">No graph hubs can be identified yet.</p>}
+      </section>
+      <p className="text-[11px] text-[var(--av-text-muted)]">
+        Counts are computed from the current business graph. They do not imply that every business record is linked; unlinked records remain visible in their own modules.
+      </p>
     </div>
   )
 }
