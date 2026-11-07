@@ -5,6 +5,39 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 const SEARCH_TYPES:Record<string,string>={staff:'person',contact:'contact',lead:'contact',deal:'deal',meeting:'meeting',objective:'project',quote:'invoice',order:'invoice',task:'task',activity:'document'}
 const H = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const CAP = 100
+const MEMORY_MODEL = '@cf/baai/bge-m3'
+
+async function searchSavedBusinessMemory(query: string, businessId: string, userClient: any) {
+  const accountId = Deno.env.get('CF_ACCOUNT_ID')
+  const apiToken = Deno.env.get('CF_API_TOKEN')
+  if (!accountId || !apiToken) return []
+  try {
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${MEMORY_MODEL}`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: [query.slice(0, 2000)] }),
+        signal: AbortSignal.timeout(12000),
+      },
+    )
+    if (!response.ok) return []
+    const payload = await response.json()
+    const vector = payload?.result?.data?.[0]
+    if (!Array.isArray(vector) || vector.length !== 1024 || vector.some((n: unknown) => !Number.isFinite(Number(n)))) return []
+    const { data, error } = await userClient.rpc('search_business_knowledge_chunks', {
+      p_business_id: businessId,
+      p_query_embedding: `[${vector.map(Number).join(',')}]`,
+      p_match_threshold: 0.4,
+      p_match_count: 3,
+    })
+    if (error || !Array.isArray(data)) return []
+    return data.filter((item: any) => item?.source_type === 'manual_note' && typeof item.content === 'string').slice(0, 2)
+  } catch {
+    // Saved-memory retrieval is supplemental; it must never make Sarah unavailable.
+    return []
+  }
+}
 
 type Metric = {key?:string; label?:string; current_value?:number|null; target_value?:number|null; change_percent?:number|null}
 type Ctx = {businessName:string|null; currency:string; state:string|null; health:number|null; metrics:Metric[]; recommendations:any[]; nba:any; overdue:number|null}
@@ -87,7 +120,14 @@ Deno.serve(async(req:Request)=>{
     const {count}=await service.from('copilot_messages').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).eq('role','user').gte('created_at',new Date(new Date().setHours(0,0,0,0)).toISOString());if((count??0)>=CAP)return reply({error:`Daily limit reached (${CAP} questions per business). Try again tomorrow.`},429)
     const [h,m,r,b,i,bs]=await Promise.allSettled([userClient.rpc('current_business_health',{p_business_id:staff.business_id}),userClient.rpc('current_metrics',{p_business_id:staff.business_id}),userClient.rpc('open_recommendations',{p_business_id:staff.business_id}),userClient.rpc('business_brain',{p_business_id:staff.business_id}),userClient.from('invoices').select('id',{count:'exact',head:true}).lt('due_date',new Date().toISOString()).in('status',['sent','overdue','partial']),userClient.from('businesses').select('name,currency').eq('id',staff.business_id).maybeSingle()])
     const hr=h.status==='fulfilled'?h.value.data:null;const ctx:Ctx={businessName:bs.status==='fulfilled'?bs.value.data?.name??null:null,currency:bs.status==='fulfilled'?bs.value.data?.currency??'NGN':'NGN',state:b.status==='fulfilled'?(b.value.data?.state?.state??b.value.data?.business_state?.state??null):null,health:(Array.isArray(hr)?hr[0]?.overall_score:hr?.overall_score)??null,metrics:m.status==='fulfilled'?(m.value.data||[]):[],recommendations:r.status==='fulfilled'?(r.value.data||[]):[],nba:b.status==='fulfilled'?(b.value.data?.next_best_action??b.value.data?.nba??null):null,overdue:i.status==='fulfilled'?(i.value.count??null):null}
-    const result=await reason(q,ctx,userClient);const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
+    const result=await reason(q,ctx,userClient)
+    const memoryItems=await searchSavedBusinessMemory(q,staff.business_id,userClient)
+    if(memoryItems.length){
+      const memoryText=memoryItems.map((item:any)=>`• ${text(item.title)||'Saved note'}: ${text(item.content).slice(0,700)}`).join('\\n')
+      result.answer+=`\\n\\nRelevant saved business memory (user-submitted notes; verify against current records):\\n${memoryText}`
+      result.sources=[...new Set([...(result.sources||[]),'saved business memory'])]
+    }
+    const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
     await service.from('copilot_messages').insert([{business_id:staff.business_id,user_id:user.id,role:'user',content:q,context_snapshot:snap},{business_id:staff.business_id,user_id:user.id,role:'assistant',content:result.answer,provider:'native',sources:result.sources,intent:result.intent,context_snapshot:snap}])
     try{await service.rpc('emit_platform_activity',{p_event_type:'ai.completed',p_feature:'ask-avenize',p_business_id:staff.business_id,p_result:'completed',p_severity:'info',p_service:'edge-fn',p_correlation_id:null,p_payload:{intent:result.intent,provider:'native',duration_ms:Date.now()-started}})}catch{}
     return reply({answer:result.answer,sources:result.sources,intent:result.intent,confidence:result.confidence,provider:'native',assistant:'Sarah',objects:(result as any).objects??[]})
