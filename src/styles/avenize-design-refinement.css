@@ -30,7 +30,7 @@ html[data-avenize-surface="public"] .av-home-excellence :is(.av-module-tile, .av
 }
 
 html[data-avenize-surface="public"] .av-home-excellence .av-module-tile:focus-within {
-  outline: 2px solid var(--av-home-blue, #0b1f44);
+  outline: 2px solid var(--av-brand-navy, #171D20);
   outline-offset: 3px;
 }
 

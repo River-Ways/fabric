@@ -813,7 +813,7 @@
 /* The authenticated shell carries the same brand atmosphere without
    changing navigation, role visibility, or business data presentation. */
 [data-avenize-shell="true"] {
-  background-color: var(--av-home-bg, var(--av-canvas, #F4F6F1));
+  background-color: var(--av-home-bg, #F4F6F1);
   background-image:
     radial-gradient(ellipse at 88% 0%, rgba(198, 243, 106, .075), transparent 30%),
     linear-gradient(180deg, rgba(255,255,255,.20), transparent 22%);
