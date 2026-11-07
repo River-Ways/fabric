@@ -29,7 +29,7 @@ type SignOutAllState = 'idle' | 'working' | 'failed'
 
 export default function SecuritySettings() {
   const navigate = useNavigate()
-  const { session, signOutAllDevices } = useAuth()
+  const { signOutAllDevices } = useAuth()
   const { showToast } = useToast()
   const { track } = useAnalytics()
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
@@ -42,7 +42,6 @@ export default function SecuritySettings() {
   const [passkeyBusy, setPasskeyBusy] = useState(false)
 
   // Feature flag gating - 2FA is behind a flag, defaulted off
-  const user = session?.user
 
   const loadSecurity = async () => {
     if (!user) return
