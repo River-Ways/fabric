@@ -55,3 +55,27 @@ The new checks and Playwright cases are committed but have not executed. The rep
 ## Safety
 
 No production database, migrations, Cloudflare configuration, deployment, payment action, paid spend, merge, or ads-gate decision was performed.
+
+## RED-05 continuation — data-truth and page-pattern expansion (2026-11-07)
+
+The module pilot was extended beyond the original eight-module segmented-control set. Four additional business surfaces now adopt the canonical page header and correct source-failure handling:
+
+- **Vendors:** a failed supplier query no longer becomes a false empty supplier list. Loading, retry, partial/stale data and filtered no-results are explicit.
+- **Recruitment:** postings and applications track independent loading and failure states. A failed query can no longer appear as an empty hiring pipeline; first-use and filtered no-results are distinct.
+- **Documents:** document and folder source failures remain visible instead of clearing the current list. Search now filters the rendered folder and document collections, not just a separate count; empty search results have their own state.
+- **Leave Management:** leave types, balances, requests and manager approvals are all checked for query errors. The page fails visibly instead of converting a failed source into zero balances or an all-clear approvals state.
+
+All four pages now use the canonical page header; the closeout registry has been expanded from 24 to 28 header adopters and adds source-level assertions for these failure and search contracts.
+
+### Source identity
+
+- Vendors: `a25cfe6ddf40b186006069a8b8a724c3728ba81e`
+- Recruitment: `a6b415d6f94dd9ba02d3e30d337afe69cee11cfe`
+- Documents: `bcda482833078693fe5eed0323abc20c30972eda`
+- Leave source correctness: `a6fb8818315b635cdca02227898aa35810897003`
+- Leave canonical header: `2b3b86432d33506fee6f5b43d5de672d2a0f4902`
+- Expanded closeout assertions: `033277153b2203daef84db54e7129f2f3c943ec0`
+
+### Verification boundary
+
+These are source changes and static acceptance assertions. The next Cloudflare build must pass lint, unit tests, the redesign closeout gate and production build for the exact latest branch SHA. No role-matrix browser review, screenshot evidence, accessibility audit or independent review has yet been completed. The redesign remains draft and production remains frozen.
