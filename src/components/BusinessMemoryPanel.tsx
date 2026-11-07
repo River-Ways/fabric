@@ -153,7 +153,7 @@ export function BusinessMemoryPanel() {
                     <p className="text-xs font-medium text-[var(--av-text)]">{item.title || 'Business note'}</p>
                     <p className="mt-1 whitespace-pre-wrap text-[11px] text-[var(--av-text-muted)]">{item.content}</p>
                     <p className="mt-2 text-[10px] text-[var(--av-text-muted)]">
-                      {Math.round(item.similarity * 100)}% {searchMode === 'text' ? 'text relevance' : 'semantic match'}
+                      {Math.round(item.similarity * 100)}% {item.match_mode === 'text' || searchMode === 'text' ? 'text relevance' : 'semantic match'}
                     </p>
                   </div>
                   {item.source_type === 'manual_note' ? (
