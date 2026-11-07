@@ -382,35 +382,60 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
     setLoading(false)
   }
 
+  async function getAttendancePosition(): Promise<GeolocationPosition | null> {
+    if (!navigator.geolocation) return null
+    return new Promise(resolve => {
+      navigator.geolocation.getCurrentPosition(
+        position => resolve(position),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+      )
+    })
+  }
+
   async function handleCheckIn() {
     setCheckingIn(true)
-    const now = new Date()
-    const today = now.toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const { error } = await supabase.from('attendance_records').insert({
-      staff_id: staffId,
-      date: today,
-      check_in: time,
-      status: 'present',
-    })
-    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
-    showToast('Checked in successfully!', 'success')
-    loadRecords()
-    setCheckingIn(false)
+    try {
+      let position: GeolocationPosition | null = null
+      try { position = await getAttendancePosition() } catch { /* Server policy decides whether location is required. */ }
+      const { error } = await supabase.rpc('clock_in_staff', {
+        p_lat: position?.coords.latitude ?? null,
+        p_lng: position?.coords.longitude ?? null,
+        p_accuracy_meters: position?.coords.accuracy ?? null,
+        p_device: navigator.userAgent.slice(0, 240),
+        p_network_state: navigator.onLine ? 'online' : 'offline',
+        p_client_event_id: crypto.randomUUID(),
+      })
+      if (error) throw error
+      showToast('Checked in successfully!', 'success')
+      await loadRecords()
+    } catch (error: any) {
+      showToast('Could not check in: ' + String(error?.message || error), 'error')
+    } finally {
+      setCheckingIn(false)
+    }
   }
 
   async function handleCheckOut() {
-    const now = new Date()
-    const today = new Date().toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const todayRecord = records.find(r => r.date === today)
-    if (todayRecord) {
-      const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id)
-      if (error) { showToast('Could not save: ' + error.message, 'error'); return }
+    setCheckingIn(true)
+    try {
+      let position: GeolocationPosition | null = null
+      try { position = await getAttendancePosition() } catch { /* Server policy decides whether location is required. */ }
+      const { error } = await supabase.rpc('clock_out_staff', {
+        p_lat: position?.coords.latitude ?? null,
+        p_lng: position?.coords.longitude ?? null,
+        p_accuracy_meters: position?.coords.accuracy ?? null,
+        p_device: navigator.userAgent.slice(0, 240),
+        p_network_state: navigator.onLine ? 'online' : 'offline',
+        p_client_event_id: crypto.randomUUID(),
+      })
+      if (error) throw error
       showToast('Checked out successfully!', 'success')
-      loadRecords()
+      await loadRecords()
+    } catch (error: any) {
+      showToast('Could not check out: ' + String(error?.message || error), 'error')
+    } finally {
+      setCheckingIn(false)
     }
   }
 
