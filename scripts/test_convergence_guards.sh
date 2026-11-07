@@ -41,7 +41,7 @@ PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
 bad()  { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 # expect_code <label> <expected> <actual>
-expect_code() { if [ "$3" = "$2" ]; then ok "$1 (exit $3)"; else bad "$1 (expected $2, got $3)"; fi; }
+expect_code() { if [ "$3" = "$2" ]; then ok "$1 (exit $3)"; else bad "$1 (expected $2, got $3)"; if [ -n "${out:-}" ]; then printf "%s\\n" "$out" >&2; fi; fi; }
 
 # expect_refusal <label> <expected> <actual> <captured-output>
 #
