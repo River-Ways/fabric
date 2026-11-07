@@ -88,9 +88,20 @@ END $$;
 
 -- Register InventoryLow freshness handler if missing (it was in 058's seed
 -- but only for the originally-listed event types).
-INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES ('InventoryLow','handler_update_entity_freshness',10,'Refresh product freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+LOCK TABLE public.business_event_handlers IN SHARE ROW EXCLUSIVE MODE;
+
+UPDATE public.business_event_handlers
+SET run_order = 10, is_active = TRUE
+WHERE event_type = 'InventoryLow'
+  AND handler_fn = 'handler_update_entity_freshness';
+
+INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active)
+SELECT 'InventoryLow', 'handler_update_entity_freshness', 10, TRUE
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.business_event_handlers
+  WHERE event_type = 'InventoryLow'
+    AND handler_fn = 'handler_update_entity_freshness'
+);
 
 -- ============================================================
 -- 2. FIX EmployeeExited (staff uses `active` BOOLEAN, not `status`)
