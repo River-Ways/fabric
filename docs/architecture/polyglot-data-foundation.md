@@ -16,6 +16,7 @@ Avenize uses polyglot persistence only where a workload has a demonstrated need.
 - Cloudflare account already has R2 bucket `avenize-26`.
 - No Cloudflare Vectorize index or KV namespace was returned by read-only inventory.
 - The PostgreSQL `vector` extension is not installed in production.
+- Read-only aggregate inventory returned 2 relationship edges, 90 ontology aliases, 0 active authority rules, and 39 business events. This confirms the graph/ontology structures exist but the graph is sparsely populated; do not mistake schema existence for broad graph coverage.
 
 This means Avenize already has the relational, event, and graph-shaped foundations. Do not create duplicate stores for those capabilities.
 
@@ -53,7 +54,9 @@ Model changes require a new embedding version and a controlled re-index. Never c
 13. Added frontend component tests for the panel. These tests and the Edge Function checks have not yet been observed passing.
 14. Added a SQL security-invariant test for RLS, tenant policy, creator-column denial, anonymous denial, RPC execution grants, and private rate-limit schema boundaries.
 15. Sarah's memory retrieval now requires an active staff membership, matching the dedicated business-memory Edge Function.
-16. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+16. Added a Business Graph tab to Governance & Memory using the existing tenant-authorized `graph_overview` RPC; it displays node/edge counts and connected hubs without exposing raw entity IDs.
+17. Added focused UI tests for graph counts, access denial, and unavailable-RPC fallback.
+18. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
 ## Next implementation stages
 
@@ -66,6 +69,7 @@ Model changes require a new embedding version and a controlled re-index. Never c
 - [x] Add the Business Memory controls to Sarah and connect saved-note retrieval to Sarah's answer flow (optional until provider secrets are configured).
 - [x] Add focused frontend component tests for save, search, and creator deletion (execution still pending).
 - [x] Add SQL assertions for RLS, tenant policy, creator-column privacy, and rate-limit function grants.
+- [x] Surface existing business graph overview in Governance & Memory and add focused UI tests.
 - [ ] Add the required Edge Function secrets (`CF_ACCOUNT_ID`, `CF_API_TOKEN`) in a non-production rehearsal project; no secret configuration or paid usage has been authorized/performed.
 - [x] Add durable per-user operation limits and actual request-body byte bounds.
 - [ ] Verify cross-tenant denial with two real tenant JWTs, creator ownership, rate limiting, and service-role ingestion.
