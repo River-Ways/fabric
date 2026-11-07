@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
-import { businessSearch, fetchGraphOverview, fetchRelationships, type BusinessSearchHit, type GraphNeighbor, type GraphOverview } from '../lib/businessOS'
+import { businessSearch, fetchConnectedRelationships, fetchGraphOverview, type BusinessSearchHit, type GraphNeighbor, type GraphOverview } from '../lib/businessOS'
 import {
   Shield, Brain, Repeat, Gauge, Database, BookOpen,
   Loader2, AlertTriangle, Network
@@ -101,7 +101,7 @@ function MemoryTab({ bid }: { bid?: string }) {
     setNeighbors([])
     try {
       const graphType = hit.type === 'contact' ? 'customer' : hit.type
-      const linked = await fetchRelationships(bid, graphType, hit.id, 3)
+      const linked = await fetchConnectedRelationships(bid, graphType, hit.id, 3)
       setNeighbors(linked.filter((item) => item.depth > 0))
     } catch (error) {
       setGraphActionError(error instanceof Error ? error.message : 'Could not traverse this business relationship.')
@@ -230,7 +230,7 @@ export function GraphTab({ bid }: { bid?: string }) {
       <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4 space-y-3">
         <div>
           <h3 className="text-sm font-semibold text-[var(--av-text)]">Explore business relationships</h3>
-          <p className="mt-1 text-xs text-[var(--av-text-muted)]">Find a person, contact, lead or task, then inspect the connected records up to three relationship steps away.</p>
+          <p className="mt-1 text-xs text-[var(--av-text-muted)]">Find a person, contact, lead or task, then inspect connected records in either direction, up to three relationship steps away.</p>
         </div>
         <div className="flex gap-2">
           <input
