@@ -41,8 +41,6 @@
   /* Semantic aliases consumed by components/pages. Declaring them here keeps
      every var(--av-*) reference resolvable instead of computing to nothing. */
   --av-on-primary:var(--av-surface); --av-primary-contrast:var(--av-surface); --av-primary-soft-hover:rgba(23,29,32,.12);
-  /* Legacy workspace aliases remain resolvable; BrandingProvider overrides these per workspace on html. */
-  --avenize-background:var(--av-surface-2); --avenize-text:var(--av-text); --avenize-primary:var(--av-primary); --avenize-accent:var(--av-accent); --avenize-surface:var(--av-surface); --avenize-on-primary:var(--av-on-primary);
   --av-border-subtle:var(--av-border); --av-surface-1:var(--av-surface); --av-bg:var(--av-surface);
   --av-text-tertiary:var(--av-text-muted); --av-text-faint:var(--av-text-disabled); --av-error:var(--av-danger);
   --av-radius-pill:var(--av-radius-full); --av-elevation-4:var(--av-shadow-lg); --av-info-bg:var(--av-info-soft);

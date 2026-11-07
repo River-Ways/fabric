@@ -217,7 +217,7 @@ def main() -> int:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
         fail("package.json deploy script must target Cloudflare", failures)
-    if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
+    if '"name": "fabric"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
     if cloudflare_workflow:
         if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
