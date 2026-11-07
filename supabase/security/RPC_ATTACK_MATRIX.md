@@ -206,7 +206,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `create_business_and_owner` |  | yes | authenticated | guarded | P2 |
 | `create_invite` |  | yes | authenticated | guarded | P2 |
 | `create_journal_entry` |  | yes | default | guarded | P2 |
-| `create_portal_session` |  | yes | default | guarded | P2 |
+| `create_portal_session` | invitation_id | **NO** | service_role | INTERNAL_ONLY | service-side accepted-invitation session creation |
 | `create_requisition` |  | yes | default | guarded | P2 |
 | `decline_signature` |  | yes | service_role | INTERNAL_ONLY | signature-public Edge Function only |
 | `deny_requisition` |  | yes | default | guarded | P2 |
