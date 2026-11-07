@@ -1550,7 +1550,7 @@
       "name": "log_security_event",
       "kind": "function",
       "defined_in": "zzz_auth_protocol_repair.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "security_sensitive": true,
       "repairable": false,
       "signatures": [
