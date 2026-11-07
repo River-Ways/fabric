@@ -449,3 +449,16 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Shared public-page navigation, keyboard focus and mobile layout. */
+.nav a:focus-visible,.button:focus-visible{outline:3px solid #8bbf42;outline-offset:3px;border-radius:6px}
+@media(max-width:760px){
+  .navin{align-items:flex-start;flex-wrap:wrap;gap:12px}
+  .navlinks{width:100%;justify-content:flex-start;flex-wrap:wrap;gap:10px 16px}
+  .navlinks .button{padding:9px 13px}
+  .footer .navin{align-items:flex-start}
+  .footer .navlinks{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .avenize-home a{transition:none!important}
+}
