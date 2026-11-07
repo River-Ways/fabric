@@ -225,3 +225,8 @@ Production remains frozen. PR #659 remains draft. The ads gate remains a separat
 Purchase Orders and Budgets have joined the canonical page-header rollout, bringing the enforced adoption set to 30 pages. Purchase Orders now treats purchase-order, vendor and product queries as a required workspace load; Budgets explicitly checks budget, department and cost-centre query failures. Neither page may present a failed source as an empty order book or zero allocation.
 
 Exact source and closeout-gate commits are recorded in `docs/design/RED-05_MODULE_PATTERN_PILOT.md`. The latest exact-head build is still required. The complete remaining page/module inventory, browser role matrix, mobile/tablet visual inspection, accessibility/performance, full translation/RTL and independent review remain open.
+## 14. Additional module data-truth rollout — 2026-11-07
+
+The canonical shared page header is now enforced across 35 business pages. Source-failure and false-empty-state remediation has also expanded into Customer Success, Knowledge, Support Tickets, Expense Claims, Sales Orders, Cash Flow and Time Tracking. The modules now distinguish a successful empty result from a failed or incomplete source read; Sales Orders additionally exposes an explicit result-returning read API while preserving compatibility for existing consumers.
+
+Exact source and static-assertion SHAs are recorded in `docs/design/RED-05_MODULE_PATTERN_PILOT.md`. The latest source changes are awaiting exact-head Cloudflare build verification. No authenticated browser role matrix, end-to-end transaction walkthrough, mobile/tablet inspection, accessibility/performance audit or independent review is claimed complete.
