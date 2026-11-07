@@ -12,7 +12,7 @@ interface SignerInfo {
   status: string
   viewed_at: string | null
   signed_at: string | null
-  signature_image_url: string | null
+  signature_image_url?: string | null
 }
 
 interface RequestInfo {
