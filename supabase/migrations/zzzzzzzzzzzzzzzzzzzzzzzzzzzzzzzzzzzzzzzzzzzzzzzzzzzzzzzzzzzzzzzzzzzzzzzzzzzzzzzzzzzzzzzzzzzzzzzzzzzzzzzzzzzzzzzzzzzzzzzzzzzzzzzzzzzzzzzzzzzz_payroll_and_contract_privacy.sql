@@ -682,8 +682,56 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
-      AND tablename IN ('leave_balances','leave_requests','attendance_records','performance_reviews')
-      AND policyname IN ('Staff access own leave_balances','Staff access own leave_requests','Staff access own attendance','Staff access own performance')
+      AND tablename = 'leave_balances'
+      AND policyname IN ('Staff can view own balances','Admins can manage balances','Staff access own leave_balances','leave_balances_tenant_read')
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'leave_requests'
+      AND policyname IN ('Staff can view own leave requests','Staff can create leave requests','Staff can update own pending requests','Admins can manage all leave requests','Staff access own leave_requests','Leave requests same business','leave_requests_tenant_read','leave_requests_self_update','leave_requests_manager_all')
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'attendance_records'
+      AND policyname IN ('Staff can view own attendance','Staff can check in/out','Staff can update own records','Admins can manage all attendance','Staff access own attendance','attendance_records_self_insert','attendance_records_self_update','attendance_records_tenant_read')
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'performance_reviews'
+      AND policyname IN ('Staff access own performance','performance_reviews_tenant_read')
+  ) THEN
+    RAISE EXCEPTION 'Legacy or permissive HR policies remain';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'leave_requests'
+      AND policyname = 'leave_requests_self_insert'
+      AND with_check ILIKE '%status%'
+      AND with_check ILIKE '%approved_by%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'leave_requests'
+      AND policyname = 'leave_requests_manager_read'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'attendance_records'
+      AND policyname = 'attendance_records_select'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'attendance_records'
+      AND policyname = 'attendance_records_manager_all'
+  ) THEN
+    RAISE EXCEPTION 'Scoped HR read/write policies are missing';
+  END IF;
+
+  IF position('days_requested' in pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure)) = 0
+     OR position('total_days' in pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure)) > 0
+     OR position('days_requested' in pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure)) = 0
+     OR position('total_days' in pg_get_functiondef('public.reject_leave_request(uuid,uuid,text)'::regprocedure)) > 0 THEN
+    RAISE EXCEPTION 'Leave approval RPCs still reference the missing total_days field';
+  END IF;
+
   ) THEN
     RAISE EXCEPTION 'Legacy self-write HR policies remain';
   END IF;
