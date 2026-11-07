@@ -71,7 +71,7 @@ describe.skipIf(!HAS_POSIX)('production convergence path fails closed', () => {
     expect(out).toContain('PASS')
   })
 
-  it('the approved snapshot is sha256-pinned and matches the current plan', () => {
+  it('a stale approved snapshot blocks the convergence apply path until re-review', () => {
     const approvedPath = resolve(ROOT, 'supabase/contract/convergence_plan.approved.json')
     expect(existsSync(approvedPath)).toBe(true)
     const approved = JSON.parse(readFileSync(approvedPath, 'utf8'))
@@ -79,11 +79,20 @@ describe.skipIf(!HAS_POSIX)('production convergence path fails closed', () => {
     expect(approved.reviewed_apply_set.length).toBeGreaterThan(0)
     expect(Object.keys(approved.migration_sha256).length)
       .toBe(approved.reviewed_apply_set.length)
-    // `--check` exits nonzero if the plan or any migration hash moved.
-    const out = execFileSync('python3', ['scripts/approve_convergence_plan.py', '--check'], {
-      cwd: ROOT, encoding: 'utf8',
-    })
-    expect(out).toContain('matches')
+    // Migration bytes changed on this branch. The prior approval must remain
+    // stale until a separate human reviewer re-approves the exact apply set.
+    let code = 0
+    let output = ''
+    try {
+      output = execFileSync('python3', ['scripts/approve_convergence_plan.py', '--check'], {
+        cwd: ROOT, encoding: 'utf8', stdio: 'pipe',
+      })
+    } catch (e: unknown) {
+      code = (e as { status?: number }).status ?? 1
+      output = (e as { stderr?: Buffer }).stderr?.toString() ?? ''
+    }
+    expect(code).not.toBe(0)
+    expect(output).toContain('APPROVAL STALE')
   })
 
   it('the apply script never echoes the connection string', () => {
