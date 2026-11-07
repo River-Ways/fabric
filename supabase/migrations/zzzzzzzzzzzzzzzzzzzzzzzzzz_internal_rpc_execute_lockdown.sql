@@ -32,10 +32,8 @@ $assert$;
 DO $track_event$
 BEGIN
   IF to_regprocedure('public.track_event(text,text,jsonb,text,text)') IS NOT NULL THEN
-    REVOKE EXECUTE ON FUNCTION public.track_event(text,text,jsonb,text,text)
-      FROM PUBLIC, anon, authenticated;
-    GRANT EXECUTE ON FUNCTION public.track_event(text,text,jsonb,text,text)
-      TO service_role;
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.track_event(text,text,jsonb,text,text) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.track_event(text,text,jsonb,text,text) TO service_role';
   END IF;
 END
 $track_event$;
