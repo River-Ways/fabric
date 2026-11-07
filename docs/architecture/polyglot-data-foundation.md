@@ -107,7 +107,8 @@ The `business-memory` function requires `CF_ACCOUNT_ID` and `CF_API_TOKEN` in ad
 
 ## Current verification status
 
-- Latest branch head at this update: `f55a13bb1da7026a82f28899f79d244e6ed4ae60`.
+- Latest branch head at this update: `f7c02be3f347267f66dc03a9d51f84af3e7bb5d9`.
+- The live migration runner reapplies each SQL file individually with psql autocommit; it does not skip already-applied files. Event-handler registration in migrations 058, 071, 087 and 109 was made compatible with the live registry, which lacks the description column and unique event/handler index. The final late migration conservatively deduplicates registrations and restores the intended unique index while preserving owner-disabled handlers.
 - Earlier PR #665 CI runs reported failures across CI/security/UX jobs. Job logs were not retrievable (`BlobNotFound`), so causes remain unknown.
 - GitHub workflow query returned no completed run records for the latest branch head. The latest workflow set for this branch head reports broad failures, but every returned job has `steps: null` and `logs_url: null`; the connector cannot retrieve job logs. These are not usable test results and are consistent with the documented runner-allocation exhaustion. No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed. The two new SQL assertion files are authored and now wired into CI, but have not yet been observed passing.
 - The earlier chain-verification run failed. Its job logs were unavailable. A concrete test-environment gap was found: the workflow used vanilla `postgres:15` while the new migration requires pgvector; the workflow now uses `pgvector/pgvector:pg15` and creates the `extensions` schema. A standalone-feature registry entry was also added after the feature-registry gate failed on the unregistered feature. These fixes await a fresh CI result.
