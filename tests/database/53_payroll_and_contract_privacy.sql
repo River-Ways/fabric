@@ -107,6 +107,64 @@ BEGIN
     RAISE EXCEPTION 'FAIL: ordinary staff updated another employee payroll record';
   END IF;
 
+  SELECT count(*) INTO v_count FROM public.payroll_items;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff can see % legacy payroll items; expected own item only', v_count;
+  END IF;
+  UPDATE public.payroll_items SET net_salary = 1
+   WHERE id = 'c5300000-0000-4000-8000-000000000502';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 0 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff updated another employee payroll item';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.payroll_runs;
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff can see management payroll-run totals';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.avenize_payroll_runs;
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff can see Avenize payroll-run totals';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.avenize_payroll_lines;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff can see % Avenize payroll lines; expected own line only', v_count;
+  END IF;
+  UPDATE public.avenize_payroll_lines SET net_pay = 1
+   WHERE id = 'c5300000-0000-4000-8000-000000000512';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 0 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff updated another employee Avenize payroll line';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.leave_balances;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff can see % leave balances; expected own balance only', v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.leave_requests;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff can see % leave requests; expected own request only', v_count;
+  END IF;
+  UPDATE public.leave_requests SET status = 'approved'
+   WHERE id = 'c5300000-0000-4000-8000-000000000601';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 0 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff approved their own leave request';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.attendance_records;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff can see % attendance records; expected own record only', v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.performance_reviews;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff can see % performance reviews; expected own review only', v_count;
+  END IF;
+
   SELECT count(*) INTO v_count FROM public.staff_contracts;
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'FAIL: ordinary staff can see % contracts; expected own contract only', v_count;
@@ -129,7 +187,25 @@ BEGIN
   IF v_payroll <> 2 OR v_contracts <> 2 THEN
     RAISE EXCEPTION 'FAIL: owner visibility incomplete (payroll %, contracts %)', v_payroll, v_contracts;
   END IF;
-  RAISE NOTICE 'PASS: payroll and contract privacy boundaries hold';
+
+  SELECT count(*) INTO v_payroll FROM public.payroll_items;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both payroll items'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.payroll_runs;
+  IF v_payroll <> 1 THEN RAISE EXCEPTION 'FAIL: owner cannot see payroll run totals'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.avenize_payroll_runs;
+  IF v_payroll <> 1 THEN RAISE EXCEPTION 'FAIL: owner cannot see Avenize payroll run'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.avenize_payroll_lines;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both Avenize payroll lines'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.leave_balances;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both leave balances'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.leave_requests;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both leave requests'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.attendance_records;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both attendance records'; END IF;
+  SELECT count(*) INTO v_payroll FROM public.performance_reviews;
+  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both performance reviews'; END IF;
+
+  RAISE NOTICE 'PASS: payroll and HR privacy boundaries hold';
 END
 $owner$;
 
