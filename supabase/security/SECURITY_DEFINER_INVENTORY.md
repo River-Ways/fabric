@@ -343,9 +343,7 @@
 | `log_platform_error` | p_source text,
   p_severity text DEFAULT 'error',
   p_messag |  | no | yes | NO | authenticated |  |
-| `log_security_event` | p_event_type TEXT,
-  p_user_id UUID DEFAULT NULL,
-  p_email  | YES | no | yes | NO | anon' | NO_SEARCH_PATH |
+| `log_security_event` | p_event_type TEXT, p_user_id UUID, p_email TEXT, p_ip_address TEXT, p_user_agent TEXT, p_business_id UUID, p_metadata JSONB, p_success BOOLEAN | YES | no | yes | NO | service_role | HAS_SEARCH_PATH |
 | `log_sso_event` | p_action TEXT,
   p_connection_id UUID DEFAULT NULL,
   p_prov | YES | yes |  | NO | default | NO_SEARCH_PATH |
