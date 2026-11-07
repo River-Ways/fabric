@@ -16,6 +16,7 @@ export function getSignatureDocumentPath(rawValue: unknown, businessId: string):
   if (/^https?:\/\//i.test(path)) {
     try {
       const pathname = new URL(path).pathname
+      if (/%2f|%5c|%2e/i.test(pathname)) return null
       const markers = [
         '/storage/v1/object/public/documents/',
         '/storage/v1/object/sign/documents/',
@@ -32,6 +33,7 @@ export function getSignatureDocumentPath(rawValue: unknown, businessId: string):
     path = path.slice('documents/'.length)
   }
 
+  if (path.includes('%')) return null
   const segments = path.split('/')
   if (segments.length < 3 || segments[0] !== businessId) return null
   if (segments.some(segment => !segment || segment === '.' || segment === '..' || /[\\\u0000-\u001f]/.test(segment))) return null
