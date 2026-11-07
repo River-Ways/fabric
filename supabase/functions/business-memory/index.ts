@@ -184,7 +184,7 @@ Deno.serve(async (request) => {
       for (const note of pending ?? []) {
         if (!isRecord(note) || !validUuid(note.id) || typeof note.content !== 'string') continue
         try {
-          const vector = await embed(`${typeof note.title === 'string' ? note.title : ''}\\n\\n${note.content}`)
+          const vector = await embed(`${typeof note.title === 'string' ? note.title : ''}\n\n${note.content}`)
           const metadata = isRecord(note.metadata) ? note.metadata : {}
           const { error: updateError } = await serviceClient
             .from('business_knowledge_chunks')
