@@ -252,8 +252,7 @@ Deno.serve(async (request) => {
       if (query.length < 3) return json({ error: 'Search query must contain at least 3 characters.' }, 400, origin)
       const requestedCount = Number(body.limit ?? 8)
       const matchCount = Number.isInteger(requestedCount) ? Math.min(Math.max(requestedCount, 1), 20) : 8
-      let data: unknown[] = []
-      let searchMode: 'semantic' | 'text' = 'text'
+      let semanticData: JsonRecord[] = []
       if (Deno.env.get('CF_ACCOUNT_ID') && Deno.env.get('CF_API_TOKEN')) {
         try {
           const vector = await embed(query)
@@ -263,23 +262,34 @@ Deno.serve(async (request) => {
             p_match_threshold: 0.15,
             p_match_count: matchCount,
           })
-          if (!semantic.error && Array.isArray(semantic.data) && semantic.data.length > 0) {
-            data = semantic.data
-            searchMode = 'semantic'
+          if (!semantic.error && Array.isArray(semantic.data)) {
+            semanticData = semantic.data.filter(isRecord).map((item) => ({ ...item, match_mode: 'semantic' }))
           }
         } catch {
-          // Fall through to the indexed full-text path; search remains available.
+          // Full-text search remains available if embeddings are unavailable.
         }
       }
-      if (data.length === 0) {
-        const textual = await userClient.rpc('search_business_knowledge_chunks_text', {
-          p_business_id: staff.business_id,
-          p_query: query,
-          p_match_count: matchCount,
-        })
-        if (textual.error) throw textual.error
-        data = Array.isArray(textual.data) ? textual.data : []
+
+      const textual = await userClient.rpc('search_business_knowledge_chunks_text', {
+        p_business_id: staff.business_id,
+        p_query: query,
+        p_match_count: matchCount,
+      })
+      if (textual.error && semanticData.length === 0) throw textual.error
+      const textData = Array.isArray(textual.data)
+        ? textual.data.filter(isRecord).map((item) => ({ ...item, match_mode: 'text' }))
+        : []
+      const merged: JsonRecord[] = []
+      const seen = new Set<string>()
+      for (const item of [...semanticData, ...textData]) {
+        const key = typeof item.chunk_id === 'string' ? item.chunk_id : JSON.stringify(item)
+        if (seen.has(key)) continue
+        seen.add(key)
+        merged.push(item)
       }
+      const data = merged.slice(0, matchCount)
+      const searchMode: 'semantic' | 'text' | 'mixed' =
+        semanticData.length > 0 ? (textData.length > 0 ? 'mixed' : 'semantic') : 'text'
       const results = data.map((item: unknown) => {
         if (!isRecord(item)) return item
         const metadata = isRecord(item.metadata) ? item.metadata : {}
