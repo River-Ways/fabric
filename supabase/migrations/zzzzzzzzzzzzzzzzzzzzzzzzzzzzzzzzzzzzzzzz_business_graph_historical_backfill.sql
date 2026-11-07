@@ -6,6 +6,33 @@
 -- Does not replay process_business_event or unrelated workflows.
 
 
+-- Reconcile the live event-handler registry back to the intended uniqueness
+-- invariant. The production table currently lacks the unique index declared
+-- by the original 058 migration; dedupe conservatively before restoring it.
+WITH duplicate_state AS (
+  SELECT event_type, handler_fn,
+         BOOL_AND(is_active) AS all_active,
+         MIN(run_order) AS earliest_run_order
+  FROM public.business_event_handlers
+  GROUP BY event_type, handler_fn
+  HAVING COUNT(*) > 1
+)
+UPDATE public.business_event_handlers AS handler
+SET is_active = duplicate_state.all_active,
+    run_order = duplicate_state.earliest_run_order
+FROM duplicate_state
+WHERE handler.event_type = duplicate_state.event_type
+  AND handler.handler_fn = duplicate_state.handler_fn;
+
+DELETE FROM public.business_event_handlers AS duplicate
+USING public.business_event_handlers AS keeper
+WHERE duplicate.event_type = keeper.event_type
+  AND duplicate.handler_fn = keeper.handler_fn
+  AND duplicate.id > keeper.id;
+
+CREATE UNIQUE INDEX IF NOT EXISTS business_event_handlers_event_type_handler_fn_key
+  ON public.business_event_handlers (event_type, handler_fn);
+
 -- 998_create_all_missing_tables.sql blanket-grants table and function access.
 -- Re-close this feature's privilege boundaries after that legacy migration.
 REVOKE ALL ON TABLE public.business_knowledge_chunks FROM PUBLIC, anon, authenticated;
