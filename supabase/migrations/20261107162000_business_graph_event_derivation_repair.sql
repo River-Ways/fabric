@@ -33,15 +33,27 @@ BEGIN
       WHERE id = ev.entity_id AND business_id = ev.business_id;
       v_name := COALESCE(ev.payload->>'name', ev.payload->>'customer', ev.payload->>'client');
 
-      IF v_name IS NOT NULL AND v_deal_id IS NOT NULL THEN
+      IF v_deal_id IS NOT NULL THEN
+        -- Prefer the direct contact.deal_id relationship; use a name match only
+        -- as a lower-confidence fallback when the direct relation is absent.
         SELECT id INTO v_customer_id
         FROM public.contacts
-        WHERE business_id = ev.business_id AND name ILIKE v_name
+        WHERE business_id = ev.business_id AND deal_id = v_deal_id
         ORDER BY updated_at DESC LIMIT 1;
+        IF v_customer_id IS NULL AND v_name IS NOT NULL THEN
+          SELECT id INTO v_customer_id
+          FROM public.contacts
+          WHERE business_id = ev.business_id AND name ILIKE v_name
+          ORDER BY updated_at DESC LIMIT 1;
+        END IF;
         IF v_customer_id IS NOT NULL THEN
           PERFORM public.link_entities(ev.business_id, 'deal', v_deal_id, 'for_customer',
-            'customer', v_customer_id, 'derived', 0.8,
-            jsonb_build_object('source_event_id', ev.id, 'derivation', 'deal customer name match'));
+            'customer', v_customer_id, 'derived',
+            CASE WHEN EXISTS (
+              SELECT 1 FROM public.contacts
+              WHERE id = v_customer_id AND business_id = ev.business_id AND deal_id = v_deal_id
+            ) THEN 1.0 ELSE 0.8 END,
+            jsonb_build_object('source_event_id', ev.id, 'derivation', 'deal contact foreign key or name fallback'));
         END IF;
       END IF;
 
@@ -62,12 +74,31 @@ BEGIN
           PERFORM public.link_entities(ev.business_id, 'deal', v_deal_id, 'created_invoice',
             'invoice', v_invoice_id, 'derived', 1.0,
             jsonb_build_object('source_event_id', ev.id, 'derivation', 'invoice deal foreign key'));
+          IF v_customer_id IS NOT NULL THEN
+            PERFORM public.link_entities(ev.business_id, 'invoice', v_invoice_id, 'for_customer',
+              'customer', v_customer_id, 'derived', 1.0,
+              jsonb_build_object('source_event_id', ev.id, 'derivation', 'invoice deal/customer chain'));
+          END IF;
         END LOOP;
       END IF;
 
     ELSIF ev.event_type = 'PaymentReceived' THEN
       v_invoice_id := ev.entity_id;
       IF v_invoice_id IS NOT NULL THEN
+        SELECT deal_id INTO v_deal_id
+        FROM public.invoices
+        WHERE id = v_invoice_id AND business_id = ev.business_id;
+        IF v_deal_id IS NOT NULL THEN
+          SELECT id INTO v_customer_id
+          FROM public.contacts
+          WHERE business_id = ev.business_id AND deal_id = v_deal_id
+          ORDER BY updated_at DESC LIMIT 1;
+          IF v_customer_id IS NOT NULL THEN
+            PERFORM public.link_entities(ev.business_id, 'invoice', v_invoice_id, 'for_customer',
+              'customer', v_customer_id, 'derived', 1.0,
+              jsonb_build_object('source_event_id', ev.id, 'derivation', 'invoice deal/customer foreign-key chain'));
+          END IF;
+        END IF;
         FOR v_payment_id IN
           SELECT id FROM public.payments
           WHERE invoice_id = v_invoice_id AND business_id = ev.business_id
