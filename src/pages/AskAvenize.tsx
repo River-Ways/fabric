@@ -20,6 +20,7 @@ import { AiAnswer } from '../components/AiAnswer'
 import { deriveAssistantState, isAiMessageBusy, type AiMessageState } from '../lib/aiMessageState'
 import { businessObjectRoute, type BusinessObject } from '../lib/businessObject'
 import { formatDateTime } from '../lib/format'
+import { BusinessMemoryPanel } from '../components/BusinessMemoryPanel'
 
 type Execution = { status: string; evidence: string[]; error?: string; runId?: string }
 type Approval = { status: string; runId: string; intent?: ReturnType<typeof getSarahActionIntent> }
@@ -439,6 +440,8 @@ export default function AskAvenize() {
           </button>
         ) : null}
       </div>
+
+      <BusinessMemoryPanel />
 
       {pendingApprovals.length > 0 ? (
         <div className="mb-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-3">
