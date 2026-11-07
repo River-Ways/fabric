@@ -60,7 +60,7 @@ Model changes require a new embedding version and a controlled re-index. Never c
 18. Added a staged graph-event repair migration that registers relationship derivation for DealWon, PaymentReceived, EmployeeJoined, lead_created, and task_created. It backfills only the graph projection from existing events and deliberately does not replay unrelated workflows.
 19. Added SQL invariants for the graph handler's SECURITY DEFINER status, internal-only execute permissions, and five active event registrations.
 20. Registered the vector and graph migrations plus their schema/RPC contracts in the repository governance manifests.
-22. Updated the fresh-chain CI service to use the pgvector-enabled PostgreSQL 15 image, created the Supabase `extensions` schema in the CI shim, and wired both SQL security assertion files into the chain workflow.
+22. Updated both GitHub database workflows and the zero-cost local verification script to use the pgvector-enabled PostgreSQL 15 image; created the Supabase `extensions` schema in the CI shim and wired both SQL security assertion files into the CI and local database runs.
 23. Added streaming UTF-8 request-body size enforcement and Deno tests for normal, oversized, and multibyte request bodies.
 24. No automatic document ingestion or object-storage migration is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
