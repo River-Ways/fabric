@@ -71,10 +71,10 @@ export default function SignDocument() {
   const loadData = useCallback(async () => {
     if (!token) return
     try {
-      const { data, error: rpcErr } = await supabase.rpc('get_signature_request_by_token', {
-        p_token: token,
+      const { data, error: invokeErr } = await supabase.functions.invoke('signature-public', {
+        body: { action: 'load', token },
       })
-      if (rpcErr) throw rpcErr
+      if (invokeErr) throw invokeErr
 
       if (data?.error === 'not_found' || !data) {
         setError('This signing link is invalid or has expired.')
@@ -99,11 +99,7 @@ export default function SignDocument() {
         setDone(true)
       } else if (r.status === 'pending' || r.status === 'viewed' || r.status === 'partially_signed') {
         if (s.status === 'pending' || s.status === 'viewed') {
-          if (s.status === 'pending') {
-            supabase.rpc('mark_signature_viewed', { p_token: token }).then(() => {
-              setSigner(prev => prev ? { ...prev, status: 'viewed', viewed_at: new Date().toISOString() } : prev)
-            })
-          }
+          // The token broker records the view after validating the signer and request.
         } else {
           setError('This signing link is no longer available.')
         }
@@ -172,22 +168,27 @@ export default function SignDocument() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file || !signer) return
+    setError(null)
+    const allowedTypes = new Set(['image/png', 'image/jpeg', 'image/webp'])
+    if (!allowedTypes.has(file.type) || file.size > 256 * 1024) {
+      setError('Use a PNG, JPEG or WebP signature image up to 256 KB.')
+      e.target.value = ''
+      return
+    }
     setSubmitting(true)
     try {
-      const ext = file.name.split('.').pop()
-      const path = `signatures/${signer.id}-${Date.now()}.${ext}`
-      const { error: upErr } = await supabase.storage.from('signatures').upload(path, file, {
-        cacheControl: '3600',
-        upsert: true,
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Invalid image'))
+        reader.onerror = () => reject(new Error('Could not read image'))
+        reader.readAsDataURL(file)
       })
-      if (upErr) throw upErr
-      const { data: urlData } = supabase.storage.from('signatures').getPublicUrl(path)
-      setUploadedUrl(urlData.publicUrl)
-    } catch (err) {
-      console.error('Upload failed:', err)
-      setError('Could not upload the signature image.')
+      setUploadedUrl(dataUrl)
+    } catch {
+      setError('Could not read the signature image.')
     } finally {
       setSubmitting(false)
+      e.target.value = ''
     }
   }
 
@@ -218,24 +219,6 @@ export default function SignDocument() {
     return canvas.toDataURL('image/png')
   }
 
-  const uploadDataUrl = async (dataUrl: string): Promise<string> => {
-    if (!signer) return dataUrl
-    // For drawn/typed signatures stored as data URLs, upload to Storage so
-    // the record has a persistent, fetchable URL.
-    const blob = await (await fetch(dataUrl)).blob()
-    const path = `signatures/${signer.id}-${Date.now()}.png`
-    const { error: upErr } = await supabase.storage.from('signatures').upload(path, blob, {
-      cacheControl: '3600',
-      upsert: true,
-    })
-    if (upErr) {
-      console.warn('Storage upload failed, falling back to data URL', upErr)
-      return dataUrl
-    }
-    const { data: urlData } = supabase.storage.from('signatures').getPublicUrl(path)
-    return urlData.publicUrl
-  }
-
   const handleSign = async () => {
     if (!token) return
     const sigUrl = await getSignatureUrl()
@@ -246,16 +229,10 @@ export default function SignDocument() {
     setSubmitting(true)
     setError(null)
     try {
-      const storedUrl = sigUrl.startsWith('data:')
-        ? await uploadDataUrl(sigUrl)
-        : sigUrl
-
-      const { data, error: rpcErr } = await supabase.rpc('record_signature', {
-        p_token: token,
-        p_signature_image_url: storedUrl,
-        p_user_agent: navigator.userAgent,
+      const { data, error: invokeErr } = await supabase.functions.invoke('signature-public', {
+        body: { action: 'sign', token, signatureImage: sigUrl },
       })
-      if (rpcErr) throw rpcErr
+      if (invokeErr) throw invokeErr
       if (data?.error) {
         setError('This document may have already been signed or is no longer available.')
         return
@@ -275,8 +252,10 @@ export default function SignDocument() {
     if (!confirm('Are you sure you want to decline to sign this document?')) return
     setSubmitting(true)
     try {
-      const { error: rpcErr } = await supabase.rpc('decline_signature', { p_token: token })
-      if (rpcErr) throw rpcErr
+      const { error: invokeErr } = await supabase.functions.invoke('signature-public', {
+        body: { action: 'decline', token },
+      })
+      if (invokeErr) throw invokeErr
       setError('You have declined to sign this document.')
       setSigner(prev => prev ? { ...prev, status: 'declined' } : prev)
     } catch (err) {
@@ -383,7 +362,7 @@ export default function SignDocument() {
                 </div>
                 <div className="p-6">
                   <p className="text-sm font-medium text-[#5F6368] mb-2">Document</p>
-                  {request.document_url.endsWith('.pdf') ? (
+                  {request.document_name.toLowerCase().endsWith('.pdf') ? (
                     <iframe
                       src={request.document_url}
                       title={request.document_name}
@@ -472,7 +451,7 @@ export default function SignDocument() {
                         <span className="text-sm text-[#5F6368]">
                           {uploadedUrl ? 'Signature uploaded ✓' : 'Click to upload an image of your signature'}
                         </span>
-                        <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
+                        <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUpload} className="hidden" />
                       </label>
                     </div>
                   )}
