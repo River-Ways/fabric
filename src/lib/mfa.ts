@@ -66,8 +66,9 @@ export async function getUserMfa(session: Session | null): Promise<UserMfaRow | 
     .maybeSingle()
 
   if (error) {
-    console.warn('Failed to load MFA row:', error.message)
-    return null
+    // Fail closed: an unavailable MFA record is not proof that MFA is disabled.
+    console.error('Failed to load MFA row:', error.message)
+    throw new Error('MFA status could not be verified')
   }
   return data as UserMfaRow | null
 }
