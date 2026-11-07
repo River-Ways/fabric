@@ -45,3 +45,11 @@ REVOKE EXECUTE ON FUNCTION public.log_security_event(text,uuid,text,text,text,uu
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)
   TO service_role;
+
+
+-- Raw API-key verification is invoked only by the service-role API gateway.
+-- Browser roles must not be able to use this RPC as a key-validity oracle.
+REVOKE EXECUTE ON FUNCTION public.verify_api_key(text,inet)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_api_key(text,inet)
+  TO service_role;
