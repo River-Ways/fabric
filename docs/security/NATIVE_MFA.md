@@ -16,7 +16,7 @@ Avenize uses Supabase Auth's native TOTP MFA factors. The former browser-only
 - The legacy `public.user_mfa` table is empty in the inspected production
   database. A release migration removes client-role privileges and policies
   while retaining the table for schema compatibility.
-- A second release migration adds opt-in AAL2 restrictive policies to 44
+- A second release migration adds opt-in AAL2 restrictive policies to 58
   sensitive tables and AAL2 checks inside 13 high-impact SECURITY DEFINER
   mutation RPCs. Users without a verified factor retain existing access;
   users who enrol must use an AAL2 session for those resources and operations.
@@ -36,7 +36,7 @@ verified.
   Auth population.
 - Legacy `user_mfa` rows: 0.
 - Supabase native TOTP APIs are documented as available on all projects.
-- The 44-table / 13-RPC AAL2 migration, legacy MFA table lockdown, storage
+- The 58-table / 13-RPC AAL2 migration, legacy MFA table lockdown, storage
   bucket lockdown and internal RPC execute lockdown all passed transaction
   rehearsals with rollback; no production database changes were persisted.
 - No production MFA enrollment or application deployment was performed.
