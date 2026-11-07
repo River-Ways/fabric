@@ -45,6 +45,7 @@ export default function Knowledge() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<KBPage[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [showNewPage, setShowNewPage] = useState(false)
   const [newPageTitle, setNewPageTitle] = useState('')
@@ -72,29 +73,35 @@ export default function Knowledge() {
   }
 
   const loadSpaces = async () => {
+    setLoadError(null)
     try {
-      const { data } = await supabase.from('kb_spaces').select('*').order('is_default', { ascending: false })
+      const { data, error } = await supabase.from('kb_spaces').select('*').order('is_default', { ascending: false })
+      if (error) throw error
       if (data && data.length > 0) {
         setSpaces(data as KBSpace[])
         if (!selectedSpace) setSelectedSpace(data[0] as KBSpace)
       } else {
         setSpaces([])
-        
+        setLoading(false)
       }
-    } catch {
-      setSpaces([])
-      
+    } catch (error) {
+      console.error('Knowledge spaces could not be loaded:', error)
+      setLoadError('Knowledge spaces could not be loaded. Existing pages have not been cleared.')
+      setLoading(false)
     }
   }
 
   const loadPages = async (spaceId: string) => {
+    setLoading(true)
+    setLoadError(null)
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('kb_pages')
         .select('*')
         .eq('space_id', spaceId)
         .eq('is_archived', false)
         .order('created_at')
+      if (error) throw error
 
       if (data && data.length > 0) {
         const tree = buildTree(data as KBPage[])
@@ -102,10 +109,12 @@ export default function Knowledge() {
       } else {
         setPages([])
       }
-    } catch {
-      setPages([])
+    } catch (error) {
+      console.error('Knowledge pages could not be loaded:', error)
+      setLoadError('Pages in this knowledge space could not be loaded. The existing page tree has been preserved.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
@@ -384,7 +393,9 @@ export default function Knowledge() {
               <Plus size={14} />
             </button>
           </div>
-          {loading ? (
+          {loadError ? (
+            <AvenizeState kind="error" title="Knowledge content is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => selectedSpace ? void loadPages(selectedSpace.id) : void loadSpaces() }} compact />
+          ) : loading ? (
             <AvenizeState kind="loading" title="Loading pages" description="Getting your knowledge workspace ready." compact />
           ) : pages.length === 0 ? (
             <AvenizeState kind="first-use" title="No pages yet" description="Create your first page to start building your team's knowledge base." action={{ label: 'Create page', onClick: () => setShowNewPage(true) }} compact />
