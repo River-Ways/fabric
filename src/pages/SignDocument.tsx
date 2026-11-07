@@ -97,7 +97,7 @@ export default function SignDocument() {
       } else if (r.status === 'signed' || s.status === 'signed') {
         setRequestCompleted(r.status === 'signed')
         setDone(true)
-      } else if (r.status === 'pending' || r.status === 'viewed' || r.status === 'partially_signed') {
+      } else if (r.status === 'pending' || r.status === 'sent' || r.status === 'viewed' || r.status === 'partially_signed') {
         if (s.status === 'pending' || s.status === 'viewed') {
           // The token broker records the view after validating the signer and request.
         } else {
