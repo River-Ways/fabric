@@ -212,9 +212,18 @@ DO $$ BEGIN
   END IF;
 END $$;
 
-INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES ('CampaignConverted','handler_update_entity_freshness',10,'Refresh campaign freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+UPDATE public.business_event_handlers
+SET run_order = 10, is_active = TRUE
+WHERE event_type = 'CampaignConverted'
+  AND handler_fn = 'handler_update_entity_freshness';
+
+INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active)
+SELECT 'CampaignConverted', 'handler_update_entity_freshness', 10, TRUE
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.business_event_handlers
+  WHERE event_type = 'CampaignConverted'
+    AND handler_fn = 'handler_update_entity_freshness'
+);
 
 -- ============================================================
 -- 4. ADD ContractExpiring (scheduled detector, like CustomerInactive)
@@ -282,9 +291,18 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 GRANT EXECUTE ON FUNCTION detect_contracts_expiring(INTEGER) TO authenticated;
 GRANT EXECUTE ON FUNCTION detect_contracts_expiring_all(INTEGER) TO authenticated;
 
-INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES ('ContractExpiring','handler_update_entity_freshness',10,'Refresh contract freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+UPDATE public.business_event_handlers
+SET run_order = 10, is_active = TRUE
+WHERE event_type = 'ContractExpiring'
+  AND handler_fn = 'handler_update_entity_freshness';
+
+INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active)
+SELECT 'ContractExpiring', 'handler_update_entity_freshness', 10, TRUE
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.business_event_handlers
+  WHERE event_type = 'ContractExpiring'
+    AND handler_fn = 'handler_update_entity_freshness'
+);
 
 -- ============================================================
 -- 5. ADD PayrollDue (scheduled detector)
@@ -351,9 +369,18 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 GRANT EXECUTE ON FUNCTION detect_payroll_due(INTEGER) TO authenticated;
 GRANT EXECUTE ON FUNCTION detect_payroll_due_all(INTEGER) TO authenticated;
 
-INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES ('PayrollDue','handler_update_entity_freshness',10,'Refresh payroll freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+UPDATE public.business_event_handlers
+SET run_order = 10, is_active = TRUE
+WHERE event_type = 'PayrollDue'
+  AND handler_fn = 'handler_update_entity_freshness';
+
+INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active)
+SELECT 'PayrollDue', 'handler_update_entity_freshness', 10, TRUE
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.business_event_handlers
+  WHERE event_type = 'PayrollDue'
+    AND handler_fn = 'handler_update_entity_freshness'
+);
 
 -- ============================================================
 -- 6. pg_cron schedules for the detectors (best-effort if pg_cron absent)
