@@ -461,7 +461,8 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
           ) : !isCheckedOut ? (
             <button
               onClick={handleCheckOut}
-              className="px-8 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium"
+              disabled={checkingIn}
+              className="px-8 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium disabled:opacity-50"
             >
               Check Out
             </button>
