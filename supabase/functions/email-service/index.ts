@@ -10,7 +10,7 @@
 // domains (business_email_domains, verified) override the platform From.
 //
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY,
-//      EMAIL_FROM (default platform From), EMAIL_SERVICE_CRON_SECRET (optional).
+//      EMAIL_FROM (default platform From). The pg_cron credential remains in Vault and is checked by a service-role-only verifier.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
@@ -42,15 +42,24 @@ serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const resendKey = Deno.env.get('RESEND_API_KEY')
   const defaultFrom = Deno.env.get('EMAIL_FROM') || 'Avenize <notifications@avenize.app>'
-  const cronSecret = Deno.env.get('EMAIL_SERVICE_CRON_SECRET')
-
+  // The cron credential stays in Supabase Vault and is checked using a
+  // service-role-only boolean RPC. It is not copied into Edge Function env,
+  // committed source, logs, or response bodies.
+  const admin = createClient(supabaseUrl, serviceKey)
   const authHeader = req.headers.get('Authorization') || ''
-  const bearer = authHeader.replace(/^Bearer\s+/i, '')
+  const bearer = authHeader.replace(/^Bearer\\s+/i, '')
   const isService = bearer === serviceKey
-  const isCron = cronSecret && req.headers.get('x-cron-secret') === cronSecret
+  const suppliedCronSecret = req.headers.get('x-cron-secret') || ''
+  let isCron = false
+  if (!isService && suppliedCronSecret) {
+    const { data: secretMatches, error: secretError } = await admin.rpc(
+      'verify_email_service_cron_secret',
+      { p_secret: suppliedCronSecret },
+    )
+    isCron = !secretError && secretMatches === true
+  }
   if (!isService && !isCron) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
-  const admin = createClient(supabaseUrl, serviceKey)
   const body = await req.json().catch(() => ({}))
   const action = String(body.action || 'process')
 
