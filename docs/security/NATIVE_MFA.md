@@ -16,14 +16,19 @@ Avenize uses Supabase Auth's native TOTP MFA factors. The former browser-only
 - The legacy `public.user_mfa` table is empty in the inspected production
   database. A release migration removes client-role privileges and policies
   while retaining the table for schema compatibility.
+- A second release migration adds opt-in AAL2 restrictive policies to 44
+  sensitive tables and AAL2 checks inside 13 high-impact SECURITY DEFINER
+  mutation RPCs. Users without a verified factor retain existing access;
+  users who enrol must use an AAL2 session for those resources and operations.
 
 ## Important boundary
 
-The application route gate protects normal browser navigation. It is not a
-substitute for database/API enforcement. Sensitive database RPCs and RLS
-policies must independently require the JWT `aal2` claim where the risk
-warrants it. This is a separate release hardening task; do not claim global
-AAL2 enforcement until that work is verified.
+The application route gate protects normal browser navigation. The prepared
+AAL2 migration adds independent database enforcement for selected sensitive
+resources and mutation RPCs. It has passed a production transaction rehearsal
+and was rolled back; it has not been applied to production. Do not claim live
+AAL2 database enforcement until the migration is released and independently
+verified.
 
 ## Production evidence at preparation time
 
@@ -31,8 +36,10 @@ AAL2 enforcement until that work is verified.
   Auth population.
 - Legacy `user_mfa` rows: 0.
 - Supabase native TOTP APIs are documented as available on all projects.
-- No production MFA enrollment, database migration, or application deployment
-  was performed during preparation.
+- The 44-table / 13-RPC AAL2 migration, legacy MFA table lockdown, storage
+  bucket lockdown and internal RPC execute lockdown all passed transaction
+  rehearsals with rollback; no production database changes were persisted.
+- No production MFA enrollment or application deployment was performed.
 
 Owners and administrators should enroll an authenticator before AAL2 is made
 mandatory for high-risk write operations. Prefer a second authenticator on a
