@@ -19,6 +19,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `award_xp` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `award_xp_with_streak` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `blocked_work` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
+| `book_appointment_by_slug` | slug | **YES** | authenticated | SLUG_SCOPED_BOOKING | P1 |
 | `bootstrap_business` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `bootstrap_business` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `business_relationships` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
