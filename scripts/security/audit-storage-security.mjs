@@ -7,6 +7,7 @@ for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
   for (const match of text.matchAll(/(?:INSERT INTO|UPDATE)\s+storage\.buckets[\s\S]{0,300}?(?:'([a-zA-Z0-9_-]+)'|id\s*=\s*'([a-zA-Z0-9_-]+)')[\s\S]{0,120}?public\s*=\s*(TRUE|FALSE)/gi)) buckets.set(match[1] || match[2], match[3].toUpperCase() === 'TRUE')
   for (const match of text.matchAll(/UPDATE\s+storage\.buckets\s+SET\s+public\s*=\s*(TRUE|FALSE)[\s\S]{0,240}?WHERE\s+id\s*=\s*'([a-zA-Z0-9_-]+)'/gi)) buckets.set(match[2], match[1].toUpperCase() === 'TRUE')
+  for (const match of text.matchAll(/UPDATE\s+storage\.buckets\s+SET\s+public\s*=\s*(TRUE|FALSE)[\s\S]{0,240}?WHERE\s+id\s+IN\s*\(([^)]*)\)/gi)) for (const id of match[2].matchAll(/'([a-zA-Z0-9_-]+)'/g)) buckets.set(id[1], match[1].toUpperCase() === 'TRUE')
   if (/UPDATE\s+storage\.buckets[\s\S]{0,200}SET\s+public\s*=\s*FALSE[\s\S]{0,200}WHERE\s+id\s*=\s*'documents'/i.test(text)) buckets.set('documents', false)
   for (const match of text.matchAll(/DROP POLICY IF EXISTS\s+"([^"]+)"\s+ON\s+storage\.objects/gi)) policies.delete(match[1])
   for (const match of text.matchAll(/CREATE POLICY\s+"([^"]+)"\s+ON\s+storage\.objects\s+FOR\s+(SELECT|INSERT|UPDATE|DELETE)[\s\S]{0,1400}?/gi)) { const start = match.index ?? 0; policies.set(match[1], { file, name: match[1], command: match[2], fragment: text.slice(start, start + 1800) }) }
