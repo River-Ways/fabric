@@ -3308,3 +3308,16 @@ button, a, input, select, textarea {
    ---------------------------------------------------------------------------- */
 .av-route-enter { transform: none !important; }
 
+
+
+/* Canonical compatibility aliases consumed by the explicit dark-surface layer.
+   Keep these mapped to the active Avenize tokens so workspace branding and theme
+   changes flow through without a second palette or an undefined custom property. */
+:root {
+  --avenize-accent: var(--av-accent);
+  --avenize-background: var(--av-surface);
+  --avenize-on-primary: var(--av-on-primary);
+  --avenize-primary: var(--av-primary);
+  --avenize-surface: var(--av-surface);
+  --avenize-text: var(--av-text);
+}
