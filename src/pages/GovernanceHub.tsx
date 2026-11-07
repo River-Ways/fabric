@@ -286,7 +286,7 @@ export function GraphTab({ bid }: { bid?: string }) {
                   </div>
                 ))}
               </div>
-            ) : !traverseBusy ? <p className="mt-2 text-xs text-[var(--av-text-muted)]">No downstream relationships are mapped from this record yet.</p> : null}
+            ) : !traverseBusy ? <p className="mt-2 text-xs text-[var(--av-text-muted)]">No connected relationships are mapped from this record yet.</p> : null}
           </div>
         )}
         {graphActionError && <p role="status" className="text-xs text-[var(--av-text-muted)]">{graphActionError}</p>}
