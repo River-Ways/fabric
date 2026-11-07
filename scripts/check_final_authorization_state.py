@@ -28,13 +28,14 @@ Exit 0 clean, 1 offenders, 2 usage error.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
-APPROVED = ROOT / "supabase" / "contract" / "convergence_plan.approved.json"
+APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.approved.json"))).resolve()
 
 # Copied from the closure's assertion B — keep in sync deliberately, not
 # accidentally: a divergence would let one check pass while the other fails.
