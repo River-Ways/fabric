@@ -1,6 +1,131 @@
 -- Payroll and employment-contract privacy.
 -- Remove permissive policies whose OR semantics bypass narrower role/row rules.
 
+-- Repair the live leave approval contract before tightening access.
+ALTER TABLE public.leave_requests
+  ADD COLUMN IF NOT EXISTS approved_by uuid REFERENCES public.staff(id),
+  ADD COLUMN IF NOT EXISTS approved_at timestamptz,
+  ADD COLUMN IF NOT EXISTS rejection_reason text,
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
+
+ALTER TABLE public.leave_balances
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
+
+CREATE OR REPLACE FUNCTION public.approve_leave_request(
+  p_request_id uuid,
+  p_approved_by uuid,
+  p_comments text DEFAULT NULL
+)
+RETURNS public.leave_requests
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_request public.leave_requests%ROWTYPE;
+  v_staff public.staff%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.staff
+  WHERE user_id = auth.uid()
+    AND COALESCE(is_active, active, true) IS TRUE
+  LIMIT 1;
+
+  IF v_staff.id IS NULL
+     OR v_staff.role NOT IN ('owner','admin','manager')
+     OR p_approved_by IS DISTINCT FROM v_staff.id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.leave_requests
+  WHERE id = p_request_id
+    AND business_id = v_staff.business_id
+  FOR UPDATE;
+
+  IF v_request.id IS NULL OR v_request.status <> 'pending' THEN
+    RAISE EXCEPTION 'Leave request is not pending';
+  END IF;
+
+  UPDATE public.leave_requests
+  SET status = 'approved',
+      approved_by = v_staff.id,
+      approved_at = now(),
+      rejection_reason = p_comments,
+      updated_at = now()
+  WHERE id = p_request_id;
+
+  UPDATE public.leave_balances
+  SET used_days = used_days + v_request.days_requested,
+      pending_days = greatest(pending_days - v_request.days_requested, 0),
+      updated_at = now()
+  WHERE staff_id = v_request.staff_id
+    AND leave_type_id = v_request.leave_type_id;
+
+  RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.reject_leave_request(
+  p_request_id uuid,
+  p_approved_by uuid,
+  p_reason text
+)
+RETURNS public.leave_requests
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_request public.leave_requests%ROWTYPE;
+  v_staff public.staff%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.staff
+  WHERE user_id = auth.uid()
+    AND COALESCE(is_active, active, true) IS TRUE
+  LIMIT 1;
+
+  IF v_staff.id IS NULL
+     OR v_staff.role NOT IN ('owner','admin','manager')
+     OR p_approved_by IS DISTINCT FROM v_staff.id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.leave_requests
+  WHERE id = p_request_id
+    AND business_id = v_staff.business_id
+  FOR UPDATE;
+
+  IF v_request.id IS NULL OR v_request.status <> 'pending' THEN
+    RAISE EXCEPTION 'Leave request is not pending';
+  END IF;
+
+  UPDATE public.leave_requests
+  SET status = 'rejected',
+      approved_by = v_staff.id,
+      approved_at = now(),
+      rejection_reason = p_reason,
+      updated_at = now()
+  WHERE id = p_request_id;
+
+  UPDATE public.leave_balances
+  SET pending_days = greatest(pending_days - v_request.days_requested, 0),
+      updated_at = now()
+  WHERE staff_id = v_request.staff_id
+    AND leave_type_id = v_request.leave_type_id;
+
+  RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.approve_leave_request(uuid, uuid, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.reject_leave_request(uuid, uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_leave_request(uuid, uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.reject_leave_request(uuid, uuid, text) TO authenticated;
+
+
 DROP POLICY IF EXISTS payroll_business_all ON public.payroll_records;
 DROP POLICY IF EXISTS payroll_select_same_business ON public.payroll_records;
 DROP POLICY IF EXISTS payroll_manage_admin ON public.payroll_records;
@@ -231,7 +356,21 @@ DROP POLICY IF EXISTS "Staff access own performance" ON public.performance_revie
 DROP POLICY IF EXISTS leave_requests_tenant_read ON public.leave_requests;
 DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_update ON public.leave_requests;
+DROP POLICY IF EXISTS leave_requests_self_insert ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_read ON public.leave_requests;
+
+CREATE POLICY leave_requests_self_insert
+  ON public.leave_requests
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    staff_id = (SELECT cs.id FROM public.get_current_staff() cs LIMIT 1)
+    AND business_id = (SELECT cs.business_id FROM public.get_current_staff() cs LIMIT 1)
+    AND status = 'pending'
+    AND approved_by IS NULL
+    AND approved_at IS NULL
+  );
+
 CREATE POLICY leave_requests_self_read
   ON public.leave_requests
   FOR SELECT
@@ -367,6 +506,33 @@ BEGIN
       AND policyname IN ('attendance_records_self_insert','attendance_records_self_update')
   ) THEN
     RAISE EXCEPTION 'Direct employee attendance writes remain enabled';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated',
+      'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated',
+      'public.reject_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon',
+      'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon',
+      'public.reject_leave_request(uuid,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Leave approval RPC execution grants are incorrect';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'leave_requests' AND column_name = 'approved_by'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'leave_requests' AND column_name = 'approved_at'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'leave_requests' AND column_name = 'rejection_reason'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'leave_balances' AND column_name = 'updated_at'
+  ) THEN
+    RAISE EXCEPTION 'Leave approval schema repair is incomplete';
   END IF;
 
   IF EXISTS (
