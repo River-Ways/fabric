@@ -186,8 +186,8 @@ FROM desired
 WHERE handler.event_type = desired.event_type
   AND handler.handler_fn = 'handler_derive_relationships';
 
--- Serialize registry reconciliation because the live table has no unique
--- (event_type, handler_fn) constraint.
+-- Reconcile without relying on the live table's missing unique
+-- (event_type, handler_fn) constraint; migration files are applied serially.
 -- The live registry has no unique (event_type, handler_fn) constraint. Remove
 -- any pre-existing duplicates for this handler before inserting missing rows.
 DELETE FROM public.business_event_handlers AS duplicate
