@@ -71,6 +71,7 @@ const budgetsSource = fs.readFileSync(path.join(root, 'src/pages/Budgets.tsx'), 
 const customerSuccessSource = fs.readFileSync(path.join(root, 'src/pages/CustomerSuccess.tsx'), 'utf8')
 const knowledgeSource = fs.readFileSync(path.join(root, 'src/pages/Knowledge.tsx'), 'utf8')
 const ticketsSource = fs.readFileSync(path.join(root, 'src/pages/Tickets.tsx'), 'utf8')
+const expenseClaimsSource = fs.readFileSync(path.join(root, 'src/pages/ExpenseClaims.tsx'), 'utf8')
 const languageSource = fs.readFileSync(path.join(root, 'src/lib/languageRegistry.ts'), 'utf8')
 const currencySource = fs.readFileSync(path.join(root, 'src/lib/currencyCatalog.ts'), 'utf8')
 const localeSource = fs.readFileSync(path.join(root, 'src/lib/LocaleContext.tsx'), 'utf8')
@@ -113,6 +114,7 @@ const pageHeaderPages = [
   'src/pages/PurchaseOrders.tsx',
   'src/pages/Budgets.tsx',
   'src/pages/CustomerSuccess.tsx',
+  'src/pages/ExpenseClaims.tsx',
 ]
 const pageHeaderAdoption = pageHeaderPages.every((file) =>
   fs.readFileSync(path.join(root, file), 'utf8').includes('AvenizePageHeader')
@@ -179,11 +181,12 @@ const checks = [
   ['customer success checks all customer, owner and action sources before rendering', /error: ae/.test(customerSuccessSource) && /error: ce/.test(customerSuccessSource) && /error: se/.test(customerSuccessSource) && /error: ace/.test(customerSuccessSource) && /AvenizeState kind="error"/.test(customerSuccessSource)],
   ['knowledge spaces and pages preserve the existing tree when source reads fail', /setLoadError/.test(knowledgeSource) && /error\) throw error/.test(knowledgeSource) && /AvenizeState kind="error"/.test(knowledgeSource) && !/setPages\(\[\]\)\s*\}\s*catch/.test(knowledgeSource)],
   ['support ticket and assignee query failures are not rendered as an empty queue', /staffError/.test(ticketsSource) && /setLoadError/.test(ticketsSource) && /AvenizeState kind="error"/.test(ticketsSource) && !/setTickets\(\[\]\)\s*\}\s*catch/.test(ticketsSource)],
+  ['expense claims preserve source errors and adopt the shared page header', /setError\(/.test(expenseClaimsSource) && /AvenizeState/.test(expenseClaimsSource) && /AvenizePageHeader/.test(expenseClaimsSource)],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['skip navigation', /av-skip-link/.test(shellSource) && /id="avenize-main-content"/.test(shellSource)],
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
   ['labelled navigation landmarks', /aria-label="Primary navigation"/.test(shellSource) && /aria-label="Mobile navigation"/.test(shellSource)],
-  ['shared page header adopted by thirty-one business pages', pageHeaderAdoption],
+  ['shared page header adopted by thirty-two business pages', pageHeaderAdoption],
   ['shared segmented control adopted by eight modules', segmentedControlAdoption],
   ['shared page header styling', /av-page-title/.test(refinement) && /av-page-header__actions/.test(refinement)],
   ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
