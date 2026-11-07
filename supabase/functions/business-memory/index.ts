@@ -33,6 +33,35 @@ function cleanText(value: unknown, max: number): string {
   return value.normalize('NFKC').replace(/\u0000/g, '').trim().slice(0, max)
 }
 
+
+async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+  const reader = request.body?.getReader()
+  if (!reader) return ''
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel()
+        throw new Error('BODY_TOO_LARGE')
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+}
+
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -124,12 +153,12 @@ Deno.serve(async (request) => {
 
   let body: unknown
   try {
-    const rawBody = await request.text()
-    if (new TextEncoder().encode(rawBody).byteLength > 50000) {
+    const rawBody = await readBoundedBody(request, 50000)
+    body = JSON.parse(rawBody)
+  } catch (error) {
+    if (error instanceof Error && error.message === 'BODY_TOO_LARGE') {
       return json({ error: 'Request body is too large.' }, 413, origin)
     }
-    body = JSON.parse(rawBody)
-  } catch {
     return json({ error: 'A valid JSON request is required.' }, 400, origin)
   }
   if (!isRecord(body) || typeof body.operation !== 'string') {
