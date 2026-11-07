@@ -81,6 +81,54 @@ VALUES
   ('c5300000-0000-4000-8000-000000000802', 'c5300000-0000-4000-8000-000000000103', '2026-Q3', 3, 'Member B strengths')
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO public.company_documents (id, business_id, title, document_type, file_url)
+VALUES
+  ('c5300000-0000-4000-8000-000000000901', 'c5300000-0000-4000-8000-000000000001', 'Staff Handbook', 'policy', 'business/handbook.pdf'),
+  ('c5300000-0000-4000-8000-000000000902', 'c5300000-0000-4000-8000-000000000001', 'Company Strategy', 'strategy', 'business/strategy.pdf')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.legal_contracts (id, business_id, title, contract_type, counterparty, counterparty_type, owner_id)
+VALUES
+  ('c5300000-0000-4000-8000-000000000911', 'c5300000-0000-4000-8000-000000000001', 'Vendor Agreement', 'vendor', 'Vendor A', 'vendor', 'c5300000-0000-4000-8000-000000000101'),
+  ('c5300000-0000-4000-8000-000000000912', 'c5300000-0000-4000-8000-000000000001', 'Employment Agreement', 'employment', 'Member B', 'employee', 'c5300000-0000-4000-8000-000000000101')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.receipt_documents (id, business_id, uploaded_by, storage_path, original_filename, status)
+VALUES
+  ('c5300000-0000-4000-8000-000000000921', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000102', 'c5300000-0000-4000-8000-000000000001/c5300000-0000-4000-8000-000000000921.jpg', 'member-a.jpg', 'uploaded'),
+  ('c5300000-0000-4000-8000-000000000922', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000103', 'c5300000-0000-4000-8000-000000000001/c5300000-0000-4000-8000-000000000922.jpg', 'member-b.jpg', 'uploaded')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff_commissions (id, staff_id, deal_value, commission_amount, status)
+VALUES
+  ('c5300000-0000-4000-8000-000000000931', 'c5300000-0000-4000-8000-000000000102', 50000, 2500, 'pending'),
+  ('c5300000-0000-4000-8000-000000000932', 'c5300000-0000-4000-8000-000000000103', 80000, 4000, 'pending')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff_assignments (id, business_id, staff_id, assignment_type, entity_type, entity_id)
+VALUES
+  ('c5300000-0000-4000-8000-000000000941', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000102', 'general', 'project', 'c5300000-0000-4000-8000-000000000801'),
+  ('c5300000-0000-4000-8000-000000000942', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000103', 'general', 'project', 'c5300000-0000-4000-8000-000000000802')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff_offboarding_cases (id, business_id, staff_id, initiated_by, reason, effective_at, status)
+VALUES
+  ('c5300000-0000-4000-8000-000000000951', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000102', 'c5300000-0000-4000-8000-000000000101', 'Test case A', now(), 'completed'),
+  ('c5300000-0000-4000-8000-000000000952', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000103', 'c5300000-0000-4000-8000-000000000101', 'Test case B', now(), 'completed')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff_offboarding_items (id, case_id, business_id, staff_id, table_name, column_name, records_count, action)
+VALUES
+  ('c5300000-0000-4000-8000-000000000961', 'c5300000-0000-4000-8000-000000000951', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000102', 'tasks', 'assignee_id', 1, 'preserved'),
+  ('c5300000-0000-4000-8000-000000000962', 'c5300000-0000-4000-8000-000000000952', 'c5300000-0000-4000-8000-000000000001', 'c5300000-0000-4000-8000-000000000103', 'tasks', 'assignee_id', 1, 'preserved')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff_secondary_roles (id, staff_id, role, label)
+VALUES
+  ('c5300000-0000-4000-8000-000000000971', 'c5300000-0000-4000-8000-000000000102', 'team_lead', 'Test secondary role A'),
+  ('c5300000-0000-4000-8000-000000000972', 'c5300000-0000-4000-8000-000000000103', 'manager', 'Test secondary role B')
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.staff_contracts (id, staff_id, start_date, salary_amount)
 VALUES
   ('c5300000-0000-4000-8000-000000000301', 'c5300000-0000-4000-8000-000000000102', date '2026-01-01', 5000),
