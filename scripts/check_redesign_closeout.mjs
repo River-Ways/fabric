@@ -43,6 +43,35 @@ const checks = [
   ['complete state vocabulary', ['loading','first-use','empty','refreshing','saving','success','error','partial','offline','permission','not-found','no-results'].every((state) => fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8').includes(state))],
   ['UX constitution quality gate', /REMOVE BEFORE ADD/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8')) && /FINAL LAW/.test(fs.readFileSync(path.join(root, 'AVENIZE-DESIGN-CONSTITUTION.md'), 'utf8'))],
 ]
+// Public marketing pages share one responsive shell. Focused utility pages
+// (download and account deletion) intentionally keep their task-specific layout.
+const walkFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  const target = path.join(dir, entry.name)
+  return entry.isDirectory() ? walkFiles(target) : [target]
+})
+const publicHtml = walkFiles(path.join(root, 'public')).filter((file) => file.endsWith('.html'))
+const publicExceptions = new Set(['download/index.html', 'delete-account.html'])
+const publicShellFailures = publicHtml.filter((file) => {
+  const relative = path.relative(path.join(root, 'public'), file).split(path.sep).join('/')
+  if (publicExceptions.has(relative)) return false
+  const html = fs.readFileSync(file, 'utf8')
+  return !/<header\\b/i.test(html)
+    || !/<nav\\b/i.test(html)
+    || !/<footer\\b/i.test(html)
+    || !/<meta\\s+name=["']viewport["']/i.test(html)
+    || !/href=["']\\/discovery\\.css["']/.test(html)
+})
+if (publicShellFailures.length) console.error('Public pages missing the shared responsive shell:', publicShellFailures.map((file) => path.relative(root, file)).join(', '))
+checks.push(['public marketing shell consistency', publicShellFailures.length === 0])
+
+const publicCss = fs.readFileSync(path.join(root, 'public/discovery.css'), 'utf8')
+const packageConfig = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
+checks.push(['public Hanken stylesheet wired', /@import url\\(['"]\\/fonts\\/hanken-grotesk\\/wght\\.css['"]\\)/.test(publicCss)])
+checks.push(['public Hanken assets prepared for dev and build', packageConfig.scripts.predev === 'node scripts/copy-public-hanken-font.mjs' && packageConfig.scripts.prebuild === 'node scripts/copy-public-hanken-font.mjs'])
+const businessHome = fs.readFileSync(path.join(root, 'src/pages/BusinessHomeExperience.tsx'), 'utf8')
+const commandCenter = fs.readFileSync(path.join(root, 'src/components/BusinessCommandCenter.tsx'), 'utf8')
+checks.push(['business home loading and partial states', /finally\\s*\\{\\s*if \\(active\\) setLoading\\(false\\)/.test(businessHome) && /loading=\\{loading\\}/.test(businessHome) && /partial=\\{partial\\}/.test(businessHome) && /Building your business picture/.test(commandCenter) && /Some information is unavailable/.test(commandCenter)])
+
 const failures = checks.filter(([, ok]) => !ok)
 for (const [name, ok] of checks) console.log((ok ? 'PASS' : 'FAIL') + ' ' + name)
 if (failures.length) process.exit(1)
