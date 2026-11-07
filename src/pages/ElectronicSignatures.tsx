@@ -238,7 +238,7 @@ export default function ElectronicSignatures() {
         try {
           if (/%2f|%5c|%2e/i.test(url)) return null
           const path = decodeURIComponent(url.slice(index + marker.length).split('?')[0])
-          return !path.includes('%') && path.startsWith(`${staff.business_id}/`) && !path.split('/').some(part => part === '..' || part === '.' || !part)
+          return !path.includes('%') && path.startsWith(`${staff.business_id}/signatures/`) && !path.split('/').some(part => part === '..' || part === '.' || !part)
             ? path
             : null
         } catch {
