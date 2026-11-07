@@ -69,7 +69,9 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "predev": "node scripts/copy-public-hanken-font.mjs",
+    "prebuild": "node scripts/copy-public-hanken-font.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
