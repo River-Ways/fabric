@@ -906,3 +906,22 @@ html.dark [data-avenize-shell="true"] .av-shell-nav {
     -webkit-backdrop-filter: none !important;
   }
 }
+/* Shell control ergonomics: make the entire navigation system comfortable
+   for touch without changing the information architecture. */
+[data-avenize-shell="true"] .av-shell-sidebar nav a,
+[data-avenize-shell="true"] .av-shell-sidebar nav button,
+[data-avenize-shell="true"] .av-shell-sidebar > div button,
+[data-avenize-shell="true"] .av-shell-header button,
+[data-avenize-shell="true"] .av-shell-header a {
+  min-height: 44px;
+}
+[data-avenize-shell="true"] .av-shell-sidebar nav > div > button {
+  min-height: 44px !important;
+}
+[data-avenize-shell="true"] .av-shell-sidebar nav a {
+  display: flex;
+  align-items: center;
+}
+[data-avenize-shell="true"] .av-shell-header .av-shell-search {
+  min-height: 44px;
+}
