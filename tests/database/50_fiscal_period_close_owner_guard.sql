@@ -1,6 +1,8 @@
 -- Regression: only an active business owner/admin may close a fiscal period.
 \set ON_ERROR_STOP on
 
+begin;
+
 delete from public.avenize_fiscal_periods where id = 'c5000000-0000-4000-8000-000000000001';
 delete from public.staff where business_id = 'c5000000-0000-4000-8000-000000000001';
 delete from public.businesses where id = 'c5000000-0000-4000-8000-000000000001';
@@ -74,5 +76,9 @@ $verify$;
 delete from public.avenize_fiscal_periods where id = 'c5000000-0000-4000-8000-000000000001';
 delete from public.staff where business_id = 'c5000000-0000-4000-8000-000000000001';
 delete from public.businesses where id = 'c5000000-0000-4000-8000-000000000001';
+delete from auth.users where id in (
+  'c5000000-0000-4000-8000-0000000000a1',
+  'c5000000-0000-4000-8000-0000000000a2'
+);
 
 commit;
