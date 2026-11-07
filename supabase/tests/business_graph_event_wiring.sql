@@ -65,5 +65,24 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'business_search must remain SECURITY DEFINER with active staff membership scoping';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.business_relationships_bidirectional(uuid,text,uuid,integer)'::regprocedure
+      AND NOT prosecdef
+      AND pg_get_functiondef(oid) ILIKE '%get_current_staff%'
+  ) THEN
+    RAISE EXCEPTION 'bidirectional graph traversal must remain SECURITY INVOKER and require active membership';
+  END IF;
+
+  IF has_function_privilege('anon',
+    'public.business_relationships_bidirectional(uuid,text,uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute bidirectional graph traversal';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated',
+    'public.business_relationships_bidirectional(uuid,text,uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated members must execute bidirectional graph traversal under RLS';
+  END IF;
 END
 $test$;
