@@ -13,6 +13,7 @@ export interface BusinessMemoryItem {
 
 export interface BusinessMemorySearchResult {
   success: true
+  search_mode?: 'semantic' | 'text'
   results: BusinessMemoryItem[]
 }
 
