@@ -38,7 +38,7 @@ END $$;
 -- Asserts that reading a protected column is refused outright (a column-level
 -- privilege error), which is stronger than returning NULL.
 CREATE OR REPLACE FUNCTION tests.assert_column_denied(p_stmt text, p_description text)
-RETURNS void LANGUAGE plpgsql AS $
+RETURNS void LANGUAGE plpgsql AS $test$
 BEGIN
   BEGIN
     EXECUTE p_stmt;
@@ -48,10 +48,10 @@ BEGIN
       RETURN;
   END;
   RAISE EXCEPTION 'TEST FAIL: % -- reading a protected column was permitted', p_description;
-END $;
+END $test$;
 
 CREATE OR REPLACE FUNCTION tests.assert_update_denied(p_stmt text, p_description text)
-RETURNS void LANGUAGE plpgsql AS $
+RETURNS void LANGUAGE plpgsql AS $test$
 BEGIN
   BEGIN
     EXECUTE p_stmt;
@@ -61,7 +61,7 @@ BEGIN
       RETURN;
   END;
   RAISE EXCEPTION 'TEST FAIL: % -- unauthorized update was permitted', p_description;
-END $;
+END $test$;
 
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
