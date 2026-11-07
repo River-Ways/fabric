@@ -78,7 +78,7 @@ def main() -> int:
     results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})
     dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))
     results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found in executable application code.' if not dangerous else 'HTML injection sink exists in executable application code; every use must be proven sanitized.'})
-    results.append({'id':16,'name':'Compromised-password protection','status':'WARN','evidence':'Live Supabase Auth security advisor reported leaked-password protection disabled on 2026-11-07. This is a project-level Auth setting and has not been changed; enable it in the Supabase Auth configuration when supported by the project plan.'})
+    results.append({'id':17,'name':'Compromised-password protection','status':'WARN','evidence':'Live Supabase Auth security advisor reported leaked-password protection disabled on 2026-11-07. This is a project-level Auth setting and has not been changed; enable it in the Supabase Auth configuration when supported by the project plan.'})
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
     results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
 
