@@ -100,6 +100,7 @@ describe('marketing consent and CSP contract', () => {
   const cookie = readFileSync(resolve(process.cwd(), 'src/components/CookieConsent.tsx'), 'utf8')
   const globalStyles = readFileSync(resolve(process.cwd(), 'src/styles/avenize.css'), 'utf8')
   const bootstrap = readFileSync(resolve(process.cwd(), 'public/avenize-bootstrap.css'), 'utf8')
+  const boot = readFileSync(resolve(process.cwd(), 'public/boot.js'), 'utf8')
 
   it('keeps cookie consent on the Avenize palette without inline style blocks', () => {
     expect(cookie).toContain('bg-[var(--av-accent)]')
@@ -110,8 +111,8 @@ describe('marketing consent and CSP contract', () => {
     expect(globalStyles).toContain('@keyframes av-cookie-slide-up')
   })
 
-  it('keeps the download shortcut behind the consent banner', () => {
-    expect(bootstrap).toContain('#avenize-download-link')
-    expect(bootstrap).toContain('z-index: 40')
+  it('does not inject a floating download overlay over marketing content', () => {
+    expect(boot).not.toContain('avenize-download-link')
+    expect(bootstrap).not.toContain('#avenize-download-link')
   })
 })
