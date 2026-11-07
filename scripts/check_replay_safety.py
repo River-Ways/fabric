@@ -89,6 +89,25 @@ def apply_chain(port: int, db: str) -> tuple[int, int, list[str]]:
         # incomplete or contaminated database, so fail the pass closed.
         detail = (shim.stderr.strip() or shim.stdout.strip()).split("\n")[-1]
         return 0, 1, [f"tests/database/ci_shim.sql (exit {shim.returncode}): {detail}"]
+
+def valid_database_identifier(value: str) -> bool:
+    return bool(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value))
+
+
+def reset_database(port: int, db: str, env: dict) -> tuple[bool, str]:
+    """Reset the disposable replay database, failing closed on either command."""
+    if not valid_database_identifier(db):
+        return False, "invalid database identifier"
+    for sql in (f'DROP DATABASE IF EXISTS "{db}"', f'CREATE DATABASE "{db}"'):
+        result = subprocess.run(["psql", "-X", "-h", "127.0.0.1", "-p", str(port),
+                                 "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1",
+                                 "-q", "-c", sql], capture_output=True, text=True, env=env)
+        if result.returncode != 0:
+            output = result.stderr.strip() or result.stdout.strip()
+            detail = output.splitlines()[-1] if output else f"psql exited {result.returncode}"
+            return False, detail
+    return True, ""
+
     ok = fail = 0
     failed: list[str] = []
     for f in sorted(MIGRATIONS.glob("*.sql")):
@@ -349,19 +368,11 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", args.db):
-        print("REPLAY SAFETY: FAIL — invalid database identifier")
-        return 2
-
     env = dict(os.environ, PGPASSWORD=os.environ.get("PGPASSWORD", "test"))
-    for sql in (f'DROP DATABASE IF EXISTS "{args.db}"', f'CREATE DATABASE "{args.db}"'):
-        reset = subprocess.run(["psql", "-X", "-h", "127.0.0.1", "-p", str(args.port),
-                                "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1",
-                                "-q", "-c", sql], capture_output=True, text=True, env=env)
-        if reset.returncode != 0:
-            detail = (reset.stderr.strip() or reset.stdout.strip()).split("\n")[-1]
-            print(f"REPLAY SAFETY: BLOCKED — database reset failed: {detail}")
-            return 2
+    reset_ok, reset_error = reset_database(args.port, args.db, env)
+    if not reset_ok:
+        print(f"REPLAY SAFETY: BLOCKED — database reset failed: {reset_error}")
+        return 2
 
     ok_a, fail_a, failed_a = apply_chain(args.port, args.db)
     print(f"pass A: applied={ok_a} failed={fail_a}")
@@ -453,6 +464,31 @@ def self_test() -> int:
     true-row-count behaviour is covered end-to-end by
     tests/database/47_contract_seed_convergence.sql.
     """
+    from subprocess import CompletedProcess
+    from unittest.mock import patch
+
+    if not valid_database_identifier("replay_safety") or valid_database_identifier("bad-name; DROP DATABASE postgres"):
+        print("SELF-TEST FAIL: database identifier validation is not fail-closed")
+        return 1
+
+    with patch("subprocess.run", return_value=CompletedProcess([], 1, "", "DROP failed\\nlast error")):
+        ok, detail = reset_database(55432, "replay_safety", {})
+        if ok or detail != "last error":
+            print("SELF-TEST FAIL: database DROP failure was not blocked with its final error line")
+            return 1
+
+    with patch("subprocess.run", side_effect=[CompletedProcess([], 0, "", ""), CompletedProcess([], 1, "", "CREATE failed")]):
+        ok, detail = reset_database(55432, "replay_safety", {})
+        if ok or detail != "CREATE failed":
+            print("SELF-TEST FAIL: database CREATE failure was not blocked")
+            return 1
+
+    with patch("subprocess.run", return_value=CompletedProcess([], 1, "", "shim failed")):
+        ok, failed, files = apply_chain(55432, "replay_safety")
+        if ok != 0 or failed != 1 or not files or "ci_shim.sql" not in files[0]:
+            print("SELF-TEST FAIL: a failed CI shim was allowed to continue")
+            return 1
+
     snap_a = {"t": {"k1": {"id": "k1", "v": "1", "updated_at": "2026-01-01 00:00:00+00"}}}
     counts_a = {"t": 1}
 
