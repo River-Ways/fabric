@@ -32,7 +32,7 @@ BEGIN
   LIMIT 1;
 
   IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner','admin','manager')
+     OR COALESCE(v_staff.role, '') NOT IN ('owner','admin','manager')
      OR p_approved_by IS DISTINCT FROM v_staff.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
@@ -87,7 +87,7 @@ BEGIN
   LIMIT 1;
 
   IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner','admin','manager')
+     OR COALESCE(v_staff.role, '') NOT IN ('owner','admin','manager')
      OR p_approved_by IS DISTINCT FROM v_staff.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
@@ -935,7 +935,7 @@ BEGIN
 
   IF v_receipt.id IS NULL
      OR (v_receipt.uploaded_by IS DISTINCT FROM v_staff.id
-         AND v_staff.role NOT IN ('owner','admin','manager'))
+         AND COALESCE(v_staff.role, '') NOT IN ('owner','admin','manager'))
      OR v_receipt.status NOT IN ('uploaded','processing','extracted') THEN
     RAISE EXCEPTION 'Receipt not found or not authorized.' USING ERRCODE = 'P0002';
   END IF;
@@ -980,7 +980,7 @@ BEGIN
     AND COALESCE(s.is_active, s.active, true) IS TRUE
   LIMIT 1;
 
-  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') THEN
+  IF v_staff.id IS NULL OR COALESCE(v_staff.role, '') NOT IN ('owner','admin','manager') THEN
     RAISE EXCEPTION 'Only active business management can confirm receipts.' USING ERRCODE = '42501';
   END IF;
 
@@ -1057,7 +1057,7 @@ BEGIN
 
   IF v_receipt.id IS NULL
      OR (v_receipt.uploaded_by IS DISTINCT FROM v_staff.id
-         AND v_staff.role NOT IN ('owner','admin','manager')) THEN
+         AND COALESCE(v_staff.role, '') NOT IN ('owner','admin','manager')) THEN
     RAISE EXCEPTION 'Receipt not found or not authorized.' USING ERRCODE = 'P0002';
   END IF;
 
