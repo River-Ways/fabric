@@ -125,6 +125,9 @@ const checks = [
   ['approved Obsidian and Electric Lime public identity', /--av-home-accent:\s*#C6F36A/i.test(homepageSource) && /background:\s*#171D20/i.test(homepageSource)],
   ['purposeful cinematic motion and reduced-motion parity', /av-business-halo-breathe/.test(homepageSource) && /av-business-ring-turn/.test(homepageSource) && /prefers-reduced-motion/.test(homepageSource)],
   ['authenticated shell shares the global brand atmosphere', /data-avenize-shell/.test(homepageSource) && /html\.dark \[data-avenize-shell/.test(homepageSource)],
+  ['authenticated desktop and mobile shell use intentional glass chrome', /\.av-shell-sidebar[\s\S]*?backdrop-filter: blur\(18px\) saturate\(125%\) !important/.test(homepageSource) && /\.av-shell-header[\s\S]*?backdrop-filter: blur\(16px\) saturate\(120%\) !important/.test(homepageSource) && /\.av-shell-nav[\s\S]*?backdrop-filter: blur\(18px\) saturate\(125%\) !important/.test(homepageSource)],
+  ['mobile active navigation has a visible brand indicator', /\.av-shell-nav a\[aria-current="page"\]::before/.test(homepageSource)],
+  ['shell focus treatment and reduced-motion glass fallback', /\.av-shell-search:focus-visible/.test(homepageSource) && /backdrop-filter: none !important/.test(homepageSource)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],
   // PR #393 removed the floating Sarah panel (a duplicate, shallower assistant)
