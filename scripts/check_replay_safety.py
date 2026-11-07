@@ -48,6 +48,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime
@@ -79,9 +80,15 @@ def psql(port: int, db: str, sql: str, sep: str = "\x1f") -> list[list[str]]:
 def apply_chain(port: int, db: str) -> tuple[int, int, list[str]]:
     """Apply shim + every migration in filename order. Returns (ok, fail, failed)."""
     env = dict(os.environ, PGPASSWORD=os.environ.get("PGPASSWORD", "test"))
-    subprocess.run(["psql", "-h", "127.0.0.1", "-p", str(port), "-U", "postgres",
-                    "-d", db, "-v", "ON_ERROR_STOP=1", "-q", "-f", str(SHIM)],
-                   capture_output=True, text=True, env=env)
+    shim = subprocess.run(["psql", "-h", "127.0.0.1", "-p", str(port), "-U", "postgres",
+                           "-d", db, "-v", "ON_ERROR_STOP=1", "-q", "-f", str(SHIM)],
+                          capture_output=True, text=True, env=env)
+    if shim.returncode != 0:
+        # The test shim supplies the controlled database contract. Continuing
+        # without it can make the migration chain appear to pass against an
+        # incomplete or contaminated database, so fail the pass closed.
+        detail = (shim.stderr.strip() or shim.stdout.strip()).split("\\n")[-1]
+        return 0, 1, [f"tests/database/ci_shim.sql (exit {shim.returncode}): {detail}"]
     ok = fail = 0
     failed: list[str] = []
     for f in sorted(MIGRATIONS.glob("*.sql")):
@@ -342,10 +349,19 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", args.db):
+        print("REPLAY SAFETY: FAIL — invalid database identifier")
+        return 2
+
     env = dict(os.environ, PGPASSWORD=os.environ.get("PGPASSWORD", "test"))
-    for sql in (f"drop database if exists {args.db}", f"create database {args.db}"):
-        subprocess.run(["psql", "-h", "127.0.0.1", "-p", str(args.port), "-U", "postgres",
-                        "-d", "postgres", "-c", sql], capture_output=True, text=True, env=env)
+    for sql in (f'DROP DATABASE IF EXISTS "{args.db}"', f'CREATE DATABASE "{args.db}"'):
+        reset = subprocess.run(["psql", "-X", "-h", "127.0.0.1", "-p", str(args.port),
+                                "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1",
+                                "-q", "-c", sql], capture_output=True, text=True, env=env)
+        if reset.returncode != 0:
+            detail = (reset.stderr.strip() or reset.stdout.strip()).split("\\n")[-1]
+            print(f"REPLAY SAFETY: BLOCKED — database reset failed: {detail}")
+            return 2
 
     ok_a, fail_a, failed_a = apply_chain(args.port, args.db)
     print(f"pass A: applied={ok_a} failed={fail_a}")
