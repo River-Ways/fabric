@@ -7,7 +7,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { useAnalytics, ANALYTICS_EVENTS } from '../lib/analytics'
 import {
-  Shield, Smartphone, Key, Clock, CheckCircle2, Trash2, AlertTriangle, Clock4, Fingerprint, LogOut
+  Shield, Smartphone, Key, Clock, CheckCircle2, Trash2, AlertTriangle, Fingerprint, LogOut
 } from 'lucide-react'
 import {
   registerPasskey, fetchMyPasskeys, revokePasskey, passkeysSupported, type PasskeyCredential,
@@ -29,7 +29,7 @@ type SignOutAllState = 'idle' | 'working' | 'failed'
 
 export default function SecuritySettings() {
   const navigate = useNavigate()
-  const { signOutAllDevices } = useAuth()
+  const { session, signOutAllDevices } = useAuth()
   const { showToast } = useToast()
   const { track } = useAnalytics()
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
@@ -40,8 +40,7 @@ export default function SecuritySettings() {
   const [activeTab, setActiveTab] = useState<'security' | 'audit'>('security')
   const [passkeys, setPasskeys] = useState<PasskeyCredential[]>([])
   const [passkeyBusy, setPasskeyBusy] = useState(false)
-
-  // Feature flag gating - 2FA is behind a flag, defaulted off
+  const user = session?.user
 
   const loadSecurity = async () => {
     if (!user) return
