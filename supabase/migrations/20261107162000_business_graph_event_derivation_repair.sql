@@ -177,21 +177,3 @@ ON CONFLICT (event_type, handler_fn) DO UPDATE
 SET run_order = EXCLUDED.run_order,
     is_active = TRUE,
     description = EXCLUDED.description;
-
--- Backfill only the graph projection. Do not replay process_business_event,
--- because that would re-run unrelated workflows and side effects.
-DO $backfill$
-DECLARE
-  ev RECORD;
-BEGIN
-  FOR ev IN
-    SELECT id
-    FROM public.business_events
-    WHERE event_type IN ('DealWon', 'PaymentReceived', 'EmployeeJoined', 'lead_created', 'task_created')
-      AND entity_id IS NOT NULL
-    ORDER BY occurred_at, id
-  LOOP
-    PERFORM public.handler_derive_relationships(ev.id);
-  END LOOP;
-END
-$backfill$;
