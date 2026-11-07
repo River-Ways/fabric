@@ -24,17 +24,35 @@ export default function Accounting() {
   const [code,setCode]=useState(''); const [name,setName]=useState(''); const [type,setType]=useState<Account['type']>('asset'); const [opening,setOpening]=useState('0')
   const [date,setDate]=useState(new Date().toISOString().slice(0,10)); const [description,setDescription]=useState(''); const [draft,setDraft]=useState<DraftLine[]>([{account_id:'',debit:'',credit:'',description:''},{account_id:'',debit:'',credit:'',description:''}])
 
-  const load = useCallback(async()=>{
-    if(!businessId){setLoading(false);return} setLoading(true);setError(null)
-    const [a,e,l]=await Promise.all([
-      supabase.from('accounts').select('id,code,name,type,opening_balance').eq('business_id',businessId).order('code'),
-      supabase.from('journal_entries').select('id,entry_number,date,description,status').eq('business_id',businessId).order('date',{ascending:false}).limit(200),
-      supabase.from('journal_lines').select('journal_entry_id,account_id,debit,credit').eq('business_id',businessId).limit(5000),
-    ])
-    if(a.error||e.error||l.error){setError('Accounting data could not be loaded. Financial figures are not shown as zero when the ledger is unavailable.');setAccounts([]);setEntries([]);setLines([]);setLoading(false);return}
-    setAccounts((a.data??[]) as Account[]);setEntries((e.data??[]) as Entry[]);setLines((l.data??[]) as Line[]);setLoading(false)
-  },[businessId])
-  useEffect(()=>{void load()},[load])
+  const load = useCallback(async () => {
+    if (!businessId) {
+      setError('Choose a business workspace to view the accounting ledger.')
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setError(null)
+    try {
+      const [a, e, l] = await Promise.all([
+        supabase.from('accounts').select('id,code,name,type,opening_balance').eq('business_id', businessId).order('code'),
+        supabase.from('journal_entries').select('id,entry_number,date,description,status').eq('business_id', businessId).order('date', { ascending: false }).limit(200),
+        supabase.from('journal_lines').select('journal_entry_id,account_id,debit,credit').eq('business_id', businessId).limit(5000),
+      ])
+      if (a.error || e.error || l.error) throw a.error || e.error || l.error
+      setAccounts((a.data ?? []) as Account[])
+      setEntries((e.data ?? []) as Entry[])
+      setLines((l.data ?? []) as Line[])
+    } catch (loadFailure) {
+      console.error('Accounting ledger could not be loaded:', loadFailure)
+      setError('Accounts, journal entries or journal lines could not be loaded. Existing ledger data has been preserved.')
+    } finally {
+      setLoading(false)
+    }
+  }, [businessId])
+  useEffect(() => { void load() }, [load])
+
+  if (loading) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="loading" title="Loading ledger" description="Reading accounts and posted journal activity." /></div>
+  if (error) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="error" title="Accounting data is unavailable" description={error} action={{ label: 'Try again', onClick: () => void load() }} /></div>
 
   const totals = useMemo(()=>{
     const map = new Map<string,{debit:number;credit:number}>(); lines.forEach(l=>{const x=map.get(l.account_id)||{debit:0,credit:0};x.debit+=Number(l.debit||0);x.credit+=Number(l.credit||0);map.set(l.account_id,x)})
@@ -67,7 +85,6 @@ export default function Accounting() {
     <button onClick={()=>setShowAccount(true)} className="px-3 py-2 rounded-lg border flex items-center gap-1"><Plus size={14}/>Account</button>
     <button onClick={()=>setShowEntry(true)} className="px-4 py-2 rounded-lg avenize-gradient text-white flex items-center gap-1"><Plus size={14}/>New Entry</button>
   </AvenizePageHeader>
-    {error&&<AvenizeState compact kind="error" title="Accounting data is unavailable" description={error} action={{ label: "Try again", onClick: () => void load() }} />}
     <AvenizeSegmentedControl label="Accounting views" items={[{id:'chart',label:'Chart of Accounts'},{id:'journal',label:'Journal'},{id:'reports',label:'Reports'}]} value={tab} onChange={(value) => setTab(value as typeof tab)} className="mb-5" />
     {loading?<AvenizeState compact kind="loading" title="Loading ledger" description="Reading accounts and posted journal activity." />:tab==='chart'?<div className="space-y-4">{types.map(t=>{const rows=accounts.filter(a=>a.type===t);return <section key={t} className="rounded-2xl border overflow-hidden"><div className="px-4 py-3 border-b font-medium capitalize">{t}s <span className="opacity-50 text-xs">{rows.length}</span></div>{rows.length===0?<AvenizeState compact kind="first-use" title="No accounts configured" description="Add an account before posting or reporting ledger activity." action={{ label: "Add account", onClick: () => setShowAccount(true) }} />:rows.map(a=><div key={a.id} className="px-4 py-3 flex justify-between text-sm"><span><span className="font-mono opacity-50 mr-3">{a.code}</span>{a.name}</span><span className="font-mono">{money(totals.get(a.id)?.balance||0)}</span></div>)}</section>})}</div>:tab==='journal'?<div className="rounded-2xl border divide-y">{entries.map(e=><div key={e.id} className="p-4 flex justify-between gap-3"><div><p className="font-medium">{e.entry_number}</p><p className="text-sm opacity-60">{e.description||'No description'}</p></div><div className="text-right text-sm"><p>{formatDate(new Date(e.date))}</p><p className="opacity-60">{e.status}</p></div></div>)}{entries.length===0&&<AvenizeState compact kind="first-use" title="No journal entries yet" description="Post a balanced entry to begin building your ledger." action={{ label: "New journal entry", onClick: () => setShowEntry(true) }} />}</div>:accounts.length===0?<AvenizeState compact kind="first-use" title="Set up your chart of accounts" description="Financial statements are not shown as zero until the ledger has accounts." action={{ label: "Add account", onClick: () => setShowAccount(true) }} />:<div className="space-y-5"><div className="flex gap-2"><button onClick={()=>setReport('balance')} className={`px-3 py-2 rounded-lg text-sm ${report==='balance'?'avenize-gradient text-white':'border'}`}>Balance Sheet</button><button onClick={()=>setReport('income')} className={`px-3 py-2 rounded-lg text-sm ${report==='income'?'avenize-gradient text-white':'border'}`}>Income Statement</button></div>{report==='income'?<section className="rounded-2xl border p-5"><h2 className="font-semibold mb-4">Income Statement</h2><div className="flex justify-between py-2"><span>Revenue</span><b>{money(revenue)}</b></div><div className="flex justify-between py-2"><span>Expenses</span><b>{money(expenses)}</b></div><div className="flex justify-between py-3 border-t font-semibold"><span>Net income</span><b>{money(netIncome)}</b></div><p className="text-xs opacity-50 mt-3">Derived from posted journal lines plus account opening balances where applicable.</p></section>:<section className="rounded-2xl border p-5"><h2 className="font-semibold mb-4">Balance Sheet</h2><div className="flex justify-between py-2"><span>Total assets</span><b>{money(assets)}</b></div><div className="flex justify-between py-2"><span>Total liabilities</span><b>{money(liabilities)}</b></div><div className="flex justify-between py-2"><span>Equity incl. current net income</span><b>{money(equity)}</b></div><div className="flex justify-between py-3 border-t font-semibold"><span>Liabilities + equity</span><b>{money(liabilities+equity)}</b></div><p className="text-xs opacity-50 mt-3">Derived from the ledger. Opening balances remain opening balances; posted activity comes from journal lines.</p></section>}</div>}
 
