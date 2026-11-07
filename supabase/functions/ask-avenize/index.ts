@@ -123,8 +123,8 @@ Deno.serve(async(req:Request)=>{
     const result=await reason(q,ctx,userClient)
     const memoryItems=await searchSavedBusinessMemory(q,staff.business_id,userClient)
     if(memoryItems.length){
-      const memoryText=memoryItems.map((item:any)=>`• ${text(item.title)||'Saved note'}: ${text(item.content).slice(0,700)}`).join('\\n')
-      result.answer+=`\\n\\nRelevant saved business memory (user-submitted notes; verify against current records):\\n${memoryText}`
+      const memoryText=memoryItems.map((item:any)=>`• ${text(item.title)||'Saved note'}: ${text(item.content).slice(0,700)}`).join('\n')
+      result.answer+=`\n\nRelevant saved business memory (user-submitted notes; verify against current records):\n${memoryText}`
       result.sources=[...new Set([...(result.sources||[]),'saved business memory'])]
     }
     const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
