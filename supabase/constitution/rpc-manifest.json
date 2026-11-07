@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 625
+    "functions": 626
   },
   "functions": [
     {
@@ -394,6 +394,13 @@
       "name": "business_relationships",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "defined_in": "20261107162000_business_graph_event_derivation_repair.sql",
+      "frontend_referenced": true,
+      "name": "business_relationships_bidirectional",
+      "security_sensitive": true,
+      "signature": "p_business_id UUID, p_start_type TEXT, p_start_id UUID, p_max_depth INTEGER"
     },
     {
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
