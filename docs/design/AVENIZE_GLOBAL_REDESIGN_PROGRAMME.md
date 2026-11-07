@@ -230,3 +230,8 @@ Exact source and closeout-gate commits are recorded in `docs/design/RED-05_MODUL
 The canonical shared page header is now enforced across 35 business pages. Source-failure and false-empty-state remediation has also expanded into Customer Success, Knowledge, Support Tickets, Expense Claims, Sales Orders, Cash Flow and Time Tracking. The modules now distinguish a successful empty result from a failed or incomplete source read; Sales Orders additionally exposes an explicit result-returning read API while preserving compatibility for existing consumers.
 
 Exact source and static-assertion SHAs are recorded in `docs/design/RED-05_MODULE_PATTERN_PILOT.md`. The latest source changes are awaiting exact-head Cloudflare build verification. No authenticated browser role matrix, end-to-end transaction walkthrough, mobile/tablet inspection, accessibility/performance audit or independent review is claimed complete.
+## 15. Tenant and temporal data integrity — 2026-11-07
+
+Expense Claims now explicitly scopes both employee claims and manager approvals to the active business. Time Tracking clears stale timer/session data on successful empty results and blocks misleading zero-hour displays on query failures. Support Tickets separates ticket-list failures from reply-thread failures. Cash Flow retry is now recoverable without a hard browser reload. These additions are included in the 35-page header/source-state closeout inventory.
+
+See `docs/design/RED-05_MODULE_PATTERN_PILOT.md` for exact source commits and the current verification boundary. The latest exact-SHA Cloudflare build remains pending; no production deployment or authenticated browser sign-off is claimed.
