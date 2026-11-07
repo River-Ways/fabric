@@ -474,7 +474,7 @@ expect_code "full migration chain has no unsafe ordering" 0 $rc
 # inner COMMIT, 0 without. This is the mechanism by which the tenant-RPC closure
 # would leave `assert_business_access` redefined to a helper that does not exist,
 # reached by 128 callers.
-out=$(python3 scripts/check_apply_atomicity.py 2>&1); rc=$?
+out=$(python3 scripts/check_apply_atomicity.py --plan "$TMP/valid_plan.json" 2>&1); rc=$?
 expect_code "approved apply set is safe to apply atomically" 0 $rc
 
 # Negative control: the checker must actually detect transaction control, or the
