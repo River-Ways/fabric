@@ -126,11 +126,33 @@ Deno.serve(async (req: Request) => {
     if (otherSignersError) return json({ error: 'Signing service unavailable' }, 503, cors)
 
     return json({
-      signer,
-      request: { ...request, document_url: signed.signedUrl },
+      signer: {
+        id: signer.id,
+        name: signer.name,
+        email: signer.email,
+        order_index: signer.order_index,
+        status: signer.status,
+        viewed_at: signer.viewed_at,
+        signed_at: signer.signed_at,
+      },
+      request: {
+        id: request.id,
+        title: request.title,
+        description: request.description,
+        message: request.message,
+        document_name: request.document_name,
+        document_url: signed.signedUrl,
+        status: request.status,
+        expires_at: request.expires_at,
+        created_at: request.created_at,
+      },
       all_signers: (otherSigners || []).map(item => ({
-        ...item,
+        id: item.id,
+        name: item.name,
         email: maskSignerEmail(item.email),
+        order_index: item.order_index,
+        status: item.status,
+        signed_at: item.signed_at,
       })),
     }, 200, cors)
   }
