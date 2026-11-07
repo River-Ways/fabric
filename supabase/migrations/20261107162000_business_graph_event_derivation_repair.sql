@@ -188,8 +188,6 @@ WHERE handler.event_type = desired.event_type
 
 -- Serialize registry reconciliation because the live table has no unique
 -- (event_type, handler_fn) constraint.
-LOCK TABLE public.business_event_handlers IN SHARE ROW EXCLUSIVE MODE;
-
 -- The live registry has no unique (event_type, handler_fn) constraint. Remove
 -- any pre-existing duplicates for this handler before inserting missing rows.
 DELETE FROM public.business_event_handlers AS duplicate
