@@ -169,6 +169,39 @@ Deno.serve(async (request) => {
       return json({ success: true, item: data }, 200, origin)
     }
 
+    if (body.operation === 'delete_manual_note') {
+      const sourceId = body.source_id
+      if (!validUuid(sourceId)) return json({ error: 'source_id must be a UUID.' }, 400, origin)
+      const serviceClient = createClient(supabaseUrl, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+      const { data: existing, error: existingError } = await serviceClient
+        .from('business_knowledge_chunks')
+        .select('metadata')
+        .eq('business_id', staff.business_id)
+        .eq('source_type', 'manual_note')
+        .eq('source_id', sourceId)
+        .eq('chunk_index', 0)
+        .eq('embedding_model', MODEL)
+        .maybeSingle()
+      if (existingError) throw existingError
+      if (!existing) return json({ success: true, deleted: false }, 200, origin)
+      const existingMetadata = isRecord(existing.metadata) ? existing.metadata : {}
+      if (existingMetadata.created_by !== authData.user.id) {
+        return json({ error: 'Only the note creator can delete this business-memory item.' }, 403, origin)
+      }
+      const { error } = await serviceClient
+        .from('business_knowledge_chunks')
+        .delete()
+        .eq('business_id', staff.business_id)
+        .eq('source_type', 'manual_note')
+        .eq('source_id', sourceId)
+        .eq('chunk_index', 0)
+        .eq('embedding_model', MODEL)
+      if (error) throw error
+      return json({ success: true, deleted: true }, 200, origin)
+    }
+
     if (body.operation === 'search') {
       const query = cleanText(body.query, MAX_QUERY_CHARS)
       if (query.length < 3) return json({ error: 'Search query must contain at least 3 characters.' }, 400, origin)
