@@ -192,3 +192,13 @@ The source implementation continued on the existing redesign branch; no parallel
 - The full page/route rollout, visual browser evidence, accessibility review, role/tenant matrix, and independent review remain outstanding.
 
 This continuation improves the actual source but does not certify the redesign. The exact candidate must still pass executable build, test, preview, browser, accessibility, security, and independent-review requirements before production deployment.
+
+## 10. RED-09 continuation — responsive shell visual finish
+
+The latest implementation pass corrected a cascade conflict where the app-wide surface normalizer flattened the workspace chrome and disabled backdrop filters on the desktop sidebar and mobile/desktop shell headers. The dedicated shell layer now restores restrained translucent glass surfaces, a dark-theme equivalent, a visible active-route marker in mobile navigation, explicit keyboard focus treatment, and a reduced-motion fallback. Desktop navigation, disclosure, and command controls now meet a 44px minimum target baseline; the mobile navigation retains its larger touch targets.
+
+The closeout gate was extended to assert these contracts. Source-level readback confirmed nine targeted shell assertions (glass surfaces, active route, focus/reduced-motion, 44px targets, and gate coverage). This is not a browser or accessibility certification.
+
+**New source commits:** 66c51dca, ad770a85, 0ec8844d, 390c91b7, 5a950a33.
+
+**Still blocked before deployment:** executable build/typecheck/security checks, browser rendering and screenshots, accessibility and responsive inspection, and a safe Cloudflare preview/deployment artifact. The branch remains draft PR #659 and production remains unchanged.
