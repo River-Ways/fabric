@@ -50,26 +50,32 @@ export default function ExpenseClaimsPage() {
   }, [staff?.business_id, staff?.id])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !staff?.id) {
+      setError('Choose a business workspace and sign in again to view expense claims.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
 
     try {
       // Load categories
-      const { data: cats } = await supabase
+      const { data: cats, error: categoriesError } = await supabase
         .from('expense_categories')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('name')
+      if (categoriesError) throw categoriesError
 
       // Load user's claims
-      const { data: userClaims } = await supabase
+      const { data: userClaims, error: claimsError } = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(50)
+      if (claimsError) throw claimsError
 
       const claimsWithCats: ExpenseClaim[] = (userClaims || []).map(c => ({
         ...c,
@@ -79,11 +85,12 @@ export default function ExpenseClaimsPage() {
 
       // Load pending approvals (for admins)
       if (isAdmin) {
-        const { data: pending } = await supabase
+        const { data: pending, error: approvalsError } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (approvalsError) throw approvalsError
 
         setPendingApprovals(pending || [])
       }
