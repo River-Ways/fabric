@@ -19,8 +19,8 @@ interface Props {
   functionLabel: string
   seniorityLabel: string
   homeConfig: FunctionHomeConfig
-  loading: boolean
-  partial: boolean
+  loading?: boolean
+  partial?: boolean
 }
 
 /**
@@ -53,7 +53,7 @@ const DESTINATIONS: Partial<Record<CardKind, { label: string; summary: string; t
 /** How many supporting signals are shown before the rest fold behind a disclosure. */
 const VISIBLE_SIGNALS = 3
 
-export default function BusinessCommandCenter({ brain, health, recommendations, ledger, actions, functionLabel, seniorityLabel, homeConfig, loading, partial }: Props) {
+export default function BusinessCommandCenter({ brain, health, recommendations, ledger, actions, functionLabel, seniorityLabel, homeConfig, loading = false, partial = false }: Props) {
   /**
    * The function's own declared signals become the exploration links, so the
    * home config is the single source of truth for what this function cares
