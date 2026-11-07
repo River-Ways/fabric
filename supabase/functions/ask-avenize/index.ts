@@ -10,31 +10,46 @@ const MEMORY_MODEL = '@cf/baai/bge-m3'
 async function searchSavedBusinessMemory(query: string, businessId: string, userClient: any) {
   const accountId = Deno.env.get('CF_ACCOUNT_ID')
   const apiToken = Deno.env.get('CF_API_TOKEN')
-  if (!accountId || !apiToken) return []
+  if (accountId && apiToken) {
+    try {
+      const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${MEMORY_MODEL}`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: [query.slice(0, 2000)] }),
+          signal: AbortSignal.timeout(12000),
+        },
+      )
+      if (response.ok) {
+        const payload = await response.json()
+        const vector = payload?.result?.data?.[0]
+        if (Array.isArray(vector) && vector.length === 1024 && !vector.some((n: unknown) => !Number.isFinite(Number(n)))) {
+          const semantic = await userClient.rpc('search_business_knowledge_chunks', {
+            p_business_id: businessId,
+            p_query_embedding: `[${vector.map(Number).join(',')}]`,
+            p_match_threshold: 0.4,
+            p_match_count: 3,
+          })
+          if (!semantic.error && Array.isArray(semantic.data) && semantic.data.length) {
+            return semantic.data.filter((item: any) => item?.source_type === 'manual_note' && typeof item.content === 'string').slice(0, 2)
+          }
+        }
+      }
+    } catch {
+      // The indexed text-search fallback keeps Sarah useful without Workers AI.
+    }
+  }
+
   try {
-    const response = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${MEMORY_MODEL}`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: [query.slice(0, 2000)] }),
-        signal: AbortSignal.timeout(12000),
-      },
-    )
-    if (!response.ok) return []
-    const payload = await response.json()
-    const vector = payload?.result?.data?.[0]
-    if (!Array.isArray(vector) || vector.length !== 1024 || vector.some((n: unknown) => !Number.isFinite(Number(n)))) return []
-    const { data, error } = await userClient.rpc('search_business_knowledge_chunks', {
+    const textual = await userClient.rpc('search_business_knowledge_chunks_text', {
       p_business_id: businessId,
-      p_query_embedding: `[${vector.map(Number).join(',')}]`,
-      p_match_threshold: 0.4,
+      p_query: query.slice(0, 2000),
       p_match_count: 3,
     })
-    if (error || !Array.isArray(data)) return []
-    return data.filter((item: any) => item?.source_type === 'manual_note' && typeof item.content === 'string').slice(0, 2)
+    if (textual.error || !Array.isArray(textual.data)) return []
+    return textual.data.filter((item: any) => item?.source_type === 'manual_note' && typeof item.content === 'string').slice(0, 2)
   } catch {
-    // Saved-memory retrieval is supplemental; it must never make Sarah unavailable.
     return []
   }
 }
