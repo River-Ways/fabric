@@ -120,7 +120,7 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
 
   return (
     <section className="mb-6" aria-label={`${functionLabel} home`}>
-      {partial && <AvenizeState kind="partial" title="Some information is unavailable" description="The rest of your business picture is still available. You can continue working while we retry the missing information." compact />}
+      {partial && <AvenizeState kind="partial" title="Some information is unavailable" description="The rest of your business picture is still available. Some signals may be missing until the source is available again." compact />}
       <Card className="overflow-hidden rounded-2xl shadow-sm">
         <CardHeader className="p-5 sm:p-7">
           {/* Where am I — identity and business state, stated plainly. */}
