@@ -27,7 +27,7 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: internal AAL2 helper is directly executable by clients';
   END IF;
 
-  FOREACH v_name IN ARRAY ARRAY['adjust_inventory_stock', 'approve_expense_claim', 'approve_leave_request', 'approve_requisition', 'approve_sarah_action', 'cancel_invoice', 'create_invoice', 'create_sarah_action_run', 'generate_api_key', 'issue_invoice', 'record_invoice_payment', 'record_manual_payment', 'reject_sarah_action'] LOOP
+  FOREACH v_name IN ARRAY ARRAY['accept_invite', 'adjust_inventory_stock', 'approve_expense_claim', 'approve_leave_request', 'approve_requisition', 'approve_sarah_action', 'cancel_invoice', 'create_invoice', 'create_sarah_action_run', 'generate_api_key', 'issue_invoice', 'record_invoice_payment', 'record_manual_payment', 'reject_sarah_action'] LOOP
     SELECT pg_get_function_identity_arguments(p.oid) INTO v_args
     FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
     WHERE n.nspname='public' AND p.proname=v_name
