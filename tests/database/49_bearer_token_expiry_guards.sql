@@ -23,6 +23,24 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: token entropy or expiry defaults are missing';
   END IF;
 
+  IF has_function_privilege('anon','public.get_signature_request_by_token(text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.get_signature_request_by_token(text)','EXECUTE')
+     OR has_function_privilege('anon','public.mark_signature_viewed(text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.mark_signature_viewed(text)','EXECUTE')
+     OR has_function_privilege('anon','public.record_signature(text,text,inet,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.record_signature(text,text,inet,text)','EXECUTE')
+     OR has_function_privilege('anon','public.decline_signature(text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.decline_signature(text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.get_signature_request_by_token(text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.record_signature(text,text,inet,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: signature bearer RPCs are not restricted to the broker service role';
+  END IF;
+
+  IF pg_get_functiondef('public.record_signature(text,text,inet,text)'::regprocedure) NOT LIKE '%length(v_url) > 350000%'
+     OR pg_get_functiondef('public.record_signature(text,text,inet,text)'::regprocedure) NOT LIKE '%data:image/(png|jpeg|webp)%' THEN
+    RAISE EXCEPTION 'TEST FAIL: signature image payload validation is missing';
+  END IF;
+
   IF pg_get_functiondef('public.get_quote_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.respond_to_quote(text,boolean)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.get_signature_request_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
