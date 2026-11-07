@@ -58,7 +58,9 @@ except ImportError:  # pragma: no cover - script run outside scripts/
         "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_payment_entitlement_schema_closure.sql",
         "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_financial_audit_sink_definition.sql",
         "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_create_audit_event_not_null_closure.sql",
+        "zzzb_security_audit_log_bootstrap.sql",
         "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql",
+        "20261025000000_frontend_contract_column_repair.sql",
     )
 
 # Migrations that carry an UPGRADE hazard the contract verifier CANNOT observe.
