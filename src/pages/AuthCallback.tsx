@@ -11,7 +11,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
-import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
+import { needsMfaStepUp } from '../lib/nativeMfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -157,8 +157,8 @@ export default function AuthCallback() {
     }
 
     if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (assuranceError || needsMfaStepUp(assurance.currentLevel, assurance.nextLevel)) {
         navigate(inviteReturn
           ? `/login?mfa=1&redirect=${encodeURIComponent(inviteReturn)}`
           : '/login?mfa=1', { replace: true })
