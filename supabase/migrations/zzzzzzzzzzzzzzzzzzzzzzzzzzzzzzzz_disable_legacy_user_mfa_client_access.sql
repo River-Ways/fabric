@@ -7,6 +7,9 @@
 REVOKE ALL PRIVILEGES ON TABLE public.user_mfa
   FROM PUBLIC, anon, authenticated;
 
+ALTER TABLE public.user_mfa ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_mfa FORCE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "MFA own" ON public.user_mfa;
 DROP POLICY IF EXISTS "user_mfa_own" ON public.user_mfa;
 
