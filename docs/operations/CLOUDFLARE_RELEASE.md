@@ -10,7 +10,7 @@ Avenize production web traffic is served from Cloudflare. Vercel Git production 
 
 ## Worker configuration
 
-`wrangler.jsonc` is the source of truth for the `avenize` Worker. It uses `cloudflare/worker.ts` as the single entrypoint, serves the Vite `dist` directory as Workers Static Assets, enables SPA fallback routing, and attaches Custom Domains for the marketing and app hostnames.
+`wrangler.jsonc` is the source of truth for the `fabric` Worker. It uses `cloudflare/worker.ts` as the single entrypoint, serves the Vite `dist` directory as Workers Static Assets, enables SPA fallback routing, and attaches Custom Domains for the marketing and app hostnames.
 
 Cloudflare Custom Domains are the production origin for the Worker. The repository therefore does not recreate the old Vercel host routing in the production path.
 
@@ -21,8 +21,8 @@ Production promotion uses the controlled GitHub Actions promotion workflow from 
 - Source branch: `main`
 - Node: 24.18 (pinned by `.nvmrc`)
 - Build command: `npm run build`
-- Deploy command: `npx wrangler@4.133.0 deploy --config wrangler.jsonc`
-- Wrangler version is pinned by `package.json`
+- Deploy command: `npx wrangler@4.135.0 deploy --config wrangler.jsonc`
+- Wrangler is explicitly pinned to v4.135.0 in the release scripts
 
 The repository's authoritative production workflow is `.github/workflows/cloudflare-production.yml`. It requires an explicit `PROMOTE` confirmation, enforces `main`, deploys with the pinned Wrangler version, and then runs the live production verification gate.
 
