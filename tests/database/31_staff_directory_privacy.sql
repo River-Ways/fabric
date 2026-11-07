@@ -38,7 +38,7 @@ END $$;
 -- Asserts that reading a protected column is refused outright (a column-level
 -- privilege error), which is stronger than returning NULL.
 CREATE OR REPLACE FUNCTION tests.assert_column_denied(p_stmt text, p_description text)
-RETURNS void LANGUAGE plpgsql AS $$
+RETURNS void LANGUAGE plpgsql AS $
 BEGIN
   BEGIN
     EXECUTE p_stmt;
@@ -48,7 +48,20 @@ BEGIN
       RETURN;
   END;
   RAISE EXCEPTION 'TEST FAIL: % -- reading a protected column was permitted', p_description;
-END $$;
+END $;
+
+CREATE OR REPLACE FUNCTION tests.assert_update_denied(p_stmt text, p_description text)
+RETURNS void LANGUAGE plpgsql AS $
+BEGIN
+  BEGIN
+    EXECUTE p_stmt;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      RAISE NOTICE 'ok (update denied): %', p_description;
+      RETURN;
+  END;
+  RAISE EXCEPTION 'TEST FAIL: % -- unauthorized update was permitted', p_description;
+END $;
 
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
@@ -91,6 +104,14 @@ SELECT tests.assert_column_denied(
 SELECT tests.assert_column_denied(
   'SELECT date_of_birth FROM public.staff WHERE id = ''cc000000-0000-0000-0000-000000000002''',
   'staff cannot read even their own date_of_birth from the table');
+
+SELECT tests.assert_update_denied(
+  'UPDATE public.staff SET business_id = ''dddddddd-dddd-dddd-dddd-dddddddddddd'' WHERE id = ''cc000000-0000-0000-0000-000000000002''',
+  'a member cannot move their own staff identity into another business');
+SELECT tests.assert_results_eq(
+  'SELECT business_id::text FROM public.staff WHERE id = ''cc000000-0000-0000-0000-000000000002''',
+  ARRAY['cccccccc-cccc-cccc-cccc-cccccccccccc'],
+  'a denied self-update leaves the original business membership unchanged');
 
 -- The approved directory columns must still work.
 SELECT tests.assert_results_eq(
