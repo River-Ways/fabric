@@ -122,16 +122,19 @@ export default function Events() {
       showToast('Sign in to register for an event.', 'error')
       return
     }
-    const { error } = await supabase.rpc('register_for_event', {
+    const { data, error } = await supabase.rpc('register_for_event', {
       p_event_id: event.id,
       p_email: staff.email,
       p_full_name: staff.full_name,
     })
 
     if (error) {
-      showToast('Registration failed', 'error')
-    } else {
+      showToast('Registration failed. Check event availability and try again.', 'error')
+    } else if (data) {
       showToast('Registered successfully!', 'success')
+      loadData()
+    } else {
+      showToast('Event is full. You have been added to the waitlist.', 'success')
       loadData()
     }
   }
@@ -549,7 +552,9 @@ export default function Events() {
               <div className="flex gap-2">
                 <button
                   onClick={() => handleRegister(selectedEvent)}
-                  className="flex-1 py-2 rounded-lg avenize-gradient text-white font-medium"
+                  disabled={!selectedEvent.is_published || !selectedEvent.requires_registration}
+                  title={!selectedEvent.is_published ? 'Publish this event before registration' : !selectedEvent.requires_registration ? 'Registration is disabled for this event' : 'Register'}
+                  className="flex-1 py-2 rounded-lg avenize-gradient text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Register
                 </button>
