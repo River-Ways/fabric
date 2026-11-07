@@ -41,7 +41,11 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: signature image payload validation is missing';
   END IF;
 
-  IF pg_get_functiondef('public.get_quote_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
+  IF pg_get_functiondef('public.get_signature_request_by_token(text)'::regprocedure) NOT LIKE '%''sent''%'
+     OR pg_get_functiondef('public.record_signature(text,text,inet,text)'::regprocedure) NOT LIKE '%''sent''%'
+     OR pg_get_functiondef('public.decline_signature(text)'::regprocedure) NOT LIKE '%''sent''%'
+     OR pg_get_functiondef('public.mark_signature_viewed(text)'::regprocedure) NOT LIKE '%''sent''%'
+     OR pg_get_functiondef('public.get_quote_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.respond_to_quote(text,boolean)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.get_signature_request_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.record_signature(text,text,inet,text)'::regprocedure) LIKE '%expires_at IS NULL%'
