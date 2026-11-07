@@ -18,8 +18,27 @@ BEGIN
     RAISE EXCEPTION 'business_knowledge_chunks must have RLS enabled and forced';
   END IF;
 
+  IF has_table_privilege('anon', 'public.business_knowledge_chunks', 'SELECT') THEN
+    RAISE EXCEPTION 'anon must not read business-memory chunks';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.business_knowledge_chunks', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated must receive only explicit column-level SELECT';
+  END IF;
+
   IF has_column_privilege('authenticated', 'public.business_knowledge_chunks', 'created_by', 'SELECT') THEN
     RAISE EXCEPTION 'authenticated must not be able to read business-memory creator IDs';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'business_knowledge_chunks'
+      AND policyname = 'business_knowledge_chunks_select_tenant'
+      AND cmd = 'SELECT'
+      AND qual ILIKE '%get_current_staff%'
+  ) THEN
+    RAISE EXCEPTION 'business-memory SELECT policy must scope rows through get_current_staff()';
   END IF;
 
   IF NOT has_column_privilege('authenticated', 'public.business_knowledge_chunks', 'content', 'SELECT') THEN
@@ -28,6 +47,16 @@ BEGIN
 
   IF has_schema_privilege('authenticated', 'avenize_private', 'USAGE') THEN
     RAISE EXCEPTION 'authenticated must not have access to the private rate-limit schema';
+  END IF;
+
+  IF has_function_privilege('anon',
+    'public.search_business_knowledge_chunks(uuid,extensions.vector,double precision,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute business-memory search';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated',
+    'public.search_business_knowledge_chunks(uuid,extensions.vector,double precision,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must execute business-memory search under RLS';
   END IF;
 
   IF has_function_privilege('authenticated',
