@@ -17,7 +17,7 @@ export function BusinessMemoryPanel() {
   const [content, setContent] = useState('')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<BusinessMemoryItem[]>([])
-  const [searchMode, setSearchMode] = useState<'semantic' | 'text' | null>(null)
+  const [searchMode, setSearchMode] = useState<'semantic' | 'text' | 'mixed' | null>(null)
   const [busy, setBusy] = useState<'save' | 'search' | string | null>(null)
   const [notice, setNotice] = useState('')
 
