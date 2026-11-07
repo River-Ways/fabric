@@ -1,5 +1,5 @@
 import { formatCurrency as formatCurrencyI18n, formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
@@ -23,7 +23,7 @@ export default function CashFlow() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!staff?.business_id) {
       setLoadError('Choose a business workspace to view cash flow.')
       setLoading(false)
@@ -47,9 +47,9 @@ export default function CashFlow() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [staff?.business_id])
 
-  useEffect(() => { void loadData() }, [staff?.business_id])
+  useEffect(() => { void loadData() }, [loadData])
 
   const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + (e.amount || 0), 0)
   const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)
