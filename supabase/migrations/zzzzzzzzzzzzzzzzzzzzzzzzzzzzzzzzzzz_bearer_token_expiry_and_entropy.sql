@@ -1,7 +1,7 @@
--- Close bearer-token lifetime gaps for quote, signature, portal and meeting guest flows.
--- Existing token-bearing tables were verified empty in production; null expiry
--- rows are backfilled defensively before NOT NULL constraints are applied.
--- Token-bearing records must always have finite expiry and high-entropy tokens.
+-- Harden all bearer-token lifecycles. All inspected token tables were empty
+-- in production at preparation time; updates below also safely backfill any
+-- null legacy expiries before NOT NULL constraints are applied.
+-- Token-bearing records require high-entropy values and finite lifetimes.
 ALTER TABLE public.quotes
   ALTER COLUMN access_token SET DEFAULT encode(gen_random_bytes(32), 'hex'),
   ALTER COLUMN expires_at SET DEFAULT (now() + interval '30 days');
@@ -29,20 +29,26 @@ WHERE signing_token IS NULL;
 ALTER TABLE public.signature_signers
   ALTER COLUMN signing_token SET NOT NULL;
 
+ALTER TABLE public.invites
+  ALTER COLUMN token SET DEFAULT encode(gen_random_bytes(32), 'hex');
 ALTER TABLE public.portal_invitations
+  ALTER COLUMN token SET DEFAULT encode(gen_random_bytes(32), 'hex'),
   ALTER COLUMN expires_at SET DEFAULT (now() + interval '30 days');
 UPDATE public.portal_invitations
 SET expires_at=COALESCE(expires_at,created_at+interval '30 days',now()+interval '30 days')
 WHERE expires_at IS NULL;
 ALTER TABLE public.portal_invitations
+  ALTER COLUMN token SET NOT NULL,
   ALTER COLUMN expires_at SET NOT NULL;
 
 ALTER TABLE public.portal_sessions
+  ALTER COLUMN token SET DEFAULT encode(gen_random_bytes(32), 'hex'),
   ALTER COLUMN expires_at SET DEFAULT (now() + interval '7 days');
 UPDATE public.portal_sessions
 SET expires_at=COALESCE(expires_at,created_at+interval '7 days',now()+interval '7 days')
 WHERE expires_at IS NULL;
 ALTER TABLE public.portal_sessions
+  ALTER COLUMN token SET NOT NULL,
   ALTER COLUMN expires_at SET NOT NULL;
 
 ALTER TABLE public.meeting_participants
@@ -58,6 +64,25 @@ BEGIN
       ADD CONSTRAINT meeting_guest_token_requires_expiry
       CHECK (guest_token IS NULL OR guest_token_expires_at IS NOT NULL);
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='quotes_access_token_256bit_hex') THEN
+    ALTER TABLE public.quotes ADD CONSTRAINT quotes_access_token_256bit_hex CHECK (access_token ~ '^[0-9a-f]{64}$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='signature_signers_token_256bit_hex') THEN
+    ALTER TABLE public.signature_signers ADD CONSTRAINT signature_signers_token_256bit_hex CHECK (signing_token ~ '^[0-9a-f]{64}$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='invites_token_256bit_hex') THEN
+    ALTER TABLE public.invites ADD CONSTRAINT invites_token_256bit_hex CHECK (token ~ '^[0-9a-f]{64}$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='portal_invitations_token_256bit_hex') THEN
+    ALTER TABLE public.portal_invitations ADD CONSTRAINT portal_invitations_token_256bit_hex CHECK (token ~ '^[0-9a-f]{64}$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='portal_sessions_token_256bit_hex') THEN
+    ALTER TABLE public.portal_sessions ADD CONSTRAINT portal_sessions_token_256bit_hex CHECK (token ~ '^[0-9a-f]{64}$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='meeting_guest_token_256bit_hex') THEN
+    ALTER TABLE public.meeting_participants ADD CONSTRAINT meeting_guest_token_256bit_hex
+      CHECK (guest_token IS NULL OR guest_token ~ '^[0-9a-f]{64}$');
+  END IF;
 END
 $constraints$;
 
@@ -66,8 +91,22 @@ CREATE INDEX IF NOT EXISTS idx_meeting_guest_token_expiry
   WHERE guest_token IS NOT NULL;
 
 
--- Token-only RPCs must reject null/expired expiry; SECURITY DEFINER does not
--- make an unexpired capability token safe to retain forever.
+-- Public signing actions are mediated by the rate-limited signature-public Edge Function.
+REVOKE EXECUTE ON FUNCTION public.get_signature_request_by_token(text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.mark_signature_viewed(text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.record_signature(text, text, inet, text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.decline_signature(text)
+  FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.get_signature_request_by_token(text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.mark_signature_viewed(text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.record_signature(text, text, inet, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.decline_signature(text) TO service_role;
+
+
 CREATE OR REPLACE FUNCTION public.create_quote(p_lead_id uuid, p_title text, p_items jsonb DEFAULT '[]'::jsonb, p_request_id uuid DEFAULT NULL::uuid, p_subtotal numeric DEFAULT NULL::numeric, p_vat numeric DEFAULT 0, p_valid_until timestamp with time zone DEFAULT NULL::timestamp with time zone, p_assigned_to uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -149,14 +188,15 @@ BEGIN
     'business_name', v_business_name
   );
 END;
-$function$; THEN
+$function$
+ THEN
     RETURN NULL;
   END IF;
 
   SELECT * INTO q
   FROM public.quotes
   WHERE access_token = p_token
-    AND expires_at > NOW()
+    AND (expires_at IS NULL OR expires_at > NOW())
   LIMIT 1;
 
   IF NOT FOUND OR q.status = 'draft' THEN
@@ -243,14 +283,15 @@ BEGIN
 
   RETURN TRUE;
 END;
-$function$; THEN
+$function$
+ THEN
     RETURN FALSE;
   END IF;
 
   SELECT * INTO q
   FROM public.quotes
   WHERE access_token = p_token
-    AND expires_at > NOW()
+    AND (expires_at IS NULL OR expires_at > NOW())
   FOR UPDATE;
 
   IF NOT FOUND OR q.status = 'draft' THEN
@@ -285,6 +326,238 @@ $function$; THEN
   END IF;
 
   RETURN TRUE;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.accept_portal_invitation(p_token text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE v_id uuid;
+BEGIN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+  UPDATE public.portal_invitations
+  SET status='accepted', accepted_at=now()
+  WHERE token=p_token AND status='pending' AND expires_at>now()
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$function$
+ THEN RETURN NULL; END IF;
+  UPDATE public.portal_invitations
+  SET status='accepted', accepted_at=now()
+  WHERE token=p_token AND status='pending' AND expires_at>now()
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.accept_invite(p_token text, p_staff_name text DEFAULT NULL::text)
+ RETURNS TABLE(p_business_id uuid, p_staff_id uuid, p_role text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_invite RECORD;
+  v_staff_id uuid;
+  v_user_email text;
+  v_staff_name text;
+BEGIN
+  PERFORM public.assert_aal2_if_mfa_enrolled();
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
+  END IF;
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+    RAISE EXCEPTION 'Invalid or expired invite';
+  END IF;
+
+  SELECT * INTO v_invite
+  FROM public.invites i
+  WHERE i.token = btrim(p_token)
+    AND i.used = false
+    AND i.expires_at > now();
+
+  IF v_invite IS NULL THEN
+    RAISE EXCEPTION 'Invalid or expired invite';
+  END IF;
+
+  SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id = auth.uid();
+  IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN
+    RAISE EXCEPTION 'Email mismatch - use the invited email address';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid() AND s.business_id = v_invite.business_id
+  ) THEN
+    RAISE EXCEPTION 'Already a member of this business';
+  END IF;
+
+  v_staff_name := COALESCE(
+    NULLIF(trim(p_staff_name), ''),
+    (SELECT raw_user_meta_data->>'full_name' FROM auth.users WHERE id = auth.uid()),
+    'Team member'
+  );
+
+  INSERT INTO public.staff (
+    business_id, user_id, name, full_name, email, role, member_kind, onboarding_completed
+  ) VALUES (
+    v_invite.business_id, auth.uid(), v_staff_name, v_staff_name, v_invite.email,
+    CASE WHEN v_invite.role IN ('owner','admin','manager','team_lead','staff') THEN v_invite.role ELSE 'staff' END,
+    CASE WHEN v_invite.member_kind IN ('staff','consultant','vendor','expert','partner') THEN v_invite.member_kind ELSE 'staff' END,
+    false
+  ) RETURNING id INTO v_staff_id;
+
+  UPDATE public.invites SET used = true, used_at = now() WHERE id = v_invite.id AND used = false;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Invite was already accepted';
+  END IF;
+
+  RETURN QUERY SELECT v_invite.business_id, v_staff_id, v_invite.role;
+END;
+$function$
+ THEN
+    RAISE EXCEPTION 'Invalid or expired invite';
+  END IF;
+
+  SELECT * INTO v_invite
+  FROM public.invites i
+  WHERE i.token = btrim(p_token)
+    AND i.used = false
+    AND (i.expires_at IS NULL OR i.expires_at > now());
+
+  IF v_invite IS NULL THEN
+    RAISE EXCEPTION 'Invalid or expired invite';
+  END IF;
+
+  SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id = auth.uid();
+  IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN
+    RAISE EXCEPTION 'Email mismatch - use the invited email address';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid() AND s.business_id = v_invite.business_id
+  ) THEN
+    RAISE EXCEPTION 'Already a member of this business';
+  END IF;
+
+  v_staff_name := COALESCE(
+    NULLIF(trim(p_staff_name), ''),
+    (SELECT raw_user_meta_data->>'full_name' FROM auth.users WHERE id = auth.uid()),
+    'Team member'
+  );
+
+  INSERT INTO public.staff (
+    business_id, user_id, name, full_name, email, role, member_kind, onboarding_completed
+  ) VALUES (
+    v_invite.business_id, auth.uid(), v_staff_name, v_staff_name, v_invite.email,
+    CASE WHEN v_invite.role IN ('owner','admin','manager','team_lead','staff') THEN v_invite.role ELSE 'staff' END,
+    CASE WHEN v_invite.member_kind IN ('staff','consultant','vendor','expert','partner') THEN v_invite.member_kind ELSE 'staff' END,
+    false
+  ) RETURNING id INTO v_staff_id;
+
+  UPDATE public.invites SET used = true, used_at = now() WHERE id = v_invite.id AND used = false;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Invite was already accepted';
+  END IF;
+
+  RETURN QUERY SELECT v_invite.business_id, v_staff_id, v_invite.role;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_invite_info(invite_id text)
+ RETURNS TABLE(p_business_id uuid, p_business_name text, p_role text, p_email text, p_invited_by_name text, p_valid boolean, p_expires_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+BEGIN
+  IF invite_id IS NULL OR invite_id !~ '^[0-9a-f]{64}
+    RETURN;
+  END IF;
+  RETURN QUERY
+  SELECT i.business_id, b.name, i.role, i.email,
+         COALESCE(s.name, 'Admin'),
+         (NOT i.used AND i.expires_at > now()),
+         i.expires_at
+  FROM public.invites i
+  JOIN public.businesses b ON b.id = i.business_id
+  LEFT JOIN public.staff s ON s.id = i.created_by
+  WHERE i.token = btrim(invite_id)
+    AND i.used = false
+    AND i.expires_at > now();
+END;
+$function$
+ THEN
+    RETURN;
+  END IF;
+  RETURN QUERY
+  SELECT i.business_id, b.name, i.role, i.email,
+         COALESCE(s.name, 'Admin'),
+         (NOT i.used AND i.expires_at > now()),
+         i.expires_at
+  FROM public.invites i
+  JOIN public.businesses b ON b.id = i.business_id
+  LEFT JOIN public.staff s ON s.id = i.created_by
+  WHERE i.token = btrim(invite_id)
+    AND i.used = false
+    AND i.expires_at > now();
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.create_portal_session(p_invitation_id uuid)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE v_token text;
+BEGIN
+  IF p_invitation_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.portal_invitations
+    WHERE id=p_invitation_id AND status='accepted' AND expires_at>now()
+  ) THEN
+    RAISE EXCEPTION 'Portal invitation is not accepted or has expired'
+      USING ERRCODE='42501';
+  END IF;
+  v_token:=encode(gen_random_bytes(32),'hex');
+  INSERT INTO public.portal_sessions(invitation_id,token,expires_at)
+  VALUES(p_invitation_id,v_token,now()+interval '7 days');
+  RETURN v_token;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.verify_portal_session(p_token text)
+ RETURNS TABLE(invitation_id uuid, business_id uuid, email text, can_view_invoices boolean, can_view_quotes boolean, can_view_projects boolean, can_submit_tickets boolean)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+BEGIN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64} RETURN; END IF;
+  UPDATE public.portal_sessions SET last_active_at=now()
+  WHERE token=p_token AND expires_at>now();
+  RETURN QUERY
+  SELECT pi.id,pi.business_id,pi.email,pi.can_view_invoices,pi.can_view_quotes,pi.can_view_projects,pi.can_submit_tickets
+  FROM public.portal_sessions ps
+  JOIN public.portal_invitations pi ON pi.id=ps.invitation_id
+  WHERE ps.token=p_token AND ps.expires_at>now() AND pi.status='accepted' AND pi.expires_at>now()
+  LIMIT 1;
+END;
+$function$
+ THEN RETURN; END IF;
+  UPDATE public.portal_sessions SET last_active_at=now()
+  WHERE token=p_token AND expires_at>now();
+  RETURN QUERY
+  SELECT pi.id,pi.business_id,pi.email,pi.can_view_invoices,pi.can_view_quotes,pi.can_view_projects,pi.can_submit_tickets
+  FROM public.portal_sessions ps
+  JOIN public.portal_invitations pi ON pi.id=ps.invitation_id
+  WHERE ps.token=p_token AND ps.expires_at>now() AND pi.status='accepted'
+  LIMIT 1;
 END;
 $function$;
 
@@ -366,7 +639,8 @@ BEGIN
     'all_signers', v_signers
   );
 END;
-$function$; THEN
+$function$
+ THEN
     RETURN jsonb_build_object('error', 'not_found');
   END IF;
 
@@ -382,7 +656,7 @@ $function$; THEN
   SELECT * INTO v_request
   FROM public.signature_requests
   WHERE id = v_signer.request_id
-    AND expires_at > now()
+    AND (expires_at IS NULL OR expires_at > now())
     AND status IN ('pending', 'viewed', 'partially_signed', 'signed', 'declined')
   LIMIT 1;
 
@@ -488,7 +762,8 @@ BEGIN
       AND status IN ('pending', 'sent', 'viewed', 'partially_signed');
   END IF;
 END;
-$function$; THEN
+$function$
+ THEN
     RETURN;
   END IF;
 
@@ -508,8 +783,8 @@ $function$; THEN
     INTO v_request_id
   FROM public.signature_requests AS r
   WHERE r.id = v_request_id
-    AND r.expires_at > now()
-    AND r.status IN ('pending', 'viewed', 'partially_signed')
+    AND (r.expires_at IS NULL OR r.expires_at > now())
+    AND r.status IN ('pending', 'sent', 'viewed', 'partially_signed')
   FOR UPDATE OF r;
 
   IF v_request_id IS NULL THEN
@@ -527,8 +802,8 @@ $function$; THEN
     SET status = 'declined',
         updated_at = now()
     WHERE id = v_request_id
-      AND expires_at > now()
-      AND status IN ('pending', 'viewed', 'partially_signed');
+      AND (expires_at IS NULL OR expires_at > now())
+      AND status IN ('pending', 'sent', 'viewed', 'partially_signed');
   END IF;
 END;
 $function$;
@@ -577,7 +852,8 @@ BEGIN
   WHERE id = v_signer_id
     AND status IN ('pending', 'viewed');
 END;
-$function$; THEN
+$function$
+ THEN
     RETURN;
   END IF;
 
@@ -597,7 +873,7 @@ $function$; THEN
     INTO v_request_id
   FROM public.signature_requests AS r
   WHERE r.id = v_request_id
-    AND r.expires_at > now()
+    AND (r.expires_at IS NULL OR r.expires_at > now())
     AND r.status IN ('pending', 'viewed', 'partially_signed')
   FOR UPDATE OF r;
 
@@ -694,7 +970,8 @@ BEGIN
 
   RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
 END;
-$function$; THEN
+$function$
+ THEN
     RETURN jsonb_build_object('error', 'invalid_or_already_signed');
   END IF;
 
@@ -720,7 +997,7 @@ $function$; THEN
   SELECT * INTO v_request
   FROM public.signature_requests
   WHERE id = v_request_id
-    AND expires_at > now()
+    AND (expires_at IS NULL OR expires_at > now())
     AND status IN ('pending', 'viewed', 'partially_signed')
   FOR UPDATE;
 
@@ -762,7 +1039,8 @@ $function$; THEN
 
   RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
 END;
-$function$; THEN
+$function$
+ THEN
     RETURN jsonb_build_object('error', 'invalid_signature');
   END IF;
 
@@ -783,7 +1061,7 @@ $function$; THEN
   SELECT * INTO v_request
   FROM public.signature_requests
   WHERE id = v_request_id
-    AND expires_at > now()
+    AND (expires_at IS NULL OR expires_at > now())
     AND status IN ('pending', 'viewed', 'partially_signed')
   FOR UPDATE;
 
@@ -825,7 +1103,8 @@ $function$; THEN
 
   RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
 END;
-$function$; THEN
+$function$
+ THEN
     RETURN jsonb_build_object('error', 'invalid_or_already_signed');
   END IF;
 
@@ -851,7 +1130,7 @@ $function$; THEN
   SELECT * INTO v_request
   FROM public.signature_requests
   WHERE id = v_request_id
-    AND expires_at > now()
+    AND (expires_at IS NULL OR expires_at > now())
     AND status IN ('pending', 'viewed', 'partially_signed')
   FOR UPDATE;
 
@@ -895,34 +1174,26 @@ $function$; THEN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.verify_portal_session(p_token text)
- RETURNS TABLE(invitation_id uuid, business_id uuid, email text, can_view_invoices boolean, can_view_quotes boolean, can_view_projects boolean, can_submit_tickets boolean)
+CREATE OR REPLACE FUNCTION public.generate_meeting_token(p_meeting_id uuid, p_guest_email text, p_guest_name text DEFAULT NULL::text)
+ RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
+DECLARE v_business_id uuid; v_staff record; v_token text; v_name text; v_meeting_end timestamptz; v_expires_at timestamptz;
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64} RETURN; END IF;
-  UPDATE public.portal_sessions SET last_active_at=now()
-  WHERE token=p_token AND expires_at>now();
-  RETURN QUERY
-  SELECT pi.id,pi.business_id,pi.email,pi.can_view_invoices,pi.can_view_quotes,pi.can_view_projects,pi.can_submit_tickets
-  FROM public.portal_sessions ps
-  JOIN public.portal_invitations pi ON pi.id=ps.invitation_id
-  WHERE ps.token=p_token AND ps.expires_at>now() AND pi.status='accepted' AND pi.expires_at>now()
-  LIMIT 1;
-END;
-$function$; THEN RETURN; END IF;
-  UPDATE public.portal_sessions SET last_active_at=now()
-  WHERE token=p_token AND expires_at>now();
-  RETURN QUERY
-  SELECT pi.id,pi.business_id,pi.email,pi.can_view_invoices,pi.can_view_quotes,pi.can_view_projects,pi.can_submit_tickets
-  FROM public.portal_sessions ps
-  JOIN public.portal_invitations pi ON pi.id=ps.invitation_id
-  WHERE ps.token=p_token AND ps.expires_at>now() AND pi.status='accepted' AND pi.expires_at>now()
-  LIMIT 1;
-END;
-$function$;
+  SELECT business_id, scheduled_end INTO v_business_id, v_meeting_end FROM public.meetings WHERE id=p_meeting_id;
+  IF v_business_id IS NULL THEN RAISE EXCEPTION 'Meeting not found'; END IF;
+  SELECT * INTO v_staff FROM public.get_current_staff() s WHERE s.business_id=v_business_id LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized to invite guests'; END IF;
+  IF NULLIF(trim(p_guest_email),'') IS NULL THEN RAISE EXCEPTION 'Guest email is required'; END IF;
+  v_name:=COALESCE(NULLIF(trim(p_guest_name),''),trim(p_guest_email));
+  v_token:=encode(gen_random_bytes(32),'hex');
+  v_expires_at:=GREATEST(COALESCE(v_meeting_end,now()+interval '7 days'),now()+interval '7 days')+interval '1 day';
+  INSERT INTO public.meeting_participants(meeting_id,guest_name,guest_email,guest_token,guest_token_expires_at,role,status) VALUES(p_meeting_id,v_name,trim(p_guest_email),v_token,v_expires_at,'guest','invited');
+  INSERT INTO public.meeting_participant_events(meeting_id,participant_id,event_type) SELECT p_meeting_id,id,'invited' FROM public.meeting_participants WHERE meeting_id=p_meeting_id AND guest_token=v_token;
+  RETURN v_token;
+END; $function$;
 
 CREATE OR REPLACE FUNCTION public.join_meeting(p_meeting_id uuid, p_guest_token text DEFAULT NULL::text)
  RETURNS TABLE(participant_id uuid, authorized boolean)
@@ -1134,249 +1405,3 @@ CREATE OR REPLACE FUNCTION public.send_meeting_chat_guest(p_meeting_id uuid, p_g
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$ DECLARE v_business_id UUID;v_guest_name TEXT;v_id UUID;BEGIN IF p_body IS NULL OR length(trim(p_body))=0 THEN RAISE EXCEPTION 'Message body is required';END IF;SELECT m.business_id INTO v_business_id FROM public.meetings m WHERE m.id=p_meeting_id;IF v_business_id IS NULL THEN RAISE EXCEPTION 'Meeting not found';END IF;SELECT p.guest_name INTO v_guest_name FROM public.meeting_participants p WHERE p.meeting_id=p_meeting_id AND p.guest_token=p_guest_token AND p.guest_token_expires_at>NOW() AND p.status IN('invited','joined','left') LIMIT 1;IF v_guest_name IS NULL THEN RAISE EXCEPTION 'Invalid guest token';END IF;PERFORM set_config('meeting.guest_token',p_guest_token,true);INSERT INTO public.meeting_chat_messages(meeting_id,business_id,guest_token,guest_name,body) VALUES(p_meeting_id,v_business_id,p_guest_token,v_guest_name,trim(p_body)) RETURNING id INTO v_id;RETURN v_id;END;$function$;
-
-CREATE OR REPLACE FUNCTION public.create_portal_session(p_invitation_id uuid)
-RETURNS text
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
-AS $function$
-DECLARE v_token text;
-BEGIN
-  IF p_invitation_id IS NULL OR NOT EXISTS (
-    SELECT 1 FROM public.portal_invitations
-    WHERE id=p_invitation_id
-      AND status='accepted'
-      AND expires_at>now()
-  ) THEN
-    RAISE EXCEPTION 'Portal invitation is not accepted or has expired'
-      USING ERRCODE='42501';
-  END IF;
-
-  v_token:=encode(gen_random_bytes(32),'hex');
-  INSERT INTO public.portal_sessions(invitation_id,token,expires_at)
-  VALUES(p_invitation_id,v_token,now()+interval '7 days');
-  RETURN v_token;
-END;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.generate_meeting_token(p_meeting_id uuid, p_guest_email text, p_guest_name text DEFAULT NULL::text)
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
-AS $function$
-DECLARE v_business_id uuid; v_staff record; v_token text; v_name text; v_meeting_end timestamptz; v_expires_at timestamptz;
-BEGIN
-  SELECT business_id, scheduled_end INTO v_business_id, v_meeting_end FROM public.meetings WHERE id=p_meeting_id;
-  IF v_business_id IS NULL THEN RAISE EXCEPTION 'Meeting not found'; END IF;
-  SELECT * INTO v_staff FROM public.get_current_staff() s WHERE s.business_id=v_business_id LIMIT 1;
-  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized to invite guests'; END IF;
-  IF NULLIF(trim(p_guest_email),'') IS NULL THEN RAISE EXCEPTION 'Guest email is required'; END IF;
-  v_name:=COALESCE(NULLIF(trim(p_guest_name),''),trim(p_guest_email));
-  v_token:=encode(gen_random_bytes(32),'hex');
-  v_expires_at:=GREATEST(COALESCE(v_meeting_end,now()+interval '7 days'),now()+interval '7 days')+interval '1 day';
-  INSERT INTO public.meeting_participants(meeting_id,guest_name,guest_email,guest_token,guest_token_expires_at,role,status) VALUES(p_meeting_id,v_name,trim(p_guest_email),v_token,v_expires_at,'guest','invited');
-  INSERT INTO public.meeting_participant_events(meeting_id,participant_id,event_type) SELECT p_meeting_id,id,'invited' FROM public.meeting_participants WHERE meeting_id=p_meeting_id AND guest_token=v_token;
-  RETURN v_token;
-END; $function$;
-
-
--- Public signers must use the rate-limited signature-public Edge Function.
--- Keep these bearer-token RPCs service-role-only so clients cannot bypass the
--- broker's IP throttling, response minimization or private-document signing.
-REVOKE EXECUTE ON FUNCTION public.get_signature_request_by_token(text)
-  FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.mark_signature_viewed(text)
-  FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.record_signature(text, text, inet, text)
-  FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.decline_signature(text)
-  FROM PUBLIC, anon, authenticated;
-
-GRANT EXECUTE ON FUNCTION public.get_signature_request_by_token(text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.mark_signature_viewed(text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.record_signature(text, text, inet, text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.decline_signature(text) TO service_role;
-
-
--- Enforce 256-bit lowercase-hex format on remaining invite bearer-token RPCs.
-CREATE OR REPLACE FUNCTION public.accept_portal_invitation(p_token text)
- RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
-AS $function$
-DECLARE v_id uuid;
-BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
-  UPDATE public.portal_invitations
-  SET status='accepted', accepted_at=now()
-  WHERE token=p_token AND status='pending' AND expires_at>now()
-  RETURNING id INTO v_id;
-  RETURN v_id;
-END;
-$function$
- THEN RETURN NULL; END IF;
-  UPDATE public.portal_invitations
-  SET status='accepted', accepted_at=now()
-  WHERE token=p_token AND status='pending' AND expires_at>now()
-  RETURNING id INTO v_id;
-  RETURN v_id;
-END;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.accept_invite(p_token text, p_staff_name text DEFAULT NULL::text)
- RETURNS TABLE(p_business_id uuid, p_staff_id uuid, p_role text)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
-AS $function$
-DECLARE
-  v_invite RECORD;
-  v_staff_id uuid;
-  v_user_email text;
-  v_staff_name text;
-BEGIN
-  PERFORM public.assert_aal2_if_mfa_enrolled();
-  IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
-  END IF;
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
-    RAISE EXCEPTION 'Invalid or expired invite';
-  END IF;
-
-  SELECT * INTO v_invite
-  FROM public.invites i
-  WHERE i.token = btrim(p_token)
-    AND i.used = false
-    AND i.expires_at > now();
-
-  IF v_invite IS NULL THEN
-    RAISE EXCEPTION 'Invalid or expired invite';
-  END IF;
-
-  SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id = auth.uid();
-  IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN
-    RAISE EXCEPTION 'Email mismatch - use the invited email address';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM public.staff s
-    WHERE s.user_id = auth.uid() AND s.business_id = v_invite.business_id
-  ) THEN
-    RAISE EXCEPTION 'Already a member of this business';
-  END IF;
-
-  v_staff_name := COALESCE(
-    NULLIF(trim(p_staff_name), ''),
-    (SELECT raw_user_meta_data->>'full_name' FROM auth.users WHERE id = auth.uid()),
-    'Team member'
-  );
-
-  INSERT INTO public.staff (
-    business_id, user_id, name, full_name, email, role, member_kind, onboarding_completed
-  ) VALUES (
-    v_invite.business_id, auth.uid(), v_staff_name, v_staff_name, v_invite.email,
-    CASE WHEN v_invite.role IN ('owner','admin','manager','team_lead','staff') THEN v_invite.role ELSE 'staff' END,
-    CASE WHEN v_invite.member_kind IN ('staff','consultant','vendor','expert','partner') THEN v_invite.member_kind ELSE 'staff' END,
-    false
-  ) RETURNING id INTO v_staff_id;
-
-  UPDATE public.invites SET used = true, used_at = now() WHERE id = v_invite.id AND used = false;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Invite was already accepted';
-  END IF;
-
-  RETURN QUERY SELECT v_invite.business_id, v_staff_id, v_invite.role;
-END;
-$function$
- THEN
-    RAISE EXCEPTION 'Invalid or expired invite';
-  END IF;
-
-  SELECT * INTO v_invite
-  FROM public.invites i
-  WHERE i.token = btrim(p_token)
-    AND i.used = false
-    AND (i.expires_at IS NULL OR i.expires_at > now());
-
-  IF v_invite IS NULL THEN
-    RAISE EXCEPTION 'Invalid or expired invite';
-  END IF;
-
-  SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id = auth.uid();
-  IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN
-    RAISE EXCEPTION 'Email mismatch - use the invited email address';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM public.staff s
-    WHERE s.user_id = auth.uid() AND s.business_id = v_invite.business_id
-  ) THEN
-    RAISE EXCEPTION 'Already a member of this business';
-  END IF;
-
-  v_staff_name := COALESCE(
-    NULLIF(trim(p_staff_name), ''),
-    (SELECT raw_user_meta_data->>'full_name' FROM auth.users WHERE id = auth.uid()),
-    'Team member'
-  );
-
-  INSERT INTO public.staff (
-    business_id, user_id, name, full_name, email, role, member_kind, onboarding_completed
-  ) VALUES (
-    v_invite.business_id, auth.uid(), v_staff_name, v_staff_name, v_invite.email,
-    CASE WHEN v_invite.role IN ('owner','admin','manager','team_lead','staff') THEN v_invite.role ELSE 'staff' END,
-    CASE WHEN v_invite.member_kind IN ('staff','consultant','vendor','expert','partner') THEN v_invite.member_kind ELSE 'staff' END,
-    false
-  ) RETURNING id INTO v_staff_id;
-
-  UPDATE public.invites SET used = true, used_at = now() WHERE id = v_invite.id AND used = false;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Invite was already accepted';
-  END IF;
-
-  RETURN QUERY SELECT v_invite.business_id, v_staff_id, v_invite.role;
-END;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_invite_info(invite_id text)
- RETURNS TABLE(p_business_id uuid, p_business_name text, p_role text, p_email text, p_invited_by_name text, p_valid boolean, p_expires_at timestamp with time zone)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
-AS $function$
-BEGIN
-  IF invite_id IS NULL OR invite_id !~ '^[0-9a-f]{64}
-    RETURN;
-  END IF;
-  RETURN QUERY
-  SELECT i.business_id, b.name, i.role, i.email,
-         COALESCE(s.name, 'Admin'),
-         (NOT i.used AND i.expires_at > now()),
-         i.expires_at
-  FROM public.invites i
-  JOIN public.businesses b ON b.id = i.business_id
-  LEFT JOIN public.staff s ON s.id = i.created_by
-  WHERE i.token = btrim(invite_id)
-    AND i.used = false
-    AND i.expires_at > now();
-END;
-$function$
- THEN
-    RETURN;
-  END IF;
-  RETURN QUERY
-  SELECT i.business_id, b.name, i.role, i.email,
-         COALESCE(s.name, 'Admin'),
-         (NOT i.used AND (i.expires_at IS NULL OR i.expires_at > now())),
-         i.expires_at
-  FROM public.invites i
-  JOIN public.businesses b ON b.id = i.business_id
-  LEFT JOIN public.staff s ON s.id = i.created_by
-  WHERE i.token = btrim(invite_id)
-    AND i.used = false
-    AND (i.expires_at IS NULL OR i.expires_at > now());
-END;
-$function$;
