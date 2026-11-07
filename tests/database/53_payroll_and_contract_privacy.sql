@@ -310,6 +310,13 @@ BEGIN
     NULL;
   END;
 
+  BEGIN
+    PERFORM public.reject_receipt('c5300000-0000-4000-8000-000000000922');
+    RAISE EXCEPTION 'FAIL: employee rejected another employee receipt';
+  EXCEPTION WHEN SQLSTATE 'P0002' THEN
+    NULL;
+  END;
+
   PERFORM public.finalize_receipt_extraction(
     'c5300000-0000-4000-8000-000000000921',
     'member A receipt',
@@ -356,7 +363,7 @@ SELECT set_config('request.jwt.claims', '{"sub":"c5300000-0000-4000-8000-0000000
 SET LOCAL ROLE authenticated;
 
 DO $owner$
-DECLARE v_payroll integer; v_contracts integer;
+DECLARE v_payroll integer; v_contracts integer; v_receipt_entry uuid; v_receipt_entry_again uuid;
 BEGIN
   SELECT count(*) INTO v_payroll FROM public.payroll_records;
   SELECT count(*) INTO v_contracts FROM public.staff_contracts;
@@ -442,7 +449,11 @@ BEGIN
     'member B receipt',
     '{"total":"2750","vendor":"Member B Shop","category":"operations"}'::jsonb
   );
-  PERFORM public.confirm_receipt('c5300000-0000-4000-8000-000000000922');
+  v_receipt_entry := public.confirm_receipt('c5300000-0000-4000-8000-000000000922');
+  v_receipt_entry_again := public.confirm_receipt('c5300000-0000-4000-8000-000000000922');
+  IF v_receipt_entry IS DISTINCT FROM v_receipt_entry_again THEN
+    RAISE EXCEPTION 'FAIL: receipt confirmation is not idempotent';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.receipt_documents
