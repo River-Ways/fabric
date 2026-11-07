@@ -16,11 +16,22 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: meeting guest token expiry column missing';
   END IF;
 
+  IF (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='quotes' AND column_name='access_token') NOT LIKE '%gen_random_bytes(32)%'
+     OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='signature_signers' AND column_name='signing_token') NOT LIKE '%gen_random_bytes(32)%'
+     OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='portal_sessions' AND column_name='expires_at') IS NULL
+     OR (SELECT column_default FROM information_schema.columns WHERE table_schema='public' AND table_name='portal_invitations' AND column_name='expires_at') IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: token entropy or expiry defaults are missing';
+  END IF;
+
   IF pg_get_functiondef('public.get_quote_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.respond_to_quote(text,boolean)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.get_signature_request_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.record_signature(text,text,inet,text)'::regprocedure) LIKE '%expires_at IS NULL%'
+     OR pg_get_functiondef('public.decline_signature(text)'::regprocedure) LIKE '%expires_at IS NULL%'
+     OR pg_get_functiondef('public.mark_signature_viewed(text)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.verify_portal_session(text)'::regprocedure) NOT LIKE '%pi.expires_at>now()%'
+     OR pg_get_functiondef('public.create_portal_session(uuid)'::regprocedure) NOT LIKE '%status=''accepted''%'
+     OR pg_get_functiondef('public.generate_meeting_token(uuid,text,text)'::regprocedure) NOT LIKE '%gen_random_bytes(32)%'
      OR pg_get_functiondef('public.join_meeting(uuid,text)'::regprocedure) NOT LIKE '%guest_token_expires_at%'
      OR pg_get_functiondef('public.record_meeting_join_attempt(uuid,text)'::regprocedure) NOT LIKE '%guest_token_expires_at%'
      OR pg_get_functiondef('public.send_meeting_chat_guest(uuid,text,text)'::regprocedure) NOT LIKE '%guest_token_expires_at%' THEN
