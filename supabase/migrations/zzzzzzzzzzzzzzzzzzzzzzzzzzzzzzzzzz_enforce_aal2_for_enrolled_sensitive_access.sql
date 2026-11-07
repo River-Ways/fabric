@@ -18,7 +18,7 @@ BEGIN
   ) AND COALESCE(auth.jwt()->>'aal', 'aal1') <> 'aal2' THEN
     RAISE EXCEPTION 'Second-factor verification required' USING ERRCODE = '42501';
   END IF;
-END
+END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.assert_aal2_if_mfa_enrolled()
@@ -34,7 +34,7 @@ BEGIN
       v_table
     );
   END LOOP;
-END
+END;
 $policies$;
 
 -- SECURITY DEFINER RPCs bypass table RLS, so enforce the same opt-in AAL2
@@ -54,7 +54,7 @@ begin
  select id into v_staff_id from public.staff where business_id=p_business_id and user_id=auth.uid() and coalesce(active,true)=true limit 1;
  update public.products set stock=v_new,updated_at=now() where id=p_product_id and business_id=p_business_id;
  insert into public.stock_movements(business_id,product_id,change,reason,staff_id,created_at) values(p_business_id,p_product_id,p_change,p_reason,v_staff_id,now());return v_new;
-end;$function$
+end;$function$;
 
 
 CREATE OR REPLACE FUNCTION public.approve_expense_claim(p_claim_id uuid, p_approved_by uuid, p_comments text DEFAULT NULL::text)
@@ -63,7 +63,7 @@ CREATE OR REPLACE FUNCTION public.approve_expense_claim(p_claim_id uuid, p_appro
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'auth', 'pg_temp'
 AS $function$ DECLARE v_staff public.staff%ROWTYPE; v_claim public.expense_claims%ROWTYPE; BEGIN
-  PERFORM public.assert_aal2_if_mfa_enrolled(); SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND COALESCE(is_active,active,true) LIMIT 1; IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') OR p_approved_by IS DISTINCT FROM v_staff.id THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF; SELECT * INTO v_claim FROM public.expense_claims WHERE id=p_claim_id FOR UPDATE; IF v_claim.id IS NULL OR NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.id=v_claim.staff_id AND s.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF; UPDATE public.expense_claims SET status='approved',approved_by=v_staff.id,approved_at=now(),approver_comments=p_comments,updated_at=now() WHERE id=p_claim_id; RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id=p_claim_id); END $function$
+  PERFORM public.assert_aal2_if_mfa_enrolled(); SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND COALESCE(is_active,active,true) LIMIT 1; IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') OR p_approved_by IS DISTINCT FROM v_staff.id THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF; SELECT * INTO v_claim FROM public.expense_claims WHERE id=p_claim_id FOR UPDATE; IF v_claim.id IS NULL OR NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.id=v_claim.staff_id AND s.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF; UPDATE public.expense_claims SET status='approved',approved_by=v_staff.id,approved_at=now(),approver_comments=p_comments,updated_at=now() WHERE id=p_claim_id; RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id=p_claim_id); END $function$;
 
 
 CREATE OR REPLACE FUNCTION public.approve_leave_request(p_request_id uuid, p_approved_by uuid, p_comments text DEFAULT NULL::text)
@@ -123,7 +123,7 @@ BEGIN
 
   RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id=p_request_id);
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.approve_requisition(p_requisition_id uuid, p_amount_approved numeric DEFAULT NULL::numeric, p_comments text DEFAULT NULL::text)
@@ -205,7 +205,7 @@ BEGIN
       updated_at = now()
   WHERE id = v_req.id;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.approve_sarah_action(p_run_id uuid)
@@ -214,7 +214,7 @@ CREATE OR REPLACE FUNCTION public.approve_sarah_action(p_run_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$ DECLARE v_run sarah_action_runs%ROWTYPE; v_approver_id UUID; v_role TEXT; BEGIN
-  PERFORM public.assert_aal2_if_mfa_enrolled(); SELECT * INTO v_run FROM sarah_action_runs WHERE id=p_run_id FOR UPDATE; IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF; SELECT id,role INTO v_approver_id,v_role FROM staff WHERE business_id=v_run.business_id AND user_id=auth.uid() AND is_active=TRUE LIMIT 1; IF v_approver_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF; IF v_approver_id=v_run.requester_id THEN RAISE EXCEPTION 'Requester cannot approve their own Sarah action'; END IF; IF v_run.expires_at IS NOT NULL AND v_run.expires_at<=NOW() THEN UPDATE sarah_action_runs SET status='expired',updated_at=NOW() WHERE id=v_run.id; UPDATE sarah_action_approvals SET status='expired',decided_at=NOW() WHERE run_id=v_run.id; RAISE EXCEPTION 'Sarah action approval expired'; END IF; IF v_run.status<>'awaiting_approval' THEN RAISE EXCEPTION 'Sarah action is not awaiting approval'; END IF; IF v_run.risk IN ('high','critical') AND v_role NOT IN ('owner','admin') THEN RAISE EXCEPTION 'High-impact Sarah actions require an owner or admin'; END IF; IF v_run.risk='medium' AND v_role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Sarah action requires manager-level approval'; END IF; UPDATE sarah_action_approvals SET status='approved',approver_id=v_approver_id,decided_at=NOW() WHERE run_id=v_run.id; UPDATE sarah_action_runs SET status='approved',approved_by=v_approver_id,approved_at=NOW(),updated_at=NOW() WHERE id=v_run.id; RETURN QUERY SELECT v_run.id,'approved'::TEXT,v_approver_id; END; $function$
+  PERFORM public.assert_aal2_if_mfa_enrolled(); SELECT * INTO v_run FROM sarah_action_runs WHERE id=p_run_id FOR UPDATE; IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF; SELECT id,role INTO v_approver_id,v_role FROM staff WHERE business_id=v_run.business_id AND user_id=auth.uid() AND is_active=TRUE LIMIT 1; IF v_approver_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF; IF v_approver_id=v_run.requester_id THEN RAISE EXCEPTION 'Requester cannot approve their own Sarah action'; END IF; IF v_run.expires_at IS NOT NULL AND v_run.expires_at<=NOW() THEN UPDATE sarah_action_runs SET status='expired',updated_at=NOW() WHERE id=v_run.id; UPDATE sarah_action_approvals SET status='expired',decided_at=NOW() WHERE run_id=v_run.id; RAISE EXCEPTION 'Sarah action approval expired'; END IF; IF v_run.status<>'awaiting_approval' THEN RAISE EXCEPTION 'Sarah action is not awaiting approval'; END IF; IF v_run.risk IN ('high','critical') AND v_role NOT IN ('owner','admin') THEN RAISE EXCEPTION 'High-impact Sarah actions require an owner or admin'; END IF; IF v_run.risk='medium' AND v_role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Sarah action requires manager-level approval'; END IF; UPDATE sarah_action_approvals SET status='approved',approver_id=v_approver_id,decided_at=NOW() WHERE run_id=v_run.id; UPDATE sarah_action_runs SET status='approved',approved_by=v_approver_id,approved_at=NOW(),updated_at=NOW() WHERE id=v_run.id; RETURN QUERY SELECT v_run.id,'approved'::TEXT,v_approver_id; END; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.cancel_invoice(p_invoice_id uuid, p_reason text)
@@ -223,7 +223,7 @@ CREATE OR REPLACE FUNCTION public.cancel_invoice(p_invoice_id uuid, p_reason tex
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$ declare v public.invoices%rowtype; v_before jsonb; begin
-  PERFORM public.assert_aal2_if_mfa_enrolled(); select * into v from public.invoices where id=p_invoice_id for update; if not found then raise exception 'Invoice not found'; end if; perform public.assert_business_access(v.business_id); v_before:=to_jsonb(v); if lower(coalesce(v.status,''))='paid' then raise exception 'Paid invoices cannot be cancelled; issue a credit note instead'; end if; update public.invoices set status='cancelled',updated_at=now() where id=p_invoice_id returning * into v; perform public.record_financial_audit(v.business_id,'invoice',v.id,'cancelled',v_before,to_jsonb(v),jsonb_build_object('reason',coalesce(p_reason,''))); return v; end; $function$
+  PERFORM public.assert_aal2_if_mfa_enrolled(); select * into v from public.invoices where id=p_invoice_id for update; if not found then raise exception 'Invoice not found'; end if; perform public.assert_business_access(v.business_id); v_before:=to_jsonb(v); if lower(coalesce(v.status,''))='paid' then raise exception 'Paid invoices cannot be cancelled; issue a credit note instead'; end if; update public.invoices set status='cancelled',updated_at=now() where id=p_invoice_id returning * into v; perform public.record_financial_audit(v.business_id,'invoice',v.id,'cancelled',v_before,to_jsonb(v),jsonb_build_object('reason',coalesce(p_reason,''))); return v; end; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.create_invoice(p_client_name text, p_items jsonb, p_vat_rate numeric DEFAULT 0, p_apply_wht boolean DEFAULT false, p_wht_rate numeric DEFAULT 0.05, p_client_email text DEFAULT NULL::text, p_client_address text DEFAULT NULL::text, p_job_reference text DEFAULT NULL::text, p_invoice_number text DEFAULT NULL::text, p_due_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_is_proforma boolean DEFAULT false, p_notes text DEFAULT NULL::text, p_currency text DEFAULT NULL::text, p_staff_id uuid DEFAULT NULL::uuid, p_business_id uuid DEFAULT NULL::uuid)
@@ -279,7 +279,7 @@ EXCEPTION WHEN SQLSTATE '42501' THEN RAISE;
   RAISE NOTICE 'create_invoice failed: %',SQLERRM;
   RETURN jsonb_build_object('ok',false,'error','INVOICE_CREATE_FAILED');
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.create_sarah_action_run(p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean)
@@ -347,7 +347,7 @@ BEGIN
   END IF;
   RETURN v_run_id;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.generate_api_key(p_name text)
@@ -365,7 +365,7 @@ BEGIN
  INSERT INTO public.api_keys(id,business_id,name,key_hash,key_prefix)
  VALUES(gen_random_uuid(),v_staff.business_id,p_name,encode(sha256(v_key::bytea),'hex'),substring(v_key,1,8)) RETURNING id INTO v_key_id;
  RETURN QUERY SELECT v_key,v_key_id;
-END; $function$
+END; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.issue_invoice(p_invoice_id uuid)
@@ -374,7 +374,7 @@ CREATE OR REPLACE FUNCTION public.issue_invoice(p_invoice_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$ declare v public.invoices%rowtype; begin
-  PERFORM public.assert_aal2_if_mfa_enrolled(); select * into v from public.invoices where id=p_invoice_id for update; if not found then raise exception 'Invoice not found'; end if; perform public.assert_business_access(v.business_id); if v.status is null or lower(v.status) not in ('draft','issued') then raise exception 'Only draft invoices can be issued'; end if; if coalesce(v.total,0) < 0 then raise exception 'Invoice total cannot be negative'; end if; update public.invoices set status='issued',issued_at=coalesce(issued_at,now()),updated_at=now() where id=p_invoice_id returning * into v; perform public.record_financial_audit(v.business_id,'invoice',v.id,'issued',null,to_jsonb(v),jsonb_build_object('invoice_number',v.invoice_number)); return v; end; $function$
+  PERFORM public.assert_aal2_if_mfa_enrolled(); select * into v from public.invoices where id=p_invoice_id for update; if not found then raise exception 'Invoice not found'; end if; perform public.assert_business_access(v.business_id); if v.status is null or lower(v.status) not in ('draft','issued') then raise exception 'Only draft invoices can be issued'; end if; if coalesce(v.total,0) < 0 then raise exception 'Invoice total cannot be negative'; end if; update public.invoices set status='issued',issued_at=coalesce(issued_at,now()),updated_at=now() where id=p_invoice_id returning * into v; perform public.record_financial_audit(v.business_id,'invoice',v.id,'issued',null,to_jsonb(v),jsonb_build_object('invoice_number',v.invoice_number)); return v; end; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.record_invoice_payment(p_invoice_id uuid, p_amount numeric, p_payment_method text DEFAULT 'manual'::text, p_reference text DEFAULT NULL::text, p_business_id uuid DEFAULT NULL::uuid)
@@ -409,7 +409,7 @@ BEGIN
  RETURN jsonb_build_object('ok',true,'payment_id',v_payment_id,'amount_paid',v_new_paid,'balance',v_new_balance,'status',v_new_status);
 EXCEPTION WHEN unique_violation THEN RETURN jsonb_build_object('ok',false,'error','DUPLICATE_PAYMENT_REFERENCE');
 WHEN OTHERS THEN RAISE NOTICE 'record_invoice_payment failed: %',SQLERRM; RETURN jsonb_build_object('ok',false,'error','PAYMENT_RECORD_FAILED'); END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.record_manual_payment(p_type text, p_amount numeric, p_method text DEFAULT 'bank_transfer'::text, p_reference text DEFAULT NULL::text, p_description text DEFAULT NULL::text, p_category text DEFAULT NULL::text, p_invoice_id uuid DEFAULT NULL::uuid, p_invoice_number text DEFAULT NULL::text, p_client_name text DEFAULT NULL::text, p_date date DEFAULT CURRENT_DATE, p_notes text DEFAULT NULL::text, p_currency text DEFAULT 'NGN'::text)
@@ -437,7 +437,7 @@ BEGIN
   VALUES(v_staff.business_id,v_staff.id,p_type,CASE WHEN p_type='income' THEN 'receive' ELSE 'pay' END,p_amount,COALESCE(NULLIF(btrim(p_method),''),'bank_transfer'),v_ref,btrim(p_description),NULLIF(btrim(p_category),''),p_invoice_id,NULLIF(btrim(p_invoice_number),''),NULLIF(btrim(p_client_name),''),COALESCE(p_date,CURRENT_DATE),NULLIF(btrim(p_notes),''),'pending',NULL,NULL,'unallocated',COALESCE(NULLIF(btrim(p_currency),''),'NGN'))
   RETURNING id INTO v_payment_id;
   RETURN jsonb_build_object('ok',true,'payment_id',v_payment_id);
-EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'record_manual_payment failed: %',SQLERRM; RETURN jsonb_build_object('ok',false,'error','PAYMENT_RECORD_FAILED'); END; $function$
+EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'record_manual_payment failed: %',SQLERRM; RETURN jsonb_build_object('ok',false,'error','PAYMENT_RECORD_FAILED'); END; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.reject_sarah_action(p_run_id uuid, p_reason text DEFAULT NULL::text)
@@ -446,5 +446,4 @@ CREATE OR REPLACE FUNCTION public.reject_sarah_action(p_run_id uuid, p_reason te
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$ DECLARE v_run sarah_action_runs%ROWTYPE; v_approver_id UUID; BEGIN
-  PERFORM public.assert_aal2_if_mfa_enrolled(); SELECT * INTO v_run FROM sarah_action_runs WHERE id=p_run_id FOR UPDATE; IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF; SELECT id INTO v_approver_id FROM staff WHERE business_id=v_run.business_id AND user_id=auth.uid() AND is_active=TRUE LIMIT 1; IF v_approver_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF; IF v_approver_id=v_run.requester_id THEN RAISE EXCEPTION 'Requester cannot reject their own Sarah action'; END IF; IF v_run.status<>'awaiting_approval' THEN RAISE EXCEPTION 'Sarah action is not awaiting approval'; END IF; UPDATE sarah_action_approvals SET status='rejected',approver_id=v_approver_id,reason=NULLIF(trim(COALESCE(p_reason,'')),''),decided_at=NOW() WHERE run_id=v_run.id; UPDATE sarah_action_runs SET status='rejected',error=NULLIF(trim(COALESCE(p_reason,'')),''),updated_at=NOW() WHERE id=v_run.id; RETURN QUERY SELECT v_run.id,'rejected'::TEXT,v_approver_id; END; $function$
-
+  PERFORM public.assert_aal2_if_mfa_enrolled(); SELECT * INTO v_run FROM sarah_action_runs WHERE id=p_run_id FOR UPDATE; IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF; SELECT id INTO v_approver_id FROM staff WHERE business_id=v_run.business_id AND user_id=auth.uid() AND is_active=TRUE LIMIT 1; IF v_approver_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF; IF v_approver_id=v_run.requester_id THEN RAISE EXCEPTION 'Requester cannot reject their own Sarah action'; END IF; IF v_run.status<>'awaiting_approval' THEN RAISE EXCEPTION 'Sarah action is not awaiting approval'; END IF; UPDATE sarah_action_approvals SET status='rejected',approver_id=v_approver_id,reason=NULLIF(trim(COALESCE(p_reason,'')),''),decided_at=NOW() WHERE run_id=v_run.id; UPDATE sarah_action_runs SET status='rejected',error=NULLIF(trim(COALESCE(p_reason,'')),''),updated_at=NOW() WHERE id=v_run.id; RETURN QUERY SELECT v_run.id,'rejected'::TEXT,v_approver_id; END; $function$;
