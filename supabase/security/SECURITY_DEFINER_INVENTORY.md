@@ -1,6 +1,6 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
-> Live follow-up (2026-11-07): the production catalog query identified `public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)`, which was absent from this generated snapshot. A final-order migration now adds authenticated-user rate limiting, future-time/input bounds, same-business active-staff validation, and prevents client-record overwrite. Re-run `scripts/security_inventory.py` after the migration is applied to refresh this generated inventory.
+> Live follow-up (2026-11-07): production catalog checks identified `public.book_appointment_by_slug(...)` and `public.register_for_event(...)` as authenticated SECURITY DEFINER writers requiring stronger tenant and abuse controls. Final-order migrations add per-user rate limits, same-business staff/event scoping, future/published/registration-state checks, duplicate prevention, capacity row locks, and bounded inputs. `verify_api_key(...)` is now service-role-only because only the `api-gateway` Edge Function calls it. The signature RPCs, legacy `track_event`, `log_security_event`, internal catalog helpers, and legacy portal email RPC are also restricted to trusted service-role/internal callers. Re-run `scripts/security_inventory.py` after the migrations are applied to refresh this generated inventory.
 
 - Functions scanned (latest definition): **417**
 - SECURITY DEFINER: **271**
