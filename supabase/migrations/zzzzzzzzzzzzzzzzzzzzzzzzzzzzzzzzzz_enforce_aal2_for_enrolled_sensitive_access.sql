@@ -447,3 +447,71 @@ CREATE OR REPLACE FUNCTION public.reject_sarah_action(p_run_id uuid, p_reason te
  SET search_path TO 'public'
 AS $function$ DECLARE v_run sarah_action_runs%ROWTYPE; v_approver_id UUID; BEGIN
   PERFORM public.assert_aal2_if_mfa_enrolled(); SELECT * INTO v_run FROM sarah_action_runs WHERE id=p_run_id FOR UPDATE; IF v_run.id IS NULL THEN RAISE EXCEPTION 'Sarah action run not found'; END IF; SELECT id INTO v_approver_id FROM staff WHERE business_id=v_run.business_id AND user_id=auth.uid() AND is_active=TRUE LIMIT 1; IF v_approver_id IS NULL THEN RAISE EXCEPTION 'Active business membership required'; END IF; IF v_approver_id=v_run.requester_id THEN RAISE EXCEPTION 'Requester cannot reject their own Sarah action'; END IF; IF v_run.status<>'awaiting_approval' THEN RAISE EXCEPTION 'Sarah action is not awaiting approval'; END IF; UPDATE sarah_action_approvals SET status='rejected',approver_id=v_approver_id,reason=NULLIF(trim(COALESCE(p_reason,'')),''),decided_at=NOW() WHERE run_id=v_run.id; UPDATE sarah_action_runs SET status='rejected',error=NULLIF(trim(COALESCE(p_reason,'')),''),updated_at=NOW() WHERE id=v_run.id; RETURN QUERY SELECT v_run.id,'rejected'::TEXT,v_approver_id; END; $function$;
+
+-- Invite acceptance links an authenticated identity to a business membership.
+CREATE OR REPLACE FUNCTION public.accept_invite(p_token text, p_staff_name text DEFAULT NULL::text)
+ RETURNS TABLE(p_business_id uuid, p_staff_id uuid, p_role text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_invite RECORD;
+  v_staff_id uuid;
+  v_user_email text;
+  v_staff_name text;
+BEGIN
+  PERFORM public.assert_aal2_if_mfa_enrolled();
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
+  END IF;
+  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
+    RAISE EXCEPTION 'Invalid or expired invite';
+  END IF;
+
+  SELECT * INTO v_invite
+  FROM public.invites i
+  WHERE i.token = btrim(p_token)
+    AND i.used = false
+    AND (i.expires_at IS NULL OR i.expires_at > now());
+
+  IF v_invite IS NULL THEN
+    RAISE EXCEPTION 'Invalid or expired invite';
+  END IF;
+
+  SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id = auth.uid();
+  IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN
+    RAISE EXCEPTION 'Email mismatch - use the invited email address';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid() AND s.business_id = v_invite.business_id
+  ) THEN
+    RAISE EXCEPTION 'Already a member of this business';
+  END IF;
+
+  v_staff_name := COALESCE(
+    NULLIF(trim(p_staff_name), ''),
+    (SELECT raw_user_meta_data->>'full_name' FROM auth.users WHERE id = auth.uid()),
+    'Team member'
+  );
+
+  INSERT INTO public.staff (
+    business_id, user_id, name, full_name, email, role, member_kind, onboarding_completed
+  ) VALUES (
+    v_invite.business_id, auth.uid(), v_staff_name, v_staff_name, v_invite.email,
+    CASE WHEN v_invite.role IN ('owner','admin','manager','team_lead','staff') THEN v_invite.role ELSE 'staff' END,
+    CASE WHEN v_invite.member_kind IN ('staff','consultant','vendor','expert','partner') THEN v_invite.member_kind ELSE 'staff' END,
+    false
+  ) RETURNING id INTO v_staff_id;
+
+  UPDATE public.invites SET used = true, used_at = now() WHERE id = v_invite.id AND used = false;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Invite was already accepted';
+  END IF;
+
+  RETURN QUERY SELECT v_invite.business_id, v_staff_id, v_invite.role;
+END;
+$function$
+;
