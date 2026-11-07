@@ -1,0 +1,179 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { getCorsHeaders } from '../_shared/security.ts'
+
+const MODEL = '@cf/baai/bge-m3'
+const EMBEDDING_DIMENSIONS = 1024
+const MAX_CONTENT_CHARS = 12000
+const MAX_QUERY_CHARS = 2000
+const ALLOWED_ORIGINS = new Set([
+  'https://avenize.com',
+  'https://www.avenize.com',
+  'https://app.avenize.com',
+])
+
+type JsonRecord = Record<string, unknown>
+
+const json = (body: JsonRecord, status = 200, origin?: string | null) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...getCorsHeaders(origin), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  })
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function validUuid(value: unknown): value is string {
+  return typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+}
+
+function cleanText(value: unknown, max: number): string {
+  if (typeof value !== 'string') return ''
+  return value.normalize('NFKC').replace(/\u0000/g, '').trim().slice(0, max)
+}
+
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+function getEmbedding(payload: unknown): number[] {
+  if (!isRecord(payload) || !isRecord(payload.result)) throw new Error('Embedding provider returned an invalid response.')
+  const data = payload.result.data
+  const vector = Array.isArray(data) && Array.isArray(data[0]) ? data[0] : data
+  if (!Array.isArray(vector) || vector.length !== EMBEDDING_DIMENSIONS) {
+    throw new Error('Embedding provider returned an unexpected vector dimension.')
+  }
+  const values = vector.map(Number)
+  if (values.some((value) => !Number.isFinite(value))) throw new Error('Embedding provider returned non-finite vector values.')
+  return values
+}
+
+async function embed(text: string): Promise<number[]> {
+  const accountId = Deno.env.get('CF_ACCOUNT_ID')
+  const apiToken = Deno.env.get('CF_API_TOKEN')
+  if (!accountId || !apiToken) throw new Error('Business memory embedding provider is not configured.')
+  const response = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${MODEL}`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: [text] }),
+      signal: AbortSignal.timeout(20000),
+    },
+  )
+  if (!response.ok) {
+    // Never return provider response bodies; they may contain operational details.
+    throw new Error(`Embedding provider request failed (HTTP ${response.status}).`)
+  }
+  return getEmbedding(await response.json())
+}
+
+Deno.serve(async (request) => {
+  const origin = request.headers.get('Origin')
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: 'Origin not allowed.' }, 403, origin)
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: getCorsHeaders(origin) })
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405, origin)
+  const declaredLength = Number(request.headers.get('Content-Length') || 0)
+  if (declaredLength > 20000) return json({ error: 'Request body is too large.' }, 413, origin)
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!supabaseUrl || !anonKey || !serviceKey) {
+    return json({ error: 'Business memory service is not configured.' }, 503, origin)
+  }
+
+  const authorization = request.headers.get('Authorization') || ''
+  const jwt = authorization.match(/^Bearer\s+(.+)$/i)?.[1]
+  if (!jwt) return json({ error: 'Unauthorized.' }, 401, origin)
+
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data: authData, error: authError } = await userClient.auth.getUser(jwt)
+  if (authError || !authData.user) return json({ error: 'Unauthorized.' }, 401, origin)
+
+  // Use the verified user's JWT for membership lookup. Never accept a business_id
+  // from the caller and never use service-role membership lookup as authorization.
+  const { data: staff, error: staffError } = await userClient
+    .from('staff')
+    .select('id,business_id,is_active,active')
+    .eq('user_id', authData.user.id)
+    .limit(1)
+    .maybeSingle()
+  if (staffError || !staff?.business_id || staff.is_active === false || staff.active === false) {
+    return json({ error: 'An active business membership is required.' }, 403, origin)
+  }
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return json({ error: 'A valid JSON request is required.' }, 400, origin)
+  }
+  if (!isRecord(body) || typeof body.operation !== 'string') {
+    return json({ error: 'An operation is required.' }, 400, origin)
+  }
+
+  try {
+    if (body.operation === 'index_manual_note') {
+      const sourceId = body.source_id
+      const title = cleanText(body.title, 180)
+      const content = cleanText(body.content, MAX_CONTENT_CHARS)
+      if (!validUuid(sourceId) || !title || content.length < 20) {
+        return json({ error: 'source_id must be a UUID; title and at least 20 characters of content are required.' }, 400, origin)
+      }
+      // Manual notes are explicitly user-submitted business knowledge. They are
+      // not silently sourced from payroll, HR, finance, or private documents.
+      const vector = await embed(`${title}\n\n${content}`)
+      const contentHash = await sha256(content)
+      const serviceClient = createClient(supabaseUrl, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+      const { data, error } = await serviceClient
+        .from('business_knowledge_chunks')
+        .upsert({
+          business_id: staff.business_id,
+          source_type: 'manual_note',
+          source_id: sourceId,
+          chunk_index: 0,
+          title,
+          content,
+          content_hash: contentHash,
+          embedding: `[${vector.join(',')}]`,
+          embedding_model: MODEL,
+          embedding_version: 1,
+          metadata: { created_by: authData.user.id, visibility: 'business' },
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'business_id,source_type,source_id,chunk_index,embedding_model' })
+        .select('id,source_type,source_id,title,updated_at')
+        .single()
+      if (error) throw error
+      return json({ success: true, item: data }, 200, origin)
+    }
+
+    if (body.operation === 'search') {
+      const query = cleanText(body.query, MAX_QUERY_CHARS)
+      if (query.length < 3) return json({ error: 'Search query must contain at least 3 characters.' }, 400, origin)
+      const requestedCount = Number(body.limit ?? 8)
+      const matchCount = Number.isInteger(requestedCount) ? Math.min(Math.max(requestedCount, 1), 20) : 8
+      const vector = await embed(query)
+      const { data, error } = await userClient.rpc('search_business_knowledge_chunks', {
+        p_business_id: staff.business_id,
+        p_query_embedding: `[${vector.join(',')}]`,
+        p_match_threshold: 0.15,
+        p_match_count: matchCount,
+      })
+      if (error) throw error
+      return json({ success: true, results: data ?? [] }, 200, origin)
+    }
+
+    return json({ error: 'Unsupported operation.' }, 400, origin)
+  } catch (error) {
+    console.error('[business-memory]', error instanceof Error ? error.message : 'unknown error')
+    return json({ error: 'Business memory request could not be completed.' }, 502, origin)
+  }
+})
