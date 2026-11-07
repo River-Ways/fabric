@@ -27,6 +27,7 @@ CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA extensions;
 CREATE TABLE IF NOT EXISTS public.business_knowledge_chunks (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  created_by UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   source_type TEXT NOT NULL,
   source_id UUID NOT NULL,
   chunk_index INTEGER NOT NULL DEFAULT 0 CHECK (chunk_index >= 0),
@@ -77,7 +78,7 @@ CREATE POLICY business_knowledge_chunks_select_tenant
 -- End users can search only. The trusted ingestion worker writes through the
 -- service_role after independently verifying the source record's business_id.
 REVOKE ALL ON TABLE public.business_knowledge_chunks FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON TABLE public.business_knowledge_chunks TO authenticated;
+GRANT SELECT (id, business_id, source_type, source_id, chunk_index, title, content, content_hash, embedding, embedding_model, embedding_version, metadata, created_at, updated_at) ON public.business_knowledge_chunks TO authenticated;
 GRANT ALL ON TABLE public.business_knowledge_chunks TO service_role;
 GRANT USAGE ON SCHEMA extensions TO authenticated;
 
