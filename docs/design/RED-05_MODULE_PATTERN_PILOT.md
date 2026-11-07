@@ -133,3 +133,25 @@ Further source inspection found two important state/tenant edge cases and one su
 - **Cash Flow retry:** retry calls the loader directly and missing workspace context is surfaced rather than rendering zero balances.
 
 Latest exact branch head at this update: `d54b2d9a6ad7122df2e1aed82750cb51cf6340c1`. Cloudflare build `a3916a66-8f6a-49f2-9f53-54856cc6fbe7` is queued for that SHA. This is source/read-back evidence only until the build, UI contract and browser walkthroughs pass.
+## RED-05 continuation — core finance and payroll integrity (2026-11-07)
+
+The core finance and payroll surfaces now distinguish failed reads from genuinely empty records and avoid presenting unavailable ledgers as zero:
+
+- **Accounting:** missing workspace context and any account/journal-entry/journal-line query failure now stop the page before figures or posting actions are shown. Existing ledger state is preserved on errors.
+- **Nigeria Finance & Invoicing:** invoice and payment reads are checked together; source failure blocks the receivable/collected totals and invoice actions. The page now uses the canonical header and distinguishes first-use from filtered no-results.
+- **Finance Center:** overview, banking, VAT, WHT, debtors and creditors all check their data sources, handle missing business context, preserve existing data on failure and offer retry states.
+- **Payroll:** payroll-run failures block misleading run totals; staff-source failures disable new payroll runs; employee-level payroll-item failures are shown separately rather than as an empty payroll run.
+- **Dependency hygiene:** `playwright-core` is now declared as a direct development dependency at the already locked version `1.63.0`, removing reliance on a transitive import.
+
+The canonical shared page-header contract is now **36 business pages**. The closeout gate has assertions for accounting, Nigeria Finance, Finance Center and Payroll source-state behavior.
+
+### Source identity
+
+- Accounting: `06cb7bd63fcd2b29240aca281c390464bbd96ae3`
+- Nigeria Finance: `06e902fe5933e8f2658a9c6fb37d2b58f197fc44`
+- Finance Center: `f1341b2709e27a018477dda7f1193376f0a8aa1e`
+- Payroll: `d06bb3c3c01cd496ca2f3abab10cef7331f1b6ff` and `a98fe35189e37f5f2f3e67f927bf2a4978458ca4`
+- Finance/payroll closeout assertions: `7b53d8975695d15d90a7330d12775f46dcf3427a`
+- Playwright direct dependency: `2f328fa714b0a22e9d97288eda733b258879c08e` and `e33c974d06d34752caae476a4dde75715e46a5c3`
+
+These changes are branch-only and await the next exact-SHA Cloudflare build and authenticated finance/payroll walkthrough. No production accounting entries, payroll runs, invoices, payments or migrations were created.
