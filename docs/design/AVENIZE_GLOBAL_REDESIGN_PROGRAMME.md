@@ -202,3 +202,21 @@ The closeout gate was extended to assert these contracts. Source-level readback 
 **New source commits:** 66c51dca, ad770a85, 0ec8844d, 390c91b7, 5a950a33.
 
 **Still blocked before deployment:** executable build/typecheck/security checks, browser rendering and screenshots, accessibility and responsive inspection, and a safe Cloudflare preview/deployment artifact. The branch remains draft PR #659 and production remains unchanged.
+
+## 11. Module rollout continuation — 2026-11-07
+
+Source implementation has moved beyond the initial 24-page pattern pilot. The canonical page header is now adopted by 28 pages, including Vendors, Recruitment, Documents Hub and Leave Management. The closeout gate verifies those four additions and their source-failure behavior.
+
+Four additional correctness improvements were made:
+- Vendor loading errors no longer masquerade as an empty supplier catalogue.
+- Recruitment postings and applications expose separate loading and failure states.
+- Document search now filters the actual rendered folders and documents; source errors preserve the last known list rather than clearing it.
+- Leave type, balance, request and approval queries now fail visibly instead of allowing missing data to be interpreted as zero balances or no approvals.
+
+Exact implementation commits are recorded in `docs/design/RED-05_MODULE_PATTERN_PILOT.md`. The latest code and static-gate changes are still awaiting the next exact-SHA Cloudflare build. This does not close the remaining full-route rollout, responsive/browser review, role matrix, accessibility, performance, translation/RTL, or independent-review requirements.
+
+## 12. Release and certification boundary
+
+The redesign preview pipeline has produced a successful isolated `workers.dev` preview for the earlier source SHA `2eb6d6c5dfd101d148a6c9a139ec843854459d0d` at `https://redesign-global-excellence-20261106-fabric.akinsify00511.workers.dev`. That preview was built with a non-routable placeholder Supabase URL/key; it is suitable only for static/public-surface inspection, not authenticated application validation. The later Vendors, Recruitment, Documents and Leave changes have not yet been included in a successful build.
+
+Production remains frozen. PR #659 remains draft. The ads gate remains a separate NO-GO decision until the complete release/security/acquisition evidence and independent review are satisfied.
