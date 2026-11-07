@@ -362,6 +362,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_bearer_token_expiry_guards.sql
 
+      - name: Public appointment booking authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_public_booking_authorization.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
