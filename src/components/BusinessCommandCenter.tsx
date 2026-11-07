@@ -7,6 +7,7 @@ import type { CardKind } from '../lib/roleHomeConfig'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatCompactCurrency } from '../lib/format'
+import { AvenizeState } from './AvenizeState'
 
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
   functionLabel: string
   seniorityLabel: string
   homeConfig: FunctionHomeConfig
+  loading: boolean
+  partial: boolean
 }
 
 /**
@@ -50,7 +53,7 @@ const DESTINATIONS: Partial<Record<CardKind, { label: string; summary: string; t
 /** How many supporting signals are shown before the rest fold behind a disclosure. */
 const VISIBLE_SIGNALS = 3
 
-export default function BusinessCommandCenter({ brain, health, recommendations, ledger, actions, functionLabel, seniorityLabel, homeConfig }: Props) {
+export default function BusinessCommandCenter({ brain, health, recommendations, ledger, actions, functionLabel, seniorityLabel, homeConfig, loading, partial }: Props) {
   /**
    * The function's own declared signals become the exploration links, so the
    * home config is the single source of truth for what this function cares
@@ -113,8 +116,11 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
 
   const linkClass = 'inline-flex items-center gap-1 text-xs font-medium text-[var(--av-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2'
 
+  if (loading) return <AvenizeState kind="loading" title="Building your business picture" description="Checking your latest business activity." compact />
+
   return (
     <section className="mb-6" aria-label={`${functionLabel} home`}>
+      {partial && <AvenizeState kind="partial" title="Some information is unavailable" description="The rest of your business picture is still available. You can continue working while we retry the missing information." compact />}
       <Card className="overflow-hidden rounded-2xl shadow-sm">
         <CardHeader className="p-5 sm:p-7">
           {/* Where am I — identity and business state, stated plainly. */}
