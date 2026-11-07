@@ -19,7 +19,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `award_xp` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `award_xp_with_streak` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `blocked_work` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
-| `book_appointment_by_slug` | slug | **YES** | authenticated | SLUG_SCOPED_BOOKING | P1 |
+| `book_appointment_by_slug` | slug | **YES** | authenticated | AUTH_USER_RATE_LIMIT + SAME_BUSINESS_STAFF | P2 |
 | `bootstrap_business` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `bootstrap_business` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `business_relationships` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
@@ -186,11 +186,12 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `update_streak` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `update_subscription_from_webhook` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `update_user_engagement` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `verify_api_key` |  | **NO** | anon, authenticated | PUBLIC_BY_DESIGN | documented |
+| `verify_api_key` |  | **NO** | service_role | INTERNAL_ONLY | api-gateway only |
 | `accept_invite` |  | yes | authenticated | PUBLIC_BY_DESIGN | documented |
 | `accept_invite` |  | yes | authenticated | PUBLIC_BY_DESIGN | documented |
 | `accept_invite` |  | yes | authenticated | PUBLIC_BY_DESIGN | documented |
-| `accept_portal_invitation` |  | yes | default | guarded | P2 |
+| `accept_portal_invitation` | token | **YES** | anon, authenticated, service_role | STRICT_256BIT_TOKEN + EXPIRY | P2 |
+| `respond_to_quote` | token | **YES** | anon, authenticated | STRICT_256BIT_TOKEN + QUOTE_STATE + EXPIRY | P2 |
 | `acknowledge_incident` |  | yes | default | guarded | P2 |
 | `add_manual_time_entry` |  | yes | default | guarded | P2 |
 | `approve_requisition` |  | yes | default | guarded | P2 |
@@ -207,7 +208,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `create_journal_entry` |  | yes | default | guarded | P2 |
 | `create_portal_session` |  | yes | default | guarded | P2 |
 | `create_requisition` |  | yes | default | guarded | P2 |
-| `decline_signature` |  | yes | anon, authenticated | PUBLIC_BY_DESIGN | documented |
+| `decline_signature` |  | yes | service_role | INTERNAL_ONLY | signature-public Edge Function only |
 | `deny_requisition` |  | yes | default | guarded | P2 |
 | `generate_api_key` |  | yes | default | guarded | P2 |
 | `generate_portal_invitation` |  | yes | default | guarded | P2 |
@@ -224,7 +225,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `get_org_chart` | yes | yes | default | guarded | P2 |
 | `get_pending_approvals` |  | yes | default | guarded | P2 |
 | `get_portal_invitation` |  | yes | default | guarded | P2 |
-| `get_signature_request_by_token` |  | yes | anon, authenticated | PUBLIC_BY_DESIGN | documented |
+| `get_signature_request_by_token` |  | yes | service_role | INTERNAL_ONLY | signature-public Edge Function only |
 | `get_staff_roles` |  | yes | authenticated | guarded | P2 |
 | `get_time_entries_range` |  | yes | default | guarded | P2 |
 | `get_trial_balance` |  | yes | default | guarded | P2 |
@@ -238,7 +239,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `log_sso_event` |  | yes | default | guarded | P2 |
 | `log_ticket_activity` |  | yes | default | guarded | P2 |
 | `mark_notifications_read` |  | yes | default | guarded | P2 |
-| `mark_signature_viewed` |  | yes | anon, authenticated | PUBLIC_BY_DESIGN | documented |
+| `mark_signature_viewed` |  | yes | service_role | INTERNAL_ONLY | signature-public Edge Function only |
 | `notify_critical_recommendation` |  | yes | default | guarded | P2 |
 | `observer_snapshot` | yes | yes | default | guarded | P2 |
 | `people_index` | yes | yes | default | guarded | P2 |
@@ -249,10 +250,10 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `provision_sso_user` |  | yes | default | guarded | P2 |
 | `recall_similar_problems` | yes | yes | authenticated | guarded | P2 |
 | `record_diagnosis` | yes | yes | authenticated | guarded | P2 |
-| `record_signature` |  | yes | anon, authenticated | PUBLIC_BY_DESIGN | documented |
+| `record_signature` |  | yes | service_role | INTERNAL_ONLY | signature-public Edge Function only |
 | `refresh_all_business_metrics` |  | yes | default | guarded | P2 |
 | `refresh_business_metrics` | yes | yes | authenticated | guarded | P2 |
-| `register_for_event` |  | yes | default | guarded | P2 |
+| `register_for_event` | event_id | **YES** | authenticated | STAFF_TENANT + RATE_LIMIT + EVENT_LOCK | P2 |
 | `request_time_off` |  | yes | default | guarded | P2 |
 | `resolve_incident` |  | yes | default | guarded | P2 |
 | `resubmit_requisition` |  | yes | default | guarded | P2 |
@@ -275,4 +276,4 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `user_in_business` | yes | yes | default | guarded | P2 |
 | `user_is_admin` | yes | yes | default | guarded | P2 |
 | `validate_invite_token` |  | yes | default | PUBLIC_BY_DESIGN | documented |
-| `verify_portal_session` |  | yes | default | guarded | P2 |
+| `verify_portal_session` | token | **YES** | anon, authenticated, service_role | STRICT_256BIT_SESSION_TOKEN + EXPIRY | P2 |
