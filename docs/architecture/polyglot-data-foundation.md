@@ -94,9 +94,10 @@ The `business-memory` function requires `CF_ACCOUNT_ID` and `CF_API_TOKEN` in ad
 
 ## Current verification status
 
-- Latest branch head at this update: `f11dc7d226c28c5e2cbcbf5fbcc8129d14aee8ad`.
-- PR #665 CI runs observed for commit `1c914b89def635e5ebf79ba5ae5e7557495122ec` reported failures across CI/security jobs; the GitHub connector could not retrieve job logs (artifact endpoint returned `BlobNotFound`). The failure cause is therefore **unknown**, not proven to be code or runner exhaustion.
-- No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed.
+- Latest branch head at this update: `f55a13bb1da7026a82f28899f79d244e6ed4ae60`.
+- Earlier PR #665 CI runs reported failures across CI/security/UX jobs. Job logs were not retrievable (`BlobNotFound`), so causes remain unknown.
+- GitHub workflow query returned no completed run records for the latest branch head. No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed.
+- Supabase `avenize-staging` is PostgreSQL 17.11 but currently INACTIVE; migration-list retrieval timed out. It has not been restored because restoration may incur charges and no explicit cost approval exists.
 
 ## Release and verification gates
 
