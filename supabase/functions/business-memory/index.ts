@@ -150,7 +150,7 @@ Deno.serve(async (request) => {
       })
       const { data: existing, error: existingError } = await serviceClient
         .from('business_knowledge_chunks')
-        .select('metadata')
+        .select('created_by')
         .eq('business_id', staff.business_id)
         .eq('source_type', 'manual_note')
         .eq('source_id', scopedSourceId)
@@ -158,8 +158,7 @@ Deno.serve(async (request) => {
         .eq('embedding_model', MODEL)
         .maybeSingle()
       if (existingError) throw existingError
-      const existingMetadata = isRecord(existing?.metadata) ? existing.metadata : {}
-      if (existing && existingMetadata.created_by !== authData.user.id) {
+      if (existing && existing.created_by !== authData.user.id) {
         return json({ error: 'Only the note creator can replace this business-memory item.' }, 403, origin)
       }
       const { data, error } = await serviceClient
@@ -175,7 +174,8 @@ Deno.serve(async (request) => {
           embedding: `[${vector.join(',')}]`,
           embedding_model: MODEL,
           embedding_version: 1,
-          metadata: { created_by: authData.user.id, client_source_id: sourceId, visibility: 'business' },
+          created_by: authData.user.id,
+          metadata: { client_source_id: sourceId, visibility: 'business' },
           updated_at: new Date().toISOString(),
         }, { onConflict: 'business_id,source_type,source_id,chunk_index,embedding_model' })
         .select('id,source_type,source_id,title,updated_at')
@@ -202,8 +202,7 @@ Deno.serve(async (request) => {
         .maybeSingle()
       if (existingError) throw existingError
       if (!existing) return json({ success: true, deleted: false }, 200, origin)
-      const existingMetadata = isRecord(existing.metadata) ? existing.metadata : {}
-      if (existingMetadata.created_by !== authData.user.id) {
+      if (existing.created_by !== authData.user.id) {
         return json({ error: 'Only the note creator can delete this business-memory item.' }, 403, origin)
       }
       const { error } = await serviceClient
