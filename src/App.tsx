@@ -19,7 +19,9 @@ import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { PageSkeleton } from './components/Skeleton'
 import RequireModule from './components/RequireModule'
 import type { ModuleKey } from './lib/useModuleAccess'
-import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
+import { needsMfaStepUp } from './lib/nativeMfa'
+import { MfaChallengeForm } from './components/NativeMfa'
+import { supabase } from './lib/supabase'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
 import OnboardingGate from './components/OnboardingGate'
 
@@ -203,41 +205,51 @@ function MfaGate({ children }: { children: React.ReactNode }) {
   const { session } = useAuth()
   const [checking, setChecking] = useState(true)
   const [blocked, setBlocked] = useState(false)
+  const [checkError, setCheckError] = useState('')
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     const check = async () => {
+      setChecking(true)
+      setCheckError('')
       if (!session?.user?.id) {
-        if (!cancelled) setChecking(false)
+        if (!cancelled) { setBlocked(false); setChecking(false) }
         return
       }
-      // Already verified this session (e.g. came through the login challenge).
-      if (isMfaVerified(session.user.id)) {
-        if (!cancelled) { setChecking(false); setBlocked(false) }
-        return
-      }
-      const mfa = await getUserMfa(session)
+      const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
       if (cancelled) return
-      if (mfaRequired(mfa)) {
-        // Session exists but second factor not supplied — bounce to login,
-        // which will present the challenge UI.
+      if (error) {
+        setCheckError('Your authentication assurance could not be verified. Retry before accessing the workspace.')
         setBlocked(true)
+      } else {
+        setBlocked(needsMfaStepUp(data.currentLevel, data.nextLevel))
       }
       setChecking(false)
     }
-    check()
+    void check()
     return () => { cancelled = true }
-  }, [session])
+  }, [session, retry])
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-white" aria-busy="true">
         <div className="w-8 h-8 border-2 border-black border-t-blue-600 rounded-full animate-spin" />
       </div>
     )
   }
+  if (checkError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white p-4">
+        <div className="max-w-md text-center">
+          <p role="alert" className="mb-4 text-sm text-[var(--av-danger)]">{checkError}</p>
+          <button type="button" onClick={() => setRetry(value => value + 1)} className="rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm text-white">Retry security check</button>
+        </div>
+      </div>
+    )
+  }
   if (blocked) {
-    return <Navigate to="/login?mfa=1" replace />
+    return <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)] p-4"><MfaChallengeForm onVerified={() => setRetry(value => value + 1)} /></div>
   }
   return <>{children}</>
 }
