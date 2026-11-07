@@ -97,7 +97,7 @@ export default function LandingCanonical() {
             <Link to="/pricing"><b>04</b> Pricing</Link>
           </nav>
           <div className="av-home-nav__actions">
-            <span className="av-home-nav__status"><i /> Live operating system</span>
+            <span className="av-home-nav__status"><i /> Connected business system</span>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
             <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -131,7 +131,7 @@ export default function LandingCanonical() {
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>
-              <span><ShieldCheck size={14} />Workspace data stays separate</span>
+              <span><ShieldCheck size={14} />Context stays with the work</span>
             </div>
           </div>
 
