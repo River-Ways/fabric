@@ -36,5 +36,34 @@ BEGIN
   IF v_registered <> 5 THEN
     RAISE EXCEPTION 'expected five active graph event registrations; found %', v_registered;
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.business_relationships(uuid,text,uuid,integer)'::regprocedure
+      AND prosecdef
+      AND pg_get_functiondef(oid) ILIKE '%assert_business_access%'
+      AND pg_get_functiondef(oid) ILIKE '%get_current_staff%'
+  ) THEN
+    RAISE EXCEPTION 'business_relationships must remain SECURITY DEFINER with tenant membership guards';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.graph_overview(uuid)'::regprocedure
+      AND prosecdef
+      AND pg_get_functiondef(oid) ILIKE '%assert_business_access%'
+      AND pg_get_functiondef(oid) ILIKE '%get_current_staff%'
+  ) THEN
+    RAISE EXCEPTION 'graph_overview must remain SECURITY DEFINER with tenant membership guards';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.business_search(text,text[],integer)'::regprocedure
+      AND prosecdef
+      AND pg_get_functiondef(oid) ILIKE '%get_current_staff%'
+  ) THEN
+    RAISE EXCEPTION 'business_search must remain SECURITY DEFINER with active staff membership scoping';
+  END IF;
 END
 $test$;
