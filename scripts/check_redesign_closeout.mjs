@@ -13,6 +13,10 @@ const required = [
   'src/components/AvenizeState.tsx',
   'src/components/AvenizePageHeader.tsx',
   'src/components/AvenizeSegmentedControl.tsx',
+  'src/pages/Vendors.tsx',
+  'src/pages/Recruitment.tsx',
+  'src/pages/DocumentsHub.tsx',
+  'src/pages/LeaveManagement.tsx',
   'tests/ux/public-theme.spec.ts',
   'src/lib/languageRegistry.ts',
   'src/lib/currencyCatalog.ts',
@@ -58,6 +62,10 @@ const meetingsSource = fs.readFileSync(path.join(root, 'src/pages/Meetings.tsx')
 const requestsSource = fs.readFileSync(path.join(root, 'src/pages/Requests.tsx'), 'utf8')
 const executiveSource = fs.readFileSync(path.join(root, 'src/pages/ExecutiveCockpit.tsx'), 'utf8')
 const sarahSource = fs.readFileSync(path.join(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+const vendorsSource = fs.readFileSync(path.join(root, 'src/pages/Vendors.tsx'), 'utf8')
+const recruitmentSource = fs.readFileSync(path.join(root, 'src/pages/Recruitment.tsx'), 'utf8')
+const documentsSource = fs.readFileSync(path.join(root, 'src/pages/DocumentsHub.tsx'), 'utf8')
+const leaveSource = fs.readFileSync(path.join(root, 'src/pages/LeaveManagement.tsx'), 'utf8')
 const languageSource = fs.readFileSync(path.join(root, 'src/lib/languageRegistry.ts'), 'utf8')
 const currencySource = fs.readFileSync(path.join(root, 'src/lib/currencyCatalog.ts'), 'utf8')
 const localeSource = fs.readFileSync(path.join(root, 'src/lib/LocaleContext.tsx'), 'utf8')
@@ -93,6 +101,10 @@ const pageHeaderPages = [
   'src/pages/People.tsx',
   'src/pages/Requests.tsx',
   'src/pages/Meetings.tsx',
+  'src/pages/Vendors.tsx',
+  'src/pages/Recruitment.tsx',
+  'src/pages/DocumentsHub.tsx',
+  'src/pages/LeaveManagement.tsx',
 ]
 const pageHeaderAdoption = pageHeaderPages.every((file) =>
   fs.readFileSync(path.join(root, file), 'utf8').includes('AvenizePageHeader')
@@ -149,11 +161,16 @@ const checks = [
   ['executive cockpit shared loading and error states', /AvenizeState kind="loading"/.test(executiveSource) && /AvenizeState kind="error"/.test(executiveSource)],
   ['Sarah shared header and history loading state', /AvenizePageHeader/.test(sarahSource) && /AvenizeState compact kind="loading"/.test(sarahSource)],
   ['Sarah semantic action contrast', /text-\[var\(--av-on-primary\)\]/.test(sarahSource) && /background: 'var\(--av-primary\)'/.test(sarahSource)],
+  ['vendor fetch errors do not masquerade as an empty supplier list', /setLoadError/.test(vendorsSource) && /AvenizeState kind="error"/.test(vendorsSource) && !/setVendors\(\[\]\)/.test(vendorsSource)],
+  ['recruitment postings and applications expose independent load failures', /postingsError/.test(recruitmentSource) && /applicationsError/.test(recruitmentSource) && /AvenizeState kind="error"/.test(recruitmentSource)],
+  ['document search filters rendered folders and documents', /filteredFolders\.map/.test(documentsSource) && /filteredDocuments\.map/.test(documentsSource) && /kind="no-results"/.test(documentsSource)],
+  ['document source failures remain distinct from empty library state', /setLoadError/.test(documentsSource) && /setFolderError/.test(documentsSource) && !/setDocuments\(\[\]\)/.test(documentsSource)],
+  ['leave balances, requests and approvals fail visibly on source errors', /typesError/.test(leaveSource) && /balancesError/.test(leaveSource) && /requestsError/.test(leaveSource) && /approvalsError/.test(leaveSource) && /AvenizeState kind="error"/.test(leaveSource)],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['skip navigation', /av-skip-link/.test(shellSource) && /id="avenize-main-content"/.test(shellSource)],
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
   ['labelled navigation landmarks', /aria-label="Primary navigation"/.test(shellSource) && /aria-label="Mobile navigation"/.test(shellSource)],
-  ['shared page header adopted by twenty-four business pages', pageHeaderAdoption],
+  ['shared page header adopted by twenty-eight business pages', pageHeaderAdoption],
   ['shared segmented control adopted by eight modules', segmentedControlAdoption],
   ['shared page header styling', /av-page-title/.test(refinement) && /av-page-header__actions/.test(refinement)],
   ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
