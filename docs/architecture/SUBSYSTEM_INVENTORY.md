@@ -15,7 +15,7 @@ awaiting the live-DB/edge deploy step that requires user credentials.
 | Subsystem | Classification | Evidence / anchor |
 |---|---|---|
 | Auth (signup/login/logout/recovery/OAuth) | COMPLETE | AuthContext membership state machine; zzz_auth_protocol_repair.sql; session-persistence audit (P0.3) |
-| MFA (TOTP) | COMPLETE | MfaGate before RequireAuth; otpauth; backup codes hashed |
+| MFA (TOTP) | APP FLOW IMPLEMENTED; DB/API AAL2 ENFORCEMENT PENDING | Supabase Auth native factors; login/callback/app AAL checks; no client-stored TOTP secret |
 | Passkeys (WebAuthn) | COMPLETE code-side, deploy-gated | webauthn edge fn + credential registry; needs edge deploy + RP secrets |
 | Rate limiting (auth) | COMPLETE | check/record/reset protocol; Login+Signup wired; fails open if undeployed |
 | Onboarding | COMPLETE | create_business_and_owner repaired; tool-selection step; industry seeding |
