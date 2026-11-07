@@ -29,6 +29,7 @@ Deno.test('document path is confined to the signer business private bucket', () 
   const safe = `${businessId}/signatures/file.pdf`
   if (getSignatureDocumentPath(safe, businessId) !== safe) throw new Error('valid path rejected')
   if (getSignatureDocumentPath(`other-business/signatures/file.pdf`, businessId) !== null) throw new Error('cross-business path accepted')
+  if (getSignatureDocumentPath(`${businessId}/payroll/file.pdf`, businessId) !== null) throw new Error('non-signature document path accepted')
   if (getSignatureDocumentPath(`${businessId}/signatures/../private.pdf`, businessId) !== null) throw new Error('path traversal accepted')
   if (getSignatureDocumentPath(`${businessId}/signatures/file.exe`, businessId) !== null) throw new Error('unsupported file extension accepted')
 })
