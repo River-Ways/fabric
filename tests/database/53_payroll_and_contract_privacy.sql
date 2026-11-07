@@ -271,6 +271,80 @@ BEGIN
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'FAIL: ordinary staff can see % contracts; expected own contract only', v_count;
   END IF;
+
+  SELECT count(*) INTO v_count FROM public.company_documents;
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'FAIL: shared company documents should remain readable';
+  END IF;
+  INSERT INTO public.company_documents (id, business_id, title, document_type, file_url)
+  VALUES ('c5300000-0000-4000-8000-000000000903', 'c5300000-0000-4000-8000-000000000001', 'Member Upload', 'policy', 'business/member-upload.pdf');
+  UPDATE public.company_documents SET status = 'archived'
+   WHERE id = 'c5300000-0000-4000-8000-000000000902';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 0 THEN RAISE EXCEPTION 'FAIL: ordinary staff updated a shared company document'; END IF;
+  DELETE FROM public.company_documents WHERE id = 'c5300000-0000-4000-8000-000000000902';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 0 THEN RAISE EXCEPTION 'FAIL: ordinary staff deleted a shared company document'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.legal_contracts;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'FAIL: ordinary staff can read legal contracts'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.receipt_documents;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: ordinary staff can read another employee receipt'; END IF;
+
+  BEGIN
+    PERFORM public.finalize_receipt_extraction(
+      'c5300000-0000-4000-8000-000000000922',
+      'unauthorized receipt text',
+      '{"total":"9999","vendor":"Unauthorized"}'::jsonb
+    );
+    RAISE EXCEPTION 'FAIL: employee finalized another employee receipt';
+  EXCEPTION WHEN SQLSTATE 'P0002' THEN
+    NULL;
+  END;
+
+  BEGIN
+    PERFORM public.confirm_receipt('c5300000-0000-4000-8000-000000000921');
+    RAISE EXCEPTION 'FAIL: employee confirmed a receipt into cashflow';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  PERFORM public.finalize_receipt_extraction(
+    'c5300000-0000-4000-8000-000000000921',
+    'member A receipt',
+    '{"total":"1250","vendor":"Member A Shop","category":"operations"}'::jsonb
+  );
+  PERFORM public.reject_receipt('c5300000-0000-4000-8000-000000000921');
+
+  SELECT count(*) INTO v_count FROM public.staff_commissions;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: ordinary staff can read colleagues commissions'; END IF;
+  UPDATE public.staff_commissions SET commission_amount = 1
+   WHERE id = 'c5300000-0000-4000-8000-000000000931';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 0 THEN RAISE EXCEPTION 'FAIL: employee changed their own commission'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.staff_assignments;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: ordinary staff can read colleagues assignments'; END IF;
+  UPDATE public.staff_assignments SET is_active = false
+   WHERE id = 'c5300000-0000-4000-8000-000000000942';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 0 THEN RAISE EXCEPTION 'FAIL: employee changed a colleague assignment'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.staff_offboarding_cases;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'FAIL: ordinary staff can read offboarding cases'; END IF;
+  SELECT count(*) INTO v_count FROM public.staff_offboarding_items;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'FAIL: ordinary staff can read offboarding items'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.staff_secondary_roles;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: ordinary staff can read another employee secondary role'; END IF;
+  BEGIN
+    INSERT INTO public.staff_secondary_roles (staff_id, role, label)
+    VALUES ('c5300000-0000-4000-8000-000000000102', 'manager', 'Self-granted manager');
+    RAISE EXCEPTION 'FAIL: employee self-granted a secondary manager role';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 END
 $member$;
 
