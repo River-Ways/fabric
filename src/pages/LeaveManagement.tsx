@@ -9,6 +9,7 @@ import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
 import { AvenizeState } from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 
 interface LeaveType {
   id: string
@@ -232,25 +233,18 @@ export default function LeaveManagementPage() {
 
   return (
     <div className="max-w-6xl mx-auto pb-20">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[var(--av-warning)] flex items-center justify-center">
-            <CalendarDays size={24} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-black">Leave Management</h1>
-            <p className="text-sm text-black">Request and manage time off</p>
-          </div>
-        </div>
+      <AvenizePageHeader
+        title={<span className="inline-flex items-center gap-3"><CalendarDays size={24} aria-hidden="true" />Leave Management</span>}
+        description="Request and manage time off"
+      >
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white text-sm"
+          className="min-h-11 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm"
         >
           <Plus size={16} />
           Request Leave
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {/* Balance Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
