@@ -240,7 +240,7 @@ export default function LeaveManagementPage() {
       </div>
 
       {/* Tabs */}
-      {isAdmin && (
+      {canManageLeave && (
         <div className="flex gap-2 mb-6">
           {[
             { key: 'my', label: 'My Requests' },
@@ -263,7 +263,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* My Requests Tab */}
-      {(tab === 'my' || !isAdmin) && (
+      {(tab === 'my' || !canManageLeave) && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">My Leave Requests</h2>
@@ -327,7 +327,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* Approvals Tab (Admin only) */}
-      {tab === 'approvals' && isAdmin && (
+      {tab === 'approvals' && canManageLeave && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">Pending Approvals</h2>
@@ -367,7 +367,7 @@ export default function LeaveManagementPage() {
                             <span>📅 {formatDate(req.start_date)}</span>
                             <span>→</span>
                             <span>📅 {formatDate(req.end_date)}</span>
-                            <span className="font-medium">({req.total_days} day{req.total_days > 1 ? 's' : ''})</span>
+                            <span className="font-medium">({req.days_requested} day{req.days_requested > 1 ? 's' : ''})</span>
                           </div>
                           {req.reason && (
                             <p className="mt-2 text-sm text-black/60">{req.reason}</p>
