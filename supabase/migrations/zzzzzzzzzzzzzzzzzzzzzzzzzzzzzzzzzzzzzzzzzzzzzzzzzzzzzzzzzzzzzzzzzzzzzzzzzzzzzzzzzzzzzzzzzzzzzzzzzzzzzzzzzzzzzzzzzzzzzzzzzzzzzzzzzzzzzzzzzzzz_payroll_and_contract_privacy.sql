@@ -815,6 +815,25 @@ CREATE POLICY receipts_manager_delete
     )
   );
 
+DROP POLICY IF EXISTS brand_assets_member_write ON storage.objects;
+DROP POLICY IF EXISTS brand_assets_manager_all ON storage.objects;
+CREATE POLICY brand_assets_manager_all
+  ON storage.objects FOR ALL TO authenticated
+  USING (
+    bucket_id = 'brand-assets'
+    AND (storage.foldername(name))[1] IN (
+      SELECT cs.business_id::text FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+  )
+  WITH CHECK (
+    bucket_id = 'brand-assets'
+    AND (storage.foldername(name))[1] IN (
+      SELECT cs.business_id::text FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+  );
+
 -- Shared company files remain readable/uploadable by the business; destructive
 -- replacement/deletion is restricted to management.
 DROP POLICY IF EXISTS documents_business_update ON storage.objects;
