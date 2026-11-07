@@ -9,11 +9,12 @@ export interface BusinessMemoryItem {
   content: string
   metadata: Record<string, unknown>
   similarity: number
+  match_mode?: 'semantic' | 'text'
 }
 
 export interface BusinessMemorySearchResult {
   success: true
-  search_mode?: 'semantic' | 'text'
+  search_mode?: 'semantic' | 'text' | 'mixed'
   results: BusinessMemoryItem[]
 }
 
