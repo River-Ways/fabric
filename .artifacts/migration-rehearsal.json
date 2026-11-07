@@ -1,0 +1,102 @@
+{
+  "automation": "C — database and migration safety rehearsal",
+  "run_date": "2026-11-07",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "candidate_ref": "main",
+  "production_contact": false,
+  "production_credential_read": false,
+  "database_version": null,
+  "database_status": "BLOCKED (no database in sandbox)",
+  "chain_length": 466,
+  "tool_versions": {
+    "python3": "3.13.15",
+    "bash": "5.2.37(1)-release",
+    "git": "2.47.3",
+    "psql": null,
+    "pg_isready": null,
+    "docker": null
+  },
+  "input_sha256": {
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8"
+  },
+  "per_step_exit_codes": {
+    "pg_isready": 127,
+    "psql_select_1": 127,
+    "docker_ps": 1,
+    "check_migration_apply.py": 1,
+    "test_convergence_guards.sh": 0,
+    "test_verifier_negatives.sh": 0,
+    "validate_convergence_plan.py": 0,
+    "validate_convergence_plan.py --quiet": 0,
+    "check_shadowed_table_definitions.py": 0,
+    "check_shadowed_repair_coverage.py": 0,
+    "generate_contract_manifest.py": 0
+  },
+  "shim_apply": {"result": "BLOCKED", "reason": "no database in sandbox"},
+  "fresh_apply": {"result": "BLOCKED", "reason": "no database in sandbox", "migrations": 466},
+  "idempotency_result": {
+    "result": "BLOCKED",
+    "reason": "no database in sandbox; replay cannot be exercised",
+    "claim": null
+  },
+  "missing_object_baseline": {"result": "BLOCKED", "reason": "no database in sandbox"},
+  "prerequisites_privileges": {
+    "result": "BLOCKED",
+    "reason": "no database in sandbox",
+    "declared_in_shim_source": ["pgcrypto", "ltree", "roles: anon, authenticated, service_role", "schemas: auth, storage, supabase_migrations"]
+  },
+  "scope_match": {
+    "result": "PASS",
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0,
+    "reviewed_apply_migrations": 13,
+    "order_matches_approved": true,
+    "per_migration_sha256_match": "13/13 recomputed from disk and matched"
+  },
+  "negative_controls": {
+    "convergence_guards": {"command": "bash scripts/test_convergence_guards.sh", "passed": 21, "failed": 0, "exit_code": 0},
+    "verifier_negatives": {"command": "bash scripts/test_verifier_negatives.sh", "passed": 8, "failed": 0, "exit_code": 0},
+    "validator_mutations": [
+      {"control": "NC0", "mutation": "none (baseline)", "exit": 0, "expected": 0},
+      {"control": "NC1", "mutation": "drop one entry from reviewed_apply_set", "exit": 5, "expected": 5},
+      {"control": "NC2", "mutation": "reorder the reviewed_apply_set", "exit": 5, "expected": 5},
+      {"control": "NC3", "mutation": "mutate a SHA-256 in the approved snapshot", "exit": 8, "expected": 8},
+      {"control": "NC4", "mutation": "corrupt a migration file on disk (hash mismatch)", "exit": 8, "expected": 8}
+    ],
+    "all_fail_closed": true
+  },
+  "ci_wiring": {
+    "test_convergence_guards.sh": "NOT referenced by any workflow",
+    "test_verifier_negatives.sh": "NOT referenced by any workflow",
+    "validate_convergence_plan.py": "appears only in paths: filters of .github/workflows/schema-drift.yml (lines 35, 66); no run: step invokes it",
+    "check_migration_apply.py": "invoked at .github/workflows/ci.yml:244 and scripts/verify-local-ci.sh:184; requires a Postgres service",
+    "related_open_issues": [643, 656]
+  },
+  "carried_forward_blockers_not_reverified": [
+    {"id": "B1", "severity": "P0", "summary": "chain not idempotent — 92/466 replay failures", "issues": [636, 640], "reverified_this_run": false},
+    {"id": "B2", "severity": "P0", "summary": "replay re-opens public.user_xp to anon", "issues": [645], "reverified_this_run": false},
+    {"id": "B3", "severity": "P0", "summary": "replay drops hardened tenant policies", "issues": [636, 640], "reverified_this_run": false},
+    {"id": "B4", "severity": "P0", "summary": "convergence-plan provenance not independently reproducible (verification_report.json gitignored)", "issues": [614], "status": "UNRESOLVED"}
+  ],
+  "blockers": [
+    {"id": "BLK-DB", "severity": "P0", "class": "BLOCKED", "summary": "no PostgreSQL/pg client and no Docker daemon in sandbox; DB-dependent half of the rehearsal could not run and was not installed per the environment contract"}
+  ],
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": ["CI-wiring gap", "shim prerequisites", "chain length", "approved-plan contents and recomputed hashes"],
+    "TEST-CONFIRMED": ["DB/Docker probes (blocked)", "scope match", "guards 21/0", "verifier negatives 8/0", "validator negative controls NC0-NC4", "shadowed-table/repair-coverage/contract-manifest"],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": ["CI runner unavailability"],
+    "UNRESOLVED": ["issue #614 provenance reproducibility"],
+    "BLOCKED": ["shim apply", "fresh apply", "idempotency replay", "missing-object live probe", "prerequisites live probe", "check_migration_apply.py", "tests/database/*.sql"]
+  },
+  "disposable_database_destroyed": true,
+  "migration_or_contract_edited": false,
+  "verdict": "NOT CERTIFIED"
+}
