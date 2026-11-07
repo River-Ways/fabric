@@ -89,7 +89,7 @@ END $$;
 -- Register InventoryLow freshness handler if missing (it was in 058's seed
 -- but only for the originally-listed event types).
 UPDATE public.business_event_handlers
-SET run_order = 10, is_active = TRUE
+SET run_order = 10
 WHERE event_type = 'InventoryLow'
   AND handler_fn = 'handler_update_entity_freshness';
 
@@ -213,7 +213,7 @@ DO $$ BEGIN
 END $$;
 
 UPDATE public.business_event_handlers
-SET run_order = 10, is_active = TRUE
+SET run_order = 10
 WHERE event_type = 'CampaignConverted'
   AND handler_fn = 'handler_update_entity_freshness';
 
@@ -292,7 +292,7 @@ GRANT EXECUTE ON FUNCTION detect_contracts_expiring(INTEGER) TO authenticated;
 GRANT EXECUTE ON FUNCTION detect_contracts_expiring_all(INTEGER) TO authenticated;
 
 UPDATE public.business_event_handlers
-SET run_order = 10, is_active = TRUE
+SET run_order = 10
 WHERE event_type = 'ContractExpiring'
   AND handler_fn = 'handler_update_entity_freshness';
 
@@ -370,7 +370,7 @@ GRANT EXECUTE ON FUNCTION detect_payroll_due(INTEGER) TO authenticated;
 GRANT EXECUTE ON FUNCTION detect_payroll_due_all(INTEGER) TO authenticated;
 
 UPDATE public.business_event_handlers
-SET run_order = 10, is_active = TRUE
+SET run_order = 10
 WHERE event_type = 'PayrollDue'
   AND handler_fn = 'handler_update_entity_freshness';
 
