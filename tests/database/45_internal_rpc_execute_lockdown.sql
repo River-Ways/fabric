@@ -23,6 +23,13 @@ BEGIN
   IF NOT has_function_privilege('postgres', 'public.integrity_dependency_exists(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: function owner lost integrity_dependency_exists execution';
   END IF;
+  IF to_regprocedure('public.track_event(text,text,jsonb,text,text)') IS NOT NULL THEN
+    IF has_function_privilege('anon','public.track_event(text,text,jsonb,text,text)','EXECUTE')
+       OR has_function_privilege('authenticated','public.track_event(text,text,jsonb,text,text)','EXECUTE')
+       OR NOT has_function_privilege('service_role','public.track_event(text,text,jsonb,text,text)','EXECUTE') THEN
+      RAISE EXCEPTION 'TEST FAIL: unused track_event RPC is exposed to client roles';
+    END IF;
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc
