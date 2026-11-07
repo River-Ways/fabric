@@ -1,6 +1,6 @@
--- Harden all bearer-token lifecycles. All inspected token tables were empty
--- in production at preparation time; updates below also safely backfill any
--- null legacy expiries before NOT NULL constraints are applied.
+-- Harden all bearer-token lifecycles. Inspected token tables were empty
+-- in production at preparation time; null legacy expiries are backfilled
+-- before NOT NULL constraints are applied.
 -- Token-bearing records require high-entropy values and finite lifetimes.
 ALTER TABLE public.quotes
   ALTER COLUMN access_token SET DEFAULT encode(gen_random_bytes(32), 'hex'),
@@ -149,7 +149,7 @@ DECLARE
   v_status TEXT;
   v_business_name TEXT;
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
     RETURN NULL;
   END IF;
 
@@ -157,46 +157,6 @@ BEGIN
   FROM public.quotes
   WHERE access_token = p_token
     AND expires_at > NOW()
-  LIMIT 1;
-
-  IF NOT FOUND OR q.status = 'draft' THEN
-    RETURN NULL;
-  END IF;
-
-  v_status := q.status;
-  IF q.status IN ('sent', 'viewed') AND q.valid_until IS NOT NULL AND q.valid_until <= NOW() THEN
-    v_status := 'expired';
-  ELSIF q.status = 'sent' THEN
-    UPDATE public.quotes
-    SET status = 'viewed', updated_at = NOW()
-    WHERE id = q.id AND status = 'sent';
-    IF FOUND THEN v_status := 'viewed'; END IF;
-  END IF;
-
-  SELECT b.name INTO v_business_name
-  FROM public.businesses b WHERE b.id = q.business_id;
-
-  RETURN jsonb_build_object(
-    'id', q.id,
-    'title', q.title,
-    'items', q.items,
-    'subtotal', q.subtotal,
-    'vat_amount', q.vat_amount,
-    'total', q.total,
-    'status', v_status,
-    'valid_until', q.valid_until,
-    'business_name', v_business_name
-  );
-END;
-$function$
- THEN
-    RETURN NULL;
-  END IF;
-
-  SELECT * INTO q
-  FROM public.quotes
-  WHERE access_token = p_token
-    AND (expires_at IS NULL OR expires_at > NOW())
   LIMIT 1;
 
   IF NOT FOUND OR q.status = 'draft' THEN
@@ -240,7 +200,7 @@ DECLARE
   q public.quotes%ROWTYPE;
   v_status TEXT;
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
     RETURN FALSE;
   END IF;
 
@@ -248,50 +208,6 @@ BEGIN
   FROM public.quotes
   WHERE access_token = p_token
     AND expires_at > NOW()
-  FOR UPDATE;
-
-  IF NOT FOUND OR q.status = 'draft' THEN
-    RETURN FALSE;
-  END IF;
-
-  IF q.status IN ('accepted', 'rejected', 'converted', 'expired') THEN
-    RETURN FALSE;
-  END IF;
-
-  IF q.status NOT IN ('sent', 'viewed') THEN
-    RETURN FALSE;
-  END IF;
-
-  IF q.valid_until IS NOT NULL AND q.valid_until <= NOW() THEN
-    RETURN FALSE;
-  END IF;
-
-  UPDATE public.quotes
-  SET status = CASE WHEN p_accept THEN 'accepted' ELSE 'rejected' END,
-      updated_at = NOW()
-  WHERE id = q.id AND status IN ('sent', 'viewed');
-
-  IF NOT FOUND THEN
-    RETURN FALSE;
-  END IF;
-
-  IF p_accept AND q.request_id IS NOT NULL THEN
-    UPDATE public.lead_requests
-    SET status = 'accepted', updated_at = NOW()
-    WHERE id = q.request_id AND business_id = q.business_id;
-  END IF;
-
-  RETURN TRUE;
-END;
-$function$
- THEN
-    RETURN FALSE;
-  END IF;
-
-  SELECT * INTO q
-  FROM public.quotes
-  WHERE access_token = p_token
-    AND (expires_at IS NULL OR expires_at > NOW())
   FOR UPDATE;
 
   IF NOT FOUND OR q.status = 'draft' THEN
@@ -337,15 +253,7 @@ CREATE OR REPLACE FUNCTION public.accept_portal_invitation(p_token text)
 AS $function$
 DECLARE v_id uuid;
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
-  UPDATE public.portal_invitations
-  SET status='accepted', accepted_at=now()
-  WHERE token=p_token AND status='pending' AND expires_at>now()
-  RETURNING id INTO v_id;
-  RETURN v_id;
-END;
-$function$
- THEN RETURN NULL; END IF;
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
   UPDATE public.portal_invitations
   SET status='accepted', accepted_at=now()
   WHERE token=p_token AND status='pending' AND expires_at>now()
@@ -370,7 +278,7 @@ BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
   END IF;
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
     RAISE EXCEPTION 'Invalid or expired invite';
   END IF;
 
@@ -379,55 +287,6 @@ BEGIN
   WHERE i.token = btrim(p_token)
     AND i.used = false
     AND i.expires_at > now();
-
-  IF v_invite IS NULL THEN
-    RAISE EXCEPTION 'Invalid or expired invite';
-  END IF;
-
-  SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id = auth.uid();
-  IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN
-    RAISE EXCEPTION 'Email mismatch - use the invited email address';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM public.staff s
-    WHERE s.user_id = auth.uid() AND s.business_id = v_invite.business_id
-  ) THEN
-    RAISE EXCEPTION 'Already a member of this business';
-  END IF;
-
-  v_staff_name := COALESCE(
-    NULLIF(trim(p_staff_name), ''),
-    (SELECT raw_user_meta_data->>'full_name' FROM auth.users WHERE id = auth.uid()),
-    'Team member'
-  );
-
-  INSERT INTO public.staff (
-    business_id, user_id, name, full_name, email, role, member_kind, onboarding_completed
-  ) VALUES (
-    v_invite.business_id, auth.uid(), v_staff_name, v_staff_name, v_invite.email,
-    CASE WHEN v_invite.role IN ('owner','admin','manager','team_lead','staff') THEN v_invite.role ELSE 'staff' END,
-    CASE WHEN v_invite.member_kind IN ('staff','consultant','vendor','expert','partner') THEN v_invite.member_kind ELSE 'staff' END,
-    false
-  ) RETURNING id INTO v_staff_id;
-
-  UPDATE public.invites SET used = true, used_at = now() WHERE id = v_invite.id AND used = false;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Invite was already accepted';
-  END IF;
-
-  RETURN QUERY SELECT v_invite.business_id, v_staff_id, v_invite.role;
-END;
-$function$
- THEN
-    RAISE EXCEPTION 'Invalid or expired invite';
-  END IF;
-
-  SELECT * INTO v_invite
-  FROM public.invites i
-  WHERE i.token = btrim(p_token)
-    AND i.used = false
-    AND (i.expires_at IS NULL OR i.expires_at > now());
 
   IF v_invite IS NULL THEN
     RAISE EXCEPTION 'Invalid or expired invite';
@@ -476,23 +335,7 @@ CREATE OR REPLACE FUNCTION public.get_invite_info(invite_id text)
  SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
 BEGIN
-  IF invite_id IS NULL OR invite_id !~ '^[0-9a-f]{64}
-    RETURN;
-  END IF;
-  RETURN QUERY
-  SELECT i.business_id, b.name, i.role, i.email,
-         COALESCE(s.name, 'Admin'),
-         (NOT i.used AND i.expires_at > now()),
-         i.expires_at
-  FROM public.invites i
-  JOIN public.businesses b ON b.id = i.business_id
-  LEFT JOIN public.staff s ON s.id = i.created_by
-  WHERE i.token = btrim(invite_id)
-    AND i.used = false
-    AND i.expires_at > now();
-END;
-$function$
- THEN
+  IF invite_id IS NULL OR invite_id !~ '^[0-9a-f]{64}$' THEN
     RETURN;
   END IF;
   RETURN QUERY
@@ -538,7 +381,7 @@ CREATE OR REPLACE FUNCTION public.verify_portal_session(p_token text)
  SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
 AS $function$
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64} RETURN; END IF;
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN; END IF;
   UPDATE public.portal_sessions SET last_active_at=now()
   WHERE token=p_token AND expires_at>now();
   RETURN QUERY
@@ -546,17 +389,6 @@ BEGIN
   FROM public.portal_sessions ps
   JOIN public.portal_invitations pi ON pi.id=ps.invitation_id
   WHERE ps.token=p_token AND ps.expires_at>now() AND pi.status='accepted' AND pi.expires_at>now()
-  LIMIT 1;
-END;
-$function$
- THEN RETURN; END IF;
-  UPDATE public.portal_sessions SET last_active_at=now()
-  WHERE token=p_token AND expires_at>now();
-  RETURN QUERY
-  SELECT pi.id,pi.business_id,pi.email,pi.can_view_invoices,pi.can_view_quotes,pi.can_view_projects,pi.can_submit_tickets
-  FROM public.portal_sessions ps
-  JOIN public.portal_invitations pi ON pi.id=ps.invitation_id
-  WHERE ps.token=p_token AND ps.expires_at>now() AND pi.status='accepted'
   LIMIT 1;
 END;
 $function$;
@@ -572,7 +404,7 @@ DECLARE
   v_request record;
   v_signers jsonb;
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
     RETURN jsonb_build_object('error', 'not_found');
   END IF;
 
@@ -639,74 +471,6 @@ BEGIN
     'all_signers', v_signers
   );
 END;
-$function$
- THEN
-    RETURN jsonb_build_object('error', 'not_found');
-  END IF;
-
-  SELECT * INTO v_signer
-  FROM public.signature_signers
-  WHERE signing_token = p_token
-  LIMIT 1;
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'not_found');
-  END IF;
-
-  SELECT * INTO v_request
-  FROM public.signature_requests
-  WHERE id = v_signer.request_id
-    AND (expires_at IS NULL OR expires_at > now())
-    AND status IN ('pending', 'viewed', 'partially_signed', 'signed', 'declined')
-  LIMIT 1;
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'not_found');
-  END IF;
-
-  SELECT COALESCE(
-    jsonb_agg(
-      jsonb_build_object(
-        'id', s.id,
-        'name', s.name,
-        'email', s.email,
-        'order_index', s.order_index,
-        'status', s.status,
-        'signed_at', s.signed_at
-      )
-      ORDER BY s.order_index
-    ),
-    '[]'::jsonb
-  )
-  INTO v_signers
-  FROM public.signature_signers AS s
-  WHERE s.request_id = v_signer.request_id;
-
-  RETURN jsonb_build_object(
-    'signer', jsonb_build_object(
-      'id', v_signer.id,
-      'name', v_signer.name,
-      'email', v_signer.email,
-      'order_index', v_signer.order_index,
-      'status', v_signer.status,
-      'viewed_at', v_signer.viewed_at,
-      'signed_at', v_signer.signed_at,
-      'signature_image_url', v_signer.signature_image_url
-    ),
-    'request', jsonb_build_object(
-      'id', v_request.id,
-      'title', v_request.title,
-      'description', v_request.description,
-      'document_name', v_request.document_name,
-      'document_url', v_request.document_url,
-      'status', v_request.status,
-      'message', v_request.message,
-      'expires_at', v_request.expires_at,
-      'created_at', v_request.created_at
-    ),
-    'all_signers', v_signers
-  );
-END;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.decline_signature(p_token text)
@@ -719,7 +483,7 @@ DECLARE
   v_signer_id uuid;
   v_request_id uuid;
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
     RETURN;
   END IF;
 
@@ -762,50 +526,6 @@ BEGIN
       AND status IN ('pending', 'sent', 'viewed', 'partially_signed');
   END IF;
 END;
-$function$
- THEN
-    RETURN;
-  END IF;
-
-  -- Use the same signer-then-request lock order as record_signature.
-  SELECT s.id, s.request_id
-    INTO v_signer_id, v_request_id
-  FROM public.signature_signers AS s
-  WHERE s.signing_token = p_token
-    AND s.status IN ('pending', 'viewed')
-  FOR UPDATE OF s;
-
-  IF v_signer_id IS NULL THEN
-    RETURN;
-  END IF;
-
-  SELECT r.id
-    INTO v_request_id
-  FROM public.signature_requests AS r
-  WHERE r.id = v_request_id
-    AND (r.expires_at IS NULL OR r.expires_at > now())
-    AND r.status IN ('pending', 'sent', 'viewed', 'partially_signed')
-  FOR UPDATE OF r;
-
-  IF v_request_id IS NULL THEN
-    RETURN;
-  END IF;
-
-  UPDATE public.signature_signers
-  SET status = 'declined'
-  WHERE id = v_signer_id
-    AND status IN ('pending', 'viewed')
-  RETURNING request_id INTO v_request_id;
-
-  IF v_request_id IS NOT NULL THEN
-    UPDATE public.signature_requests
-    SET status = 'declined',
-        updated_at = now()
-    WHERE id = v_request_id
-      AND (expires_at IS NULL OR expires_at > now())
-      AND status IN ('pending', 'sent', 'viewed', 'partially_signed');
-  END IF;
-END;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.mark_signature_viewed(p_token text)
@@ -818,7 +538,7 @@ DECLARE
   v_signer_id uuid;
   v_request_id uuid;
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
     RETURN;
   END IF;
 
@@ -852,41 +572,6 @@ BEGIN
   WHERE id = v_signer_id
     AND status IN ('pending', 'viewed');
 END;
-$function$
- THEN
-    RETURN;
-  END IF;
-
-  -- Keep the same signer-then-request lock order as record_signature.
-  SELECT s.id, s.request_id
-    INTO v_signer_id, v_request_id
-  FROM public.signature_signers AS s
-  WHERE s.signing_token = p_token
-    AND s.status IN ('pending', 'viewed')
-  FOR UPDATE OF s;
-
-  IF v_signer_id IS NULL THEN
-    RETURN;
-  END IF;
-
-  SELECT r.id
-    INTO v_request_id
-  FROM public.signature_requests AS r
-  WHERE r.id = v_request_id
-    AND (r.expires_at IS NULL OR r.expires_at > now())
-    AND r.status IN ('pending', 'viewed', 'partially_signed')
-  FOR UPDATE OF r;
-
-  IF v_request_id IS NULL THEN
-    RETURN;
-  END IF;
-
-  UPDATE public.signature_signers
-  SET viewed_at = COALESCE(viewed_at, now()),
-      status = CASE WHEN status = 'pending' THEN 'viewed' ELSE status END
-  WHERE id = v_signer_id
-    AND status IN ('pending', 'viewed');
-END;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.record_signature(p_token text, p_signature_image_url text, p_ip_address inet DEFAULT NULL::inet, p_user_agent text DEFAULT NULL::text)
@@ -902,12 +587,12 @@ DECLARE
   v_remaining integer;
   v_url text;
 BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN
     RETURN jsonb_build_object('error', 'invalid_or_already_signed');
   END IF;
 
   v_url := nullif(btrim(p_signature_image_url), '');
-  IF v_url IS NULL OR length(v_url) > 350000 OR v_url !~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}
+  IF v_url IS NULL OR length(v_url) > 350000 OR v_url !~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$' THEN
     RETURN jsonb_build_object('error', 'invalid_signature');
   END IF;
 
@@ -966,208 +651,6 @@ BEGIN
         updated_at = now()
     WHERE id = v_request_id
       AND status IN ('pending', 'sent', 'viewed');
-  END IF;
-
-  RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
-END;
-$function$
- THEN
-    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
-  END IF;
-
-  v_url := nullif(btrim(p_signature_image_url), '');
-  IF v_url IS NULL OR length(v_url) > 2048 THEN
-    RETURN jsonb_build_object('error', 'invalid_signature');
-  END IF;
-
-  SELECT * INTO v_signer
-  FROM public.signature_signers
-  WHERE signing_token = p_token
-    AND status IN ('pending', 'viewed')
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
-  END IF;
-
-  v_request_id := v_signer.request_id;
-
-  -- Only sent requests with outstanding signers are actionable. Drafts and
-  -- terminal/expired requests cannot be signed even if a token leaks.
-  SELECT * INTO v_request
-  FROM public.signature_requests
-  WHERE id = v_request_id
-    AND (expires_at IS NULL OR expires_at > now())
-    AND status IN ('pending', 'viewed', 'partially_signed')
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_expired_request');
-  END IF;
-
-  UPDATE public.signature_signers
-  SET status = 'signed',
-      signed_at = now(),
-      signature_image_url = v_url,
-      ip_address = p_ip_address,
-      user_agent = left(p_user_agent, 1024)
-  WHERE id = v_signer.id
-    AND status IN ('pending', 'viewed');
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
-  END IF;
-
-  SELECT count(*) INTO v_remaining
-  FROM public.signature_signers
-  WHERE request_id = v_request_id
-    AND status NOT IN ('signed', 'declined');
-
-  IF v_remaining = 0 THEN
-    UPDATE public.signature_requests
-    SET status = 'signed',
-        updated_at = now()
-    WHERE id = v_request_id
-      AND status IN ('pending', 'viewed', 'partially_signed');
-  ELSE
-    UPDATE public.signature_requests
-    SET status = 'partially_signed',
-        updated_at = now()
-    WHERE id = v_request_id
-      AND status IN ('pending', 'viewed');
-  END IF;
-
-  RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
-END;
-$function$
- THEN
-    RETURN jsonb_build_object('error', 'invalid_signature');
-  END IF;
-
-  SELECT * INTO v_signer
-  FROM public.signature_signers
-  WHERE signing_token = p_token
-    AND status IN ('pending', 'viewed')
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
-  END IF;
-
-  v_request_id := v_signer.request_id;
-
-  -- Only sent requests with outstanding signers are actionable. Drafts and
-  -- terminal/expired requests cannot be signed even if a token leaks.
-  SELECT * INTO v_request
-  FROM public.signature_requests
-  WHERE id = v_request_id
-    AND (expires_at IS NULL OR expires_at > now())
-    AND status IN ('pending', 'viewed', 'partially_signed')
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_expired_request');
-  END IF;
-
-  UPDATE public.signature_signers
-  SET status = 'signed',
-      signed_at = now(),
-      signature_image_url = v_url,
-      ip_address = p_ip_address,
-      user_agent = left(p_user_agent, 1024)
-  WHERE id = v_signer.id
-    AND status IN ('pending', 'viewed');
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
-  END IF;
-
-  SELECT count(*) INTO v_remaining
-  FROM public.signature_signers
-  WHERE request_id = v_request_id
-    AND status NOT IN ('signed', 'declined');
-
-  IF v_remaining = 0 THEN
-    UPDATE public.signature_requests
-    SET status = 'signed',
-        updated_at = now()
-    WHERE id = v_request_id
-      AND status IN ('pending', 'viewed', 'partially_signed');
-  ELSE
-    UPDATE public.signature_requests
-    SET status = 'partially_signed',
-        updated_at = now()
-    WHERE id = v_request_id
-      AND status IN ('pending', 'viewed');
-  END IF;
-
-  RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
-END;
-$function$
- THEN
-    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
-  END IF;
-
-  v_url := nullif(btrim(p_signature_image_url), '');
-  IF v_url IS NULL OR length(v_url) > 2048 THEN
-    RETURN jsonb_build_object('error', 'invalid_signature');
-  END IF;
-
-  SELECT * INTO v_signer
-  FROM public.signature_signers
-  WHERE signing_token = p_token
-    AND status IN ('pending', 'viewed')
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
-  END IF;
-
-  v_request_id := v_signer.request_id;
-
-  -- Only sent requests with outstanding signers are actionable. Drafts and
-  -- terminal/expired requests cannot be signed even if a token leaks.
-  SELECT * INTO v_request
-  FROM public.signature_requests
-  WHERE id = v_request_id
-    AND (expires_at IS NULL OR expires_at > now())
-    AND status IN ('pending', 'viewed', 'partially_signed')
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_expired_request');
-  END IF;
-
-  UPDATE public.signature_signers
-  SET status = 'signed',
-      signed_at = now(),
-      signature_image_url = v_url,
-      ip_address = p_ip_address,
-      user_agent = left(p_user_agent, 1024)
-  WHERE id = v_signer.id
-    AND status IN ('pending', 'viewed');
-
-  IF NOT FOUND THEN
-    RETURN jsonb_build_object('error', 'invalid_or_already_signed');
-  END IF;
-
-  SELECT count(*) INTO v_remaining
-  FROM public.signature_signers
-  WHERE request_id = v_request_id
-    AND status NOT IN ('signed', 'declined');
-
-  IF v_remaining = 0 THEN
-    UPDATE public.signature_requests
-    SET status = 'signed',
-        updated_at = now()
-    WHERE id = v_request_id
-      AND status IN ('pending', 'viewed', 'partially_signed');
-  ELSE
-    UPDATE public.signature_requests
-    SET status = 'partially_signed',
-        updated_at = now()
-    WHERE id = v_request_id
-      AND status IN ('pending', 'viewed');
   END IF;
 
   RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
