@@ -8,6 +8,7 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import AvenizeState from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { Avatar } from '../components/ImageComponents'
 
 interface ExpenseCategory {
@@ -151,25 +152,18 @@ export default function ExpenseClaimsPage() {
 
   return (
     <div className="max-w-6xl mx-auto pb-20">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[var(--av-success)] flex items-center justify-center">
-            <Receipt size={24} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-black">Expense Claims</h1>
-            <p className="text-sm text-black">Track and manage expenses</p>
-          </div>
-        </div>
+      <AvenizePageHeader
+        title={<span className="inline-flex items-center gap-3"><Receipt size={24} aria-hidden="true" />Expense Claims</span>}
+        description="Track and manage expenses"
+      >
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white text-sm"
+          className="min-h-11 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm"
         >
           <Plus size={16} />
           New Expense
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
