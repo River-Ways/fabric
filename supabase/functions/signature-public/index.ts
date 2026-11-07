@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
     if (!path) return json({ error: 'The document is unavailable' }, 404, cors)
     const { data: signed, error: signedError } = await admin.storage
       .from('documents')
-      .createSignedUrl(path, 900)
+      .createSignedUrl(path, Math.max(1, Math.min(1800, Math.floor((expiry - Date.now()) / 1000))))
     if (signedError || !signed?.signedUrl) return json({ error: 'The document is unavailable' }, 503, cors)
 
     const { data: otherSigners, error: otherSignersError } = await admin
