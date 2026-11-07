@@ -102,6 +102,18 @@ CREATE TABLE IF NOT EXISTS auth.users (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Minimal Supabase Auth MFA factor catalog used by native-AAL RLS policies.
+CREATE TABLE IF NOT EXISTS auth.mfa_factors (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  factor_type TEXT NOT NULL,
+  status TEXT NOT NULL,
+  friendly_name TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
 -- ------------------------------------------------------------------
 -- storage schema stub (for storage.buckets + storage.objects policies)
 -- ------------------------------------------------------------------
