@@ -88,8 +88,6 @@ END $$;
 
 -- Register InventoryLow freshness handler if missing (it was in 058's seed
 -- but only for the originally-listed event types).
-LOCK TABLE public.business_event_handlers IN SHARE ROW EXCLUSIVE MODE;
-
 UPDATE public.business_event_handlers
 SET run_order = 10, is_active = TRUE
 WHERE event_type = 'InventoryLow'
