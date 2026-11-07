@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 542,
     "views": 6
   },
   "tables": [
@@ -639,6 +639,12 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "business_health_scores"
+    },
+    {
+      "defined_in": "20261107130400_avenize_business_memory_vector_foundation.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "business_knowledge_chunks"
     },
     {
       "defined_in": "20260817110000_presence_field_schema.sql",
