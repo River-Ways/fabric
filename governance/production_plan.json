@@ -422,7 +422,7 @@
       "defined_in": "20260822000000_public_booking_rpc.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
-      "repairable": false,
+      "repairable": true,
       "signatures": [
         "p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamptz, p_phone text, p_notes text, p_staff_id uuid"
       ]
