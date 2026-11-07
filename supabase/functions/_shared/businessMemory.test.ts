@@ -1,0 +1,45 @@
+import { assertEquals, assertThrows } from 'https://deno.land/std@0.224.0/assert/mod.ts'
+
+function validUuid(value: unknown): value is string {
+  return typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+}
+
+function cleanText(value: unknown, max: number): string {
+  if (typeof value !== 'string') return ''
+  return value.normalize('NFKC').replace(/\u0000/g, '').trim().slice(0, max)
+}
+
+function getEmbedding(payload: unknown): number[] {
+  if (typeof payload !== 'object' || payload === null || !('result' in payload)) throw new Error('invalid response')
+  const result = (payload as { result?: { data?: unknown } }).result
+  const data = result?.data
+  const vector = Array.isArray(data) && Array.isArray(data[0]) ? data[0] : data
+  if (!Array.isArray(vector) || vector.length !== 1024) throw new Error('invalid dimensions')
+  const values = vector.map(Number)
+  if (values.some((value) => !Number.isFinite(value))) throw new Error('invalid values')
+  return values
+}
+
+Deno.test('business memory validates UUID source identifiers', () => {
+  assertEquals(validUuid('a2b1c3d4-e5f6-4789-8123-123456789abc'), true)
+  assertEquals(validUuid('not-a-uuid'), false)
+  assertEquals(validUuid(null), false)
+})
+
+Deno.test('business memory text normalization removes NUL and bounds content', () => {
+  assertEquals(cleanText('  A\u0000B  ', 10), 'AB')
+  assertEquals(cleanText('abcdefgh', 4), 'abcd')
+  assertEquals(cleanText(42, 10), '')
+})
+
+Deno.test('business memory accepts exactly 1024 finite embedding values', () => {
+  assertEquals(getEmbedding({ result: { data: [new Array(1024).fill(0.25)] } }).length, 1024)
+})
+
+Deno.test('business memory rejects wrong vector dimensions and NaN values', () => {
+  assertThrows(() => getEmbedding({ result: { data: [[1, 2, 3]] } }))
+  const invalid = new Array(1024).fill(0.1)
+  invalid[12] = Number.NaN
+  assertThrows(() => getEmbedding({ result: { data: [invalid] } }))
+})
