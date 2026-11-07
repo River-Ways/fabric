@@ -1,4 +1,4 @@
--- Verify token expiry is mandatory and every bearer-token endpoint enforces it.
+-- Verify bearer tokens are high entropy, expiring and protected by server-side checks.
 BEGIN;
 
 DO $test$
@@ -7,7 +7,10 @@ BEGIN
      OR NOT (SELECT attnotnull FROM pg_attribute WHERE attrelid='public.quotes'::regclass AND attname='expires_at' AND NOT attisdropped)
      OR NOT (SELECT attnotnull FROM pg_attribute WHERE attrelid='public.signature_requests'::regclass AND attname='expires_at' AND NOT attisdropped)
      OR NOT (SELECT attnotnull FROM pg_attribute WHERE attrelid='public.signature_signers'::regclass AND attname='signing_token' AND NOT attisdropped)
+     OR NOT (SELECT attnotnull FROM pg_attribute WHERE attrelid='public.invites'::regclass AND attname='token' AND NOT attisdropped)
+     OR NOT (SELECT attnotnull FROM pg_attribute WHERE attrelid='public.portal_invitations'::regclass AND attname='token' AND NOT attisdropped)
      OR NOT (SELECT attnotnull FROM pg_attribute WHERE attrelid='public.portal_invitations'::regclass AND attname='expires_at' AND NOT attisdropped)
+     OR NOT (SELECT attnotnull FROM pg_attribute WHERE attrelid='public.portal_sessions'::regclass AND attname='token' AND NOT attisdropped)
      OR NOT (SELECT attnotnull FROM pg_attribute WHERE attrelid='public.portal_sessions'::regclass AND attname='expires_at' AND NOT attisdropped) THEN
     RAISE EXCEPTION 'TEST FAIL: token or expiry column remains nullable';
   END IF;
@@ -43,10 +46,11 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: signature image payload validation is missing';
   END IF;
 
-  IF pg_get_functiondef('public.get_signature_request_by_token(text)'::regprocedure) NOT LIKE '%''sent''%'
-     OR pg_get_functiondef('public.record_signature(text,text,inet,text)'::regprocedure) NOT LIKE '%''sent''%'
-     OR pg_get_functiondef('public.decline_signature(text)'::regprocedure) NOT LIKE '%''sent''%'
-     OR pg_get_functiondef('public.mark_signature_viewed(text)'::regprocedure) NOT LIKE '%''sent''%'
+  IF pg_get_functiondef('public.get_quote_by_token(text)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
+     OR pg_get_functiondef('public.respond_to_quote(text,boolean)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
+     OR pg_get_functiondef('public.accept_portal_invitation(text)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
+     OR pg_get_functiondef('public.verify_portal_session(text)'::regprocedure) NOT LIKE '%^[0-9a-f]{64}$%'
+     OR pg_get_functiondef('public.accept_invite(text,text)'::regprocedure) NOT LIKE '%assert_aal2_if_mfa_enrolled%'
      OR pg_get_functiondef('public.get_quote_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.respond_to_quote(text,boolean)'::regprocedure) LIKE '%expires_at IS NULL%'
      OR pg_get_functiondef('public.get_signature_request_by_token(text)'::regprocedure) LIKE '%expires_at IS NULL%'
@@ -60,6 +64,13 @@ BEGIN
      OR pg_get_functiondef('public.record_meeting_join_attempt(uuid,text)'::regprocedure) NOT LIKE '%guest_token_expires_at%'
      OR pg_get_functiondef('public.send_meeting_chat_guest(uuid,text,text)'::regprocedure) NOT LIKE '%guest_token_expires_at%' THEN
     RAISE EXCEPTION 'TEST FAIL: a token endpoint lacks expiry enforcement';
+  END IF;
+
+  IF pg_get_functiondef('public.get_signature_request_by_token(text)'::regprocedure) NOT LIKE '%''sent''%'
+     OR pg_get_functiondef('public.record_signature(text,text,inet,text)'::regprocedure) NOT LIKE '%''sent''%'
+     OR pg_get_functiondef('public.decline_signature(text)'::regprocedure) NOT LIKE '%''sent''%'
+     OR pg_get_functiondef('public.mark_signature_viewed(text)'::regprocedure) NOT LIKE '%''sent''%' THEN
+    RAISE EXCEPTION 'TEST FAIL: sent signature requests are not supported by token endpoints';
   END IF;
 END
 $test$;
