@@ -47,6 +47,7 @@ if (missing.length || legacyMissing.length || bridgePresent || missingNavigation
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
 const refinement = fs.readFileSync(path.join(root, 'src/styles/avenize-design-refinement.css'), 'utf8')
+const homepageSource = fs.readFileSync(path.join(root, 'src/styles/avenize-homepage-excellence.css'), 'utf8')
 const stateSource = fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8')
 const commandCenterSource = fs.readFileSync(path.join(root, 'src/components/BusinessCommandCenter.tsx'), 'utf8')
 const inventorySource = fs.readFileSync(path.join(root, 'src/pages/InventoryNigeria.tsx'), 'utf8')
@@ -121,6 +122,9 @@ const publicSkipCoverage = publicSkipPages.every((file) => {
 const checks = [
   ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
   ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
+  ['approved Obsidian and Electric Lime public identity', /--av-home-accent:\s*#C6F36A/i.test(homepageSource) && /background:\s*#171D20/i.test(homepageSource)],
+  ['purposeful cinematic motion and reduced-motion parity', /av-business-halo-breathe/.test(homepageSource) && /av-business-ring-turn/.test(homepageSource) && /prefers-reduced-motion/.test(homepageSource)],
+  ['authenticated shell shares the global brand atmosphere', /data-avenize-shell/.test(homepageSource) && /html\.dark \[data-avenize-shell/.test(homepageSource)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],
   // PR #393 removed the floating Sarah panel (a duplicate, shallower assistant)
