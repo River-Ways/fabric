@@ -180,18 +180,46 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Register the freshness handler for every event type (NULL event_type =
 -- catch-all is not supported here; register explicitly per type instead).
-INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES
-  ('DealWon','handler_update_entity_freshness',10,'Refresh deal/customer freshness'),
-  ('PaymentReceived','handler_update_entity_freshness',10,'Refresh invoice/customer freshness'),
-  ('EmployeeJoined','handler_update_entity_freshness',10,'Refresh staff freshness'),
-  ('EmployeeExited','handler_update_entity_freshness',10,'Refresh staff freshness'),
-  ('InventoryLow','handler_update_entity_freshness',10,'Refresh product freshness'),
-  ('CampaignConverted','handler_update_entity_freshness',10,'Refresh campaign freshness'),
-  ('TaskOverdue','handler_update_entity_freshness',10,'Refresh task freshness'),
-  ('ContractExpiring','handler_update_entity_freshness',10,'Refresh contract freshness'),
-  ('PayrollDue','handler_update_entity_freshness',10,'Refresh payroll freshness')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+LOCK TABLE public.business_event_handlers IN SHARE ROW EXCLUSIVE MODE;
+
+WITH desired(event_type, handler_fn, run_order) AS (
+  VALUES
+    ('DealWon'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('PaymentReceived'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('EmployeeJoined'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('EmployeeExited'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('InventoryLow'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('CampaignConverted'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('TaskOverdue'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('ContractExpiring'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('PayrollDue'::TEXT, 'handler_update_entity_freshness'::TEXT, 10)
+)
+UPDATE public.business_event_handlers AS handler
+SET run_order = desired.run_order, is_active = TRUE
+FROM desired
+WHERE handler.event_type = desired.event_type
+  AND handler.handler_fn = desired.handler_fn;
+
+WITH desired(event_type, handler_fn, run_order) AS (
+  VALUES
+    ('DealWon'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('PaymentReceived'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('EmployeeJoined'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('EmployeeExited'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('InventoryLow'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('CampaignConverted'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('TaskOverdue'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('ContractExpiring'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
+    ('PayrollDue'::TEXT, 'handler_update_entity_freshness'::TEXT, 10)
+)
+INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active)
+SELECT desired.event_type, desired.handler_fn, desired.run_order, TRUE
+FROM desired
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.business_event_handlers AS existing
+  WHERE existing.event_type = desired.event_type
+    AND existing.handler_fn = desired.handler_fn
+);
 
 -- entity_freshness: created here because the freshness handler writes to
 -- it and the real-time mirror / freshness indicators (§8) read it.
