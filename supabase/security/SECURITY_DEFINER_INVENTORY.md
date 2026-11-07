@@ -1,5 +1,7 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
+> Live follow-up (2026-11-07): the production catalog query identified `public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)`, which was absent from this generated snapshot. A final-order migration now adds authenticated-user rate limiting, future-time/input bounds, same-business active-staff validation, and prevents client-record overwrite. Re-run `scripts/security_inventory.py` after the migration is applied to refresh this generated inventory.
+
 - Functions scanned (latest definition): **417**
 - SECURITY DEFINER: **271**
 - Public/token-gated by design: **12**
