@@ -7,7 +7,6 @@ import GoogleMark from '../components/GoogleMark'
 import { needsMfaStepUp } from '../lib/nativeMfa'
 import { MfaChallengeForm } from '../components/NativeMfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
-import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -99,10 +98,8 @@ export default function Login() {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    const identifier = email.trim().toLowerCase()
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
-      logSecurityEvent('login_failed', identifier, false, { reason: error.message })
       setError(error.message)
       setLoading(false)
       return
