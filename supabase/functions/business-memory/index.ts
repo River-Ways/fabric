@@ -38,6 +38,19 @@ async function sha256(value: string): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+/** Stable per-user UUID prevents two tenant members colliding on a caller-chosen note ID. */
+async function ownerScopedSourceId(sourceId: string, userId: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`avenize-business-memory:${userId}:${sourceId.toLowerCase()}`),
+  ))
+  const bytes = digest.slice(0, 16)
+  bytes[6] = (bytes[6] & 0x0f) | 0x50
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
 function getEmbedding(payload: unknown): number[] {
   if (!isRecord(payload) || !isRecord(payload.result)) throw new Error('Embedding provider returned an invalid response.')
   const data = payload.result.data
@@ -131,6 +144,7 @@ Deno.serve(async (request) => {
       // not silently sourced from payroll, HR, finance, or private documents.
       const vector = await embed(`${title}\n\n${content}`)
       const contentHash = await sha256(content)
+      const scopedSourceId = await ownerScopedSourceId(sourceId, authData.user.id)
       const serviceClient = createClient(supabaseUrl, serviceKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       })
@@ -139,7 +153,7 @@ Deno.serve(async (request) => {
         .select('metadata')
         .eq('business_id', staff.business_id)
         .eq('source_type', 'manual_note')
-        .eq('source_id', sourceId)
+        .eq('source_id', scopedSourceId)
         .eq('chunk_index', 0)
         .eq('embedding_model', MODEL)
         .maybeSingle()
@@ -153,7 +167,7 @@ Deno.serve(async (request) => {
         .upsert({
           business_id: staff.business_id,
           source_type: 'manual_note',
-          source_id: sourceId,
+          source_id: scopedSourceId,
           chunk_index: 0,
           title,
           content,
@@ -181,7 +195,7 @@ Deno.serve(async (request) => {
         .select('metadata')
         .eq('business_id', staff.business_id)
         .eq('source_type', 'manual_note')
-        .eq('source_id', sourceId)
+        .eq('source_id', scopedSourceId)
         .eq('chunk_index', 0)
         .eq('embedding_model', MODEL)
         .maybeSingle()
@@ -196,7 +210,7 @@ Deno.serve(async (request) => {
         .delete()
         .eq('business_id', staff.business_id)
         .eq('source_type', 'manual_note')
-        .eq('source_id', sourceId)
+        .eq('source_id', scopedSourceId)
         .eq('chunk_index', 0)
         .eq('embedding_model', MODEL)
       if (error) throw error
