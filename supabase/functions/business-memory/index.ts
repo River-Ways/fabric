@@ -133,6 +133,20 @@ Deno.serve(async (request) => {
       const serviceClient = createClient(supabaseUrl, serviceKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       })
+      const { data: existing, error: existingError } = await serviceClient
+        .from('business_knowledge_chunks')
+        .select('metadata')
+        .eq('business_id', staff.business_id)
+        .eq('source_type', 'manual_note')
+        .eq('source_id', sourceId)
+        .eq('chunk_index', 0)
+        .eq('embedding_model', MODEL)
+        .maybeSingle()
+      if (existingError) throw existingError
+      const existingMetadata = isRecord(existing?.metadata) ? existing.metadata : {}
+      if (existing && existingMetadata.created_by !== authData.user.id) {
+        return json({ error: 'Only the note creator can replace this business-memory item.' }, 403, origin)
+      }
       const { data, error } = await serviceClient
         .from('business_knowledge_chunks')
         .upsert({
