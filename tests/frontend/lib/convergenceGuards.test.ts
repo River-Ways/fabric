@@ -22,11 +22,21 @@ const HAS_POSIX = process.platform !== 'win32'
  */
 describe.skipIf(!HAS_POSIX)('production convergence path fails closed', () => {
   it('the strict guard harness passes (17 controlled failure modes)', () => {
-    const out = execFileSync('bash', ['scripts/test_convergence_guards.sh'], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      timeout: 120_000,
-    })
+    let out = ''
+    try {
+      out = execFileSync('bash', ['scripts/test_convergence_guards.sh'], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        timeout: 120_000,
+      })
+    } catch (error: unknown) {
+      const failure = error as { stdout?: Buffer; stderr?: Buffer; status?: number }
+      throw new Error([
+        `convergence guard harness exited ${failure.status ?? 'unknown'}`,
+        failure.stdout?.toString() ?? '',
+        failure.stderr?.toString() ?? '',
+      ].filter(Boolean).join('\\n'))
+    }
     expect(out).toContain('failed: 0')
     // Every individual guard must report ok.
     expect(out).not.toMatch(/^FAIL/m)
