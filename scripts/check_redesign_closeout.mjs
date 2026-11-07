@@ -72,6 +72,13 @@ const businessHome = fs.readFileSync(path.join(root, 'src/pages/BusinessHomeExpe
 const commandCenter = fs.readFileSync(path.join(root, 'src/components/BusinessCommandCenter.tsx'), 'utf8')
 checks.push(['business home loading and partial states', /finally\s*\{\s*if \(active\) setLoading\(false\)/.test(businessHome) && /loading=\{loading\}/.test(businessHome) && /partial=\{partial\}/.test(businessHome) && /Building your business picture/.test(commandCenter) && /Some information is unavailable/.test(commandCenter)])
 
+const coreWorkflowPages = ['CRM.tsx', 'Leads.tsx', 'FinanceCenter.tsx', 'ProjectsNigeria.tsx']
+const coreWorkflowStates = coreWorkflowPages.every((file) => {
+  const source = fs.readFileSync(path.join(root, 'src/pages', file), 'utf8')
+  return /AvenizeState/.test(source) && /kind=["']loading["']/.test(source) && /kind=["']error["']/.test(source)
+})
+checks.push(['core CRM, finance and project loading/error states', coreWorkflowStates])
+
 const failures = checks.filter(([, ok]) => !ok)
 for (const [name, ok] of checks) console.log((ok ? 'PASS' : 'FAIL') + ' ' + name)
 if (failures.length) process.exit(1)
