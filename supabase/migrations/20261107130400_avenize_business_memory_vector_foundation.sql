@@ -33,6 +33,10 @@ CREATE TABLE IF NOT EXISTS public.business_knowledge_chunks (
   chunk_index INTEGER NOT NULL DEFAULT 0 CHECK (chunk_index >= 0),
   title TEXT NOT NULL DEFAULT '',
   content TEXT NOT NULL,
+  search_document TSVECTOR GENERATED ALWAYS AS (
+    setweight(to_tsvector('simple', COALESCE(title, '')), 'A') ||
+    setweight(to_tsvector('simple', COALESCE(content, '')), 'B')
+  ) STORED,
   content_hash TEXT NOT NULL,
   embedding extensions.vector(1024),
   embedding_model TEXT NOT NULL DEFAULT '@cf/baai/bge-m3',
@@ -53,6 +57,9 @@ COMMENT ON COLUMN public.business_knowledge_chunks.metadata IS
 
 CREATE INDEX IF NOT EXISTS business_knowledge_chunks_business_source_idx
   ON public.business_knowledge_chunks (business_id, source_type, source_id);
+
+CREATE INDEX IF NOT EXISTS business_knowledge_chunks_search_document_gin_idx
+  ON public.business_knowledge_chunks USING GIN (search_document);
 
 CREATE INDEX IF NOT EXISTS business_knowledge_chunks_embedding_hnsw_idx
   ON public.business_knowledge_chunks
@@ -78,7 +85,7 @@ CREATE POLICY business_knowledge_chunks_select_tenant
 -- End users can search only. The trusted ingestion worker writes through the
 -- service_role after independently verifying the source record's business_id.
 REVOKE ALL ON TABLE public.business_knowledge_chunks FROM PUBLIC, anon, authenticated;
-GRANT SELECT (id, business_id, source_type, source_id, chunk_index, title, content, content_hash, embedding, embedding_model, embedding_version, metadata, created_at, updated_at) ON public.business_knowledge_chunks TO authenticated;
+GRANT SELECT (id, business_id, source_type, source_id, chunk_index, title, content, search_document, content_hash, embedding, embedding_model, embedding_version, metadata, created_at, updated_at) ON public.business_knowledge_chunks TO authenticated;
 GRANT ALL ON TABLE public.business_knowledge_chunks TO service_role;
 GRANT USAGE ON SCHEMA extensions TO authenticated;
 
@@ -126,6 +133,54 @@ REVOKE ALL ON FUNCTION public.search_business_knowledge_chunks(
 GRANT EXECUTE ON FUNCTION public.search_business_knowledge_chunks(
   UUID, extensions.vector, DOUBLE PRECISION, INTEGER
 ) TO authenticated;
+
+-- Text search is a no-secret, no-external-cost fallback. It uses the same
+-- tenant RLS boundary and the same note metadata contract as vector search.
+CREATE OR REPLACE FUNCTION public.search_business_knowledge_chunks_text(
+  p_business_id UUID,
+  p_query TEXT,
+  p_match_count INTEGER DEFAULT 10
+)
+RETURNS TABLE (
+  chunk_id UUID,
+  source_type TEXT,
+  source_id UUID,
+  chunk_index INTEGER,
+  title TEXT,
+  content TEXT,
+  metadata JSONB,
+  similarity DOUBLE PRECISION
+)
+LANGUAGE SQL
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public
+AS $function$
+  WITH query AS (
+    SELECT websearch_to_tsquery('simple', LEFT(COALESCE(p_query, ''), 2000)) AS tsq
+  )
+  SELECT
+    chunk.id,
+    chunk.source_type,
+    chunk.source_id,
+    chunk.chunk_index,
+    chunk.title,
+    chunk.content,
+    (chunk.metadata - 'created_by'),
+    ts_rank_cd(chunk.search_document, query.tsq)::DOUBLE PRECISION
+  FROM public.business_knowledge_chunks AS chunk
+  CROSS JOIN query
+  WHERE chunk.business_id = p_business_id
+    AND numnode(query.tsq) > 0
+    AND chunk.search_document @@ query.tsq
+  ORDER BY ts_rank_cd(chunk.search_document, query.tsq) DESC, chunk.updated_at DESC
+  LIMIT LEAST(GREATEST(COALESCE(p_match_count, 10), 1), 50);
+$function$;
+
+REVOKE ALL ON FUNCTION public.search_business_knowledge_chunks_text(UUID, TEXT, INTEGER)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.search_business_knowledge_chunks_text(UUID, TEXT, INTEGER)
+  TO authenticated;
 
 -- No trigger is attached to documents or business_events yet. Ingestion is a
 -- separately gated worker so existing upload, event, and accounting flows are
