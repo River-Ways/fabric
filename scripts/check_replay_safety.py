@@ -87,7 +87,7 @@ def apply_chain(port: int, db: str) -> tuple[int, int, list[str]]:
         # The test shim supplies the controlled database contract. Continuing
         # without it can make the migration chain appear to pass against an
         # incomplete or contaminated database, so fail the pass closed.
-        detail = (shim.stderr.strip() or shim.stdout.strip()).split("\\n")[-1]
+        detail = (shim.stderr.strip() or shim.stdout.strip()).split("\n")[-1]
         return 0, 1, [f"tests/database/ci_shim.sql (exit {shim.returncode}): {detail}"]
     ok = fail = 0
     failed: list[str] = []
@@ -359,7 +359,7 @@ def main() -> int:
                                 "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1",
                                 "-q", "-c", sql], capture_output=True, text=True, env=env)
         if reset.returncode != 0:
-            detail = (reset.stderr.strip() or reset.stdout.strip()).split("\\n")[-1]
+            detail = (reset.stderr.strip() or reset.stdout.strip()).split("\n")[-1]
             print(f"REPLAY SAFETY: BLOCKED — database reset failed: {detail}")
             return 2
 
