@@ -4,12 +4,12 @@
 destroying a valid session.
 
 **Responsibilities:** signup, login (password/OAuth/passkey), logout, password
-recovery, email verification, MFA (TOTP + backup codes), session persistence and
-recovery, membership resolution.
+recovery, email verification, native Supabase Auth MFA (TOTP/AAL2), session persistence,
+and membership resolution.
 
-**Entities:** auth.users (Supabase), staff (membership), user_mfa,
+**Entities:** auth.users (Supabase), auth.mfa_factors (native factors), staff (membership),
 webauthn_credentials / webauthn_challenges / webauthn_audit_log, auth_rate_limits,
-security_audit_log.
+security_audit_log. The legacy user_mfa table is retired and client-locked.
 
 **States:** MembershipState = loading | anonymous | member | onboarding_required |
 deactivated | error (AuthContext is the ONLY membership authority — Login/Onboarding
