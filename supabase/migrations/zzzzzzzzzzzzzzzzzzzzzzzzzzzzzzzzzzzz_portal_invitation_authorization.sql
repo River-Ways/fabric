@@ -56,7 +56,16 @@ BEGIN
   RETURN result;
 END;
 $function$;
-REVOKE EXECUTE ON FUNCTION public.queue_portal_invitation_email(uuid,text)
+REVOKE EXECUTE ON FUNCTION public.get_portal_invitation(text)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.queue_portal_invitation_email(uuid,text)
+GRANT EXECUTE ON FUNCTION public.get_portal_invitation(text)
   TO service_role;
+
+DO $legacy$
+BEGIN
+  IF to_regprocedure('public.queue_portal_invitation_email(uuid,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.queue_portal_invitation_email(uuid,text) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.queue_portal_invitation_email(uuid,text) TO service_role';
+  END IF;
+END
+$legacy$;
