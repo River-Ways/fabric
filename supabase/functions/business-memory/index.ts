@@ -205,7 +205,7 @@ Deno.serve(async (request) => {
         .select('id,source_type,source_id,title,updated_at')
         .single()
       if (error) throw error
-      return json({ success: true, item: data }, 200, origin)
+      return json({ success: true, item: { ...data, source_id: sourceId } }, 200, origin)
     }
 
     if (body.operation === 'delete_manual_note') {
