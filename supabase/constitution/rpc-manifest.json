@@ -2518,7 +2518,7 @@
     },
     {
       "defined_in": "zzz_auth_protocol_repair.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "name": "log_security_event",
       "security_sensitive": true,
       "signature": ""
