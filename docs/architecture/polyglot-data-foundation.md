@@ -1,0 +1,91 @@
+# Avenize polyglot data foundation
+
+**Status:** implementation branch; not deployed and no production resources changed.  
+**Repository baseline:** `1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0`.  
+**Branch:** `feat/polyglot-data-foundation`.
+
+## Architectural decision
+
+Avenize uses polyglot persistence only where a workload has a demonstrated need. PostgreSQL/Supabase remains the authoritative system of record for tenant, identity, CRM, projects, finance, inventory, HR, permissions, approvals, and accounting. Secondary stores are derived, rebuildable projections; they must never become a second ledger.
+
+## Existing infrastructure verified
+
+- Supabase production project `kgsgqvatyleetyquffya` is PostgreSQL 17.6 and healthy.
+- Existing domain tables include `documents`, `business_events`, `entity_relationships`, `business_ontology`, and `authority_graph`.
+- The app currently uploads document content to the private Supabase Storage bucket named `documents`; database rows store the object path.
+- Cloudflare account already has R2 bucket `avenize-26`.
+- No Cloudflare Vectorize index or KV namespace was returned by read-only inventory.
+- The PostgreSQL `vector` extension is not installed in production.
+
+This means Avenize already has the relational, event, and graph-shaped foundations. Do not create duplicate stores for those capabilities.
+
+## Target responsibilities
+
+| Workload | Initial technology | Authority and constraints |
+|---|---|---|
+| Relational transactions | Supabase PostgreSQL | Sole source of truth; financial posting remains transactional |
+| Business graph | Existing `entity_relationships`, `business_ontology`, `authority_graph` | Tenant-scoped edges; preserve provenance and confidence |
+| Business memory / semantic search | pgvector in PostgreSQL | Derived index only; RLS enforced on every result |
+| Documents and media | Existing private Supabase Storage initially; evaluate R2 migration | Keep object paths private; never expose bucket credentials |
+| Key-value / cache | Add only after measured cache need; KV is not strongly consistent | Never cache authorization decisions or financial truth |
+| High-volume event analytics | Existing `business_events`; consider Analytics Engine / ClickHouse before Cassandra | Keep event source and analytical projections distinct |
+
+## Vector model decision
+
+Use Cloudflare Workers AI `@cf/baai/bge-m3` as the initial multilingual embedding candidate. Cloudflare documents 100+ language support and 1,024-dimensional vectors. The first implementation uses pgvector with `extensions.vector(1024)`, avoiding a separate Vectorize service and avoiding cross-store tenant authorization complexity.
+
+Model changes require a new embedding version and a controlled re-index. Never compare embeddings from different model versions in the same similarity space.
+
+## Implemented in this branch
+
+1. Additive migration for `business_knowledge_chunks` with tenant ownership, source provenance, content hash, model/version metadata, and 1,024-dimensional embeddings.
+2. HNSW cosine index for semantic retrieval.
+3. RLS SELECT policy scoped through `get_current_staff()`.
+4. Authenticated users receive read-only access; ingestion writes are reserved for the trusted service role.
+5. Search RPC is `SECURITY INVOKER`, so the caller's RLS remains in force. It caps result count at 50 and returns similarity plus source provenance.
+6. No trigger or automatic backfill is attached yet. Existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+
+## Next implementation stages
+
+### Stage 1 — Safe ingestion and retrieval
+- Build an authenticated ingestion Edge Function / Worker.
+- Derive tenant identity from the verified source record, never from caller-supplied tenant metadata alone.
+- Chunk only approved source classes; exclude payroll, credentials, secrets, sensitive HR records, and restricted customer data until explicit data classification permits them.
+- Generate embeddings in bounded batches, store content hash and model version, and make retries idempotent.
+- Add a search client that calls the invoker RPC using the user's JWT.
+- Verify cross-tenant denial with two real tenant JWTs and a service-role ingestion test.
+
+### Stage 2 — R2 document migration
+- Keep Supabase Storage as the current source until a complete copy, checksum, ACL, rollback, and signed-download plan is verified.
+- R2 bucket `avenize-26` exists, but no binding or application cutover is included in this change.
+- Use short-lived signed operations or authenticated Worker proxying; presigned URLs are bearer credentials.
+- Preserve database object paths and access checks; do not make HR, payroll, contracts, or customer documents public.
+
+### Stage 3 — Graph intelligence
+- Reuse the existing graph tables and canonical ontology.
+- Add provenance, confidence, source-event references, and bounded traversal only where missing.
+- Verify all graph reads/writes are business-scoped. Existing graph functions and policies require independent security review before expansion.
+
+### Stage 4 — Cache and event analytics
+- Introduce cache only after measuring repeated expensive reads. Cache keys must include tenant and authorization context; sensitive values should not be cached.
+- KV is eventually consistent and suitable for write-rarely configuration, not sessions requiring immediate revocation or financial state.
+- Use existing business events and analytics projections first. Consider ClickHouse / Analytics Engine for OLAP; Cassandra/ScyllaDB only if measured ingestion and retention needs justify operating another database.
+
+## Release and verification gates
+
+- No production DDL, migration application, R2 binding, KV creation, Vectorize creation, Worker deployment, or billing change is part of this branch.
+- Run migration from a clean PostgreSQL 17 rehearsal and against a disposable clone of the live schema before approval.
+- Run Supabase security and performance advisors after rehearsal.
+- Verify RLS for anonymous, authenticated tenant A, authenticated tenant B, and service role.
+- Verify search function is SECURITY INVOKER, cannot cross tenant boundaries, rejects oversized result limits by capping at 50, and returns no unembedded rows.
+- Verify idempotent upsert, deletion propagation, stale embedding invalidation, retry behavior, and model-version reindex.
+- Confirm all existing migrations and app tests pass before opening a non-draft release PR.
+- Independent review is required; author-run tests are not certification.
+
+## Decision log
+
+- **No Cassandra/ScyllaDB now:** current event volume and retention requirements have not been shown to need it.
+- **No separate Neo4j now:** Avenize already has graph-shaped tables and recursive traversal in PostgreSQL.
+- **No Cloudflare Vectorize now:** pgvector keeps semantic rows under the same RLS boundary as authoritative business data.
+- **No KV now:** no specific hot-read workload or measured latency target has been established.
+- **R2 is a future migration, not an immediate cutover:** existing app flows depend on the private Supabase Storage bucket.
