@@ -122,7 +122,7 @@ export default function LandingCanonical() {
       <section className="av-home-hero">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[.92fr_1.08fr] lg:gap-4">
           <div className="av-home-hero__grid" data-home-reveal>
-            <p className="av-home-kicker">The Business Operating System</p>
+            <p className="av-home-kicker">The Avenue for Business</p>
             <h1 className="av-home-title">Your business is connected.<br /><em>Now make it clear.</em></h1>
             <p className="av-home-copy">Avenize brings customers, money, people and work into one operating picture — so you can see what matters, understand why, decide faster and move the business forward.</p>
             <div className="av-home-actions">
