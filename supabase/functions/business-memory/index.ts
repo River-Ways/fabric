@@ -187,6 +187,7 @@ Deno.serve(async (request) => {
     if (body.operation === 'delete_manual_note') {
       const sourceId = body.source_id
       if (!validUuid(sourceId)) return json({ error: 'source_id must be a UUID.' }, 400, origin)
+      const scopedSourceId = await ownerScopedSourceId(sourceId, authData.user.id)
       const serviceClient = createClient(supabaseUrl, serviceKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       })
