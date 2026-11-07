@@ -281,7 +281,7 @@ export function GraphTab({ bid }: { bid?: string }) {
                       <span className="text-[10px] text-[var(--av-text-muted)]">Depth {neighbor.depth}</span>
                     </div>
                     <p className="mt-1 text-[10px] text-[var(--av-text-muted)]">
-                      {neighbor.path.filter((part) => !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(part)).map((part) => part.replace(/_/g, ' ')).join(' → ')}
+                      {neighbor.path.filter((_, index) => index % 2 === 1).map((part) => part.replace(/_/g, ' ')).join(' → ')}
                     </p>
                   </div>
                 ))}
