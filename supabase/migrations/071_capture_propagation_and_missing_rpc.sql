@@ -147,12 +147,34 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Register propagation handlers BEFORE the freshness handler (run_order 5).
-INSERT INTO business_event_handlers (event_type, handler_fn, run_order, description)
-VALUES
-  ('DealWon',          'handler_propagate_capture', 5, 'Upsert deal/customer, draft invoice, backfill entity_id'),
-  ('PaymentReceived',  'handler_propagate_capture', 5, 'Mark matching invoice paid, backfill entity_id'),
-  ('EmployeeJoined',   'handler_propagate_capture', 5, 'Create staff record, backfill entity_id')
-ON CONFLICT (event_type, handler_fn) DO NOTHING;
+LOCK TABLE public.business_event_handlers IN SHARE ROW EXCLUSIVE MODE;
+
+WITH desired(event_type, handler_fn, run_order) AS (
+  VALUES
+    ('DealWon'::TEXT, 'handler_propagate_capture'::TEXT, 5),
+    ('PaymentReceived'::TEXT, 'handler_propagate_capture'::TEXT, 5),
+    ('EmployeeJoined'::TEXT, 'handler_propagate_capture'::TEXT, 5)
+)
+UPDATE public.business_event_handlers AS handler
+SET run_order = desired.run_order, is_active = TRUE
+FROM desired
+WHERE handler.event_type = desired.event_type
+  AND handler.handler_fn = desired.handler_fn;
+
+WITH desired(event_type, handler_fn, run_order) AS (
+  VALUES
+    ('DealWon'::TEXT, 'handler_propagate_capture'::TEXT, 5),
+    ('PaymentReceived'::TEXT, 'handler_propagate_capture'::TEXT, 5),
+    ('EmployeeJoined'::TEXT, 'handler_propagate_capture'::TEXT, 5)
+)
+INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active)
+SELECT desired.event_type, desired.handler_fn, desired.run_order, TRUE
+FROM desired
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.business_event_handlers AS existing
+  WHERE existing.event_type = desired.event_type
+    AND existing.handler_fn = desired.handler_fn
+);
 
 COMMENT ON FUNCTION handler_propagate_capture IS
   'Performs the real writes proposed by payload._destinations so a capture actually updates deals/invoices/customers/staff, and backfills entity_id so the freshness handler then records it.';
