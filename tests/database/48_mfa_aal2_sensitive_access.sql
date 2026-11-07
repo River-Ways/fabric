@@ -16,7 +16,7 @@ BEGIN
       WHERE n.nspname='public' AND c.relname=v_table
         AND p.polname='require_aal2_for_enrolled_users'
         AND p.polpermissive=false
-        AND 'authenticated' = ANY(SELECT rolname FROM pg_roles WHERE oid = ANY(p.polroles))
+        AND EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname='authenticated' AND r.oid = ANY(p.polroles))
     ) THEN
       RAISE EXCEPTION 'TEST FAIL: missing restrictive AAL2 policy on %', v_table;
     END IF;
