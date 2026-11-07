@@ -180,8 +180,6 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Register the freshness handler for every event type (NULL event_type =
 -- catch-all is not supported here; register explicitly per type instead).
-LOCK TABLE public.business_event_handlers IN SHARE ROW EXCLUSIVE MODE;
-
 WITH desired(event_type, handler_fn, run_order) AS (
   VALUES
     ('DealWon'::TEXT, 'handler_update_entity_freshness'::TEXT, 10),
