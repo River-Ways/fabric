@@ -36,7 +36,24 @@ REVOKE ALL ON FUNCTION public.handler_derive_relationships(UUID)
 DO $backfill$
 DECLARE
   ev RECORD;
+  staff_row RECORD;
 BEGIN
+  -- Build membership edges from the authoritative staff table, not only from
+  -- historical EmployeeJoined events (some existing staff have no event row).
+  FOR staff_row IN
+    SELECT id, business_id
+    FROM public.staff
+    WHERE business_id IS NOT NULL
+      AND COALESCE(is_active, active, TRUE) IS TRUE
+    ORDER BY business_id, id
+  LOOP
+    PERFORM public.link_entities(
+      staff_row.business_id, 'staff', staff_row.id, 'member_of',
+      'business', staff_row.business_id, 'derived', 1.0,
+      jsonb_build_object('derivation', 'active staff business membership backfill')
+    );
+  END LOOP;
+
   FOR ev IN
     SELECT id
     FROM public.business_events
