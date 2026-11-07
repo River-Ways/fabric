@@ -171,18 +171,17 @@ $function$;
 REVOKE ALL ON FUNCTION public.handler_derive_relationships(UUID)
   FROM PUBLIC, anon, authenticated;
 
-WITH desired(event_type, run_order, description) AS (
+WITH desired(event_type, run_order) AS (
   VALUES
-    ('DealWon'::TEXT, 6, 'Derive deal, customer, owner and invoice graph edges'),
-    ('PaymentReceived'::TEXT, 6, 'Derive invoice and payment graph edges'),
-    ('EmployeeJoined'::TEXT, 6, 'Derive staff membership graph edge'),
-    ('lead_created'::TEXT, 6, 'Derive lead assignment graph edge'),
-    ('task_created'::TEXT, 6, 'Derive task project and assignee graph edges')
+    ('DealWon'::TEXT, 6),
+    ('PaymentReceived'::TEXT, 6),
+    ('EmployeeJoined'::TEXT, 6),
+    ('lead_created'::TEXT, 6),
+    ('task_created'::TEXT, 6)
 )
 UPDATE public.business_event_handlers AS handler
 SET run_order = desired.run_order,
-    is_active = TRUE,
-    description = desired.description
+    is_active = TRUE
 FROM desired
 WHERE handler.event_type = desired.event_type
   AND handler.handler_fn = 'handler_derive_relationships';
@@ -196,16 +195,16 @@ WHERE duplicate.handler_fn = 'handler_derive_relationships'
   AND keeper.event_type = duplicate.event_type
   AND duplicate.id > keeper.id;
 
-WITH desired(event_type, run_order, description) AS (
+WITH desired(event_type, run_order) AS (
   VALUES
-    ('DealWon'::TEXT, 6, 'Derive deal, customer, owner and invoice graph edges'),
-    ('PaymentReceived'::TEXT, 6, 'Derive invoice and payment graph edges'),
-    ('EmployeeJoined'::TEXT, 6, 'Derive staff membership graph edge'),
-    ('lead_created'::TEXT, 6, 'Derive lead assignment graph edge'),
-    ('task_created'::TEXT, 6, 'Derive task project and assignee graph edges')
+    ('DealWon'::TEXT, 6),
+    ('PaymentReceived'::TEXT, 6),
+    ('EmployeeJoined'::TEXT, 6),
+    ('lead_created'::TEXT, 6),
+    ('task_created'::TEXT, 6)
 )
-INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active, description)
-SELECT desired.event_type, 'handler_derive_relationships', desired.run_order, TRUE, desired.description
+INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active)
+SELECT desired.event_type, 'handler_derive_relationships', desired.run_order, TRUE
 FROM desired
 WHERE NOT EXISTS (
   SELECT 1
