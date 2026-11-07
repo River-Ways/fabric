@@ -170,10 +170,10 @@ if [ "$WITH_DB" = "1" ]; then
     PGNAME="avenize-local-ci-pg"
     PGPORT="${PGPORT:-55432}"
     $DOCKER rm -f "$PGNAME" >/dev/null 2>&1
-    echo "── postgres:15 test container"
+    echo "── pgvector/pgvector:pg15 test container"
     if $DOCKER run -d --name "$PGNAME" \
          -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
-         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" postgres:15 \
+         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" pgvector/pgvector:pg15 \
          > "$EVIDENCE_DIR/pg-start.log" 2>&1; then
       for _ in $(seq 1 30); do
         $DOCKER exec "$PGNAME" pg_isready -U postgres >/dev/null 2>&1 && break
@@ -182,6 +182,10 @@ if [ "$WITH_DB" = "1" ]; then
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
+      run_gate "db:business_memory_security" "db-business-memory-security" \
+        psql -v ON_ERROR_STOP=1 -q -f "supabase/tests/business_memory_security.sql"
+      run_gate "db:business_graph_event_wiring" "db-business-graph-event-wiring" \
+        psql -v ON_ERROR_STOP=1 -q -f "supabase/tests/business_graph_event_wiring.sql"
       db_specs=(
         04_rls_attack_suite
         17_money_table_write_lockdown
