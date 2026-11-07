@@ -38,6 +38,16 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND tablename = 'business_event_handlers'
+      AND indexname = 'business_event_handlers_event_type_handler_fn_key'
+      AND indexdef ILIKE 'CREATE UNIQUE INDEX%'
+  ) THEN
+    RAISE EXCEPTION 'business_event_handlers uniqueness invariant is missing';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1 FROM pg_proc
     WHERE oid = 'public.business_relationships(uuid,text,uuid,integer)'::regprocedure
       AND prosecdef
