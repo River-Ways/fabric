@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 624
+    "functions": 625
   },
   "functions": [
     {
@@ -3656,6 +3656,13 @@
       "name": "search_business_knowledge_chunks",
       "security_sensitive": true,
       "signature": "p_business_id UUID, p_query_embedding extensions.vector(1024), p_match_threshold DOUBLE PRECISION, p_match_count INTEGER"
+    },
+    {
+      "defined_in": "20261107130400_avenize_business_memory_vector_foundation.sql",
+      "frontend_referenced": true,
+      "name": "search_business_knowledge_chunks_text",
+      "security_sensitive": true,
+      "signature": "p_business_id UUID, p_query TEXT, p_match_count INTEGER"
     },
     {
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
