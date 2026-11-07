@@ -847,3 +847,62 @@ html.dark [data-avenize-shell="true"] {
     animation-duration: .01ms !important;
   }
 }
+
+/* RED-09 shell finish — restore intentional translucent chrome at the shell
+   boundary. The legacy app-normalisation layer flattens generic surfaces;
+   these scoped, higher-specificity rules keep the workspace chrome expressive
+   without changing module cards, content contrast, or business workflows. */
+[data-avenize-shell="true"] .av-shell-sidebar {
+  background: color-mix(in srgb, var(--av-surface) 88%, transparent) !important;
+  border-color: var(--av-glass-border, var(--av-border)) !important;
+  box-shadow: 1px 0 0 rgba(23, 29, 32, .025), 12px 0 36px rgba(23, 29, 32, .045) !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(125%) !important;
+}
+[data-avenize-shell="true"] .av-shell-header {
+  background: color-mix(in srgb, var(--av-surface) 90%, transparent) !important;
+  border-color: var(--av-border) !important;
+  backdrop-filter: blur(16px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(120%) !important;
+}
+[data-avenize-shell="true"] .av-shell-nav {
+  background: color-mix(in srgb, var(--av-surface) 92%, transparent) !important;
+  border-color: var(--av-border) !important;
+  backdrop-filter: blur(18px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(125%) !important;
+}
+[data-avenize-shell="true"] .av-shell-nav a[aria-current="page"] {
+  position: relative;
+  background: var(--av-primary-soft) !important;
+  color: var(--av-primary) !important;
+}
+[data-avenize-shell="true"] .av-shell-nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 3px 12px auto;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--av-primary);
+}
+[data-avenize-shell="true"] .av-shell-header .av-shell-search:focus-visible,
+[data-avenize-shell="true"] .av-shell-sidebar :is(a, button):focus-visible,
+[data-avenize-shell="true"] .av-shell-nav a:focus-visible {
+  outline: 2px solid var(--av-primary) !important;
+  outline-offset: 3px;
+}
+html.dark [data-avenize-shell="true"] .av-shell-sidebar {
+  background: color-mix(in srgb, #1B2224 90%, transparent) !important;
+  box-shadow: 1px 0 0 rgba(0, 0, 0, .18), 12px 0 36px rgba(0, 0, 0, .16) !important;
+}
+html.dark [data-avenize-shell="true"] .av-shell-header,
+html.dark [data-avenize-shell="true"] .av-shell-nav {
+  background: color-mix(in srgb, #1B2224 92%, transparent) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-avenize-shell="true"] .av-shell-sidebar,
+  [data-avenize-shell="true"] .av-shell-header,
+  [data-avenize-shell="true"] .av-shell-nav {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
