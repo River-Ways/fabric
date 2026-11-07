@@ -471,7 +471,7 @@ def self_test() -> int:
         print("SELF-TEST FAIL: database identifier validation is not fail-closed")
         return 1
 
-    with patch("subprocess.run", return_value=CompletedProcess([], 1, "", "DROP failed\\nlast error")):
+    with patch("subprocess.run", return_value=CompletedProcess([], 1, "", "DROP failed\nlast error")):
         ok, detail = reset_database(55432, "replay_safety", {})
         if ok or detail != "last error":
             print("SELF-TEST FAIL: database DROP failure was not blocked with its final error line")
