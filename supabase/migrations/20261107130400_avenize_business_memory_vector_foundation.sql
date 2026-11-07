@@ -130,3 +130,68 @@ GRANT EXECUTE ON FUNCTION public.search_business_knowledge_chunks(
 -- No trigger is attached to documents or business_events yet. Ingestion is a
 -- separately gated worker so existing upload, event, and accounting flows are
 -- not changed by enabling this derived index.
+
+
+-- Durable per-user abuse controls for the Edge Function. The private table is
+-- never directly exposed to authenticated clients; only the service-role RPC
+-- may consume a request slot.
+CREATE SCHEMA IF NOT EXISTS avenize_private;
+REVOKE ALL ON SCHEMA avenize_private FROM PUBLIC, anon, authenticated;
+
+CREATE TABLE IF NOT EXISTS avenize_private.business_memory_rate_limits (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  operation TEXT NOT NULL CHECK (operation IN ('index_manual_note', 'search', 'delete_manual_note')),
+  window_started_at TIMESTAMPTZ NOT NULL,
+  request_count INTEGER NOT NULL CHECK (request_count >= 1),
+  PRIMARY KEY (user_id, operation)
+);
+
+REVOKE ALL ON TABLE avenize_private.business_memory_rate_limits FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.consume_business_memory_rate_limit(
+  p_user_id UUID,
+  p_operation TEXT,
+  p_limit INTEGER,
+  p_window_seconds INTEGER DEFAULT 60
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, avenize_private
+AS $function$
+DECLARE
+  v_count INTEGER;
+  v_allowed BOOLEAN;
+  v_window_seconds INTEGER := LEAST(GREATEST(COALESCE(p_window_seconds, 60), 1), 3600);
+  v_limit INTEGER := LEAST(GREATEST(COALESCE(p_limit, 1), 1), 1000);
+BEGIN
+  IF p_user_id IS NULL OR p_operation NOT IN ('index_manual_note', 'search', 'delete_manual_note') THEN
+    RETURN FALSE;
+  END IF;
+
+  INSERT INTO business_memory_rate_limits AS current_limit
+    (user_id, operation, window_started_at, request_count)
+  VALUES (p_user_id, p_operation, clock_timestamp(), 1)
+  ON CONFLICT (user_id, operation) DO UPDATE
+  SET
+    window_started_at = CASE
+      WHEN current_limit.window_started_at <= clock_timestamp() - make_interval(secs => v_window_seconds)
+      THEN clock_timestamp()
+      ELSE current_limit.window_started_at
+    END,
+    request_count = CASE
+      WHEN current_limit.window_started_at <= clock_timestamp() - make_interval(secs => v_window_seconds)
+      THEN 1
+      ELSE current_limit.request_count + 1
+    END
+  RETURNING request_count INTO v_count;
+
+  v_allowed := v_count <= v_limit;
+  RETURN v_allowed;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.consume_business_memory_rate_limit(UUID, TEXT, INTEGER, INTEGER)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_business_memory_rate_limit(UUID, TEXT, INTEGER, INTEGER)
+  TO service_role;
