@@ -90,9 +90,16 @@ export default function Login() {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const mfa = await getUserMfa(session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+        }
+      } catch {
+        // Do not leave an authenticated session active when MFA status is unknown.
+        await supabase.auth.signOut({ scope: 'local' })
+        setError('Security verification is temporarily unavailable. Please try again.')
         setLoading(false)
       }
     }
@@ -136,9 +143,18 @@ export default function Login() {
       return
     }
     if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+          return
+        }
+      } catch {
+        // The first factor succeeded but the second-factor state is unknown.
+        // End this device's session rather than allowing an unchecked login.
+        await supabase.auth.signOut({ scope: 'local' })
+        setError('Security verification is temporarily unavailable. Please try again.')
         setLoading(false)
         return
       }
