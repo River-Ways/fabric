@@ -133,10 +133,15 @@ export default function ElectronicSignatures() {
     const expiresAt = new Date()
     expiresAt.setDate(expiresAt.getDate() + formData.expires_in_days)
 
+    const allowedDocumentTypes = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp'])
+    if (!allowedDocumentTypes.has(documentFile.type) || documentFile.size > 10 * 1024 * 1024) {
+      showToast('Use a PDF, PNG, JPEG or WebP document up to 10 MB.', 'error')
+      return
+    }
+
     try {
-      // The signer must be able to actually read the document, so the file is
-      // uploaded to the public 'documents' bucket and its URL is what gets
-      // stored. A request must never point at a placeholder path.
+      // Store only the private Storage object path. External signers receive
+      // a short-lived signed URL from the token-authenticated Edge Function.
       setUploadingDocument(true)
       const safeName = documentFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
       const path = `${staff.business_id}/signatures/${crypto.randomUUID()}-${safeName}`
@@ -148,8 +153,7 @@ export default function ElectronicSignatures() {
         })
       if (uploadError) throw uploadError
 
-      const { data: publicUrl } = supabase.storage.from('documents').getPublicUrl(path)
-      const documentUrl = publicUrl.publicUrl
+      const documentUrl = path
 
       // Insert the request, then its signers in a normalized two-step write.
       // (Supabase can't return the parent id in a single nested insert unless
@@ -216,16 +220,59 @@ export default function ElectronicSignatures() {
   
 
   /**
-   * Recover the storage object path from a public bucket URL so the file can
-   * be deleted alongside its row. Returns null for anything that is not a
-   * 'documents' object URL (e.g. legacy placeholder values), so a delete
-   * never removes an unrelated object.
+   * Resolve either the current private object path or a legacy public URL.
+   * Every path remains scoped to the current business before any Storage action.
    */
   const storagePathFromUrl = (url: string): string | null => {
-    const marker = '/storage/v1/object/public/documents/'
-    const index = url.indexOf(marker)
-    if (index === -1) return null
-    return decodeURIComponent(url.slice(index + marker.length)) || null
+    if (!url || !staff?.business_id) return null
+    const markers = [
+      '/storage/v1/object/public/documents/',
+      '/storage/v1/object/sign/documents/',
+      '/storage/v1/object/authenticated/documents/',
+    ]
+    for (const marker of markers) {
+      const index = url.indexOf(marker)
+      if (index >= 0) {
+        try {
+          const path = decodeURIComponent(url.slice(index + marker.length).split('?')[0])
+          return path.startsWith(`${staff.business_id}/`) && !path.split('/').some(part => part === '..' || part === '.' || !part)
+            ? path
+            : null
+        } catch {
+          return null
+        }
+      }
+    }
+    if (/^https?:\/\//i.test(url)) return null
+    const path = url.startsWith('documents/') ? url.slice('documents/'.length) : url
+    return path.startsWith(`${staff.business_id}/`) && !path.split('/').some(part => part === '..' || part === '.' || !part)
+      ? path
+      : null
+  }
+
+  const openDocument = async (request: SignatureRequest, download = false) => {
+    const path = storagePathFromUrl(request.document_url)
+    if (!path) {
+      showToast('The private document path is invalid.', 'error')
+      return
+    }
+    const opened = window.open('about:blank', '_blank')
+    if (!opened) {
+      showToast('Allow pop-ups to open this document.', 'error')
+      return
+    }
+    opened.opener = null
+    const { data, error } = await supabase.storage.from('documents').createSignedUrl(
+      path,
+      300,
+      download ? { download: request.document_name || 'document' } : undefined,
+    )
+    if (error || !data?.signedUrl) {
+      opened.close()
+      showToast('Could not create a secure document link.', 'error')
+      return
+    }
+    opened.location.href = data.signedUrl
   }
 
   /**
@@ -539,20 +586,19 @@ export default function ElectronicSignatures() {
                         </button>
                       )}
                       <button
-                        onClick={() => window.open(request.document_url, '_blank', 'noopener,noreferrer')}
+                        onClick={() => void openDocument(request)}
                         className="p-2 hover:bg-black/5 rounded-lg transition"
                         title="View document"
                       >
                         <Eye size={16} className="text-black/60" />
                       </button>
-                      <a
-                        href={request.document_url}
-                        download={request.document_name || 'document'}
+                      <button
+                        onClick={() => void openDocument(request, true)}
                         className="p-2 hover:bg-black/5 rounded-lg transition"
                         title="Download document"
                       >
                         <Download size={16} className="text-black/60" />
-                      </a>
+                      </button>
                       <button
                         onClick={() => deleteRequest(request)}
                         className="p-2 hover:bg-[var(--av-danger)]/10 rounded-lg transition"
@@ -624,14 +670,14 @@ export default function ElectronicSignatures() {
             <input
               type="file"
               required
-              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+              accept=".pdf,.png,.jpg,.jpeg,.webp"
               onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--av-primary)]/10 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--av-primary)]"
             />
             <p className="mt-1 text-xs text-black/50">
               {documentFile
                 ? `${documentFile.name} · ${(documentFile.size / 1024 / 1024).toFixed(2)} MB`
-                : 'Your signers will see this exact file. PDF, Word or an image.'}
+                : 'Your signers receive a time-limited link to this private file. PDF or image, up to 10 MB.'}
             </p>
           </div>
 
