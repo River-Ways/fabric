@@ -62,7 +62,8 @@ Model changes require a new embedding version and a controlled re-index. Never c
 20. Registered the vector and graph migrations plus their schema/RPC contracts in the repository governance manifests.
 22. Updated both GitHub database workflows and the zero-cost local verification script to use the pgvector-enabled PostgreSQL 15 image; created the Supabase `extensions` schema in the CI shim and wired both SQL security assertion files into the CI and local database runs.
 23. Added streaming UTF-8 request-body size enforcement and Deno tests for normal, oversized, and multibyte request bodies.
-24. No automatic document ingestion or object-storage migration is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+24. Added a no-secret full-text search fallback, Sarah retrieval fallback, and UI labeling so text relevance is not misrepresented as semantic similarity; added SQL and frontend tests.
+25. No automatic document ingestion or object-storage migration is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
 ## Next implementation stages
 
