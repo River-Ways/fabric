@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Props = { onVerified?: () => void }
@@ -12,7 +12,7 @@ export function MfaChallengeForm({ onVerified }: Props) {
   const [error, setError] = useState('')
   const [starting, setStarting] = useState(true)
 
-  const startChallenge = async () => {
+  const startChallenge = useCallback(async () => {
     setStarting(true)
     setError('')
     setChallengeId('')
@@ -31,11 +31,11 @@ export function MfaChallengeForm({ onVerified }: Props) {
     } finally {
       setStarting(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { void startChallenge() }, [])
+  useEffect(() => { void startChallenge() }, [startChallenge])
 
-  const verify = async (event: React.FormEvent) => {
+  const verify = async (event: FormEvent) => {
     event.preventDefault()
     if (!factorId || !challengeId || code.trim().length < 6) return
     setBusy(true)
@@ -104,15 +104,15 @@ export function NativeMfaSettings() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadFactors = async () => {
+  const loadFactors = useCallback(async () => {
     const { data, error: listError } = await supabase.auth.mfa.listFactors()
     if (listError) throw listError
     setFactors([...data.totp, ...data.phone] as MfaFactor[])
-  }
+  }, [])
 
   useEffect(() => {
     void loadFactors().catch(err => setError(err instanceof Error ? err.message : 'Could not load authenticator settings.'))
-  }, [])
+  }, [loadFactors])
 
   const beginEnrollment = async () => {
     setBusy(true)
@@ -132,7 +132,7 @@ export function NativeMfaSettings() {
     }
   }
 
-  const verifyEnrollment = async (event: React.FormEvent) => {
+  const verifyEnrollment = async (event: FormEvent) => {
     event.preventDefault()
     if (!pending || code.trim().length !== 6) return
     setBusy(true)
