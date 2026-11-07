@@ -6,9 +6,13 @@ begin;
 delete from public.avenize_fiscal_periods where id = 'c5000000-0000-4000-8000-000000000001';
 delete from public.staff where business_id = 'c5000000-0000-4000-8000-000000000001';
 delete from public.businesses where id = 'c5000000-0000-4000-8000-000000000001';
+delete from public.organizations where id = 'c5000000-0000-4000-8000-000000000002';
 
-insert into public.businesses (id, name, slug)
-values ('c5000000-0000-4000-8000-000000000001', 'Fiscal Close Guard Test', 'fiscal-close-guard-test');
+insert into public.organizations (id, name)
+values ('c5000000-0000-4000-8000-000000000002', 'Fiscal Close Guard Test');
+
+insert into public.businesses (id, name, organization_id, slug)
+values ('c5000000-0000-4000-8000-000000000001', 'Fiscal Close Guard Test', 'c5000000-0000-4000-8000-000000000002', 'fiscal-close-guard-test');
 
 insert into auth.users (id, email) values
   ('c5000000-0000-4000-8000-0000000000a1', 'fiscal-member@example.test'),
@@ -76,6 +80,7 @@ $verify$;
 delete from public.avenize_fiscal_periods where id = 'c5000000-0000-4000-8000-000000000001';
 delete from public.staff where business_id = 'c5000000-0000-4000-8000-000000000001';
 delete from public.businesses where id = 'c5000000-0000-4000-8000-000000000001';
+delete from public.organizations where id = 'c5000000-0000-4000-8000-000000000002';
 delete from auth.users where id in (
   'c5000000-0000-4000-8000-0000000000a1',
   'c5000000-0000-4000-8000-0000000000a2'
