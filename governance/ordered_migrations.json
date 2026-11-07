@@ -453,7 +453,8 @@
     ],
     "20261107130400_avenize_business_memory_vector_foundation.sql": [
       "search_business_knowledge_chunks",
-      "consume_business_memory_rate_limit"
+      "consume_business_memory_rate_limit",
+      "search_business_knowledge_chunks_text"
     ],
     "20261107162000_business_graph_event_derivation_repair.sql": [],
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_graph_historical_backfill.sql": []
