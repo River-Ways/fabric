@@ -172,6 +172,44 @@ CREATE POLICY payroll_manage_admin
     )
   );
 
+-- SECURITY DEFINER helper avoids payroll_items policy recursion through
+-- payroll_runs, whose aggregate rows are intentionally management-only.
+CREATE OR REPLACE FUNCTION public.avenize_can_access_payroll_item(
+  p_payroll_run_id uuid,
+  p_staff_id uuid,
+  p_manage boolean DEFAULT false
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.payroll_runs pr
+    JOIN public.staff target
+      ON target.id = p_staff_id
+     AND target.business_id = pr.business_id
+    JOIN public.get_current_staff() caller
+      ON caller.business_id = pr.business_id
+    WHERE pr.id = p_payroll_run_id
+      AND (
+        (p_manage AND caller.role = ANY (ARRAY['owner', 'admin', 'manager']))
+        OR (
+          NOT p_manage
+          AND (
+            target.user_id = auth.uid()
+            OR caller.role = ANY (ARRAY['owner', 'admin', 'manager'])
+          )
+        )
+      )
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.avenize_can_access_payroll_item(uuid, uuid, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.avenize_can_access_payroll_item(uuid, uuid, boolean) TO authenticated;
+
 -- Legacy payroll items and run totals are also compensation data.
 DROP POLICY IF EXISTS "payroll_items business read" ON public.payroll_items;
 DROP POLICY IF EXISTS "payroll_items business write" ON public.payroll_items;
@@ -183,22 +221,7 @@ CREATE POLICY payroll_items_self_or_management_read
   FOR SELECT
   TO authenticated
   USING (
-    EXISTS (
-      SELECT 1
-      FROM public.payroll_runs pr
-      JOIN public.staff target ON target.id = payroll_items.staff_id
-      WHERE pr.id = payroll_items.payroll_run_id
-        AND target.business_id = pr.business_id
-        AND pr.business_id = (SELECT cs.business_id FROM public.get_current_staff() cs LIMIT 1)
-        AND (
-          target.user_id = auth.uid()
-          OR EXISTS (
-            SELECT 1 FROM public.get_current_staff() manager
-            WHERE manager.business_id = pr.business_id
-              AND manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
-          )
-        )
-    )
+    public.avenize_can_access_payroll_item(payroll_run_id, staff_id, false)
   );
 
 CREATE POLICY payroll_items_management_write
@@ -206,30 +229,10 @@ CREATE POLICY payroll_items_management_write
   FOR ALL
   TO authenticated
   USING (
-    EXISTS (
-      SELECT 1
-      FROM public.payroll_runs pr
-      WHERE pr.id = payroll_items.payroll_run_id
-        AND pr.business_id = (
-          SELECT cs.business_id FROM public.get_current_staff() cs
-          WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
-          LIMIT 1
-        )
-    )
+    public.avenize_can_access_payroll_item(payroll_run_id, staff_id, true)
   )
   WITH CHECK (
-    EXISTS (
-      SELECT 1
-      FROM public.payroll_runs pr
-      JOIN public.staff target ON target.id = payroll_items.staff_id
-      WHERE pr.id = payroll_items.payroll_run_id
-        AND target.business_id = pr.business_id
-        AND pr.business_id = (
-          SELECT cs.business_id FROM public.get_current_staff() cs
-          WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
-          LIMIT 1
-        )
-    )
+    public.avenize_can_access_payroll_item(payroll_run_id, staff_id, true)
   );
 
 -- Payroll run totals are management-only; per-person detail is handled above.
