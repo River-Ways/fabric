@@ -1,4 +1,4 @@
--- Regression: payroll and employment contracts are private to the employee
+-- Regression: payroll and sensitive HR records are private to the employee
 -- and authorized management, not all members of the same business.
 \set ON_ERROR_STOP on
 
