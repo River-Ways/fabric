@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.handler_derive_relationships(p_event_id UUID)
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, extensions, auth, storage, pg_temp
+SET search_path = pg_catalog, public, extensions, auth, storage, pg_temp
 AS $function$
 DECLARE
   ev RECORD;
