@@ -597,6 +597,255 @@ CREATE POLICY staff_contracts_manager_all
     )
   );
 
+-- Sensitive documents, commissions, assignments, and offboarding records.
+DROP POLICY IF EXISTS "Staff access company_documents" ON public.company_documents;
+DROP POLICY IF EXISTS company_documents_tenant_read ON public.company_documents;
+DROP POLICY IF EXISTS company_documents_manager_insert ON public.company_documents;
+DROP POLICY IF EXISTS company_documents_manager_update ON public.company_documents;
+DROP POLICY IF EXISTS company_documents_manager_delete ON public.company_documents;
+
+CREATE POLICY company_documents_tenant_read
+  ON public.company_documents FOR SELECT TO authenticated
+  USING (business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs));
+CREATE POLICY company_documents_member_insert
+  ON public.company_documents FOR INSERT TO authenticated
+  WITH CHECK (business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs));
+CREATE POLICY company_documents_manager_update
+  ON public.company_documents FOR UPDATE TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ))
+  WITH CHECK (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ));
+CREATE POLICY company_documents_manager_delete
+  ON public.company_documents FOR DELETE TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ));
+
+DROP POLICY IF EXISTS staff_access_legal_contracts ON public.legal_contracts;
+DROP POLICY IF EXISTS legal_contracts_management_all ON public.legal_contracts;
+CREATE POLICY legal_contracts_management_all
+  ON public.legal_contracts FOR ALL TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ))
+  WITH CHECK (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ));
+
+DROP POLICY IF EXISTS receipt_documents_business_all ON public.receipt_documents;
+DROP POLICY IF EXISTS receipt_documents_self_or_manager_read ON public.receipt_documents;
+DROP POLICY IF EXISTS receipt_documents_manager_all ON public.receipt_documents;
+CREATE POLICY receipt_documents_self_or_manager_read
+  ON public.receipt_documents FOR SELECT TO authenticated
+  USING (
+    business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs)
+    AND (
+      uploaded_by IN (SELECT cs.id FROM public.get_current_staff() cs)
+      OR EXISTS (
+        SELECT 1 FROM public.get_current_staff() manager
+        WHERE manager.business_id = receipt_documents.business_id
+          AND manager.role = ANY (ARRAY['owner','admin','manager'])
+      )
+    )
+  );
+CREATE POLICY receipt_documents_manager_all
+  ON public.receipt_documents FOR ALL TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ))
+  WITH CHECK (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ));
+
+DROP POLICY IF EXISTS "Staff access staff_commissions" ON public.staff_commissions;
+DROP POLICY IF EXISTS staff_commissions_tenant_read ON public.staff_commissions;
+DROP POLICY IF EXISTS staff_commissions_self_read ON public.staff_commissions;
+DROP POLICY IF EXISTS staff_commissions_manager_all ON public.staff_commissions;
+CREATE POLICY staff_commissions_self_read
+  ON public.staff_commissions FOR SELECT TO authenticated
+  USING (staff_id IN (SELECT cs.id FROM public.get_current_staff() cs));
+CREATE POLICY staff_commissions_manager_all
+  ON public.staff_commissions FOR ALL TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.staff target
+      WHERE target.id = staff_commissions.staff_id
+        AND target.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+        )
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.staff target
+      WHERE target.id = staff_commissions.staff_id
+        AND target.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+        )
+    )
+  );
+
+DROP POLICY IF EXISTS staff_assignments_tenant_all ON public.staff_assignments;
+DROP POLICY IF EXISTS staff_assignments_self_read ON public.staff_assignments;
+DROP POLICY IF EXISTS staff_assignments_manager_all ON public.staff_assignments;
+CREATE POLICY staff_assignments_self_read
+  ON public.staff_assignments FOR SELECT TO authenticated
+  USING (staff_id IN (SELECT cs.id FROM public.get_current_staff() cs));
+CREATE POLICY staff_assignments_manager_all
+  ON public.staff_assignments FOR ALL TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ))
+  WITH CHECK (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ));
+
+DROP POLICY IF EXISTS staff_offboarding_cases_business ON public.staff_offboarding_cases;
+DROP POLICY IF EXISTS staff_offboarding_cases_management_read ON public.staff_offboarding_cases;
+CREATE POLICY staff_offboarding_cases_management_read
+  ON public.staff_offboarding_cases FOR SELECT TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ));
+
+DROP POLICY IF EXISTS staff_offboarding_items_business ON public.staff_offboarding_items;
+DROP POLICY IF EXISTS staff_offboarding_items_management_read ON public.staff_offboarding_items;
+CREATE POLICY staff_offboarding_items_management_read
+  ON public.staff_offboarding_items FOR SELECT TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+  ));
+
+DROP POLICY IF EXISTS staff_secondary_roles_self ON public.staff_secondary_roles;
+DROP POLICY IF EXISTS staff_secondary_roles_self_read ON public.staff_secondary_roles;
+CREATE POLICY staff_secondary_roles_self_read
+  ON public.staff_secondary_roles FOR SELECT TO authenticated
+  USING (staff_id IN (SELECT cs.id FROM public.get_current_staff() cs));
+
+-- Receipt files are private. Their storage paths must resolve to a receipt row
+-- owned by the caller, or the caller must be authorized business management.
+DROP POLICY IF EXISTS receipts_business_select ON storage.objects;
+DROP POLICY IF EXISTS receipts_business_insert ON storage.objects;
+DROP POLICY IF EXISTS receipts_business_update ON storage.objects;
+DROP POLICY IF EXISTS receipts_business_delete ON storage.objects;
+
+CREATE POLICY receipts_self_or_manager_select
+  ON storage.objects FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'receipts'
+    AND EXISTS (
+      SELECT 1 FROM public.receipt_documents rd
+      WHERE rd.storage_path = storage.objects.name
+        AND rd.business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs)
+        AND (
+          rd.uploaded_by IN (SELECT cs.id FROM public.get_current_staff() cs)
+          OR EXISTS (
+            SELECT 1 FROM public.get_current_staff() manager
+            WHERE manager.business_id = rd.business_id
+              AND manager.role = ANY (ARRAY['owner','admin','manager'])
+          )
+        )
+    )
+  );
+
+CREATE POLICY receipts_owner_insert
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'receipts'
+    AND EXISTS (
+      SELECT 1 FROM public.receipt_documents rd
+      WHERE rd.storage_path = storage.objects.name
+        AND rd.uploaded_by IN (SELECT cs.id FROM public.get_current_staff() cs)
+        AND rd.business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs)
+    )
+  );
+
+CREATE POLICY receipts_manager_update
+  ON storage.objects FOR UPDATE TO authenticated
+  USING (
+    bucket_id = 'receipts'
+    AND EXISTS (
+      SELECT 1 FROM public.receipt_documents rd
+      WHERE rd.storage_path = storage.objects.name
+        AND rd.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+        )
+    )
+  )
+  WITH CHECK (
+    bucket_id = 'receipts'
+    AND EXISTS (
+      SELECT 1 FROM public.receipt_documents rd
+      WHERE rd.storage_path = storage.objects.name
+        AND rd.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+        )
+    )
+  );
+
+CREATE POLICY receipts_manager_delete
+  ON storage.objects FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'receipts'
+    AND EXISTS (
+      SELECT 1 FROM public.receipt_documents rd
+      WHERE rd.storage_path = storage.objects.name
+        AND rd.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+        )
+    )
+  );
+
+-- Shared company files remain readable/uploadable by the business; destructive
+-- replacement/deletion is restricted to management.
+DROP POLICY IF EXISTS documents_business_update ON storage.objects;
+DROP POLICY IF EXISTS documents_business_delete ON storage.objects;
+CREATE POLICY documents_manager_update
+  ON storage.objects FOR UPDATE TO authenticated
+  USING (
+    bucket_id = 'documents'
+    AND split_part(name, '/', 1) IN (
+      SELECT cs.business_id::text FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+  )
+  WITH CHECK (
+    bucket_id = 'documents'
+    AND split_part(name, '/', 1) IN (
+      SELECT cs.business_id::text FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+  );
+CREATE POLICY documents_manager_delete
+  ON storage.objects FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'documents'
+    AND split_part(name, '/', 1) IN (
+      SELECT cs.business_id::text FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+  );
+
+-- Secondary roles are assigned by business admins, never self-granted.
 DO $verify$
 BEGIN
   IF EXISTS (
