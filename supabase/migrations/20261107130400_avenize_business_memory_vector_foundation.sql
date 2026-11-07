@@ -195,7 +195,7 @@ REVOKE ALL ON SCHEMA avenize_private FROM PUBLIC, anon, authenticated;
 
 CREATE TABLE IF NOT EXISTS avenize_private.business_memory_rate_limits (
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  operation TEXT NOT NULL CHECK (operation IN ('index_manual_note', 'search', 'delete_manual_note')),
+  operation TEXT NOT NULL CHECK (operation IN ('index_manual_note', 'search', 'delete_manual_note', 'reindex_my_pending_notes')),
   window_started_at TIMESTAMPTZ NOT NULL,
   request_count INTEGER NOT NULL CHECK (request_count >= 1),
   PRIMARY KEY (user_id, operation)
@@ -220,7 +220,7 @@ DECLARE
   v_window_seconds INTEGER := LEAST(GREATEST(COALESCE(p_window_seconds, 60), 1), 3600);
   v_limit INTEGER := LEAST(GREATEST(COALESCE(p_limit, 1), 1), 1000);
 BEGIN
-  IF p_user_id IS NULL OR p_operation IS NULL OR p_operation NOT IN ('index_manual_note', 'search', 'delete_manual_note') THEN
+  IF p_user_id IS NULL OR p_operation IS NULL OR p_operation NOT IN ('index_manual_note', 'search', 'delete_manual_note', 'reindex_my_pending_notes') THEN
     RETURN FALSE;
   END IF;
 
