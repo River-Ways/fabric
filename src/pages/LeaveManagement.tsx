@@ -35,7 +35,7 @@ interface LeaveRequest {
   leave_type: LeaveType
   start_date: string
   end_date: string
-  total_days: number
+  days_requested: number
   reason: string
   status: string
   created_at: string
@@ -51,7 +51,7 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const canManageLeave = ['owner', 'admin', 'manager'].includes(staff?.role || '')
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -115,7 +115,7 @@ export default function LeaveManagementPage() {
       setRequests(requestsWithTypes)
 
       // Load pending approvals (for managers/admins)
-      if (isAdmin) {
+      if (canManageLeave) {
         const { data: allRequests } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
@@ -306,7 +306,7 @@ export default function LeaveManagementPage() {
                         <div className="mt-1 text-sm text-black/60">
                           {formatDate(req.start_date)} - {formatDate(req.end_date)}
                           <span className="mx-2">•</span>
-                          {req.total_days} day{req.total_days > 1 ? 's' : ''}
+                          {req.days_requested} day{req.days_requested > 1 ? 's' : ''}
                         </div>
                         {req.reason && (
                           <div className="mt-2 text-sm text-black">{req.reason}</div>
