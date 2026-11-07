@@ -220,3 +220,8 @@ Exact implementation commits are recorded in `docs/design/RED-05_MODULE_PATTERN_
 The redesign preview pipeline has produced a successful isolated `workers.dev` preview for the earlier source SHA `2eb6d6c5dfd101d148a6c9a139ec843854459d0d` at `https://redesign-global-excellence-20261106-fabric.akinsify00511.workers.dev`. That preview was built with a non-routable placeholder Supabase URL/key; it is suitable only for static/public-surface inspection, not authenticated application validation. The later Vendors, Recruitment, Documents and Leave changes have not yet been included in a successful build.
 
 Production remains frozen. PR #659 remains draft. The ads gate remains a separate NO-GO decision until the complete release/security/acquisition evidence and independent review are satisfied.
+## 13. Finance and procurement state-integrity continuation — 2026-11-07
+
+Purchase Orders and Budgets have joined the canonical page-header rollout, bringing the enforced adoption set to 30 pages. Purchase Orders now treats purchase-order, vendor and product queries as a required workspace load; Budgets explicitly checks budget, department and cost-centre query failures. Neither page may present a failed source as an empty order book or zero allocation.
+
+Exact source and closeout-gate commits are recorded in `docs/design/RED-05_MODULE_PATTERN_PILOT.md`. The latest exact-head build is still required. The complete remaining page/module inventory, browser role matrix, mobile/tablet visual inspection, accessibility/performance, full translation/RTL and independent review remain open.
