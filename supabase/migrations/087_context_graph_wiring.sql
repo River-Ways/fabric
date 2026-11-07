@@ -152,32 +152,11 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- Register the handler AFTER propagation (run_order 5) and BEFORE freshness
 -- (run_order 10). Covers the canonical capture events; future events
 -- (InvoiceCreated etc., U6) will register it too.
-WITH desired(event_type, handler_fn, run_order) AS (
-  VALUES
-    ('DealWon'::TEXT, 'handler_derive_relationships'::TEXT, 6),
-    ('PaymentReceived'::TEXT, 'handler_derive_relationships'::TEXT, 6),
-    ('EmployeeJoined'::TEXT, 'handler_derive_relationships'::TEXT, 6)
-)
-UPDATE public.business_event_handlers AS handler
-SET run_order = desired.run_order, is_active = TRUE
-FROM desired
-WHERE handler.event_type = desired.event_type
-  AND handler.handler_fn = desired.handler_fn;
-
-WITH desired(event_type, handler_fn, run_order) AS (
-  VALUES
-    ('DealWon'::TEXT, 'handler_derive_relationships'::TEXT, 6),
-    ('PaymentReceived'::TEXT, 'handler_derive_relationships'::TEXT, 6),
-    ('EmployeeJoined'::TEXT, 'handler_derive_relationships'::TEXT, 6)
-)
-INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active)
-SELECT desired.event_type, desired.handler_fn, desired.run_order, TRUE
-FROM desired
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.business_event_handlers AS existing
-  WHERE existing.event_type = desired.event_type
-    AND existing.handler_fn = desired.handler_fn
-);
+-- Keep the legacy handler dormant until the later hardened graph migration
+-- replaces its body and installs the final event registrations.
+UPDATE public.business_event_handlers
+SET is_active = FALSE
+WHERE handler_fn = 'handler_derive_relationships';
 
 -- ============================================================
 -- Read helper: business_relationships(business_id, start_type, start_id, depth)
