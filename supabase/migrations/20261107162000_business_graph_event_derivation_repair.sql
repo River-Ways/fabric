@@ -171,17 +171,48 @@ $function$;
 REVOKE ALL ON FUNCTION public.handler_derive_relationships(UUID)
   FROM PUBLIC, anon, authenticated;
 
-INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active, description)
-VALUES
-  ('DealWon', 'handler_derive_relationships', 6, TRUE, 'Derive deal, customer, owner and invoice graph edges'),
-  ('PaymentReceived', 'handler_derive_relationships', 6, TRUE, 'Derive invoice and payment graph edges'),
-  ('EmployeeJoined', 'handler_derive_relationships', 6, TRUE, 'Derive staff membership graph edge'),
-  ('lead_created', 'handler_derive_relationships', 6, TRUE, 'Derive lead assignment graph edge'),
-  ('task_created', 'handler_derive_relationships', 6, TRUE, 'Derive task project and assignee graph edges')
-ON CONFLICT (event_type, handler_fn) DO UPDATE
-SET run_order = EXCLUDED.run_order,
+WITH desired(event_type, run_order, description) AS (
+  VALUES
+    ('DealWon'::TEXT, 6, 'Derive deal, customer, owner and invoice graph edges'),
+    ('PaymentReceived'::TEXT, 6, 'Derive invoice and payment graph edges'),
+    ('EmployeeJoined'::TEXT, 6, 'Derive staff membership graph edge'),
+    ('lead_created'::TEXT, 6, 'Derive lead assignment graph edge'),
+    ('task_created'::TEXT, 6, 'Derive task project and assignee graph edges')
+)
+UPDATE public.business_event_handlers AS handler
+SET run_order = desired.run_order,
     is_active = TRUE,
-    description = EXCLUDED.description;
+    description = desired.description
+FROM desired
+WHERE handler.event_type = desired.event_type
+  AND handler.handler_fn = 'handler_derive_relationships';
+
+-- The live registry has no unique (event_type, handler_fn) constraint. Remove
+-- any pre-existing duplicates for this handler before inserting missing rows.
+DELETE FROM public.business_event_handlers AS duplicate
+USING public.business_event_handlers AS keeper
+WHERE duplicate.handler_fn = 'handler_derive_relationships'
+  AND keeper.handler_fn = duplicate.handler_fn
+  AND keeper.event_type = duplicate.event_type
+  AND duplicate.id > keeper.id;
+
+WITH desired(event_type, run_order, description) AS (
+  VALUES
+    ('DealWon'::TEXT, 6, 'Derive deal, customer, owner and invoice graph edges'),
+    ('PaymentReceived'::TEXT, 6, 'Derive invoice and payment graph edges'),
+    ('EmployeeJoined'::TEXT, 6, 'Derive staff membership graph edge'),
+    ('lead_created'::TEXT, 6, 'Derive lead assignment graph edge'),
+    ('task_created'::TEXT, 6, 'Derive task project and assignee graph edges')
+)
+INSERT INTO public.business_event_handlers (event_type, handler_fn, run_order, is_active, description)
+SELECT desired.event_type, 'handler_derive_relationships', desired.run_order, TRUE, desired.description
+FROM desired
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.business_event_handlers AS existing
+  WHERE existing.event_type = desired.event_type
+    AND existing.handler_fn = 'handler_derive_relationships'
+);
 
 -- Bidirectional traversal is for graph exploration only. The older
 -- business_relationships RPC remains the directed path used by existing
