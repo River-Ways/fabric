@@ -186,7 +186,7 @@ Deno.serve(async (request) => {
         try {
           const vector = await embed(`${typeof note.title === 'string' ? note.title : ''}\n\n${note.content}`)
           const metadata = isRecord(note.metadata) ? note.metadata : {}
-          const { error: updateError } = await serviceClient
+          const { data: updated, error: updateError } = await serviceClient
             .from('business_knowledge_chunks')
             .update({
               embedding: `[${vector.join(',')}]`,
@@ -197,7 +197,10 @@ Deno.serve(async (request) => {
             .eq('id', note.id)
             .eq('business_id', staff.business_id)
             .eq('created_by', authData.user.id)
+            .select('id')
+            .maybeSingle()
           if (updateError) throw updateError
+          if (!updated) throw new Error('Pending note no longer exists or is not owned by this user.')
           reindexed += 1
         } catch {
           failed += 1
