@@ -167,3 +167,28 @@ This is progress, not certification. Production remains frozen, PR #659 remains 
 The current `main` baseline already contains substantial Avenize design governance and a single global stylesheet entrypoint. The first implementation change on the redesign branch removes retired blue fallback values from the shared focus-state refinement layer so focus treatment resolves through the active Avenize primary token in light and dark themes.
 
 This is a bounded source change, not a claim that the entire redesign is complete. It must be followed by rendered browser verification and a broader audit of stale tokens, duplicated overrides, role-specific surfaces, and module consistency.
+
+## 10. Continuation implementation — 2026-11-07
+
+The source implementation continued on the existing redesign branch; no parallel redesign branch was created.
+
+### Implemented in this continuation
+- Restored the explicit Obsidian `#171D20` and Electric Lime `#C6F36A` public-home accent after the earlier calm-first refinement had overridden the approved accent with sage.
+- Reintroduced restrained ambient motion to the connected-business hero: slow halo breathing, a long-duration orbit ring, and a small core float.
+- Kept motion decorative and non-blocking, with explicit `prefers-reduced-motion` overrides and reduced motion on small screens.
+- Applied a low-contrast branded atmosphere to the authenticated shell and translucent sidebar treatment without changing route, navigation, role, or data behavior.
+- Added closeout-gate assertions for the approved public palette, purposeful motion/reduced-motion parity, and shared authenticated-shell atmosphere.
+
+### Exact source identity
+- CSS implementation commit: `7ea76109b9a8c8540832fe822c9528aaf591f01f`
+- Static-gate implementation commit: `15775ea307a4c9f03318c2a7747536117921d277`
+- Branch: `redesign/global-excellence-20261106`
+- PR: [#659](https://github.com/akinsify00511-cpu/fabric/pull/659)
+
+### Verification and deployment state
+- GitHub Actions runs were triggered for the updated source commit. The observed CI, UX, brand, and Cloudflare PR-preview jobs failed before producing step records; their job payloads contain `steps: null` and no downloadable logs. This is not a test result and is not being represented as a code failure or a pass.
+- The Cloudflare PR-preview workflow did not produce a preview deployment.
+- The production Worker remains on its 2026-10-27 deployment. No production deployment was made.
+- The full page/route rollout, visual browser evidence, accessibility review, role/tenant matrix, and independent review remain outstanding.
+
+This continuation improves the actual source but does not certify the redesign. The exact candidate must still pass executable build, test, preview, browser, accessibility, security, and independent-review requirements before production deployment.
