@@ -32,7 +32,9 @@ BEGIN
      OR has_function_privilege('anon','public.decline_signature(text)','EXECUTE')
      OR has_function_privilege('authenticated','public.decline_signature(text)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.get_signature_request_by_token(text)','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.record_signature(text,text,inet,text)','EXECUTE') THEN
+     OR NOT has_function_privilege('service_role','public.mark_signature_viewed(text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.record_signature(text,text,inet,text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.decline_signature(text)','EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: signature bearer RPCs are not restricted to the broker service role';
   END IF;
 
