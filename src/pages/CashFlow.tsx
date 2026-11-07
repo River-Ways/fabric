@@ -5,6 +5,7 @@ import { useAuth } from '../lib/AuthContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import AvenizeState from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 
 type CashFlowEntry = {
   id: string
@@ -22,33 +23,33 @@ export default function CashFlow() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const loadData = async () => {
-      if (!staff?.business_id) {
-        setLoading(false)
-        return
-      }
-
-      setLoading(true)
-      setLoadError(null)
-      try {
-        const { data, error } = await supabase
-          .from('cashflow')
-          .select('*')
-          .eq('business_id', staff.business_id)
-          .order('date', { ascending: false })
-
-        if (error) throw error
-        setEntries(data || [])
-      } catch (error) {
-        console.error('Failed to load cashflow:', error)
-        setLoadError(error instanceof Error ? error.message : 'Cash flow data could not be loaded.')
-      } finally {
-        setLoading(false)
-      }
+  const loadData = async () => {
+    if (!staff?.business_id) {
+      setLoadError('Choose a business workspace to view cash flow.')
+      setLoading(false)
+      return
     }
-    loadData()
-  }, [staff?.business_id])
+
+    setLoading(true)
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase
+        .from('cashflow')
+        .select('*')
+        .eq('business_id', staff.business_id)
+        .order('date', { ascending: false })
+
+      if (error) throw error
+      setEntries(data || [])
+    } catch (error) {
+      console.error('Failed to load cashflow:', error)
+      setLoadError(error instanceof Error ? error.message : 'Cash flow data could not be loaded.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { void loadData() }, [staff?.business_id])
 
   const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + (e.amount || 0), 0)
   const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)
@@ -61,11 +62,11 @@ export default function CashFlow() {
   }
 
   if (loading) return <AvenizeState kind="loading" title="Preparing cash flow" description="Bringing income and expenses together." />
-  if (loadError) return <AvenizeState kind="error" title="Cash flow is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
+  if (loadError) return <AvenizeState kind="error" title="Cash flow is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} />
 
   return (
     <div className="max-w-5xl">
-      <h1 className="text-xl font-medium text-[var(--av-text)] mb-6">Cash Flow</h1>
+      <AvenizePageHeader title="Cash Flow" description="Understand the movement of money into and out of your business." />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">
