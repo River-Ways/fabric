@@ -35,6 +35,11 @@ BEGIN
      OR NOT has_function_privilege('service_role','public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)','EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: security audit writer is exposed to client roles';
   END IF;
+  IF has_function_privilege('anon','public.verify_api_key(text,inet)','EXECUTE')
+     OR has_function_privilege('authenticated','public.verify_api_key(text,inet)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.verify_api_key(text,inet)','EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: API-key verification RPC is exposed to client roles';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc
