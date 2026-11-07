@@ -57,10 +57,10 @@ INSERT INTO public.leave_types (id, business_id, name, code, days_per_year)
 VALUES ('c5300000-0000-4000-8000-000000000421', 'c5300000-0000-4000-8000-000000000001', 'Annual Leave', 'ANNUAL', 21)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.leave_balances (id, staff_id, leave_type_id, year, total_days, used_days)
+INSERT INTO public.leave_balances (id, staff_id, leave_type_id, year, total_days, used_days, pending_days)
 VALUES
-  ('c5300000-0000-4000-8000-000000000521', 'c5300000-0000-4000-8000-000000000102', 'c5300000-0000-4000-8000-000000000421', 2026, 21, 2),
-  ('c5300000-0000-4000-8000-000000000522', 'c5300000-0000-4000-8000-000000000103', 'c5300000-0000-4000-8000-000000000421', 2026, 21, 3)
+  ('c5300000-0000-4000-8000-000000000521', 'c5300000-0000-4000-8000-000000000102', 'c5300000-0000-4000-8000-000000000421', 2026, 21, 2, 3),
+  ('c5300000-0000-4000-8000-000000000522', 'c5300000-0000-4000-8000-000000000103', 'c5300000-0000-4000-8000-000000000421', 2026, 21, 3, 3)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.leave_requests (id, staff_id, leave_type_id, start_date, end_date, days_requested, reason, business_id)
@@ -155,6 +155,27 @@ BEGIN
     RAISE EXCEPTION 'FAIL: ordinary staff approved their own leave request';
   END IF;
 
+  BEGIN
+    INSERT INTO public.leave_requests (staff_id, leave_type_id, start_date, end_date, days_requested, status, business_id)
+    VALUES ('c5300000-0000-4000-8000-000000000102', 'c5300000-0000-4000-8000-000000000421', date '2026-12-01', date '2026-12-01', 1, 'approved', 'c5300000-0000-4000-8000-000000000001');
+    RAISE EXCEPTION 'FAIL: employee inserted a pre-approved leave request';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+
+  BEGIN
+    PERFORM public.approve_leave_request(
+      'c5300000-0000-4000-8000-000000000602',
+      'c5300000-0000-4000-8000-000000000102',
+      'unauthorized'
+    );
+    RAISE EXCEPTION 'FAIL: ordinary employee approved another leave request';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+
   SELECT count(*) INTO v_count FROM public.attendance_records;
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'FAIL: ordinary staff can see % attendance records; expected own record only', v_count;
@@ -233,6 +254,55 @@ BEGIN
   IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both leave balances'; END IF;
   SELECT count(*) INTO v_payroll FROM public.leave_requests;
   IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both leave requests'; END IF;
+
+  UPDATE public.leave_requests SET status = 'approved'
+   WHERE id = 'c5300000-0000-4000-8000-000000000601';
+  GET DIAGNOSTICS v_payroll = ROW_COUNT;
+  IF v_payroll <> 0 THEN RAISE EXCEPTION 'FAIL: manager can bypass leave approval RPC'; END IF;
+
+  PERFORM public.approve_leave_request(
+    'c5300000-0000-4000-8000-000000000601',
+    'c5300000-0000-4000-8000-000000000101',
+    'approved in regression'
+  );
+  PERFORM public.reject_leave_request(
+    'c5300000-0000-4000-8000-000000000602',
+    'c5300000-0000-4000-8000-000000000101',
+    'rejected in regression'
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.leave_requests
+    WHERE id = 'c5300000-0000-4000-8000-000000000601'
+      AND status = 'approved'
+      AND approved_by = 'c5300000-0000-4000-8000-000000000101'
+      AND approved_at IS NOT NULL
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.leave_requests
+    WHERE id = 'c5300000-0000-4000-8000-000000000602'
+      AND status = 'rejected'
+      AND rejection_reason = 'rejected in regression'
+      AND approved_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: guarded leave approval/rejection did not persist audit state';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.leave_balances
+    WHERE staff_id = 'c5300000-0000-4000-8000-000000000102'
+      AND used_days = 5
+      AND pending_days = 0
+      AND updated_at IS NOT NULL
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.leave_balances
+    WHERE staff_id = 'c5300000-0000-4000-8000-000000000103'
+      AND used_days = 3
+      AND pending_days = 0
+      AND updated_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: leave balance ledger was not updated exactly once';
+  END IF;
+
   SELECT count(*) INTO v_payroll FROM public.attendance_records;
   IF v_payroll <> 3 THEN RAISE EXCEPTION 'FAIL: owner cannot see all attendance records'; END IF;
   SELECT count(*) INTO v_payroll FROM public.performance_reviews;
