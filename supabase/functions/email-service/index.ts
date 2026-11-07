@@ -47,7 +47,7 @@ serve(async (req) => {
   // committed source, logs, or response bodies.
   const admin = createClient(supabaseUrl, serviceKey)
   const authHeader = req.headers.get('Authorization') || ''
-  const bearer = authHeader.replace(/^Bearer\\s+/i, '')
+  const bearer = authHeader.replace(/^Bearer\s+/i, '')
   const isService = bearer === serviceKey
   const suppliedCronSecret = req.headers.get('x-cron-secret') || ''
   let isCron = false
