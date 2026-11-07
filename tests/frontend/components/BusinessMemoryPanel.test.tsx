@@ -66,6 +66,40 @@ describe('BusinessMemoryPanel', () => {
     expect(await screen.findByText('55% text relevance')).toBeTruthy()
   })
 
+  it('labels semantic and text results separately when retrieval is mixed', async () => {
+    vi.mocked(searchBusinessMemory).mockResolvedValue({
+      success: true,
+      search_mode: 'mixed',
+      results: [{
+        chunk_id: 'chunk-semantic',
+        source_type: 'manual_note',
+        source_id: 'a2b1c3d4-e5f6-4789-8123-123456789abc',
+        chunk_index: 0,
+        title: 'Expansion strategy',
+        content: 'Semantic result content.',
+        metadata: {},
+        similarity: 0.82,
+        match_mode: 'semantic',
+      }, {
+        chunk_id: 'chunk-text',
+        source_type: 'manual_note',
+        source_id: 'b2b1c3d4-e5f6-4789-8123-123456789abc',
+        chunk_index: 0,
+        title: 'Renewal terms',
+        content: 'Text result content.',
+        metadata: {},
+        similarity: 0.55,
+        match_mode: 'text',
+      }],
+    })
+    render(<BusinessMemoryPanel />)
+    fireEvent.click(screen.getByRole('button', { name: /business memory/i }))
+    fireEvent.change(screen.getByLabelText('Search business memory'), { target: { value: 'growth and renewal' } })
+    fireEvent.click(screen.getByRole('button', { name: /^search$/i }))
+    expect(await screen.findByText('82% semantic match')).toBeTruthy()
+    expect(screen.getByText('55% text relevance')).toBeTruthy()
+  })
+
   it('renders search results and permits creator-note deletion', async () => {
     vi.mocked(searchBusinessMemory).mockResolvedValue({
       success: true,
