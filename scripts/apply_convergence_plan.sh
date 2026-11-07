@@ -95,7 +95,9 @@ cat "$ORDER_OUT"
 
 # Enforce SQL table dependencies on the live APPLY path, not only in CI.
 COVER_OUT=$(mktemp)
-trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT" "$COVER_OUT"' EXIT
+ATOMIC_OUT=""
+AUTH_OUT=""
+trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT" "$COVER_OUT" "$ATOMIC_OUT" "$AUTH_OUT"' EXIT
 if ! python3 scripts/check_reviewed_set_table_coverage.py --plan "$PLAN_PATH" >"$COVER_OUT" 2>&1; then
   echo "ERROR: reviewed set has unresolved SQL table dependencies. Nothing applied." >&2
   cat "$COVER_OUT" >&2
