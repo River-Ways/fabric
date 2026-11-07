@@ -96,3 +96,30 @@ The shared page-header contract is now adopted by 30 pages. The closeout gate ch
 - Expanded closeout gate: `e5367848ba7b012a9d01d15ee9a1329ea3db5873`
 
 These source changes remain pending the exact-head Cloudflare build and browser-level workflow verification. No purchase order or budget records were written to production.
+## RED-05 continuation — additional business-control surfaces (2026-11-07)
+
+The pattern rollout now covers 35 business pages. Further source-truth work was applied to the following operational modules:
+
+- **Customer Success:** account, contact, owner and action queries are all checked; failed supporting lookups no longer leave an apparently empty customer book.
+- **Knowledge:** failed space/page reads preserve the existing page tree and show a retryable error instead of clearing the workspace.
+- **Support Tickets:** ticket and assignee queries are checked together; a failed read no longer appears as an empty support queue.
+- **Expense Claims:** category, employee-claim and manager-approval query errors are explicitly checked; the shared header is in place.
+- **Sales Orders:** added a result-returning read helper while retaining the legacy best-effort helper for other callers; the Orders page now distinguishes failed reads from a genuinely empty order book and does not display zero revenue as an all-clear.
+- **Cash Flow:** missing workspace context is an error, failed reads are retryable without a hard page reload, and the shared header is in place.
+- **Time Tracking:** active timer, time-entry, daily-summary and timesheet reads are all checked; failures preserve known records and block misleading zero-hour summaries.
+
+Purchase Orders and Budgets were also included in the preceding continuation. The closeout gate now asserts the new module source contracts and the 35-page shared-header list.
+
+### Additional source identity
+
+- Customer Success: `c43f96f5d997caca938262b0d2fd115adfd45dee`
+- Knowledge: `d7d1ebc42a9b2e81d3c657cae67551067c75640f`
+- Support Tickets: `cc74644375f5bd19a409a03bc301b0fee2258c61`
+- Expense Claims query checks: `64956c887472531131d09693980821e5e07ebbaa`
+- Sales-order result helper: `32abd468b4a39a32e9e4dc102bdbb9674d5452d7`
+- Sales Orders page: `c12ce482d43d5eec275664148499883c74db4d50`
+- Cash Flow: `e14c435f06a5a012174692d31a2f2b04fbaa10db`
+- Time Tracking: `39166e169ff6a53535265dcdcb4515655d7137d4`
+- Final static assertions for this batch: `a536ba90c2dffdcef3b8253f494ed9f0512ee190`
+
+These are branch-only changes. The exact latest SHA still requires a successful Cloudflare build and module-level browser testing; the broader role, device, accessibility and independent-review gates remain open.
