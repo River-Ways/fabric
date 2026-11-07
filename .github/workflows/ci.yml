@@ -368,6 +368,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_public_booking_authorization.sql
 
+      - name: Authentication rate-limit retention
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_auth_rate_limit_retention.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
