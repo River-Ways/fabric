@@ -137,18 +137,19 @@ CREATE POLICY payroll_select_same_business
   FOR SELECT
   TO authenticated
   USING (
-    business_id = (
-      SELECT cs.business_id FROM public.get_current_staff() cs LIMIT 1
-    )
-    AND (
-      staff_id = (
-        SELECT cs.id FROM public.get_current_staff() cs LIMIT 1
-      )
-      OR EXISTS (
-        SELECT 1 FROM public.get_current_staff() cs
-        WHERE cs.business_id = payroll_records.business_id
-          AND cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
-      )
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = payroll_records.staff_id
+        AND target.business_id = payroll_records.business_id
+        AND (
+          target.user_id = auth.uid()
+          OR EXISTS (
+            SELECT 1 FROM public.get_current_staff() manager
+            WHERE manager.business_id = target.business_id
+              AND manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
+          )
+        )
     )
   );
 
@@ -158,17 +159,25 @@ CREATE POLICY payroll_manage_admin
   FOR ALL
   TO authenticated
   USING (
-    business_id = (
-      SELECT cs.business_id FROM public.get_current_staff() cs
-      WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
-      LIMIT 1
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      JOIN public.get_current_staff() manager
+        ON manager.business_id = target.business_id
+       AND manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
+      WHERE target.id = payroll_records.staff_id
+        AND target.business_id = payroll_records.business_id
     )
   )
   WITH CHECK (
-    business_id = (
-      SELECT cs.business_id FROM public.get_current_staff() cs
-      WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
-      LIMIT 1
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      JOIN public.get_current_staff() manager
+        ON manager.business_id = target.business_id
+       AND manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
+      WHERE target.id = payroll_records.staff_id
+        AND target.business_id = payroll_records.business_id
     )
   );
 
@@ -309,13 +318,31 @@ CREATE POLICY avenize_payroll_lines_self_or_management_read
   FOR SELECT
   TO authenticated
   USING (
-    business_id = (SELECT cs.business_id FROM public.get_current_staff() cs LIMIT 1)
+    business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs)
     AND (
-      employee_id = (SELECT cs.id FROM public.get_current_staff() cs LIMIT 1)
-      OR EXISTS (
-        SELECT 1 FROM public.get_current_staff() manager
-        WHERE manager.business_id = avenize_payroll_lines.business_id
-          AND manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
+      (
+        employee_id IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM public.staff target
+          WHERE target.id = avenize_payroll_lines.employee_id
+            AND target.business_id = avenize_payroll_lines.business_id
+            AND (
+              target.user_id = auth.uid()
+              OR EXISTS (
+                SELECT 1 FROM public.get_current_staff() manager
+                WHERE manager.business_id = target.business_id
+                  AND manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
+              )
+            )
+        )
+      )
+      OR (
+        employee_id IS NULL
+        AND EXISTS (
+          SELECT 1 FROM public.get_current_staff() manager
+          WHERE manager.business_id = avenize_payroll_lines.business_id
+            AND manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
+        )
       )
     )
   );
@@ -702,35 +729,66 @@ DROP POLICY IF EXISTS staff_assignments_self_read ON public.staff_assignments;
 DROP POLICY IF EXISTS staff_assignments_manager_all ON public.staff_assignments;
 CREATE POLICY staff_assignments_self_read
   ON public.staff_assignments FOR SELECT TO authenticated
-  USING (staff_id IN (SELECT cs.id FROM public.get_current_staff() cs));
+  USING (
+    staff_id IN (SELECT cs.id FROM public.get_current_staff() cs)
+    AND business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs)
+  );
 CREATE POLICY staff_assignments_manager_all
   ON public.staff_assignments FOR ALL TO authenticated
-  USING (business_id IN (
-    SELECT cs.business_id FROM public.get_current_staff() cs
-    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
-  ))
-  WITH CHECK (business_id IN (
-    SELECT cs.business_id FROM public.get_current_staff() cs
-    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
-  ));
+  USING (
+    business_id IN (
+      SELECT cs.business_id FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.staff target
+      WHERE target.id = staff_assignments.staff_id
+        AND target.business_id = staff_assignments.business_id
+    )
+  )
+  WITH CHECK (
+    business_id IN (
+      SELECT cs.business_id FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.staff target
+      WHERE target.id = staff_assignments.staff_id
+        AND target.business_id = staff_assignments.business_id
+    )
+  );
 
 DROP POLICY IF EXISTS staff_offboarding_cases_business ON public.staff_offboarding_cases;
 DROP POLICY IF EXISTS staff_offboarding_cases_management_read ON public.staff_offboarding_cases;
 CREATE POLICY staff_offboarding_cases_management_read
   ON public.staff_offboarding_cases FOR SELECT TO authenticated
-  USING (business_id IN (
-    SELECT cs.business_id FROM public.get_current_staff() cs
-    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
-  ));
+  USING (
+    business_id IN (
+      SELECT cs.business_id FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.staff target
+      WHERE target.id = staff_offboarding_cases.staff_id
+        AND target.business_id = staff_offboarding_cases.business_id
+    )
+  );
 
 DROP POLICY IF EXISTS staff_offboarding_items_business ON public.staff_offboarding_items;
 DROP POLICY IF EXISTS staff_offboarding_items_management_read ON public.staff_offboarding_items;
 CREATE POLICY staff_offboarding_items_management_read
   ON public.staff_offboarding_items FOR SELECT TO authenticated
-  USING (business_id IN (
-    SELECT cs.business_id FROM public.get_current_staff() cs
-    WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
-  ));
+  USING (
+    business_id IN (
+      SELECT cs.business_id FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner','admin','manager'])
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.staff target
+      WHERE target.id = staff_offboarding_items.staff_id
+        AND target.business_id = staff_offboarding_items.business_id
+    )
+  );
 
 DROP POLICY IF EXISTS staff_secondary_roles_self ON public.staff_secondary_roles;
 DROP POLICY IF EXISTS staff_secondary_roles_self_read ON public.staff_secondary_roles;
