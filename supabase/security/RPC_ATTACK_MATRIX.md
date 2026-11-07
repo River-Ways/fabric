@@ -105,7 +105,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `issue_recommendation` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
 | `knowledge_concentration` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `link_entities` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
-| `log_security_event` | yes | **NO** | anon' | PUBLIC_BY_DESIGN | documented |
+| `log_security_event` | yes | **NO** | service_role | INTERNAL_ONLY | no browser caller; service-role only |
 | `maintain_task_actual_hours` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `mark_automation_run_failed` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `mark_automation_run_success` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
