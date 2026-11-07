@@ -72,6 +72,7 @@ export default function ExpenseClaimsPage() {
       const { data: userClaims, error: claimsError } = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
+        .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(50)
@@ -88,6 +89,7 @@ export default function ExpenseClaimsPage() {
         const { data: pending, error: approvalsError } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
         if (approvalsError) throw approvalsError
