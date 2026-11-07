@@ -30,6 +30,11 @@ BEGIN
       RAISE EXCEPTION 'TEST FAIL: unused track_event RPC is exposed to client roles';
     END IF;
   END IF;
+  IF has_function_privilege('anon','public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)','EXECUTE')
+     OR has_function_privilege('authenticated','public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)','EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: security audit writer is exposed to client roles';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc
