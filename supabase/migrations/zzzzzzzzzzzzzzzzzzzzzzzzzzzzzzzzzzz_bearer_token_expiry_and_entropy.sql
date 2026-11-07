@@ -316,7 +316,7 @@ BEGIN
   FROM public.signature_requests
   WHERE id = v_signer.request_id
     AND expires_at > now()
-    AND status IN ('pending', 'viewed', 'partially_signed', 'signed', 'declined')
+    AND status IN ('pending', 'sent', 'viewed', 'partially_signed', 'signed', 'declined')
   LIMIT 1;
 
   IF NOT FOUND THEN
@@ -466,7 +466,7 @@ BEGIN
   FROM public.signature_requests AS r
   WHERE r.id = v_request_id
     AND r.expires_at > now()
-    AND r.status IN ('pending', 'viewed', 'partially_signed')
+    AND r.status IN ('pending', 'sent', 'viewed', 'partially_signed')
   FOR UPDATE OF r;
 
   IF v_request_id IS NULL THEN
@@ -485,7 +485,7 @@ BEGIN
         updated_at = now()
     WHERE id = v_request_id
       AND expires_at > now()
-      AND status IN ('pending', 'viewed', 'partially_signed');
+      AND status IN ('pending', 'sent', 'viewed', 'partially_signed');
   END IF;
 END;
 $function$; THEN
@@ -564,7 +564,7 @@ BEGIN
   FROM public.signature_requests AS r
   WHERE r.id = v_request_id
     AND r.expires_at > now()
-    AND r.status IN ('pending', 'viewed', 'partially_signed')
+    AND r.status IN ('pending', 'sent', 'viewed', 'partially_signed')
   FOR UPDATE OF r;
 
   IF v_request_id IS NULL THEN
@@ -653,7 +653,7 @@ BEGIN
   FROM public.signature_requests
   WHERE id = v_request_id
     AND expires_at > now()
-    AND status IN ('pending', 'viewed', 'partially_signed')
+    AND status IN ('pending', 'sent', 'viewed', 'partially_signed')
   FOR UPDATE;
 
   IF NOT FOUND THEN
@@ -683,13 +683,13 @@ BEGIN
     SET status = 'signed',
         updated_at = now()
     WHERE id = v_request_id
-      AND status IN ('pending', 'viewed', 'partially_signed');
+      AND status IN ('pending', 'sent', 'viewed', 'partially_signed');
   ELSE
     UPDATE public.signature_requests
     SET status = 'partially_signed',
         updated_at = now()
     WHERE id = v_request_id
-      AND status IN ('pending', 'viewed');
+      AND status IN ('pending', 'sent', 'viewed');
   END IF;
 
   RETURN jsonb_build_object('ok', true, 'completed', v_remaining = 0);
