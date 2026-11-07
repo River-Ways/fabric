@@ -193,7 +193,7 @@ Deno.serve(async (request) => {
       })
       const { data: existing, error: existingError } = await serviceClient
         .from('business_knowledge_chunks')
-        .select('metadata')
+        .select('created_by')
         .eq('business_id', staff.business_id)
         .eq('source_type', 'manual_note')
         .eq('source_id', scopedSourceId)
