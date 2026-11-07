@@ -168,7 +168,11 @@ Deno.serve(async (request) => {
       }
       // Manual notes are explicitly user-submitted business knowledge. They are
       // not silently sourced from payroll, HR, finance, or private documents.
-      const vector = await embed(`${title}\n\n${content}`)
+      let vector: number[] | null = null
+      if (Deno.env.get('CF_ACCOUNT_ID') && Deno.env.get('CF_API_TOKEN')) {
+        try { vector = await embed(`${title}\n\n${content}`) }
+        catch (error) { console.warn('[business-memory] embedding unavailable; saved note will use text search fallback') }
+      }
       const contentHash = await sha256(content)
       const scopedSourceId = await ownerScopedSourceId(sourceId, authData.user.id)
       const serviceClient = createClient(supabaseUrl, serviceKey, {
@@ -197,11 +201,11 @@ Deno.serve(async (request) => {
           title,
           content,
           content_hash: contentHash,
-          embedding: `[${vector.join(',')}]`,
+          embedding: vector ? `[${vector.join(',')}]` : null,
           embedding_model: MODEL,
           embedding_version: 1,
           created_by: authData.user.id,
-          metadata: { client_source_id: sourceId, visibility: 'business' },
+          metadata: { client_source_id: sourceId, visibility: 'business', embedding_status: vector ? 'ready' : 'pending' },
           updated_at: new Date().toISOString(),
         }, { onConflict: 'business_id,source_type,source_id,chunk_index,embedding_model' })
         .select('id,source_type,source_id,title,updated_at')
@@ -248,15 +252,35 @@ Deno.serve(async (request) => {
       if (query.length < 3) return json({ error: 'Search query must contain at least 3 characters.' }, 400, origin)
       const requestedCount = Number(body.limit ?? 8)
       const matchCount = Number.isInteger(requestedCount) ? Math.min(Math.max(requestedCount, 1), 20) : 8
-      const vector = await embed(query)
-      const { data, error } = await userClient.rpc('search_business_knowledge_chunks', {
-        p_business_id: staff.business_id,
-        p_query_embedding: `[${vector.join(',')}]`,
-        p_match_threshold: 0.15,
-        p_match_count: matchCount,
-      })
-      if (error) throw error
-      const results = (Array.isArray(data) ? data : []).map((item: unknown) => {
+      let data: unknown[] = []
+      let searchMode: 'semantic' | 'text' = 'text'
+      if (Deno.env.get('CF_ACCOUNT_ID') && Deno.env.get('CF_API_TOKEN')) {
+        try {
+          const vector = await embed(query)
+          const semantic = await userClient.rpc('search_business_knowledge_chunks', {
+            p_business_id: staff.business_id,
+            p_query_embedding: `[${vector.join(',')}]`,
+            p_match_threshold: 0.15,
+            p_match_count: matchCount,
+          })
+          if (!semantic.error && Array.isArray(semantic.data) && semantic.data.length > 0) {
+            data = semantic.data
+            searchMode = 'semantic'
+          }
+        } catch {
+          // Fall through to the indexed full-text path; search remains available.
+        }
+      }
+      if (data.length === 0) {
+        const textual = await userClient.rpc('search_business_knowledge_chunks_text', {
+          p_business_id: staff.business_id,
+          p_query: query,
+          p_match_count: matchCount,
+        })
+        if (textual.error) throw textual.error
+        data = Array.isArray(textual.data) ? textual.data : []
+      }
+      const results = data.map((item: unknown) => {
         if (!isRecord(item)) return item
         const metadata = isRecord(item.metadata) ? item.metadata : {}
         return {
@@ -265,7 +289,7 @@ Deno.serve(async (request) => {
           metadata: Object.fromEntries(Object.entries(metadata).filter(([key]) => key !== 'client_source_id')),
         }
       })
-      return json({ success: true, results }, 200, origin)
+      return json({ success: true, search_mode: searchMode, results }, 200, origin)
     }
 
     return json({ error: 'Unsupported operation.' }, 400, origin)
