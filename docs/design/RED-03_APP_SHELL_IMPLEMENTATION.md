@@ -56,3 +56,17 @@ Still required:
 ## Safety
 
 All changes remain on the redesign branch and draft PR #659. No merge, push to main, production write, migration, Cloudflare configuration change, deployment, payment action, paid spend, or ads-gate decision was performed.
+
+## RED-09 continuation — shell visual finish
+
+The app shell had a style-cascade conflict: the global app-normalisation layer intentionally flattened generic surfaces and disabled backdrop filters, which also flattened the desktop sidebar and mobile/desktop shell chrome. The redesign now scopes a higher-specificity finish to the actual shell landmarks:
+- translucent, blurred desktop workspace sidebar and top command header;
+- translucent, blurred mobile header and bottom navigation, with safe-area behavior retained;
+- a visible Electric Lime/semantic-primary active-route indicator on the mobile navigation;
+- explicit keyboard focus outlines for shell navigation and search;
+- a reduced-motion fallback that removes backdrop filtering as well as motion;
+- a dark-theme-specific neutral glass surface.
+
+The change is limited to shell presentation. It does not alter route definitions, navigation destinations, role/module filtering, workspace selection, search, notifications, or business data.
+
+The closeout gate now checks the desktop/mobile glass treatment, mobile active-route marker, focus treatment, and reduced-motion fallback. These are source-level assertions; real browser screenshots and contrast checks remain mandatory before production deployment.
