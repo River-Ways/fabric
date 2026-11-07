@@ -2,8 +2,19 @@
   "version": 1,
   "standard": "governance/AVENIZE-STANDALONE-FEATURE-STANDARD.md",
   "purpose": "Auditable definition of done for major Avenize features and their standalone mini-products.",
-  "statuses": ["verified", "partial", "missing", "blocked", "not_applicable"],
-  "tiers": ["Essential", "Professional", "Advanced", "Avenize Intelligence"],
+  "statuses": [
+    "verified",
+    "partial",
+    "missing",
+    "blocked",
+    "not_applicable"
+  ],
+  "tiers": [
+    "Essential",
+    "Professional",
+    "Advanced",
+    "Avenize Intelligence"
+  ],
   "capabilities": [
     "core_workflow",
     "data_model_crud",
@@ -88,7 +99,12 @@
       "id": "crm",
       "domain": "revenue",
       "route": "/app/crm",
-      "mini_products": ["lead-management", "pipeline-management", "account-contact-management", "quote-order-handoff"],
+      "mini_products": [
+        "lead-management",
+        "pipeline-management",
+        "account-contact-management",
+        "quote-order-handoff"
+      ],
       "status": "partial",
       "required_capabilities": {
         "core_workflow": "verified",
@@ -115,14 +131,23 @@
         "testing": "verified",
         "production_observability": "partial"
       },
-      "intelligence": {"status": "partial"},
-      "next_actions": ["Complete CRM standalone depth audit and close Essential gaps"]
+      "intelligence": {
+        "status": "partial"
+      },
+      "next_actions": [
+        "Complete CRM standalone depth audit and close Essential gaps"
+      ]
     },
     {
       "id": "meetings",
       "domain": "collaboration",
       "route": "/app/meetings",
-      "mini_products": ["meeting-room", "meeting-capture", "meeting-actions", "meeting-to-crm"],
+      "mini_products": [
+        "meeting-room",
+        "meeting-capture",
+        "meeting-actions",
+        "meeting-to-crm"
+      ],
       "status": "partial",
       "required_capabilities": {
         "core_workflow": "verified",
@@ -149,14 +174,23 @@
         "testing": "partial",
         "production_observability": "partial"
       },
-      "intelligence": {"status": "partial"},
-      "next_actions": ["Complete meeting lifecycle, follow-up, capture, and production E2E depth"]
+      "intelligence": {
+        "status": "partial"
+      },
+      "next_actions": [
+        "Complete meeting lifecycle, follow-up, capture, and production E2E depth"
+      ]
     },
     {
       "id": "payments",
       "domain": "finance",
       "route": "/app/premium",
-      "mini_products": ["checkout", "payment-ledger", "subscription-management", "payment-investigation"],
+      "mini_products": [
+        "checkout",
+        "payment-ledger",
+        "subscription-management",
+        "payment-investigation"
+      ],
       "status": "partial",
       "required_capabilities": {
         "core_workflow": "verified",
@@ -183,14 +217,24 @@
         "testing": "verified",
         "production_observability": "partial"
       },
-      "intelligence": {"status": "partial"},
-      "next_actions": ["Finish payment real-journey verification, investigation depth, and recovery reporting"]
+      "intelligence": {
+        "status": "partial"
+      },
+      "next_actions": [
+        "Finish payment real-journey verification, investigation depth, and recovery reporting"
+      ]
     },
     {
       "id": "revenue-intelligence",
       "domain": "intelligence",
       "route": "/app/intelligence",
-      "mini_products": ["attribution", "conversion-intelligence", "velocity", "lost-value-recovery", "forecasting"],
+      "mini_products": [
+        "attribution",
+        "conversion-intelligence",
+        "velocity",
+        "lost-value-recovery",
+        "forecasting"
+      ],
       "status": "partial",
       "required_capabilities": {
         "core_workflow": "partial",
@@ -217,14 +261,23 @@
         "testing": "partial",
         "production_observability": "partial"
       },
-      "intelligence": {"status": "partial"},
-      "next_actions": ["Make revenue intelligence actionable, owner-driven, and recovery-measurable"]
+      "intelligence": {
+        "status": "partial"
+      },
+      "next_actions": [
+        "Make revenue intelligence actionable, owner-driven, and recovery-measurable"
+      ]
     },
     {
       "id": "projects-tasks",
       "domain": "operations",
       "route": "/app/projects",
-      "mini_products": ["project-management", "task-management", "milestones", "delivery-reporting"],
+      "mini_products": [
+        "project-management",
+        "task-management",
+        "milestones",
+        "delivery-reporting"
+      ],
       "status": "partial",
       "required_capabilities": {
         "core_workflow": "verified",
@@ -251,14 +304,23 @@
         "testing": "partial",
         "production_observability": "partial"
       },
-      "intelligence": {"status": "partial"},
-      "next_actions": ["Complete standalone project/task operating depth and delivery analytics"]
+      "intelligence": {
+        "status": "partial"
+      },
+      "next_actions": [
+        "Complete standalone project/task operating depth and delivery analytics"
+      ]
     },
     {
       "id": "organogram-people",
       "domain": "people",
       "route": "/app/organogram",
-      "mini_products": ["org-structure", "role-management", "people-records", "workforce-permissions"],
+      "mini_products": [
+        "org-structure",
+        "role-management",
+        "people-records",
+        "workforce-permissions"
+      ],
       "status": "partial",
       "required_capabilities": {
         "core_workflow": "verified",
@@ -285,8 +347,72 @@
         "testing": "partial",
         "production_observability": "partial"
       },
-      "intelligence": {"status": "partial"},
-      "next_actions": ["Complete workforce lifecycle and governance mini-products"]
+      "intelligence": {
+        "status": "partial"
+      },
+      "next_actions": [
+        "Complete workforce lifecycle and governance mini-products"
+      ]
+    },
+    {
+      "id": "polyglot-data-foundation",
+      "domain": "intelligence",
+      "route": "/app/governance",
+      "related_routes": [
+        "/app/ask",
+        "/app/governance"
+      ],
+      "mini_products": [
+        "business-memory",
+        "business-context-graph",
+        "semantic-search",
+        "event-derived-relationships"
+      ],
+      "status": "partial",
+      "required_capabilities": {
+        "core_workflow": "partial",
+        "data_model_crud": "partial",
+        "discovery": "partial",
+        "detail_workspace": "partial",
+        "state_machine": "not_applicable",
+        "ownership_permissions": "partial",
+        "notifications": "not_applicable",
+        "automation": "not_applicable",
+        "escalation": "not_applicable",
+        "auditability": "partial",
+        "documents_evidence": "not_applicable",
+        "reporting_analytics": "partial",
+        "bulk_operations": "not_applicable",
+        "import_export": "not_applicable",
+        "integrations_api": "partial",
+        "error_recovery": "partial",
+        "responsive_accessibility": "partial",
+        "security": "partial",
+        "tenant_isolation": "partial",
+        "data_lifecycle": "partial",
+        "configuration_admin": "missing",
+        "testing": "partial",
+        "production_observability": "partial"
+      },
+      "intelligence": {
+        "status": "partial",
+        "evidence": [
+          "business_knowledge_chunks",
+          "search_business_knowledge_chunks",
+          "business_event_handlers",
+          "entity_relationships",
+          "GovernanceHub Business Graph tab",
+          "Sarah Business Memory panel"
+        ]
+      },
+      "next_actions": [
+        "Run the vector and graph migrations on a clean PostgreSQL 17 rehearsal database",
+        "Execute Deno, frontend, and SQL security tests and record passing results",
+        "Verify tenant isolation, creator-only mutation, and rate limits with real tenant JWTs",
+        "Enable Workers AI only in an approved non-production environment after cost review",
+        "Complete graph-event coverage and source-to-edge lifecycle tests",
+        "Complete independent security review before release"
+      ]
     }
   ]
 }
