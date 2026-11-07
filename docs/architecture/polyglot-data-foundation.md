@@ -131,3 +131,35 @@ The `business-memory` function requires `CF_ACCOUNT_ID` and `CF_API_TOKEN` in ad
 - **No Cloudflare Vectorize now:** pgvector keeps semantic rows under the same RLS boundary as authoritative business data.
 - **No KV now:** no specific hot-read workload or measured latency target has been established.
 - **R2 is a future migration, not an immediate cutover:** existing app flows depend on the private Supabase Storage bucket.
+
+## Data-store responsibilities and business value
+
+| Data-store pattern | Avenize role | Business value | Current decision |
+|---|---|---|---|
+| Relational database | Supabase PostgreSQL remains the authoritative record for businesses, staff, customers, CRM, projects, finance, HR and permissions | ACID transactions, foreign keys, tenant RLS, reporting and trustworthy records | **In use; keep as source of truth** |
+| Object storage | Supabase Storage holds private uploads; existing Cloudflare R2 bucket is an available object store for future large assets/exports | Durable low-cost binary storage, signed access, checksums and lifecycle rules without bloating relational rows | **In use through Supabase Storage; R2 migration deferred** |
+| Graph | Existing entity_relationships, business_ontology, authority_graph plus event-derived links | Shows who/what is connected, customer-to-deal-to-invoice paths, task/project/staff links, authority and downstream impact | **In use; event registration and exploration being completed** |
+| Vector | pgvector embeddings and HNSW similarity search; indexed full-text fallback remains available | Sarah can retrieve decisions and context by meaning, not only exact keywords; pending embeddings remain searchable | **Code implemented; migration/rehearsal pending** |
+| Key-value | No dedicated Cloudflare KV namespace currently exists | Fast disposable cache, low-latency feature/config lookups and idempotency hints; not a substitute for authoritative permissions or transactional balances | **Not provisioned; add only after a measured latency/cache requirement** |
+| Wide-column | No Cassandra/ScyllaDB cluster | High-volume append workloads and predictable partition-key access at very large scale | **Not justified by current workload; avoid operational duplication** |
+
+### Cross-store rules
+
+- Every business-owned record and derived index must retain business_id scope. A derived graph edge, vector match or object key must never grant access that the source record did not grant.
+- PostgreSQL owns authoritative metadata, access policy, lifecycle state and audit references. Object stores own bytes; vector indexes own derived embeddings; graph tables own derived relationships.
+- Derived data must be rebuildable from source records/events. It must not become the sole authority for payments, payroll, permissions, inventory quantities or approvals.
+- Use an outbox/event pattern for cross-store updates. Record the source event ID, source record version/hash and processing status so retries are idempotent and deletions can propagate.
+- Object storage keys must be tenant-prefixed, private by default, and accessed through short-lived signed URLs after a server-side permission check. Store checksum, content type, size and retention metadata in PostgreSQL.
+- Vector and graph retrieval are advisory context. Sarah must distinguish retrieved notes from current authoritative business records and must not treat a semantic match as proof.
+- KV may cache non-sensitive derived reads, but authorization must be rechecked against PostgreSQL; never cache payroll, financial balances, session authority or tenant membership without an explicit invalidation design.
+- A wide-column store is a future scale option only after measured sustained write volume, partition design, retention needs and PostgreSQL bottlenecks justify its operational cost.
+
+### Recommended adoption sequence
+
+1. Keep PostgreSQL as the business source of truth and close tenant/RLS invariants.
+2. Complete graph event wiring and backfill from existing events; add source-to-edge lifecycle tests.
+3. Complete pgvector rehearsal and activate semantic retrieval only after a cost/quota review; retain text search as a no-secret fallback.
+4. Keep private documents in the existing object store; consider R2 only for a defined workload with ACL parity, checksum, rollback and signed-URL evidence.
+5. Add KV only for a measured cache or coordination requirement, with TTL, invalidation and tenant namespace rules.
+6. Reconsider wide-column only after production metrics show PostgreSQL cannot economically handle the target event/write workload.
+
