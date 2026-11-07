@@ -66,6 +66,8 @@ const vendorsSource = fs.readFileSync(path.join(root, 'src/pages/Vendors.tsx'), 
 const recruitmentSource = fs.readFileSync(path.join(root, 'src/pages/Recruitment.tsx'), 'utf8')
 const documentsSource = fs.readFileSync(path.join(root, 'src/pages/DocumentsHub.tsx'), 'utf8')
 const leaveSource = fs.readFileSync(path.join(root, 'src/pages/LeaveManagement.tsx'), 'utf8')
+const purchaseOrdersSource = fs.readFileSync(path.join(root, 'src/pages/PurchaseOrders.tsx'), 'utf8')
+const budgetsSource = fs.readFileSync(path.join(root, 'src/pages/Budgets.tsx'), 'utf8')
 const languageSource = fs.readFileSync(path.join(root, 'src/lib/languageRegistry.ts'), 'utf8')
 const currencySource = fs.readFileSync(path.join(root, 'src/lib/currencyCatalog.ts'), 'utf8')
 const localeSource = fs.readFileSync(path.join(root, 'src/lib/LocaleContext.tsx'), 'utf8')
@@ -105,6 +107,8 @@ const pageHeaderPages = [
   'src/pages/Recruitment.tsx',
   'src/pages/DocumentsHub.tsx',
   'src/pages/LeaveManagement.tsx',
+  'src/pages/PurchaseOrders.tsx',
+  'src/pages/Budgets.tsx',
 ]
 const pageHeaderAdoption = pageHeaderPages.every((file) =>
   fs.readFileSync(path.join(root, file), 'utf8').includes('AvenizePageHeader')
@@ -166,11 +170,13 @@ const checks = [
   ['document search filters rendered folders and documents', /filteredFolders\.map/.test(documentsSource) && /filteredDocuments\.map/.test(documentsSource) && /kind="no-results"/.test(documentsSource)],
   ['document source failures remain distinct from empty library state', /setLoadError/.test(documentsSource) && /setFolderError/.test(documentsSource) && !/setDocuments\(\[\]\)/.test(documentsSource)],
   ['leave balances, requests and approvals fail visibly on source errors', /typesError/.test(leaveSource) && /balancesError/.test(leaveSource) && /requestsError/.test(leaveSource) && /approvalsError/.test(leaveSource) && /AvenizeState kind="error"/.test(leaveSource)],
+  ['purchase orders preserve data and fail visibly when order or reference queries fail', /poRes\.error/.test(purchaseOrdersSource) && /venRes\.error/.test(purchaseOrdersSource) && /prodRes\.error/.test(purchaseOrdersSource) && /AvenizeState kind="error"/.test(purchaseOrdersSource)],
+  ['budgets fail closed when budget, department or cost-centre data fails', /budgetError/.test(budgetsSource) && /deptError/.test(budgetsSource) && /ccError/.test(budgetsSource) && /AvenizeState kind="error"/.test(budgetsSource)],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['skip navigation', /av-skip-link/.test(shellSource) && /id="avenize-main-content"/.test(shellSource)],
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
   ['labelled navigation landmarks', /aria-label="Primary navigation"/.test(shellSource) && /aria-label="Mobile navigation"/.test(shellSource)],
-  ['shared page header adopted by twenty-eight business pages', pageHeaderAdoption],
+  ['shared page header adopted by thirty business pages', pageHeaderAdoption],
   ['shared segmented control adopted by eight modules', segmentedControlAdoption],
   ['shared page header styling', /av-page-title/.test(refinement) && /av-page-header__actions/.test(refinement)],
   ['shared segmented control styling', /av-segmented-control__item/.test(refinement) && /aria-pressed/.test(fs.readFileSync(path.join(root, 'src/components/AvenizeSegmentedControl.tsx'), 'utf8'))],
