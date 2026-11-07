@@ -5,12 +5,12 @@ import {
   maskSignerEmail,
 } from './signature-public.ts'
 
-Deno.test('signature tokens must be 256-bit lowercase or uppercase hex', () => {
+Deno.test('signature tokens must be 256-bit lowercase hex', () => {
   const token = 'a'.repeat(64)
-  if (!isValidSignatureToken(token) || !isValidSignatureToken(token.toUpperCase())) {
+  if (!isValidSignatureToken(token)) {
     throw new Error('valid 64-character hex token was rejected')
   }
-  if (isValidSignatureToken('a'.repeat(48)) || isValidSignatureToken('g'.repeat(64))) {
+  if (isValidSignatureToken(token.toUpperCase()) || isValidSignatureToken('a'.repeat(48)) || isValidSignatureToken('g'.repeat(64))) {
     throw new Error('weak or non-hex token was accepted')
   }
 })
@@ -38,6 +38,8 @@ Deno.test('legacy private-bucket URL is reduced to a safe object path', () => {
   const path = `${businessId}/signatures/file%20name.pdf`
   const url = `https://example.supabase.co/storage/v1/object/public/documents/${path}`
   if (getSignatureDocumentPath(url, businessId) !== `${businessId}/signatures/file name.pdf`) throw new Error('legacy URL path was not decoded')
+  const traversal = `https://example.supabase.co/storage/v1/object/public/documents/${businessId}/signatures/%2e%2e/private.pdf`
+  if (getSignatureDocumentPath(traversal, businessId) !== null) throw new Error('encoded traversal was accepted')
 })
 
 Deno.test('other signer emails are masked', () => {
