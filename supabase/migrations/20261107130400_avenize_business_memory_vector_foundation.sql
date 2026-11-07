@@ -109,7 +109,7 @@ AS $function$
     chunk.chunk_index,
     chunk.title,
     chunk.content,
-    chunk.metadata,
+    (chunk.metadata - 'created_by'),
     (1.0 - (chunk.embedding <=> p_query_embedding))::DOUBLE PRECISION
   FROM public.business_knowledge_chunks AS chunk
   WHERE chunk.business_id = p_business_id
