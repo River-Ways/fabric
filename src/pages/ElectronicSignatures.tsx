@@ -236,8 +236,9 @@ export default function ElectronicSignatures() {
       const index = url.indexOf(marker)
       if (index >= 0) {
         try {
+          if (/%2f|%5c|%2e/i.test(url)) return null
           const path = decodeURIComponent(url.slice(index + marker.length).split('?')[0])
-          return path.startsWith(`${staff.business_id}/`) && !path.split('/').some(part => part === '..' || part === '.' || !part)
+          return !path.includes('%') && path.startsWith(`${staff.business_id}/`) && !path.split('/').some(part => part === '..' || part === '.' || !part)
             ? path
             : null
         } catch {
@@ -247,7 +248,7 @@ export default function ElectronicSignatures() {
     }
     if (/^https?:\/\//i.test(url)) return null
     const path = url.startsWith('documents/') ? url.slice('documents/'.length) : url
-    return path.startsWith(`${staff.business_id}/`) && !path.split('/').some(part => part === '..' || part === '.' || !part)
+    return !path.includes('%') && path.startsWith(`${staff.business_id}/`) && !path.split('/').some(part => part === '..' || part === '.' || !part)
       ? path
       : null
   }
