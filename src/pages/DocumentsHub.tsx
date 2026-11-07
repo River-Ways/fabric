@@ -10,6 +10,8 @@ import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import { AvenizeState } from '../components/AvenizeState'
 
 interface Document {
   id: string
@@ -119,6 +121,8 @@ export default function DocumentsHub() {
   const [documents, setDocuments] = useState<Document[]>([])
   const [folders, setFolders] = useState<FolderItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [folderError, setFolderError] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const [currentFolder, setCurrentFolder] = useState<string | null>(null)
@@ -133,8 +137,13 @@ export default function DocumentsHub() {
   }, [staff, currentFolder])
 
   const fetchDocuments = async () => {
-    if (!staff?.business_id) return
-
+    if (!staff?.business_id) {
+      setLoadError('Choose a business workspace to view its documents.')
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setLoadError(null)
     const { data, error } = await supabase
       .from('documents')
       .select('*')
@@ -145,7 +154,7 @@ export default function DocumentsHub() {
 
     if (error) {
       console.error('Error loading documents:', error)
-      setDocuments([])
+      setLoadError('Documents could not be loaded. The current list has been preserved.')
     } else {
       setDocuments(data || [])
     }
@@ -153,8 +162,11 @@ export default function DocumentsHub() {
   }
 
   const fetchFolders = async () => {
-    if (!staff?.business_id) return
-
+    if (!staff?.business_id) {
+      setFolderError('Choose a business workspace to view folders.')
+      return
+    }
+    setFolderError(null)
     const { data, error } = await supabase
       .from('document_folders')
       .select('*')
@@ -164,7 +176,7 @@ export default function DocumentsHub() {
 
     if (error) {
       console.error('Error loading folders:', error)
-      setFolders([])
+      setFolderError('Folder records could not be refreshed.')
     } else {
       setFolders(data || [])
     }
@@ -400,12 +412,10 @@ export default function DocumentsHub() {
     showToast('Folder renamed.', 'success')
   }
 
-  const filteredItems = [...folders, ...documents].filter(item => {
-    if ('name' in item) {
-      return item.name.toLowerCase().includes(searchQuery.toLowerCase())
-    }
-    return false
-  })
+  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const filteredFolders = folders.filter(folder => folder.name.toLowerCase().includes(normalizedQuery))
+  const filteredDocuments = documents.filter(document => document.name.toLowerCase().includes(normalizedQuery))
+  const filteredItemCount = filteredFolders.length + filteredDocuments.length
 
   const stats = {
     totalDocs: documents.length,
@@ -414,24 +424,17 @@ export default function DocumentsHub() {
     totalSize: documents.reduce((acc, d) => acc + d.size, 0),
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
+  if (loading) return <div className="p-6"><AvenizeState kind="loading" title="Loading documents" description="Preparing your business file library." /></div>
+
+  if (loadError && documents.length === 0) {
+    return <div className="p-6"><AvenizeState kind="error" title="Documents are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void fetchDocuments() }} /></div>
   }
 
   return (
     <div className="p-6">
+      {(loadError || folderError) && <AvenizeState kind="partial" compact title="Some document information is unavailable" description={[loadError, folderError].filter(Boolean).join(' ')} action={{ label: 'Retry', onClick: () => { void fetchDocuments(); void fetchFolders() } }} />}
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-black">Documents</h1>
-          <p className="text-sm text-black/60 mt-1">
-            Manage your business documents and files
-          </p>
-        </div>
+      <AvenizePageHeader title="Documents" description="Manage your business documents and files">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowNewFolderModal(true)}
@@ -448,7 +451,7 @@ export default function DocumentsHub() {
             Upload
           </button>
         </div>
-      </div>
+      </AvenizePageHeader>
 
       {/* Breadcrumb */}
       {currentFolder && (
@@ -543,7 +546,9 @@ export default function DocumentsHub() {
       </div>
 
       {/* Documents Grid/List */}
-      {filteredItems.length === 0 ? (
+      {filteredItemCount === 0 && normalizedQuery ? (
+        <AvenizeState kind="no-results" title="No matching files or folders" description="Try another search term or clear your search." />
+      ) : filteredItemCount === 0 ? (
         <EmptyState
           icon={File}
           title="No documents"
@@ -559,7 +564,7 @@ export default function DocumentsHub() {
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-4 gap-4">
           {/* Folders */}
-          {folders.map(folder => {
+          {filteredFolders.map(folder => {
               return (
               <div
                 key={folder.id}
@@ -583,7 +588,7 @@ export default function DocumentsHub() {
               )
           })}
           {/* Documents */}
-          {documents.map(doc => {
+          {filteredDocuments.map(doc => {
             const Icon = getFileIcon(doc.type)
             return (
               <div
