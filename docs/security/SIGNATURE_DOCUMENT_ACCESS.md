@@ -13,7 +13,7 @@ object.
   created after checking the business-scoped path.
 - External signers use the `signature-public` Edge Function. It validates a
   256-bit signing token, request/signer status and expiry, applies an IP-based
-  database rate limit, and returns a 15-minute signed URL.
+  database rate limit, and returns a signed URL with a 30-minute maximum lifetime (never beyond request expiry).
 - Public signing RPCs are no longer executable by `anon` or
   `authenticated`; the Edge Function uses the service role after validating
   the bearer token.
