@@ -1083,134 +1083,100 @@ GRANT EXECUTE ON FUNCTION public.confirm_receipt(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.reject_receipt(uuid) TO authenticated;
 
 -- Secondary roles are assigned by business admins, never self-granted.
+DO $verify$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
-      AND tablename = 'payroll_records'
-      AND policyname = 'payroll_business_all'
+      AND (
+        (tablename = 'payroll_records' AND policyname = 'payroll_business_all')
+        OR (tablename = 'payroll_items' AND policyname IN ('payroll_items business read','payroll_items business write'))
+        OR (tablename = 'payroll_runs' AND policyname = 'payroll_runs_tenant_read')
+        OR (tablename = 'avenize_payroll_runs' AND policyname = 'avenize_payroll_runs_select')
+        OR (tablename = 'avenize_payroll_lines' AND policyname = 'avenize_payroll_lines_select')
+        OR (tablename = 'staff_contracts' AND policyname IN ('staff_contracts_tenant_read','Staff access own contracts'))
+        OR (tablename = 'leave_balances' AND policyname IN ('leave_balances_tenant_read','Staff can view own balances','Admins can manage balances','Staff access own leave_balances'))
+        OR (tablename = 'leave_requests' AND policyname IN ('Leave requests same business','leave_requests_tenant_read','leave_requests_self_update','leave_requests_manager_all','Staff can view own leave requests','Staff can create leave requests','Staff can update own pending requests','Admins can manage all leave requests','Staff access own leave_requests'))
+        OR (tablename = 'attendance_records' AND policyname IN ('attendance_records_tenant_read','attendance_records_self_insert','attendance_records_self_update','Staff access own attendance','Staff can view own attendance','Staff can check in/out','Staff can update own records','Admins can manage all attendance'))
+        OR (tablename = 'performance_reviews' AND policyname IN ('performance_reviews_tenant_read','Staff access own performance'))
+        OR (tablename = 'company_documents' AND policyname = 'Staff access company_documents')
+        OR (tablename = 'legal_contracts' AND policyname = 'staff_access_legal_contracts')
+        OR (tablename = 'receipt_documents' AND policyname = 'receipt_documents_business_all')
+        OR (tablename = 'staff_commissions' AND policyname IN ('Staff access staff_commissions','staff_commissions_tenant_read'))
+        OR (tablename = 'staff_assignments' AND policyname = 'staff_assignments_tenant_all')
+        OR (tablename = 'staff_offboarding_cases' AND policyname = 'staff_offboarding_cases_business')
+        OR (tablename = 'staff_offboarding_items' AND policyname = 'staff_offboarding_items_business')
+        OR (tablename = 'staff_secondary_roles' AND policyname = 'staff_secondary_roles_self')
+      )
   ) THEN
-    RAISE EXCEPTION 'Permissive payroll_business_all policy remains';
+    RAISE EXCEPTION 'A permissive tenant-wide or self-write HR/payroll policy remains';
   END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'staff_contracts'
-      AND policyname = 'staff_contracts_tenant_read'
+    WHERE schemaname = 'storage' AND tablename = 'objects'
+      AND policyname IN (
+        'receipts_business_select','receipts_business_insert','receipts_business_update','receipts_business_delete',
+        'brand_assets_member_write','documents_business_update','documents_business_delete'
+      )
   ) THEN
-    RAISE EXCEPTION 'Permissive tenant-wide staff contract read policy remains';
+    RAISE EXCEPTION 'A permissive receipt/document storage policy remains';
   END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'payroll_items'
-      AND policyname IN ('payroll_items business read', 'payroll_items business write')
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'payroll_runs'
-      AND policyname = 'payroll_runs_tenant_read'
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'avenize_payroll_lines'
-      AND policyname = 'avenize_payroll_lines_select'
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'leave_requests'
-      AND policyname IN ('Leave requests same business', 'leave_requests_tenant_read', 'leave_requests_self_update')
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename IN ('leave_balances','attendance_records','performance_reviews')
-      AND policyname IN ('leave_balances_tenant_read','attendance_records_tenant_read','performance_reviews_tenant_read')
-  ) THEN
-    RAISE EXCEPTION 'A tenant-wide HR/payroll policy remains';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'attendance_records'
-      AND policyname IN ('attendance_records_self_insert','attendance_records_self_update')
-  ) THEN
-    RAISE EXCEPTION 'Direct employee attendance writes remain enabled';
-  END IF;
-
-  IF NOT has_function_privilege('authenticated',
-      'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated',
-      'public.reject_leave_request(uuid,uuid,text)', 'EXECUTE')
-     OR has_function_privilege('anon',
-      'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
-     OR has_function_privilege('anon',
-      'public.reject_leave_request(uuid,uuid,text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'Leave approval RPC execution grants are incorrect';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'leave_requests' AND column_name = 'approved_by'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'leave_requests' AND column_name = 'approved_at'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'leave_requests' AND column_name = 'rejection_reason'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'leave_balances' AND column_name = 'updated_at'
-  ) THEN
-    RAISE EXCEPTION 'Leave approval schema repair is incomplete';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'leave_balances'
-      AND policyname IN ('Staff can view own balances','Admins can manage balances','Staff access own leave_balances','leave_balances_tenant_read')
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'leave_requests'
-      AND policyname IN ('Staff can view own leave requests','Staff can create leave requests','Staff can update own pending requests','Admins can manage all leave requests','Staff access own leave_requests','Leave requests same business','leave_requests_tenant_read','leave_requests_self_update','leave_requests_manager_all')
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'attendance_records'
-      AND policyname IN ('Staff can view own attendance','Staff can check in/out','Staff can update own records','Admins can manage all attendance','Staff access own attendance','attendance_records_self_insert','attendance_records_self_update','attendance_records_tenant_read')
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'performance_reviews'
-      AND policyname IN ('Staff access own performance','performance_reviews_tenant_read')
-  ) THEN
-    RAISE EXCEPTION 'Legacy or permissive HR policies remain';
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='payroll_records' AND policyname='payroll_select_same_business')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='payroll_records' AND policyname='payroll_manage_admin')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='payroll_items' AND policyname='payroll_items_self_or_management_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='payroll_items' AND policyname='payroll_items_management_write')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='leave_requests' AND policyname='leave_requests_self_insert')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='leave_requests' AND policyname='leave_requests_manager_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='attendance_records' AND policyname='attendance_records_select')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='attendance_records' AND policyname='attendance_records_manager_all')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_contracts' AND policyname='staff_contracts_self_or_manager_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='receipt_documents' AND policyname='receipt_documents_self_or_manager_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_commissions' AND policyname='staff_commissions_self_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_assignments' AND policyname='staff_assignments_self_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_offboarding_cases' AND policyname='staff_offboarding_cases_management_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_offboarding_items' AND policyname='staff_offboarding_items_management_read')
+     OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='staff_secondary_roles' AND policyname='staff_secondary_roles_self_read') THEN
+    RAISE EXCEPTION 'Expected scoped HR/payroll policies are missing';
   END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'leave_requests'
-      AND policyname = 'leave_requests_self_insert'
+    WHERE schemaname='public' AND tablename='leave_requests'
+      AND policyname='leave_requests_self_insert'
       AND with_check ILIKE '%status%'
       AND with_check ILIKE '%approved_by%'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'leave_requests'
-      AND policyname = 'leave_requests_manager_read'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'attendance_records'
-      AND policyname = 'attendance_records_select'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'attendance_records'
-      AND policyname = 'attendance_records_manager_all'
   ) THEN
-    RAISE EXCEPTION 'Scoped HR read/write policies are missing';
+    RAISE EXCEPTION 'Leave request self-insert is not pending-only';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated','public.avenize_can_access_payroll_item(uuid,uuid,boolean)','EXECUTE')
+     OR has_function_privilege('anon','public.avenize_can_access_payroll_item(uuid,uuid,boolean)','EXECUTE') THEN
+    RAISE EXCEPTION 'Payroll item access helper grants are incorrect';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated','public.create_receipt_upload_path(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.finalize_receipt_extraction(uuid,text,jsonb)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.confirm_receipt(uuid)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.reject_receipt(uuid)','EXECUTE')
+     OR has_function_privilege('anon','public.confirm_receipt(uuid)','EXECUTE')
+     OR has_function_privilege('anon','public.reject_receipt(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Receipt RPC grants are incorrect';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated','public.approve_leave_request(uuid,uuid,text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.reject_leave_request(uuid,uuid,text)','EXECUTE')
+     OR has_function_privilege('anon','public.approve_leave_request(uuid,uuid,text)','EXECUTE')
+     OR has_function_privilege('anon','public.reject_leave_request(uuid,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Leave approval RPC grants are incorrect';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='leave_requests' AND column_name='approved_by')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='leave_requests' AND column_name='approved_at')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='leave_requests' AND column_name='rejection_reason')
+     OR NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='leave_balances' AND column_name='updated_at') THEN
+    RAISE EXCEPTION 'Leave approval schema repair is incomplete';
   END IF;
 
   IF position('days_requested' in pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure)) = 0
@@ -1220,65 +1186,16 @@ BEGIN
     RAISE EXCEPTION 'Leave approval RPCs still reference the missing total_days field';
   END IF;
 
-  ) THEN
-    RAISE EXCEPTION 'Legacy self-write HR policies remain';
-  END IF;
-
   IF EXISTS (
     SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'staff_contracts'
-      AND policyname IN ('staff_contracts_tenant_read', 'Staff access own contracts')
-  ) THEN
-    RAISE EXCEPTION 'Broad staff contract policy remains';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'payroll_runs'
-      AND policyname = 'payroll_runs_tenant_read'
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'avenize_payroll_runs'
-      AND policyname = 'avenize_payroll_runs_select'
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'avenize_payroll_lines'
-      AND policyname = 'avenize_payroll_lines_select'
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'attendance_records'
-      AND policyname = 'attendance_records_tenant_read'
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'performance_reviews'
-      AND policyname = 'performance_reviews_tenant_read'
-  ) THEN
-    RAISE EXCEPTION 'A tenant-wide payroll or HR read policy remains';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'payroll_records'
-      AND policyname = 'payroll_select_same_business'
+    WHERE schemaname='storage' AND tablename='objects'
+      AND policyname IN ('receipts_business_select','receipts_business_insert','receipts_business_update','receipts_business_delete')
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'payroll_records'
-      AND policyname = 'payroll_manage_admin'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'staff_contracts'
-      AND policyname = 'staff_contracts_self_or_manager_read'
+    WHERE schemaname='storage' AND tablename='objects'
+      AND policyname='receipts_self_or_manager_select'
   ) THEN
-    RAISE EXCEPTION 'Expected scoped payroll/contract policies are missing';
+    RAISE EXCEPTION 'Receipt storage privacy policies are incomplete';
   END IF;
 END
 $verify$;
