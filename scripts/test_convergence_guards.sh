@@ -90,11 +90,22 @@ approved = json.load(open("supabase/contract/convergence_plan.approved.json"))
 for m in repairs:
     if m not in approved["reviewed_apply_set"]:
         approved["reviewed_apply_set"].append(m)
-    approved["migration_sha256"][m] = hashlib.sha256((root / m).read_bytes()).hexdigest()
+# This is an isolated test fixture, not an approval artifact. Re-pin every
+# migration in the fixture to the current branch bytes so each negative control
+# reaches the guard it is intended to exercise rather than failing early on an
+# unrelated stale hash from the committed approval snapshot.
+for m in approved["reviewed_apply_set"]:
+    path = root / m
+    if not path.is_file():
+        raise SystemExit(f"fixture error: required migration is missing: {m}")
+    approved["migration_sha256"][m] = hashlib.sha256(path.read_bytes()).hexdigest()
 if isinstance(approved.get("summary"), dict):
     approved["summary"]["reviewed_apply_migrations"] = len(approved["reviewed_apply_set"])
 json.dump(approved, open(approved_out, "w"))
-json.dump({"reviewed_apply_set": approved["reviewed_apply_set"]}, open(plan_out, "w"))
+json.dump({
+    "reviewed_apply_set": approved["reviewed_apply_set"],
+    "summary": {"reviewed_apply_migrations": len(approved["reviewed_apply_set"])},
+}, open(plan_out, "w"))
 PYEOF
 }
 build_valid_plan
@@ -221,7 +232,8 @@ run_validator; expect_refusal "path traversal entry" 9 $? "$VOUT"
 # compares BOTH documents' summaries against the plan's set length, so a
 # different-length fixture would trip the count rule and never reach the diff
 # rule this case exists to exercise. An equal-length swap isolates the diff.
-cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp "$TMP/valid_plan.json" "$TMP/plan.json"
+cp "$TMP/valid_approved.json" "$TMP/approved.json"
 python3 - "$TMP/plan.json" <<'PY'
 import json,sys
 p=json.load(open(sys.argv[1]))
@@ -240,8 +252,8 @@ rm -f "$TMP/approved.json"
 run_validator; expect_refusal "approved snapshot missing" 6 $? "$VOUT"
 
 # 10. sha256 changed after review (restore plan + approved, corrupt a migration hash)
-cp supabase/contract/convergence_plan.json "$TMP/plan.json"
-cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+cp "$TMP/valid_plan.json" "$TMP/plan.json"
+cp "$TMP/valid_approved.json" "$TMP/approved.json"
 python3 - "$TMP/approved.json" <<'PY'
 import json,sys
 p=json.load(open(sys.argv[1]))
@@ -438,9 +450,9 @@ expect_code "order checker accepts the SQL body after its table" 0 $rc
 # The whole chain must stay clean, and the fix must be in the approved set.
 out=$(python3 scripts/check_convergence_order_dependencies.py --all 2>&1); rc=$?
 expect_code "full migration chain has no forward SQL-body reference" 0 $rc
-python3 - <<'PY' >"$TMP/hasfix"
-import json
-s = json.load(open("supabase/contract/convergence_plan.approved.json"))["reviewed_apply_set"]
+python3 - "$TMP/valid_approved.json" <<'PY' >"$TMP/hasfix"
+import json, sys
+s = json.load(open(sys.argv[1]))["reviewed_apply_set"]
 print("yes" if "zzzb_security_audit_log_bootstrap.sql" in s else "no")
 PY
 case "$(cat "$TMP/hasfix")" in
@@ -521,7 +533,7 @@ if [ "$rc" -ne 0 ]; then printf '%s\n' "$out"; fi
 # the reviewed set, after the closure at 24). This evaluates the same invariant
 # against the final state, and carries its own negative control (it re-runs the
 # evaluation with one membership predicate removed and must report an offender).
-out=$(python3 scripts/check_final_authorization_state.py 2>&1); rc=$?
+out=$(APPROVED_FILE="$TMP/valid_approved.json" python3 scripts/check_final_authorization_state.py 2>&1); rc=$?
 expect_code "final-state authorization: no later grant reopens a guarded RPC" 0 "$rc"
 [ "$rc" -eq 0 ] || printf '%s\n' "$out"
 case "$out" in
@@ -551,10 +563,10 @@ esac
 
 # The repair must be IN the reviewed apply set — a repair that exists but is not
 # applied is exactly the CL-58 defect shape.
-out=$(python3 -c "
-import json
-plan = json.load(open('supabase/contract/convergence_plan.json'))
-appr = json.load(open('supabase/contract/convergence_plan.approved.json'))
+out=$(PLAN_FILE="$TMP/valid_plan.json" APPROVED_FILE="$TMP/valid_approved.json" python3 -c "
+import json, os
+plan = json.load(open(os.environ['PLAN_FILE']))
+appr = json.load(open(os.environ['APPROVED_FILE']))
 assert '20261025000000_frontend_contract_column_repair.sql' in plan['reviewed_apply_set']
 assert '20261025000000_frontend_contract_column_repair.sql' in appr['reviewed_apply_set']
 print('in-set')
