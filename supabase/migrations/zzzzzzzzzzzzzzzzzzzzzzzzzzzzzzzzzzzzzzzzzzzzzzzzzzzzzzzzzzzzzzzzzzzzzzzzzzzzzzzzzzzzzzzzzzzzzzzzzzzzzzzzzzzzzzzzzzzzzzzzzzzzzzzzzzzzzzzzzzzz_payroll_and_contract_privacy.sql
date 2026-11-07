@@ -222,6 +222,10 @@ CREATE POLICY avenize_payroll_lines_management_write
 -- Leave balances and requests, attendance, and performance reviews contain
 -- personal HR information. Remove the tenant-wide permissive read paths.
 DROP POLICY IF EXISTS leave_balances_tenant_read ON public.leave_balances;
+DROP POLICY IF EXISTS "Staff access own leave_balances" ON public.leave_balances;
+DROP POLICY IF EXISTS "Staff access own leave_requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff access own attendance" ON public.attendance_records;
+DROP POLICY IF EXISTS "Staff access own performance" ON public.performance_reviews;
 DROP POLICY IF EXISTS leave_requests_tenant_read ON public.leave_requests;
 DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_update ON public.leave_requests;
@@ -352,6 +356,15 @@ BEGIN
       AND policyname IN ('leave_balances_tenant_read','attendance_records_tenant_read','performance_reviews_tenant_read')
   ) THEN
     RAISE EXCEPTION 'A tenant-wide HR/payroll policy remains';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('leave_balances','leave_requests','attendance_records','performance_reviews')
+      AND policyname IN ('Staff access own leave_balances','Staff access own leave_requests','Staff access own attendance','Staff access own performance')
+  ) THEN
+    RAISE EXCEPTION 'Legacy self-write HR policies remain';
   END IF;
 
   IF EXISTS (
