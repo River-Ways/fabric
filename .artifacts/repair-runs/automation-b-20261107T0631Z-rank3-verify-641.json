@@ -1,0 +1,55 @@
+{
+  "run_id": "automation-b-20261107T0631Z",
+  "timestamp": "2026-11-07T06:40:00Z",
+  "mode": "DEDUP_VERIFY (with minimal in-branch fix)",
+  "issue": 640,
+  "issue_refs": [636, 645, 641],
+  "candidate_sha_at_clone": "1fb8f88c7fe75e3e50b7be00b1b111ed6c2954d0",
+  "pr_under_verification": 641,
+  "pr_branch": "openhands/640-migration-replay-guard",
+  "pr_base": "main",
+  "pr_head_before_this_run": "b4c9dd5c027641c1052275c1310974159e02774b",
+  "pr_head_after_this_run": "7778822ec392dbb585b7f8ca220009d0b41b5ff0",
+  "tool_versions": {"python3": "3.13.15", "node": "v24.22.1", "git": "2.47.3"},
+  "verdict": "PR_641_CORRECT_BUT_HAD_A_FAIL_OPEN_GAP__FIXED_IN_BRANCH__NO_COMPETING_PR",
+  "what_pr_641_does": {
+    "files": [
+      "scripts/check_migration_replay_guards.py (no-DB static scanner)",
+      "scripts/migration_replay_guards_baseline.json (ratchet, 25 entries)",
+      "scripts/test_migration_replay_guards.sh (fixture regression test)",
+      ".github/workflows/ci.yml (new blocking job 'Migration Replay Guards')"
+    ],
+    "summary": "Flags any written form of a multiply-defined SECURITY DEFINER tenant RPC (accepts p_business_id) whose body carries no membership guard. Ratchet against a baseline so NEW unguarded forms fail while known ones (issue #640) are reported."
+  },
+  "commands_and_results": [
+    {"cmd": "bash scripts/test_migration_replay_guards.sh (at b4c9dd5c)", "exit": 0, "out": "8 passed, 0 failed"},
+    {"cmd": "python3 scripts/check_migration_replay_guards.py (at b4c9dd5c)", "exit": 0, "out": "scanned 161 defs, 37 multiply-defined, 27 findings all baselined, 0 new"},
+    {"cmd": "negative control: append new unguarded duplicate RPC to real tree", "exit": 1, "out": "3 NEW unguarded written form(s) -> FAIL (ratchet is load-bearing)"},
+    {"cmd": "negative control: empty baseline on real tree", "exit": 1, "out": "27 findings become NEW -> FAIL (baseline is load-bearing)"},
+    {"cmd": "FAIL-OPEN probe: body mentions public.staff + auth.uid() but does not correlate them", "exit": 0, "out": "AT b4c9dd5c the probe is classified GUARDED -> scanner passes a non-authorizing body (FALSE NEGATIVE)"},
+    {"cmd": "python3 -m py_compile scripts/check_migration_replay_guards.py (patched)", "exit": 0, "out": "compile OK"},
+    {"cmd": "bash scripts/test_migration_replay_guards.sh (at 7778822e)", "exit": 0, "out": "10 passed, 0 failed (adds non-correlated -> 1, actor-variable-correlated -> 0)"},
+    {"cmd": "python3 scripts/check_migration_replay_guards.py --json (at 7778822e)", "exit": 0, "out": "scanned 161, multiply-defined 37, findings 27, new 0, resolved 0; finding_keys == baseline_keys"},
+    {"cmd": "real-tree regression: prototype tightened predicate over all 161 defs", "exit": 0, "out": "0 guarded->unguarded flips (baseline unchanged)"},
+    {"cmd": "FAIL-OPEN probe at 7778822e", "exit": 1, "out": "3 NEW unguarded written form(s) -> now caught"}
+  ],
+  "criteria": {
+    "scanner_detects_defect_class": {"status": "TEST-CONFIRMED", "note": "flags unguarded forms + unguarded last definition; #636 shape (unguarded sql + guarded closure) refused"},
+    "ratchet_load_bearing": {"status": "TEST-CONFIRMED", "note": "new unguarded form -> exit 1; empty baseline -> exit 1"},
+    "fails_closed_contract": {"status": "GAP_FOUND_AND_FIXED", "note": "at b4c9dd5c a non-correlated membership mention passed (false negative), contradicting the scanner's own 'fails closed' docstring. Tightened to require actor correlation. 0 real-tree regressions."},
+    "ci_wiring_reachable": {"status": "SOURCE-CONFIRMED", "note": "job 'Migration Replay Guards' added to ci.yml; ci.yml triggers on push/pull_request to main. PR #641 base is main."},
+    "ci_wiring_executed": {"status": "BLOCKED", "note": "run 41015424544 job 123930563044 (Migration Replay Guards) on PR #641 head b4c9dd5c has runner_id=0, steps=0 => INFRASTRUCTURE BLOCKED, never PASS (charter rule 7)."}
+  },
+  "issue_640_claim_reconciled": {
+    "issue_says": "6 last-definition-unguarded RPCs: country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary",
+    "scanner_reports": "2 last-definition-unguarded: public.current_metrics, public.diagnose_business",
+    "finding": "The '6' was produced by the ORIGINAL proposed scanner (.artifacts/proposed/check_migration_replay_guards.py), which recognized ONLY helper-call guards and not inline staff+auth.uid(). Four of the six carry a legitimate inline staff+auth.uid() guard and are correctly guarded (SOURCE-CONFIRMED by reading each body: country_market_analysis, is_business_in_trial, log_platform_error, payment_funnel_summary). PR #641's scanner corrects this; the '6' is stale, not a regression."
+  },
+  "not_verified": [
+    "CI execution of the Migration Replay Guards job (runner_id=0, zero steps = infrastructure BLOCKED).",
+    "DB-backed chain replay of the #636/#645 defect (no PostgreSQL/Supabase in sandbox) - BLOCKED, verification gap.",
+    "Part B of #640 (repair the 27 baselined unguarded forms) - edits the approved apply set, a human scope decision. NOT attempted.",
+    "The scanner cannot prove semantic authorization; a non-correlated-but-cleverly-shaped predicate could still evade. Documented as a residual."
+  ],
+  "safety": "No production contact, no database, no network in any check. Read + investigate + isolated-branch fix only. No competing PR; commit pushed to the existing PR #641 branch. No merge."
+}
