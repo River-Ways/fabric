@@ -91,6 +91,8 @@ for m in repairs:
     if m not in approved["reviewed_apply_set"]:
         approved["reviewed_apply_set"].append(m)
     approved["migration_sha256"][m] = hashlib.sha256((root / m).read_bytes()).hexdigest()
+if isinstance(approved.get("summary"), dict):
+    approved["summary"]["reviewed_apply_migrations"] = len(approved["reviewed_apply_set"])
 json.dump(approved, open(approved_out, "w"))
 json.dump({"reviewed_apply_set": approved["reviewed_apply_set"]}, open(plan_out, "w"))
 PYEOF
