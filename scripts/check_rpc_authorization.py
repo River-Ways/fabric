@@ -2,21 +2,12 @@
 """Static authorization audit for SECURITY DEFINER RPCs.
 
 WHY THIS EXISTS
-    Three cross-tenant write defects were found by hand in one session, all the
-    same shape:
-
-      set_reporting_manager   took p_staff_id, derived the business, wrote
-                              reporting_structure, no authorization check
-      approve_requisition     took p_requisition_id, derived the business,
-                              wrote requisitions + approval_decisions, no check
-      create_portal_session   took p_invitation_id, wrote portal_sessions,
-                              no check
-
-    All three were SECURITY DEFINER, so RLS did not apply, and all three were
-    reachable by `anon` through the 998 blanket grant. The existing tenant
-    closure (zz_rpc_tenant_guards_closure and its generator) covers functions
-    that accept a `p_business_id` parameter. Every one of these takes a ROW id
-    and derives the business itself, so none were in scope.
+    Three cross-tenant write defects were found historically, all the same
+    shape: row-id parameters derived a tenant without validating the caller.
+    Those findings drove the tenant-guard closure and the explicit service-role
+    restriction on `create_portal_session`. The original blanket-grant
+    exposure has since been narrowed; this script remains as a regression
+    check so row-id and caller-supplied actor patterns do not return.
 
     The lesson is not "add three guards" -- it is that the shape was never
     checked. This script checks the shape.
