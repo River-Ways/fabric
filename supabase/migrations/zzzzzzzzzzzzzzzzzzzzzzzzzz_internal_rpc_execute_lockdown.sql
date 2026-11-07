@@ -37,3 +37,11 @@ BEGIN
   END IF;
 END
 $track_event$;
+
+
+-- Security audit logging has no live browser caller and requires an authenticated
+-- identity. Keep it available only to trusted server-side operations.
+REVOKE EXECUTE ON FUNCTION public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)
+  TO service_role;
