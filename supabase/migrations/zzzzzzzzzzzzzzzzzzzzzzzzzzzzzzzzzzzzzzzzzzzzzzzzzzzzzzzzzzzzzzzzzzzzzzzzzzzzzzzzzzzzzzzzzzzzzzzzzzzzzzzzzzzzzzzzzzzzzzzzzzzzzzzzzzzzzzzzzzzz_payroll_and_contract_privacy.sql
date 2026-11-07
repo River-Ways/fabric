@@ -248,6 +248,8 @@ CREATE POLICY performance_reviews_self_read
 -- Employment contracts are visible to the employee concerned and to
 -- owner/admin/manager staff in that same business, never the whole tenant.
 DROP POLICY IF EXISTS staff_contracts_tenant_read ON public.staff_contracts;
+DROP POLICY IF EXISTS "Staff access own contracts" ON public.staff_contracts;
+DROP POLICY IF EXISTS staff_contracts_manager_all ON public.staff_contracts;
 DROP POLICY IF EXISTS staff_contracts_self_or_manager_read ON public.staff_contracts;
 
 CREATE POLICY staff_contracts_self_or_manager_read
@@ -270,6 +272,35 @@ CREATE POLICY staff_contracts_self_or_manager_read
             WHERE manager.business_id = target.business_id
               AND manager.role = ANY (ARRAY['owner', 'admin', 'manager'])
           )
+        )
+    )
+  );
+
+CREATE POLICY staff_contracts_manager_all
+  ON public.staff_contracts
+  FOR ALL
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = staff_contracts.staff_id
+        AND target.business_id = (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
+          LIMIT 1
+        )
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.staff target
+      WHERE target.id = staff_contracts.staff_id
+        AND target.business_id = (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
+          LIMIT 1
         )
     )
   );
