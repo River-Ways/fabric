@@ -143,6 +143,7 @@ Deno.serve(async (request) => {
       index_manual_note: 10,
       search: 60,
       delete_manual_note: 20,
+      reindex_my_pending_notes: 2,
     }
     const operationLimit = limits[body.operation]
     if (!operationLimit) return json({ error: 'Unsupported operation.' }, 400, origin)
@@ -159,6 +160,62 @@ Deno.serve(async (request) => {
     if (allowed !== true) {
       return json({ error: 'Business memory request limit reached. Please try again shortly.' }, 429, origin)
     }
+    if (body.operation === 'reindex_my_pending_notes') {
+      if (!Deno.env.get('CF_ACCOUNT_ID') || !Deno.env.get('CF_API_TOKEN')) {
+        return json({ error: 'Semantic indexing is not configured. Keyword search remains available.' }, 503, origin)
+      }
+      const serviceClient = createClient(supabaseUrl, serviceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+      const { data: pending, error: pendingError } = await serviceClient
+        .from('business_knowledge_chunks')
+        .select('id,title,content,metadata')
+        .eq('business_id', staff.business_id)
+        .eq('created_by', authData.user.id)
+        .eq('source_type', 'manual_note')
+        .eq('embedding_model', MODEL)
+        .is('embedding', null)
+        .order('updated_at', { ascending: true })
+        .limit(10)
+      if (pendingError) throw pendingError
+
+      let reindexed = 0
+      let failed = 0
+      for (const note of pending ?? []) {
+        if (!isRecord(note) || !validUuid(note.id) || typeof note.content !== 'string') continue
+        try {
+          const vector = await embed(`${typeof note.title === 'string' ? note.title : ''}\\n\\n${note.content}`)
+          const metadata = isRecord(note.metadata) ? note.metadata : {}
+          const { error: updateError } = await serviceClient
+            .from('business_knowledge_chunks')
+            .update({
+              embedding: `[${vector.join(',')}]`,
+              embedding_version: 1,
+              metadata: { ...metadata, embedding_status: 'ready' },
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', note.id)
+            .eq('business_id', staff.business_id)
+            .eq('created_by', authData.user.id)
+          if (updateError) throw updateError
+          reindexed += 1
+        } catch {
+          failed += 1
+        }
+      }
+
+      const { count: remaining, error: countError } = await serviceClient
+        .from('business_knowledge_chunks')
+        .select('id', { count: 'exact', head: true })
+        .eq('business_id', staff.business_id)
+        .eq('created_by', authData.user.id)
+        .eq('source_type', 'manual_note')
+        .eq('embedding_model', MODEL)
+        .is('embedding', null)
+      if (countError) throw countError
+      return json({ success: true, reindexed, failed, remaining_pending: remaining ?? 0 }, 200, origin)
+    }
+
     if (body.operation === 'index_manual_note') {
       const sourceId = body.source_id
       const title = cleanText(body.title, 180)
