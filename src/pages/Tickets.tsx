@@ -70,6 +70,8 @@ export default function Tickets() {
   const [isInternal, setIsInternal] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [replyError, setReplyError] = useState<string | null>(null)
+  const [replyLoading, setReplyLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [showNewTicket, setShowNewTicket] = useState(false)
@@ -118,12 +120,23 @@ export default function Tickets() {
 
   const loadTicketDetails = async (ticket: TicketType) => {
     setSelectedTicket(ticket)
-    const { data } = await supabase
-      .from('ticket_replies')
-      .select('*')
-      .eq('ticket_id', ticket.id)
-      .order('created_at', { ascending: true })
-    setReplies((data as Reply[]) ?? [])
+    setReplies([])
+    setReplyLoading(true)
+    setReplyError(null)
+    try {
+      const { data, error } = await supabase
+        .from('ticket_replies')
+        .select('*')
+        .eq('ticket_id', ticket.id)
+        .order('created_at', { ascending: true })
+      if (error) throw error
+      setReplies((data as Reply[]) ?? [])
+    } catch (error) {
+      console.error('Ticket replies could not be loaded:', error)
+      setReplyError('Replies could not be loaded. Retry to verify the conversation before responding.')
+    } finally {
+      setReplyLoading(false)
+    }
   }
 
   const createTicket = async () => {
@@ -355,7 +368,10 @@ export default function Tickets() {
             </div>
 
             {/* Replies */}
-            {replies.map((reply) => (
+            {replyLoading && <AvenizeState kind="loading" title="Loading conversation" description="Retrieving ticket replies." compact />}
+            {replyError && <AvenizeState kind="error" title="Conversation unavailable" description={replyError} action={{ label: 'Retry', onClick: () => selectedTicket && void loadTicketDetails(selectedTicket) }} compact />}
+            {!replyLoading && !replyError && replies.length === 0 && <AvenizeState kind="first-use" title="No replies yet" description="Send the first response to continue this support conversation." compact />}
+            {!replyLoading && !replyError && replies.map((reply) => (
               <div
                 key={reply.id}
                 className={`rounded-2xl p-4 border ${
