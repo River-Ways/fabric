@@ -79,3 +79,20 @@ All four pages now use the canonical page header; the closeout registry has been
 ### Verification boundary
 
 These are source changes and static acceptance assertions. The next Cloudflare build must pass lint, unit tests, the redesign closeout gate and production build for the exact latest branch SHA. No role-matrix browser review, screenshot evidence, accessibility audit or independent review has yet been completed. The redesign remains draft and production remains frozen.
+
+## RED-05 continuation — procurement and budget integrity (2026-11-07)
+
+Two further finance/procurement surfaces now use the shared page header and fail visibly when required source data cannot be read:
+
+- **Purchase Orders:** order, vendor and product queries are treated as one required workspace load. If any source fails, the page preserves existing state and reports the unavailable source rather than presenting no purchase orders or allowing reference-data gaps to look like a valid workspace.
+- **Budgets:** budget, department and cost-centre query errors are checked explicitly. A failed source no longer becomes a zero budget or incomplete allocation summary; the page offers a retry.
+
+The shared page-header contract is now adopted by 30 pages. The closeout gate checks these procurement/budget failure contracts in addition to the four prior module continuations.
+
+### Additional source identity
+
+- Purchase Orders: `cb5b4c9d2f04b4502689ee7720a3c49e451bbf3d`
+- Budgets: `5ec3ba58f141f4f5f633ca62161cd7fd12865a09`
+- Expanded closeout gate: `e5367848ba7b012a9d01d15ee9a1329ea3db5873`
+
+These source changes remain pending the exact-head Cloudflare build and browser-level workflow verification. No purchase order or budget records were written to production.
