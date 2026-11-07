@@ -171,7 +171,7 @@ Deno.serve(async (request) => {
       let vector: number[] | null = null
       if (Deno.env.get('CF_ACCOUNT_ID') && Deno.env.get('CF_API_TOKEN')) {
         try { vector = await embed(`${title}\n\n${content}`) }
-        catch (error) { console.warn('[business-memory] embedding unavailable; saved note will use text search fallback') }
+        catch { console.warn('[business-memory] embedding unavailable; saved note will use text search fallback') }
       }
       const contentHash = await sha256(content)
       const scopedSourceId = await ownerScopedSourceId(sourceId, authData.user.id)
