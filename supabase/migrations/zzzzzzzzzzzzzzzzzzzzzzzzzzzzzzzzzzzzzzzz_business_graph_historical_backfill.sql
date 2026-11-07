@@ -5,6 +5,34 @@
 -- Idempotent: link_entities upserts by the canonical edge key.
 -- Does not replay process_business_event or unrelated workflows.
 
+
+-- 998_create_all_missing_tables.sql blanket-grants table and function access.
+-- Re-close this feature's privilege boundaries after that legacy migration.
+REVOKE ALL ON TABLE public.business_knowledge_chunks FROM PUBLIC, anon, authenticated;
+GRANT SELECT (
+  id, business_id, source_type, source_id, chunk_index, title, content,
+  search_document, content_hash, embedding, embedding_model, embedding_version,
+  metadata, created_at, updated_at
+) ON TABLE public.business_knowledge_chunks TO authenticated;
+
+REVOKE ALL ON FUNCTION public.consume_business_memory_rate_limit(UUID, TEXT, INTEGER, INTEGER)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_business_memory_rate_limit(UUID, TEXT, INTEGER, INTEGER)
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.search_business_knowledge_chunks(UUID, extensions.vector, DOUBLE PRECISION, INTEGER)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.search_business_knowledge_chunks(UUID, extensions.vector, DOUBLE PRECISION, INTEGER)
+  TO authenticated;
+
+REVOKE ALL ON FUNCTION public.search_business_knowledge_chunks_text(UUID, TEXT, INTEGER)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.search_business_knowledge_chunks_text(UUID, TEXT, INTEGER)
+  TO authenticated;
+
+REVOKE ALL ON FUNCTION public.handler_derive_relationships(UUID)
+  FROM PUBLIC, anon, authenticated;
+
 DO $backfill$
 DECLARE
   ev RECORD;
