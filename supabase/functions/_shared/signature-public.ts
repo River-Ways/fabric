@@ -35,7 +35,7 @@ export function getSignatureDocumentPath(rawValue: unknown, businessId: string):
 
   if (path.includes('%')) return null
   const segments = path.split('/')
-  if (segments.length < 3 || segments[0] !== businessId) return null
+  if (segments.length < 3 || segments[0] !== businessId || segments[1] !== 'signatures') return null
   if (segments.some(segment => !segment || segment === '.' || segment === '..' || /[\\\u0000-\u001f]/.test(segment))) return null
   if (!/\.(pdf|png|jpe?g|webp)$/i.test(segments[segments.length - 1])) return null
   return path
