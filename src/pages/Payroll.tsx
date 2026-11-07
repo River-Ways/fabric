@@ -75,7 +75,7 @@ export default function PayrollPage() {
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
-  const [allStaff, setAllStaff] = useState<Staff[]>([])
+  const [, setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [staffLoadError, setStaffLoadError] = useState<string | null>(null)
