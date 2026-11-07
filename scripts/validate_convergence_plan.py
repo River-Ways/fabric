@@ -125,6 +125,11 @@ SECURITY_REPAIR_MIGRATIONS = (
     # (a Paddle lifecycle webhook can never settle). Applying this set WITHOUT
     # this file therefore INSTALLS the defect the set is meant to close.
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_internal_caller_guard_restoration.sql",
+    # Frontend contracts referenced by shipped pages but absent from the live
+    # schema because earlier CREATE TABLE IF NOT EXISTS migrations were no-ops.
+    # This deterministic additive repair is generated from the migration chain
+    # and is required before the UI can safely rely on those declared columns.
+    "20261025000000_frontend_contract_column_repair.sql",
 )
 
 
