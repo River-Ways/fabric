@@ -27,9 +27,10 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: portal invitation lookup is not strict-token/service-role-only';
   END IF;
 
-  IF has_function_privilege('anon','public.queue_portal_invitation_email(uuid,text)','EXECUTE')
-     OR has_function_privilege('authenticated','public.queue_portal_invitation_email(uuid,text)','EXECUTE')
-     OR NOT has_function_privilege('service_role','public.queue_portal_invitation_email(uuid,text)','EXECUTE') THEN
+  IF to_regprocedure('public.queue_portal_invitation_email(uuid,text)') IS NOT NULL
+     AND (has_function_privilege('anon','public.queue_portal_invitation_email(uuid,text)','EXECUTE')
+       OR has_function_privilege('authenticated','public.queue_portal_invitation_email(uuid,text)','EXECUTE')
+       OR NOT has_function_privilege('service_role','public.queue_portal_invitation_email(uuid,text)','EXECUTE')) THEN
     RAISE EXCEPTION 'TEST FAIL: legacy portal email RPC remains client-callable';
   END IF;
 END
