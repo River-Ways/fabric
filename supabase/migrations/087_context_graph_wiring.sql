@@ -152,8 +152,6 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- Register the handler AFTER propagation (run_order 5) and BEFORE freshness
 -- (run_order 10). Covers the canonical capture events; future events
 -- (InvoiceCreated etc., U6) will register it too.
-LOCK TABLE public.business_event_handlers IN SHARE ROW EXCLUSIVE MODE;
-
 WITH desired(event_type, handler_fn, run_order) AS (
   VALUES
     ('DealWon'::TEXT, 'handler_derive_relationships'::TEXT, 6),
