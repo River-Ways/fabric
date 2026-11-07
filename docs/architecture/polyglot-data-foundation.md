@@ -43,17 +43,21 @@ Model changes require a new embedding version and a controlled re-index. Never c
 3. RLS SELECT policy scoped through `get_current_staff()`.
 4. Authenticated users receive read-only access; ingestion writes are reserved for the trusted service role.
 5. Search RPC is `SECURITY INVOKER`, so the caller's RLS remains in force. It caps result count at 50 and returns similarity plus source provenance.
-6. No trigger or automatic backfill is attached yet. Existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+6. Added `supabase/functions/business-memory/index.ts`: authenticated manual-note ingestion and semantic search. It verifies the user JWT, derives business membership from the user-scoped `staff` query, never accepts caller-supplied `business_id`, uses Cloudflare Workers AI for embeddings, and writes only through a service-role client after the membership check. Search uses the caller JWT and the `SECURITY INVOKER` RPC.
+7. Added validation tests for UUIDs, text normalization, and embedding dimensions. Added a frontend service wrapper.
+8. No automatic backfill or document ingestion is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
 ## Next implementation stages
 
 ### Stage 1 — Safe ingestion and retrieval
-- Build an authenticated ingestion Edge Function / Worker.
-- Derive tenant identity from the verified source record, never from caller-supplied tenant metadata alone.
-- Chunk only approved source classes; exclude payroll, credentials, secrets, sensitive HR records, and restricted customer data until explicit data classification permits them.
-- Generate embeddings in bounded batches, store content hash and model version, and make retries idempotent.
-- Add a search client that calls the invoker RPC using the user's JWT.
-- Verify cross-tenant denial with two real tenant JWTs and a service-role ingestion test.
+- [x] Add authenticated manual-note ingestion and semantic search Edge Function.
+- [x] Derive tenant identity from the verified user's active staff membership; ignore caller-supplied tenant IDs.
+- [x] Keep the initial source class limited to explicitly submitted manual notes; no payroll, HR, finance, secrets, or private document ingestion.
+- [x] Generate embeddings, store content hashes and model version, and make retries idempotent through the unique source key.
+- [x] Add a frontend service wrapper using the logged-in Supabase client.
+- [ ] Add the required Edge Function secrets (`CF_ACCOUNT_ID`, `CF_API_TOKEN`) in a non-production rehearsal project.
+- [ ] Verify cross-tenant denial with two real tenant JWTs, creator ownership, rate limiting, and service-role ingestion.
+- [ ] Rehearse migration and function in a disposable PostgreSQL 17 / Supabase project before any production release.
 
 ### Stage 2 — R2 document migration
 - Keep Supabase Storage as the current source until a complete copy, checksum, ACL, rollback, and signed-download plan is verified.
@@ -70,6 +74,10 @@ Model changes require a new embedding version and a controlled re-index. Never c
 - Introduce cache only after measuring repeated expensive reads. Cache keys must include tenant and authorization context; sensitive values should not be cached.
 - KV is eventually consistent and suitable for write-rarely configuration, not sessions requiring immediate revocation or financial state.
 - Use existing business events and analytics projections first. Consider ClickHouse / Analytics Engine for OLAP; Cassandra/ScyllaDB only if measured ingestion and retention needs justify operating another database.
+
+## Edge Function runtime configuration
+
+The `business-memory` function requires `CF_ACCOUNT_ID` and `CF_API_TOKEN` in addition to the Supabase runtime variables. It must be deployed with platform JWT verification enabled. `scripts/deploy_edge_functions.sh` now includes it in the `VERIFY_JWT` allowlist. Do not set secrets or deploy this function to production as part of this branch. The initial ingestion operation accepts only explicit `manual_note` content; private document ingestion and automatic indexing are deliberately not enabled.
 
 ## Release and verification gates
 
