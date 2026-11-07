@@ -48,6 +48,7 @@ const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), '
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
 const refinement = fs.readFileSync(path.join(root, 'src/styles/avenize-design-refinement.css'), 'utf8')
 const homepageSource = fs.readFileSync(path.join(root, 'src/styles/avenize-homepage-excellence.css'), 'utf8')
+const wranglerSource = fs.readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8')
 const stateSource = fs.readFileSync(path.join(root, 'src/components/AvenizeState.tsx'), 'utf8')
 const commandCenterSource = fs.readFileSync(path.join(root, 'src/components/BusinessCommandCenter.tsx'), 'utf8')
 const inventorySource = fs.readFileSync(path.join(root, 'src/pages/InventoryNigeria.tsx'), 'utf8')
@@ -125,6 +126,7 @@ const checks = [
   ['approved Obsidian and Electric Lime public identity', /--av-home-accent:\s*#C6F36A/i.test(homepageSource) && /background:\s*#171D20/i.test(homepageSource)],
   ['purposeful cinematic motion and reduced-motion parity', /av-business-halo-breathe/.test(homepageSource) && /av-business-ring-turn/.test(homepageSource) && /prefers-reduced-motion/.test(homepageSource)],
   ['authenticated shell shares the global brand atmosphere', /data-avenize-shell/.test(homepageSource) && /html\.dark \[data-avenize-shell/.test(homepageSource)],
+  ['Cloudflare preview config is present for the preview deploy command', /"previews":\s*\{\s*\}/.test(wranglerSource)],
   ['authenticated desktop and mobile shell use intentional glass chrome', /\.av-shell-sidebar[\s\S]*?backdrop-filter: blur\(18px\) saturate\(125%\) !important/.test(homepageSource) && /\.av-shell-header[\s\S]*?backdrop-filter: blur\(16px\) saturate\(120%\) !important/.test(homepageSource) && /\.av-shell-nav[\s\S]*?backdrop-filter: blur\(18px\) saturate\(125%\) !important/.test(homepageSource)],
   ['mobile active navigation has a visible brand indicator', /\.av-shell-nav a\[aria-current="page"\]::before/.test(homepageSource)],
   ['desktop shell navigation and command controls meet 44px target baseline', /\.av-shell-sidebar nav a[\s\S]*?min-height: 44px/.test(homepageSource) && /\.av-shell-sidebar nav > div > button[\s\S]*?min-height: 44px !important/.test(homepageSource) && /\.av-shell-search[\s\S]*?min-height: 44px/.test(homepageSource)],
