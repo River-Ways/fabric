@@ -10,6 +10,7 @@ const MEMORY_MODEL = '@cf/baai/bge-m3'
 async function searchSavedBusinessMemory(query: string, businessId: string, userClient: any) {
   const accountId = Deno.env.get('CF_ACCOUNT_ID')
   const apiToken = Deno.env.get('CF_API_TOKEN')
+  let semanticItems: any[] = []
   if (accountId && apiToken) {
     try {
       const response = await fetch(
@@ -31,9 +32,7 @@ async function searchSavedBusinessMemory(query: string, businessId: string, user
             p_match_threshold: 0.4,
             p_match_count: 3,
           })
-          if (!semantic.error && Array.isArray(semantic.data) && semantic.data.length) {
-            return semantic.data.filter((item: any) => item?.source_type === 'manual_note' && typeof item.content === 'string').slice(0, 2)
-          }
+          if (!semantic.error && Array.isArray(semantic.data)) semanticItems = semantic.data
         }
       }
     } catch {
@@ -47,10 +46,21 @@ async function searchSavedBusinessMemory(query: string, businessId: string, user
       p_query: query.slice(0, 2000),
       p_match_count: 3,
     })
-    if (textual.error || !Array.isArray(textual.data)) return []
-    return textual.data.filter((item: any) => item?.source_type === 'manual_note' && typeof item.content === 'string').slice(0, 2)
+    const textItems = !textual.error && Array.isArray(textual.data) ? textual.data : []
+    const seen = new Set<string>()
+    return [...semanticItems, ...textItems]
+      .filter((item: any) => item?.source_type === 'manual_note' && typeof item.content === 'string')
+      .filter((item: any) => {
+        const key = String(item.chunk_id || item.source_id || '')
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      .slice(0, 2)
   } catch {
-    return []
+    return semanticItems
+      .filter((item: any) => item?.source_type === 'manual_note' && typeof item.content === 'string')
+      .slice(0, 2)
   }
 }
 
