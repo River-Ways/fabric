@@ -71,3 +71,17 @@ export async function searchBusinessMemory(
   if (!data?.success || !Array.isArray(data.results)) throw new Error('Business memory returned an invalid search response.')
   return data
 }
+
+/** Delete a manual business-memory note created by the current user. */
+export async function deleteBusinessMemoryNote(sourceId: string): Promise<{ success: true; deleted: boolean }> {
+  const normalizedId = sourceId.trim()
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(normalizedId)) {
+    throw new Error('A valid note identifier is required.')
+  }
+  const { data, error } = await supabase.functions.invoke<{ success: true; deleted: boolean }>('business-memory', {
+    body: { operation: 'delete_manual_note', source_id: normalizedId },
+  })
+  if (error) throw new Error(error.message || 'Unable to delete business-memory note.')
+  if (!data?.success || typeof data.deleted !== 'boolean') throw new Error('Business memory returned an invalid deletion response.')
+  return data
+}
