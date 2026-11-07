@@ -147,8 +147,6 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Register propagation handlers BEFORE the freshness handler (run_order 5).
-LOCK TABLE public.business_event_handlers IN SHARE ROW EXCLUSIVE MODE;
-
 WITH desired(event_type, handler_fn, run_order) AS (
   VALUES
     ('DealWon'::TEXT, 'handler_propagate_capture'::TEXT, 5),
