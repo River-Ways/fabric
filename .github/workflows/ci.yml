@@ -530,6 +530,11 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_verified_payment_entitlement_journey.sql
 
+      - name: Fiscal-period close owner authorization and journal integrity
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_fiscal_period_close_owner_guard.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
