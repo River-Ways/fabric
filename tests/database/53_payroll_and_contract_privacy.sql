@@ -160,6 +160,39 @@ BEGIN
     RAISE EXCEPTION 'FAIL: ordinary staff can see % attendance records; expected own record only', v_count;
   END IF;
 
+  UPDATE public.attendance_records SET check_out = time '17:00'
+   WHERE id = 'c5300000-0000-4000-8000-000000000701';
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 0 THEN
+    RAISE EXCEPTION 'FAIL: employee can write attendance rows directly';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.attendance_records (staff_id, date, check_in, status)
+    VALUES ('c5300000-0000-4000-8000-000000000102', date '2026-11-02', time '09:00', 'present');
+    RAISE EXCEPTION 'FAIL: employee inserted attendance directly';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+
+  PERFORM public.clock_in_staff(
+    p_device := 'privacy-regression',
+    p_network_state := 'online',
+    p_client_event_id := 'c5300000-0000-4000-8000-000000000901'
+  );
+  PERFORM public.clock_out_staff(
+    p_device := 'privacy-regression',
+    p_network_state := 'online',
+    p_client_event_id := 'c5300000-0000-4000-8000-000000000902'
+  );
+
+  SELECT count(*) INTO v_count FROM public.attendance_records
+   WHERE staff_id = 'c5300000-0000-4000-8000-000000000102';
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'FAIL: server-validated clock RPC did not record the employee session';
+  END IF;
+
   SELECT count(*) INTO v_count FROM public.performance_reviews;
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'FAIL: ordinary staff can see % performance reviews; expected own review only', v_count;
@@ -201,7 +234,7 @@ BEGIN
   SELECT count(*) INTO v_payroll FROM public.leave_requests;
   IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both leave requests'; END IF;
   SELECT count(*) INTO v_payroll FROM public.attendance_records;
-  IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both attendance records'; END IF;
+  IF v_payroll <> 3 THEN RAISE EXCEPTION 'FAIL: owner cannot see all attendance records'; END IF;
   SELECT count(*) INTO v_payroll FROM public.performance_reviews;
   IF v_payroll <> 2 THEN RAISE EXCEPTION 'FAIL: owner cannot see both performance reviews'; END IF;
 
