@@ -121,7 +121,7 @@ function MemoryTab({ bid }: { bid?: string }) {
 }
 
 // ---------- Business Context Graph ----------
-function GraphTab({ bid }: { bid?: string }) {
+export function GraphTab({ bid }: { bid?: string }) {
   const [graph, setGraph] = useState<GraphOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
