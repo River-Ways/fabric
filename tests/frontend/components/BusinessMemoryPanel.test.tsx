@@ -44,6 +44,28 @@ describe('BusinessMemoryPanel', () => {
     expect(screen.getByRole('status').textContent).toContain('Saved to your business memory')
   })
 
+  it('labels the no-secret full-text fallback as text relevance', async () => {
+    vi.mocked(searchBusinessMemory).mockResolvedValue({
+      success: true,
+      search_mode: 'text',
+      results: [{
+        chunk_id: 'chunk-text',
+        source_type: 'manual_note',
+        source_id: 'a2b1c3d4-e5f6-4789-8123-123456789abc',
+        chunk_index: 0,
+        title: 'Renewal terms',
+        content: 'Renewals are prioritised before acquisition expansion.',
+        metadata: {},
+        similarity: 0.55,
+      }],
+    })
+    render(<BusinessMemoryPanel />)
+    fireEvent.click(screen.getByRole('button', { name: /business memory/i }))
+    fireEvent.change(screen.getByLabelText('Search business memory'), { target: { value: 'renewal terms' } })
+    fireEvent.click(screen.getByRole('button', { name: /^search$/i }))
+    expect(await screen.findByText('55% text relevance')).toBeTruthy()
+  })
+
   it('renders search results and permits creator-note deletion', async () => {
     vi.mocked(searchBusinessMemory).mockResolvedValue({
       success: true,
