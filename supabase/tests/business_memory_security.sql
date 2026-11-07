@@ -1,0 +1,68 @@
+-- Static privilege and schema invariants for the business-memory migration.
+-- Run after applying the migration to a disposable PostgreSQL 17/Supabase database.
+DO $test$
+DECLARE
+  v_rls BOOLEAN;
+  v_force_rls BOOLEAN;
+  v_search_invoker BOOLEAN;
+  v_rate_limit_definer BOOLEAN;
+BEGIN
+  SELECT c.relrowsecurity, c.relforcerowsecurity
+    INTO v_rls, v_force_rls
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relname = 'business_knowledge_chunks';
+
+  IF v_rls IS DISTINCT FROM TRUE OR v_force_rls IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'business_knowledge_chunks must have RLS enabled and forced';
+  END IF;
+
+  IF has_column_privilege('authenticated', 'public.business_knowledge_chunks', 'created_by', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated must not be able to read business-memory creator IDs';
+  END IF;
+
+  IF NOT has_column_privilege('authenticated', 'public.business_knowledge_chunks', 'content', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated must retain tenant-RLS-scoped content SELECT';
+  END IF;
+
+  IF has_schema_privilege('authenticated', 'avenize_private', 'USAGE') THEN
+    RAISE EXCEPTION 'authenticated must not have access to the private rate-limit schema';
+  END IF;
+
+  IF has_function_privilege('authenticated',
+    'public.consume_business_memory_rate_limit(uuid,text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must not call the service-only rate-limit function';
+  END IF;
+
+  IF NOT has_function_privilege('service_role',
+    'public.consume_business_memory_rate_limit(uuid,text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role must be able to consume rate-limit slots';
+  END IF;
+
+  SELECT p.prosecdef INTO v_search_invoker
+  FROM pg_proc p
+  WHERE p.oid = 'public.search_business_knowledge_chunks(uuid,extensions.vector,double precision,integer)'::regprocedure;
+
+  IF v_search_invoker IS DISTINCT FROM FALSE THEN
+    RAISE EXCEPTION 'business-memory search RPC must remain SECURITY INVOKER';
+  END IF;
+
+  SELECT p.prosecdef INTO v_rate_limit_definer
+  FROM pg_proc p
+  WHERE p.oid = 'public.consume_business_memory_rate_limit(uuid,text,integer,integer)'::regprocedure;
+
+  IF v_rate_limit_definer IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'rate-limit RPC must be SECURITY DEFINER to isolate its private table';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'business_knowledge_chunks_embedding_hnsw_idx'
+  ) THEN
+    RAISE EXCEPTION 'business-memory HNSW index is missing';
+  END IF;
+END
+$test$;
