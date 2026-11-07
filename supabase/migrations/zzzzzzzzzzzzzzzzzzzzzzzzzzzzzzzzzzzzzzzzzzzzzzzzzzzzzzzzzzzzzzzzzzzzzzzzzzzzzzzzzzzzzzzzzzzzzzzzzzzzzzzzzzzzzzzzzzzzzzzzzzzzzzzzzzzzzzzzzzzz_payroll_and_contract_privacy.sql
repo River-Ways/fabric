@@ -358,6 +358,20 @@ DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_update ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_insert ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_self_read ON public.leave_requests;
+DROP POLICY IF EXISTS leave_requests_manager_all ON public.leave_requests;
+DROP POLICY IF EXISTS leave_requests_manager_read ON public.leave_requests;
+
+CREATE POLICY leave_requests_manager_read
+  ON public.leave_requests
+  FOR SELECT
+  TO authenticated
+  USING (
+    business_id = (
+      SELECT cs.business_id FROM public.get_current_staff() cs
+      WHERE cs.role = ANY (ARRAY['owner', 'admin', 'manager'])
+      LIMIT 1
+    )
+  );
 
 CREATE POLICY leave_requests_self_insert
   ON public.leave_requests
