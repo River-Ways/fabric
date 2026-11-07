@@ -1,4 +1,5 @@
-import { assertEquals, assertThrows } from 'https://deno.land/std@0.224.0/assert/mod.ts'
+import { assertEquals, assertThrows, assertRejects } from 'https://deno.land/std@0.224.0/assert/mod.ts'
+import { readBoundedRequestBody } from './boundedRequest.ts'
 
 function validUuid(value: unknown): value is string {
   return typeof value === 'string' &&
@@ -42,4 +43,20 @@ Deno.test('business memory rejects wrong vector dimensions and NaN values', () =
   const invalid = new Array(1024).fill(0.1)
   invalid[12] = Number.NaN
   assertThrows(() => getEmbedding({ result: { data: [invalid] } }))
+})
+
+Deno.test('bounded request reader accepts valid UTF-8 within the byte ceiling', async () => {
+  const request = new Request('https://example.test', { method: 'POST', body: JSON.stringify({ note: 'hello' }) })
+  const raw = await readBoundedRequestBody(request, 100)
+  assertEquals(JSON.parse(raw).note, 'hello')
+})
+
+Deno.test('bounded request reader rejects oversized chunked bodies before buffering all bytes', async () => {
+  const request = new Request('https://example.test', { method: 'POST', body: 'x'.repeat(100) })
+  await assertRejects(() => readBoundedRequestBody(request, 10), Error, 'BODY_TOO_LARGE')
+})
+
+Deno.test('bounded request reader counts UTF-8 bytes rather than JavaScript characters', async () => {
+  const request = new Request('https://example.test', { method: 'POST', body: '🙂🙂' })
+  await assertRejects(() => readBoundedRequestBody(request, 7), Error, 'BODY_TOO_LARGE')
 })
