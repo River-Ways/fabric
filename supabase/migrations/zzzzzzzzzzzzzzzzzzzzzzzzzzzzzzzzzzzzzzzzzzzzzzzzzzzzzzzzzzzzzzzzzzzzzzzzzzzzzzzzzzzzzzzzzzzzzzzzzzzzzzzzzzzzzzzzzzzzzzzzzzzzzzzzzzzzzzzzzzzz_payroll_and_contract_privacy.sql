@@ -354,6 +354,44 @@ BEGIN
     RAISE EXCEPTION 'A tenant-wide HR/payroll policy remains';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'staff_contracts'
+      AND policyname IN ('staff_contracts_tenant_read', 'Staff access own contracts')
+  ) THEN
+    RAISE EXCEPTION 'Broad staff contract policy remains';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'payroll_runs'
+      AND policyname = 'payroll_runs_tenant_read'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'avenize_payroll_runs'
+      AND policyname = 'avenize_payroll_runs_select'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'avenize_payroll_lines'
+      AND policyname = 'avenize_payroll_lines_select'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'attendance_records'
+      AND policyname = 'attendance_records_tenant_read'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'performance_reviews'
+      AND policyname = 'performance_reviews_tenant_read'
+  ) THEN
+    RAISE EXCEPTION 'A tenant-wide payroll or HR read policy remains';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
