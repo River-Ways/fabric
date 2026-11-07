@@ -46,6 +46,12 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+# All preflights must inspect the exact same candidate documents as the validator.
+# This also lets hermetic tests use a disposable candidate fixture without
+# weakening or rewriting the committed human approval snapshot.
+PLAN_PATH="${PLAN_FILE:-supabase/contract/convergence_plan.json}"
+APPROVED_PATH="${APPROVED_FILE:-supabase/contract/convergence_plan.approved.json}"
+
 LEDGER="supabase/convergence_apply_ledger.txt"
 DRY_RUN=0
 [ "${1:-}" = "--dry-run" ] && DRY_RUN=1
@@ -80,7 +86,7 @@ fi
 # static order check before anything touches the database.
 ORDER_OUT=$(mktemp)
 trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT"' EXIT
-if ! python3 scripts/check_convergence_order_dependencies.py >"$ORDER_OUT" 2>&1; then
+if ! python3 scripts/check_convergence_order_dependencies.py --plan "$PLAN_PATH" >"$ORDER_OUT" 2>&1; then
   echo "ERROR: convergence set has an unsafe ALTER-before-CREATE ordering. Nothing applied." >&2
   cat "$ORDER_OUT" >&2
   exit 4
@@ -90,12 +96,29 @@ cat "$ORDER_OUT"
 # Enforce SQL table dependencies on the live APPLY path, not only in CI.
 COVER_OUT=$(mktemp)
 trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT" "$COVER_OUT"' EXIT
-if ! python3 scripts/check_reviewed_set_table_coverage.py >"$COVER_OUT" 2>&1; then
+if ! python3 scripts/check_reviewed_set_table_coverage.py --plan "$PLAN_PATH" >"$COVER_OUT" 2>&1; then
   echo "ERROR: reviewed set has unresolved SQL table dependencies. Nothing applied." >&2
   cat "$COVER_OUT" >&2
   exit 4
 fi
 cat "$COVER_OUT"
+
+# The exact candidate must also remain transaction-safe and preserve the final
+# tenant authorization invariant after every later grant/definition is applied.
+ATOMIC_OUT=$(mktemp)
+if ! python3 scripts/check_apply_atomicity.py --plan "$PLAN_PATH" >"$ATOMIC_OUT" 2>&1; then
+  echo "ERROR: candidate apply set is not transaction-safe. Nothing applied." >&2
+  cat "$ATOMIC_OUT" >&2
+  exit 4
+fi
+cat "$ATOMIC_OUT"
+AUTH_OUT=$(mktemp)
+if ! APPROVED_FILE="$APPROVED_PATH" python3 scripts/check_final_authorization_state.py >"$AUTH_OUT" 2>&1; then
+  echo "ERROR: final-state tenant authorization check failed. Nothing applied." >&2
+  cat "$AUTH_OUT" >&2
+  exit 4
+fi
+cat "$AUTH_OUT"
 
 echo "Reviewed convergence set (${#SET[@]} migrations):"
 for m in "${SET[@]}"; do echo "  $m"; done
