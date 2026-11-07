@@ -91,3 +91,24 @@ describe('calm homepage design refinement', () => {
     expect(landing).toContain('to="/login"')
   })
 })
+
+
+describe('marketing consent and CSP contract', () => {
+  const cookie = readFileSync(resolve(process.cwd(), 'src/components/CookieConsent.tsx'), 'utf8')
+  const globalStyles = readFileSync(resolve(process.cwd(), 'src/styles/avenize.css'), 'utf8')
+  const bootstrap = readFileSync(resolve(process.cwd(), 'public/avenize-bootstrap.css'), 'utf8')
+
+  it('keeps cookie consent on the Avenize palette without inline style blocks', () => {
+    expect(cookie).toContain('bg-[var(--av-accent)]')
+    expect(cookie).toContain('text-[var(--av-primary)]')
+    expect(cookie).not.toContain('#155BB4')
+    expect(cookie).not.toContain('<style>')
+    expect(cookie).toContain('av-cookie-slide-up')
+    expect(globalStyles).toContain('@keyframes av-cookie-slide-up')
+  })
+
+  it('keeps the download shortcut behind the consent banner', () => {
+    expect(bootstrap).toContain('#avenize-download-link')
+    expect(bootstrap).toContain('z-index: 40')
+  })
+})
