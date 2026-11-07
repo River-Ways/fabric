@@ -66,7 +66,6 @@ export default function BusinessHomeExperience() {
       setRecommendations(recommendationsResult ?? [])
       setLedger(ledgerResult)
       setPartial(hadReadFailure || Boolean(approvalsResult.error) || Boolean(tasksResult.error))
-      setLoading(false)
 
       const next: ActionItem[] = []
       if (!approvalsResult.error) {
@@ -97,6 +96,8 @@ export default function BusinessHomeExperience() {
           functionLabel={functionLabel(fn)}
           seniorityLabel={seniorityLabel(sen)}
           homeConfig={homeConfig}
+          loading={loading}
+          partial={partial}
         />
       </div>
     </main>
