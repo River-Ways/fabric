@@ -113,6 +113,14 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+    WHERE oid = 'public.consume_business_memory_rate_limit(uuid,text,integer,integer)'::regprocedure
+      AND array_to_string(proconfig, ',') LIKE '%search_path=pg_catalog, avenize_private, pg_temp%'
+  ) THEN
+    RAISE EXCEPTION 'rate-limit SECURITY DEFINER RPC must pin pg_catalog/private schema and place pg_temp last';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1
     FROM pg_indexes
     WHERE schemaname = 'public'
