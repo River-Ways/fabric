@@ -60,7 +60,9 @@ Model changes require a new embedding version and a controlled re-index. Never c
 18. Added a staged graph-event repair migration that registers relationship derivation for DealWon, PaymentReceived, EmployeeJoined, lead_created, and task_created. It backfills only the graph projection from existing events and deliberately does not replay unrelated workflows.
 19. Added SQL invariants for the graph handler's SECURITY DEFINER status, internal-only execute permissions, and five active event registrations.
 20. Registered the vector and graph migrations plus their schema/RPC contracts in the repository governance manifests.
-21. No automatic document ingestion or object-storage migration is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
+22. Updated the fresh-chain CI service to use the pgvector-enabled PostgreSQL 15 image, created the Supabase `extensions` schema in the CI shim, and wired both SQL security assertion files into the chain workflow.
+23. Added streaming UTF-8 request-body size enforcement and Deno tests for normal, oversized, and multibyte request bodies.
+24. No automatic document ingestion or object-storage migration is enabled; existing document uploads, business events, CRM, accounting and production workflows remain untouched.
 
 ## Next implementation stages
 
@@ -105,7 +107,8 @@ The `business-memory` function requires `CF_ACCOUNT_ID` and `CF_API_TOKEN` in ad
 
 - Latest branch head at this update: `f55a13bb1da7026a82f28899f79d244e6ed4ae60`.
 - Earlier PR #665 CI runs reported failures across CI/security/UX jobs. Job logs were not retrievable (`BlobNotFound`), so causes remain unknown.
-- GitHub workflow query returned no completed run records for the latest branch head. No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed. The two new SQL assertion files are authored but not yet executed.
+- GitHub workflow query returned no completed run records for the latest branch head. No test pass, migration rehearsal, tenant JWT matrix, independent review, deployment, or production activation is claimed. The two new SQL assertion files are authored and now wired into CI, but have not yet been observed passing.
+- The earlier chain-verification run failed. Its job logs were unavailable. A concrete test-environment gap was found: the workflow used vanilla `postgres:15` while the new migration requires pgvector; the workflow now uses `pgvector/pgvector:pg15` and creates the `extensions` schema. A standalone-feature registry entry was also added after the feature-registry gate failed on the unregistered feature. These fixes await a fresh CI result.
 - Supabase `avenize-staging` is PostgreSQL 17.11 but currently INACTIVE; migration-list retrieval timed out. It has not been restored because restoration may incur charges and no explicit cost approval exists.
 
 ## Release and verification gates
