@@ -52,7 +52,7 @@ $function$;
 -- Remove table-wide SELECT (which exposes every column), then grant only
 -- the existing directory allowlist. Intersect with live columns so this
 -- remains safe across the known production/repository schema drift.
-REVOKE SELECT ON TABLE public.staff FROM authenticated, anon;
+REVOKE SELECT ON TABLE public.staff FROM PUBLIC, authenticated, anon;
 DO $grant_safe_staff_columns$
 DECLARE
   v_columns text[];
