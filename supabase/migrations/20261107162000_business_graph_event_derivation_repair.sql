@@ -20,8 +20,6 @@ DECLARE
   v_owner_id UUID;
   v_project_id UUID;
   v_assignee_id UUID;
-  v_rel JSONB;
-  i INTEGER;
 BEGIN
   SELECT * INTO ev FROM public.business_events WHERE id = p_event_id;
   IF NOT FOUND THEN RETURN; END IF;
@@ -159,30 +157,6 @@ BEGIN
       END IF;
     END IF;
 
-    -- Generic event links are accepted only when the event producer explicitly
-    -- supplies typed related_entities with UUID identifiers.
-    IF ev.related_entities IS NOT NULL
-       AND jsonb_typeof(ev.related_entities) = 'array'
-       AND ev.entity_id IS NOT NULL
-       AND jsonb_array_length(ev.related_entities) > 0 THEN
-      FOR i IN 0..jsonb_array_length(ev.related_entities) - 1 LOOP
-        v_rel := ev.related_entities->i;
-        IF (v_rel->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
-           AND NULLIF(v_rel->>'type', '') IS NOT NULL THEN
-          PERFORM public.link_entities(
-            ev.business_id,
-            ev.entity_type,
-            ev.entity_id,
-            COALESCE(NULLIF(v_rel->>'relationship', ''), ev.event_type),
-            v_rel->>'type',
-            (v_rel->>'id')::UUID,
-            'derived',
-            NULL,
-            jsonb_build_object('source_event_id', ev.id, 'derivation', 'explicit related_entities')
-          );
-        END IF;
-      END LOOP;
-    END IF;
 
   EXCEPTION WHEN OTHERS THEN
     UPDATE public.business_events
