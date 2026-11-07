@@ -21,6 +21,9 @@ describe('marketing landing excellence contract', () => {
     expect(landing).toContain('Your business is connected.')
     expect(landing).toContain('One operating picture.')
     expect(landing).toContain('The business in motion')
+    expect(landing).toContain('Connected business system')
+    expect(landing).toContain('Context stays with the work')
+    expect(landing).not.toContain('Workspace data stays separate')
   })
 
   it('implements the perspective loop as an interactive surface', () => {
