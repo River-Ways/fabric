@@ -17,6 +17,7 @@ export function BusinessMemoryPanel() {
   const [content, setContent] = useState('')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<BusinessMemoryItem[]>([])
+  const [searchMode, setSearchMode] = useState<'semantic' | 'text' | null>(null)
   const [busy, setBusy] = useState<'save' | 'search' | string | null>(null)
   const [notice, setNotice] = useState('')
 
@@ -47,6 +48,7 @@ export function BusinessMemoryPanel() {
     try {
       const response = await searchBusinessMemory(query.trim(), 8)
       setResults(response.results)
+      setSearchMode(response.search_mode ?? 'semantic')
       setNotice(response.results.length ? `${response.results.length} relevant memory item(s) found.` : 'No matching business memory found yet.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Business memory search failed.')
@@ -151,7 +153,7 @@ export function BusinessMemoryPanel() {
                     <p className="text-xs font-medium text-[var(--av-text)]">{item.title || 'Business note'}</p>
                     <p className="mt-1 whitespace-pre-wrap text-[11px] text-[var(--av-text-muted)]">{item.content}</p>
                     <p className="mt-2 text-[10px] text-[var(--av-text-muted)]">
-                      {Math.round(item.similarity * 100)}% semantic match
+                      {Math.round(item.similarity * 100)}% {searchMode === 'text' ? 'text relevance' : 'semantic match'}
                     </p>
                   </div>
                   {item.source_type === 'manual_note' ? (
