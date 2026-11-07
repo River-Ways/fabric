@@ -24,3 +24,18 @@ BEGIN
   END IF;
 END
 $assert$;
+
+
+-- track_event is an unused legacy analytics writer (no application caller).
+-- Revoke client access where the historical function still exists; retain
+-- service-role compatibility for trusted internal tooling.
+DO $track_event$
+BEGIN
+  IF to_regprocedure('public.track_event(text,text,jsonb,text,text)') IS NOT NULL THEN
+    REVOKE EXECUTE ON FUNCTION public.track_event(text,text,jsonb,text,text)
+      FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.track_event(text,text,jsonb,text,text)
+      TO service_role;
+  END IF;
+END
+$track_event$;
