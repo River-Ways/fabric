@@ -197,10 +197,8 @@ function PageLoader() {
   )
 }
 
-// MFA gate: once a session + staff record exist, verify the user has cleared
-// their second factor (if they have TOTP enabled) before rendering the app.
-// This closes the bypass where a user with an existing session cookie could
-// type an /app URL and skip the login-page MFA challenge.
+// MFA gate: verify Supabase Auth's signed-session assurance level before
+// rendering the workspace. This protects direct /app URLs and every login method.
 function MfaGate({ children }: { children: React.ReactNode }) {
   const { session } = useAuth()
   const [checking, setChecking] = useState(true)
