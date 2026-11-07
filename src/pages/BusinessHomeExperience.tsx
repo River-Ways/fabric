@@ -51,7 +51,8 @@ export default function BusinessHomeExperience() {
     let active = true
     const load = async () => {
       setLoading(true)
-      let hadReadFailure = false
+      try {
+        let hadReadFailure = false
       const [brainResult, healthResult, recommendationsResult, ledgerResult, approvalsResult, tasksResult] = await Promise.all([
         fetchBusinessBrain(bid).catch(() => { hadReadFailure = true; return null }),
         fetchBusinessHealth(bid).catch(() => { hadReadFailure = true; return null }),
@@ -78,6 +79,11 @@ export default function BusinessHomeExperience() {
         })
       }
       setActions(next)
+      } catch {
+        if (active) setPartial(true)
+      } finally {
+        if (active) setLoading(false)
+      }
     }
     void load()
     return () => { active = false }
