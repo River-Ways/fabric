@@ -78,7 +78,8 @@
     "1001_documents_storage_bucket.sql",
     "082_schema_drift_repair.sql",
     "20261107130400_avenize_business_memory_vector_foundation.sql",
-    "20261107162000_business_graph_event_derivation_repair.sql"
+    "20261107162000_business_graph_event_derivation_repair.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_graph_historical_backfill.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
@@ -454,6 +455,7 @@
       "search_business_knowledge_chunks",
       "consume_business_memory_rate_limit"
     ],
-    "20261107162000_business_graph_event_derivation_repair.sql": []
+    "20261107162000_business_graph_event_derivation_repair.sql": [],
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_graph_historical_backfill.sql": []
   }
 }
