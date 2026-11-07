@@ -175,7 +175,7 @@ Deno.serve(async (request) => {
           embedding: `[${vector.join(',')}]`,
           embedding_model: MODEL,
           embedding_version: 1,
-          metadata: { created_by: authData.user.id, visibility: 'business' },
+          metadata: { created_by: authData.user.id, client_source_id: sourceId, visibility: 'business' },
           updated_at: new Date().toISOString(),
         }, { onConflict: 'business_id,source_type,source_id,chunk_index,embedding_model' })
         .select('id,source_type,source_id,title,updated_at')
@@ -230,7 +230,16 @@ Deno.serve(async (request) => {
         p_match_count: matchCount,
       })
       if (error) throw error
-      return json({ success: true, results: data ?? [] }, 200, origin)
+      const results = (Array.isArray(data) ? data : []).map((item: unknown) => {
+        if (!isRecord(item)) return item
+        const metadata = isRecord(item.metadata) ? item.metadata : {}
+        return {
+          ...item,
+          source_id: typeof metadata.client_source_id === 'string' ? metadata.client_source_id : item.source_id,
+          metadata: Object.fromEntries(Object.entries(metadata).filter(([key]) => key !== 'client_source_id')),
+        }
+      })
+      return json({ success: true, results }, 200, origin)
     }
 
     return json({ error: 'Unsupported operation.' }, 400, origin)
