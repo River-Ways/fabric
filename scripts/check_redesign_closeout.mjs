@@ -70,6 +70,7 @@ const purchaseOrdersSource = fs.readFileSync(path.join(root, 'src/pages/Purchase
 const budgetsSource = fs.readFileSync(path.join(root, 'src/pages/Budgets.tsx'), 'utf8')
 const customerSuccessSource = fs.readFileSync(path.join(root, 'src/pages/CustomerSuccess.tsx'), 'utf8')
 const knowledgeSource = fs.readFileSync(path.join(root, 'src/pages/Knowledge.tsx'), 'utf8')
+const ticketsSource = fs.readFileSync(path.join(root, 'src/pages/Tickets.tsx'), 'utf8')
 const languageSource = fs.readFileSync(path.join(root, 'src/lib/languageRegistry.ts'), 'utf8')
 const currencySource = fs.readFileSync(path.join(root, 'src/lib/currencyCatalog.ts'), 'utf8')
 const localeSource = fs.readFileSync(path.join(root, 'src/lib/LocaleContext.tsx'), 'utf8')
@@ -177,6 +178,7 @@ const checks = [
   ['budgets fail closed when budget, department or cost-centre data fails', /budgetError/.test(budgetsSource) && /deptError/.test(budgetsSource) && /ccError/.test(budgetsSource) && /AvenizeState kind="error"/.test(budgetsSource)],
   ['customer success checks all customer, owner and action sources before rendering', /error: ae/.test(customerSuccessSource) && /error: ce/.test(customerSuccessSource) && /error: se/.test(customerSuccessSource) && /error: ace/.test(customerSuccessSource) && /AvenizeState kind="error"/.test(customerSuccessSource)],
   ['knowledge spaces and pages preserve the existing tree when source reads fail', /setLoadError/.test(knowledgeSource) && /error\) throw error/.test(knowledgeSource) && /AvenizeState kind="error"/.test(knowledgeSource) && !/setPages\(\[\]\)\s*\}\s*catch/.test(knowledgeSource)],
+  ['support ticket and assignee query failures are not rendered as an empty queue', /staffError/.test(ticketsSource) && /setLoadError/.test(ticketsSource) && /AvenizeState kind="error"/.test(ticketsSource) && !/setTickets\(\[\]\)\s*\}\s*catch/.test(ticketsSource)],
   ['app shell surface', /data-avenize-shell/.test(fs.readFileSync(path.join(root, 'src/components/Shell.tsx'), 'utf8'))],
   ['skip navigation', /av-skip-link/.test(shellSource) && /id="avenize-main-content"/.test(shellSource)],
   ['progressive navigation disclosure', /itemsToRender/.test(shellSource) && /Show all/.test(shellSource) && /aria-expanded=\{open\}/.test(shellSource)],
