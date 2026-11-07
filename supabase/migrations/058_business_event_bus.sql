@@ -193,7 +193,7 @@ WITH desired(event_type, handler_fn, run_order) AS (
     ('PayrollDue'::TEXT, 'handler_update_entity_freshness'::TEXT, 10)
 )
 UPDATE public.business_event_handlers AS handler
-SET run_order = desired.run_order, is_active = TRUE
+SET run_order = desired.run_order
 FROM desired
 WHERE handler.event_type = desired.event_type
   AND handler.handler_fn = desired.handler_fn;
