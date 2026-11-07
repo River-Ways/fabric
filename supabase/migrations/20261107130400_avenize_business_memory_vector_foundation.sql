@@ -212,7 +212,7 @@ CREATE OR REPLACE FUNCTION public.consume_business_memory_rate_limit(
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, avenize_private
+SET search_path = pg_catalog, avenize_private, pg_temp
 AS $function$
 DECLARE
   v_count INTEGER;
@@ -220,7 +220,7 @@ DECLARE
   v_window_seconds INTEGER := LEAST(GREATEST(COALESCE(p_window_seconds, 60), 1), 3600);
   v_limit INTEGER := LEAST(GREATEST(COALESCE(p_limit, 1), 1), 1000);
 BEGIN
-  IF p_user_id IS NULL OR p_operation NOT IN ('index_manual_note', 'search', 'delete_manual_note') THEN
+  IF p_user_id IS NULL OR p_operation IS NULL OR p_operation NOT IN ('index_manual_note', 'search', 'delete_manual_note') THEN
     RETURN FALSE;
   END IF;
 
