@@ -123,3 +123,13 @@ Purchase Orders and Budgets were also included in the preceding continuation. Th
 - Final static assertions for this batch: `a536ba90c2dffdcef3b8253f494ed9f0512ee190`
 
 These are branch-only changes. The exact latest SHA still requires a successful Cloudflare build and module-level browser testing; the broader role, device, accessibility and independent-review gates remain open.
+## RED-05 continuation — financial isolation and stale-session corrections (2026-11-07)
+
+Further source inspection found two important state/tenant edge cases and one support-conversation edge case:
+
+- **Expense Claims tenant isolation:** both employee claims and manager approval queries now include the active `business_id`, in addition to staff/status filters. Category, claim and approval query errors are checked before rendering the page.
+- **Time Tracking week/session integrity:** an empty active-session result clears any stale active timer; a successful empty week query replaces the prior week's entries with an empty list. Active timer, entry, daily summary and timesheet query failures fail visibly instead of rendering zero-hour results.
+- **Support conversation detail:** ticket reply loading now has its own loading/error/first-use states. A failed reply query cannot be mistaken for a ticket with no replies.
+- **Cash Flow retry:** retry calls the loader directly and missing workspace context is surfaced rather than rendering zero balances.
+
+Latest exact branch head at this update: `d54b2d9a6ad7122df2e1aed82750cb51cf6340c1`. Cloudflare build `a3916a66-8f6a-49f2-9f53-54856cc6fbe7` is queued for that SHA. This is source/read-back evidence only until the build, UI contract and browser walkthroughs pass.
