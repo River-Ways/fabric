@@ -13,14 +13,15 @@ const sha256Hex = async (value: string): Promise<string> => {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
 const safeName = (value: string) =>
-  value.replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[char] || char)
+  value.replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char)
 
 Deno.serve(async (req) => {
   const cors = getCorsHeaders(req.headers.get('Origin'))
