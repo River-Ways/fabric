@@ -29,6 +29,7 @@
 4. Keep email confirmation enabled and require recent authentication/current
    password for password changes.
 5. Recheck these settings after any Auth configuration change.
+6. The repository adds a service-role-only hourly cleanup job for rate-limit state, retaining seven days and preserving active lockouts. This job is prepared but not scheduled in production until the migration is approved and applied.
 
 ## Why the browser does not implement its own lockout
 
