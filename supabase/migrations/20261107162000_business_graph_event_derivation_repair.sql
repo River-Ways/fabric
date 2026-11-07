@@ -28,7 +28,9 @@ BEGIN
 
   BEGIN
     IF ev.event_type = 'DealWon' THEN
-      v_deal_id := ev.entity_id;
+      SELECT id, owner_id INTO v_deal_id, v_owner_id
+      FROM public.deals
+      WHERE id = ev.entity_id AND business_id = ev.business_id;
       v_name := COALESCE(ev.payload->>'name', ev.payload->>'customer', ev.payload->>'client');
 
       IF v_name IS NOT NULL AND v_deal_id IS NOT NULL THEN
@@ -44,9 +46,10 @@ BEGIN
       END IF;
 
       IF v_deal_id IS NOT NULL THEN
-        SELECT owner_id INTO v_owner_id
-        FROM public.deals WHERE id = v_deal_id AND business_id = ev.business_id;
-        IF v_owner_id IS NOT NULL THEN
+        IF v_owner_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM public.staff
+          WHERE id = v_owner_id AND business_id = ev.business_id
+        ) THEN
           PERFORM public.link_entities(ev.business_id, 'deal', v_deal_id, 'owned_by',
             'staff', v_owner_id, 'derived', 1.0,
             jsonb_build_object('source_event_id', ev.id, 'derivation', 'deal owner foreign key'));
@@ -77,7 +80,10 @@ BEGIN
 
     ELSIF ev.event_type = 'EmployeeJoined' THEN
       v_staff_id := ev.entity_id;
-      IF v_staff_id IS NOT NULL THEN
+      IF v_staff_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM public.staff
+        WHERE id = v_staff_id AND business_id = ev.business_id
+      ) THEN
         PERFORM public.link_entities(ev.business_id, 'staff', v_staff_id, 'member_of',
           'business', ev.business_id, 'derived', 1.0,
           jsonb_build_object('source_event_id', ev.id, 'derivation', 'staff business membership'));
@@ -88,7 +94,10 @@ BEGIN
         SELECT assigned_to INTO v_owner_id
         FROM public.leads
         WHERE id = ev.entity_id AND business_id = ev.business_id;
-        IF v_owner_id IS NOT NULL THEN
+        IF v_owner_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM public.staff
+          WHERE id = v_owner_id AND business_id = ev.business_id
+        ) THEN
           PERFORM public.link_entities(ev.business_id, 'lead', ev.entity_id, 'assigned_to',
             'staff', v_owner_id, 'derived', 1.0,
             jsonb_build_object('source_event_id', ev.id, 'derivation', 'lead assigned_to foreign key'));
@@ -100,12 +109,18 @@ BEGIN
         SELECT project_id, assignee_id INTO v_project_id, v_assignee_id
         FROM public.tasks
         WHERE id = ev.entity_id AND business_id = ev.business_id;
-        IF v_project_id IS NOT NULL THEN
+        IF v_project_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM public.projects
+          WHERE id = v_project_id AND business_id = ev.business_id
+        ) THEN
           PERFORM public.link_entities(ev.business_id, 'task', ev.entity_id, 'belongs_to_project',
             'project', v_project_id, 'derived', 1.0,
             jsonb_build_object('source_event_id', ev.id, 'derivation', 'task project foreign key'));
         END IF;
-        IF v_assignee_id IS NOT NULL THEN
+        IF v_assignee_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM public.staff
+          WHERE id = v_assignee_id AND business_id = ev.business_id
+        ) THEN
           PERFORM public.link_entities(ev.business_id, 'task', ev.entity_id, 'assigned_to',
             'staff', v_assignee_id, 'derived', 1.0,
             jsonb_build_object('source_event_id', ev.id, 'derivation', 'task assignee foreign key'));
