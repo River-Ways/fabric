@@ -182,3 +182,90 @@ ON CONFLICT (event_type, handler_fn) DO UPDATE
 SET run_order = EXCLUDED.run_order,
     is_active = TRUE,
     description = EXCLUDED.description;
+
+-- Bidirectional traversal is for graph exploration only. The older
+-- business_relationships RPC remains the directed path used by existing
+-- impact-analysis callers. This invoker RPC sees only rows allowed by RLS.
+CREATE OR REPLACE FUNCTION public.business_relationships_bidirectional(
+  p_business_id UUID,
+  p_start_type TEXT,
+  p_start_id UUID,
+  p_max_depth INTEGER DEFAULT 3
+)
+RETURNS TABLE (
+  entity_type TEXT,
+  entity_id UUID,
+  depth INTEGER,
+  path TEXT[]
+)
+LANGUAGE SQL
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public
+AS $function$
+  WITH RECURSIVE authorized_business AS (
+    SELECT business_id
+    FROM public.get_current_staff()
+    WHERE business_id = p_business_id
+  ),
+  walk(entity_type, entity_id, depth, path, visited) AS (
+    SELECT
+      p_start_type,
+      p_start_id,
+      0,
+      ARRAY[p_start_type || ':' || p_start_id::TEXT],
+      ARRAY[p_start_type || ':' || p_start_id::TEXT]
+    FROM authorized_business
+
+    UNION ALL
+
+    SELECT
+      CASE
+        WHEN er.source_type = w.entity_type AND er.source_id = w.entity_id THEN er.target_type
+        ELSE er.source_type
+      END,
+      CASE
+        WHEN er.source_type = w.entity_type AND er.source_id = w.entity_id THEN er.target_id
+        ELSE er.source_id
+      END,
+      w.depth + 1,
+      w.path || CASE
+        WHEN er.source_type = w.entity_type AND er.source_id = w.entity_id
+          THEN er.relationship
+        ELSE '← ' || er.relationship
+      END || CASE
+        WHEN er.source_type = w.entity_type AND er.source_id = w.entity_id
+          THEN er.target_type || ':' || er.target_id::TEXT
+        ELSE er.source_type || ':' || er.source_id::TEXT
+      END,
+      w.visited || CASE
+        WHEN er.source_type = w.entity_type AND er.source_id = w.entity_id
+          THEN er.target_type || ':' || er.target_id::TEXT
+        ELSE er.source_type || ':' || er.source_id::TEXT
+      END
+    FROM walk w
+    JOIN public.entity_relationships er
+      ON er.business_id = p_business_id
+     AND (
+       (er.source_type = w.entity_type AND er.source_id = w.entity_id)
+       OR (er.target_type = w.entity_type AND er.target_id = w.entity_id)
+     )
+    WHERE w.depth < LEAST(GREATEST(COALESCE(p_max_depth, 3), 1), 5)
+      AND NOT (
+        CASE
+          WHEN er.source_type = w.entity_type AND er.source_id = w.entity_id
+            THEN er.target_type || ':' || er.target_id::TEXT
+          ELSE er.source_type || ':' || er.source_id::TEXT
+        END
+      ) = ANY(w.visited)
+  )
+  SELECT DISTINCT entity_type, entity_id, depth, path
+  FROM walk
+  WHERE depth > 0
+  ORDER BY depth, entity_type;
+$function$;
+
+REVOKE ALL ON FUNCTION public.business_relationships_bidirectional(UUID, TEXT, UUID, INTEGER)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.business_relationships_bidirectional(UUID, TEXT, UUID, INTEGER)
+  TO authenticated;
