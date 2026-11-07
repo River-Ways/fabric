@@ -180,7 +180,13 @@ WITH desired(event_type, run_order) AS (
     ('task_created'::TEXT, 6)
 )
 UPDATE public.business_event_handlers AS handler
-SET run_order = desired.run_order
+SET run_order = desired.run_order,
+    is_active = (
+      SELECT BOOL_AND(existing.is_active)
+      FROM public.business_event_handlers AS existing
+      WHERE existing.event_type = handler.event_type
+        AND existing.handler_fn = handler.handler_fn
+    )
 FROM desired
 WHERE handler.event_type = desired.event_type
   AND handler.handler_fn = 'handler_derive_relationships';
