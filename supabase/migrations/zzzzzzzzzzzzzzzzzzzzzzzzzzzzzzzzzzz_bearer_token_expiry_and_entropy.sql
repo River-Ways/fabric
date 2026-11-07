@@ -1238,6 +1238,7 @@ DECLARE
   v_user_email text;
   v_staff_name text;
 BEGIN
+  PERFORM public.assert_aal2_if_mfa_enrolled();
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
   END IF;
