@@ -107,6 +107,9 @@ export default function TimeTracking() {
         setActiveEntry(active[0] as TimeEntry)
         const start = new Date(active[0].start_time).getTime()
         setElapsed(Math.floor((Date.now() - start) / 1000))
+      } else {
+        setActiveEntry(null)
+        setElapsed(0)
       }
 
       // Load entries for the week
@@ -122,9 +125,9 @@ export default function TimeTracking() {
         .order('start_time', { ascending: false })
       if (entriesError) throw entriesError
 
-      if (entriesData && entriesData.length > 0) {
-        setEntries(entriesData as any[])
-      }
+      // Replace the week slice even when it is empty; otherwise changing
+      // weeks can leave the previous week's entries visible as current data.
+      setEntries((entriesData ?? []) as any[])
 
       // Load daily summaries
       const { data: summaryData, error: summaryError } = await supabase
