@@ -42,6 +42,7 @@ export function AvenizeSegmentedControl({
             key={item.id}
             type="button"
             aria-pressed={selected}
+            aria-label={item.count != null ? `${item.label} ${item.count}` : item.label}
             onClick={() => onChange(item.id)}
             className="av-segmented-control__item"
           >
