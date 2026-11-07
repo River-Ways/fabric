@@ -152,11 +152,8 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- Register the handler AFTER propagation (run_order 5) and BEFORE freshness
 -- (run_order 10). Covers the canonical capture events; future events
 -- (InvoiceCreated etc., U6) will register it too.
--- Keep the legacy handler dormant until the later hardened graph migration
--- replaces its body and installs the final event registrations.
-UPDATE public.business_event_handlers
-SET is_active = FALSE
-WHERE handler_fn = 'handler_derive_relationships';
+-- Final graph-handler registration is deferred to the later hardened
+-- migration so the registry is not activated before the safe handler is installed.
 
 -- ============================================================
 -- Read helper: business_relationships(business_id, start_type, start_id, depth)
