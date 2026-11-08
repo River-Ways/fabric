@@ -51,9 +51,6 @@ export default function Accounting() {
   }, [businessId])
   useEffect(() => { void load() }, [load])
 
-  if (loading) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="loading" title="Loading ledger" description="Reading accounts and posted journal activity." /></div>
-  if (error) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="error" title="Accounting data is unavailable" description={error} action={{ label: 'Try again', onClick: () => void load() }} /></div>
-
   const totals = useMemo(()=>{
     const map = new Map<string,{debit:number;credit:number}>(); lines.forEach(l=>{const x=map.get(l.account_id)||{debit:0,credit:0};x.debit+=Number(l.debit||0);x.credit+=Number(l.credit||0);map.set(l.account_id,x)})
     return new Map(accounts.map(a=>{const x=map.get(a.id)||{debit:0,credit:0};const opening=Number(a.opening_balance||0);const balance=['asset','expense'].includes(a.type)?opening+x.debit-x.credit:opening+x.credit-x.debit;return [a.id,{...x,balance}] as const}))
@@ -65,6 +62,9 @@ export default function Accounting() {
   const liabilities=accounts.filter(a=>a.type==='liability').reduce((s,a)=>s+(totals.get(a.id)?.balance||0),0)
   const equity=accounts.filter(a=>a.type==='equity').reduce((s,a)=>s+(totals.get(a.id)?.balance||0),0)+netIncome
   const debits=draft.reduce((s,l)=>s+(Number(l.debit)||0),0); const credits=draft.reduce((s,l)=>s+(Number(l.credit)||0),0)
+
+  if (loading) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="loading" title="Loading ledger" description="Reading accounts and posted journal activity." /></div>
+  if (error) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="error" title="Accounting data is unavailable" description={error} action={{ label: 'Try again', onClick: () => void load() }} /></div>
 
   async function createAccount(){
     if(!businessId||!code.trim()||!name.trim()){showToast('Enter an account code and name.','error');return} setSaving(true)
