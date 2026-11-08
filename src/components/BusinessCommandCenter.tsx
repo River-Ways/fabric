@@ -7,7 +7,6 @@ import type { CardKind } from '../lib/roleHomeConfig'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatCompactCurrency } from '../lib/format'
-import { AvenizeState } from './AvenizeState'
 
 interface ActionItem { id: string; title: string; to: string; tone: 'red' | 'amber' | 'blue'; detail?: string }
 interface Props {
@@ -19,8 +18,6 @@ interface Props {
   functionLabel: string
   seniorityLabel: string
   homeConfig: FunctionHomeConfig
-  loading?: boolean
-  partial?: boolean
 }
 
 /**
@@ -53,7 +50,7 @@ const DESTINATIONS: Partial<Record<CardKind, { label: string; summary: string; t
 /** How many supporting signals are shown before the rest fold behind a disclosure. */
 const VISIBLE_SIGNALS = 3
 
-export default function BusinessCommandCenter({ brain, health, recommendations, ledger, actions, functionLabel, seniorityLabel, homeConfig, loading = false, partial = false }: Props) {
+export default function BusinessCommandCenter({ brain, health, recommendations, ledger, actions, functionLabel, seniorityLabel, homeConfig }: Props) {
   /**
    * The function's own declared signals become the exploration links, so the
    * home config is the single source of truth for what this function cares
@@ -94,9 +91,9 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
   }, [actions, recommendations])
 
   const score = health?.overall_score ?? null
-  const stateLabel = score == null ? 'building the picture' : score >= 80 ? 'healthy' : score >= 60 ? 'needs attention' : 'at risk'
-  const stateVariant = score == null || score >= 80 ? 'secondary' : 'destructive'
-  const needsTargets = score == null
+  const stateLabel = health == null ? 'data unavailable' : score == null ? 'building the picture' : score >= 80 ? 'healthy' : score >= 60 ? 'needs attention' : 'at risk'
+  const stateVariant = health == null ? 'outline' : score == null || score >= 80 ? 'secondary' : 'destructive'
+  const needsTargets = health != null && score == null
 
   // Level 1 — the single most useful next action. The only element on the page
   // allowed to be visually dominant.
@@ -104,7 +101,9 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
   const focusDetail = focus?.detail
     ?? (recommendations.length > 0
       ? 'Review the evidence before committing to the next move.'
-      : 'Nothing needs your attention right now.')
+      : health != null
+        ? 'Nothing needs your attention right now.'
+        : 'Avenize could not confirm that everything is clear because the business health snapshot is unavailable.')
 
   const supporting = signals.slice(1)
   const visibleSupporting = supporting.slice(0, VISIBLE_SIGNALS)
@@ -116,11 +115,8 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
 
   const linkClass = 'inline-flex items-center gap-1 text-xs font-medium text-[var(--av-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2'
 
-  if (loading) return <AvenizeState kind="loading" title="Building your business picture" description="Checking your latest business activity." compact />
-
   return (
     <section className="mb-6" aria-label={`${functionLabel} home`}>
-      {partial && <AvenizeState kind="partial" title="Some information is unavailable" description="The rest of your business picture is still available. Some signals may be missing until the source is available again." compact />}
       <Card className="overflow-hidden rounded-2xl shadow-sm">
         <CardHeader className="p-5 sm:p-7">
           {/* Where am I — identity and business state, stated plainly. */}
@@ -158,7 +154,7 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
                 Take action <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
-          ) : (
+          ) : health != null ? (
             <div className="mt-3 flex items-start gap-3">
               <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[var(--av-success)]" aria-hidden="true" />
               <div>
@@ -166,6 +162,16 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
                 <p className="mt-1 text-sm leading-6 text-[var(--av-text-muted)]">
                   When something needs you, Avenize will bring it here.
                 </p>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 flex items-start gap-3">
+              <CircleDot size={17} className="mt-0.5 shrink-0 text-[var(--av-text-muted)]" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-[var(--av-text)]">{focusDetail}</p>
+                <Link to="/app/cockpit" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--av-primary)] underline-offset-4 hover:underline">
+                  Review business health <ArrowRight size={14} className="ml-1" aria-hidden="true" />
+                </Link>
               </div>
             </div>
           )}
