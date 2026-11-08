@@ -1,4 +1,5 @@
 import { formatDate, formatTime } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -181,21 +182,15 @@ export default function Events() {
 
   return (
     <div className="pb-20">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-medium text-[var(--av-text)]">Events</h1>
-          <p className="text-sm text-[var(--av-text)] mt-0.5">Manage and promote your events</p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
-          >
-            <Plus size={16} />
-            New Event
-          </button>
-        </div>
-      </div>
+      <AvenizePageHeader title="Events" description="Manage and promote your events">
+        <button
+          onClick={() => setShowCreateModal(true)}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
+        >
+          <Plus size={16} />
+          New Event
+        </button>
+      </AvenizePageHeader>
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6">
