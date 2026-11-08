@@ -10,7 +10,7 @@ Avenize production web traffic is served from Cloudflare. Vercel Git production 
 
 ## Worker configuration
 
-`wrangler.jsonc` is the source of truth for the `avenize` Worker. It uses `cloudflare/worker.ts` as the single entrypoint, serves the Vite `dist` directory as Workers Static Assets, enables SPA fallback routing, and attaches Custom Domains for the marketing and app hostnames.
+`wrangler.jsonc` is the source of truth for the existing `fabric` Worker. It uses `cloudflare/worker.ts` as the single entrypoint, serves the Vite `dist` directory as Workers Static Assets, enables SPA fallback routing, and declares the existing zone routes `avenize.com/*` and `app.avenize.com/*`. This deliberately preserves the live route-based setup; converting these hostnames to Custom Domains would require a separate DNS and route migration.
 
 Cloudflare Custom Domains are the production origin for the Worker. The repository therefore does not recreate the old Vercel host routing in the production path.
 
