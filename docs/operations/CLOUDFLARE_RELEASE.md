@@ -26,7 +26,7 @@ Production promotion uses the controlled GitHub Actions promotion workflow from 
 
 The repository's authoritative production workflow is `.github/workflows/cloudflare-production.yml`. It requires an explicit `PROMOTE` confirmation, enforces `main`, deploys with the pinned Wrangler version, and then runs the live production verification gate.
 
-Do not add a second production deployment workflow. Production should have one authoritative Cloudflare Workers Builds trigger.
+Do not add a second production deployment workflow. The controlled GitHub Actions Cloudflare promotion workflow remains the single production release path.
 
 ## Release gate
 
@@ -41,7 +41,7 @@ A release is eligible for production only after:
 7. Supabase production contract certification passes;
 8. payment/email checks pass;
 9. real production E2E passes;
-10. Cloudflare Worker, DNS, Custom Domain and R2 smoke checks pass.
+10. Cloudflare Worker route, DNS and R2 smoke checks pass.
 
 Do not deploy a branch as a substitute for the approved release SHA.
 
