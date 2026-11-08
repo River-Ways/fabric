@@ -43,11 +43,12 @@ export default function GrowthResources() {
     setCanonical(window.location.origin + window.location.pathname)
   }, [])
   return <div>
-    <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
+    <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
+    <main id="avenize-public-main" tabIndex={-1} className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
     <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
-        <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-white">Get started <ArrowRight size={15}/></Link>
+        <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-[var(--av-on-primary)]">Get started <ArrowRight size={15}/></Link>
       </div>
     </header>
 
