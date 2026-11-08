@@ -1,4 +1,5 @@
 // Procurement RFQ — request → solicit → compare → PO (Master Build Guide §10).
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // Closes the procurement loop that previously stopped at PurchaseOrders +
 // Vendors. A buyer creates a request, sends RFQs to vendors, compares
 // quotes side-by-side, and converts the winner into a purchase order.
@@ -48,19 +49,9 @@ export default function Procurement() {
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <DbStateBanner state={dbState} />
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--av-text)] flex items-center gap-2">
-            <ShoppingCart size={24} className="text-[var(--av-primary)]" /> Procurement
-          </h1>
-          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
-            Request what you need, send RFQs to vendors, compare quotes, then raise a purchase order.
-          </p>
-        </div>
-        <button onClick={() => setShowReq(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)]">
-          <Plus size={15} /> New request
-        </button>
-      </div>
+      <AvenizePageHeader title={<><ShoppingCart size={22} className="text-[var(--av-primary)]" /> Procurement</>} description="Request what you need, send RFQs to vendors, compare quotes, then raise a purchase order.">
+        <button onClick={() => setShowReq(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)]"><Plus size={15} /> New request</button>
+      </AvenizePageHeader>
 
       {/* Pipeline stages */}
       <div className="flex items-center gap-2 mb-6 text-xs">
