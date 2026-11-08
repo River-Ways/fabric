@@ -2,11 +2,18 @@
   "issue": 622,
   "run_id": "automation-b-20261108T0631Z",
   "claimed_at": "2026-11-08T06:41:00Z",
-  "status": "in_progress",
-  "branch": "verification-only",
+  "completed_at": "2026-11-08T06:50:00Z",
+  "status": "completed",
+  "branch": "ci/wire-convergence-guards",
   "base": "main",
   "base_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
-  "mode": "DEDUP_VERIFY",
-  "note": "Queue rank 2 (engineering-queue.json 2026-11-08). next_permitted_action: DEDUP_VERIFY PR #656 (base main, head 989a882c) and confirm the trigger covers the release branches. Prior #622 verification (2026-10-25) covered PRs #624/#625 which are now CLOSED (superseded by #617). Re-verifying against current heads #656/#643/#617. No competing fix, no production contact.",
-  "prs_verified": [656, 643, 617]
+  "mode": "DEDUP_VERIFY_WITH_MINIMAL_IN_BRANCH_TEST",
+  "prs_verified": [656, 643, 617],
+  "pr": 656,
+  "pr_head_before": "989a882c1c63474cfe1aa42aa0fecea07e7bb748",
+  "pr_head_after": "a5380aec",
+  "verdict": "PR_656_CORRECT_BUT_SHIPPED_NO_REGRESSION_TEST__MINIMAL_TEST_PUSHED_TO_SAME_BRANCH__NO_COMPETING_PR",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261108T0631Z-rank2-verify-622-656.json",
+  "outcome": "Queue rank 2 (#622) DEDUP_VERIFY done. Issue #622's actual requirement (guards must RUN on release/pre-ads-* / reconcile/pre-ads-* branches) is closed by PR #617, whose head widens the schema-drift trigger to [main, release/pre-ads-combined, reconcile/pre-ads-final-certification] and runs the harness + provenance pair. Negative control reproduces the green-by-absence exactly (trigger test 2 failures + 2 errors on the candidate vs 6/6 OK on #617). PR #656 addresses a different, also-real gap (the harness RUNS nowhere) but shipped NO regression test; per the dedup rule I pushed a minimal wiring test + the unittest step to #656's SAME branch (989a882c -> a5380aec), verified fail-before(candidate)/pass-after(#656). No competing PR. No merge. No production contact.",
+  "not_verified": "No CI execution (runner_id=0, zero steps = INFRASTRUCTURE BLOCKED, never PASS). No database in sandbox (DB-backed rehearsal BLOCKED). YAML not parsed by a YAML library (none installed)."
 }

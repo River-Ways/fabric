@@ -1,0 +1,70 @@
+{
+  "artifact": "repair-run",
+  "run_id": "automation-b-20261108T0631Z",
+  "timestamp_utc": "2026-11-08T06:47:00Z",
+  "stage": "Automation B - autonomous repair loop",
+  "mode": "DEDUP_VERIFY_WITH_MINIMAL_IN_BRANCH_TEST",
+  "queue_source": ".artifacts/engineering-queue.json (generated 2026-11-08T06:12:00Z)",
+  "queue_rank": 2,
+  "queue_id": "622 / PR 656 (also 643, 630, 617)",
+  "issue": 622,
+  "candidate_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git; git rev-parse HEAD",
+  "tool_versions": {"node": "v24.22.1", "npm": "11.21.0", "python3": "3.13.15", "git": "2.47.3"},
+  "prs_under_verification": {
+    "656": {"head_before": "989a882c1c63474cfe1aa42aa0fecea07e7bb748", "head_after": "a5380aec", "base": "main", "draft": false, "scope": "wire scripts/test_convergence_guards.sh + scripts/validate_convergence_plan.py into a new blocking schema-drift.yml job; add both to verify-local-ci.sh"},
+    "643": {"head": "339f50315a5427d610b353ff5fb9264b5ea221b7", "base": "main", "draft": true, "scope": "wire the harness into a new blocking ci.yml job + tests/test_convergence_guards_ci_wiring.py"},
+    "617": {"head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6", "base": "release/pre-ads-combined", "draft": true, "scope": "the #614 provenance fix; also widens the schema-drift trigger to the release branches and runs the harness + provenance pair"}
+  },
+  "verdict": "PR_656_CORRECT_FOR_THE_WIRING_BUT_SHIPPED_NO_REGRESSION_TEST__MINIMAL_TEST_PUSHED_TO_THE_SAME_BRANCH__NO_COMPETING_PR",
+  "commands": [
+    {"cmd": "grep -rln test_convergence_guards .github/ (candidate worktree @ f058729d)", "exit": 1, "result": "NONE: no workflow references the harness at the candidate", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "grep -n 'run:.*validate_convergence_plan.py' .github/workflows/* (candidate)", "exit": 1, "result": "NONE: no workflow STEP runs the validator", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "bash scripts/test_convergence_guards.sh (candidate worktree @ f058729d)", "exit": 0, "result": "guards passed: 21 | failed: 0", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/validate_convergence_plan.py --quiet (candidate)", "exit": 0, "result": "no output (pass)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 -m unittest tests.test_schema_drift_trigger_covers_release_branches (test from PR #617, run against candidate workflow branches:[main])", "exit": 1, "result": "FAILED (failures=2, errors=2): 'release/pre-ads-combined' not found in ['main']; '  convergence-plan-guards:' not found", "evidence": "TEST-CONFIRMED", "note": "NEGATIVE CONTROL - reproduces the 2026-10-25 #622 verification result exactly"},
+    {"cmd": "python3 -m unittest tests.test_schema_drift_trigger_covers_release_branches (PR #617 head d0a7bc04)", "exit": 0, "result": "Ran 6 tests ... OK", "evidence": "TEST-CONFIRMED", "note": "POSITIVE CONTROL"},
+    {"cmd": "bash scripts/test_convergence_guards.sh (PR #617 head)", "exit": 0, "result": "guards passed: 52 | failed: 0", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/test_convergence_provenance_controls.py (PR #617 head)", "exit": 0, "result": "PASS=8 FAIL=0", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "python3 scripts/verify_convergence_reproducible.py (PR #617 head)", "exit": 13, "result": "REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history", "evidence": "TEST-CONFIRMED", "note": "This is the known GAP-C already filed as issue #635 (squash-merge candidate binding); expected at this head, not a new defect"},
+    {"cmd": "sed -n '/^  pull_request:/,/paths:/p' .github/workflows/schema-drift.yml (PR #656 head 989a882c)", "exit": 0, "result": "branches: [main] - UNCHANGED", "evidence": "SOURCE-CONFIRMED", "note": "The queue's rank-2 expectation was to confirm #656 covers the release branches; it does NOT. #656's stated scope is 'guards never run' (run-step absence), which is a different, also-real gap."},
+    {"cmd": "python3 -m unittest tests.test_schema_drift_convergence_wiring (new test vs candidate / vs #656 head / vs #643 head)", "exit": 1, "result": "candidate: FAILED (failures=2); #656 head: OK (4 tests); #643 head: FAILED (failures=2)", "evidence": "TEST-CONFIRMED", "note": "fail-before/pass-after property holds for the file #656 edits (schema-drift.yml)"}
+  ],
+  "findings": {
+    "622_requirement": "Issue #622 asks that the convergence guards RUN on release/pre-ads-* and reconcile/pre-ads-* branches; the schema-drift pull_request trigger was branches:[main] so PRs based on those branches matched no job (green by absence).",
+    "617_meets_622": "PR #617 (base release/pre-ads-combined) widens the trigger to [main, release/pre-ads-combined, reconcile/pre-ads-final-certification] AND runs the harness + provenance pair + provenance unit tests. It is the PR that actually closes #622. SOURCE-CONFIRMED + TEST-CONFIRMED (negative/positive controls above).",
+    "656_scope": "PR #656 adds a blocking convergence-guards JOB to schema-drift.yml so the harness RUNS (a real 'never runs' gap one level down from #622's branch filter). It does NOT widen the branch trigger, so it does not by itself satisfy #622's release-branch requirement.",
+    "643_scope": "PR #643 wires the same harness into ci.yml (base main). It ships its own wiring test; #656 did not.",
+    "gap_found_in_656": {
+      "id": "656-NO-WIRING-REGRESSION-TEST",
+      "severity": "low",
+      "detail": "#656 wires the guards but ships no regression test pinning the wiring. #643 (sibling, same defect class) does ship tests/test_convergence_guards_ci_wiring.py. A wiring with no test can silently regress to a path filter, which is the exact 'green by absence' shape the issue describes.",
+      "action_taken": "Pushed a minimal regression test (tests/test_schema_drift_convergence_wiring.py) to #656's SAME branch, plus the unittest step that runs it in the new job so the control is load-bearing. Verified fail-before (candidate) / pass-after (#656 head). No competing PR opened."
+    }
+  },
+  "ci_wiring_at_candidate": {
+    "test_convergence_guards.sh_run_by_a_workflow_step": false,
+    "validate_convergence_plan.py_run_by_a_workflow_step": false,
+    "check_convergence_order_dependencies.py_run_by_a_workflow_step": false,
+    "check_apply_atomicity.py_run_by_a_workflow_step": false,
+    "check_reviewed_set_table_coverage.py_run_by_a_workflow_step": false,
+    "note": "At the candidate SHA none of the convergence checkers is invoked by any workflow step. This is the do-not-stop reportable fact for the plan validator / dependency checker CI wiring."
+  },
+  "not_verified": [
+    "CI execution of any workflow on any PR head: the queue's infrastructure_truth (83/83 jobs runner_id=0/null, steps=[], 0 runners registered) plus GET /commits/<sha>/status total_count=0 => INFRASTRUCTURE BLOCKED, never PASS. No CI result can confirm or refute these wiring changes.",
+    "The database-backed half of the convergence rehearsal: no PostgreSQL in the sandbox (pg_isready/psql absent; charter forbids installing one). BLOCKED (no database in sandbox).",
+    "The release-branch trigger change in #617 cannot be exercised here (its effect only appears when GitHub schedules the workflow on a release-branch PR); verified by source + text-parse only.",
+    "YAML was not parsed with a YAML library (none installed; the repo ships none by design). The workflow was validated by text parse + structural inspection only."
+  ],
+  "authority": "Dedup-verify + minimal in-branch test per the dedup rule ('if you find a genuine gap, push a minimal commit to that same branch'). No competing PR opened. No merge. No production contact, no database, no production credential.",
+  "input_hashes_sha256": {
+    "candidate:schema-drift.yml": "4fd9b265de2938211399ef24234c8cad77ca7fd3b9808fd278d7056f61cd1ec2",
+    "candidate:ci.yml": "c2452a1c25033380f59d303f42b7f0a4dce998b43afe1b9fecd8ab844878d0e2",
+    "candidate:scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "candidate:scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "pr617:schema-drift.yml": "5f9d146f24bc9e07b06672c3cb48dae3c279eba6ff64ec1e6c7b1ee31837b2b8",
+    "pr617:tests/test_schema_drift_trigger_covers_release_branches.py": "32970c04cca3d720f77b91810ce32960a97acc777dab263ce50111a6531b96e6",
+    "pr656:schema-drift.yml (head 989a882c)": "633e2b10d45de9542b0d86f100b47236b86b2dd030b330aa4eedf0e13eb5b892",
+    "pr643:ci.yml": "d638c453ad22e6dbccacd5607bfff5681f92f02b8b6f65555b9dee883f9399ec"
+  }
+}
