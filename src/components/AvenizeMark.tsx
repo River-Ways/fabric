@@ -9,7 +9,7 @@ interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
  * Canonical Avenize structural mark.
  *
  * Three interlocking planes express connected business structure and movement.
- * The middle plane carries Avenize's blue energy; the mark remains geometric,
+ * The middle plane carries Avenize's Electric Lime signature; the mark remains geometric,
  * legible and standalone at app-icon/favicons sizes.
  */
 export function AvenizeMark({
