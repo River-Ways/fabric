@@ -75,7 +75,6 @@ const expenseClaimsSource = fs.readFileSync(path.join(root, 'src/pages/ExpenseCl
 const salesOrdersSource = fs.readFileSync(path.join(root, 'src/pages/SalesOrders.tsx'), 'utf8')
 const cashFlowSource = fs.readFileSync(path.join(root, 'src/pages/CashFlow.tsx'), 'utf8')
 const timeTrackingSource = fs.readFileSync(path.join(root, 'src/pages/TimeTracking.tsx'), 'utf8')
-const accountingSource = fs.readFileSync(path.join(root, 'src/pages/Accounting.tsx'), 'utf8')
 const financeNigeriaSource = fs.readFileSync(path.join(root, 'src/pages/FinanceNigeria.tsx'), 'utf8')
 const financeCenterSource = fs.readFileSync(path.join(root, 'src/pages/FinanceCenter.tsx'), 'utf8')
 const payrollSource = fs.readFileSync(path.join(root, 'src/pages/Payroll.tsx'), 'utf8')
