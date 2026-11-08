@@ -1,4 +1,5 @@
 import { formatDate } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useEffect, useState } from 'react'
 import { Plus, Users, Search, Mail, UserCog, UserMinus, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -383,9 +384,8 @@ export default function People() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-black">People</h1>
-        <div className="flex items-center gap-3">
+      <AvenizePageHeader title="People" description="Team members, roles and access">
+        <div className="flex flex-wrap items-center gap-2">
           {!teamLimitLoading && (
             <span className="text-xs px-2 py-1 rounded" style={{
               color: canAddTeamMember ? 'var(--av-text-muted, #5F6368)' : 'var(--av-warning, #B45309)',
@@ -398,19 +398,17 @@ export default function People() {
             onClick={() => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"
           >
-            <Plus size={16} />
-            Invite Team
+            <Plus size={16} /> Invite Team
           </button>
           <button
             onClick={() => setShowBulk(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium"
             style={{ borderColor: 'var(--av-border, #E8EAED)', color: 'var(--av-text, #202124)' }}
           >
-            <Upload size={16} />
-            Bulk Invite
+            <Upload size={16} /> Bulk Invite
           </button>
         </div>
-      </div>
+      </AvenizePageHeader>
 
            {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
