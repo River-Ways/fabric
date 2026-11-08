@@ -81,6 +81,79 @@ test.describe('Navigation (authenticated)', () => {
     }
   })
 
+  test('[Navigation] Collapsed groups retain a valid controlled panel', async ({ page }) => {
+    await page.goto('/app')
+    await page.waitForLoadState('networkidle')
+
+    const reachDisclosure = page.locator('aside button[aria-controls="nav-group-reach-items"]')
+    await expect(reachDisclosure).toHaveAttribute('aria-expanded', 'false')
+    const panel = page.locator('#nav-group-reach-items')
+    await expect(panel).toHaveCount(1)
+    await expect(panel).toBeHidden()
+
+    await reachDisclosure.click()
+    await expect(reachDisclosure).toHaveAttribute('aria-expanded', 'true')
+    await expect(panel).toBeVisible()
+  })
+
+  test('[Navigation] Large groups progressively disclose the remaining destinations', async ({ page }) => {
+    await page.goto('/app')
+    await page.waitForLoadState('networkidle')
+
+    const reachDisclosure = page.locator('aside button[aria-controls="nav-group-reach-items"]')
+    await reachDisclosure.click()
+    const panel = page.locator('#nav-group-reach-items')
+    const showAll = panel.getByRole('button', { name: /^show all \d+/i })
+    await expect(showAll).toBeVisible()
+    await showAll.click()
+    await expect(panel.getByRole('button', { name: /^show less$/i })).toBeVisible()
+    expect(await panel.locator('a').count()).toBeGreaterThan(6)
+
+    await panel.getByRole('button', { name: /^show less$/i }).click()
+    expect(await panel.locator('a').count()).toBe(6)
+  })
+
+  test('[Navigation] Active section expands and exposes its disclosure state', async ({ page }) => {
+    await page.goto('/app/crm')
+    await page.waitForLoadState('networkidle')
+
+    const reachDisclosure = page.locator('aside button[aria-controls="nav-group-reach"]')
+    await expect(reachDisclosure).toBeVisible()
+    await expect(reachDisclosure).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator('#nav-group-reach-items a[href="/app/crm"]')).toBeVisible()
+  })
+
+  test('[Design] CRM uses the shared responsive page header', async ({ page }) => {
+    await page.goto('/app/crm')
+    await page.waitForLoadState('networkidle')
+
+    const header = page.locator('[data-avenize-pattern="page-header"]')
+    await expect(header).toBeVisible()
+    await expect(header.getByRole('heading', { level: 1, name: 'CRM' })).toBeVisible()
+    await expect(header.locator('.av-page-description')).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(header).toBeVisible()
+    const bounds = await header.boundingBox()
+    expect(bounds?.width).toBeLessThanOrEqual(390)
+  })
+
+  test('[Design] Finance uses the shared segmented view control', async ({ page }) => {
+    await page.goto('/app/finance')
+    await page.waitForLoadState('networkidle')
+
+    const views = page.getByRole('group', { name: 'Finance sections' })
+    await expect(views).toBeVisible()
+    const banking = views.getByRole('button', { name: /banking/i })
+    await banking.click()
+    await expect(banking).toHaveAttribute('aria-pressed', 'true')
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const bounds = await views.boundingBox()
+    expect(bounds?.width).toBeLessThanOrEqual(390)
+    expect(await banking.evaluate((element) => getComputedStyle(element).minHeight)).toBe('44px')
+  })
+
   test('[Navigation] Dashboard loads correctly', async ({ page }) => {
     await page.goto('/app')
     await page.waitForLoadState('networkidle')
