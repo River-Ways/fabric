@@ -13,13 +13,13 @@
 `wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
-The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
+The deployed Worker name is `fabric`. Cloudflare account inspection on 2026-11-08 confirmed that `avenize.com/*` and `app.avenize.com/*` both route to `fabric`; the latest 100% deployment was created on 2026-11-07 at 18:12 UTC. Keep this identity aligned with `wrangler.jsonc` and the production verifier.
 
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
-2. Deploy the `avenize` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
-3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
+2. Deploy the existing `fabric` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
+3. Preserve the existing Cloudflare zone routes `avenize.com/*` and `app.avenize.com/*` to `fabric`. Do not introduce a Custom Domain migration in this release; that would require a separate DNS and route cutover.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
 
@@ -69,10 +69,6 @@ Required Cloudflare-side actions before launch certification:
 
 ## Current cutover state
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
+Cloudflare account inspection on 2026-11-08 confirms the `fabric` Worker exists, has a 100%-traffic deployment created 2026-11-07 at 18:12 UTC, and currently owns both production zone routes (`avenize.com/*` and `app.avenize.com/*`). This supersedes the 2026-10-08 note below that no Worker attachment was present.
 
-As observed on 2026-10-08, every live probe of all three hosts returns
-`HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
-rather than served: the Worker cannot be observed, and the crawl surface above
-is degraded. This is an external (Cloudflare account) blocker, not a repository
-defect — the verifier separates the two and exits `2` for the external case.
+Still to verify before release: live HTTPS/browser journeys, the public crawl surface and Managed Challenge behaviour, R2 object delivery/CORS, and app authentication. The Cloudflare API route/deployment inspection does not substitute for those live acceptance checks. The repository verifier distinguishes a Cloudflare-side challenge (external blocker) from a source/configuration defect.
