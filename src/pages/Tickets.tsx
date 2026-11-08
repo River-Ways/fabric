@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { AvenizeState } from '../components/AvenizeState'
 import EntitlementGate from '../components/EntitlementGate'
 import {
   Ticket, Plus, Search, Clock, AlertTriangle, CheckCircle2,
@@ -68,6 +69,9 @@ export default function Tickets() {
   const [newReply, setNewReply] = useState('')
   const [isInternal, setIsInternal] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [replyError, setReplyError] = useState<string | null>(null)
+  const [replyLoading, setReplyLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [showNewTicket, setShowNewTicket] = useState(false)
@@ -78,15 +82,17 @@ export default function Tickets() {
 
   const loadTickets = async () => {
     setLoading(true)
-    
+    setLoadError(null)
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('tickets')
         .select('*')
         .order('created_at', { ascending: false })
+      if (error) throw error
 
       // Enrich with assignee names
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
+      const { data: staffData, error: staffError } = await supabase.from('staff').select('id, full_name, name')
+      if (staffError) throw staffError
       const staffMap = new Map((staffData ?? []).map((s: StaffMember) => [s.id, s.full_name ?? s.name]))
 
       if (data && data.length > 0) {
@@ -99,11 +105,13 @@ export default function Tickets() {
         setTickets([])
       }
       setTeamMembers((staffData ?? []) as StaffMember[])
-    } catch {
-      setTickets([])
-      setTeamMembers([])
+    } catch (error) {
+      console.error('Tickets could not be loaded:', error)
+      setLoadError('Tickets or assignee information could not be loaded. The existing ticket list has been preserved.')
+      showToast('Tickets could not be loaded.', 'error')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
@@ -112,12 +120,23 @@ export default function Tickets() {
 
   const loadTicketDetails = async (ticket: TicketType) => {
     setSelectedTicket(ticket)
-    const { data } = await supabase
-      .from('ticket_replies')
-      .select('*')
-      .eq('ticket_id', ticket.id)
-      .order('created_at', { ascending: true })
-    setReplies((data as Reply[]) ?? [])
+    setReplies([])
+    setReplyLoading(true)
+    setReplyError(null)
+    try {
+      const { data, error } = await supabase
+        .from('ticket_replies')
+        .select('*')
+        .eq('ticket_id', ticket.id)
+        .order('created_at', { ascending: true })
+      if (error) throw error
+      setReplies((data as Reply[]) ?? [])
+    } catch (error) {
+      console.error('Ticket replies could not be loaded:', error)
+      setReplyError('Replies could not be loaded. Retry to verify the conversation before responding.')
+    } finally {
+      setReplyLoading(false)
+    }
   }
 
   const createTicket = async () => {
@@ -254,17 +273,17 @@ export default function Tickets() {
 
         {/* Ticket List */}
         <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="p-4 space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-20 bg-[var(--av-surface-3)] rounded-xl animate-pulse" />
-              ))}
-            </div>
+          {loadError ? (
+            <AvenizeState kind="error" title="Tickets are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadTickets() }} compact />
+          ) : loading ? (
+            <AvenizeState kind="loading" title="Loading tickets" description="Retrieving your support queue." compact />
           ) : filteredTickets.length === 0 ? (
-            <div className="p-8 text-center text-[var(--av-text)]">
-              <Ticket size={32} className="mx-auto mb-2 opacity-30" />
-              <p className="text-sm">No tickets found</p>
-            </div>
+            <AvenizeState
+              kind={tickets.length === 0 ? 'first-use' : 'no-results'}
+              title={tickets.length === 0 ? 'No tickets yet' : 'No matching tickets'}
+              description={tickets.length === 0 ? 'New support conversations will appear here.' : 'Change your search or status filter to see more tickets.'}
+              compact
+            />
           ) : (
             filteredTickets.map((ticket) => {
               
@@ -349,7 +368,10 @@ export default function Tickets() {
             </div>
 
             {/* Replies */}
-            {replies.map((reply) => (
+            {replyLoading && <AvenizeState kind="loading" title="Loading conversation" description="Retrieving ticket replies." compact />}
+            {replyError && <AvenizeState kind="error" title="Conversation unavailable" description={replyError} action={{ label: 'Retry', onClick: () => selectedTicket && void loadTicketDetails(selectedTicket) }} compact />}
+            {!replyLoading && !replyError && replies.length === 0 && <AvenizeState kind="first-use" title="No replies yet" description="Send the first response to continue this support conversation." compact />}
+            {!replyLoading && !replyError && replies.map((reply) => (
               <div
                 key={reply.id}
                 className={`rounded-2xl p-4 border ${
