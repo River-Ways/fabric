@@ -1,4 +1,5 @@
 import { formatTime, formatDate } from '../lib/format'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -244,41 +245,12 @@ export default function Calendar() {
 
   return (
     <div className="pb-20">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-medium text-[var(--av-text)]">Calendar</h1>
-          <p className="text-sm text-[var(--av-text)] mt-0.5">
-            {MONTHS[currentDate.getMonth()]} {currentDate.getFullYear()}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={prevMonth}
-            className="p-2 rounded-xl hover:bg-black/[0.05]"
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <button
-            onClick={goToToday}
-            className="px-3 py-1.5 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-3)]"
-          >
-            Today
-          </button>
-          <button
-            onClick={nextMonth}
-            className="p-2 rounded-xl hover:bg-black/[0.05]"
-          >
-            <ChevronRight size={20} />
-          </button>
-          <button
-            onClick={() => openNewEvent()}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
-          >
-            <Plus size={16} />
-            New Event
-          </button>
-        </div>
-      </div>
+      <AvenizePageHeader title="Calendar" description={`${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`}>
+        <button onClick={prevMonth} className="p-2 rounded-xl hover:bg-black/[0.05]" aria-label="Previous month"><ChevronLeft size={20} /></button>
+        <button onClick={goToToday} className="px-3 py-1.5 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-3)]">Today</button>
+        <button onClick={nextMonth} className="p-2 rounded-xl hover:bg-black/[0.05]" aria-label="Next month"><ChevronRight size={20} /></button>
+        <button onClick={() => openNewEvent()} className="flex items-center gap-1.5 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"><Plus size={16} /> New Event</button>
+      </AvenizePageHeader>
 
       {/* Calendar Grid */}
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] overflow-hidden">
