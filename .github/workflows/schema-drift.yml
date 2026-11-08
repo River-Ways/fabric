@@ -161,6 +161,11 @@ jobs:
         run: bash scripts/test_convergence_guards.sh
       - name: Reviewed set must match the approved snapshot
         run: python3 scripts/validate_convergence_plan.py --quiet
+      - name: Assert the guards stay wired into this gate
+        # The wiring itself is the control: if it regresses to a `paths:` filter
+        # with no run step, the guards go back to never executing. This test
+        # fails on that regression and on a non-blocking step.
+        run: python3 -m unittest tests.test_schema_drift_convergence_wiring
 
   governance:
     runs-on: ubuntu-latest
