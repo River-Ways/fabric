@@ -463,3 +463,18 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media(prefers-reduced-motion:reduce){
   .avenize-home a{transition:none!important}
 }
+
+/* Avenize v4 public identity: Obsidian structure, Electric Lime emphasis. */
+.avenize-home{--ink:#171D20;--muted:#68716C;--line:#E1E7DE;--paper:#F4F6F1;--soft:#E7EBE2;--accent:#C6F36A;background:var(--paper);color:var(--ink)}
+.home-nav{background:rgba(244,246,241,.94)}
+.brand-symbol{background:#171D20;color:#F4F6F1}
+.home-hero{background:radial-gradient(ellipse at 78% 24%,rgba(198,243,106,.2),transparent 38%),linear-gradient(180deg,#F4F6F1,#E7EBE2)}
+.eyebrow-dot,.product-live i{background:#C6F36A;box-shadow:0 0 0 4px rgba(198,243,106,.2)}
+.home-hero h1,.home-intro h2,.section-heading h2,.home-roles h2,.final-panel h2{color:#171D20}
+.home-hero h1 span,.home-intro h2 span,.section-heading h2 span,.home-roles h2 span,.final-panel h2 span{color:#171D20;text-decoration:underline;text-decoration-color:#C6F36A;text-decoration-thickness:.12em;text-underline-offset:.12em}
+.home-primary{background:#171D20!important;color:#FFFFFF!important;box-shadow:0 7px 18px rgba(23,29,32,.16)}
+.home-primary:hover{background:#C6F36A!important;color:#171D20!important}
+.home-product{background:rgba(255,255,255,.82);border-color:rgba(23,29,32,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.home-final{background:#E7EBE2}
+.final-panel{border-color:#D4DED1;background:radial-gradient(ellipse at 90% 0%,rgba(198,243,106,.22),transparent 40%),#F4F6F1}
+@media(prefers-reduced-motion:reduce){.avenize-home *,.avenize-home *:before,.avenize-home *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
