@@ -4,6 +4,8 @@ import { HeartHandshake, Plus, Search, CalendarClock, X, Loader2 } from 'lucide-
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import { AvenizeState } from '../components/AvenizeState'
 
 type Contact = { id: string; name: string; email: string | null }
 type Account = {
@@ -45,26 +47,33 @@ export default function CustomerSuccess() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [selected, setSelected] = useState<Account | null>(null)
 
   const load = useCallback(async () => {
-    if (!businessId) return
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view customer success accounts.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
     try {
-      const [{ data: a, error: ae }, { data: c }, { data: s }, { data: ac }] = await Promise.all([
+      const [{ data: a, error: ae }, { data: c, error: ce }, { data: s, error: se }, { data: ac, error: ace }] = await Promise.all([
         supabase.from('customer_success_accounts').select('*').eq('business_id', businessId).order('health_score', { ascending: true }),
         supabase.from('contacts').select('id,name,email').eq('business_id', businessId).order('name').limit(1000),
         supabase.from('staff').select('id,name').eq('business_id', businessId).order('name').limit(500),
         supabase.from('customer_success_actions').select('id,success_account_id,action_type,title,owner_id,due_at,status').eq('business_id', businessId).neq('status', 'done').order('due_at').limit(500),
       ])
-      if (ae) throw ae
+      if (ae || ce || se || ace) throw ae || ce || se || ace
       setAccounts((a || []) as Account[])
       setContacts((c || []) as Contact[])
       setStaffList((s || []) as Staff[])
       setActions((ac || []) as Action[])
     } catch (e) {
       console.error('Customer Success load failed:', e)
+      setLoadError('Customer, owner or success-action records could not be loaded. The page will not show an empty customer book.')
       showToast('Customer Success could not be loaded.', 'error')
     } finally { setLoading(false) }
   }, [businessId, showToast])
@@ -90,13 +99,12 @@ export default function CustomerSuccess() {
   }
 
   return <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-5">
-    <header className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--av-text)] flex items-center gap-2"><HeartHandshake size={24} /> Customer Success</h1>
-        <p className="text-sm text-[var(--av-text-secondary)] mt-1">Turn customer relationships into retention, expansion and measurable outcomes.</p>
-      </div>
-      <button onClick={() => { setSelected(null); setShowModal(true) }} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--av-primary)] text-white text-sm font-semibold"><Plus size={16} /> Add customer</button>
-    </header>
+    <AvenizePageHeader
+      title={<span className="inline-flex items-center gap-2"><HeartHandshake size={24} aria-hidden="true" />Customer Success</span>}
+      description="Turn customer relationships into retention, expansion and measurable outcomes."
+    >
+      <button onClick={() => { setSelected(null); setShowModal(true) }} className="min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm font-semibold"><Plus size={16} /> Add customer</button>
+    </AvenizePageHeader>
 
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <Metric label="Customer success accounts" value={accounts.length} />
@@ -114,7 +122,7 @@ export default function CustomerSuccess() {
 
     {openActions > 0 && <section className="av-card-base av-visual-card av-visual-card--relationship p-4"><div className="flex items-center gap-2 mb-3"><CalendarClock size={17} /><h2 className="font-semibold">Customer actions</h2></div><div className="space-y-2">{actions.slice(0, 8).map(a => <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl bg-[var(--av-surface)]"><div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{a.title}</p><p className="text-xs text-[var(--av-text-muted)]">{contactMap.get(accounts.find(x => x.id === a.success_account_id)?.contact_id || '')?.name || 'Customer'}{a.due_at ? ` · due ${formatDate(new Date(a.due_at))}` : ''}</p></div><button onClick={() => completeAction(a.id)} className="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--av-border)] hover:bg-white">Complete</button></div>)}</div></section>}
 
-    {loading ? <div className="p-12 flex justify-center"><Loader2 className="animate-spin" /></div> : filtered.length === 0 ? <Empty onAdd={() => setShowModal(true)} /> : <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">{filtered.map(a => {
+    {loading ? <AvenizeState kind="loading" title="Loading customer success" description="Checking customer health, owners and next actions." /> : loadError ? <AvenizeState kind="error" title="Customer success data is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void load() }} /> : filtered.length === 0 ? accounts.length === 0 ? <Empty onAdd={() => setShowModal(true)} /> : <AvenizeState kind="no-results" title="No matching customers" description="Change the search or health filter to see more customer accounts." /> : <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">{filtered.map(a => {
       const c = contactMap.get(a.contact_id); const score = derivedHealth(a); const tone = healthTone(a.health_status)
       return <article key={a.id} className="av-card-base av-visual-card av-visual-card--relationship p-4 hover:shadow-[var(--av-shadow-sm)] transition-shadow">
         <div className="flex items-start gap-3"><div className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm" style={{ background: `${tone}15`, color: tone }}>{Math.round(score)}</div><div className="min-w-0 flex-1"><h3 className="font-semibold truncate">{c?.name || 'Unknown customer'}</h3><p className="text-xs text-[var(--av-text-muted)] truncate">{c?.email || 'No email'}</p></div><button onClick={() => { setSelected(a); setShowModal(true) }} className="text-xs text-[var(--av-primary)]">Edit</button></div>
