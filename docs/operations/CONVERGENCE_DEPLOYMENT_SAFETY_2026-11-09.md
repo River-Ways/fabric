@@ -286,3 +286,25 @@ Lesson: an authorization assertion that calls an RPC with a synthetic
 non-existent id proves nothing — the not-found branch fires first. Every
 cross-tenant assertion must target a row that actually exists in the victim
 tenant, or it is decorative.
+
+## 15. Eighth verification round — one more decorative assertion
+
+An eighth, independent review ran a per-RPC matrix (remove each guard, re-apply,
+run suite 46) and found two more issues in the assertions I had added:
+
+- `unlock_achievement` used `gen_random_uuid()` for the achievement id. The FK
+  failed before the guard could matter, so the assertion passed for the wrong
+  reason. Fixed with a REAL `achievements` fixture row; removing the guard now
+  fails the suite with `unlock_achievement for another user with a REAL
+  achievement (self-scope) -- call was NOT denied`.
+- `submit_timesheet` is **defense-in-depth by design**: removing its own guard is
+  not detected at runtime because the nested, also-guarded
+  `recompute_timesheet_totals` call raises first and blocks the write. This is
+  documented in the suite rather than forced — the assertion proves the EFFECT
+  (no cross-tenant write), which is what matters, and the function's own guard is
+  separately asserted by the static verifier.
+
+After this round, 17 of the 18 RPCs detect their own guard removal at runtime;
+the 18th is covered by a nested guard and by the static check. The reviewer's
+matrix is the reusable method: to prove an assertion is not decorative, remove
+the guard it claims to test and confirm the suite fails.

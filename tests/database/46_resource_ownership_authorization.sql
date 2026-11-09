@@ -84,6 +84,7 @@ DECLARE
   b_timesheet uuid := 'bbb10000-0000-0000-0000-00000000b00a';
   b_timeoff uuid := 'bbb10000-0000-0000-0000-00000000b00b';
   b_notif uuid := 'bbb10000-0000-0000-0000-00000000b00c';
+  ro_ach uuid := 'bbb10000-0000-0000-0000-00000000c001';
 BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('aaa10000-0000-0000-0000-000000000001', 'owner-a@ro.test'),
@@ -143,6 +144,10 @@ BEGIN
 
   INSERT INTO public.notifications (id, user_id, business_id, title, type, read)
     VALUES (b_notif, 'bbb10000-0000-0000-0000-000000000001', b_biz, 'B private notification', 'info', false)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.achievements (id, key, name, description, xp_reward)
+    VALUES (ro_ach, 'ro_test_achievement', 'RO Test', 'ownership-closure fixture', 0)
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
@@ -224,6 +229,10 @@ SELECT tests.ro_assert_denied(
 SELECT tests.ro_assert_denied(
   $q$ SELECT * FROM public.record_recommendation_outcome('bbb10000-0000-0000-0000-00000000b008'::uuid, '{}'::jsonb) $q$,
   'cross-tenant record_recommendation_outcome (write)');
+-- submit_timesheet is defense-in-depth: its own ownership guard is asserted by
+-- the static verifier, and at runtime the nested (also-guarded)
+-- recompute_timesheet_totals call raises before any write. This assertion proves
+-- the EFFECT (no cross-tenant write), which is what matters.
 SELECT tests.ro_assert_denied(
   $q$ SELECT * FROM public.submit_timesheet('bbb10000-0000-0000-0000-00000000b00a'::uuid, 'bbb10000-0000-0000-0000-00000000b003'::uuid) $q$,
   'cross-tenant submit_timesheet (write)');
@@ -237,8 +246,8 @@ SELECT tests.ro_assert_denied(
   $q$ SELECT public.award_xp('bbb10000-0000-0000-0000-000000000001'::uuid, 100, 'test') $q$,
   'award_xp for another user (self-scope)');
 SELECT tests.ro_assert_denied(
-  $q$ SELECT public.unlock_achievement('bbb10000-0000-0000-0000-000000000001'::uuid, gen_random_uuid()) $q$,
-  'unlock_achievement for another user (self-scope)');
+  $q$ SELECT public.unlock_achievement('bbb10000-0000-0000-0000-000000000001'::uuid, 'bbb10000-0000-0000-0000-00000000c001'::uuid) $q$,
+  'unlock_achievement for another user with a REAL achievement (self-scope)');
 SELECT tests.ro_assert_denied(
   $q$ SELECT public.update_streak('bbb10000-0000-0000-0000-000000000001'::uuid) $q$,
   'update_streak for another user (self-scope)');
