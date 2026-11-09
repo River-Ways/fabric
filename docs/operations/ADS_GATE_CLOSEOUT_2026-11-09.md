@@ -1,7 +1,7 @@
 # Ads Gate Closeout — 2026-11-09
 
 Release candidate: branch `fix/convergence-required-migrations`, PR #685.
-**HEAD `52babd96a0f64d65765e25faef0c6612eef74252`, tree `ae3d53d596ff70de01acba9a9d7f0f40bbf3700b`.**
+**HEAD `7c1534e4664c9b21b8d27ead5563caea15bb585f`, tree `82512c13ffdc9445c196fd16ddade36dd22a4b8a` — the battery below ran on this exact commit.**
 
 Base: `origin/main` = `f058729da6e6ea8b010dc10d445b887e123dc591`
 (tree `ba1a710bb08a93023801343d4499a2c8db7d9785`). Merge base = `f058729…`;
@@ -148,3 +148,34 @@ required gates have no evidence this environment can produce:
 
 Neither is a code defect. The candidate is deployable; the release decision
 awaits evidence that is not producible here.
+
+## 17. Evidence-scope statement (qualification A)
+
+The battery was re-run after the round-9 guard-removal work so the evidence
+applies to the CURRENT candidate HEAD, not an earlier code SHA:
+
+| Ref | Commit | Tree | Battery |
+|---|---|---|---|
+| Candidate HEAD (= code SHA) | `7c1534e4664c9b21b8d27ead5563caea15bb585f` | `82512c13ffdc9445c196fd16ddade36dd22a4b8a` | PG15 **63 PASS / 0 FAIL / 0 BLOCKED** |
+| Earlier code SHA (superseded) | `52babd9...` | `ae3d53d...` | PG15 62/62, PG17 61/61 |
+| Base `origin/main` | `f058729d...` | `ba1a710b...` | - |
+
+Any later commit on this branch MUST be docs-only, or the battery must be re-run.
+**This report is supplied evidence produced by the author; it has not been
+independently reproduced by a separate party.** The three independent review
+rounds were separate reviewer conversations, but they reviewed an earlier SHA;
+the round-9 confirmation is BLOCKED (environment daily sandbox quota exhausted,
+twice).
+
+## 18. Remaining release sequence (owner)
+
+| # | Action | Completion evidence |
+|---|---|---|
+| 1 | Preserve candidate + evidence | HEAD/tree/base + migration sha256 `ec32f6a8...b6eb` |
+| 2 | Restore GitHub Actions runner allocation | successful workflow execution on `7c1534e` |
+| 3 | Final independent review | written verdict against `7c1534e` + tree |
+| 4 | Payment sandbox verification | synthetic transactions + reconciliation (provider test mode only) |
+| 5 | Owner release decision | explicit GO |
+
+No production migration, deploy, merge, or payment operation is authorized by
+this report.
