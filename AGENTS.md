@@ -6455,3 +6455,48 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-11-09): Ads-gate closeout — closure verifier hardening + runtime proof
+
+Branch `fix/convergence-required-migrations` (PR #685), base `origin/main`
+f058729d. **Final HEAD `c48ad1f` (tree `cc5757e`); all gates ran on the code SHA
+`52babd9` (tree `ae3d53d`), the last commit being docs-only.**
+
+The C2 closure migration (`zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql`,
+sha256 `ec32f6a8…b6eb`, byte-unchanged) closes cross-tenant BOLA/IDOR on 20
+SECURITY DEFINER RPCs. It is drift-invisible, so it is hard-required in
+`convergence_requirements.py`.
+
+### Verified on the exact SHA (local, same commands as CI)
+- `verify-local-ci.sh --all` (PG15): **62 PASS / 0 FAIL / 0 BLOCKED**.
+- `verify-local-ci.sh --with-db` (`PG_IMAGE=postgres:17`): **61 PASS / 0 FAIL**.
+- `test_convergence_guards.sh` **37/37**; `verify_redteam_closure.py` 18/18;
+  `validate_convergence_plan.py` exit 0; 10 security audits + asal5 + secret-scan
+  + `npm audit` PASS; `verify:cloudflare-config` 31/31; wrangler dry-run OK.
+
+### Five→eight review rounds (fresh-context reviewers, not the author)
+Each found a real gap the previous missed; all fixed with regression coverage:
+1 empty-set/comment-only; 2 body bleed; 3 block/string/anon-only; 4
+dollar-quoted/identifier-substring; 5 omitted RPC/nested comment/E-string; 6
+decoy `p_x IS DISTINCT FROM auth.uid()` (tightened SELF_SCOPE + suite 46 now
+covers all 18 RPCs); 7 suite 46 asserted with `gen_random_uuid()` — a REAL
+cross-tenant write was proven, fixed with real tenant-B rows; 8
+`unlock_achievement` used a random achievement id (FK masked it).
+
+**LESSON (the reusable one):** an authorization assertion that calls an RPC with
+a synthetic non-existent id proves nothing — the not-found branch fires first.
+To prove an assertion is not decorative, remove the guard it claims to test and
+confirm the suite fails. Static regex cannot judge reachability; the runtime
+suite (asserting the EFFECT) is the authority.
+
+### BLOCKED (not code)
+- GitHub Actions: every job `runner_id=0`, `steps=0` (~5s) — failure BEFORE
+  runner allocation, across 12 workflows; the self-hosted lane queues with
+  `runner_id=0` (no runner registered). Account-level; owner action.
+- Round-9 confirming review: environment daily sandbox quota (20) exhausted.
+
+### PR #682
+Its `security-battery.yml` failed the repo's own workflow-safety gate (nuclei
+installed via `curl … main/install.sh | bash`). Rewritten with a pinned release
+asset + sha256; all actions SHA-pinned; live scans manual-only on the
+`avenize.com` / `app.avenize.com` allowlist.
