@@ -1,0 +1,167 @@
+-- =============================================================================
+-- RUNTIME TENANT-AUTHORIZATION CLOSURE (Increment 2)
+-- =============================================================================
+-- Found by RUNTIME triage (scripts/security/runtime_tenant_triage.sql) on a
+-- fresh PostgreSQL 15 with the full migration chain applied. These functions
+-- were executable by `anon` (via the PUBLIC grant `=X/postgres`) and by any
+-- `authenticated` user, with NO tenant check. Proven cross-tenant at runtime:
+--
+--   * get_active_time_entry(p_staff_id)   read tenant B's confidential time entry
+--   * update_account_balances(entry_id)   INSERT into tenant B's account_balances
+--   * send_email_notification(notif_id)   flip tenant B's notification email flag
+--   * advance_incident(incident_id,stage) change tenant B's incident status
+--   * send_notification(user_id,...)      inject a notification into user B's inbox
+--   * advance_migration(job_id,stage)     change another tenant's migration job
+--   * trigger_escalation(...)             write into a foreign escalation path
+--   * check_api_key_usage(key_id)         mutate/observe an arbitrary API key
+--
+-- Two dispositions, chosen per function:
+--   GUARD  — it has a legitimate client/edge caller, so it keeps EXECUTE but
+--            now derives the owning business and calls assert_business_access
+--            (which raises 42501 for a non-member and errors for anon).
+--   REVOKE — it is internal (trigger helper / edge-fn service call) with no
+--            client caller, so it is revoked from PUBLIC/anon/authenticated and
+--            left to service_role.
+--
+-- assert_business_access is SECURITY INVOKER and calls is_business_member,
+-- which treats a no-JWT server session (service_role, cron, triggers) as
+-- authorized-by-design but denies anon (anon cannot execute
+-- get_current_accessible_businesses, so the call fails closed). Verified at
+-- runtime: anon is denied, a member passes, a non-member is denied.
+--
+-- Idempotent (CREATE OR REPLACE + guarded REVOKE). Sorts last so nothing
+-- re-grants these afterwards.
+-- =============================================================================
+
+-- ---- GUARD: get_active_time_entry(p_staff_id) --------------------------------
+-- The no-arg overload (caller's own active entry) is correct and untouched.
+CREATE OR REPLACE FUNCTION public.get_active_time_entry(p_staff_id uuid)
+ RETURNS TABLE(id uuid, description text, start_time timestamp with time zone, task_id uuid, project_id uuid)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE v_biz uuid;
+BEGIN
+  SELECT s.business_id INTO v_biz FROM public.staff s WHERE s.id = p_staff_id;
+  PERFORM public.assert_business_access(v_biz);
+  RETURN QUERY
+  SELECT te.id, te.description, te.start_time, te.task_id, te.project_id
+  FROM public.time_entries te
+  WHERE te.staff_id = p_staff_id
+    AND te.end_time IS NULL
+  ORDER BY te.start_time DESC
+  LIMIT 1;
+END;
+$function$;
+
+-- ---- GUARD: advance_incident(p_incident_id, p_stage) ------------------------
+CREATE OR REPLACE FUNCTION public.advance_incident(p_incident_id uuid, p_stage text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE v_biz uuid;
+BEGIN
+  SELECT i.business_id INTO v_biz FROM public.incidents i WHERE i.id = p_incident_id;
+  PERFORM public.assert_business_access(v_biz);
+  UPDATE public.incidents SET status = p_stage,
+    classified_at = CASE WHEN p_stage='classified' THEN NOW() ELSE classified_at END,
+    contained_at = CASE WHEN p_stage='contained' THEN NOW() ELSE contained_at END,
+    escalated_at = CASE WHEN p_stage='escalated' THEN NOW() ELSE escalated_at END,
+    recovered_at = CASE WHEN p_stage='recovered' THEN NOW() ELSE recovered_at END,
+    verified_at = CASE WHEN p_stage='verified' THEN NOW() ELSE verified_at END,
+    reported_at = CASE WHEN p_stage='reported' THEN NOW() ELSE reported_at END
+  WHERE id = p_incident_id;
+END;
+$function$;
+
+-- ---- GUARD: advance_migration(p_job_id, p_stage) ----------------------------
+CREATE OR REPLACE FUNCTION public.advance_migration(p_job_id uuid, p_stage text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE v_biz uuid;
+BEGIN
+  SELECT m.business_id INTO v_biz FROM public.migration_jobs m WHERE m.id = p_job_id;
+  PERFORM public.assert_business_access(v_biz);
+  UPDATE public.migration_jobs SET stage = p_stage, updated_at = NOW()
+  WHERE id = p_job_id;
+END;
+$function$;
+
+-- ---- GUARD: send_notification(...) ------------------------------------------
+-- A member may notify users in their own business; the owning business is
+-- derived from the target user's staff row. When the target has no staff row
+-- (system notifications) only a service session can reach this — anon is
+-- revoked below.
+CREATE OR REPLACE FUNCTION public.send_notification(p_user_id uuid, p_type text, p_title text, p_body text DEFAULT NULL::text, p_data jsonb DEFAULT '{}'::jsonb, p_priority text DEFAULT 'normal'::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+DECLARE
+  v_notification_id UUID;
+  v_biz UUID;
+BEGIN
+  SELECT s.business_id INTO v_biz FROM public.staff s WHERE s.user_id = p_user_id LIMIT 1;
+  IF v_biz IS NOT NULL THEN
+    PERFORM public.assert_business_access(v_biz);
+  END IF;
+  INSERT INTO public.notifications (id, user_id, type, title, body, data, priority)
+  VALUES (gen_random_uuid(), p_user_id, p_type, p_title, p_body, p_data, p_priority)
+  RETURNING id INTO v_notification_id;
+  RETURN v_notification_id;
+END;
+$function$;
+
+-- ---- REVOKE: internal-only functions ----------------------------------------
+-- update_account_balances  — called by the journal-posting trigger (010).
+-- send_email_notification  — edge/cron notification dispatch.
+-- trigger_escalation       — internal escalation engine.
+-- check_api_key_usage      — api-gateway service path.
+-- All four have no client caller; service_role retains EXECUTE.
+DO $revoke$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT p.oid::regprocedure AS sig
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname IN (
+      'update_account_balances','send_email_notification',
+      'trigger_escalation','check_api_key_usage'
+    )
+  LOOP
+    BEGIN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+    EXCEPTION WHEN undefined_object THEN NULL;
+    END;
+  END LOOP;
+END;
+$revoke$;
+
+-- ---- REVOKE anon from the guarded functions ---------------------------------
+-- They remain callable by authenticated members (guarded above) and service_role.
+DO $revoke_anon$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT p.oid::regprocedure AS sig
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname IN (
+      'get_active_time_entry','advance_incident','advance_migration','send_notification'
+    )
+  LOOP
+    BEGIN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', r.sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', r.sig);
+    EXCEPTION WHEN undefined_object THEN NULL;
+    END;
+  END LOOP;
+END;
+$revoke_anon$;

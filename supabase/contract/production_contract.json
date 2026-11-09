@@ -4536,7 +4536,7 @@
     {
       "kind": "function",
       "name": "advance_incident",
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_runtime_tenant_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4547,7 +4547,7 @@
     {
       "kind": "function",
       "name": "advance_migration",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_runtime_tenant_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7140,7 +7140,7 @@
     {
       "kind": "function",
       "name": "get_active_time_entry",
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_runtime_tenant_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10498,7 +10498,7 @@
     {
       "kind": "function",
       "name": "send_notification",
-      "defined_in": "013_notifications_calendar.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_runtime_tenant_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
