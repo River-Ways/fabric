@@ -47,11 +47,28 @@ jobs:
           path: security-artifacts/semgrep.json
           if-no-files-found: warn
           retention-days: 7
+
   nuclei:
     name: Nuclei authorized live scan
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
+      - name: Validate live target scope
+        env:
+          TARGET: ${{ inputs.live_target }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          value = os.environ["TARGET"]
+          parsed = urlparse(value)
+          allowed = {"avenize.com", "app.avenize.com"}
+          if (parsed.scheme != "https" or parsed.hostname not in allowed
+              or parsed.username or parsed.password or parsed.port not in (None, 443)
+              or parsed.fragment):
+              raise SystemExit("Rejected: target must be an HTTPS URL on avenize.com or app.avenize.com")
+          print("Authorized Avenize hostname accepted:", parsed.hostname)
+          PY
       - name: Install Nuclei
         run: |
           curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
@@ -70,17 +87,35 @@ jobs:
           path: security-artifacts/nuclei.jsonl
           if-no-files-found: warn
           retention-days: 7
+
   zap:
     name: OWASP ZAP authorized dynamic scan
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
+      - name: Validate live target scope
+        env:
+          TARGET: ${{ inputs.live_target }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          value = os.environ["TARGET"]
+          parsed = urlparse(value)
+          allowed = {"avenize.com", "app.avenize.com"}
+          if (parsed.scheme != "https" or parsed.hostname not in allowed
+              or parsed.username or parsed.password or parsed.port not in (None, 443)
+              or parsed.fragment):
+              raise SystemExit("Rejected: target must be an HTTPS URL on avenize.com or app.avenize.com")
+          print("Authorized Avenize hostname accepted:", parsed.hostname)
+          PY
       - name: OWASP ZAP baseline scan
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ inputs.live_target }}
           allow_issue_writing: false
           fail_action: false
+
   package-audit:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
