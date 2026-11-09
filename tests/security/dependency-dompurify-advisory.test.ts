@@ -55,4 +55,10 @@ describe('dompurify advisory floor', () => {
     const generator = read('src/lib/PDFGenerator.ts')
     expect(generator).toContain("await import('jspdf')")
   })
+  it('the Deno lockfile also resolves only the patched dompurify release', () => {
+    const denoLock = JSON.parse(read('deno.lock'))
+    expect(denoLock.workspace?.packageJson?.overrides?.dompurify).toBe('^3.4.17')
+    expect(denoLock.npm?.['dompurify@3.4.17']).toBeTruthy()
+    expect(denoLock.npm?.['dompurify@3.4.14']).toBeUndefined()
+  })
 })
