@@ -119,6 +119,49 @@ BEGIN
 END;
 $function$;
 
+-- ---- GUARD: get_campaign_stats() — cross-tenant aggregate leak --------------
+-- The original counted ALL sent email_campaigns with no business filter;
+-- SECURITY DEFINER bypasses RLS, so any authenticated user saw every tenant's
+-- campaign totals. Scope to the caller's own business.
+CREATE OR REPLACE FUNCTION public.get_campaign_stats()
+RETURNS TABLE(total_campaigns bigint, total_sent bigint, avg_open_rate numeric, avg_click_rate numeric)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions','auth','storage','pg_temp' AS $function$
+DECLARE v_business_id uuid;
+BEGIN
+  SELECT r.business_id INTO v_business_id FROM public.resolve_current_user_context() r LIMIT 1;
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'No active business membership' USING ERRCODE='42501';
+  END IF;
+  RETURN QUERY SELECT
+    COUNT(*)::bigint,
+    COALESCE(SUM(sent_count), 0)::bigint,
+    CASE WHEN SUM(sent_count) > 0 THEN ROUND(AVG(opened_count * 100.0 / NULLIF(sent_count, 0)), 2) ELSE 0 END,
+    CASE WHEN SUM(sent_count) > 0 THEN ROUND(AVG(clicked_count * 100.0 / NULLIF(sent_count, 0)), 2) ELSE 0 END
+  FROM public.email_campaigns WHERE status = 'sent' AND business_id = v_business_id;
+END;
+$function$;
+
+-- ---- GUARD: get_ticket_stats() — cross-tenant aggregate leak ----------------
+CREATE OR REPLACE FUNCTION public.get_ticket_stats()
+RETURNS TABLE(open_count bigint, in_progress_count bigint, resolved_count bigint, urgent_count bigint, avg_response_time interval)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','extensions','auth','storage','pg_temp' AS $function$
+DECLARE
+  v_business_id uuid;
+  v_open BIGINT; v_in_progress BIGINT; v_resolved BIGINT; v_urgent BIGINT; v_avg INTERVAL;
+BEGIN
+  SELECT r.business_id INTO v_business_id FROM public.resolve_current_user_context() r LIMIT 1;
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'No active business membership' USING ERRCODE='42501';
+  END IF;
+  SELECT COUNT(*) INTO v_open         FROM public.tickets WHERE status = 'open' AND business_id = v_business_id;
+  SELECT COUNT(*) INTO v_in_progress  FROM public.tickets WHERE status = 'in_progress' AND business_id = v_business_id;
+  SELECT COUNT(*) INTO v_resolved     FROM public.tickets WHERE status IN ('resolved','closed') AND business_id = v_business_id;
+  SELECT COUNT(*) INTO v_urgent       FROM public.tickets WHERE priority = 'urgent' AND status NOT IN ('resolved','closed') AND business_id = v_business_id;
+  SELECT AVG(first_response_at - created_at) INTO v_avg FROM public.tickets WHERE first_response_at IS NOT NULL AND business_id = v_business_id;
+  RETURN QUERY SELECT v_open, v_in_progress, v_resolved, v_urgent, v_avg;
+END;
+$function$;
+
 -- ---- REVOKE: legacy / test-only overloads found by the text-arg sweep -------
 -- bootstrap_business(text,text,text,text) is the LEGACY unguarded overload: it
 -- has no auth.uid() check and does `INSERT INTO auth.users (email,
@@ -202,6 +245,22 @@ BEGIN
       -- UPDATE otp_requests / sms_messages by id and would otherwise let anon
       -- mark an OTP verified.
       'record_otp_verification','update_sms_status',
+      -- Cron / event-bus / internal engine entry points: no client caller, only
+      -- pg_cron and edge functions (which use service_role) invoke them. Any
+      -- authenticated user could otherwise trigger a cross-business sweep.
+      'emit_staff_joined','emit_due_operational_events',
+      'execute_due_automations','process_due_business_workflows',
+      'retry_failed_workflows','run_scheduled_workflows',
+      'scan_all_business_exceptions','run_platform_health_check',
+      'handle_new_business_defaults','assert_posted_journal_entry_balanced',
+      'cleanup_expired_rate_limits',
+      -- Edge-internal helpers: their only callers are edge functions using the
+      -- service-role key (verified per function), so `authenticated` is revoked
+      -- too. Secret-comparison and pricing helpers must never be browser-callable.
+      'check_edge_rate_limit','record_integration_check',
+      'claim_account_deletion_requests','finalize_account_deletion',
+      'paystack_reconcile_cron_authorized','plan_price_usd_cents',
+      'verify_webhook_dispatch_secret',
       -- _core derives its actor from the workflow's own business with no
       -- caller-membership check; its migration revoked it but a later blanket
       -- re-grant (zzzzzzzzzz_reconcile_998_blanket_function_grant.sql) restored

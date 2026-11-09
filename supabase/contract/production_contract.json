@@ -7218,7 +7218,7 @@
     {
       "kind": "function",
       "name": "get_campaign_stats",
-      "defined_in": "009_email_campaigns.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_runtime_tenant_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7651,7 +7651,7 @@
     {
       "kind": "function",
       "name": "get_ticket_stats",
-      "defined_in": "008_support_tickets.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_runtime_tenant_authorization_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

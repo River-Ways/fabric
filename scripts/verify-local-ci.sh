@@ -243,6 +243,11 @@ if [ "$WITH_DB" = "1" ]; then
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
 
+      # Runtime authorization posture: no NEW unguarded client-executable
+      # SECURITY DEFINER function may appear (catalog-derived, needs the DB).
+      run_gate "db:runtime-authorization-posture" "db-runtime-authz-posture" \
+        python3 scripts/security/check_runtime_authorization_posture.py
+
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
         psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"

@@ -351,6 +351,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_function_privilege_closure.sql
+      - name: Runtime authorization posture (no new unguarded client-executable fn)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          python3 scripts/security/check_runtime_authorization_posture.py
 
   edge-functions:
     name: Edge Functions Type Check
