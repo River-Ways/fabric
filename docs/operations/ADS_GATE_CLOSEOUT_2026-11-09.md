@@ -1,0 +1,116 @@
+# Ads Gate Closeout — 2026-11-09
+
+Release candidate: branch `fix/convergence-required-migrations`, PR #685.
+**HEAD `1f61aa89de4feb349528dbac6516ccfafb7e0c4a`, tree `e5683a924a23f3b772bf5a99bc947c3e16d0cf2f`.**
+
+Base: `origin/main` = `f058729da6e6ea8b010dc10d445b887e123dc591`
+(tree `ba1a710bb08a93023801343d4499a2c8db7d9785`). Merge base = `f058729…`;
+candidate is **24 ahead / 0 behind** — an isolated, additive candidate.
+
+## 1. Runner allocation — allocation-proof evidence
+
+Evidence is `runner_id`, not the run conclusion: a job that fails before a runner
+is assigned reports `failure` exactly like a job that ran and failed. Every
+sampled job across 12 different workflows on this HEAD:
+
+    runner_id=0   steps=0   runner_name=""   (failure)
+
+including the newly added jobs (`convergence-safety`, `Semgrep source security
+scan`, `Dependency and repository hygiene`) and the pre-existing ones
+(`Fresh database migration chain`, `Gitleaks secret scan`, `OpenSSF Scorecard`,
+`android`, `ios`, …). Failure occurs **before runner allocation**.
+
+The self-hosted lane `[self-hosted, Windows, X64, avenize-free]`
+(`.github/workflows/free-self-hosted-certification.yml`) was dispatched and
+**queued for minutes with `runner_id=0`** — i.e. no self-hosted runner is
+registered or online for this repository. There is no free self-hosted runner to
+recover; nothing on the repository side can allocate one.
+
+`/repos/…/actions/permissions`, `/repos/…/actions/runners` and
+`/users/…/settings/billing/actions` all return **403 Resource not accessible by
+integration** to the available token (valid token, insufficient scope), so the
+account-level cause cannot be confirmed from here.
+
+**Conclusion:** account-level Actions state. Not a repository defect, not
+fixable from the codebase. Owner action: Settings → Billing → confirm the
+Actions spending limit/quota, or register the documented self-hosted runner.
+
+## 2. Executed locally on the exact candidate SHA
+
+`scripts/verify-local-ci.sh --all` runs the same commands as CI.
+
+| Battery | Result |
+|---|---|
+| `verify-local-ci.sh --all` (PG15) | **62 PASS / 0 FAIL / 0 BLOCKED** |
+| `verify-local-ci.sh --with-db` (`PG_IMAGE=postgres:17`) | **61 PASS / 0 FAIL / 0 BLOCKED** |
+| `test_convergence_guards.sh` | **35/35** |
+| `verify_redteam_closure.py` | 18/18 guarded, exit 0 |
+| `validate_convergence_plan.py` | exit 0 |
+| vitest `convergenceRequiredMigrations` | **6/6** |
+| `security:all` (10 audits) + asal5 + secret-scan | PASS |
+| `npm audit --audit-level=high --omit=dev` | PASS |
+| `verify:cloudflare-config` | **31/31** |
+| `wrangler deploy --dry-run` | OK — 320 assets, no deploy |
+
+Included in both batteries: `migrations apply` and 35–36 DB suites —
+`04_rls_attack_suite`, `17_money_table_write_lockdown`,
+`18_auth_rate_limit_rpc_lockdown`, `19_public_legacy_rpc_lockdown`,
+`30_export_authorization`, `31_staff_directory_privacy`,
+`32_tenant_rpc_authorization`, `33_unprotected_table_rls`,
+`34_rls_policy_closure`, `45_public_booking_surface_lockdown`,
+`46_resource_ownership_authorization` (the C2 closure test), and the rest — plus
+the Playwright UX gate (chromium + Mobile Safari) in the `--all` run.
+
+The PG17 matrix is a full second pass of the DB battery on
+`postgres:17` (image confirmed via `docker ps`), not a subset.
+
+## 3. Red-team scope and confirmed fixes
+
+The `avenize-security-redteam` skill was reviewed and is on the branch. PR #682's
+`security-battery.yml` **failed the repository's own workflow-safety gate**: its
+Nuclei install piped an installer from a mutable branch ref into a shell
+(`curl … raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash`).
+Fixed by downloading the pinned v3.11.1 release asset and verifying its sha256
+against the official checksums file. Every third-party action is pinned to a full
+commit SHA. Live active scans remain manual-only, restricted to the
+`avenize.com` / `app.avenize.com` allowlist.
+
+Closure verifier hardened over five review rounds (each round found the previous
+one's gap):
+
+1. empty-set bypass and comment-only guard;
+2. last-function body bleed;
+3. block comments, string literals, bare `auth.uid() IS NULL`;
+4. dollar-quoted literals, identifier-substring matches;
+5. omitted RPC, nested block comments, `E'…'` strings, duplicate redefinition.
+
+## 4. Residual risks (documented, not silently closed)
+
+- `REQUIRED_SECURITY_MIGRATIONS` in `scripts/convergence_requirements.py` is an
+  ordinary editable module. Removing C2's entry and regenerating the approved
+  snapshot would omit it. Mitigated by the approved snapshot pinning the closure
+  file's exact sha256 (exit 8 on any edit) and by the list being a small,
+  diff-visible file. A name-based cross-check was written and reverted — 22
+  closure migrations ship and only 2 are drift-invisible, so it false-positived.
+  The correct fix is a per-migration classification marker (future work).
+- The verifier is static and cannot judge reachability (a guard after an
+  unconditional `RETURN`, or inside `IF FALSE THEN`). The apply path covers this:
+  the approved snapshot pins the reviewed bytes, so the reviewed artifact is the
+  one applied.
+- CI cannot produce evidence while runners are unallocated (section 1).
+
+## 5. Not done (requires explicit authorization)
+
+No merge, no production migration, no deploy, no DNS/route change, no billing
+change, no production write. Payment verification in a provider sandbox was not
+performed — it is last and needs an authorized sandbox transaction.
+
+## 6. Ads Gate decision
+
+**NO-GO**, with all code-side blockers closed.
+
+Reason: every gate that can be executed has evidence and passes on the exact
+candidate SHA, but two required gates cannot be evidenced here — CI runner
+allocation (account-level) and independent review (in progress at time of
+writing). The candidate is deployable; the release decision is blocked on
+evidence that this environment cannot produce, not on a code defect.
