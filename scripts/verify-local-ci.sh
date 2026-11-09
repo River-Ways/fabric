@@ -142,6 +142,10 @@ run_gate "closure function guards" "closure-guards" python3 scripts/security/che
 # Convergence deployment-safety guards: the planner/validator must fail closed,
 # and the mandatory security closure must never be omitted from the apply set.
 run_gate "convergence guards" "convergence-guards" bash scripts/test_convergence_guards.sh
+# Security gate wiring: a security script that is never invoked enforces
+# nothing. This fails when a script in scripts/security/ is neither wired into
+# an enforced path nor imported as a helper.
+run_gate "security gate wiring" "security-gate-wiring" node scripts/check_security_gate_wiring.mjs
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
 # Deno may be installed without being on PATH (the npm-distributed binary lives
