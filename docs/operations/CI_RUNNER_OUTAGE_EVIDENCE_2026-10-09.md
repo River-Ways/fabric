@@ -22,6 +22,16 @@ token, so the account-level cause is **unconfirmed from this environment**.
 Owner confirmation is required. Treat "spending limit" as the leading
 hypothesis, not a conclusion.
 
+**Consistency check (2026-11-09):** the repository is **private**
+(`gh api repos/akinsify00511-cpu/fabric --jq .visibility` → `private`). On
+GitHub Free, standard runners are free/unlimited for *public* repositories,
+while *private* repositories draw on the included monthly Actions minutes and
+stop allocating once those are exhausted with no payment method. So the
+"quota exhausted on a private repo" mechanism is **consistent** with every
+symptom observed (accepted-into-queue then zero steps, account-wide, no
+repository-side fix). It remains a leading hypothesis, not proof — billing
+state is not readable with the available token.
+
 ## Update — re-confirmed on the merge commit `14bb243` (PR #414)
 
 The condition is unchanged after the scheduler/relation repair merged. All six
