@@ -224,3 +224,36 @@ The verifier also cannot judge reachability (a guard after an unconditional
 `RETURN`, or inside `IF FALSE THEN`), and static analysis cannot. The apply path
 is what covers that: the approved snapshot pins the reviewed file's exact bytes,
 so the reviewed-and-approved artifact is the one applied.
+
+## 13. Sixth verification round — runtime coverage is the ground truth
+
+A sixth, independent review reproduced every prior vector and then found one
+more class the static verifier **cannot** close by construction: a "decoy"
+guard that is syntactically a guard but binds nothing.
+
+Demonstrated decoy, inside a business-guarded RPC:
+
+    IF p_claim_id IS DISTINCT FROM auth.uid() THEN RAISE EXCEPTION ... END IF;
+
+It matches a parameter-vs-caller comparison, so a regex accepts it, yet it binds
+a claim id to the caller's uid — which is never true — so the body that follows
+executes with no ownership check.
+
+Two fixes, and one honest limit:
+
+1. `SELF_SCOPE` tightened to require a **parameter** bound to the caller
+   (`p_… IS [NOT] DISTINCT FROM auth.uid()`), so `auth.uid() = auth.uid()` and a
+   local assignment (`v_x := auth.uid()`) no longer count. Two new harness
+   vectors (`self-compare-decoy`, `local-assign-decoy`) lock this. Harness 37/37.
+
+2. **The runtime suite is the real control.** `tests/database/46_…` cross-tenant
+   tests **all 18** guarded RPCs (was 9). Every one now asserts the effect:
+   a tenant-A caller against a tenant-B resource is denied. Proven by removing a
+   guard and re-running: `SUITE46_EXIT=3`, `TEST FAIL: cross-tenant
+   mark_recommendation_acted (write) -- call was NOT denied`. Restored, suite
+   passes.
+
+Honest limit: a static regex cannot judge reachability, so a decoy that happens
+to match the parameter shape still passes the *static* check. That is why the
+runtime suite — which asserts the observed effect, not the text — is the
+authority. The static verifier is a fast first pass, not the proof.

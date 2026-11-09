@@ -228,6 +228,8 @@ for spec in \
   "nested-block-comment|/* outer /* inner */ PERFORM public.assert_business_access(v_biz); */" \
   "e-string-desync|RAISE NOTICE E'\\''; RAISE NOTICE ' assert_business_access(v_biz); ';" \
   "anon-only-authuid|IF auth.uid() IS NULL THEN RAISE EXCEPTION 'no session'; END IF;" \
+  "self-compare-decoy|IF auth.uid() = auth.uid() THEN RAISE EXCEPTION 'no session'; END IF;" \
+  "local-assign-decoy|v_noop := auth.uid();" \
 ; do
   name="${spec%%|*}"; repl="${spec#*|}"
   cp "$TMP/m2.bak" "$M2"

@@ -35,11 +35,14 @@ MIGRATION = (
 
 HELPERS = {"is_business_member", "assert_staff_in_business", "assert_business_access"}
 BUSINESS_GUARDS = ("is_business_member", "assert_staff_in_business", "assert_business_access")
-# An identity-binding guard compares the acting identity to the caller. A bare
-# `auth.uid() IS NULL` proves only that a session exists — it does NOT bind the
-# target row to the caller, so it must not count as a self-scope guard.
+# An identity-binding guard compares the acting identity to the caller. It must
+# bind a PARAMETER to the caller: `p_user_id IS DISTINCT FROM auth.uid()`. A bare
+# `auth.uid() IS NULL` proves only that a session exists, and a decoy like
+# `auth.uid() = auth.uid()` or `v_x := auth.uid()` binds nothing — neither may
+# count as a self-scope guard.
 SELF_SCOPE = re.compile(
-    r"(?:IS\s+DISTINCT\s+FROM|=|<>)\s*\(?\s*(?:select\s+)?auth\.uid\(\)",
+    r"\bp_\w+\s*(?:IS\s+DISTINCT\s+FROM|IS\s+NOT\s+DISTINCT\s+FROM|<>|!=|=)\s*"
+    r"\(?\s*(?:select\s+)?auth\.uid\(\)",
     re.IGNORECASE,
 )
 

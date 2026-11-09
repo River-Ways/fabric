@@ -81,6 +81,7 @@ DECLARE
   b_lt uuid := 'bbb10000-0000-0000-0000-00000000b007';
   b_claim uuid := 'bbb10000-0000-0000-0000-00000000b008';
   b_search uuid := 'bbb10000-0000-0000-0000-00000000b009';
+  b_timesheet uuid := 'bbb10000-0000-0000-0000-00000000b00a';
 BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('aaa10000-0000-0000-0000-000000000001', 'owner-a@ro.test'),
@@ -129,6 +130,10 @@ BEGIN
   INSERT INTO public.saved_searches (id, user_id, business_id, name, entity_type, filters)
     VALUES (b_search, 'bbb10000-0000-0000-0000-000000000001', b_biz, 'B private search', 'contacts', '{}'::jsonb)
     ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status)
+    VALUES (b_timesheet, b_biz, b_owner, DATE '2026-01-05', DATE '2026-01-11', 'draft')
+  ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
 -- ---------------------------------------------------------------------------
@@ -201,6 +206,35 @@ SELECT tests.ro_assert_denied(
 SELECT tests.ro_assert_denied(
   $q$ SELECT public.deny_time_off(gen_random_uuid(), 'x') $q$,
   'deny_time_off on a non-existent request fails closed');
+
+-- Every one of the 18 guarded RPCs is exercised cross-tenant (not a sample).
+SELECT tests.ro_assert_denied(
+  $q$ SELECT * FROM public.mark_recommendation_acted('bbb10000-0000-0000-0000-00000000b008'::uuid, 'create_task', gen_random_uuid()) $q$,
+  'cross-tenant mark_recommendation_acted (write)');
+SELECT tests.ro_assert_denied(
+  $q$ SELECT * FROM public.record_recommendation_outcome('bbb10000-0000-0000-0000-00000000b008'::uuid, '{}'::jsonb) $q$,
+  'cross-tenant record_recommendation_outcome (write)');
+SELECT tests.ro_assert_denied(
+  $q$ SELECT * FROM public.submit_timesheet('bbb10000-0000-0000-0000-00000000b00a'::uuid, 'bbb10000-0000-0000-0000-00000000b003'::uuid) $q$,
+  'cross-tenant submit_timesheet (write)');
+SELECT tests.ro_assert_denied(
+  $q$ SELECT public.recompute_timesheet_totals('bbb10000-0000-0000-0000-00000000b00a'::uuid) $q$,
+  'cross-tenant recompute_timesheet_totals (write)');
+SELECT tests.ro_assert_denied(
+  $q$ SELECT public.mark_notification_read(gen_random_uuid(), 'bbb10000-0000-0000-0000-000000000001'::uuid) $q$,
+  'mark_notification_read on another user''s notification (self-scope)');
+SELECT tests.ro_assert_denied(
+  $q$ SELECT public.award_xp('bbb10000-0000-0000-0000-000000000001'::uuid, 100, 'test') $q$,
+  'award_xp for another user (self-scope)');
+SELECT tests.ro_assert_denied(
+  $q$ SELECT public.unlock_achievement('bbb10000-0000-0000-0000-000000000001'::uuid, gen_random_uuid()) $q$,
+  'unlock_achievement for another user (self-scope)');
+SELECT tests.ro_assert_denied(
+  $q$ SELECT public.update_streak('bbb10000-0000-0000-0000-000000000001'::uuid) $q$,
+  'update_streak for another user (self-scope)');
+SELECT tests.ro_assert_denied(
+  $q$ SELECT public.increment_user_learning('bbb10000-0000-0000-0000-000000000001'::uuid, 'suggestions_accepted') $q$,
+  'increment_user_learning for another user (self-scope)');
 
 RESET ROLE;
 
