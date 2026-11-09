@@ -135,6 +135,13 @@ run_gate "ui contract"          "ui-contract"          npm run test:ui-contract
 run_gate "localization catalog" "localization-catalog" npm run avenize:localization:gate
 run_gate "localization format"  "localization-format"  npm run avenize:localization:format-gate
 run_gate "governance contracts" "governance-contracts" npm run avenize:governance:contracts
+# Security closure body guards: the drift-driven planner cannot see a missing
+# authorization guard inside an existing function body, so this verifies the
+# closure file directly (source mode; no database needed).
+run_gate "closure function guards" "closure-guards" python3 scripts/security/check_closure_function_guards.py
+# Convergence deployment-safety guards: the planner/validator must fail closed,
+# and the mandatory security closure must never be omitted from the apply set.
+run_gate "convergence guards" "convergence-guards" bash scripts/test_convergence_guards.sh
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
 # Deno may be installed without being on PATH (the npm-distributed binary lives
