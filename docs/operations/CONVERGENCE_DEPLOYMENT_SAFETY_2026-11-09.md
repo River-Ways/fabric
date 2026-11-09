@@ -192,3 +192,35 @@ guard name no longer counts. All six vectors are harness cases (31/31).
 
 No route remains to omit C2 from the apply set, and the closure verifier now
 requires an actual guard call in every re-declared RPC.
+
+## 12. Fifth verification round — completeness, nesting, and residual limits
+
+A fifth review reproduced the two fixed vectors and then probed further. Three
+findings, two fixed and one documented as a residual limit.
+
+Fixed in the closure verifier:
+
+| Bypass | Fix |
+|---|---|
+| A whole re-declared RPC omitted from the file (the live insecure definition stays) | `EXPECTED_RPCS` — the verifier now fails if any of the 18 RPCs is absent |
+| A guard hidden in a nested block comment `/* /* … */ */` (Postgres nests; a non-greedy match stopped at the first `*/`) | `strip_block_comments()` walks comment depth |
+| An `E'…'` escape string desyncing the literal stripper | `sanitize()` now strips `E'…'` strings |
+| A second `CREATE OR REPLACE` of a guarded RPC overriding the guarded body | duplicate-definition check |
+
+Harness: 35/35 (11 closure-verifier vectors + control).
+
+Residual limit (documented, not fixed): the `REQUIRED_SECURITY_MIGRATIONS` list
+in `scripts/convergence_requirements.py` is an ordinary editable module. Removing
+C2's entry there and regenerating the approved snapshot would let a plan omit it.
+A cross-check that every `*closure*.sql` file is declared was written and
+reverted: 22 closure migrations ship and only 2 are drift-invisible, so a
+name-based rule produced false positives. The honest posture: the C2 file's
+sha256 is pinned in the approved snapshot (exit 8 on any edit), and the
+requirement list is a small, reviewed, diff-visible file — a change to it is a
+deliberate act. Enforcing it further needs a classification marker per migration,
+which is future work, not a silent gap.
+
+The verifier also cannot judge reachability (a guard after an unconditional
+`RETURN`, or inside `IF FALSE THEN`), and static analysis cannot. The apply path
+is what covers that: the approved snapshot pins the reviewed file's exact bytes,
+so the reviewed-and-approved artifact is the one applied.

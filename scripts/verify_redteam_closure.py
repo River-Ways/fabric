@@ -50,18 +50,70 @@ FUNC_RE = re.compile(
 )
 
 
-def sanitize(sql: str) -> str:
-    """Strip comments and single-quoted string literals so a guard that exists
-    only in prose is not counted as a real guard.
+# Every re-declared RPC that must be present with a guard. A closure that omits
+# one leaves the live insecure definition in place, so the verifier asserts the
+# complete set — not just that whatever is present is guarded.
+EXPECTED_RPCS = (
+    "get_account_balance",
+    "get_direct_reports",
+    "get_full_team",
+    "objective_progress",
+    "acknowledge_recommendation",
+    "set_recommendation_decision",
+    "mark_recommendation_acted",
+    "record_recommendation_outcome",
+    "update_leave_balance",
+    "deny_time_off",
+    "submit_timesheet",
+    "recompute_timesheet_totals",
+    "increment_saved_search_use",
+    "mark_notification_read",
+    "award_xp",
+    "unlock_achievement",
+    "update_streak",
+    "increment_user_learning",
+)
 
-    The check is a static token/regex match, so without this it can be satisfied
-    by a `--` or `/* */` comment, or by a string literal that merely mentions the
-    guard. Dollar-quoted literals are NOT stripped here (the function body itself
-    is dollar-quoted) — they are stripped per-body in `body_is_guarded`.
+
+def strip_block_comments(sql: str) -> str:
+    """Remove block comments with depth awareness.
+
+    Postgres NESTS block comments (`/* /* */ */` is one comment). A non-greedy
+    `/*.*?*/` terminates at the first `*/`, leaving the tail of a nested comment
+    visible to the matcher — a real guard could hide inside what Postgres treats
+    as a comment.
     """
-    sql = re.sub(r"/\*.*?\*/", " ", sql, flags=re.DOTALL)  # block comments
-    sql = "\n".join(re.sub(r"--.*$", "", line) for line in sql.splitlines())  # line comments
-    sql = re.sub(r"'(?:[^']|'')*'", "''", sql)  # single-quoted string literals
+    out = []
+    depth = 0
+    i = 0
+    while i < len(sql):
+        if sql.startswith("/*", i):
+            depth += 1
+            i += 2
+            continue
+        if depth and sql.startswith("*/", i):
+            depth -= 1
+            i += 2
+            continue
+        if depth == 0:
+            out.append(sql[i])
+        i += 1
+    return "".join(out)
+
+
+def sanitize(sql: str) -> str:
+    """Strip comments and string literals so a guard that exists only in prose is
+    not counted as a real guard.
+
+    Handles: nested block comments, `--` line comments, standard `'...'` strings
+    (with `''` escapes) and `E'...'` escape strings. Dollar-quoted literals are
+    NOT stripped here (the function body itself is dollar-quoted) — they are
+    stripped per-body in `body_is_guarded`.
+    """
+    sql = strip_block_comments(sql)
+    sql = "\n".join(re.sub(r"--.*$", "", line) for line in sql.splitlines())
+    sql = re.sub(r"\b[Ee]'(?:[^'\\]|\\.|'')*'", "''", sql)  # E'...' escape strings
+    sql = re.sub(r"'(?:[^']|'')*'", "''", sql)  # standard single-quoted strings
     return sql
 
 
@@ -127,6 +179,21 @@ def main() -> int:
     rpcs = [n for n, _, _ in funcs if n not in HELPERS]
     print(f"closure migration: {len(funcs)} functions ({len(rpcs)} RPCs + "
           f"{len([n for n, _, _ in funcs if n in HELPERS])} helpers)")
+
+    # Completeness: every expected re-declared RPC must be present. Omitting one
+    # leaves the live insecure definition in place while the file still applies.
+    missing = [n for n in EXPECTED_RPCS if n not in rpcs]
+    for n in missing:
+        problems.append(f"{n}: missing from the closure migration (live insecure "
+                        f"definition would remain)")
+
+    # No function may be redefined a second time (a later CREATE OR REPLACE would
+    # override the guarded body).
+    from collections import Counter
+    for name, count in Counter(rpcs).items():
+        if count > 1:
+            problems.append(f"{name}: redefined {count} times (a later definition overrides the guard)")
+
     print(f"guarded RPCs: {len(guarded)}/{len(rpcs)}")
     if problems:
         print("FAIL — unguarded functions:", file=sys.stderr)
