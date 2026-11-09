@@ -31,6 +31,8 @@
 #   SKIP_INSTALL=1     assume node_modules is present
 #   SKIP_PW_INSTALL=1  assume Playwright browsers are present
 #   DENO_BIN       explicit path to a deno binary for the edge-function gate
+#   PG_IMAGE       postgres image for the DB gates (default postgres:15; set to
+#                  postgres:17 to run the supported-version matrix)
 #
 # Deno is free/open-source. To unblock the edge-function gate at no cost:
 #   npm i deno            # then DENO_BIN=./node_modules/.bin/deno, or it is auto-detected
@@ -169,11 +171,12 @@ if [ "$WITH_DB" = "1" ]; then
     docker info >/dev/null 2>&1 || DOCKER="sudo docker"
     PGNAME="avenize-local-ci-pg"
     PGPORT="${PGPORT:-55432}"
+    PG_IMAGE="${PG_IMAGE:-postgres:15}"
     $DOCKER rm -f "$PGNAME" >/dev/null 2>&1
-    echo "── postgres:15 test container"
+    echo "── ${PG_IMAGE} test container"
     if $DOCKER run -d --name "$PGNAME" \
          -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
-         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" postgres:15 \
+         -e POSTGRES_DB=test_avenize -p "${PGPORT}:5432" "$PG_IMAGE" \
          > "$EVIDENCE_DIR/pg-start.log" 2>&1; then
       for _ in $(seq 1 30); do
         $DOCKER exec "$PGNAME" pg_isready -U postgres >/dev/null 2>&1 && break
