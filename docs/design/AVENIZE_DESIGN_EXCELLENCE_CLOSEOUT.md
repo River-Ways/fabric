@@ -47,3 +47,27 @@ launch risk (users hit an interstitial; crawlers see 403).
   the challenge).
 - **BLOCKED** — Lighthouse/UX in CI (runner allocation; locally the UX gate runs
   and passes, but Lighthouse is a CI-only lane).
+
+## Increment 2026-11-09 — contract and dark-mode regressions closed
+
+Four real defects were found by running the repository's own contracts against
+this branch (all reproduced, all fixed, all verified):
+
+| # | Finding | Root cause | Files changed | Verification | Status |
+|---|---|---|---|---|---|
+| D4 | Landing hero kicker lost the category line | Branch copy said "The Avenue for Business"; `marketingLandingContract.test.ts` requires "The Business Operating System" above the fold (present on main) | `src/pages/LandingCanonical.tsx` | `marketingLandingContract.test.ts` PASS | PASS |
+| D5 | Deploy contract asserted the forbidden routing model | `deployContract.test.ts` still required `custom_domain: true` while `wrangler.jsonc` correctly uses the live zone routes (`name: fabric`, `zone_name`), which `verify-cloudflare-production.mjs` enforces and `CLOUDFLARE_PRODUCTION.md` mandates | `tests/frontend/lib/deployContract.test.ts` | `deployContract.test.ts` PASS; `verify:cloudflare-config` 32/32 | PASS |
+| D6 | Business home used ad-hoc state copy | `check_redesign_closeout.mjs` requires the canonical state vocabulary; the command center used "Refreshing your business picture…" / "Some business data could not be loaded…" | `src/components/BusinessCommandCenter.tsx` | `avenize:redesign:check` PASS | PASS |
+| D7 | Static marketing homepage ignored system dark mode | CSS specificity: the dark overrides used `.home-hero` etc. while the light rules use `.avenize-home .home-hero`, so the dark rules could never win (7 selectors, incl. unreadable text/border colours) | `public/discovery.css` | `tests/ux/public-theme.spec.ts` PASS; UX suite 42 passed / 0 failed | PASS |
+
+Branch: `redesign/lean-closeout` (PR #676). Commits: `a08e7ad`, `a72f9fe`, `81e519c`.
+Local verification on the branch tip: tsc clean; 1380/1380 unit tests; UX suite
+42 passed / 0 failed (chromium + Mobile Safari); design constitution, UI
+constitution, anti-slop, design skill stack, design intelligence and
+`avenize:redesign:check` all PASS; `verify:cloudflare-config` 32/32;
+`verify:cloudflare-build` 48 checks PASS (with real Supabase build inputs).
+
+Still outstanding (unchanged, owner/infrastructure dependent): live browser
+screenshots and authenticated journeys are blocked by the Cloudflare managed
+challenge; CI lanes are blocked by the runner-allocation outage (REL-01);
+independent review is blocked by sandbox quota (REL-02).
