@@ -335,6 +335,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+      - name: Anonymous public-booking surface is RPC-scoped
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_public_booking_surface_lockdown.sql
 
   edge-functions:
     name: Edge Functions Type Check
