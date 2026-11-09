@@ -34,6 +34,9 @@ Exit codes (all nonzero except the two success paths):
   8  a migration's sha256 does not match the approved hash
   9  an entry is not a .sql file inside supabase/migrations
  10  empty reviewed set without independent live verification
+ 11  a REQUIRED security migration is absent from the reviewed set (a closure
+     the drift-driven planner cannot see; omission is a hard failure)
+ 12  a REQUIRED security migration is absent from the approved snapshot
 
 Usage:
   python3 scripts/validate_convergence_plan.py                 # print the set
@@ -56,6 +59,17 @@ PLAN = Path(os.environ.get("PLAN_FILE", str(ROOT / "supabase" / "contract" / "co
 APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.approved.json")))
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+\.sql$")
+
+# `convergence_requirements` lives in scripts/ next to this file, but the guard
+# harness copies this validator into a temp dir, so resolve it against both the
+# script's own directory and REPO_ROOT/scripts.
+for _cand in (Path(__file__).resolve().parent, ROOT / "scripts"):
+    if (_cand / "convergence_requirements.py").exists():
+        sys.path.insert(0, str(_cand))
+        break
+from convergence_requirements import (  # noqa: E402
+    REQUIRED_SECURITY_MIGRATION_NAMES,
+)
 
 
 def _rel(path: Path) -> str:
@@ -177,10 +191,39 @@ def main() -> int:
             if not NAME_RE.match(m):
                 raise Fail(9, f"entry is not a migration .sql basename: {m!r}")
 
+        # REQUIRED security migrations (exit 11/12). These closures target
+        # objects that already exist in production under an insecure
+        # definition, so the drift reports never list them and the planner
+        # cannot discover them. If either the reviewed set or the approved
+        # snapshot drops one, the production security fix would be applied
+        # silently without it — the exact failure this gate exists to prevent.
+        # Checked BEFORE the equality check so each code is independently
+        # reachable: 11 = the plan dropped it, 12 = the snapshot dropped it.
+        missing_required = [m for m in REQUIRED_SECURITY_MIGRATION_NAMES if m not in set_]
+        if missing_required:
+            raise Fail(
+                11,
+                "REQUIRED security migration(s) absent from the reviewed apply set: "
+                f"{missing_required}. These closures are invisible to the drift-driven "
+                "planner; they must be explicitly present (see scripts/"
+                "convergence_requirements.py). Refusing to apply a set that omits them.",
+            )
+
         approved = _load_json(APPROVED, 6)
         approved_set = approved.get("reviewed_apply_set")
         if not isinstance(approved_set, list) or any(not isinstance(x, str) for x in approved_set):
             raise Fail(6, "approved snapshot has no valid `reviewed_apply_set`")
+
+        missing_required_approved = [
+            m for m in REQUIRED_SECURITY_MIGRATION_NAMES if m not in approved_set
+        ]
+        if missing_required_approved:
+            raise Fail(
+                12,
+                "REQUIRED security migration(s) absent from the approved snapshot: "
+                f"{missing_required_approved}. Regenerate convergence_plan.approved.json "
+                "after including them.",
+            )
 
         if set_ != approved_set:
             added = [x for x in set_ if x not in approved_set]

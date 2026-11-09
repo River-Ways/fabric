@@ -124,6 +124,8 @@ run_gate "security:all"         "security"             npm run security:all
 run_gate "infrastructure security" "infrastructure-security" node scripts/security/audit-infrastructure.mjs
 run_gate "discovery contract" "discovery-contract" python3 scripts/verify_discovery_contract.py
 run_gate "schema drift"         "schema-drift"         python3 scripts/check_schema_drift.py
+run_gate "convergence guards"   "convergence-guards"   bash scripts/test_convergence_guards.sh
+run_gate "redteam closure"      "redteam-closure"      python3 scripts/verify_redteam_closure.py
 run_gate "session lifecycle"    "session-lifecycle"    python3 scripts/check_session_lifecycle.py
 run_gate "design constitution"  "design-constitution"  python3 scripts/check_design_constitution.py
 run_gate "ui constitution"      "ui-constitution"      python3 scripts/check_ui_constitution.py

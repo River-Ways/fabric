@@ -89,10 +89,14 @@ json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_code "path traversal entry" 9 $?
 
-# 8. differs from approved snapshot
+# 8. differs from approved snapshot (required set still present -> pure
+#    equality failure, so this exercises exit 5 rather than the required-set
+#    gate which would otherwise fire first)
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 python3 - "$TMP/plan.json" <<'PY'
 import json,sys
-p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['20200101000000_evil.sql']
+p=json.load(open(sys.argv[1]))
+p['reviewed_apply_set']=list(p['reviewed_apply_set'])+['20200101000000_evil.sql']
 json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_code "unapproved entry" 5 $?
@@ -117,6 +121,39 @@ run_validator; expect_code "migration hash changed after review" 8 $?
 # 11. happy path
 cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
 run_validator; expect_code "valid pinned set" 0 $?
+
+echo "-- required security migrations (drift-invisible closures) --"
+
+# 11a. the plan DROPS a required security migration -> exit 11
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+python3 - "$TMP/plan.json" "$TMP/approved.json" <<'PY'
+import json,sys
+req="zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=[m for m in p['reviewed_apply_set'] if m!=req]
+json.dump(p,open(sys.argv[1],'w'))
+a=json.load(open(sys.argv[2])); a['reviewed_apply_set']=[m for m in a['reviewed_apply_set'] if m!=req]
+a['migration_sha256'].pop(req,None)
+json.dump(a,open(sys.argv[2],'w'))
+PY
+run_validator; expect_code "required migration dropped from the plan" 11 $?
+
+# 11b. plan keeps it, but the APPROVED SNAPSHOT drops it -> exit 12
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+python3 - "$TMP/approved.json" <<'PY'
+import json,sys
+req="zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
+a=json.load(open(sys.argv[1])); a['reviewed_apply_set']=[m for m in a['reviewed_apply_set'] if m!=req]
+a['migration_sha256'].pop(req,None)
+json.dump(a,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "required migration dropped from the approved snapshot" 12 $?
+
+# 11c. control: both present -> exit 0
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
+run_validator; expect_code "required migrations present" 0 $?
 
 echo "-- apply script: guard rails (no database contact) --"
 

@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""verify_redteam_closure.py — prove every SECURITY DEFINER function re-declared
+by the C2 red-team closure carries a real authorization guard in its body.
+
+Why this exists
+---------------
+`zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql` closes
+cross-tenant BOLA/IDOR on a set of SECURITY DEFINER RPCs. SECURITY DEFINER
+bypasses RLS, so the authorization boundary must be INSIDE each function body.
+A function re-declared without a guard would silently re-open the very hole the
+migration exists to close — and nothing else notices, because the function
+still exists with an unchanged signature.
+
+Guard contract (a function is safe when its body proves one of):
+  * business-membership guard — calls is_business_member /
+    assert_staff_in_business / assert_business_access; or
+  * self-scope guard — binds the acting identity to the caller, i.e. an
+    `auth.uid()` check such as `p_user_id IS DISTINCT FROM auth.uid()`.
+The guard primitives themselves (is_business_member, assert_staff_in_business,
+assert_business_access) are exempt: they ARE the boundary.
+
+Exit: 0 when every RPC is guarded; 1 otherwise.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MIGRATION = (
+    ROOT / "supabase" / "migrations"
+    / "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
+)
+
+HELPERS = {"is_business_member", "assert_staff_in_business", "assert_business_access"}
+BUSINESS_GUARDS = ("is_business_member", "assert_staff_in_business", "assert_business_access")
+SELF_SCOPE = re.compile(r"auth\.uid\(\)\s*IS\s+NULL|IS\s+DISTINCT\s+FROM\s+auth\.uid\(\)", re.IGNORECASE)
+
+FUNC_RE = re.compile(
+    r"create\s+or\s+replace\s+function\s+public\.(\w+)\s*\((.*?)\)\s*(.*?)"
+    r"(?=\n\s*(?:create\s+or\s+replace\s+function|--\s*[-=]{3,}|grant|revoke)\b|\Z)",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def functions(text: str) -> list[tuple[str, str]]:
+    return [(m.group(1).lower(), m.group(3)) for m in FUNC_RE.finditer(text)]
+
+
+def main() -> int:
+    if not MIGRATION.exists():
+        print(f"FAIL: closure migration not found: {MIGRATION}", file=sys.stderr)
+        return 1
+    funcs = functions(MIGRATION.read_text(errors="ignore"))
+    if not funcs:
+        print("FAIL: no functions parsed from the closure migration", file=sys.stderr)
+        return 1
+
+    problems: list[str] = []
+    guarded: list[str] = []
+    for name, body in funcs:
+        if name in HELPERS:
+            continue
+        has_business = any(tok in body for tok in BUSINESS_GUARDS)
+        has_self = bool(SELF_SCOPE.search(body))
+        if has_business or has_self:
+            guarded.append(name)
+        else:
+            problems.append(f"{name}: NO authorization guard in body (re-opens BOLA/IDOR)")
+
+    rpcs = [n for n, _ in funcs if n not in HELPERS]
+    print(f"closure migration: {len(funcs)} functions ({len(rpcs)} RPCs + "
+          f"{len([n for n, _ in funcs if n in HELPERS])} helpers)")
+    print(f"guarded RPCs: {len(guarded)}/{len(rpcs)}")
+    if problems:
+        print("FAIL — unguarded functions:", file=sys.stderr)
+        for p in problems:
+            print(f"  - {p}", file=sys.stderr)
+        return 1
+    print("PASS — every re-declared RPC carries an authorization guard")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

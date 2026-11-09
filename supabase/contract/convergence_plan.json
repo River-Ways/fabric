@@ -3,12 +3,11 @@
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
     "20261008200000_shadowed_schema_column_repair.sql",
-    "20261010100000_email_events_processing_claim.sql",
     "zzzaaa_demand_capture.sql",
-    "zzzc_my_security_events.sql",
     "zzzzzz_capture_emitter.sql",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
-    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql"
+    "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_surface_lockdown.sql"
   ],
   "closure_migration_set": [
     "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
@@ -31,6 +30,18 @@
       ],
       "replay_safety": "NEEDS_REVIEW",
       "security_sensitive": false
+    },
+    {
+      "declares_tables_if_not_exists": [],
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_surface_lockdown.sql",
+      "issue": "MISSING_OBJECT",
+      "kind": "function",
+      "name": "booking_page_data",
+      "reasons": [
+        "additive/idempotent (CREATE OR REPLACE / IF NOT EXISTS / ALTER ADD COLUMN)"
+      ],
+      "replay_safety": "SAFE",
+      "security_sensitive": true
     },
     {
       "declares_tables_if_not_exists": [],
@@ -58,30 +69,6 @@
         "declares table(s) with CREATE TABLE IF NOT EXISTS (demand_activity, lead_requests, sales_orders) \u2014 a no-op when the table already exists"
       ],
       "replay_safety": "NEEDS_REVIEW",
-      "security_sensitive": true
-    },
-    {
-      "declares_tables_if_not_exists": [],
-      "defined_in": "zzzc_my_security_events.sql",
-      "issue": "MISSING_OBJECT",
-      "kind": "function",
-      "name": "my_security_events",
-      "reasons": [
-        "additive/idempotent (CREATE OR REPLACE / IF NOT EXISTS / ALTER ADD COLUMN)"
-      ],
-      "replay_safety": "SAFE",
-      "security_sensitive": true
-    },
-    {
-      "declares_tables_if_not_exists": [],
-      "defined_in": "20261010100000_email_events_processing_claim.sql",
-      "issue": "MISSING_OBJECT",
-      "kind": "function",
-      "name": "reconcile_email_campaign",
-      "reasons": [
-        "additive/idempotent (CREATE OR REPLACE / IF NOT EXISTS / ALTER ADD COLUMN)"
-      ],
-      "replay_safety": "SAFE",
       "security_sensitive": true
     },
     {
@@ -159,16 +146,11 @@
     },
     {
       "columns": [
-        "address",
         "custom_name",
-        "custom_tagline",
-        "email",
-        "phone",
-        "website"
+        "custom_tagline"
       ],
       "defined_in": [
-        "012_custom_branding.sql",
-        "022_business_branding.sql"
+        "012_custom_branding.sql"
       ],
       "issue": "COLUMN_DRIFT",
       "kind": "table",
@@ -179,8 +161,7 @@
       "replay_safety": "TARGETED_REPAIR_REQUIRED",
       "security_sensitive": false,
       "sources": [
-        "012_custom_branding.sql",
-        "022_business_branding.sql"
+        "012_custom_branding.sql"
       ]
     },
     {
@@ -204,12 +185,10 @@
     },
     {
       "columns": [
-        "code",
         "name"
       ],
       "defined_in": [
-        "031_business_infrastructure.sql",
-        "039_operations_backbone.sql"
+        "031_business_infrastructure.sql"
       ],
       "issue": "COLUMN_DRIFT",
       "kind": "table",
@@ -220,8 +199,7 @@
       "replay_safety": "TARGETED_REPAIR_REQUIRED",
       "security_sensitive": false,
       "sources": [
-        "031_business_infrastructure.sql",
-        "039_operations_backbone.sql"
+        "031_business_infrastructure.sql"
       ]
     },
     {
@@ -269,33 +247,36 @@
   ],
   "repair_migration_set": [
     "20261008200000_shadowed_schema_column_repair.sql",
-    "20261008200500_shadowed_column_repair.sql",
     "20261016120000_convergence_residual_column_repair.sql",
     "zzzzzzz_live_schema_reconcile_docs_comments.sql"
+  ],
+  "required_security_migration_set": [
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_surface_lockdown.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
   ],
   "reviewed_apply_set": [
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260914190000_harden_mass_assignment_column_privileges.sql",
     "20261008200000_shadowed_schema_column_repair.sql",
-    "20261008200500_shadowed_column_repair.sql",
-    "20261010100000_email_events_processing_claim.sql",
     "20261016120000_convergence_residual_column_repair.sql",
     "zzzaaa_demand_capture.sql",
-    "zzzc_my_security_events.sql",
     "zzzzzz_capture_emitter.sql",
     "zzzzzzz_live_schema_reconcile_docs_comments.sql",
     "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
     "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
-    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+    "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_surface_lockdown.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
   ],
   "summary": {
-    "bounded_replay_migrations": 9,
+    "bounded_replay_migrations": 8,
     "closure_migrations": 1,
     "column_drift_tables": 6,
-    "items": 15,
-    "missing_objects": 8,
-    "repair_migrations": 4,
-    "reviewed_apply_migrations": 13,
+    "items": 14,
+    "missing_objects": 7,
+    "repair_migrations": 3,
+    "required_security_migrations": 2,
+    "reviewed_apply_migrations": 12,
     "signature_drift": 1
   },
   "targeted_repair_tables": [
