@@ -484,20 +484,20 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 .skip-link:focus{top:12px}
 @media(prefers-color-scheme:dark){
   .avenize-home{--ink:#F4F6F1;--muted:#AAB5AA;--line:rgba(244,246,241,.14);--paper:#121719;--soft:#1B2224;--accent:#C6F36A;background:#121719;color:#F4F6F1}
-  .home-nav{background:rgba(18,23,25,.94)}
+  .avenize-home .home-nav{background:rgba(18,23,25,.94)}
   .home-nav .navin{border-color:var(--line)}
   .home-brand small,.navlinks,.eyebrow,.hero-lead,.hero-reassurance,.home-intro p,.section-heading p,.home-roles p,.product-period,.metric-card small,.metric-note{color:#AAB5AA!important}
-  .home-hero{background:radial-gradient(ellipse at 78% 24%,rgba(198,243,106,.12),transparent 38%),linear-gradient(180deg,#121719,#0D1214)}
+  .avenize-home .home-hero{background:radial-gradient(ellipse at 78% 24%,rgba(198,243,106,.12),transparent 38%),linear-gradient(180deg,#121719,#0D1214)}
   .home-hero h1,.home-intro h2,.section-heading h2,.home-roles h2,.final-panel h2{color:#F4F6F1}
   .home-hero h1 span,.home-intro h2 span,.section-heading h2 span,.home-roles h2 span,.final-panel h2 span{color:#F4F6F1}
   .home-primary{background:#C6F36A!important;color:#171D20!important}
   .home-primary:hover{background:#D9FF87!important;color:#171D20!important}
   .home-secondary{background:rgba(27,34,36,.8)!important;border-color:var(--line)!important;color:#F4F6F1!important}
-  .home-product{background:rgba(27,34,36,.9);border-color:var(--line);color:#F4F6F1}
+  .avenize-home .home-product{background:rgba(27,34,36,.9);border-color:var(--line);color:#F4F6F1}
   .metric-card{background:#121719;border-color:var(--line);color:#F4F6F1}
-  .home-connection,.home-modules,.home-roles,.home-faq{background:#121719;color:#F4F6F1}
-  .home-final{background:#0D1214}
+  .avenize-home .home-connection,.avenize-home .home-modules,.avenize-home .home-roles,.avenize-home .home-faq{background:#121719;color:#F4F6F1}
+  .avenize-home .home-final{background:#0D1214}
   .final-panel{background:radial-gradient(ellipse at 90% 0%,rgba(198,243,106,.12),transparent 40%),#1B2224;border-color:var(--line)}
-  .home-faq details{border-color:var(--line)}
-  .home-faq summary{color:#F4F6F1}
+  .avenize-home .home-faq details{border-color:var(--line)}
+  .avenize-home .home-faq summary{color:#F4F6F1}
 }
