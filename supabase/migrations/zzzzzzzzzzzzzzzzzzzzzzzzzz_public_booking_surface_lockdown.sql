@@ -38,7 +38,9 @@
 -- ---------------------------------------------------------------------------
 -- 1. Public booking read RPC. Returns ONLY the fields the booking page renders
 --    and a minimal availability projection (no client identity, no notes, no
---    other tenant data). Accepts a slug, so it cannot enumerate tenants.
+--    other tenant data). A slug is REQUIRED: with no slug it fails closed
+--    (business = null) rather than returning an arbitrary default tenant, so a
+--    caller cannot enumerate tenants by omitting the slug.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.booking_page_data(p_slug text)
 RETURNS jsonb
@@ -50,8 +52,7 @@ AS $$
   WITH biz AS (
     SELECT id, name, brand_name, logo_url, slug, industry, address, phone
     FROM public.businesses
-    WHERE p_slug IS NULL OR slug = p_slug
-    ORDER BY (slug = p_slug) DESC NULLS LAST, created_at
+    WHERE p_slug IS NOT NULL AND btrim(p_slug) <> '' AND slug = p_slug
     LIMIT 1
   )
   SELECT jsonb_build_object(

@@ -55,8 +55,9 @@ BEGIN
     RAISE EXCEPTION 'FAIL: anonymous booking policies still present: %', v_pol;
   END IF;
 
-  -- 3. The public read path must still work: booking_page_data() callable by
-  --    anon and returning the expected projection keys.
+  -- 3. The public read path must still work, but must FAIL CLOSED without a
+  --    slug: a missing/empty slug must not return an arbitrary default tenant
+  --    (that would let a caller enumerate tenants by omitting the slug).
   IF to_regprocedure('public.booking_page_data(text)') IS NULL THEN
     RAISE EXCEPTION 'FAIL: booking_page_data(text) is not defined';
   END IF;
@@ -71,6 +72,14 @@ BEGIN
   END IF;
   IF NOT (v_payload ? 'business' AND v_payload ? 'services' AND v_payload ? 'staff' AND v_payload ? 'appointments') THEN
     RAISE EXCEPTION 'FAIL: booking_page_data payload is missing a required key: %', v_payload;
+  END IF;
+  IF v_payload -> 'business' <> 'null'::jsonb THEN
+    RAISE EXCEPTION 'FAIL: booking_page_data(NULL) returned a tenant — a missing slug must fail closed, not default to a business: %', v_payload -> 'business';
+  END IF;
+
+  v_payload := public.booking_page_data('');
+  IF v_payload -> 'business' <> 'null'::jsonb THEN
+    RAISE EXCEPTION 'FAIL: booking_page_data('''') returned a tenant — an empty slug must fail closed: %', v_payload -> 'business';
   END IF;
 
   -- 4. The write path RPC must remain callable by anon (the booking still works).

@@ -98,8 +98,8 @@ export default function PublicAppointmentsPage() {
       // The public booking page runs unauthenticated, so it reaches no table
       // directly: booking_page_data() is a SECURITY DEFINER RPC that returns
       // only this business's branding, active services, bookable staff and a
-      // minimal availability projection. A slug identifies the business, so a
-      // caller cannot enumerate tenants.
+      // minimal availability projection. A slug is REQUIRED, so a caller
+      // cannot enumerate tenants by omitting it.
       const { data, error: rpcError } = await supabase.rpc('booking_page_data', {
         p_slug: slug ?? null,
       })
@@ -120,6 +120,12 @@ export default function PublicAppointmentsPage() {
       setServices(payload.services ?? [])
       setStaffMembers(payload.staff ?? [])
       setBookedAppointments(payload.appointments ?? [])
+
+      // The RPC fails closed without a slug: no business means no booking link.
+      if (!payload.business) {
+        setError('This booking link is not valid. Please use the link the business gave you.')
+        return
+      }
 
       // Pre-select service from URL
       const serviceId = searchParams.get('service')
