@@ -31,7 +31,7 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.accounts (id,business_id,code,name,type,is_active,currency) VALUES
  ('a4710000-0000-0000-0000-000000000041','a4710000-0000-0000-0000-000000000020','LAB-CASH','Lab Cash','asset',true,'NGN'),
- ('a4710000-0000-0000-0000-000000000042','a4710000-0000-0000-0000-000000000020','LAB-REVENUE','Lab Revenue','income',true,'NGN'),
+ ('a4710000-0000-0000-0000-000000000042','a4710000-0000-0000-0000-000000000020','LAB-REVENUE','Lab Revenue','asset',true,'NGN'),
  ('b4710000-0000-0000-0000-000000000041','b4710000-0000-0000-0000-000000000020','LAB-B-CASH','Lab B Cash','asset',true,'NGN')
 ON CONFLICT (id) DO NOTHING;
 
@@ -40,12 +40,6 @@ ON CONFLICT (id) DO NOTHING;
 SELECT set_config('request.jwt.claims',
   '{"sub":"a4710000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
-
-CREATE TEMP TABLE journal_lab_results (
-  first_id uuid,
-  replay_id uuid,
-  conflicting_payload_id uuid
-) ON COMMIT DROP;
 
 DO $$
 DECLARE
