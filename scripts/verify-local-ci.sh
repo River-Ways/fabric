@@ -169,7 +169,7 @@ if [ "$WITH_DB" = "1" ]; then
   else
     DOCKER="docker"
     docker info >/dev/null 2>&1 || DOCKER="sudo docker"
-    PGNAME="avenize-local-ci-pg"
+    PGNAME="${PGNAME:-avenize-local-ci-pg}"
     PGPORT="${PGPORT:-55432}"
     PG_IMAGE="${PG_IMAGE:-postgres:15}"
     $DOCKER rm -f "$PGNAME" >/dev/null 2>&1
