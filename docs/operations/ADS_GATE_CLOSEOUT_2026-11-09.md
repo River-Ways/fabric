@@ -179,3 +179,37 @@ twice).
 
 No production migration, deploy, merge, or payment operation is authorized by
 this report.
+
+## 19. Blocker-resolution pass (2026-11-09) — both blockers are owner-scope
+
+Executed the two certification blockers directly; neither is resolvable from this
+environment. No engineering work was reopened.
+
+**Blocker 1 — GitHub Actions runner allocation.** Re-probed with fresh evidence.
+Every job of every recent workflow fails BEFORE runner allocation:
+`runner_id=0`, `runner_name=""`, `steps=0`. Reproduced across 8 runs / 11 jobs,
+including CodeQL, Gitleaks, TruffleHog, npm dependency audit, OpenSSF Scorecard,
+Dependency Review, and Brand Constitution. The account-level cause is not
+readable or fixable from here: the repository token gets **HTTP 403
+"Resource not accessible by integration"** on
+`GET /repos/{r}/actions/permissions`, `GET /repos/{r}/actions/runners`, and
+`POST /repos/{r}/actions/runners/registration-token` — so a self-hosted runner
+cannot be registered and Actions policy cannot be changed. Owner action:
+Settings -> Actions -> confirm runners are enabled and the included-minutes
+quota is not exhausted; or register a self-hosted runner.
+
+**Blocker 2 — round-9 independent review.** Retried three times; each attempt
+fails at task start with the environment's daily sandbox limit (20). The review
+conversation cannot be created, so round 9 remains BLOCKED and is not faked.
+Owner action: raise the sandbox quota, or run the review from a separate
+environment using `/tmp/review9.txt` (the exact prompt is preserved in this
+branch's PR description and reproduced below).
+
+**Round-9 review prompt (verbatim, for an independent reviewer):** see the PR
+#685 description. It verifies the 37/37 harness, the 18/18 closure verifier,
+the validator, the migration sha256, and — the new item — the RPC guard-removal
+harness's masking scenarios (`submit_timesheet`, `unlock_achievement`, control
+`deny_time_off`).
+
+Nothing else changed: code SHA `7c1534e`, branch tip `b614caf` (docs-only after
+it), migration byte-identical.
