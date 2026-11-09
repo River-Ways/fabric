@@ -119,6 +119,8 @@ A tutorial's implementation is not the default adoption target. Prefer the small
 
 ## 5. Initial status
 
+The first database investigation is recorded in [Database Experiment 001 — Journal Posting Idempotency](./experiments/2026-11-09-journal-posting-idempotency.md). Source review is complete; runtime and concurrency experiments remain unrun and are explicitly not claimed as passing.
+
 | Priority | Status | Next proof |
 |---|---|---|
 | Database | DISCOVERED — not benchmarked | Select one measured query/transaction path and capture baseline |
