@@ -52,7 +52,7 @@ const DESTINATIONS: Partial<Record<CardKind, { label: string; summary: string; t
 /** How many supporting signals are shown before the rest fold behind a disclosure. */
 const VISIBLE_SIGNALS = 3
 
-export default function BusinessCommandCenter({ brain, health, recommendations, ledger, actions, functionLabel, seniorityLabel, homeConfig }: Props) {
+export default function BusinessCommandCenter({ brain, health, recommendations, ledger, actions, functionLabel, seniorityLabel, homeConfig, loading, partial }: Props) {
   /**
    * The function's own declared signals become the exploration links, so the
    * home config is the single source of truth for what this function cares
