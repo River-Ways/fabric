@@ -71,7 +71,21 @@ jobs:
           PY
       - name: Install Nuclei
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          # Install from a pinned release rather than piping the installer served
+          # from the mutable `main` branch, which could change under this job.
+          set -euo pipefail
+          NUCLEI_VERSION="v3.3.7"
+          ARCH="$(uname -m)"
+          case "$ARCH" in
+            x86_64) NUCLEI_ARCH="amd64" ;;
+            aarch64|arm64) NUCLEI_ARCH="arm64" ;;
+            *) echo "::error::unsupported runner architecture: $ARCH"; exit 1 ;;
+          esac
+          TARBALL="nuclei_${NUCLEI_VERSION#v}_linux_${NUCLEI_ARCH}.zip"
+          curl -fsSL -o "/tmp/${TARBALL}" \
+            "https://github.com/projectdiscovery/nuclei/releases/download/${NUCLEI_VERSION}/${TARBALL}"
+          unzip -o -j "/tmp/${TARBALL}" nuclei -d /tmp/nuclei-bin >/dev/null
+          install -m 0755 /tmp/nuclei-bin/nuclei /usr/local/bin/nuclei
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:

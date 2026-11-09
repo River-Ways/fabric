@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 644,
+    "functions": 645,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4949,6 +4949,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamptz, p_phone text, p_notes text, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "booking_page_data",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_surface_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_slug text"
       ]
     },
     {
@@ -11744,6 +11755,9 @@
     "book_appointment_by_slug": [
       "p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamptz, p_phone text, p_notes text, p_staff_id uuid"
     ],
+    "booking_page_data": [
+      "p_slug text"
+    ],
     "bootstrap_business": [
       "p_business_name text, p_owner_name text, p_email text, p_password_hash text",
       "p_business_name text, p_staff_full_name text, p_user_id uuid"
@@ -13603,7 +13617,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -13869,6 +13882,7 @@
       "award_xp_with_streak",
       "board_governance_overview",
       "book_appointment_by_slug",
+      "booking_page_data",
       "builder_dashboard",
       "business_brain",
       "business_relationships",
