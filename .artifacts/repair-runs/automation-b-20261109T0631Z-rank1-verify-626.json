@@ -1,0 +1,72 @@
+{
+  "artifact": "repair-run",
+  "run_id": "automation-b-20261109T0631Z",
+  "timestamp_utc": "2026-11-09T06:44:30Z",
+  "stage": "Automation B - autonomous repair loop",
+  "mode": "DEDUP_VERIFY_WITH_MINIMAL_IN_BRANCH_FIX",
+  "queue_source": ".artifacts/engineering-queue.json (generated 2026-11-09T06:09:58Z, candidate_sha f058729d)",
+  "queue_rank": 1,
+  "queue_id": "626 / PR 627 (narrow) / PR 657 (consolidated)",
+  "issue": 626,
+  "candidate_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git /workspace/fabric; git rev-parse HEAD (branch main)",
+  "tool_versions": {"node": "v24.22.1", "npm": "11.21.0", "python3": "3.13.15", "git": "2.47.3", "vitest": "5.0.3 (installed --no-save for this run)"},
+  "prs_under_verification": {
+    "627": {"head_before": "bc7c66a318e23e965daec2baaf313cf8eb225e9a", "head_after": "6f931a0058dc6713a43e55b4d554c4df390e4d9f", "base": "main", "draft": true, "scope": "narrow: package.json override + package-lock.json + regression test"},
+    "657": {"head": "d56d2bf1b959ae7d332c10af2c1670946a5075e3", "base": "main", "draft": true, "scope": "consolidated: includes the same dompurify override + lockfiles + deno.lock + regression test"}
+  },
+  "verdict": "COMPLETE_FOR_ISSUE_626__RESIDUAL_DENO_LOCK_FIXED_ON_THE_SAME_BRANCH_627__NO_COMPETING_PR",
+  "commands": [
+    {"cmd": "git show f058729d:package.json | jq .overrides.dompurify", "result": "^3.4.16 (vulnerable)", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "git show f058729d:package-lock.json | jq '.packages[\"node_modules/dompurify\"].version'", "result": "3.4.16", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "git show f058729d:deno.lock | grep dompurify", "result": "dompurify@3.4.14 and overrides snapshot ^3.4.16", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "npm audit --omit=dev --package-lock-only (candidate f058729d)", "exit": 1, "result": "1 critical: dompurify <=3.4.16 (GHSA-cg2g-xh64-v4q7 critical + 2 related)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "npm audit --omit=dev --package-lock-only (pr627 bc7c66a)", "exit": 0, "result": "found 0 vulnerabilities", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "npm audit --omit=dev --package-lock-only (pr657 d56d2bf)", "exit": 0, "result": "found 0 vulnerabilities", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "vitest run tests/security/dependency-dompurify-advisory.test.ts (pr627 bc7c66a)", "exit": 0, "result": "3 passed (3)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "vitest run tests/security/dependency-dompurify-advisory.test.ts (candidate f058729d, NEGATIVE CONTROL)", "exit": 1, "result": "2 failed | 1 passed (3)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "vitest run tests/security/dependency-dompurify-advisory.test.ts (pr657 d56d2bf)", "exit": 0, "result": "4 passed (4)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "GET https://api.github.com/advisories/GHSA-cg2g-xh64-v4q7", "result": "severity=critical, range '>= 3.4.4, <= 3.4.16', first_patched=3.4.17", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "GET https://registry.npmjs.org/dompurify/{3.4.16,3.4.17}", "result": "3.4.16 integrity sha512-sqo+pNp3...; 3.4.17 integrity sha512-B/pSlYVH... (both match the lockfiles)", "evidence": "SOURCE-CONFIRMED"},
+    {"cmd": "node /tmp/checkdeno.mjs (pr627 head, fixed deno.lock)", "exit": 0, "result": "ALL PASS (override ^3.4.17, npm[dompurify@3.4.17] present, npm[dompurify@3.4.14] absent)", "evidence": "TEST-CONFIRMED"},
+    {"cmd": "node /tmp/checkdeno.mjs (stale candidate deno.lock, RED control)", "exit": 1, "result": "3/3 FAIL", "evidence": "TEST-CONFIRMED"}
+  ],
+  "input_hashes_sha256": {
+    "candidate:package.json": "39e26cfa6e10929d217640ebcebede7f8accf755428201511fad819da9f74b62",
+    "candidate:package-lock.json": "75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f",
+    "candidate:deno.lock": "7a92974d004850fb40cbed74a9d0c3af3ad83cdb85010d9ec18cb01c3718f348",
+    "pr627_before:deno.lock": "7a92974d004850fb40cbed74a9d0c3af3ad83cdb85010d9ec18cb01c3718f348",
+    "pr627_after:deno.lock": "ae78697b705fd14d403936e62cab7a434372f396a30cef2afe75a2fb2cf37dd5",
+    "pr657:deno.lock": "ae78697b705fd14d403936e62cab7a434372f396a30cef2afe75a2fb2cf37dd5",
+    "pr627:package.json": "7c0ae7498561d8fdc328928290183c2835a756553672129e3113ac2bd3a781f7",
+    "pr657:package.json": "af47d06ef9f0de229245654de06f52fc820469fbe85265b769382b65ed26b85d",
+    "pr627:package-lock.json": "87cecdbd4f46d77e17651c470b2e9e90baa41c608daa5d19678c2591a0c33f59",
+    "pr657:package-lock.json": "87cecdbd4f46d77e17651c470b2e9e90baa41c608daa5d19678c2591a0c33f59",
+    "pr627_before:test": "975d8e37b3756753cf7f7057717e8ed5281dfbd29981afb420a471b3c8011bc3",
+    "pr627_after:test": "9ed853020ab2cbbea4271ade0e6c7573f503f54fca605afdca1b84e006d35a4a",
+    "pr657:test": "9ed853020ab2cbbea4271ade0e6c7573f503f54fca605afdca1b84e006d35a4a"
+  },
+  "gap_found_and_fixed": {
+    "id": "626-RESIDUAL-DENO-LOCK",
+    "applies_to": 627,
+    "detail": "PR #627 lifted package.json overrides.dompurify to ^3.4.17 and refreshed package-lock.json, but left the tracked deno.lock recording dompurify@3.4.14 and a stale ^3.4.16 override snapshot, internally inconsistent with its own package.json and inside the vulnerable range (>=3.4.4, <=3.4.16).",
+    "reachability": "INFERRED-NOT-REACHABLE: grep -rn over supabase/functions/ finds no import of dompurify or jspdf; no CI check enforces deno.lock freshness (deno check runs --node-modules-dir=none, no --frozen). Fixed for consistency, not because a live path was demonstrated.",
+    "action_taken": "Pushed minimal commit 6f931a0 to the SAME branch (openhands/dompurify-critical-upgrade): deno.lock package entry 3.4.14 -> 3.4.17 (registry-verified integrity) + workspace override snapshot ^3.4.16 -> ^3.4.17 + the deno.lock regression assertion. deno.lock is now byte-identical (sha256 ae78697b...) to PR #657's, so #627 and #657 converge rather than conflict.",
+    "not_a_competing_fix": "No new branch, no second PR for issue #626. Per the dedup rule, the fix was pushed to the existing PR's branch."
+  },
+  "ci_wiring": {
+    "npm_audit_in_blocking_ci": true,
+    "workflows": [".github/workflows/security-launch.yml:37", ".github/workflows/asal5-security.yml:44", ".github/workflows/security-battery.yml:92", ".github/workflows/free-security-certification.yml"],
+    "trigger": "pull_request: branches: [main] (covers PR #627's base main)",
+    "execution": "INFRASTRUCTURE BLOCKED (runner_id=0, zero steps) per queue infrastructure_truth. Wiring present != executed.",
+    "deno_lock_freshness_enforced": false
+  },
+  "not_verified": [
+    "CI execution of any workflow on either PR head: runner_id=0, zero steps => INFRASTRUCTURE BLOCKED, never PASS.",
+    "No browser-level XSS reproduction against the bundled app (no build/browser run authorized).",
+    "No production dependency-graph scan (production credentials not authorized).",
+    "No database used (none in sandbox); not relevant to this issue."
+  ],
+  "authority": "Verification + one minimal consistency commit pushed to the EXISTING PR #627 branch. No new branch, no new PR, no merge, no production contact, no scope change, no weakened check.",
+  "human_decision_needed": "Choose ONE canonical dompurify PR: #627 (narrow, 2 files + 1 test after this commit) or #657 (consolidated, 100+ files incl. unrelated auth/CI/Cloudflare work). After this run both carry an identical deno.lock, so either resolves #626; #627 is the minimal, reviewable one."
+}
