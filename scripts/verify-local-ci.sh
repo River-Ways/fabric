@@ -221,6 +221,7 @@ if [ "$WITH_DB" = "1" ]; then
         44_offboard_actor_business_scope
         45_public_booking_surface_lockdown
         46_resource_ownership_authorization
+        47_journal_posting_idempotency
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
