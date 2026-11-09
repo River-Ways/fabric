@@ -308,3 +308,22 @@ After this round, 17 of the 18 RPCs detect their own guard removal at runtime;
 the 18th is covered by a nested guard and by the static check. The reviewer's
 matrix is the reusable method: to prove an assertion is not decorative, remove
 the guard it claims to test and confirm the suite fails.
+
+## 16. Ninth round — every RPC's OWN guard proven load-bearing
+
+The eighth round left one assurance gap: `submit_timesheet`'s own guard was
+masked by a nested, also-guarded call, so suite 46 could not prove it on its own.
+`scripts/verify_rpc_guard_removal.sh` (new, wired into the local battery as
+`db:rpc-guard-removal`) closes it. For each masked RPC it removes the RPC's own
+guard AND neutralizes the masking nested call (and any second own guard), then
+requires suite 46 to fail:
+
+| RPC | masks its own guard | result |
+|---|---|---|
+| `submit_timesheet` | second own guard (submitter-in-business) + nested `recompute_timesheet_totals` | removal detected (exit 3) |
+| `unlock_achievement` | nested `award_xp` | removal detected (exit 3) |
+| `deny_time_off` (control) | none | removal detected (exit 3) |
+
+Harness 4/4; pristine suite 46 exit 0. Combined with the static verifier (18/18)
+and suite 46, **all 18 guarded RPCs now have their own authorization boundary
+proven, not merely a downstream effect.**

@@ -235,6 +235,11 @@ if [ "$WITH_DB" = "1" ]; then
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
         psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
+
+      # Prove each guarded RPC's OWN authorization boundary is load-bearing by
+      # mutation (removes the guard + any masking nested guard; suite 46 must fail).
+      run_gate "db:rpc-guard-removal" "db-rpc-guard-removal" \
+        bash scripts/verify_rpc_guard_removal.sh
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi
