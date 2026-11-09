@@ -154,3 +154,23 @@ A second independent verifier confirmed gaps 1 and 2 closed and found a THIRD:
 The same verifier observed that neither gate ran in CI (only the manually
 invoked local battery). Both are now a `convergence-safety` job in `ci.yml`,
 required by `build`, so the protection cannot silently rot.
+
+## 10. Third verification round — the verifier's matching hardened
+
+A third independent verifier confirmed all three gaps closed and that no route
+remains to omit C2 from the apply set, then found that the closure verifier
+could still be satisfied by a guard that is not executable code:
+
+| Body with the real guard removed | Before | Now |
+|---|---|---|
+| `/* assert_business_access(v_biz) */` (block comment) | PASS | FAIL |
+| `RAISE NOTICE 'assert_business_access(...)'` (string literal) | PASS | FAIL |
+| `IF auth.uid() IS NULL THEN ...` (session check, no identity binding) | PASS | FAIL |
+| `PERFORM public.assert_business_access(v_biz)` (real) | PASS | PASS |
+
+Root causes fixed: `sanitize()` now strips block comments and single-quoted
+string literals (not just `--`), and `SELF_SCOPE` now requires a comparison
+against `auth.uid()` (`IS DISTINCT FROM` / `=` / `<>`), so a bare
+`auth.uid() IS NULL` — which proves a session exists but does not bind the
+acting identity — no longer counts. All four cases are now harness cases
+(28/28).

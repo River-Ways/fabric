@@ -202,6 +202,38 @@ expect_code "planner refuses an empty derived plan" 1 $?
 diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
   && ok "empty-plan refusal left the plan untouched" || bad "empty-plan refusal overwrote the plan"
 
+echo "-- closure verifier: a guard that is not executable code must not count --"
+
+# 17. The verifier must not be satisfiable by a guard that exists only in prose.
+#     Each mutation removes the REAL guard from one function body and leaves a
+#     non-executable mention behind; the verifier must exit 1 every time.
+M2="supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
+cp "$M2" "$TMP/m2.bak"
+strip_variant() { # $1 = python replacement for the real guard call
+  python3 - "$M2" "$1" <<'PY'
+import re,sys
+p,repl=sys.argv[1],sys.argv[2]
+s=open(p).read()
+m=re.search(r"(create or replace function public\.get_account_balance.*?AS \$fn\$\n)(.*?)(\n\$fn\$;)", s, re.S|re.I)
+b=re.sub(r"PERFORM public\.assert_business_access\(v_biz\);", repl, m.group(2), count=1)
+open(p,'w').write(s[:m.start(2)]+b+s[m.end(2):])
+PY
+}
+for spec in \
+  "block-comment|/* assert_business_access(v_biz); */" \
+  "string-literal|RAISE NOTICE 'assert_business_access(v_biz) would go here';" \
+  "anon-only-authuid|IF auth.uid() IS NULL THEN RAISE EXCEPTION 'no session'; END IF;" \
+; do
+  name="${spec%%|*}"; repl="${spec#*|}"
+  cp "$TMP/m2.bak" "$M2"
+  strip_variant "$repl"
+  python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
+  expect_code "closure verifier rejects $name guard" 1 $?
+done
+cp "$TMP/m2.bak" "$M2"
+python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
+expect_code "closure verifier accepts the real guards (control)" 0 $?
+
 echo
 echo "guards passed: $PASS | failed: $FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

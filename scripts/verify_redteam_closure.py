@@ -35,7 +35,13 @@ MIGRATION = (
 
 HELPERS = {"is_business_member", "assert_staff_in_business", "assert_business_access"}
 BUSINESS_GUARDS = ("is_business_member", "assert_staff_in_business", "assert_business_access")
-SELF_SCOPE = re.compile(r"auth\.uid\(\)\s*IS\s+NULL|IS\s+DISTINCT\s+FROM\s+auth\.uid\(\)", re.IGNORECASE)
+# An identity-binding guard compares the acting identity to the caller. A bare
+# `auth.uid() IS NULL` proves only that a session exists — it does NOT bind the
+# target row to the caller, so it must not count as a self-scope guard.
+SELF_SCOPE = re.compile(
+    r"(?:IS\s+DISTINCT\s+FROM|=|<>)\s*\(?\s*(?:select\s+)?auth\.uid\(\)",
+    re.IGNORECASE,
+)
 
 FUNC_RE = re.compile(
     r"create\s+or\s+replace\s+function\s+public\.(\w+)\s*\((.*?)\)\s*(.*?)"
@@ -44,11 +50,19 @@ FUNC_RE = re.compile(
 )
 
 
-def strip_line_comments(sql: str) -> str:
-    """Remove `--` line comments so a guard mentioned only in a comment does not
-    count as a real guard. (Block comments are not used in this migration, and a
-    naive /* */ strip could mangle string literals, so we keep it to `--`.)"""
-    return "\n".join(re.sub(r"--.*$", "", line) for line in sql.splitlines())
+def sanitize(sql: str) -> str:
+    """Strip comments and string literals so a guard that exists only in prose is
+    not counted as a real guard.
+
+    The check is a static token/regex match, so without this it can be satisfied
+    by a `--` or `/* */` comment, or by a string literal that merely mentions the
+    guard. Single-quoted literals (with `''` escapes) are blanked; dollar-quoted
+    literals are not, because the function body itself is dollar-quoted.
+    """
+    sql = re.sub(r"/\*.*?\*/", " ", sql, flags=re.DOTALL)  # block comments
+    sql = "\n".join(re.sub(r"--.*$", "", line) for line in sql.splitlines())  # line comments
+    sql = re.sub(r"'(?:[^']|'')*'", "''", sql)  # single-quoted string literals
+    return sql
 
 
 def functions(text: str) -> list[tuple[str, str, str]]:
@@ -70,7 +84,7 @@ def main() -> int:
     if not MIGRATION.exists():
         print(f"FAIL: closure migration not found: {MIGRATION}", file=sys.stderr)
         return 1
-    funcs = functions(strip_line_comments(MIGRATION.read_text(errors="ignore")))
+    funcs = functions(sanitize(MIGRATION.read_text(errors="ignore")))
     if not funcs:
         print("FAIL: no functions parsed from the closure migration", file=sys.stderr)
         return 1
@@ -82,7 +96,6 @@ def main() -> int:
             continue
         if not re.search(r"security\s+definer", header, re.IGNORECASE):
             problems.append(f"{name}: not SECURITY DEFINER")
-        # SECURITY DEFINER appears in the header between the signature and AS.
         has_business = any(tok in body for tok in BUSINESS_GUARDS)
         has_self = bool(SELF_SCOPE.search(body))
         if has_business or has_self:
