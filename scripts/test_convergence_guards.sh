@@ -19,6 +19,7 @@
 # Usage: bash scripts/test_convergence_guards.sh
 set -u
 cd "$(dirname "$0")/.."
+REPO_DIR="$PWD"
 
 PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
@@ -27,7 +28,7 @@ bad()  { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 expect_code() { if [ "$3" = "$2" ]; then ok "$1 (exit $3)"; else bad "$1 (expected $2, got $3)"; fi; }
 
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'rm -rf "$TMP" "$REPO_DIR/scripts/.guard-reports"' EXIT
 
 # Work on a throwaway copy of the three files the validator reads so the real
 # repo is never mutated.
@@ -137,26 +138,50 @@ printf '%s' "$out" | grep -q "DRY RUN" && ok "dry run says nothing applied" || b
 
 echo "-- planner: refuses to overwrite a reviewed plan from placeholder/empty input --"
 
-# 15. placeholder reports -> exit 2, plan untouched
-mkdir -p "$TMP/placeholders"
-printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$TMP/placeholders/vr.json"
-printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$TMP/placeholders/cd.json"
-printf '%s' '{"reviewed_apply_set":["SENTINEL.sql"]}' > "$TMP/placeholders/out.json"
-cp "$TMP/placeholders/out.json" "$TMP/placeholders/out.before"
-CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
-  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
+# 15. placeholder reports -> exit 2, plan untouched. Reports live inside the
+#     repo so this exercises the PLACEHOLDER check specifically (the
+#     out-of-repo case is covered by 16b).
+mkdir -p "$REPO_DIR/scripts/.guard-reports"
+printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$REPO_DIR/scripts/.guard-reports/vr.json"
+printf '%s' '{"target":"https://example.supabase.co","summary":{}}' > "$REPO_DIR/scripts/.guard-reports/cd.json"
+printf '%s' '{"reviewed_apply_set":["SENTINEL.sql"]}' > "$TMP/placeholder-out.json"
+cp "$TMP/placeholder-out.json" "$TMP/placeholder-out.before"
+CONV_VERIFY="$REPO_DIR/scripts/.guard-reports/vr.json" CONV_COLDRIFT="$REPO_DIR/scripts/.guard-reports/cd.json" \
+  CONV_OUT="$TMP/placeholder-out.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
 expect_code "planner refuses placeholder reports" 2 $?
-diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
+diff -q "$TMP/placeholder-out.before" "$TMP/placeholder-out.json" >/dev/null 2>&1 \
   && ok "placeholder refusal left the plan untouched" || bad "placeholder refusal overwrote the plan"
+rm -rf "$REPO_DIR/scripts/.guard-reports"
 
-# 16. real target but empty drift -> exit 1, plan untouched
-printf '%s' '{"target":"https://real.supabase.co","summary":{"missing":0},"missing_objects":[]}' > "$TMP/placeholders/vr.json"
-printf '%s' '{"target":"https://real.supabase.co","summary":{"drift":0},"column_drift":[]}' > "$TMP/placeholders/cd.json"
-CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
-  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
+# 16. real target but empty drift -> exit 1, plan untouched.
+# Reports MUST live inside the repository: the planner records report paths
+# relative to the repo root, and an out-of-tree path is rejected before the
+# empty-plan guard (that case is covered by test 16b below). Using $TMP here
+# would make this test pass on the path error instead of the guard.
+mkdir -p "$REPO_DIR/scripts/.guard-reports"
+printf '%s' '{"target":"https://real.supabase.co","summary":{"missing":0},"missing_objects":[]}' > "$REPO_DIR/scripts/.guard-reports/vr.json"
+printf '%s' '{"target":"https://real.supabase.co","summary":{"drift":0},"column_drift":[]}' > "$REPO_DIR/scripts/.guard-reports/cd.json"
+printf '%s' '{"reviewed_apply_set":["SENTINEL.sql"]}' > "$TMP/empty-out.json"
+cp "$TMP/empty-out.json" "$TMP/empty-out.before"
+CONV_VERIFY="$REPO_DIR/scripts/.guard-reports/vr.json" CONV_COLDRIFT="$REPO_DIR/scripts/.guard-reports/cd.json" \
+  CONV_OUT="$TMP/empty-out.json" python3 scripts/plan_migration_convergence.py >/dev/null 2>&1
 expect_code "planner refuses an empty derived plan" 1 $?
-diff -q "$TMP/placeholders/out.before" "$TMP/placeholders/out.json" >/dev/null 2>&1 \
+diff -q "$TMP/empty-out.before" "$TMP/empty-out.json" >/dev/null 2>&1 \
   && ok "empty-plan refusal left the plan untouched" || bad "empty-plan refusal overwrote the plan"
+rm -rf "$REPO_DIR/scripts/.guard-reports"
+
+# 16b. report path outside the repository -> exit 2 with a clear message, never a
+#      Python traceback. This is the regression guard for the crash that made
+#      test 16 falsely pass in an earlier revision.
+OOB_ERR=$(CONV_VERIFY="$TMP/placeholders/vr.json" CONV_COLDRIFT="$TMP/placeholders/cd.json" \
+  CONV_OUT="$TMP/placeholders/out.json" python3 scripts/plan_migration_convergence.py 2>&1 >/dev/null)
+OOB_CODE=$?
+expect_code "planner rejects an out-of-repo report path" 2 $OOB_CODE
+case "$OOB_ERR" in
+  *Traceback*) bad "out-of-repo report path produced a traceback" ;;
+  *"outside the repository"*) ok "out-of-repo report path gives a clear error" ;;
+  *) bad "out-of-repo report path gave an unclear error: ${OOB_ERR:0:80}" ;;
+esac
 
 echo "-- mandatory security closure: cannot be omitted --"
 

@@ -15,7 +15,7 @@ const ROOT = resolve(__dirname, '../../..')
  * database.
  */
 describe('production convergence path fails closed', () => {
-  it('the strict guard harness passes (17 controlled failure modes)', () => {
+  it('the strict guard harness passes (every controlled failure mode)', () => {
     const out = execFileSync('bash', ['scripts/test_convergence_guards.sh'], {
       cwd: ROOT,
       encoding: 'utf8',
@@ -24,6 +24,16 @@ describe('production convergence path fails closed', () => {
     expect(out).toContain('failed: 0')
     // Every individual guard must report ok.
     expect(out).not.toMatch(/^FAIL/m)
+    // The empty-plan guard must be genuinely exercised (in-repo reports). An
+    // earlier revision passed this case on a path error instead of the guard,
+    // so assert the specific cases exist rather than trusting the count.
+    expect(out).toContain('planner refuses an empty derived plan')
+    expect(out).toContain('empty-plan refusal left the plan untouched')
+    expect(out).toContain('planner rejects an out-of-repo report path')
+    expect(out).toContain('out-of-repo report path gives a clear error')
+    // The mandatory closure must be exercised end to end.
+    expect(out).toContain('planner includes the mandatory C1 closure')
+    expect(out).toContain('validator refuses omission of mandatory closure (exit 11)')
   }, 180_000)
 
   it('an unparseable plan never yields exit 0', () => {

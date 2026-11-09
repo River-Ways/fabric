@@ -250,8 +250,8 @@ def build_plan() -> dict:
 
     plan = {
         "generated_from": {
-            "verification_report": str(VERIFY.relative_to(ROOT)),
-            "column_drift_report": str(COLDRIFT.relative_to(ROOT)),
+            "verification_report": _display(VERIFY),
+            "column_drift_report": _display(COLDRIFT),
         },
         "summary": {
             "items": len(items),
@@ -276,6 +276,35 @@ def build_plan() -> dict:
     return plan
 
 
+def _display(path: Path) -> str:
+    """Repo-relative label for a path, or the absolute path when it is outside
+    the repository.
+
+    `Path.relative_to` raises ValueError for a path outside ROOT, which would
+    surface as an unhandled traceback in the plan's provenance fields. Falling
+    back to the absolute path keeps the plan readable; the paths are validated
+    separately by `_require_in_repo`.
+    """
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def _require_in_repo(label: str, path: Path) -> str | None:
+    """Return an error string when a report path is not inside the repository.
+
+    The plan records report paths relative to ROOT, so an out-of-tree path is a
+    configuration error the operator must fix — reported plainly, never as a
+    Python traceback.
+    """
+    try:
+        path.resolve().relative_to(ROOT)
+    except ValueError:
+        return f"{label} is outside the repository: {path} (must live under {ROOT})"
+    return None
+
+
 def placeholder_reports() -> list[str]:
     """Report files still carrying the committed placeholder target.
 
@@ -285,6 +314,10 @@ def placeholder_reports() -> list[str]:
     """
     bad = []
     for label, path in (("verification_report", VERIFY), ("column_drift_report", COLDRIFT)):
+        oob = _require_in_repo(label, path)
+        if oob:
+            bad.append(oob)
+            continue
         if not path.exists():
             bad.append(f"{label} missing")
             continue
@@ -297,10 +330,10 @@ def placeholder_reports() -> list[str]:
 def main() -> int:
     bad = placeholder_reports()
     if bad:
-        print("REFUSED: drift reports are placeholders, not a live probe:", file=sys.stderr)
+        print("REFUSED: drift reports are unusable (placeholder, missing, or outside the repository):", file=sys.stderr)
         for b in bad:
             print(f"  - {b}", file=sys.stderr)
-        print("Run the production verifiers first; do not plan from placeholders.", file=sys.stderr)
+        print("Run the production verifiers first; do not plan from placeholder or out-of-tree reports.", file=sys.stderr)
         return 2
 
     plan = build_plan()
@@ -358,7 +391,7 @@ def main() -> int:
         for t in plan["targeted_repair_tables"]:
             print(f"  {t}")
     print()
-    print(f"written: {OUT.relative_to(ROOT)}")
+    print(f"written: {_display(OUT)}")
     return 0
 
 
