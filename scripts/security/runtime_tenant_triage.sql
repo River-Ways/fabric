@@ -157,7 +157,8 @@ BEGIN
        AND 'uuid' = ANY(argtypes)
      ORDER BY proname
   LOOP
-    -- anon
+    -- anon (clear any JWT left by a previous iteration so anon is truly anon)
+    PERFORM set_config('request.jwt.claims', '', true);
     SELECT * INTO res FROM triage.probe(r.sig, 'anon', p_victim_biz, p_victim_staff);
     INSERT INTO triage.results(fn, role, outcome, sqlstate, detail)
     VALUES (r.sig::text, 'anon', res.outcome, res.sqlstate, res.detail);

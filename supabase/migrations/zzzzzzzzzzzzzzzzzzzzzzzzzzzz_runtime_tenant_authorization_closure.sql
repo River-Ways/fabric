@@ -124,7 +124,11 @@ $function$;
 -- send_email_notification  — edge/cron notification dispatch.
 -- trigger_escalation       — internal escalation engine.
 -- check_api_key_usage      — api-gateway service path.
--- All four have no client caller; service_role retains EXECUTE.
+-- provision_sso_user / update_sso_session — SSO provisioning/session engine.
+-- record_check / record_heartbeat         — monitor/cron ingestion.
+-- record_outcome                          — recommendation outcome loop (service).
+-- generate_reporting_update               — reporting generator (cron).
+-- None have a client caller; service_role retains EXECUTE.
 DO $revoke$
 DECLARE r record;
 BEGIN
@@ -133,7 +137,20 @@ BEGIN
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.proname IN (
       'update_account_balances','send_email_notification',
-      'trigger_escalation','check_api_key_usage'
+      'trigger_escalation','check_api_key_usage',
+      'provision_sso_user','update_sso_session',
+      'record_check','record_heartbeat','record_outcome',
+      'generate_reporting_update',
+      'mark_automation_run_success','mark_automation_run_failed',
+      'increment_automation_stats','advance_action_step',
+      'page_platform_oncall','run_workflows_for_business_event',
+      'handler_operational_intelligence_event',
+      -- _core derives its actor from the workflow's own business with no
+      -- caller-membership check; its migration revoked it but a later blanket
+      -- re-grant (zzzzzzzzzz_reconcile_998_blanket_function_grant.sql) restored
+      -- `authenticated`. The membership-checked wrapper execute_business_workflow
+      -- is the client entry point and is untouched.
+      'execute_business_workflow_core'
     )
   LOOP
     BEGIN
@@ -147,6 +164,8 @@ $revoke$;
 
 -- ---- REVOKE anon from the guarded functions ---------------------------------
 -- They remain callable by authenticated members (guarded above) and service_role.
+-- update_user_engagement carries its own auth.uid() self-guard, so it only
+-- needs anon removed (a real session is required to reach it).
 DO $revoke_anon$
 DECLARE r record;
 BEGIN
@@ -154,7 +173,8 @@ BEGIN
     SELECT p.oid::regprocedure AS sig
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.proname IN (
-      'get_active_time_entry','advance_incident','advance_migration','send_notification'
+      'get_active_time_entry','advance_incident','advance_migration',
+      'send_notification','update_user_engagement'
     )
   LOOP
     BEGIN

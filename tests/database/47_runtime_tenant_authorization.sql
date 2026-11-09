@@ -98,12 +98,18 @@ SELECT tests.expect_denied_as('authenticated', $q$SELECT public.advance_incident
 SELECT tests.expect_denied_as('authenticated', $q$SELECT public.update_account_balances('d3000000-0000-0000-0000-0000000000b1'::uuid)$q$, 'cross-tenant update_account_balances (revoked)');
 
 -- ---- GROUP 3: positive controls ---------------------------------------------
--- Member reads own tenant's time entry.
 SELECT tests.expect_ok_as('authenticated', $q$SELECT * FROM public.get_active_time_entry('c1000000-0000-0000-0000-00000000000a'::uuid)$q$, 'member reads own time entry');
 -- service_role still reaches the internal function.
 SELECT tests.expect_ok_as('service_role', $q$SELECT public.update_account_balances('d3000000-0000-0000-0000-0000000000b1'::uuid)$q$, 'service_role update_account_balances');
 
--- ---- GROUP 4: NEGATIVE CONTROL ----------------------------------------------
+-- ---- GROUP 4: internal-only writers are not anon-reachable ------------------
+SELECT tests.expect_denied_as('anon', $q$SELECT public.provision_sso_user('c1000000-0000-0000-0000-00000000000b'::uuid,'p','a@b.test','n','{}'::jsonb)$q$, 'anon provision_sso_user');
+SELECT tests.expect_denied_as('anon', $q$SELECT public.update_sso_session('c1000000-0000-0000-0000-00000000000b'::uuid,'c1000000-0000-0000-0000-00000000000b'::uuid,'p','a','b','c',1)$q$, 'anon update_sso_session');
+SELECT tests.expect_denied_as('anon', $q$SELECT public.mark_automation_run_success('c1000000-0000-0000-0000-00000000000b'::uuid)$q$, 'anon mark_automation_run_success');
+SELECT tests.expect_denied_as('anon', $q$SELECT public.record_outcome('c1000000-0000-0000-0000-00000000000b'::uuid,'{}'::jsonb)$q$, 'anon record_outcome');
+SELECT tests.expect_denied_as('anon', $q$SELECT public.generate_reporting_update('c1000000-0000-0000-0000-00000000000b'::uuid,current_date)$q$, 'anon generate_reporting_update');
+
+-- ---- GROUP 5: NEGATIVE CONTROL ----------------------------------------------
 -- Drop the guard; the cross-tenant read must then succeed.
 CREATE OR REPLACE FUNCTION public.get_active_time_entry(p_staff_id uuid)
 RETURNS TABLE(id uuid, description text, start_time timestamptz, task_id uuid, project_id uuid)
