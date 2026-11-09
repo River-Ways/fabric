@@ -128,3 +128,8 @@ A tutorial's implementation is not the default adoption target. Prefer the small
 | Containers | DISCOVERED — not benchmarked | Reproduce one isolated database/security battery from clean state |
 
 **No maturity level is awarded by this map.** It identifies the next measurements required.
+
+
+## 6. Benchmark repository study
+
+The focused engineering-practice comparison and Avenize adoption decisions are recorded in [Increment 3 — Benchmark Repository Engineering Study](./BUILD_YOUR_OWN_X_BENCHMARK_STUDY.md). This is a source-based study, not a certification of the benchmark projects or an automatic approval to copy their stacks.
