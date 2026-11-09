@@ -144,12 +144,12 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
 
         {loading && (
           <p role="status" aria-live="polite" className="border-t border-[var(--av-border)] px-5 py-3 text-xs text-[var(--av-text-muted)] sm:px-7">
-            Refreshing your business picture…
+            Building your business picture…
           </p>
         )}
         {partial && !loading && (
           <p role="status" className="border-t border-[var(--av-border)] px-5 py-3 text-xs text-[var(--av-warning)] sm:px-7">
-            Some business data could not be loaded. Verify the underlying records before acting on this snapshot.
+            Some information is unavailable. Verify the underlying records before acting on this snapshot.
           </p>
         )}
 
