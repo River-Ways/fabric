@@ -174,3 +174,21 @@ against `auth.uid()` (`IS DISTINCT FROM` / `=` / `<>`), so a bare
 `auth.uid() IS NULL` — which proves a session exists but does not bind the
 acting identity — no longer counts. All four cases are now harness cases
 (28/28).
+
+## 11. Fourth verification round — token-boundary matching
+
+A fourth verifier confirmed the six prior vectors closed and found two more ways
+to satisfy the verifier with a missing guard, both now fixed:
+
+| Body with the real guard removed | Before | Now |
+|---|---|---|
+| `RAISE NOTICE $msg$ assert_business_access(v_biz); $msg$;` (dollar-quoted literal) | PASS | FAIL |
+| `v_assert_business_access_flag := true;` (identifier containing the name) | PASS | FAIL |
+
+Root causes fixed: dollar-quoted literals inside a body are now blanked
+(`strip_dollar_literals`), and the match requires a real call — a word boundary
+followed by `(` (`BUSINESS_GUARD_RE`) — so an identifier that merely contains a
+guard name no longer counts. All six vectors are harness cases (31/31).
+
+No route remains to omit C2 from the apply set, and the closure verifier now
+requires an actual guard call in every re-declared RPC.

@@ -222,6 +222,9 @@ PY
 for spec in \
   "block-comment|/* assert_business_access(v_biz); */" \
   "string-literal|RAISE NOTICE 'assert_business_access(v_biz) would go here';" \
+  "dollar-quoted-literal|RAISE NOTICE \$msg\$ assert_business_access(v_biz); \$msg\$;" \
+  "identifier-substring|v_assert_business_access_flag := true;" \
+  "line-comment|-- assert_business_access(v_biz);" \
   "anon-only-authuid|IF auth.uid() IS NULL THEN RAISE EXCEPTION 'no session'; END IF;" \
 ; do
   name="${spec%%|*}"; repl="${spec#*|}"

@@ -51,18 +51,41 @@ FUNC_RE = re.compile(
 
 
 def sanitize(sql: str) -> str:
-    """Strip comments and string literals so a guard that exists only in prose is
-    not counted as a real guard.
+    """Strip comments and single-quoted string literals so a guard that exists
+    only in prose is not counted as a real guard.
 
     The check is a static token/regex match, so without this it can be satisfied
     by a `--` or `/* */` comment, or by a string literal that merely mentions the
-    guard. Single-quoted literals (with `''` escapes) are blanked; dollar-quoted
-    literals are not, because the function body itself is dollar-quoted.
+    guard. Dollar-quoted literals are NOT stripped here (the function body itself
+    is dollar-quoted) — they are stripped per-body in `body_is_guarded`.
     """
     sql = re.sub(r"/\*.*?\*/", " ", sql, flags=re.DOTALL)  # block comments
     sql = "\n".join(re.sub(r"--.*$", "", line) for line in sql.splitlines())  # line comments
     sql = re.sub(r"'(?:[^']|'')*'", "''", sql)  # single-quoted string literals
     return sql
+
+
+def strip_dollar_literals(body: str) -> str:
+    """Blank dollar-quoted literals inside a function body.
+
+    A body may contain `$tag$ ... $tag$` string literals (any tag other than the
+    function's own delimiter). Left in place they can satisfy the token match, so
+    they are blanked before matching.
+    """
+    return re.sub(r"\$\w*\$(?:.*?)\$\w*\$", "''", body, flags=re.DOTALL)
+
+
+# A guard must be an actual call to the guard helper, not an identifier that
+# merely contains its name (`v_assert_business_access_flag`). Require a word
+# boundary and an opening paren.
+BUSINESS_GUARD_RE = re.compile(
+    r"\b(?:" + "|".join(BUSINESS_GUARDS) + r")\s*\(", re.IGNORECASE
+)
+
+
+def body_is_guarded(body: str) -> bool:
+    code = strip_dollar_literals(body)
+    return bool(BUSINESS_GUARD_RE.search(code) or SELF_SCOPE.search(code))
 
 
 def functions(text: str) -> list[tuple[str, str, str]]:
@@ -96,9 +119,7 @@ def main() -> int:
             continue
         if not re.search(r"security\s+definer", header, re.IGNORECASE):
             problems.append(f"{name}: not SECURITY DEFINER")
-        has_business = any(tok in body for tok in BUSINESS_GUARDS)
-        has_self = bool(SELF_SCOPE.search(body))
-        if has_business or has_self:
+        if body_is_guarded(body):
             guarded.append(name)
         else:
             problems.append(f"{name}: NO authorization guard in body (re-opens BOLA/IDOR)")
