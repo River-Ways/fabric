@@ -26,7 +26,7 @@ if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
   INDEX=$(curl -fsL --max-time 20 "$APP_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
   if [ -n "$BUNDLE" ]; then
-    JS=$(curl -fs "${APP_URL}${BUNDLE}" 2>/dev/null || true)
+    JS=$(curl --max-time 20 --connect-timeout 10 -fs "${APP_URL}${BUNDLE}" 2>/dev/null || true)
     SB_URL=$(printf '%s' "$JS" | grep -oE 'https://[0-9a-z]+\.supabase\.co' | head -1)
     SB_KEY=$(printf '%s' "$JS" | grep -oE 'sb_(publishable|anon)_[A-Za-z0-9_\-]+' | head -1)
     if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then BASE="$SB_URL"; KEY="$SB_KEY"; line "self-calibrated Supabase URL+publishable key from $APP_URL"; fi
@@ -42,7 +42,7 @@ probe_table() {
   # $1 = label, $2 = table. 404 / PGRST205 is a real failure; 401/403 means the
   # table exists and RLS is correctly refusing an anonymous publishable key.
   local label="$1" table="$2" code body
-  body=$(curl -s -w '\n%{http_code}' "$BASE/rest/v1/$table?select=*&limit=0" -H "apikey: $KEY" 2>/dev/null || printf '\n000')
+  body=$(curl --max-time 20 --connect-timeout 10 -s -w '\n%{http_code}' "$BASE/rest/v1/$table?select=*&limit=0" -H "apikey: $KEY" 2>/dev/null || printf '\n000')
   code=$(printf '%s' "$body" | tail -n1)
   body=$(printf '%s' "$body" | sed '$d')
   if printf '%s' "$body" | grep -qE 'PGRST20[125]|not find the table|does not exist'; then
@@ -72,7 +72,7 @@ probe_rpc() {
   esac
 }
 
-code=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" "$BASE/auth/v1/health" || true)
+code=$(curl --max-time 20 --connect-timeout 10 -s -o /dev/null -w '%{http_code}' -H "apikey: $KEY" "$BASE/auth/v1/health" || true)
 [ "$code" = "200" ] && pass "Auth" "health endpoint reachable" || fail "Auth" "health endpoint HTTP $code"
 
 if python3 scripts/verify_production_contract.py --include-backend > /tmp/avenize-contract-check.txt 2>&1; then
@@ -103,11 +103,11 @@ for rpc in transition_operational_intelligence_case set_operational_intelligence
   probe_rpc "Ops intelligence" "$rpc"
 done
 for fn in platform-health-check; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
+  code=$(curl --max-time 20 --connect-timeout 10 -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
   case "$code" in 200|204|400|401|403|405) pass "Ops intelligence" "edge function $fn reachable (HTTP $code)" ;; *) fail "Ops intelligence" "edge function $fn unreachable (HTTP ${code:-none})" ;; esac
 done
 # Internal SECURITY DEFINER event handler must never be client-callable.
-code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/handler_operational_intelligence_event" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{"p_event_id":null}' || true)
+code=$(curl --max-time 20 --connect-timeout 10 -s -o /dev/null -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/handler_operational_intelligence_event" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{"p_event_id":null}' || true)
 case "$code" in 401|403|404) pass "Ops intelligence" "internal event handler is not client-callable (HTTP $code)" ;; *) fail "Ops intelligence" "internal event handler is unexpectedly callable (HTTP ${code:-none})" ;; esac
 
 # --- Payments ---
@@ -115,27 +115,27 @@ for rpc in request_plan_payment plan_price_cents plan_price_usd_cents my_payment
   probe_rpc "Payments" "$rpc"
 done
 for fn in subscription-management paystack-webhook paystack-verify; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
+  code=$(curl --max-time 20 --connect-timeout 10 -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
   case "$code" in 200|204|400|401|403|405) pass "Payments" "edge function $fn reachable (HTTP $code)" ;; *) fail "Payments" "edge function $fn unreachable (HTTP ${code:-none})" ;; esac
 done
 
 # Canonical checkout drift guard: the retired legacy endpoint may exist only as an
 # inert tombstone. A live 200/2xx checkout response would create a second payment
 # creation path and is therefore a production-blocking deployment drift.
-code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/functions/v1/subscription-checkout" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
+code=$(curl --max-time 20 --connect-timeout 10 -s -o /dev/null -w '%{http_code}' -X POST "$BASE/functions/v1/subscription-checkout" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
 [ "$code" = "410" ] && pass "Payments" "retired subscription-checkout is an inert HTTP 410 tombstone" || fail "Payments" "retired subscription-checkout drifted (expected HTTP 410, got ${code:-none})"
 
 # --- Email / communications ---
-code=$(curl -s -o /tmp/avenize-mail-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/queue_email" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
+code=$(curl --max-time 20 --connect-timeout 10 -s -o /tmp/avenize-mail-rpc.txt -w '%{http_code}' -X POST "$BASE/rest/v1/rpc/queue_email" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
 probe_rpc "Email" queue_email
 for fn in email-service resend-webhook send-welcome-email; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
+  code=$(curl --max-time 20 --connect-timeout 10 -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
   case "$code" in 200|204|400|401|403|405) pass "Email" "edge function $fn reachable (HTTP $code)" ;; *) fail "Email" "edge function $fn unreachable (HTTP ${code:-none})" ;; esac
 done
 
 # --- Core platform functions ---
 for fn in api-gateway ask-avenize parse-intent execute-automation dispatch-webhooks resend-webhook capture-process; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
+  code=$(curl --max-time 20 --connect-timeout 10 -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "apikey: $KEY" "$BASE/functions/v1/$fn" || true)
   case "$code" in 200|204|400|401|403|405) pass "Platform functions" "$fn reachable (HTTP $code)" ;; *) fail "Platform functions" "$fn unreachable (HTTP ${code:-none})" ;; esac
 done
 
