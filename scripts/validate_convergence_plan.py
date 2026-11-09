@@ -161,6 +161,21 @@ def main() -> int:
         plan = _load_json(PLAN, 2)
         set_ = _reviewed_set(plan)
 
+        # REQUIRED security migrations (exit 11/12). Checked FIRST, before the
+        # empty-set branch, because an empty set would otherwise short-circuit
+        # to exit 0 and omit the drift-invisible closures entirely — the same
+        # defect reached through a different door. The planner adds these
+        # unconditionally, so a set without them is never a converged set.
+        missing_required = [m for m in REQUIRED_SECURITY_MIGRATION_NAMES if m not in set_]
+        if missing_required:
+            raise Fail(
+                11,
+                "REQUIRED security migration(s) absent from the reviewed apply set: "
+                f"{missing_required}. These closures are invisible to the drift-driven "
+                "planner; they must be explicitly present (see scripts/"
+                "convergence_requirements.py). Refusing to apply a set that omits them.",
+            )
+
         if not set_:
             # An empty set is NOT automatically success. It is only success when
             # the live database is independently shown to be converged.
@@ -191,24 +206,10 @@ def main() -> int:
             if not NAME_RE.match(m):
                 raise Fail(9, f"entry is not a migration .sql basename: {m!r}")
 
-        # REQUIRED security migrations (exit 11/12). These closures target
-        # objects that already exist in production under an insecure
-        # definition, so the drift reports never list them and the planner
-        # cannot discover them. If either the reviewed set or the approved
-        # snapshot drops one, the production security fix would be applied
-        # silently without it — the exact failure this gate exists to prevent.
-        # Checked BEFORE the equality check so each code is independently
-        # reachable: 11 = the plan dropped it, 12 = the snapshot dropped it.
-        missing_required = [m for m in REQUIRED_SECURITY_MIGRATION_NAMES if m not in set_]
-        if missing_required:
-            raise Fail(
-                11,
-                "REQUIRED security migration(s) absent from the reviewed apply set: "
-                f"{missing_required}. These closures are invisible to the drift-driven "
-                "planner; they must be explicitly present (see scripts/"
-                "convergence_requirements.py). Refusing to apply a set that omits them.",
-            )
-
+        # (Required-set presence was already enforced above, before the
+        # empty-set branch.) Here we only check the APPROVED SNAPSHOT, so a
+        # reviewed set that is correct cannot be paired with a stale approval
+        # that silently dropped a closure. exit 12 = snapshot dropped it.
         approved = _load_json(APPROVED, 6)
         approved_set = approved.get("reviewed_apply_set")
         if not isinstance(approved_set, list) or any(not isinstance(x, str) for x in approved_set):

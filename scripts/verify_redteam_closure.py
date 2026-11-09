@@ -44,6 +44,13 @@ FUNC_RE = re.compile(
 )
 
 
+def strip_line_comments(sql: str) -> str:
+    """Remove `--` line comments so a guard mentioned only in a comment does not
+    count as a real guard. (Block comments are not used in this migration, and a
+    naive /* */ strip could mangle string literals, so we keep it to `--`.)"""
+    return "\n".join(re.sub(r"--.*$", "", line) for line in sql.splitlines())
+
+
 def functions(text: str) -> list[tuple[str, str]]:
     return [(m.group(1).lower(), m.group(3)) for m in FUNC_RE.finditer(text)]
 
@@ -52,7 +59,7 @@ def main() -> int:
     if not MIGRATION.exists():
         print(f"FAIL: closure migration not found: {MIGRATION}", file=sys.stderr)
         return 1
-    funcs = functions(MIGRATION.read_text(errors="ignore"))
+    funcs = functions(strip_line_comments(MIGRATION.read_text(errors="ignore")))
     if not funcs:
         print("FAIL: no functions parsed from the closure migration", file=sys.stderr)
         return 1

@@ -62,29 +62,36 @@ json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_code "reviewed_apply_set wrong type" 3 $?
 
-# 4. empty set without --verify-live
+# 4. empty set is REFUSED because the required security migrations are absent.
+#    This is the same defect the fix targets, reached through the empty-set
+#    branch: before the fix an empty set with live proof exited 0 and the
+#    closures would never be applied.
 python3 - "$TMP/plan.json" <<'PY'
 import json,sys
 p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=[]
 json.dump(p,open(sys.argv[1],'w'))
 PY
-run_validator; expect_code "empty set without live proof" 10 $?
+run_validator; expect_code "empty set missing required migrations" 11 $?
 
-# 5. empty set with --verify-live, but live probe cannot run (no creds)
-run_validator --verify-live; expect_code "empty set, live proof unavailable" 10 $?
+# 5. empty set with --verify-live still refused for the same reason (the
+#    required-set check precedes the empty-set branch)
+run_validator --verify-live; expect_code "empty set + live proof still refused" 11 $?
 
-# 6. duplicates
-python3 - "$TMP/plan.json" <<'PY'
+# 6. duplicates (required migrations kept present so this exercises exit 4,
+#    not the required-set gate which is checked first)
+REQ1=zzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_surface_lockdown.sql
+REQ2=zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql
+python3 - "$TMP/plan.json" "$REQ1" "$REQ2" <<'PY'
 import json,sys
-p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['a.sql','a.sql']
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=[sys.argv[2],sys.argv[2],sys.argv[3]]
 json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_code "duplicate entries" 4 $?
 
-# 7. not a .sql basename
-python3 - "$TMP/plan.json" <<'PY'
+# 7. not a .sql basename (required migrations kept present -> exit 9)
+python3 - "$TMP/plan.json" "$REQ1" "$REQ2" <<'PY'
 import json,sys
-p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=['../etc/passwd']
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=[sys.argv[2],sys.argv[3],'../etc/passwd']
 json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_code "path traversal entry" 9 $?

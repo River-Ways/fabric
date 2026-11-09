@@ -113,3 +113,27 @@ the planner adds them unconditionally, the validator fails closed if either the
 plan or the approved snapshot drops them (exit 11/12), and the closure verifier
 proves every function body is guarded. Independent review of this manifest
 remains the outstanding step before AR-1.
+
+## 8. Independent review (2026-11-09) — residual gaps found and closed
+
+An independent reviewer reproduced the defect, confirmed the fix, independently
+reconstructed exit 11/12, and adversarially stripped guards. It found two real
+residual paths, both now closed:
+
+1. **Empty-set bypass.** The required-set check ran *after* the empty-set
+   branch, so a plan with an empty `reviewed_apply_set` + live proof exited 0
+   and omitted the closures. Fixed: the required-set check now runs FIRST
+   (`validate_convergence_plan.py`), so an empty set is refused with exit 11.
+   Harness cases 4/5 now assert this.
+2. **Comment-only guard.** The closure verifier matched substrings, so a guard
+   left only in a `--` comment passed. Fixed: `verify_redteam_closure.py` strips
+   `--` comments before matching; a comment-only guard now fails.
+
+Both are negative-tested. The reviewer also noted that `convergence_plan.json`
+dropped three migrations (`20261008200500_shadowed_column_repair`,
+`20261010100000_email_events_processing_claim`, `zzzc_my_security_events`)
+relative to the parent plan. Confirmed as intended: those items were listed as
+missing/drift in the parent, and the current live probe shows the objects now
+present, so the planner correctly stopped scheduling them. None is a
+required-set closure (`zzzc_my_security_events` is itself auth.uid()-pinned and
+now live-present, so it needs no required-set entry).
