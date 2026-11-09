@@ -257,3 +257,32 @@ Honest limit: a static regex cannot judge reachability, so a decoy that happens
 to match the parameter shape still passes the *static* check. That is why the
 runtime suite — which asserts the observed effect, not the text — is the
 authority. The static verifier is a fast first pass, not the proof.
+
+## 14. Seventh verification round — the runtime suite had a hole too
+
+A seventh, independent review reproduced rounds 1–6 and then proved a real
+cross-tenant WRITE that both the static verifier and suite 46 accepted:
+
+    -- as tenant-A owner, against tenant-B's REAL pending time-off request:
+    SELECT public.deny_time_off('<tenant-B request id>'::uuid, 'attacker');
+    -- RESULT: the write LANDED (status -> denied, denial_reason -> 'attacker')
+
+Cause: suite 46's `deny_time_off` assertion called the RPC with
+`gen_random_uuid()` — a **non-existent** id. With no row to read, the guard's
+`IF v_biz IS NULL` path fired and the call raised regardless, so the assertion
+passed even when the ownership guard was deleted. It tested nothing.
+
+Fixed: the suite now seeds a REAL tenant-B `time_off_requests` row and a REAL
+tenant-B `notifications` row, and asserts against those ids. `mark_notification_read`
+was likewise strengthened (it had used a random notification id).
+
+Proven both ways:
+- pristine: `SUITE46_EXIT=0`, ALL CHECKS PASSED (22 ok lines);
+- guard removed from `deny_time_off`, migration re-applied:
+  `SUITE46_EXIT=3`,
+  `TEST FAIL: cross-tenant deny_time_off on a REAL tenant-B request (write) -- call was NOT denied`.
+
+Lesson: an authorization assertion that calls an RPC with a synthetic
+non-existent id proves nothing — the not-found branch fires first. Every
+cross-tenant assertion must target a row that actually exists in the victim
+tenant, or it is decorative.

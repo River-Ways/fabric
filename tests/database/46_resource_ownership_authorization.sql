@@ -82,6 +82,8 @@ DECLARE
   b_claim uuid := 'bbb10000-0000-0000-0000-00000000b008';
   b_search uuid := 'bbb10000-0000-0000-0000-00000000b009';
   b_timesheet uuid := 'bbb10000-0000-0000-0000-00000000b00a';
+  b_timeoff uuid := 'bbb10000-0000-0000-0000-00000000b00b';
+  b_notif uuid := 'bbb10000-0000-0000-0000-00000000b00c';
 BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('aaa10000-0000-0000-0000-000000000001', 'owner-a@ro.test'),
@@ -133,6 +135,14 @@ BEGIN
 
   INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status)
     VALUES (b_timesheet, b_biz, b_owner, DATE '2026-01-05', DATE '2026-01-11', 'draft')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.time_off_requests (id, business_id, staff_id, leave_type, start_date, end_date, total_days, status)
+    VALUES (b_timeoff, b_biz, b_owner, 'vacation', DATE '2026-03-01', DATE '2026-03-03', 3, 'pending')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.notifications (id, user_id, business_id, title, type, read)
+    VALUES (b_notif, 'bbb10000-0000-0000-0000-000000000001', b_biz, 'B private notification', 'info', false)
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
@@ -204,8 +214,8 @@ SELECT tests.ro_assert_denied(
   $q$ SELECT public.update_leave_balance('bbb10000-0000-0000-0000-00000000b003'::uuid, 'bbb10000-0000-0000-0000-00000000b007'::uuid, 7, 'approve') $q$,
   'cross-tenant update_leave_balance (HR write)');
 SELECT tests.ro_assert_denied(
-  $q$ SELECT public.deny_time_off(gen_random_uuid(), 'x') $q$,
-  'deny_time_off on a non-existent request fails closed');
+  $q$ SELECT public.deny_time_off('bbb10000-0000-0000-0000-00000000b00b'::uuid, 'attacker') $q$,
+  'cross-tenant deny_time_off on a REAL tenant-B request (write)');
 
 -- Every one of the 18 guarded RPCs is exercised cross-tenant (not a sample).
 SELECT tests.ro_assert_denied(
@@ -221,8 +231,8 @@ SELECT tests.ro_assert_denied(
   $q$ SELECT public.recompute_timesheet_totals('bbb10000-0000-0000-0000-00000000b00a'::uuid) $q$,
   'cross-tenant recompute_timesheet_totals (write)');
 SELECT tests.ro_assert_denied(
-  $q$ SELECT public.mark_notification_read(gen_random_uuid(), 'bbb10000-0000-0000-0000-000000000001'::uuid) $q$,
-  'mark_notification_read on another user''s notification (self-scope)');
+  $q$ SELECT public.mark_notification_read('bbb10000-0000-0000-0000-00000000b00c'::uuid, 'bbb10000-0000-0000-0000-000000000001'::uuid) $q$,
+  'mark_notification_read on another user''s REAL notification (self-scope)');
 SELECT tests.ro_assert_denied(
   $q$ SELECT public.award_xp('bbb10000-0000-0000-0000-000000000001'::uuid, 100, 'test') $q$,
   'award_xp for another user (self-scope)');
