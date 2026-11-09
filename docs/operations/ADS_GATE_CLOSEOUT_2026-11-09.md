@@ -213,3 +213,26 @@ harness's masking scenarios (`submit_timesheet`, `unlock_achievement`, control
 
 Nothing else changed: code SHA `7c1534e`, branch tip `b614caf` (docs-only after
 it), migration byte-identical.
+
+## 20. Owner-dependent release tasks (backlog)
+
+Two release blockers are explicitly **owner-dependent infrastructure tasks, not
+code defects**. Neither is complete until evidence exists; neither should be
+misclassified as an engineering defect.
+
+| ID | Task | Owner action | Completion evidence | Status |
+|---|---|---|---|---|
+| REL-01 | Restore GitHub Actions runner allocation and produce exact-SHA CI evidence | GitHub account/repo admin: Settings -> Actions -> confirm runners enabled and included-minutes quota not exhausted; or register a self-hosted runner. The current token cannot do this (403 on `/actions/permissions`, `/actions/runners`, `/actions/runners/registration-token`). | A successful workflow run against the candidate code SHA `7c1534e` (all jobs `runner_id != 0`, `steps > 0`) | BLOCKED (owner) |
+| REL-02 | Complete independent round-9 certification | Provide a separate reviewer environment, or raise the environment's daily sandbox quota (20). Reviewer must run the round-9 prompt against the candidate and its evidence. | Written round-9 verdict against `7c1534e` + tree, from a reviewer other than the author | BLOCKED (owner) |
+
+Evidence for the REL-01 blocker (re-measured 2026-11-09): every job of every
+recent workflow failed before runner allocation — `runner_id=0`,
+`runner_name=""`, `steps=0` — across CodeQL, Gitleaks, TruffleHog, npm dependency
+audit, OpenSSF Scorecard, Dependency Review, and Brand Constitution. Failure
+occurs before runner allocation, so a red check is not a test result.
+
+Evidence for the REL-02 blocker: the review conversation cannot be created; task
+start returns "Daily sandbox limit of 20 reached" (retried three times).
+
+These tasks do not block unrelated product workstreams (e.g. the redesign), which
+progress independently on their own branches.
