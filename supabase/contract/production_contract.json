@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 645,
+    "functions": 646,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4470,7 +4470,7 @@
     {
       "kind": "function",
       "name": "acknowledge_recommendation",
-      "defined_in": "088_recommendation_outcome_loop.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4652,6 +4652,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "assert_staff_in_business",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_staff_id uuid"
       ]
     },
     {
@@ -4899,7 +4910,7 @@
     {
       "kind": "function",
       "name": "award_xp",
-      "defined_in": "011_gamification.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6347,7 +6358,7 @@
     {
       "kind": "function",
       "name": "deny_time_off",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7118,7 +7129,7 @@
     {
       "kind": "function",
       "name": "get_account_balance",
-      "defined_in": "010_accounting.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7273,7 +7284,7 @@
     {
       "kind": "function",
       "name": "get_direct_reports",
-      "defined_in": "023_company_home_blocks.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7351,7 +7362,7 @@
     {
       "kind": "function",
       "name": "get_full_team",
-      "defined_in": "023_company_home_blocks.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7961,7 +7972,7 @@
     {
       "kind": "function",
       "name": "increment_saved_search_use",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7972,7 +7983,7 @@
     {
       "kind": "function",
       "name": "increment_user_learning",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8093,7 +8104,7 @@
     {
       "kind": "function",
       "name": "is_business_member",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8456,7 +8467,7 @@
     {
       "kind": "function",
       "name": "mark_notification_read",
-      "defined_in": "036_notifications_system.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8478,7 +8489,7 @@
     {
       "kind": "function",
       "name": "mark_recommendation_acted",
-      "defined_in": "088_recommendation_outcome_loop.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8656,7 +8667,7 @@
     {
       "kind": "function",
       "name": "objective_progress",
-      "defined_in": "094_okr_engine.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9118,7 +9129,7 @@
     {
       "kind": "function",
       "name": "recompute_timesheet_totals",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9385,7 +9396,7 @@
     {
       "kind": "function",
       "name": "record_recommendation_outcome",
-      "defined_in": "088_recommendation_outcome_loop.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10575,7 +10586,7 @@
     {
       "kind": "function",
       "name": "set_recommendation_decision",
-      "defined_in": "088_recommendation_outcome_loop.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10762,7 +10773,7 @@
     {
       "kind": "function",
       "name": "submit_timesheet",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11115,7 +11126,7 @@
     {
       "kind": "function",
       "name": "unlock_achievement",
-      "defined_in": "011_gamification.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11181,7 +11192,7 @@
     {
       "kind": "function",
       "name": "update_leave_balance",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11247,7 +11258,7 @@
     {
       "kind": "function",
       "name": "update_streak",
-      "defined_in": "011_gamification.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11673,6 +11684,9 @@
     ],
     "assert_posted_journal_entry_balanced": [
       ""
+    ],
+    "assert_staff_in_business": [
+      "p_staff_id uuid"
     ],
     "assess_four_reality_discrepancy": [
       "p_assessment_id uuid"
