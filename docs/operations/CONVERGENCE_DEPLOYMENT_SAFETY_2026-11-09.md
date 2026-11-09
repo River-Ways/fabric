@@ -1,0 +1,115 @@
+# Convergence Deployment Safety — required security migrations cannot be omitted
+
+**Date:** 2026-11-09
+**Branch:** `fix/convergence-required-migrations`
+**Scope:** prove the production convergence planner cannot silently omit the
+security closures C1/M-1 and C2/M-2 when the live migration is authorized.
+
+---
+
+## 1. The defect (reproduced, not theorised)
+
+`plan_migration_convergence.py` derives the reviewed apply set from the drift
+reports — missing objects, signature drift, column drift. That is correct for
+objects that are ABSENT. It is blind to a security closure whose target objects
+already EXIST in production under an insecure definition.
+
+`zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql` (C2) is
+exactly that: it re-declares 20 SECURITY DEFINER RPCs that already exist live
+WITHOUT the ownership guard, with unchanged signatures. So:
+
+- the object probe sees them **present** (not missing);
+- the signature probe sees **no drift**;
+- no report mentions them.
+
+Measured: regenerating the plan from the current live reports produced a
+reviewed apply set in which the C2 migration appeared **0 times**:
+
+```
+$ python3 scripts/plan_migration_convergence.py
+$ grep -c redteam_resource_ownership_closure supabase/contract/convergence_plan.json
+0
+```
+
+Authorizing that plan would have applied the production convergence **without
+the security fix**, and nothing would have reported an error. `governance/
+ordered_migrations.py` had the same blindness (also missing-driven).
+
+## 2. The fix
+
+- `scripts/convergence_requirements.py` — single source of truth for migrations
+  that MUST appear in the reviewed set (C1 + C2), each with the reason it is
+  drift-invisible.
+- `plan_migration_convergence.py` — adds the required set to
+  `reviewed_apply_set` and raises if one is missing from the tree.
+- `validate_convergence_plan.py` — independently re-checks; **exit 11** = the
+  plan dropped a required migration, **exit 12** = the approved snapshot
+  dropped one. Checked before the equality check so both codes are reachable.
+- `scripts/verify_redteam_closure.py` — proves every re-declared RPC carries an
+  authorization guard (business-membership or self-scope): **18/18 guarded**
+  (2 helpers exempt: they ARE the boundary).
+- `scripts/test_convergence_guards.sh` — three new cases; **24/24 pass**.
+- `verify-local-ci.sh` — both gates wired into the local battery.
+- `tests/frontend/lib/convergenceRequiredMigrations.test.ts` — 6 vitest assertions.
+
+Regenerated `convergence_plan.json` + `convergence_plan.approved.json` now pin
+C1 and C2, sorted last (dependency order).
+
+## 3. Negative tests (the planner FAILS when a closure is omitted)
+
+```
+required migration dropped from the plan              -> exit 11
+required migration dropped from the approved snapshot -> exit 12
+required migrations present (control)                 -> exit 0
+guard stripped from a function body                   -> closure verifier exit 1
+```
+
+## 4. Verification of all 20 SECURITY DEFINER function bodies
+
+```
+$ python3 scripts/verify_redteam_closure.py
+closure migration: 20 functions (18 RPCs + 2 helpers)
+guarded RPCs: 18/18
+PASS — every re-declared RPC carries an authorization guard
+```
+
+Guard classes: 13 business-membership (`assert_business_access` /
+`assert_staff_in_business` / `is_business_member`) + 5 self-scope
+(`p_user_id IS DISTINCT FROM auth.uid()`). `is_business_member` is deliberately
+`LANGUAGE sql` (not SECURITY DEFINER) — a stable membership predicate.
+
+## 5. Backup + isolated restore drill (executed locally)
+
+Executed against two disposable `postgres:15` containers (`drill_src` →
+`drill_dst`), source seeded with 500 accounts / 5000 ledger rows:
+
+```
+pg_dump --format=custom --no-owner --no-acl -f /tmp/avenize.dump
+sha256: 25c7d0ed6307e93ea9cc2358e20bf11acf1f1b322087813fd33771318b2e9296
+pg_restore --list -> 30 TOC lines (readable)
+pg_restore --exit-on-error -> exit 0
+restored: accounts=500 ledger=5000
+DRILL PASS: counts match (500/5000)
+```
+
+This proves the procedure in `PRODUCTION_DB_CONVERGENCE_RUNBOOK.md` §1 is
+executable. The production drill still runs against the real backup before
+AR-1; this is the rehearsal that shows the commands work end to end.
+
+## 6. Battery on this SHA
+
+`scripts/verify-local-ci.sh --all` on `b93a509` → **62 PASS / 0 FAIL /
+0 BLOCKED** (unit 1378/1378; all `db:*` RLS / tenant-isolation / SECURITY
+DEFINER suites; UX gate 66 passed across chromium + Mobile Safari; migrations
+apply on a fresh `postgres:15`). Environment note: the battery needed
+`postgresql-client` and `playwright install-deps webkit chromium` installed in
+the workspace — without them the `db:*` and `ux` gates are BLOCKED/FAIL for
+environmental reasons, not code.
+
+## 7. Effect on the owner-authorization package
+
+AR-1 may now be authorized against a plan that **provably cannot omit** C1/M-2:
+the planner adds them unconditionally, the validator fails closed if either the
+plan or the approved snapshot drops them (exit 11/12), and the closure verifier
+proves every function body is guarded. Independent review of this manifest
+remains the outstanding step before AR-1.
