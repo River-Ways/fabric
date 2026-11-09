@@ -109,6 +109,14 @@ SELECT tests.expect_denied_as('anon', $q$SELECT public.mark_automation_run_succe
 SELECT tests.expect_denied_as('anon', $q$SELECT public.record_outcome('c1000000-0000-0000-0000-00000000000b'::uuid,'{}'::jsonb)$q$, 'anon record_outcome');
 SELECT tests.expect_denied_as('anon', $q$SELECT public.generate_reporting_update('c1000000-0000-0000-0000-00000000000b'::uuid,current_date)$q$, 'anon generate_reporting_update');
 
+-- ---- GROUP 4b: legacy bootstrap + golden seeders are not anon/authenticated --
+SELECT tests.expect_denied_as('anon', $q$SELECT * FROM public.bootstrap_business('x','y','z@evil.test','h')$q$, 'anon legacy bootstrap_business');
+SELECT tests.expect_denied_as('authenticated', $q$SELECT * FROM public.bootstrap_business('x','y','z@evil.test','h')$q$, 'authenticated legacy bootstrap_business');
+SELECT tests.expect_denied_as('anon', $q$SELECT public.seed_golden_dataset('A_healthy')$q$, 'anon seed_golden_dataset');
+SELECT tests.expect_denied_as('authenticated', $q$SELECT public.seed_golden_dataset('A_healthy')$q$, 'authenticated seed_golden_dataset');
+SELECT tests.expect_denied_as('anon', $q$SELECT public.record_otp_verification('any-pin',true)$q$, 'anon record_otp_verification');
+SELECT tests.expect_denied_as('authenticated', $q$SELECT public.record_otp_verification('any-pin',true)$q$, 'authenticated record_otp_verification');
+
 -- ---- GROUP 5: NEGATIVE CONTROL ----------------------------------------------
 -- Drop the guard; the cross-tenant read must then succeed.
 CREATE OR REPLACE FUNCTION public.get_active_time_entry(p_staff_id uuid)

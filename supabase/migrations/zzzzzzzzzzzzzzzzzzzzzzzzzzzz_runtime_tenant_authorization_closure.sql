@@ -119,6 +119,58 @@ BEGIN
 END;
 $function$;
 
+-- ---- REVOKE: legacy / test-only overloads found by the text-arg sweep -------
+-- bootstrap_business(text,text,text,text) is the LEGACY unguarded overload: it
+-- has no auth.uid() check and does `INSERT INTO auth.users (email,
+-- encrypted_password, ...)` from caller-supplied values. Verified at runtime:
+-- anon created a business + auth user + staff row. The hardened overload
+-- bootstrap_business(text,text,uuid) keeps its auth.uid() guard and stays
+-- available to authenticated; the legacy one is revoked everywhere.
+-- seed_golden_dataset / cleanup_golden_datasets are test fixtures with no
+-- client caller; they delete + recreate businesses and auth users.
+DO $revoke_legacy$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT p.oid::regprocedure AS sig
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND (
+        (p.proname = 'bootstrap_business'
+         AND pg_get_function_identity_arguments(p.oid)
+             = 'p_business_name text, p_owner_name text, p_email text, p_password_hash text')
+        OR p.proname IN ('seed_golden_dataset','cleanup_golden_datasets')
+      )
+  LOOP
+    BEGIN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+    EXCEPTION WHEN undefined_object THEN NULL;
+    END;
+  END LOOP;
+END;
+$revoke_legacy$;
+
+-- bootstrap_business(text,text,uuid) is guarded but must not be anon-reachable.
+DO $revoke_bb_anon$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT p.oid::regprocedure AS sig
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'bootstrap_business'
+      AND pg_get_function_identity_arguments(p.oid)
+          = 'p_business_name text, p_staff_full_name text, p_user_id uuid'
+  LOOP
+    BEGIN
+      EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', r.sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', r.sig);
+    EXCEPTION WHEN undefined_object THEN NULL;
+    END;
+  END LOOP;
+END;
+$revoke_bb_anon$;
+
 -- ---- REVOKE: internal-only functions ----------------------------------------
 -- update_account_balances  — called by the journal-posting trigger (010).
 -- send_email_notification  — edge/cron notification dispatch.
@@ -145,6 +197,11 @@ BEGIN
       'increment_automation_stats','advance_action_step',
       'page_platform_oncall','run_workflows_for_business_event',
       'handler_operational_intelligence_event',
+      -- OTP/SMS status writers found by the text-arg sweep: anon-executable, no
+      -- guard, no client or edge caller (no SMS edge function exists). They
+      -- UPDATE otp_requests / sms_messages by id and would otherwise let anon
+      -- mark an OTP verified.
+      'record_otp_verification','update_sms_status',
       -- _core derives its actor from the workflow's own business with no
       -- caller-membership check; its migration revoked it but a later blanket
       -- re-grant (zzzzzzzzzz_reconcile_998_blanket_function_grant.sql) restored
