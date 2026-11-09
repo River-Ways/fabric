@@ -18,6 +18,8 @@ interface Props {
   functionLabel: string
   seniorityLabel: string
   homeConfig: FunctionHomeConfig
+  loading: boolean
+  partial: boolean
 }
 
 /**
@@ -116,7 +118,7 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
   const linkClass = 'inline-flex items-center gap-1 text-xs font-medium text-[var(--av-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2'
 
   return (
-    <section className="mb-6" aria-label={`${functionLabel} home`}>
+    <section className="mb-6" aria-label={`${functionLabel} home`} aria-busy={loading}>
       <Card className="overflow-hidden rounded-2xl shadow-sm">
         <CardHeader className="p-5 sm:p-7">
           {/* Where am I — identity and business state, stated plainly. */}
@@ -139,6 +141,17 @@ export default function BusinessCommandCenter({ brain, health, recommendations, 
             </p>
           )}
         </CardHeader>
+
+        {loading && (
+          <p role="status" aria-live="polite" className="border-t border-[var(--av-border)] px-5 py-3 text-xs text-[var(--av-text-muted)] sm:px-7">
+            Refreshing your business picture…
+          </p>
+        )}
+        {partial && !loading && (
+          <p role="status" className="border-t border-[var(--av-border)] px-5 py-3 text-xs text-[var(--av-warning)] sm:px-7">
+            Some business data could not be loaded. Verify the underlying records before acting on this snapshot.
+          </p>
+        )}
 
         <CardContent className="border-t border-[var(--av-border)] p-5 sm:p-7">
           {/* What matters / what can I do next — one dominant focus. */}
