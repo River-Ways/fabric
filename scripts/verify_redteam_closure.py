@@ -39,7 +39,7 @@ SELF_SCOPE = re.compile(r"auth\.uid\(\)\s*IS\s+NULL|IS\s+DISTINCT\s+FROM\s+auth\
 
 FUNC_RE = re.compile(
     r"create\s+or\s+replace\s+function\s+public\.(\w+)\s*\((.*?)\)\s*(.*?)"
-    r"(?=\n\s*(?:create\s+or\s+replace\s+function|--\s*[-=]{3,}|grant|revoke)\b|\Z)",
+    r"AS\s+\$(\w*)\$(.*?)\$\4\$",
     re.IGNORECASE | re.DOTALL,
 )
 
@@ -51,8 +51,19 @@ def strip_line_comments(sql: str) -> str:
     return "\n".join(re.sub(r"--.*$", "", line) for line in sql.splitlines())
 
 
-def functions(text: str) -> list[tuple[str, str]]:
-    return [(m.group(1).lower(), m.group(3)) for m in FUNC_RE.finditer(text)]
+def functions(text: str) -> list[tuple[str, str, str]]:
+    """Return (name, header, body) per function.
+
+    The body is bounded by the function's OWN dollar-quoted terminator
+    (`AS $tag$ ... $tag$`), not by a lookahead for the next statement. A
+    lookahead-based capture ran the LAST function's body to EOF, swallowing the
+    trailing `DO $guard$ ...` block whose list literal contains guard tokens —
+    so the last function's guard could be deleted and the check still passed.
+    """
+    return [
+        (m.group(1).lower(), m.group(3), m.group(5))
+        for m in FUNC_RE.finditer(text)
+    ]
 
 
 def main() -> int:
@@ -66,9 +77,12 @@ def main() -> int:
 
     problems: list[str] = []
     guarded: list[str] = []
-    for name, body in funcs:
+    for name, header, body in funcs:
         if name in HELPERS:
             continue
+        if not re.search(r"security\s+definer", header, re.IGNORECASE):
+            problems.append(f"{name}: not SECURITY DEFINER")
+        # SECURITY DEFINER appears in the header between the signature and AS.
         has_business = any(tok in body for tok in BUSINESS_GUARDS)
         has_self = bool(SELF_SCOPE.search(body))
         if has_business or has_self:
@@ -76,9 +90,9 @@ def main() -> int:
         else:
             problems.append(f"{name}: NO authorization guard in body (re-opens BOLA/IDOR)")
 
-    rpcs = [n for n, _ in funcs if n not in HELPERS]
+    rpcs = [n for n, _, _ in funcs if n not in HELPERS]
     print(f"closure migration: {len(funcs)} functions ({len(rpcs)} RPCs + "
-          f"{len([n for n, _ in funcs if n in HELPERS])} helpers)")
+          f"{len([n for n, _, _ in funcs if n in HELPERS])} helpers)")
     print(f"guarded RPCs: {len(guarded)}/{len(rpcs)}")
     if problems:
         print("FAIL — unguarded functions:", file=sys.stderr)

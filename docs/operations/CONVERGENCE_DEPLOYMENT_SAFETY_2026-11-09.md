@@ -137,3 +137,20 @@ missing/drift in the parent, and the current live probe shows the objects now
 present, so the planner correctly stopped scheduling them. None is a
 required-set closure (`zzzc_my_security_events` is itself auth.uid()-pinned and
 now live-present, so it needs no required-set entry).
+
+## 9. Second verification round — a third gap, and CI wiring
+
+A second independent verifier confirmed gaps 1 and 2 closed and found a THIRD:
+
+3. **Last-function body bleed.** `verify_redteam_closure.py` captured a
+   function body with a lookahead for the next statement, so the LAST function's
+   body ran to EOF and swallowed the trailing `DO $guard$ ...` block, whose list
+   literal contains guard tokens. Removing the guard from the last function
+   (`increment_user_learning`) still reported PASS. Fixed: the body is now
+   bounded by the function's OWN dollar-quoted terminator (`AS $tag$ ... $tag$`).
+   Negative-tested: comment-only AND fully-deleted guard on the last function
+   both now fail (exit 1); pristine 18/18.
+
+The same verifier observed that neither gate ran in CI (only the manually
+invoked local battery). Both are now a `convergence-safety` job in `ci.yml`,
+required by `build`, so the protection cannot silently rot.
