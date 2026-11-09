@@ -1,7 +1,7 @@
 # Ads Gate Closeout — 2026-11-09
 
 Release candidate: branch `fix/convergence-required-migrations`, PR #685.
-**HEAD `1f61aa89de4feb349528dbac6516ccfafb7e0c4a`, tree `e5683a924a23f3b772bf5a99bc947c3e16d0cf2f`.**
+**HEAD `52babd96a0f64d65765e25faef0c6612eef74252`, tree `ae3d53d596ff70de01acba9a9d7f0f40bbf3700b`.**
 
 Base: `origin/main` = `f058729da6e6ea8b010dc10d445b887e123dc591`
 (tree `ba1a710bb08a93023801343d4499a2c8db7d9785`). Merge base = `f058729…`;
@@ -114,3 +114,37 @@ candidate SHA, but two required gates cannot be evidenced here — CI runner
 allocation (account-level) and independent review (in progress at time of
 writing). The candidate is deployable; the release decision is blocked on
 evidence that this environment cannot produce, not on a code defect.
+
+## 7. Independent review history (rounds 6-8; round 9 blocked)
+
+Every round was a fresh-context reviewer conversation, not the author. Each
+found a real gap the previous round missed:
+
+| Round | Found | Fixed |
+|---|---|---|
+| 6 | decoy guard `p_claim_id IS DISTINCT FROM auth.uid()` — matches a param-vs-caller pattern but binds a claim id | tightened `SELF_SCOPE` to a parameter bound to the caller; extended suite 46 to all 18 RPCs |
+| 7 | suite 46 called `deny_time_off` with `gen_random_uuid()` — a non-existent id, so the not-found branch fired and the assertion passed with the guard deleted. A real cross-tenant write LANDED | seeded REAL tenant-B `time_off_requests` + `notifications` rows; assertion now targets them |
+| 8 | `unlock_achievement` used a random achievement id (FK masked it); `submit_timesheet` masked by a nested guard | real `achievements` fixture; documented the nested-guard case |
+
+Round 9 (final confirmation) is **BLOCKED**: the environment's daily sandbox
+quota (20/day) is exhausted, so no further reviewer conversation can start. It
+is not run and not faked.
+
+Verified after each fix on a disposable postgres:15: pristine suite 46 exit 0
+(22 assertions); removing a guard -> exit 3 with the exact failing assertion.
+
+## 8. Ads Gate decision (final)
+
+**NO-GO**, with all code-side blockers closed.
+
+Everything executable passes on the exact candidate SHA (PG15 62/62, PG17 61/61,
+harness 37/37, all security audits, Cloudflare 31/31, three full independent
+review rounds with every finding fixed). The gate is not YES because two
+required gates have no evidence this environment can produce:
+
+1. **CI runner allocation** — account-level; every job fails before a runner is
+   assigned (`runner_id=0`). Owner action.
+2. **Final independent review (round 9)** — blocked by the daily sandbox quota.
+
+Neither is a code defect. The candidate is deployable; the release decision
+awaits evidence that is not producible here.
