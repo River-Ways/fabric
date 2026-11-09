@@ -23,7 +23,7 @@ for a in "$@"; do [ "$a" = "--allow-unconfirmed" ] && ALLOW_UNCONFIRMED=1; done
 if [ -n "$APP_URL" ] && { [ -z "$BASE" ] || [ -z "$KEY" ]; }; then
   # -L: the app host answers the bare root with a 307 to /app, so a fetch that
   # does not follow redirects returns an empty body and calibration aborts.
-  INDEX=$(curl -fsL --max-time 20 "$APP_URL/" 2>/dev/null || true)
+  INDEX=$(curl -fsL --max-time 20 --connect-timeout 10 "$APP_URL/" 2>/dev/null || true)
   BUNDLE=$(printf '%s' "$INDEX" | grep -oE '/assets/[A-Za-z0-9_-]+\.js' | head -1)
   if [ -n "$BUNDLE" ]; then
     JS=$(curl --max-time 20 --connect-timeout 10 -fs "${APP_URL}${BUNDLE}" 2>/dev/null || true)
@@ -139,7 +139,7 @@ for fn in api-gateway ask-avenize parse-intent execute-automation dispatch-webho
   case "$code" in 200|204|400|401|403|405) pass "Platform functions" "$fn reachable (HTTP $code)" ;; *) fail "Platform functions" "$fn unreachable (HTTP ${code:-none})" ;; esac
 done
 
-body=$(curl -sL --max-time 20 "$APP_URL" || true)
+body=$(curl -sL --max-time 20 --connect-timeout 10 "$APP_URL" || true)
 if printf '%s' "$body" | grep -q '/assets/index-'; then pass "Frontend" "$APP_URL serves the SPA shell"; else fail "Frontend" "$APP_URL did not return the SPA shell"; fi
 
 line ""; line "Checks passed: $PASS | Checks failed: $FAIL | Not confirmable: ${WARN:-0}"
