@@ -253,4 +253,43 @@ describe('Avenize app-shell brand continuity', () => {
     expect(read('src/pages/MeetingCapture.tsx')).toContain('bg-[var(--av-surface-elevated)] text-[var(--av-text)]')
   })
 
+
+  it('keeps authentication, onboarding and invitation journeys on shared Avenize tokens', () => {
+    const modules = [
+      read('src/pages/Login.tsx'),
+      read('src/pages/Signup.tsx'),
+      read('src/pages/ForgotPassword.tsx'),
+      read('src/pages/UpdatePassword.tsx'),
+      read('src/pages/Join.tsx'),
+      read('src/pages/Onboarding.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-|#F8F9FA/)
+    }
+    expect(read('src/pages/Login.tsx')).toContain("surface: 'var(--av-surface-2)'")
+  })
+
+  it('keeps pricing, payment summary, webhooks and API key tools theme-consistent', () => {
+    const modules = [
+      read('src/pages/Pricing.tsx'),
+      read('src/pages/Premium.tsx'),
+      read('src/pages/Webhooks.tsx'),
+      read('src/pages/APIKeys.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
+    }
+  })
+
+  it('themes document-signing surfaces without changing signature ink or canvas', () => {
+    const signing = read('src/pages/SignDocument.tsx')
+    expect(signing).toContain('bg-[var(--av-surface-elevated)]')
+    expect(signing).toContain('border-[var(--av-border)]')
+    expect(signing).toContain('text-[var(--av-text)]')
+    expect(signing).toContain("ctx.strokeStyle = '#202124'")
+    expect(signing).toContain('w-full bg-white rounded-xl border-2 border-[var(--av-border)] touch-none cursor-crosshair')
+  })
+
 })
