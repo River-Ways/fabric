@@ -412,22 +412,22 @@ export default function People() {
 
            {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 border border-black/[0.06]">
-          <div className="flex items-center gap-2 text-black text-sm mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
+          <div className="flex items-center gap-2 text-[var(--av-text)] text-sm mb-1">
             <Users size={16} />
             <span>Total Team</span>
           </div>
           <p className="text-2xl font-bold">{members.length}</p>
         </div>
-        <div className="bg-white rounded-xl p-4 border border-black/[0.06]">
-          <div className="flex items-center gap-2 text-black text-sm mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
+          <div className="flex items-center gap-2 text-[var(--av-text)] text-sm mb-1">
             <UserCog size={16} />
             <span>Functional Roles</span>
           </div>
           <p className="text-2xl font-bold">{functionalRoles.length}</p>
         </div>
-        <div className="bg-white rounded-xl p-4 border border-black/[0.06] col-span-2">
-          <div className="flex items-center gap-2 text-black text-sm mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)] col-span-2">
+          <div className="flex items-center gap-2 text-[var(--av-text)] text-sm mb-1">
             <Search size={16} />
             <span>Search</span>
           </div>
@@ -435,7 +435,7 @@ export default function People() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, email, or role..."
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm mt-1"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm mt-1"
           />
         </div>
       </div>
@@ -449,7 +449,7 @@ export default function People() {
             className={`px-3 py-1.5 rounded-full text-xs font-medium ${
               kindFilter === k
                 ? 'bg-[var(--av-primary)] text-white'
-                : 'bg-white text-black/70 border border-black/10'
+                : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] border border-[var(--av-border)]'
             }`}
           >
             {k === 'all' ? 'All members' : memberKindLabel(k)}
@@ -458,20 +458,20 @@ export default function People() {
       </div>
 
       {/* Team List */}
-      <div className="bg-white rounded-xl border border-black/[0.06] overflow-hidden">
+      <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
         <table className="w-full">
-          <thead className="bg-black/[0.02]">
+          <thead className="bg-[var(--av-surface-2)]">
             <tr>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60">Name</th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60 hidden md:table-cell">Email</th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60 hidden lg:table-cell">Permission</th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60">Functional Roles</th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60 hidden lg:table-cell">Joined</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)]">Name</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)] hidden md:table-cell">Email</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)] hidden lg:table-cell">Permission</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)]">Functional Roles</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)] hidden lg:table-cell">Joined</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-black/[0.06]">
             {filteredMembers.map((member) => (
-              <tr key={member.id} className="hover:bg-black/10">
+              <tr key={member.id} className="hover:bg-[var(--av-surface-2)]">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     {member.is_active === false && (
@@ -480,12 +480,12 @@ export default function People() {
                     <Avatar name={member.name} src={member.avatar_url} size={40} className="shrink-0" />
                     <div>
                       <span className="font-medium">{member.name}</span>
-                      {member.is_active === false && <div className="text-xs text-black/50">Former staff</div>}
+                      {member.is_active === false && <div className="text-xs text-[var(--av-text-muted)]">Former staff</div>}
                     </div>
                   </div>
                 </td>
                 <td className="px-4 py-3 hidden md:table-cell">
-                  <span className="text-sm text-black/60">{member.email}</span>
+                  <span className="text-sm text-[var(--av-text-secondary)]">{member.email}</span>
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -523,7 +523,7 @@ export default function People() {
                   {editingRoles === member.id ? (
                     <div className="flex items-center gap-2">
                       <select
-                        className="text-sm border border-black/10 rounded px-2 py-1"
+                        className="text-sm border border-[var(--av-border)] rounded px-2 py-1"
                         value=""
                         onChange={() => {}}
                       >
@@ -539,7 +539,7 @@ export default function People() {
                           </span>
                         ))
                       ) : (
-                        <span className="text-sm text-black">-</span>
+                        <span className="text-sm text-[var(--av-text)]">-</span>
                       )}
                       {isAdmin && member.role !== 'owner' && (
                         <button
@@ -547,7 +547,7 @@ export default function People() {
                           className="p-1 hover:bg-black/[0.05] rounded"
                           title="Edit roles"
                         >
-                          <UserCog size={14} className="text-black" />
+                          <UserCog size={14} className="text-[var(--av-text)]" />
                         </button>
                       )}
                     </div>
@@ -555,7 +555,7 @@ export default function People() {
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-black">{formatDate(new Date(member.joined_at || member.created_at || ''))}</span>
+                    <span className="text-sm text-[var(--av-text)]">{formatDate(new Date(member.joined_at || member.created_at || ''))}</span>
                     {isAdmin && member.is_active === false && (
                       <button
                         onClick={() => reactivateMember(member)}
@@ -583,7 +583,7 @@ export default function People() {
           </tbody>
         </table>
         {filteredMembers.length === 0 && (
-          <div className="p-8 text-center text-black">
+          <div className="p-8 text-center text-[var(--av-text)]">
             <Users size={32} className="mx-auto mb-2 opacity-50" />
             <p>No team members found</p>
           </div>
@@ -594,14 +594,14 @@ export default function People() {
       {/* Staff Offboarding Modal */}
       {showOffboard && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 shadow-xl">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-lg mx-4 shadow-xl">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <div className="flex items-center gap-2">
                   <UserMinus size={20} className="text-red-600" />
                   <h2 className="text-lg font-bold">Offboard {showOffboard.name}</h2>
                 </div>
-                <p className="text-sm text-black/60 mt-1">
+                <p className="text-sm text-[var(--av-text-secondary)] mt-1">
                   Their access will be removed, but their organization’s history stays intact.
                 </p>
               </div>
@@ -610,9 +610,9 @@ export default function People() {
               </button>
             </div>
 
-            <div className="rounded-xl border border-black/[0.08] p-4 mb-4 bg-black/[0.02]">
+            <div className="rounded-xl border border-[var(--av-border)] p-4 mb-4 bg-[var(--av-surface-2)]">
               <p className="text-sm font-semibold mb-2">What Avenize will do</p>
-              <ul className="space-y-2 text-sm text-black/70">
+              <ul className="space-y-2 text-sm text-[var(--av-text-secondary)]">
                 <li>• Disable {showOffboard.name}’s organization access.</li>
                 <li>• Keep their historical CRM, finance, HR, attendance, documents, meetings and audit history.</li>
                 <li>• Keep historical authorship as “{showOffboard.name} · Former Staff”.</li>
@@ -631,7 +631,7 @@ export default function People() {
                 <select
                   value={offboardSuccessor}
                   onChange={(e) => setOffboardSuccessor(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-4"
+                  className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-4"
                   disabled={offboarding}
                 >
                   <option value="">Choose a successor...</option>
@@ -646,7 +646,7 @@ export default function People() {
                   onChange={(e) => setOffboardReason(e.target.value)}
                   placeholder="Resigned, contract ended, terminated, transferred..."
                   rows={3}
-                  className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-5"
+                  className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-5"
                   disabled={offboarding}
                 />
 
@@ -660,7 +660,7 @@ export default function People() {
             )}
 
             <div className="flex gap-3">
-              <button onClick={closeOffboarding} disabled={offboarding} className="flex-1 px-4 py-2.5 rounded-lg border border-black/10 text-sm">
+              <button onClick={closeOffboarding} disabled={offboarding} className="flex-1 px-4 py-2.5 rounded-lg border border-[var(--av-border)] text-sm">
                 Cancel
               </button>
               <button
@@ -678,24 +678,24 @@ export default function People() {
       {/* Edit Roles Modal */}
       {editingRoles && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-md mx-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold">Edit Functional Roles</h2>
               <button onClick={cancelEditRoles} className="p-1 hover:bg-black/[0.05] rounded">
                 <X size={20} />
               </button>
             </div>
-            <p className="text-sm text-black/60 mb-4">
+            <p className="text-sm text-[var(--av-text-secondary)] mb-4">
               Select the functional roles for this team member. They'll see tools from all selected roles.
             </p>
             <div className="space-y-2 mb-6">
               {functionalRoles.length === 0 ? (
-                <p className="text-sm text-black">No roles configured yet.</p>
+                <p className="text-sm text-[var(--av-text)]">No roles configured yet.</p>
               ) : (
                 functionalRoles.map((role) => (
                   <label
                     key={role.id}
-                    className="flex items-center gap-3 p-3 rounded-lg border border-black/[0.06] hover:bg-black/10 cursor-pointer"
+                    className="flex items-center gap-3 p-3 rounded-lg border border-[var(--av-border)] hover:bg-[var(--av-surface-2)] cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -706,7 +706,7 @@ export default function People() {
                     <div>
                       <p className="font-medium text-sm">{role.name}</p>
                       {role.description && (
-                        <p className="text-xs text-black">{role.description}</p>
+                        <p className="text-xs text-[var(--av-text)]">{role.description}</p>
                       )}
                     </div>
                   </label>
@@ -716,7 +716,7 @@ export default function People() {
             <div className="flex gap-3">
               <button
                 onClick={cancelEditRoles}
-                className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm"
+                className="flex-1 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm"
               >
                 Cancel
               </button>
@@ -735,19 +735,19 @@ export default function People() {
       {/* Invite Modal */}
       {showInvite && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-md mx-4">
             <h2 className="text-lg font-bold mb-4">Invite Team Member</h2>
             <input
               type="email"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="Enter email address..."
-              className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-3"
             />
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value)}
-              className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-3"
             >
               <option value="staff">Staff</option>
               <option value="team_lead">Team Lead</option>
@@ -760,7 +760,7 @@ export default function People() {
             <select
               value={inviteKind}
               onChange={(e) => setInviteKind(e.target.value as MemberKind)}
-              className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-4"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-4"
             >
               {INVITABLE_KINDS.map((k) => (
                 <option key={k} value={k}>{memberKindLabel(k)}</option>
@@ -782,7 +782,7 @@ export default function People() {
             <div className="flex gap-3">
               <button
                 onClick={() => { setShowInvite(false); setLastInviteUrl(null) }}
-                className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm"
+                className="flex-1 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm"
               >
                 Close
               </button>
@@ -801,7 +801,7 @@ export default function People() {
       {/* Bulk Invite Modal */}
       {showBulk && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto">
             <h2 className="text-lg font-bold mb-1">Bulk Invite Team</h2>
             <p className="text-xs mb-4" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
               Paste one email per line (or comma-separated). Each invite creates a join link you can share. Seats are enforced per invite.
@@ -809,7 +809,7 @@ export default function People() {
             <select
               value={bulkRole}
               onChange={(e) => setBulkRole(e.target.value)}
-              className="w-full rounded-lg border border-black/10 px-4 py-2.5 text-sm mb-3"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-2.5 text-sm mb-3"
             >
               <option value="staff">All Staff</option>
               <option value="team_lead">All Team Lead</option>
@@ -821,7 +821,7 @@ export default function People() {
               onChange={(e) => setBulkEmails(e.target.value)}
               placeholder={'ada@company.com\ntunde@company.com\nfatima@company.com'}
               rows={6}
-              className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3 font-mono"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-3 font-mono"
             />
             {bulkResults.length > 0 && (
               <div className="mb-3 max-h-40 overflow-y-auto space-y-1">
@@ -839,7 +839,7 @@ export default function People() {
               </div>
             )}
             <div className="flex gap-3">
-              <button onClick={() => { setShowBulk(false); setBulkEmails(''); setBulkResults([]) }} className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm">
+              <button onClick={() => { setShowBulk(false); setBulkEmails(''); setBulkResults([]) }} className="flex-1 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm">
                 Close
               </button>
               <button
@@ -856,14 +856,14 @@ export default function People() {
 
       {/* Pending Invites */}
       {pendingInvites.length > 0 && (
-        <div className="mt-6 bg-white rounded-xl border border-black/[0.06] p-4">
+        <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-2 mb-3">
             <Clock size={16} style={{ color: 'var(--av-text-muted, #5F6368)' }} />
             <h3 className="text-sm font-semibold">Pending Invites ({pendingInvites.length})</h3>
           </div>
           <div className="space-y-2">
             {pendingInvites.map(inv => (
-              <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-black/[0.04] last:border-0">
+              <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-[var(--av-border)] last:border-0">
                 <Mail size={14} style={{ color: 'var(--av-text-muted, #5F6368)' }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm truncate">{inv.email}</p>
