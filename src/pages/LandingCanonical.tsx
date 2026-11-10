@@ -11,7 +11,7 @@ import {
 const perspectives = [
   { name: 'See', icon: Eye, headline: 'See what is happening.', copy: 'Avenize brings the signals together before you have to chase them.', cards: ['3 decisions waiting', '1 customer needs a response', '2 projects moving off plan'] },
   { name: 'Understand', icon: Brain, headline: 'Understand why it matters.', copy: 'Relationships and context stay attached to the work, so the signal has a reason.', cards: ['Approval → next authority', 'Customer → open request', 'Project → cost exposure'] },
-  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: Operations', 'Impact: ₦480k', 'Deadline: Today'] },
+  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: who decides', 'Impact: what it is worth', 'Deadline: when it is due'] },
   { name: 'Act', icon: Play, headline: 'Act on the next meaningful step.', copy: 'The interface gets out of the way and puts the right action in reach.', cards: ['Approve request', 'Assign owner', 'Reply to customer'] },
   { name: 'Learn', icon: Sparkles, headline: 'Learn from what happened.', copy: 'Outcomes become context for the next decision instead of disappearing into history.', cards: ['Cycle time improved', 'Risk reduced', 'Customer retained'] },
   { name: 'Improve', icon: GitBranch, headline: 'Improve the way the business runs.', copy: 'Patterns become better decisions, better work and better results.', cards: ['Faster approvals', 'Clearer ownership', 'Better forecasting'] },
@@ -30,11 +30,15 @@ const roles = [
   ['Operations', 'Keep the business moving.', 'Make ownership, dependencies and next actions visible.'],
 ]
 
+// The business map illustrates the SHAPE of the connected workflow. It is
+// deliberately generic — no customer name, no person's name, no financial
+// figure — so nothing here can be read as a real business record. The section
+// heading carries the chain; these nodes describe the link types.
 const mapNodes = [
-  { key: 'customer', label: 'Customer', title: 'Acme Industries', detail: 'New request · ₦2.4m opportunity' },
-  { key: 'work', label: 'Work', title: 'Implementation', detail: '3 milestones · 1 at risk' },
-  { key: 'people', label: 'People', title: 'Operations', detail: 'Owner · Ada · 2 decisions' },
-  { key: 'money', label: 'Money', title: 'Cash outcome', detail: 'Invoice · ₦2.4m · due Friday' },
+  { key: 'customer', label: 'Customer', title: 'Request', detail: 'What the customer needs' },
+  { key: 'work', label: 'Work', title: 'Delivery', detail: 'Milestones and blockers' },
+  { key: 'people', label: 'People', title: 'Ownership', detail: 'Who acts, who approves' },
+  { key: 'money', label: 'Money', title: 'Value', detail: 'The amount it represents' },
 ]
 
 function useReveal() {
@@ -197,6 +201,7 @@ export default function LandingCanonical() {
             <p className="av-home-eyebrow">The business in motion</p>
             <h2 className="av-home-section-title">Customer → Work → People → Money → Decision → Result.</h2>
             <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
+            <p className="av-home-section-copy av-map-note">Illustrative workflow — the connections Avenize makes. Not real customer data.</p>
           </div>
 
           <div className="av-business-map" data-home-reveal aria-label="Connected business map">

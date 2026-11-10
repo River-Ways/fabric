@@ -78,6 +78,10 @@
 .av-home-section-title{max-width:900px;font-size:clamp(2.6rem,5.6vw,5.7rem);line-height:.96;letter-spacing:-.06em;font-weight:690}
 .av-home-section-copy{max-width:700px;margin-top:24px;font-size:clamp(1.05rem,1.7vw,1.3rem);line-height:1.55;color:var(--av-home-muted)}
 .av-home-section--dark .av-home-section-copy{color:#b6bbc3}
+/* Labels the business map as an illustrative workflow, so no node can be
+   mistaken for a real business record. Colour is inherited from
+   .av-home-section-copy (the dark-section copy token). */
+.av-map-note{margin-top:10px;font-size:.8125rem;letter-spacing:.01em}
 .av-perspective-loop{display:grid;grid-template-columns:220px 1fr;gap:52px;margin-top:70px}
 .av-perspective-tabs{display:flex;flex-direction:column;gap:5px}
 .av-perspective-tab{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;border:1px solid transparent;color:#777c83;text-align:left;font-size:13px;font-weight:700;transition:all .2s ease}
