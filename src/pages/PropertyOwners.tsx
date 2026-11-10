@@ -131,8 +131,8 @@ export default function PropertyOwners() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-black">Property Owners</h1>
-          <p className="text-sm text-black/60 mt-1">Landlords who own properties you manage</p>
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Property Owners</h1>
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">Landlords who own properties you manage</p>
         </div>
         <button
           onClick={openCreate}
@@ -155,9 +155,9 @@ export default function PropertyOwners() {
         />
       ) : (
         <>
-          <div className="bg-white rounded-xl p-4 shadow-sm mb-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm mb-6">
             <div className="flex-1 relative">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" />
               <input
                 type="text"
                 placeholder="Search owners by name or email..."
@@ -168,15 +168,15 @@ export default function PropertyOwners() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
             <table className="w-full">
               <thead className="bg-[#F8F9FA]">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Owner</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Contact</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Properties</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Portal</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-black/60 uppercase">Actions</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Owner</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Contact</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Properties</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Portal</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-[var(--av-text-secondary)] uppercase">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/5">
@@ -188,18 +188,18 @@ export default function PropertyOwners() {
                           {o.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                         </div>
                         <div>
-                          <p className="font-medium text-black">{o.name}</p>
-                          {!o.is_active && <span className="text-xs text-black/40">Inactive</span>}
+                          <p className="font-medium text-[var(--av-text)]">{o.name}</p>
+                          {!o.is_active && <span className="text-xs text-[var(--av-text-muted)]">Inactive</span>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-sm text-black/60">
+                    <td className="px-4 py-3 text-sm text-[var(--av-text-secondary)]">
                       {o.email && <div className="flex items-center gap-1"><Mail size={12} /> {o.email}</div>}
                       {o.phone && <div className="flex items-center gap-1"><Phone size={12} /> {o.phone}</div>}
-                      {!o.email && !o.phone && <span className="text-black/30">No contact info</span>}
+                      {!o.email && !o.phone && <span className="text-[var(--av-text)]/30">No contact info</span>}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="flex items-center gap-1 text-sm font-medium text-black/80">
+                      <span className="flex items-center gap-1 text-sm font-medium text-[var(--av-text)]/80">
                         <Building size={14} /> {o.property_count ?? 0}
                       </span>
                     </td>
@@ -209,15 +209,15 @@ export default function PropertyOwners() {
                           Has access
                         </span>
                       ) : (
-                        <span className="px-2 py-1 rounded-lg text-xs font-medium bg-black/5 text-black/40">
+                        <span className="px-2 py-1 rounded-lg text-xs font-medium bg-[var(--av-surface-2)] text-[var(--av-text-muted)]">
                           No access
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => openEdit(o)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
-                          <Edit size={16} className="text-black/60" />
+                        <button onClick={() => openEdit(o)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition" title="Edit">
+                          <Edit size={16} className="text-[var(--av-text-secondary)]" />
                         </button>
                         <button onClick={() => remove(o)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Remove">
                           <Trash2 size={16} className="text-[var(--av-danger)]" />
@@ -254,7 +254,7 @@ export default function PropertyOwners() {
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., Adebayo Ogundimu"
             />
           </div>
@@ -264,10 +264,10 @@ export default function PropertyOwners() {
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="owner@email.com"
             />
-            <p className="text-xs text-black/40 mt-1">Used to invite them to the owner portal</p>
+            <p className="text-xs text-[var(--av-text-muted)] mt-1">Used to invite them to the owner portal</p>
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Phone</label>
@@ -275,7 +275,7 @@ export default function PropertyOwners() {
               type="tel"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="+234..."
             />
           </div>
