@@ -150,9 +150,9 @@ export default function Departments() {
   if (loading) {
     return (
       <div className="max-w-4xl">
-        <h1 className="text-xl font-semibold text-black mb-6">Teams</h1>
+        <h1 className="text-xl font-semibold text-[var(--av-text)] mb-6">Teams</h1>
         <div className="animate-pulse space-y-4">
-          {[1, 2, 3].map(i => <div key={i} className="h-20 bg-white rounded-xl"></div>)}
+          {[1, 2, 3].map(i => <div key={i} className="h-20 bg-[var(--av-surface-elevated)] rounded-xl"></div>)}
         </div>
       </div>
     )
@@ -163,8 +163,8 @@ export default function Departments() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-black">Teams</h1>
-          <p className="text-sm text-black mt-1">Organize your team into groups</p>
+          <h1 className="text-xl font-semibold text-[var(--av-text)]">Teams</h1>
+          <p className="text-sm text-[var(--av-text)] mt-1">Organize your team into groups</p>
         </div>
         <button
           onClick={openAddModal}
@@ -176,22 +176,22 @@ export default function Departments() {
 
       {/* Search */}
       <div className="relative mb-6">
-        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
+        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
         <input
           type="text"
           placeholder="Search teams..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black/10"
+          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] text-sm focus:outline-none focus:ring-2 focus:ring-black/10"
         />
       </div>
 
       {/* Teams List */}
       {filteredTeams.length === 0 ? (
-        <div className="bg-white rounded-2xl p-8 border border-black/10 text-center">
-          <Building2 size={48} className="mx-auto mb-4 text-black/50" />
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-8 border border-[var(--av-border)] text-center">
+          <Building2 size={48} className="mx-auto mb-4 text-[var(--av-text-muted)]" />
           <h3 className="font-semibold mb-2">No teams yet</h3>
-          <p className="text-sm text-black mb-4">Create teams to organize your workforce</p>
+          <p className="text-sm text-[var(--av-text)] mb-4">Create teams to organize your workforce</p>
           <button
             onClick={openAddModal}
             className="px-4 py-2 rounded-lg bg-[var(--av-text)] text-white text-sm font-medium"
@@ -202,7 +202,7 @@ export default function Departments() {
       ) : (
         <div className="space-y-3">
           {filteredTeams.map(team => (
-            <div key={team.id} className="bg-white rounded-2xl p-5 border border-black/10 hover:border-black/20 transition">
+            <div key={team.id} className="bg-[var(--av-surface-elevated)] rounded-2xl p-5 border border-[var(--av-border)] hover:border-black/20 transition">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-[var(--av-primary)] flex items-center justify-center text-white">
@@ -210,13 +210,13 @@ export default function Departments() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-black">{team.name}</h3>
+                      <h3 className="font-semibold text-[var(--av-text)]">{team.name}</h3>
                       {team.code && (
-                        <span className="px-2 py-0.5 rounded bg-black/10 text-xs text-black">{team.code}</span>
+                        <span className="px-2 py-0.5 rounded bg-[var(--av-surface-2)] text-xs text-[var(--av-text)]">{team.code}</span>
                       )}
                     </div>
                     {team.description && (
-                      <p className="text-sm text-black mt-0.5">{team.description}</p>
+                      <p className="text-sm text-[var(--av-text)] mt-0.5">{team.description}</p>
                     )}
                   </div>
                 </div>
@@ -225,7 +225,7 @@ export default function Departments() {
                     onClick={() => openEditModal(team)}
                     className="p-2 hover:bg-black/5 rounded-lg"
                   >
-                    <Edit3 size={18} className="text-black" />
+                    <Edit3 size={18} className="text-[var(--av-text)]" />
                   </button>
                   <button
                     onClick={() => handleDelete(team.id)}
