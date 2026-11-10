@@ -94,7 +94,7 @@ export default function AssetManagementPage() {
   const statusConfig: Record<string, { bg: string; text: string }> = {
     active: { bg: 'bg-green-100', text: 'text-[var(--av-success)]' },
     in_maintenance: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]' },
-    retired: { bg: 'bg-white', text: 'text-black' },
+    retired: { bg: 'bg-[var(--av-surface-elevated)]', text: 'text-[var(--av-text)]' },
     disposed: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
     lost: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
   }
@@ -114,8 +114,8 @@ export default function AssetManagementPage() {
             <Package size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Asset Management</h1>
-            <p className="text-sm text-black">Track and manage company assets</p>
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Asset Management</h1>
+            <p className="text-sm text-[var(--av-text)]">Track and manage company assets</p>
           </div>
         </div>
         {isAdmin && (
@@ -140,19 +140,19 @@ export default function AssetManagementPage() {
       {/* Search and Filters */}
       <div className="flex flex-wrap gap-4 mb-6">
         <div className="flex-1 min-w-[200px] relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
           <input
             type="text"
             placeholder="Search assets..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-black/10"
+            className="w-full pl-10 pr-4 py-2 rounded-lg border border-[var(--av-border)]"
           />
         </div>
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value)}
-          className="px-4 py-2 rounded-lg border border-black/10"
+          className="px-4 py-2 rounded-lg border border-[var(--av-border)]"
         >
           <option value="all">All Status</option>
           <option value="active">Active</option>
@@ -162,7 +162,7 @@ export default function AssetManagementPage() {
         <select
           value={filterCategory}
           onChange={e => setFilterCategory(e.target.value)}
-          className="px-4 py-2 rounded-lg border border-black/10"
+          className="px-4 py-2 rounded-lg border border-[var(--av-border)]"
         >
           <option value="all">All Categories</option>
           {categories.map(cat => (
@@ -174,13 +174,13 @@ export default function AssetManagementPage() {
       {/* Assets Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {loading ? (
-          <div className="col-span-full text-center py-12 text-black">
+          <div className="col-span-full text-center py-12 text-[var(--av-text)]">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading...
           </div>
         ) : filteredAssets.length === 0 ? (
-          <div className="col-span-full text-center py-12 text-black bg-white rounded-2xl ">
-            <Package size={48} className="mx-auto mb-4 text-black/50" />
+          <div className="col-span-full text-center py-12 text-[var(--av-text)] bg-[var(--av-surface-elevated)] rounded-2xl ">
+            <Package size={48} className="mx-auto mb-4 text-[var(--av-text-muted)]" />
             <p className="font-medium mb-2">No assets found</p>
             <p className="text-sm">Add your first asset to get started</p>
           </div>
@@ -211,12 +211,12 @@ export default function AssetManagementPage() {
 
 function StatCard({ title, value, icon, color }: any) {
   return (
-    <div className="bg-white rounded-xl  p-4">
+    <div className="bg-[var(--av-surface-elevated)] rounded-xl  p-4">
       <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center text-white mb-3`}>
         {icon}
       </div>
       <div className="text-2xl font-bold">{value}</div>
-      <div className="text-sm text-black">{title}</div>
+      <div className="text-sm text-[var(--av-text)]">{title}</div>
     </div>
   )
 }
@@ -246,7 +246,7 @@ function AssetCard({
   }
 
   return (
-    <div className="bg-white rounded-xl  overflow-hidden hover:shadow-lg transition">
+    <div className="bg-[var(--av-surface-elevated)] rounded-xl  overflow-hidden hover:shadow-lg transition">
       {/* Header */}
       <div className="p-4 bg-[var(--av-primary)]/5">
         <div className="flex items-start justify-between">
@@ -257,30 +257,30 @@ function AssetCard({
               </span>
             </div>
             <h3 className="font-semibold">{asset.name}</h3>
-            <div className="text-sm text-black">{asset.category?.name}</div>
+            <div className="text-sm text-[var(--av-text)]">{asset.category?.name}</div>
           </div>
           {isAdmin && (
             <div className="relative">
               <button 
                 onClick={() => setShowMenu(!showMenu)}
-                className="p-1.5 rounded hover:bg-black/10"
+                className="p-1.5 rounded hover:bg-[var(--av-surface-2)]"
               >
                 <ChevronDown size={16} />
               </button>
               {showMenu && (
-                <div className="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg py-1 z-10 min-w-[140px]">
+                <div className="absolute right-0 top-full mt-1 bg-[var(--av-surface-elevated)] rounded-lg shadow-lg py-1 z-10 min-w-[140px]">
                   {asset.status !== 'active' && (
-                    <button onClick={() => handleStatusChange('active')} className="w-full px-3 py-2 text-left text-sm hover:bg-black/10">
+                    <button onClick={() => handleStatusChange('active')} className="w-full px-3 py-2 text-left text-sm hover:bg-[var(--av-surface-2)]">
                       Mark Active
                     </button>
                   )}
                   {asset.status !== 'in_maintenance' && (
-                    <button onClick={() => handleStatusChange('in_maintenance')} className="w-full px-3 py-2 text-left text-sm hover:bg-black/10">
+                    <button onClick={() => handleStatusChange('in_maintenance')} className="w-full px-3 py-2 text-left text-sm hover:bg-[var(--av-surface-2)]">
                       Send to Maintenance
                     </button>
                   )}
                   {asset.status !== 'retired' && (
-                    <button onClick={() => handleStatusChange('retired')} className="w-full px-3 py-2 text-left text-sm hover:bg-black/10">
+                    <button onClick={() => handleStatusChange('retired')} className="w-full px-3 py-2 text-left text-sm hover:bg-[var(--av-surface-2)]">
                       Retire Asset
                     </button>
                   )}
@@ -295,13 +295,13 @@ function AssetCard({
       <div className="p-4 space-y-3">
         {asset.serial_number && (
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-black">S/N:</span>
+            <span className="text-[var(--av-text)]">S/N:</span>
             <span className="font-mono">{asset.serial_number}</span>
           </div>
         )}
         {asset.location && (
           <div className="flex items-center gap-2 text-sm">
-            <MapPin size={14} className="text-black" />
+            <MapPin size={14} className="text-[var(--av-text)]" />
             <span>{asset.location}</span>
           </div>
         )}
@@ -313,7 +313,7 @@ function AssetCard({
         )}
         {(asset.purchase_cost || asset.current_value) && (
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-black">Value:</span>
+            <span className="text-[var(--av-text)]">Value:</span>
             <span className="font-medium">
               {formatCurrency(asset.current_value || asset.purchase_cost || 0)}
             </span>
@@ -322,7 +322,7 @@ function AssetCard({
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-3 bg-black/[0.02] flex items-center justify-between text-xs text-black">
+      <div className="px-4 py-3 bg-[var(--av-surface-2)] flex items-center justify-between text-xs text-[var(--av-text)]">
         <span>Added {formatDate(new Date(asset.created_at))}</span>
         {asset.next_maintenance && (
           <span className="flex items-center gap-1 text-[var(--av-warning)]">
@@ -399,7 +399,7 @@ function AssetModal({
               type="text"
               value={form.name}
               onChange={e => setForm({ ...form, name: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               placeholder="e.g., MacBook Pro 16"
               required
             />
@@ -410,7 +410,7 @@ function AssetModal({
             <select
               value={form.category_id}
               onChange={e => setForm({ ...form, category_id: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
             >
               {categories.map(cat => (
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
@@ -425,7 +425,7 @@ function AssetModal({
                 type="text"
                 value={form.serial_number}
                 onChange={e => setForm({ ...form, serial_number: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               />
             </div>
             <div>
@@ -434,7 +434,7 @@ function AssetModal({
                 type="text"
                 value={form.barcode}
                 onChange={e => setForm({ ...form, barcode: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               />
             </div>
           </div>
@@ -445,7 +445,7 @@ function AssetModal({
               type="text"
               value={form.location}
               onChange={e => setForm({ ...form, location: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               placeholder="e.g., Lagos Office, Room 201"
             />
           </div>
@@ -457,7 +457,7 @@ function AssetModal({
                 type="date"
                 value={form.purchase_date}
                 onChange={e => setForm({ ...form, purchase_date: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               />
             </div>
             <div>
@@ -466,7 +466,7 @@ function AssetModal({
                 type="number"
                 value={form.purchase_cost}
                 onChange={e => setForm({ ...form, purchase_cost: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               />
             </div>
           </div>
@@ -476,7 +476,7 @@ function AssetModal({
             <textarea
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
               rows={3}
             />
           </div>
