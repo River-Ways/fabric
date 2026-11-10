@@ -202,7 +202,7 @@ export default function Departments() {
       ) : (
         <div className="space-y-3">
           {filteredTeams.map(team => (
-            <div key={team.id} className="bg-[var(--av-surface-elevated)] rounded-2xl p-5 border border-[var(--av-border)] hover:border-black/20 transition">
+            <div key={team.id} className="bg-[var(--av-surface-elevated)] rounded-2xl p-5 border border-[var(--av-border)] hover:border-[var(--av-text-muted)] transition">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-[var(--av-primary)] flex items-center justify-center text-white">
