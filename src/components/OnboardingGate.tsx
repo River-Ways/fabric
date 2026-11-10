@@ -62,7 +62,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
 
   if (membership === 'loading' || (membership === 'onboarding_required' && !identityChecked)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white" aria-busy="true">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface-2)]" aria-busy="true">
         <div className="flex flex-col items-center gap-3 text-center px-6">
           <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
             <span className="text-white font-bold text-lg">A</span>
@@ -80,7 +80,7 @@ export default function OnboardingGate({ children }: { children: React.ReactNode
 
   if (membership === 'error' || identityError) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface-2)]">
         <div className="flex flex-col items-center gap-4 text-center px-4">
           <div className="w-10 h-10 rounded-xl bg-[var(--av-primary)] flex items-center justify-center">
             <span className="text-white font-bold text-lg">A</span>
