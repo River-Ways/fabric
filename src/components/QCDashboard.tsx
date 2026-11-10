@@ -90,14 +90,14 @@ export default function QCDashboard() {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-black/10">
+        <div className="flex items-center justify-between p-4 border-b border-[var(--av-border)]">
           <div className="flex items-center gap-3">
             <Bug size={24} className="text-[var(--av-primary)]" />
             <div>
               <h2 className="font-bold">Quality Control Dashboard</h2>
-              <p className="text-xs text-black">Internal tools for monitoring and debugging</p>
+              <p className="text-xs text-[var(--av-text)]">Internal tools for monitoring and debugging</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -138,7 +138,7 @@ export default function QCDashboard() {
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-black/10">
+        <div className="flex border-b border-[var(--av-border)]">
           <TabButton 
             active={activeTab === 'health'} 
             onClick={() => setActiveTab('health')}
@@ -184,7 +184,7 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
       className={`flex items-center gap-2 px-4 py-3 text-sm font-medium transition border-b-2 ${
         active 
           ? 'border-[var(--av-primary)] text-[var(--av-primary)]' 
-          : 'border-transparent text-black hover:text-black/70'
+          : 'border-transparent text-[var(--av-text)] hover:text-[var(--av-text-secondary)]'
       }`}
     >
       {icon}
@@ -226,7 +226,7 @@ function HealthTab({ status, onCheck }: { status: any; onCheck: () => void }) {
                   ? 'border-[var(--av-success)]/30 bg-[var(--av-success-soft)]' 
                   : status?.[check.key] === false 
                     ? 'border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)]' 
-                    : 'border-black bg-white'
+                    : 'border-black bg-[var(--av-surface-elevated)]'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
@@ -240,7 +240,7 @@ function HealthTab({ status, onCheck }: { status: any; onCheck: () => void }) {
                 )}
               </div>
               <div className="font-medium">{check.label}</div>
-              <div className="text-xs text-black">{check.description}</div>
+              <div className="text-xs text-[var(--av-text)]">{check.description}</div>
             </div>
           )
         })}
@@ -253,7 +253,7 @@ function HealthTab({ status, onCheck }: { status: any; onCheck: () => void }) {
             <span>Last check response time:</span>
             <span className="font-mono font-medium">{Math.round(status.responseTime)}ms</span>
           </div>
-          <div className="text-xs text-black mt-1">
+          <div className="text-xs text-[var(--av-text)] mt-1">
             Last checked: {formatDateTime(new Date(status.lastChecked))}
           </div>
         </div>
@@ -264,7 +264,7 @@ function HealthTab({ status, onCheck }: { status: any; onCheck: () => void }) {
 
 function LogsTab({ logs, stats, filterLevel, onFilterChange }: { logs: any[]; stats: any; filterLevel: string; onFilterChange: (level: string) => void }) {
   const levelColors: Record<string, string> = {
-    debug: 'bg-white text-black',
+    debug: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
     info: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     warn: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
@@ -278,7 +278,7 @@ function LogsTab({ logs, stats, filterLevel, onFilterChange }: { logs: any[]; st
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
           {Object.entries(stats.byLevel).map(([level, count]) => (
             <div key={level} className="p-3 bg-black/10 rounded-lg">
-              <div className="text-xs text-black capitalize">{level}</div>
+              <div className="text-xs text-[var(--av-text)] capitalize">{level}</div>
               <div className="text-xl font-bold">{count as number}</div>
             </div>
           ))}
@@ -287,7 +287,7 @@ function LogsTab({ logs, stats, filterLevel, onFilterChange }: { logs: any[]; st
 
       {/* Filter */}
       <div className="flex items-center gap-2 mb-4">
-        <span className="text-sm text-black">Filter:</span>
+        <span className="text-sm text-[var(--av-text)]">Filter:</span>
         {['all', 'debug', 'info', 'warn', 'error', 'critical'].map((level) => (
           <button
             key={level}
@@ -306,7 +306,7 @@ function LogsTab({ logs, stats, filterLevel, onFilterChange }: { logs: any[]; st
       {/* Log List */}
       <div className="space-y-2 max-h-96 overflow-y-auto">
         {logs.length === 0 ? (
-          <div className="text-center py-8 text-black">
+          <div className="text-center py-8 text-[var(--av-text)]">
             <Activity size={32} className="mx-auto mb-2" />
             <p>No logs recorded</p>
           </div>
@@ -317,15 +317,15 @@ function LogsTab({ logs, stats, filterLevel, onFilterChange }: { logs: any[]; st
                 <span className={`px-2 py-0.5 rounded text-xs font-medium ${levelColors[log.level]}`}>
                   {log.level}
                 </span>
-                <span className="text-xs text-black">
+                <span className="text-xs text-[var(--av-text)]">
                   {formatTime(new Date(log.timestamp))}
                 </span>
-                <span className="text-xs text-black">{log.page}</span>
+                <span className="text-xs text-[var(--av-text)]">{log.page}</span>
               </div>
               <div className="font-medium">{log.message}</div>
               {log.context && Object.keys(log.context).length > 0 && (
                 <details className="mt-2">
-                  <summary className="text-xs text-black cursor-pointer">Context</summary>
+                  <summary className="text-xs text-[var(--av-text)] cursor-pointer">Context</summary>
                   <pre className="mt-1 p-2 bg-black/10 rounded text-xs overflow-x-auto">
                     {JSON.stringify(log.context, null, 2)}
                   </pre>
@@ -368,13 +368,13 @@ function PerformanceTab() {
     <div>
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="p-4 bg-black/10 rounded-xl">
-          <div className="text-sm text-black mb-1">Average API Response</div>
+          <div className="text-sm text-[var(--av-text)] mb-1">Average API Response</div>
           <div className={`text-2xl font-bold ${avgApi > 3000 ? 'text-[var(--av-danger)]' : avgApi > 1000 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]'}`}>
             {Math.round(avgApi)}ms
           </div>
         </div>
         <div className="p-4 bg-black/10 rounded-xl">
-          <div className="text-sm text-black mb-1">Average Render Time</div>
+          <div className="text-sm text-[var(--av-text)] mb-1">Average Render Time</div>
           <div className={`text-2xl font-bold ${avgRender > 500 ? 'text-[var(--av-danger)]' : avgRender > 100 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]'}`}>
             {Math.round(avgRender)}ms
           </div>
@@ -411,13 +411,13 @@ function ReportsTab({ reports }: { reports: any[] }) {
     open: <AlertCircle size={14} className="text-[var(--av-warning)]" />,
     investigating: <RefreshCw size={14} className="text-blue-500" />,
     fixed: <CheckCircle size={14} className="text-[var(--av-success)]" />,
-    wontfix: <XCircle size={14} className="text-black" />,
+    wontfix: <XCircle size={14} className="text-[var(--av-text)]" />,
   }
 
   return (
     <div>
       {reports.length === 0 ? (
-        <div className="text-center py-12 text-black">
+        <div className="text-center py-12 text-[var(--av-text)]">
           <AlertTriangle size={32} className="mx-auto mb-2" />
           <p>No issues reported</p>
           <p className="text-xs mt-1">Use "Report Issue" to document problems</p>
@@ -432,16 +432,16 @@ function ReportsTab({ reports }: { reports: any[] }) {
                     <span className={`px-2 py-0.5 rounded text-xs font-medium ${severityColors[report.severity]}`}>
                       {report.severity}
                     </span>
-                    <span className="text-xs text-black">{report.type}</span>
-                    <span className="flex items-center gap-1 text-xs text-black">
+                    <span className="text-xs text-[var(--av-text)]">{report.type}</span>
+                    <span className="flex items-center gap-1 text-xs text-[var(--av-text)]">
                       {statusIcons[report.status]}
                       {report.status}
                     </span>
                   </div>
                   <div className="font-medium">{report.title}</div>
-                  <div className="text-sm text-black/60 mt-1">{report.description}</div>
+                  <div className="text-sm text-[var(--av-text-secondary)] mt-1">{report.description}</div>
                 </div>
-                <div className="text-xs text-black text-right">
+                <div className="text-xs text-[var(--av-text)] text-right">
                   {formatDate(new Date(report.createdAt))}
                 </div>
               </div>
