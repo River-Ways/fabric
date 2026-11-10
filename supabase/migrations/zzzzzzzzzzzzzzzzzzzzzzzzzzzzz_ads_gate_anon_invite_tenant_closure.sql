@@ -589,3 +589,280 @@ BEGIN
   END LOOP;
 END
 $do$;
+
+-- ---------------------------------------------------------------------------
+-- F9 (HIGH) — review #4 falsified the "class closed" claim again, and showed
+-- that the F6 DB-wide guard in tests/database/50 was itself broken (R6): the
+-- pattern `update[[:space:]]+[a-z_\"]` consumes only ONE character before the
+-- table name, so `UPDATE notifications` never matched — the guard only caught
+-- INSERT/DELETE. Five UPDATE-only anon writers therefore passed the guard:
+--   acknowledge_incident / resolve_incident (any incident id, no tenant
+--       predicate — anon could close a victim tenant's incident and force its
+--       monitor back to 'up'), record_heartbeat (any heartbeat id),
+--   send_email_notification (any notification id), check_api_key_usage (any
+--       api_key id), update_user_engagement (any user_id).
+-- Anon is revoked on all of them (no client caller: 0 .rpc() refs), and the
+-- incident/heartbeat/notification/engagement writers get the same claim-aware
+-- tenant guard F5 uses so an authenticated caller cannot substitute a foreign
+-- id either. The guard is fail-safe: a server-side session (claims never set)
+-- stays authorized by design, exactly like the existing closures.
+-- ---------------------------------------------------------------------------
+DO $do$
+DECLARE
+  fn text;
+  sigs text[] := ARRAY[
+    'public.acknowledge_incident(uuid,text)',
+    'public.resolve_incident(uuid,text,text)',
+    'public.record_heartbeat(uuid)',
+    'public.send_email_notification(uuid)',
+    'public.check_api_key_usage(uuid)',
+    'public.update_user_engagement(uuid,text,text,integer)',
+    'public.update_user_engagement(uuid,text,text,text,integer)'
+  ];
+BEGIN
+  FOREACH fn IN ARRAY sigs LOOP
+    IF to_regprocedure(fn) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC', fn);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', fn);
+    END IF;
+  END LOOP;
+END
+$do$;
+
+CREATE OR REPLACE FUNCTION public.acknowledge_incident(p_incident_id uuid, p_reason text DEFAULT NULL::text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business uuid;
+  v_claims jsonb := COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+BEGIN
+  SELECT business_id INTO v_business FROM incidents WHERE id = p_incident_id;
+  IF v_business IS NULL THEN RETURN; END IF;
+
+  -- Claim-aware tenant guard (same shape as the F5 closures). Claims set but
+  -- no sub => deny; server-side session (claims unset) => allow by design.
+  IF (v_claims->>'sub') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM get_current_staff() cs WHERE cs.business_id = v_business) THEN
+      RAISE EXCEPTION 'Not authorized for this incident';
+    END IF;
+  END IF;
+
+  UPDATE incidents
+  SET status = 'investigating',
+      acknowledged_at = NOW(),
+      acknowledged_by = (SELECT id FROM staff WHERE user_id = auth.uid()),
+      acknowledged_reason = p_reason
+  WHERE id = p_incident_id;
+
+  INSERT INTO incident_timeline (incident_id, entry_type, content, incident_status)
+  VALUES (p_incident_id, 'acknowledgment', 'Incident acknowledged', 'investigating');
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.resolve_incident(p_incident_id uuid, p_resolution_notes text DEFAULT NULL::text, p_root_cause text DEFAULT NULL::text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business uuid;
+  v_claims jsonb := COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+BEGIN
+  SELECT business_id INTO v_business FROM incidents WHERE id = p_incident_id;
+  IF v_business IS NULL THEN RETURN; END IF;
+
+  IF (v_claims->>'sub') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM get_current_staff() cs WHERE cs.business_id = v_business) THEN
+      RAISE EXCEPTION 'Not authorized for this incident';
+    END IF;
+  END IF;
+
+  UPDATE incidents
+  SET status = 'resolved',
+      resolved_at = NOW(),
+      resolved_by = (SELECT id FROM staff WHERE user_id = auth.uid()),
+      resolution_notes = p_resolution_notes,
+      root_cause = p_root_cause
+  WHERE id = p_incident_id;
+
+  UPDATE monitors
+  SET status = 'up'
+  WHERE id = (SELECT monitor_id FROM incidents WHERE id = p_incident_id);
+
+  INSERT INTO incident_timeline (incident_id, entry_type, content, incident_status)
+  VALUES (p_incident_id, 'status_change', 'Incident resolved', 'resolved');
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.record_heartbeat(p_heartbeat_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business uuid;
+  v_claims jsonb := COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+BEGIN
+  SELECT business_id INTO v_business FROM heartbeats WHERE id = p_heartbeat_id;
+  IF v_business IS NULL THEN RETURN; END IF;
+
+  IF (v_claims->>'sub') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM get_current_staff() cs WHERE cs.business_id = v_business) THEN
+      RAISE EXCEPTION 'Not authorized for this heartbeat';
+    END IF;
+  END IF;
+
+  UPDATE heartbeats
+  SET last_heartbeat_at = NOW(),
+      next_expected_at = NOW() + (check_interval_seconds || ' seconds')::interval,
+      status = 'healthy',
+      consecutive_misses = 0
+  WHERE id = p_heartbeat_id;
+
+  INSERT INTO heartbeat_logs (heartbeat_id, status, response_time_ms)
+  VALUES (p_heartbeat_id, 'ok', 0);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.send_email_notification(p_notification_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_notification RECORD;
+  v_claims jsonb := COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+BEGIN
+  SELECT * INTO v_notification FROM notifications WHERE id = p_notification_id;
+
+  IF NOT FOUND OR v_notification.email_sent THEN
+    RETURN FALSE;
+  END IF;
+
+  -- A user may only send the email for a notification addressed to them.
+  IF (v_claims->>'sub') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM get_current_staff() cs WHERE cs.id = v_notification.user_id) THEN
+      RAISE EXCEPTION 'Not authorized for this notification';
+    END IF;
+  END IF;
+
+  UPDATE notifications
+  SET email_sent = TRUE, email_sent_at = NOW()
+  WHERE id = p_notification_id;
+
+  RETURN TRUE;
+END;
+$function$;
+
+-- The 5-arg update_user_engagement overload wrote user_engagement for ANY
+-- p_user_id (the 4-arg sibling already pins to auth.uid()). Mirror that guard.
+CREATE OR REPLACE FUNCTION public.update_user_engagement(p_user_id uuid, p_session_id text, p_event_type text, p_feature_name text DEFAULT NULL::text, p_duration_seconds integer DEFAULT NULL::integer)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_engagement RECORD;
+  v_today DATE := CURRENT_DATE;
+BEGIN
+  -- A caller may only record engagement for themselves; anon (no auth.uid)
+  -- is a no-op, matching the 4-arg overload.
+  IF auth.uid() IS NULL THEN RETURN; END IF;
+  IF p_user_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Not authorized' USING errcode = '42501';
+  END IF;
+
+  SELECT * INTO v_engagement FROM user_engagement
+  WHERE user_id = p_user_id AND session_id = p_session_id;
+
+  IF NOT FOUND THEN
+    INSERT INTO user_engagement (user_id, session_id, session_start, last_active_date)
+    VALUES (p_user_id, p_session_id, NOW(), v_today)
+    ON CONFLICT (user_id) WHERE session_id = p_session_id DO UPDATE SET
+      session_start = NOW(),
+      last_active_date = v_today;
+
+    SELECT * INTO v_engagement FROM user_engagement
+    WHERE user_id = p_user_id;
+  END IF;
+
+  CASE p_event_type
+    WHEN 'session_end' THEN
+      UPDATE user_engagement SET
+        session_end = NOW(),
+        session_duration_seconds = EXTRACT(EPOCH FROM (NOW() - session_start))::INTEGER,
+        updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+      PERFORM update_user_streak(p_user_id);
+      PERFORM update_daily_activity(p_user_id, v_today);
+    WHEN 'page_view' THEN
+      UPDATE user_engagement SET pages_visited = pages_visited + 1, updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+    WHEN 'action' THEN
+      UPDATE user_engagement SET actions_performed = actions_performed + 1, updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+    WHEN 'feature_used' THEN
+      UPDATE user_engagement SET features_used = array_append(features_used, p_feature_name),
+        actions_performed = actions_performed + 1, updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+    WHEN 'search' THEN
+      UPDATE user_engagement SET searches_made = searches_made + 1, updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+  END CASE;
+END;
+$function$;
+
+-- check_api_key_usage mutated api_keys.request_count for ANY key id. Guard to
+-- the key's business (claim-aware), matching the other closures.
+CREATE OR REPLACE FUNCTION public.check_api_key_usage(p_key_id uuid)
+RETURNS TABLE(allowed boolean, remaining integer)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_key RECORD;
+  v_today DATE := CURRENT_DATE;
+  v_claims jsonb := COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+BEGIN
+  SELECT * INTO v_key FROM api_keys WHERE id = p_key_id;
+
+  IF NOT FOUND THEN
+    RETURN QUERY SELECT FALSE, 0;
+    RETURN;
+  END IF;
+
+  IF (v_claims->>'sub') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM get_current_staff() cs WHERE cs.business_id = v_key.business_id) THEN
+      RETURN QUERY SELECT FALSE, 0;
+      RETURN;
+    END IF;
+  END IF;
+
+  IF NOT v_key.is_active THEN
+    RETURN QUERY SELECT FALSE, 0;
+    RETURN;
+  END IF;
+
+  IF v_key.last_used_at IS NULL OR v_key.last_used_at::date < v_today THEN
+    UPDATE api_keys SET request_count = 1, last_used_at = NOW() WHERE id = p_key_id;
+    RETURN QUERY SELECT TRUE, v_key.rate_limit_daily - 1;
+    RETURN;
+  END IF;
+
+  IF v_key.request_count >= v_key.rate_limit_daily THEN
+    RETURN QUERY SELECT FALSE, 0;
+    RETURN;
+  END IF;
+
+  UPDATE api_keys SET request_count = request_count + 1, last_used_at = NOW() WHERE id = p_key_id;
+  RETURN QUERY SELECT TRUE, v_key.rate_limit_daily - v_key.request_count - 1;
+END;
+$function$;

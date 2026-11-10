@@ -4459,7 +4459,7 @@
     {
       "kind": "function",
       "name": "acknowledge_incident",
-      "defined_in": "021_monitoring.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5307,7 +5307,7 @@
     {
       "kind": "function",
       "name": "check_api_key_usage",
-      "defined_in": "999_security_fixes.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9319,7 +9319,7 @@
     {
       "kind": "function",
       "name": "record_heartbeat",
-      "defined_in": "021_monitoring.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9606,7 +9606,7 @@
     {
       "kind": "function",
       "name": "resolve_incident",
-      "defined_in": "021_monitoring.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10465,7 +10465,7 @@
     {
       "kind": "function",
       "name": "send_email_notification",
-      "defined_in": "036_notifications_system.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11324,7 +11324,7 @@
     {
       "kind": "function",
       "name": "update_user_engagement",
-      "defined_in": "20260902084834_fix_update_user_engagement_rpc_call.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,

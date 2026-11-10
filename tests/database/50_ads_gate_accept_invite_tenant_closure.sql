@@ -369,7 +369,11 @@ BEGIN
   WHERE n.nspname = 'public'
     AND p.prosecdef
     AND has_function_privilege('anon', p.oid, 'EXECUTE')
-    AND p.prosrc ~* '(insert[[:space:]]+into|update[[:space:]]+[a-z_\"]|delete[[:space:]]+from)[[:space:]]+(public\.)?(businesses|staff|invites|auth\.users|organization_memberships|portal_invitations|portal_sessions|notifications|incidents|migration_jobs|otp_requests|account_balances|monitors|monitor_checks)';
+    AND p.prosrc ~* '(insert[[:space:]]+into|update|delete[[:space:]]+from)[[:space:]]+(public\.)?(businesses|staff|invites|auth\.users|organization_memberships|portal_invitations|portal_sessions|notifications|incidents|incident_timeline|heartbeats|heartbeat_logs|migration_jobs|otp_requests|account_balances|monitors|monitor_checks|user_engagement|api_keys|journal_entries|journal_lines)'
+    -- token-as-credential RPCs are intentionally anon-executable; create_journal_entry
+    -- resolves its business from get_current_staff() (anon -> NULL -> not-null violation);
+    -- mark_notifications_read filters by user_id = auth.uid() (anon -> no rows).
+    AND p.proname NOT IN ('accept_portal_invitation','verify_portal_session','verify_api_key','create_journal_entry','mark_notifications_read');
 
   PERFORM tests.ag_assert_true(v_anon = 0,
     'F6: 0 anon-executable SECURITY DEFINER functions write to sensitive tenant tables (found ' || v_anon || ')');
@@ -415,6 +419,66 @@ BEGIN
     AND NOT has_function_privilege('anon', 'public.update_account_balances(uuid)', 'EXECUTE'),
     'F7: anon cannot execute clear_active_role / set_active_role / update_account_balances');
 END $f7$;
+
+-- ---------------------------------------------------------------------------
+-- F9 (HIGH) - incident/heartbeat writers must be tenant-bound.
+-- Independent review #4 reproduced an anon caller flipping a victim tenant's
+-- incident open -> investigating -> resolved (and forcing its monitor back to
+-- 'up'). Guarded here so both anon and a cross-tenant authenticated caller are
+-- denied, while the same-tenant owner and the server-side session still work.
+-- ---------------------------------------------------------------------------
+DO $f9$
+DECLARE
+  v_inc uuid := 'dddddddd-0000-4000-8000-0000000000d1';
+  v_hb  uuid := 'dddddddd-0000-4000-8000-0000000000d2';
+  v_status text;
+BEGIN
+  INSERT INTO public.incidents (id, business_id, title, severity, started_at)
+  VALUES (v_inc, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'F9 incident', 'high', now())
+  ON CONFLICT (id) DO UPDATE SET status = 'open';
+  INSERT INTO public.heartbeats (id, business_id, name, status)
+  VALUES (v_hb, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'F9 heartbeat', 'missed')
+  ON CONFLICT (id) DO UPDATE SET status = 'missed';
+
+  -- anon must be denied (revoked) on every one of these writers.
+  PERFORM tests.ag_assert_true(
+    NOT has_function_privilege('anon', 'public.acknowledge_incident(uuid,text)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.resolve_incident(uuid,text,text)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.record_heartbeat(uuid)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.send_email_notification(uuid)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.check_api_key_usage(uuid)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.update_user_engagement(uuid,text,text,text,integer)', 'EXECUTE'),
+    'F9: anon cannot execute the incident/heartbeat/notification/engagement/key writers');
+
+  -- A member of tenant A cannot acknowledge/resolve tenant B's incident.
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('aaaaaaaa-0000-4000-8000-0000000000a3'::uuid);
+  BEGIN
+    PERFORM public.resolve_incident(v_inc, 'cross-tenant', 'cross-tenant');
+  EXCEPTION WHEN others THEN NULL; END;
+  BEGIN
+    PERFORM public.record_heartbeat(v_hb);
+  EXCEPTION WHEN others THEN NULL; END;
+  RESET ROLE;
+
+  SELECT status INTO v_status FROM public.incidents WHERE id = v_inc;
+  PERFORM tests.ag_assert_true(v_status IS DISTINCT FROM 'resolved',
+    'F9: a member of tenant A cannot resolve tenant B incident (status=' || COALESCE(v_status,'<null>') || ')');
+
+  SELECT status INTO v_status FROM public.heartbeats WHERE id = v_hb;
+  PERFORM tests.ag_assert_true(v_status IS DISTINCT FROM 'healthy',
+    'F9: a member of tenant A cannot heal tenant B heartbeat (status=' || COALESCE(v_status,'<null>') || ')');
+
+  -- The tenant B owner may still resolve their own incident.
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid);
+  PERFORM public.resolve_incident(v_inc, 'same tenant', 'same tenant');
+  RESET ROLE;
+
+  SELECT status INTO v_status FROM public.incidents WHERE id = v_inc;
+  PERFORM tests.ag_assert_true(v_status = 'resolved',
+    'F9 control: the tenant B owner can resolve their own incident (status=' || COALESCE(v_status,'<null>') || ')');
+END $f9$;
 
 -- ---------------------------------------------------------------------------
 -- Control - the fix must not break the legitimate flow.
