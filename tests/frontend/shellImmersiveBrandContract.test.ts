@@ -372,4 +372,20 @@ describe('Avenize app-shell brand continuity', () => {
     }
   })
 
+
+  it('keeps shared error, onboarding, feedback and personalization surfaces theme-aware', () => {
+    const modules = [
+      read('src/components/ErrorBoundary.tsx'),
+      read('src/components/PersonalizationHub.tsx'),
+      read('src/components/RequireModule.tsx'),
+      read('src/components/OnboardingGate.tsx'),
+      read('src/components/BetaFeedbackButton.tsx'),
+      read('src/components/QCDashboard.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black/)
+    }
+  })
+
 })
