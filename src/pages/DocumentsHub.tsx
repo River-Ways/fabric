@@ -2,7 +2,8 @@ import { formatDate as formatDateLocale } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { 
   Folder, File, FileText, Image, FileSpreadsheet, Upload,
-  Download, Search, MoreVertical, Eye, FolderPlus, Grid, List, Star, Pencil, Trash2
+  Download, Search, MoreVertical, Eye, FolderPlus, Grid, List, Star, Pencil, Trash2,
+  type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -33,7 +34,7 @@ interface FolderItem {
   created_at: string
 }
 
-const FILE_ICONS: Record<string, React.ElementType> = {
+const FILE_ICONS: Record<string, LucideIcon> = {
   'folder': Folder,
   'pdf': FileText,
   'doc': FileText,
@@ -53,7 +54,7 @@ const FILE_ICONS: Record<string, React.ElementType> = {
  * both need the same two actions and Avenize has no shared menu component.
  */
 function RowMenu({ items, align = 'right' }: {
-  items: Array<{ label: string; icon: React.ElementType; onSelect: () => void; danger?: boolean }>
+  items: Array<{ label: string; icon: LucideIcon; onSelect: () => void; danger?: boolean }>
   align?: 'left' | 'right'
 }) {
   const [open, setOpen] = useState(false)
@@ -182,7 +183,7 @@ export default function DocumentsHub() {
     }
   }
 
-  const getFileIcon = (type: string) => {
+  const getFileIcon = (type: string): LucideIcon => {
     return FILE_ICONS[type] || FILE_ICONS.default
   }
 
