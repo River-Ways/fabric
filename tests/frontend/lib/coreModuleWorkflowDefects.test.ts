@@ -73,6 +73,22 @@ describe('Finance bank accounts satisfy their required columns', () => {
   })
 })
 
+describe('Tasks can be attached to the project they belong to', () => {
+  const tasks = readFileSync(resolve(root, 'src/pages/Tasks.tsx'), 'utf8')
+
+  it('addTask sends project_id', () => {
+    const payload = tasks.slice(tasks.indexOf('const payload = {'))
+    const body = payload.slice(0, payload.indexOf('}'))
+    expect(body).toContain('project_id: newProject || null')
+  })
+
+  it('the form offers a project selector sourced from the real projects table', () => {
+    expect(tasks).toContain("from('projects')")
+    expect(tasks).toContain('value={newProject}')
+    expect(tasks).toContain('No project')
+  })
+})
+
 describe('the closure migration is safe to re-apply', () => {
   it('uses idempotent object creation', () => {
     expect(migration).toContain('create or replace function')
