@@ -197,8 +197,8 @@ export default function CurrencyExchangePage() {
             <DollarSign size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Currency Exchange</h1>
-            <p className="text-sm text-black">Manage exchange rates and convert currencies</p>
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Currency Exchange</h1>
+            <p className="text-sm text-[var(--av-text)]">Manage exchange rates and convert currencies</p>
           </div>
         </div>
         {isAdmin && (
@@ -213,7 +213,7 @@ export default function CurrencyExchangePage() {
       </div>
 
       {/* Currency Converter */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <h2 className="font-semibold mb-4 flex items-center gap-2">
           <Calculator size={18} />
           Currency Converter
@@ -222,24 +222,24 @@ export default function CurrencyExchangePage() {
         <div className="grid md:grid-cols-3 gap-6">
           {/* From */}
           <div>
-            <label className="block text-sm font-medium text-black mb-2">From</label>
+            <label className="block text-sm font-medium text-[var(--av-text)] mb-2">From</label>
             <div className="relative">
               <select
                 value={fromCurrency}
                 onChange={(e) => setFromCurrency(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-black/10 appearance-none"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] appearance-none"
               >
                 {CURRENCIES.map(c => (
                   <option key={c.code} value={c.code}>{c.flag} {c.code} - {c.name}</option>
                 ))}
               </select>
-              <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-black pointer-events-none" />
+              <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--av-text)] pointer-events-none" />
             </div>
             <input
               type="number"
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
-              className="w-full mt-2 px-4 py-3 rounded-xl border border-black/10 text-2xl font-bold"
+              className="w-full mt-2 px-4 py-3 rounded-xl border border-[var(--av-border)] text-2xl font-bold"
               placeholder="0.00"
             />
           </div>
@@ -256,26 +256,26 @@ export default function CurrencyExchangePage() {
 
           {/* To */}
           <div>
-            <label className="block text-sm font-medium text-black mb-2">To</label>
+            <label className="block text-sm font-medium text-[var(--av-text)] mb-2">To</label>
             <div className="relative">
               <select
                 value={toCurrency}
                 onChange={(e) => setToCurrency(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-black/10 appearance-none"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] appearance-none"
               >
                 {CURRENCIES.map(c => (
                   <option key={c.code} value={c.code}>{c.flag} {c.code} - {c.name}</option>
                 ))}
               </select>
-              <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-black pointer-events-none" />
+              <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--av-text)] pointer-events-none" />
             </div>
-            <div className="mt-2 px-4 py-3 rounded-xl border border-black/10 text-2xl font-bold bg-black/[0.02]">
+            <div className="mt-2 px-4 py-3 rounded-xl border border-[var(--av-border)] text-2xl font-bold bg-[var(--av-surface-2)]">
               {convertedAmount !== null ? (
                 <span className="text-emerald-600">
                   {toCurrencyData?.symbol}{formatNumber(convertedAmount, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               ) : (
-                <span className="text-black">Rate not available</span>
+                <span className="text-[var(--av-text)]">Rate not available</span>
               )}
             </div>
           </div>
@@ -283,7 +283,7 @@ export default function CurrencyExchangePage() {
 
         {/* Current Rate */}
         {convertedAmount !== null && rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveExchangeRate(r)) && (
-          <div className="mt-4 p-3 bg-black/[0.02] rounded-lg text-sm text-black">
+          <div className="mt-4 p-3 bg-[var(--av-surface-2)] rounded-lg text-sm text-[var(--av-text)]">
             1 {fromCurrency} = {rates.find(r => r.base_currency === fromCurrency && r.target_currency === toCurrency && isEffectiveExchangeRate(r))?.rate} {toCurrency}
           </div>
         )}
@@ -296,14 +296,14 @@ export default function CurrencyExchangePage() {
           <button type="button" onClick={() => void loadRates()} className="ml-2 underline font-medium">Retry</button>
         </div>
       )}
-      <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-        <div className="p-4 border-b border-black/[0.06]">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--av-border)]">
           <h2 className="font-semibold">Current Exchange Rates</h2>
-          <p className="text-sm text-black">Base currency: {selectedBase}</p>
+          <p className="text-sm text-[var(--av-text)]">Base currency: {selectedBase}</p>
         </div>
 
         {/* Currency Tabs */}
-        <div className="flex overflow-x-auto border-b border-black/[0.06]">
+        <div className="flex overflow-x-auto border-b border-[var(--av-border)]">
           {Object.keys(groupedRates).map(currency => (
             <button
               key={currency}
@@ -311,7 +311,7 @@ export default function CurrencyExchangePage() {
               className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
                 selectedBase === currency 
                   ? 'border-[var(--av-primary, #4285F4)] text-[var(--av-primary, #4285F4)]' 
-                  : 'border-transparent text-black hover:text-black/70'
+                  : 'border-transparent text-[var(--av-text)] hover:text-[var(--av-text-secondary)]'
               }`}
             >
               {currency}
@@ -320,12 +320,12 @@ export default function CurrencyExchangePage() {
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-black">
+          <div className="p-12 text-center text-[var(--av-text)]">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading rates...
           </div>
         ) : !groupedRates[selectedBase] || groupedRates[selectedBase].length === 0 ? (
-          <div className="p-12 text-center text-black">
+          <div className="p-12 text-center text-[var(--av-text)]">
             <DollarSign size={32} className="mx-auto mb-2" />
             <p>No rates configured for {selectedBase}</p>
           </div>
@@ -334,17 +334,17 @@ export default function CurrencyExchangePage() {
             {groupedRates[selectedBase].map(rate => {
               const targetData = CURRENCIES.find(c => c.code === rate.target_currency)
               return (
-                <div key={rate.id} className="p-4 flex items-center justify-between hover:bg-black/10">
+                <div key={rate.id} className="p-4 flex items-center justify-between hover:bg-[var(--av-surface-2)]">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-black/10 flex items-center justify-center text-lg">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--av-surface-2)] flex items-center justify-center text-lg">
                       {targetData?.flag || '💱'}
                     </div>
                     <div>
                       <div className="font-medium">
                         {rate.target_currency}
-                        <span className="text-black ml-2">{targetData?.name}</span>
+                        <span className="text-[var(--av-text)] ml-2">{targetData?.name}</span>
                       </div>
-                      <div className="text-xs text-black">
+                      <div className="text-xs text-[var(--av-text)]">
                         Updated {formatDate(new Date(rate.created_at))}
                         {rate.source !== 'manual' && ` • Source: ${rate.source}`}
                       </div>
@@ -353,7 +353,7 @@ export default function CurrencyExchangePage() {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <div className="text-xl font-bold">{Number(rate.rate).toFixed(4)}</div>
-                      <div className="text-xs text-black">1 {rate.base_currency}</div>
+                      <div className="text-xs text-[var(--av-text)]">1 {rate.base_currency}</div>
                     </div>
                     {isAdmin && (
                       <button
@@ -373,9 +373,9 @@ export default function CurrencyExchangePage() {
 
       {/* Add Rate Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
-            <div className="p-6 border-b border-black/[0.06]">
+        <div className="fixed inset-0 z-50 bg-[var(--av-surface-2)] flex items-center justify-center p-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-2xl w-full max-w-md">
+            <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="text-lg font-bold">Add Exchange Rate</h2>
             </div>
             <div className="p-6 space-y-4">
@@ -384,7 +384,7 @@ export default function CurrencyExchangePage() {
                 <select
                   value={newRate.base_currency}
                   onChange={(e) => setNewRate({ ...newRate, base_currency: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 >
                   {CURRENCIES.map(c => (
                     <option key={c.code} value={c.code}>{c.code}</option>
@@ -396,7 +396,7 @@ export default function CurrencyExchangePage() {
                 <select
                   value={newRate.target_currency}
                   onChange={(e) => setNewRate({ ...newRate, target_currency: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 >
                   {CURRENCIES.map(c => (
                     <option key={c.code} value={c.code}>{c.code}</option>
@@ -411,10 +411,10 @@ export default function CurrencyExchangePage() {
                   step="0.0001"
                   value={newRate.rate || ''}
                   onChange={(e) => setNewRate({ ...newRate, rate: Number(e.target.value) })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   placeholder="e.g., 1550.00"
                 />
-                <p className="text-xs text-black mt-1">
+                <p className="text-xs text-[var(--av-text)] mt-1">
                   1 {newRate.base_currency} = {newRate.rate || '?'} {newRate.target_currency}
                 </p>
               </div>
@@ -423,7 +423,7 @@ export default function CurrencyExchangePage() {
                 <select
                   value={newRate.source}
                   onChange={(e) => setNewRate({ ...newRate, source: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 >
                   <option value="manual">Manual</option>
                   <option value="cbn">Central Bank</option>
@@ -432,10 +432,10 @@ export default function CurrencyExchangePage() {
                 </select>
               </div>
             </div>
-            <div className="p-6 border-t border-black/[0.06] flex gap-3">
+            <div className="p-6 border-t border-[var(--av-border)] flex gap-3">
               <button
                 onClick={() => setShowAddModal(false)}
-                className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium"
+                className="flex-1 px-4 py-3 rounded-xl border border-[var(--av-border)] font-medium"
               >
                 Cancel
               </button>
