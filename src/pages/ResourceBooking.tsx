@@ -168,16 +168,16 @@ export default function ResourceBookingPage() {
             <Calendar size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Resource Booking</h1>
-            <p className="text-sm text-black">Book rooms, equipment, and more</p>
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Resource Booking</h1>
+            <p className="text-sm text-[var(--av-text)]">Book rooms, equipment, and more</p>
           </div>
         </div>
       </div>
 
       {/* Date Navigation */}
-      <div className="bg-white rounded-xl border border-black/[0.06] p-4 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 mb-6">
         <div className="flex items-center justify-between">
-          <button onClick={() => navigateDate(-1)} className="p-2 rounded-lg hover:bg-black/10">
+          <button onClick={() => navigateDate(-1)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]">
             <ChevronLeft size={20} />
           </button>
           <div className="text-center">
@@ -186,7 +186,7 @@ export default function ResourceBookingPage() {
             </div>
             {today && <span className="text-xs text-[var(--av-primary, #4285F4)]">Today</span>}
           </div>
-          <button onClick={() => navigateDate(1)} className="p-2 rounded-lg hover:bg-black/10">
+          <button onClick={() => navigateDate(1)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]">
             <ChevronRight size={20} />
           </button>
         </div>
@@ -199,7 +199,7 @@ export default function ResourceBookingPage() {
           </button>
           <button
             onClick={() => { const d = new Date(); d.setDate(d.getDate() + 1); setSelectedDate(d) }}
-            className="px-3 py-1.5 rounded-lg text-sm border border-black/10"
+            className="px-3 py-1.5 rounded-lg text-sm border border-[var(--av-border)]"
           >
             Tomorrow
           </button>
@@ -211,7 +211,7 @@ export default function ResourceBookingPage() {
         <button
           onClick={() => setFilterType('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${
-            filterType === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+            filterType === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
           }`}
         >
           All
@@ -221,7 +221,7 @@ export default function ResourceBookingPage() {
             key={type}
             onClick={() => setFilterType(type)}
             className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap capitalize ${
-              filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
             }`}
           >
             {type}s
@@ -239,10 +239,10 @@ export default function ResourceBookingPage() {
             <div
               key={resource.id}
               onClick={() => setSelectedResource(isSelected ? null : resource.id)}
-              className={`bg-white rounded-xl border p-4 cursor-pointer transition ${
+              className={`bg-[var(--av-surface-elevated)] rounded-xl border p-4 cursor-pointer transition ${
                 isSelected 
                   ? 'border-[var(--av-primary, #4285F4)] ring-2 ring-[var(--av-primary, #4285F4)]/20' 
-                  : 'border-black/[0.06] hover:border-[var(--av-primary, #4285F4)]'
+                  : 'border-[var(--av-border)] hover:border-[var(--av-primary, #4285F4)]'
               }`}
             >
               <div className="flex items-start gap-3">
@@ -251,11 +251,11 @@ export default function ResourceBookingPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate">{resource.name}</div>
-                  <div className="text-sm text-black">
+                  <div className="text-sm text-[var(--av-text)]">
                     {resource.location || resource.category}
                   </div>
                   {resource.capacity && (
-                    <div className="flex items-center gap-1 mt-1 text-xs text-black">
+                    <div className="flex items-center gap-1 mt-1 text-xs text-[var(--av-text)]">
                       <Users size={12} />
                       {resource.capacity} people
                     </div>
@@ -265,7 +265,7 @@ export default function ResourceBookingPage() {
               {resource.amenities && resource.amenities.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-3">
                   {resource.amenities.slice(0, 3).map((a, i) => (
-                    <span key={i} className="px-2 py-0.5 bg-black/10 rounded text-xs text-black">
+                    <span key={i} className="px-2 py-0.5 bg-[var(--av-surface-2)] rounded text-xs text-[var(--av-text)]">
                       {a}
                     </span>
                   ))}
@@ -277,18 +277,18 @@ export default function ResourceBookingPage() {
       </div>
 
       {/* Schedule View */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-        <div className="p-4 border-b border-black/[0.06]">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--av-border)]">
           <h2 className="font-semibold">
             {selectedResource 
               ? `${resources.find(r => r.id === selectedResource)?.name} - Schedule`
               : 'All Resources - Schedule'}
           </h2>
-          <p className="text-sm text-black">Click on a slot to book</p>
+          <p className="text-sm text-[var(--av-text)]">Click on a slot to book</p>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-black">
+          <div className="p-12 text-center text-[var(--av-text)]">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading...
           </div>
@@ -296,10 +296,10 @@ export default function ResourceBookingPage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-black/[0.02]">
-                  <th className="p-3 text-left text-xs font-medium text-black w-20">Time</th>
+                <tr className="bg-[var(--av-surface-2)]">
+                  <th className="p-3 text-left text-xs font-medium text-[var(--av-text)] w-20">Time</th>
                   {(selectedResource ? filteredResources.filter(r => r.id === selectedResource) : filteredResources).map(resource => (
-                    <th key={resource.id} className="p-3 text-center text-xs font-medium text-black min-w-[100px]">
+                    <th key={resource.id} className="p-3 text-center text-xs font-medium text-[var(--av-text)] min-w-[100px]">
                       {resource.name}
                     </th>
                   ))}
@@ -307,8 +307,8 @@ export default function ResourceBookingPage() {
               </thead>
               <tbody>
                 {hours.map(hour => (
-                  <tr key={hour} className="border-t border-black/[0.06]">
-                    <td className="p-3 text-sm text-black">
+                  <tr key={hour} className="border-t border-[var(--av-border)]">
+                    <td className="p-3 text-sm text-[var(--av-text)]">
                       {hour}:00
                     </td>
                     {(selectedResource ? filteredResources.filter(r => r.id === selectedResource) : filteredResources).map(resource => {
@@ -321,7 +321,7 @@ export default function ResourceBookingPage() {
                               className={`p-2 rounded-lg text-center ${
                                 booking.booked_by?.id === staff?.id 
                                   ? 'bg-cyan-100 text-cyan-700' 
-                                  : 'bg-white text-black'
+                                  : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
                               }`}
                             >
                               {booking.booked_by?.id === staff?.id ? (
@@ -342,7 +342,7 @@ export default function ResourceBookingPage() {
                           ) : (
                             <button aria-label="Book this time slot"
                               onClick={() => handleBook(resource.id, hour)}
-                              className="w-full h-10 rounded-lg border-2 border-dashed border-black/10 hover:border-[var(--av-primary, #4285F4)] hover:bg-[var(--av-primary, #4285F4)]/5 text-xs text-black hover:text-[var(--av-primary, #4285F4)] transition"
+                              className="w-full h-10 rounded-lg border-2 border-dashed border-[var(--av-border)] hover:border-[var(--av-primary, #4285F4)] hover:bg-[var(--av-primary, #4285F4)]/5 text-xs text-[var(--av-text)] hover:text-[var(--av-primary, #4285F4)] transition"
                             >
                               +
                             </button>
@@ -359,17 +359,17 @@ export default function ResourceBookingPage() {
       </div>
 
       {/* My Bookings */}
-      <div className="mt-6 bg-white rounded-2xl border border-black/[0.06] p-4">
+      <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
         <h3 className="font-semibold mb-4">My Bookings Today</h3>
         {bookings.filter(b => b.booked_by?.id === staff?.id).length === 0 ? (
-          <p className="text-sm text-black">No bookings for today</p>
+          <p className="text-sm text-[var(--av-text)]">No bookings for today</p>
         ) : (
           <div className="space-y-2">
             {bookings.filter(b => b.booked_by?.id === staff?.id).map(booking => (
               <div key={booking.id} className="flex items-center justify-between p-3 bg-cyan-50 rounded-lg">
                 <div>
                   <div className="font-medium">{booking.resource?.name}</div>
-                  <div className="text-sm text-black">
+                  <div className="text-sm text-[var(--av-text)]">
                     {formatTime(booking.start_time)} - {formatTime(booking.end_time)}
                   </div>
                 </div>
