@@ -341,13 +341,13 @@ export default function ProjectsNigeria() {
       <AvenizePageHeader title="Jobs & Projects" description="Track projects, restoration, real estate, and paint production">
         <Link
           to="/app/projects/templates"
-          className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm font-medium hover:bg-black/[0.03]"
+          className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm font-medium hover:bg-[var(--av-surface-2)]"
         >
           Templates
         </Link>
         <Link
           to="/app/settings/projects"
-          className="p-2 hover:bg-black/[0.05] rounded-lg text-black"
+          className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg text-[var(--av-text)]"
           title="Project Settings"
           aria-label="Project Settings"
         >
@@ -364,20 +364,20 @@ export default function ProjectsNigeria() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <div className="av-visual-card av-visual-card--signal bg-white rounded-xl border border-black/[0.06] p-4">
-          <p className="text-xs text-black mb-1">Total Jobs</p>
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <p className="text-xs text-[var(--av-text)] mb-1">Total Jobs</p>
           <p className="text-2xl font-bold">{stats.total}</p>
         </div>
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <p className="text-xs text-black mb-1">Active</p>
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <p className="text-xs text-[var(--av-text)] mb-1">Active</p>
           <p className="text-2xl font-bold text-[var(--av-text)]">{stats.active}</p>
         </div>
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <p className="text-xs text-black mb-1">Total Value</p>
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <p className="text-xs text-[var(--av-text)] mb-1">Total Value</p>
           <p className="text-lg font-bold text-[var(--av-primary, #111111)]">{formatCurrency(stats.value)}</p>
         </div>
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <p className="text-xs text-black mb-1">Overdue</p>
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <p className="text-xs text-[var(--av-text)] mb-1">Overdue</p>
           <p className="text-2xl font-bold text-[var(--av-danger)]">{stats.overdue}</p>
         </div>
       </div>
@@ -395,7 +395,7 @@ export default function ProjectsNigeria() {
                 className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                   stageFilter === stage.key
                     ? 'avenize-gradient text-white'
-                    : 'bg-white text-black hover:bg-white'
+                    : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)] hover:bg-[var(--av-surface-elevated)]'
                 }`}
               >
                 {stage.label} ({count})
@@ -408,19 +408,19 @@ export default function ProjectsNigeria() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3 mb-6">
         <div className="flex-1 min-w-[200px] relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search jobs, clients..."
-            className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-black/10 text-sm bg-white"
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm bg-[var(--av-surface-elevated)]"
           />
         </div>
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-4 py-2.5 rounded-xl border border-black/10 text-sm bg-white"
+          className="px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm bg-[var(--av-surface-elevated)]"
         >
           <option value="all">All Types</option>
           {jobTypes.length > 0 ? (
@@ -461,19 +461,19 @@ export default function ProjectsNigeria() {
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              className="av-visual-card av-visual-card--workspace bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #111111)]/20 transition-colors cursor-pointer"
+              className="av-visual-card av-visual-card--workspace bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 hover:border-[var(--av-primary, #111111)]/20 transition-colors cursor-pointer"
               onClick={() => setSelectedJob(job)}
             >
               <div className="flex items-start justify-between mb-2">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-mono text-black">{job.job_number}</span>
+                    <span className="text-xs font-mono text-[var(--av-text)]">{job.job_number}</span>
                     <span className={`px-2 py-0.5 rounded text-xs font-medium ${getJobTypeColorClass(job.type)}`}>
                       {getJobTypeLabel(job.type)}
                     </span>
                   </div>
                   <h3 className="font-medium">{job.title}</h3>
-                  <p className="text-sm text-black">{job.client_name}</p>
+                  <p className="text-sm text-[var(--av-text)]">{job.client_name}</p>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-[var(--av-primary, #111111)]">{formatCurrency(job.value)}</p>
@@ -481,14 +481,14 @@ export default function ProjectsNigeria() {
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'green' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'red' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'yellow' ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' :
-                    'bg-white text-black'
+                    'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
                   }`}>
                     {PIPELINE_STAGES.find(s => s.key === job.stage)?.label}
                   </span>
                 </div>
               </div>
               
-              <div className="flex items-center gap-4 text-xs text-black mt-3 pt-3 border-t border-black/5">
+              <div className="flex items-center gap-4 text-xs text-[var(--av-text)] mt-3 pt-3 border-t border-[var(--av-border)]">
                 {job.location && (
                   <span className="flex items-center gap-1">
                     <MapPin size={12} />
@@ -524,7 +524,7 @@ export default function ProjectsNigeria() {
                 <select
                   value={newJob.type}
                   onChange={(e) => setNewJob(prev => ({ ...prev, type: e.target.value }))}
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm"
                 >
                   {jobTypes.length > 0 ? (
                     jobTypes.map(jt => (
@@ -549,7 +549,7 @@ export default function ProjectsNigeria() {
                   value={newJob.title}
                   onChange={(e) => setNewJob(prev => ({ ...prev, title: e.target.value }))}
                   placeholder="e.g., Roof replacement at 15 Admiralty Way"
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm"
                 />
               </div>
               
@@ -560,7 +560,7 @@ export default function ProjectsNigeria() {
                   value={newJob.client_name}
                   onChange={(e) => setNewJob(prev => ({ ...prev, client_name: e.target.value }))}
                   placeholder="Client or company name"
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm"
                 />
               </div>
               
@@ -572,7 +572,7 @@ export default function ProjectsNigeria() {
                     value={newJob.client_phone}
                     onChange={(e) => setNewJob(prev => ({ ...prev, client_phone: e.target.value }))}
                     placeholder="080XXXXXXXX"
-                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm"
                   />
                 </div>
                 <div>
@@ -582,7 +582,7 @@ export default function ProjectsNigeria() {
                     value={newJob.client_email}
                     onChange={(e) => setNewJob(prev => ({ ...prev, client_email: e.target.value }))}
                     placeholder="client@email.com"
-                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm"
                   />
                 </div>
               </div>
@@ -594,7 +594,7 @@ export default function ProjectsNigeria() {
                   value={newJob.location}
                   onChange={(e) => setNewJob(prev => ({ ...prev, location: e.target.value }))}
                   placeholder="Site address"
-                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm"
                 />
               </div>
               
@@ -606,7 +606,7 @@ export default function ProjectsNigeria() {
                     value={newJob.estimated_value || ''}
                     onChange={(e) => setNewJob(prev => ({ ...prev, estimated_value: Number(e.target.value) }))}
                     placeholder="0"
-                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm"
                   />
                 </div>
                 <div>
@@ -615,7 +615,7 @@ export default function ProjectsNigeria() {
                     type="date"
                     value={newJob.end_date}
                     onChange={(e) => setNewJob(prev => ({ ...prev, end_date: e.target.value }))}
-                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                    className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm"
                   />
                 </div>
               </div>
@@ -635,10 +635,10 @@ export default function ProjectsNigeria() {
       {/* Job Detail Modal */}
       {selectedJob && (
         <div className="fixed inset-0 bg-black/50 flex items-start justify-center z-50 p-4 pt-12 overflow-y-auto">
-          <div className="bg-white rounded-2xl w-full max-w-2xl mb-8">
-            <div className="flex items-center justify-between p-4 border-b border-black/5">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-2xl mb-8">
+            <div className="flex items-center justify-between p-4 border-b border-[var(--av-border)]">
               <div>
-                <span className="text-xs font-mono text-black">{selectedJob.job_number}</span>
+                <span className="text-xs font-mono text-[var(--av-text)]">{selectedJob.job_number}</span>
                 <h2 className="font-semibold text-lg">{selectedJob.title}</h2>
               </div>
               <div className="flex items-center gap-2">
@@ -650,7 +650,7 @@ export default function ProjectsNigeria() {
                 </button>
                 <button aria-label="Close"
                   onClick={() => setSelectedJob(null)}
-                  className="p-2 hover:bg-black/[0.05] rounded-lg"
+                  className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
                 >
                   ×
                 </button>
@@ -659,11 +659,11 @@ export default function ProjectsNigeria() {
 
             <div className="p-4">
               {/* Client Info */}
-              <div className="bg-white rounded-xl p-4 mb-4">
+              <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 mb-4">
                 <h3 className="font-medium mb-2">Client</h3>
                 <p className="font-medium">{selectedJob.client_name}</p>
                 {selectedJob.client_phone && (
-                  <p className="text-sm text-black/60 flex items-center gap-1">
+                  <p className="text-sm text-[var(--av-text-muted)] flex items-center gap-1">
                     <Phone size={14} />
                     {selectedJob.client_phone}
                   </p>
@@ -689,7 +689,7 @@ export default function ProjectsNigeria() {
                             ? 'avenize-gradient text-white'
                             : isComplete
                             ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]'
-                            : 'bg-white text-black'
+                            : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
                         }`}
                       >
                         {stage.label}
@@ -701,17 +701,17 @@ export default function ProjectsNigeria() {
 
               {/* Job Details */}
               <div className="grid grid-cols-2 gap-3 mb-4">
-                <div className="av-visual-card av-visual-card--relationship bg-white rounded-xl p-3">
-                  <p className="text-xs text-black">Value</p>
+                <div className="av-visual-card av-visual-card--relationship bg-[var(--av-surface-elevated)] rounded-xl p-3">
+                  <p className="text-xs text-[var(--av-text)]">Value</p>
                   <p className="font-semibold text-[var(--av-primary, #111111)]">{formatCurrency(selectedJob.value)}</p>
                 </div>
-                <div className="bg-white rounded-xl p-3">
-                  <p className="text-xs text-black">Type</p>
+                <div className="bg-[var(--av-surface-elevated)] rounded-xl p-3">
+                  <p className="text-xs text-[var(--av-text)]">Type</p>
                   <p className="font-medium">{getJobTypeLabel(selectedJob.type)}</p>
                 </div>
                 {selectedJob.location && (
-                  <div className="bg-white rounded-xl p-3 col-span-2">
-                    <p className="text-xs text-black">Location</p>
+                  <div className="bg-[var(--av-surface-elevated)] rounded-xl p-3 col-span-2">
+                    <p className="text-xs text-[var(--av-text)]">Location</p>
                     <p className="font-medium flex items-center gap-1">
                       <MapPin size={14} />
                       {selectedJob.location}
@@ -719,8 +719,8 @@ export default function ProjectsNigeria() {
                   </div>
                 )}
                 {selectedJob.end_date && (
-                  <div className="bg-white rounded-xl p-3">
-                    <p className="text-xs text-black">Due Date</p>
+                  <div className="bg-[var(--av-surface-elevated)] rounded-xl p-3">
+                    <p className="text-xs text-[var(--av-text)]">Due Date</p>
                     <p className={`font-medium ${
                       new Date(selectedJob.end_date) < new Date() && selectedJob.stage !== 'paid'
                         ? 'text-[var(--av-danger)]'
