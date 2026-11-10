@@ -1,4 +1,6 @@
 import { AvenizeMark } from '../components/AvenizeMark'
+import AvenizeShaderField from '../components/AvenizeShaderField'
+import AvenizeLiquidMark from '../components/AvenizeLiquidMark'
 import MarketingFooter from '../components/MarketingFooter'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -11,7 +13,7 @@ import {
 const perspectives = [
   { name: 'See', icon: Eye, headline: 'See what is happening.', copy: 'Avenize brings the signals together before you have to chase them.', cards: ['3 decisions waiting', '1 customer needs a response', '2 projects moving off plan'] },
   { name: 'Understand', icon: Brain, headline: 'Understand why it matters.', copy: 'Relationships and context stay attached to the work, so the signal has a reason.', cards: ['Approval → next authority', 'Customer → open request', 'Project → cost exposure'] },
-  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: Operations', 'Impact: ₦480k', 'Deadline: Today'] },
+  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: who decides', 'Impact: what it is worth', 'Deadline: when it is due'] },
   { name: 'Act', icon: Play, headline: 'Act on the next meaningful step.', copy: 'The interface gets out of the way and puts the right action in reach.', cards: ['Approve request', 'Assign owner', 'Reply to customer'] },
   { name: 'Learn', icon: Sparkles, headline: 'Learn from what happened.', copy: 'Outcomes become context for the next decision instead of disappearing into history.', cards: ['Cycle time improved', 'Risk reduced', 'Customer retained'] },
   { name: 'Improve', icon: GitBranch, headline: 'Improve the way the business runs.', copy: 'Patterns become better decisions, better work and better results.', cards: ['Faster approvals', 'Clearer ownership', 'Better forecasting'] },
@@ -31,10 +33,10 @@ const roles = [
 ]
 
 const mapNodes = [
-  { key: 'customer', label: 'Customer', title: 'Acme Industries', detail: 'New request · ₦2.4m opportunity' },
-  { key: 'work', label: 'Work', title: 'Implementation', detail: '3 milestones · 1 at risk' },
-  { key: 'people', label: 'People', title: 'Operations', detail: 'Owner · Ada · 2 decisions' },
-  { key: 'money', label: 'Money', title: 'Cash outcome', detail: 'Invoice · ₦2.4m · due Friday' },
+  { key: 'customer', label: 'Customer', title: 'Request', detail: 'What the customer needs' },
+  { key: 'work', label: 'Work', title: 'Delivery', detail: 'Milestones and blockers' },
+  { key: 'people', label: 'People', title: 'Ownership', detail: 'Who acts, who approves' },
+  { key: 'money', label: 'Money', title: 'Value', detail: 'The amount it represents' },
 ]
 
 function useReveal() {
@@ -122,6 +124,7 @@ export default function LandingCanonical() {
       </header>
 
       <section className="av-home-hero">
+        <AvenizeShaderField />
         <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[.92fr_1.08fr] lg:gap-4">
           <div className="av-home-hero__grid" data-home-reveal>
             <p className="av-home-kicker">The Business Operating System</p>
@@ -149,7 +152,7 @@ export default function LandingCanonical() {
             <div className="av-flow-node av-flow-node--people"><b><UserRound size={15} /></b>People</div>
             <div className="av-flow-node av-flow-node--money"><b><CircleDollarSign size={15} /></b>Money</div>
             <div className="av-business-core">
-              <div className="av-business-core__top"><span>Avenize</span><span className="av-business-core__mark"><AvenizeMark size={23} /></span></div>
+              <div className="av-business-core__top"><span>Avenize</span><span className="av-business-core__mark"><AvenizeLiquidMark size={23} /></span></div>
               <div>
                 <div className="av-business-core__title">One operating picture.</div>
                 <div className="av-business-core__state mt-4"><i />Business is in motion</div>
@@ -203,6 +206,7 @@ export default function LandingCanonical() {
           </div>
 
           <div className="av-business-map" data-home-reveal aria-label="Connected business map">
+            <p className="av-map-note">Illustrative workflow — the connections Avenize makes. Not real customer data.</p>
             <svg className="av-map-svg" viewBox="0 0 1000 580" preserveAspectRatio="none" aria-hidden="true">
               <path className="av-map-path" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
               <path className="av-map-path" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />

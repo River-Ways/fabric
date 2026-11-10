@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test'
+
+test('public Avenize homepage progressively enhances without losing the accessible map', async ({ page }) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+
+  const response = await page.goto('/marketing/index.html', { waitUntil: 'domcontentloaded' })
+  expect(response?.status()).toBe(200)
+
+  await expect(page.locator('.home-hero h1')).toBeVisible()
+  await expect(page.locator('#avenize-shader-root canvas')).toHaveCount(1, { timeout: 10_000 })
+  await expect(page.locator('[data-avenize-liquid-mark] .av-liquid-mark svg')).toHaveCount(3)
+  await expect.poll(() => page.evaluate(() => Boolean(customElements.get('liquid-glass')))).toBe(true)
+  await expect(page.locator('liquid-glass.home-product-glass-surface')).toHaveAttribute('preset', 'clear')
+
+  const inlineExecutableScripts = await page
+    .locator('script:not([src]):not([type="application/ld+json"])')
+    .count()
+  expect(inlineExecutableScripts).toBe(0)
+
+  const work = page.locator('.relationship-node[data-topic="work"]')
+  await work.click()
+  await expect(page.locator('#insight-title')).toHaveText('Projects reveal their dependencies.')
+  await expect(page.locator('#insight-copy')).toContainText('milestones, blockers and owners')
+  await expect(work).toHaveAttribute('aria-pressed', 'true')
+
+  await page.locator('#relationship-map').scrollIntoViewIfNeeded()
+  const supportsWebGL = await page.evaluate(() => {
+    const probe = document.createElement('canvas')
+    const context = probe.getContext('webgl2') || probe.getContext('webgl')
+    const supported = Boolean(context)
+    context?.getExtension('WEBGL_lose_context')?.loseContext()
+    return supported
+  })
+  const reducedMotion = await page.evaluate(() =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+
+  if (supportsWebGL && !reducedMotion) {
+    await expect(page.locator('#avenize-3d-root canvas')).toHaveCount(1, { timeout: 15_000 })
+  } else {
+    await expect(page.locator('.relationship-node')).toHaveCount(4)
+  }
+
+  expect(pageErrors).toEqual([])
+})

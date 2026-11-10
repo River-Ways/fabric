@@ -925,3 +925,32 @@ html.dark [data-avenize-shell="true"] .av-shell-nav {
 [data-avenize-shell="true"] .av-shell-header .av-shell-search {
   min-height: 44px;
 }
+
+
+/* Immersive identity layer — GPU atmosphere is decorative; HTML remains the source of truth. */
+.av-home-excellence .av-home-hero{isolation:isolate;overflow:hidden}
+.av-home-excellence .av-shader-field{
+  position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;
+  pointer-events:none;opacity:.88;mix-blend-mode:multiply;
+}
+.av-home-excellence .av-home-hero>.mx-auto{position:relative;z-index:1}
+.av-home-excellence .av-business-stage{isolation:isolate}
+.av-liquid-mark-defs{position:absolute;width:0;height:0;overflow:hidden}
+.av-liquid-mark{display:inline-flex;align-items:center;justify-content:center;color:var(--av-home-accent);transform:translateZ(0)}
+.av-liquid-mark svg{display:block;color:currentColor}
+.av-home-excellence .av-business-core__mark{overflow:visible}
+.av-home-excellence .av-business-core__mark .av-liquid-mark{filter:drop-shadow(0 4px 14px rgba(198,243,106,.18))}
+@media(max-width:767px){
+  .av-home-excellence .av-shader-field{opacity:.42;mix-blend-mode:normal}
+}
+@media(prefers-reduced-motion:reduce){
+  .av-home-excellence .av-liquid-mark{filter:none!important}
+  .av-home-excellence .av-liquid-mark-defs feTurbulence animate{display:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .av-home-excellence .av-home-nav__inner{background:rgba(255,255,255,.94)}
+  .av-home-excellence .av-home-secondary{background:rgba(255,255,255,.94)}
+}
+
+/* Label the connected workflow as an illustration, never a fabricated customer record. */
+.av-map-note{margin-top:10px;font-size:.8125rem;letter-spacing:.01em;color:var(--av-home-muted)}
