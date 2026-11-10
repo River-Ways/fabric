@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
-    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
+    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && npm run typecheck:immersive && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
@@ -71,7 +71,8 @@
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "predev": "node scripts/copy-public-hanken-font.mjs",
-    "prebuild": "node scripts/copy-public-hanken-font.mjs"
+    "prebuild": "node scripts/copy-public-hanken-font.mjs",
+    "typecheck:immersive": "tsc -p tsconfig.immersive.json --noEmit"
   },
   "homepage": "https://avenize.com",
   "overrides": {
@@ -95,7 +96,10 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "@react-three/fiber": "9.8.1",
+    "@surdeddd/liquidglass": "0.12.0",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -119,6 +123,8 @@
     "typescript": "~7.0.2",
     "vercel": "^62.1.0",
     "vite": "^8.3.2",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "@types/three": "0.186.0",
+    "playwright-core": "1.63.0"
   }
 }
