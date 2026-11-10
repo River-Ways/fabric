@@ -543,7 +543,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       className={`p-3 rounded-xl border text-left transition ${
                         triggerType === trigger.type
                           ? 'border-[var(--av-accent)] bg-[var(--av-accent)]/5'
-                          : 'border-[var(--av-border)] hover:border-black/[0.15]'
+                          : 'border-[var(--av-border)] hover:border-[var(--av-text-muted)]'
                       }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
@@ -591,7 +591,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       className={`p-3 rounded-xl border text-left transition ${
                         actionType === action.type
                           ? 'border-[var(--av-accent)] bg-[var(--av-accent)]/5'
-                          : 'border-[var(--av-border)] hover:border-black/[0.15]'
+                          : 'border-[var(--av-border)] hover:border-[var(--av-text-muted)]'
                       }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
