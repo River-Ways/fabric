@@ -424,7 +424,7 @@ export default function Knowledge() {
                       if (space) setSelectedSpace(space)
                       selectPage(page)
                     }}
-                    className="w-full text-left bg-[var(--av-surface-elevated)] rounded-xl p-4  hover:border-black/[0.12] transition"
+                    className="w-full text-left bg-[var(--av-surface-elevated)] rounded-xl p-4  hover:border-[var(--av-text-muted)] transition"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       {page.icon_emoji && <span>{page.icon_emoji}</span>}
