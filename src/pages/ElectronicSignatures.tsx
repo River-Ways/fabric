@@ -36,7 +36,7 @@ interface Signer {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  draft: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  draft: 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]',
   pending: 'bg-[var(--av-warning)]/10 text-[var(--av-warning)]',
   viewed: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
   signed: 'bg-[var(--av-success)]/10 text-[var(--av-success)]',
@@ -361,8 +361,8 @@ export default function ElectronicSignatures() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-black">Electronic Signatures</h1>
-          <p className="text-sm text-black/60 mt-1">
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Electronic Signatures</h1>
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
             Send documents for digital signature
           </p>
         </div>
@@ -376,70 +376,70 @@ export default function ElectronicSignatures() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-primary)]/10 flex items-center justify-center">
               <FileSignature size={20} className="text-[var(--av-primary)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.total}</p>
-              <p className="text-xs text-black/60">Total</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Total</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-warning)]/10 flex items-center justify-center">
               <Clock size={20} className="text-[var(--av-warning)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.pending}</p>
-              <p className="text-xs text-black/60">Pending</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Pending</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-success)]/10 flex items-center justify-center">
               <CheckCircle size={20} className="text-[var(--av-success)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.signed}</p>
-              <p className="text-xs text-black/60">Signed</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Signed</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[#9AA0A6]/10 flex items-center justify-center">
               <Edit size={20} className="text-[#9AA0A6]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.draft}</p>
-              <p className="text-xs text-black/60">Drafts</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Drafts</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl p-4 shadow-sm mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm mb-6">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-secondary)]" />
             <input
               type="text"
               placeholder="Search signature requests..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+            className="px-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
           >
             <option value="all">All Status</option>
             <option value="draft">Draft</option>
@@ -470,23 +470,23 @@ export default function ElectronicSignatures() {
           tip={!(searchQuery || filterStatus !== 'all') ? "Add the document, the signers, and Avenize generates the signing link and audit trail." : undefined}
         />
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-surface-2)]">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Document</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Signers</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Expires</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-black/60 uppercase">Actions</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Document</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Signers</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Status</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Expires</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-[var(--av-text-secondary)] uppercase">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/5">
+            <tbody className="divide-y divide-[var(--av-border)]">
               {filteredRequests.map(request => (
-                <tr key={request.id} className="hover:bg-[#F8F9FA]/50 transition">
+                <tr key={request.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                   <td className="px-4 py-3">
-                    <p className="font-medium text-black">{request.title}</p>
-                    <p className="text-sm text-black/60">{request.document_name}</p>
+                    <p className="font-medium text-[var(--av-text)]">{request.title}</p>
+                    <p className="text-sm text-[var(--av-text-secondary)]">{request.document_name}</p>
                   </td>
                   <td className="px-4 py-3">
                     {request.signers.length > 0 ? (
@@ -494,20 +494,20 @@ export default function ElectronicSignatures() {
                         {request.signers.slice(0, 3).map((signer, _i) => (
                           <div
                             key={signer.id}
-                            className="w-8 h-8 rounded-full bg-[var(--av-primary)]/10 flex items-center justify-center text-xs font-medium text-[var(--av-primary)] border-2 border-white"
+                            className="w-8 h-8 rounded-full bg-[var(--av-primary)]/10 flex items-center justify-center text-xs font-medium text-[var(--av-primary)] border-2 border-[var(--av-surface)]"
                             title={signer.name}
                           >
                             {signer.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                           </div>
                         ))}
                         {request.signers.length > 3 && (
-                          <div className="w-8 h-8 rounded-full bg-[#F8F9FA] flex items-center justify-center text-xs font-medium text-black/60 border-2 border-white">
+                          <div className="w-8 h-8 rounded-full bg-[var(--av-surface-2)] flex items-center justify-center text-xs font-medium text-[var(--av-text-secondary)] border-2 border-[var(--av-surface)]">
                             +{request.signers.length - 3}
                           </div>
                         )}
                       </div>
                     ) : (
-                      <span className="text-sm text-black/40">No signers added</span>
+                      <span className="text-sm text-[var(--av-text-secondary)]">No signers added</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -515,7 +515,7 @@ export default function ElectronicSignatures() {
                       {request.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-black/60">
+                  <td className="px-4 py-3 text-sm text-[var(--av-text-secondary)]">
                     {formatDate(request.expires_at)}
                   </td>
                   <td className="px-4 py-3">
@@ -540,18 +540,18 @@ export default function ElectronicSignatures() {
                       )}
                       <button
                         onClick={() => window.open(request.document_url, '_blank', 'noopener,noreferrer')}
-                        className="p-2 hover:bg-black/5 rounded-lg transition"
+                        className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition"
                         title="View document"
                       >
-                        <Eye size={16} className="text-black/60" />
+                        <Eye size={16} className="text-[var(--av-text-secondary)]" />
                       </button>
                       <a
                         href={request.document_url}
                         download={request.document_name || 'document'}
-                        className="p-2 hover:bg-black/5 rounded-lg transition"
+                        className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition"
                         title="Download document"
                       >
-                        <Download size={16} className="text-black/60" />
+                        <Download size={16} className="text-[var(--av-text-secondary)]" />
                       </a>
                       <button
                         onClick={() => deleteRequest(request)}
@@ -628,7 +628,7 @@ export default function ElectronicSignatures() {
               onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)}
               className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--av-primary)]/10 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--av-primary)]"
             />
-            <p className="mt-1 text-xs text-black/50">
+            <p className="mt-1 text-xs text-[var(--av-text-secondary)]">
               {documentFile
                 ? `${documentFile.name} · ${(documentFile.size / 1024 / 1024).toFixed(2)} MB`
                 : 'Your signers will see this exact file. PDF, Word or an image.'}
