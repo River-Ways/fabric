@@ -312,7 +312,7 @@ export default function AppraisalsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <div className="flex items-center justify-between">
@@ -425,7 +425,7 @@ export default function AppraisalsPage() {
             filteredReviews.map((review) => (
               <div key={review.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                 <div
-                  className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
+                  className="p-4 flex items-center gap-4 cursor-pointer hover:bg-[var(--av-surface-2)]"
                   onClick={() => setExpandedReview(expandedReview === review.id ? null : review.id)}
                 >
                   <div className="w-10 h-10 rounded-full bg-[var(--av-primary-soft)] flex items-center justify-center text-[var(--av-primary)] font-medium">
@@ -451,7 +451,7 @@ export default function AppraisalsPage() {
                 </div>
 
                 {expandedReview === review.id && (
-                  <div className="border-t border-[var(--av-border)] p-4 bg-gray-50">
+                  <div className="border-t border-[var(--av-border)] p-4 bg-[var(--av-surface-2)]">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {/* Ratings */}
                       <div>
@@ -508,7 +508,7 @@ export default function AppraisalsPage() {
                       <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--av-border)]">
                         <button
                           onClick={() => openModal(review)}
-                          className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                          className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                         >
                           <Edit2 className="w-4 h-4" /> Edit
                         </button>
@@ -657,7 +657,7 @@ export default function AppraisalsPage() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                 >
                   Cancel
                 </button>
