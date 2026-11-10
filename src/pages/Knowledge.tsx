@@ -294,7 +294,7 @@ export default function Knowledge() {
           className={`w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition ${
             selectedPage?.id === page.id
               ? 'bg-[var(--av-accent)]/10 text-[var(--av-accent)]'
-              : 'hover:bg-black/10 text-black/60'
+              : 'hover:bg-[var(--av-surface-2)] text-[var(--av-text-secondary)]'
           }`}
           style={{ paddingLeft: `${12 + depth * 16}px` }}
         >
@@ -309,11 +309,11 @@ export default function Knowledge() {
           {page.icon_emoji ? (
             <span className="text-sm">{page.icon_emoji}</span>
           ) : (
-            <FileText size={14} className="text-black" />
+            <FileText size={14} className="text-[var(--av-text)]" />
           )}
           <span className="truncate flex-1 text-left">{page.title || 'Untitled'}</span>
           {page.children && page.children.length > 0 && (
-            <span className="text-xs text-black">{page.children.length}</span>
+            <span className="text-xs text-[var(--av-text)]">{page.children.length}</span>
           )}
         </button>
         {expandedPages.has(page.id) && page.children && (
@@ -326,24 +326,24 @@ export default function Knowledge() {
   return (
     <div className="av-full-height av-full-height-app flex">
       {/* Sidebar */}
-      <div className={`${sidebarOpen ? 'w-64' : 'w-0'} bg-white border-r border-black/[0.06] flex flex-col transition-all overflow-hidden`}>
+      <div className={`${sidebarOpen ? 'w-64' : 'w-0'} bg-[var(--av-surface-elevated)] border-r border-[var(--av-border)] flex flex-col transition-all overflow-hidden`}>
         {/* Search */}
-        <div className="p-3 border-b border-black/[0.06]">
+        <div className="p-3 border-b border-[var(--av-border)]">
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-black" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search pages..."
-              className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
+              className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
             />
           </div>
         </div>
 
         {/* Spaces */}
-        <div className="border-b border-black/[0.06]">
+        <div className="border-b border-[var(--av-border)]">
           <div className="px-3 py-2 flex items-center justify-between">
-            <span className="text-xs font-medium text-black uppercase tracking-wide">Spaces</span>
+            <span className="text-xs font-medium text-[var(--av-text)] uppercase tracking-wide">Spaces</span>
             <button
               onClick={async () => {
                 const name = prompt('Space name:')
@@ -361,7 +361,7 @@ export default function Knowledge() {
                   showToast('Space created', 'success')
                 }
               }}
-              className="p-1 hover:bg-black/[0.05] rounded text-black hover:text-black"
+              className="p-1 hover:bg-black/[0.05] rounded text-[var(--av-text)] hover:text-[var(--av-text)]"
             >
               <Plus size={14} />
             </button>
@@ -373,7 +373,7 @@ export default function Knowledge() {
               className={`w-full px-3 py-2 flex items-center gap-2 text-sm transition ${
                 selectedSpace?.id === space.id
                   ? 'bg-[var(--av-accent)]/10 text-[var(--av-accent)]'
-                  : 'hover:bg-black/10 text-black/60'
+                  : 'hover:bg-[var(--av-surface-2)] text-[var(--av-text-secondary)]'
               }`}
             >
               <span>{space.icon_emoji}</span>
@@ -385,10 +385,10 @@ export default function Knowledge() {
         {/* Pages Tree */}
         <div className="flex-1 overflow-y-auto py-2">
           <div className="px-3 py-2 flex items-center justify-between">
-            <span className="text-xs font-medium text-black uppercase tracking-wide">Pages</span>
+            <span className="text-xs font-medium text-[var(--av-text)] uppercase tracking-wide">Pages</span>
             <button
               onClick={() => setShowNewPage(true)}
-              className="p-1 hover:bg-black/[0.05] rounded text-black hover:text-black"
+              className="p-1 hover:bg-black/[0.05] rounded text-[var(--av-text)] hover:text-[var(--av-text)]"
             >
               <Plus size={14} />
             </button>
@@ -410,7 +410,7 @@ export default function Knowledge() {
         {searchQuery ? (
           /* Search Results */
           <div className="flex-1 overflow-y-auto p-6">
-            <h2 className="text-sm font-medium text-black mb-4">Search results for "{searchQuery}"</h2>
+            <h2 className="text-sm font-medium text-[var(--av-text)] mb-4">Search results for "{searchQuery}"</h2>
             {searchResults.length === 0 ? (
               <AvenizeState kind="no-results" title="No pages found" description="Try a different search term." compact />
             ) : (
@@ -424,13 +424,13 @@ export default function Knowledge() {
                       if (space) setSelectedSpace(space)
                       selectPage(page)
                     }}
-                    className="w-full text-left bg-white rounded-xl p-4  hover:border-black/[0.12] transition"
+                    className="w-full text-left bg-[var(--av-surface-elevated)] rounded-xl p-4  hover:border-black/[0.12] transition"
                   >
                     <div className="flex items-center gap-2 mb-1">
                       {page.icon_emoji && <span>{page.icon_emoji}</span>}
-                      <span className="font-medium text-black">{page.title}</span>
+                      <span className="font-medium text-[var(--av-text)]">{page.title}</span>
                     </div>
-                    <p className="text-xs text-black">in {(page as any).kb_spaces?.name}</p>
+                    <p className="text-xs text-[var(--av-text)]">in {(page as any).kb_spaces?.name}</p>
                   </button>
                 ))}
               </div>
@@ -440,30 +440,30 @@ export default function Knowledge() {
           /* Page Editor */
           <div className="flex-1 flex flex-col">
             {/* Toolbar */}
-            <div className="px-6 py-3 bg-white border-b border-black/[0.06] flex items-center gap-2">
+            <div className="px-6 py-3 bg-[var(--av-surface-elevated)] border-b border-[var(--av-border)] flex items-center gap-2">
               <button
                 onClick={() => { setSelectedPage(null); setEditingPage(null) }}
-                className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60 md:hidden"
+                className="p-2 hover:bg-black/[0.05] rounded-lg text-[var(--av-text)] hover:text-[var(--av-text-secondary)] md:hidden"
               >
                 <ArrowLeft size={18} />
               </button>
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60 hidden md:block"
+                className="p-2 hover:bg-black/[0.05] rounded-lg text-[var(--av-text)] hover:text-[var(--av-text-secondary)] hidden md:block"
               >
                 <Book size={18} />
               </button>
               <div className="flex-1" />
               <button
                 onClick={() => duplicatePage(selectedPage)}
-                className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60"
+                className="p-2 hover:bg-black/[0.05] rounded-lg text-[var(--av-text)] hover:text-[var(--av-text-secondary)]"
                 title="Duplicate"
               >
                 <Copy size={16} />
               </button>
               <button
                 onClick={() => setShowHistory(true)}
-                className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60"
+                className="p-2 hover:bg-black/[0.05] rounded-lg text-[var(--av-text)] hover:text-[var(--av-text-secondary)]"
                 title="History"
               >
                 <Clock size={16} />
@@ -487,19 +487,19 @@ export default function Knowledge() {
 
             {/* Editor */}
             <div className="flex-1 overflow-y-auto px-6 py-8">
-              <div className="max-w-3xl mx-auto bg-white rounded-2xl  p-8 shadow-sm">
+              <div className="max-w-3xl mx-auto bg-[var(--av-surface-elevated)] rounded-2xl  p-8 shadow-sm">
                 {/* Title */}
                 <input
                   value={editingPage.title}
                   onChange={(e) => setEditingPage((prev) => prev ? { ...prev, title: e.target.value } : null)}
                   placeholder="Untitled"
-                  className="w-full text-3xl font-bold text-black mb-8 border-none outline-none placeholder:text-black/50"
+                  className="w-full text-3xl font-bold text-[var(--av-text)] mb-8 border-none outline-none placeholder:text-[var(--av-text-muted)]"
                 />
 
                 {/* Simple Editor UI */}
                 <div className="space-y-4">
                   {/* Toolbar */}
-                  <div className="flex items-center gap-1 pb-4 border-b border-black/[0.06]">
+                  <div className="flex items-center gap-1 pb-4 border-b border-[var(--av-border)]">
                     {[
                       { label: 'H1', action: () => {} },
                       { label: 'H2', action: () => {} },
@@ -540,12 +540,12 @@ export default function Knowledge() {
                       setEditingPage((prev) => prev ? { ...prev, content: newContent } : null)
                     }}
                     placeholder="Start writing, or type '/' for commands..."
-                    className="w-full min-h-[400px] text-base text-black resize-none outline-none placeholder:text-black"
+                    className="w-full min-h-[400px] text-base text-[var(--av-text)] resize-none outline-none placeholder:text-[var(--av-text)]"
                   />
                 </div>
 
                 {/* Meta */}
-                <div className="mt-8 pt-4 border-t border-black/[0.06] flex items-center gap-4 text-xs text-black">
+                <div className="mt-8 pt-4 border-t border-[var(--av-border)] flex items-center gap-4 text-xs text-[var(--av-text)]">
                   <span className="flex items-center gap-1">
                     <User size={12} />
                     Last edited {formatDate(new Date(selectedPage.updated_at))}
@@ -561,8 +561,8 @@ export default function Knowledge() {
               <div className="w-20 h-20 rounded-2xl avenize-gradient flex items-center justify-center text-white text-3xl mx-auto mb-6">
                 📚
               </div>
-              <h2 className="text-xl font-semibold text-black mb-2">Knowledge Base</h2>
-              <p className="text-sm text-black mb-6">
+              <h2 className="text-xl font-semibold text-[var(--av-text)] mb-2">Knowledge Base</h2>
+              <p className="text-sm text-[var(--av-text)] mb-6">
                 Your team's documentation hub. Create pages, organize with spaces, and keep everything in one place.
               </p>
               <button
@@ -579,21 +579,21 @@ export default function Knowledge() {
 
       {/* New Page Modal */}
       {showNewPage && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
-            <h3 className="text-lg font-semibold text-black mb-4">Create new page</h3>
+        <div className="fixed inset-0 bg-[var(--av-surface-2)]0 flex items-center justify-center z-50 p-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-md shadow-xl">
+            <h3 className="text-lg font-semibold text-[var(--av-text)] mb-4">Create new page</h3>
             <input
               value={newPageTitle}
               onChange={(e) => setNewPageTitle(e.target.value)}
               placeholder="Page title"
-              className="w-full px-4 py-3 rounded-xl border border-black/10 mb-3 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] mb-3 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && createPage()}
             />
             <div className="flex gap-3">
               <button
                 onClick={() => { setShowNewPage(false); setNewPageTitle(''); setNewPageParent(null) }}
-                className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm hover:bg-black/10"
+                className="flex-1 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-2)]"
               >
                 Cancel
               </button>
@@ -610,8 +610,8 @@ export default function Knowledge() {
 
       {/* History Sidebar */}
       {showHistory && (
-        <div className="fixed right-0 top-0 bottom-0 w-80 bg-white  shadow-xl z-50 flex flex-col">
-          <div className="px-4 py-3 border-b border-black/[0.06] flex items-center justify-between">
+        <div className="fixed right-0 top-0 bottom-0 w-80 bg-[var(--av-surface-elevated)]  shadow-xl z-50 flex flex-col">
+          <div className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between">
             <h3 className="font-medium">Page History</h3>
             <button aria-label="Close" onClick={() => setShowHistory(false)} className="p-1 hover:bg-black/[0.05] rounded">
               ✕
@@ -619,12 +619,12 @@ export default function Knowledge() {
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {history.length === 0 ? (
-              <p className="text-sm text-black text-center py-8">No history yet</p>
+              <p className="text-sm text-[var(--av-text)] text-center py-8">No history yet</p>
             ) : (
               history.map((v, i) => (
                 <div key={i} className="p-3 rounded-xl bg-black/[0.02]">
-                  <p className="text-sm font-medium text-black">{v.title}</p>
-                  <p className="text-xs text-black mt-1">Version {history.length - i}</p>
+                  <p className="text-sm font-medium text-[var(--av-text)]">{v.title}</p>
+                  <p className="text-xs text-[var(--av-text)] mt-1">Version {history.length - i}</p>
                   <button
                     onClick={() => {
                       setEditingPage((prev) => prev ? { ...prev, content: v.content } : null)
