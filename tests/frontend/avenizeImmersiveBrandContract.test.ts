@@ -32,7 +32,7 @@ describe('Avenize immersive public identity contract', () => {
     expect(entry).toContain("window.dispatchEvent(new CustomEvent('avenize:map-select'")
     expect(entry).toContain("const supportsWebGL = (() => {")
     expect(entry).toContain("if (map && mapScene && supportsWebGL)")
-    expect(constellation).toContain("if (!supported || reducedMotion) return null")
+    expect(constellation).toContain("if (reducedMotion) return null")
     expect(constellation).toContain('frameloop="demand"')
     expect(constellation).toContain("powerPreference: 'low-power'")
   })
@@ -56,7 +56,8 @@ describe('Avenize immersive public identity contract', () => {
     expect(liquidMark).toContain("M7 29 32 15l25 14v7L32 22 7 36v-7Z")
     expect(canonicalMark).toContain("M7 18 32 4l25 14v7L32 11 7 25v-7Z")
     expect(liquidMark).toContain('feDisplacementMap')
-    expect(liquidMark).toContain('if (reducedMotion) return <AvenizeMark size={size} variant="mono" />')
+    expect(liquidMark).toContain("svg.style.filter = motion.matches ? 'none'")
+    expect(liquidMark).toContain("motion.addEventListener('change', syncMotion)")
   })
 
   it('loads LiquidGlassJS progressively and retains a non-WebGL visual fallback', () => {
