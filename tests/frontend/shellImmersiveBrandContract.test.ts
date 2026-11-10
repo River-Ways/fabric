@@ -106,6 +106,23 @@ describe('Avenize app-shell brand continuity', () => {
     }
   })
 
+  it('keeps Operations, notifications and workforce workflows on shared theme tokens', () => {
+    const modules = [
+      read('src/pages/Operations.tsx'),
+      read('src/pages/Notifications.tsx'),
+      read('src/pages/ExpenseClaims.tsx'),
+      read('src/pages/AssetManagement.tsx'),
+      read('src/pages/LeaveManagement.tsx'),
+      read('src/pages/Departments.tsx'),
+      read('src/pages/TimeTracking.tsx'),
+      read('src/pages/CompanyWall.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-surface')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
+    }
+  })
+
   it('keeps meeting empty states readable and gates creation only on required context', () => {
     const meetings = read('src/pages/Meetings.tsx')
     const state = read('src/components/AvenizeState.tsx')
