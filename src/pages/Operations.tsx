@@ -92,62 +92,62 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
     <div>
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]/10 flex items-center justify-center">
               <AlertCircle size={20} className="text-[var(--av-danger)]" />
             </div>
             <div className="text-2xl font-bold">{stats.openIssues}</div>
           </div>
-          <div className="text-sm text-black">Open Issues</div>
+          <div className="text-sm text-[var(--av-text)]">Open Issues</div>
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]/10 flex items-center justify-center">
               <Scale size={20} className="text-[var(--av-warning)]" />
             </div>
             <div className="text-2xl font-bold">{stats.pendingCompliance}</div>
           </div>
-          <div className="text-sm text-black">Compliance Items</div>
+          <div className="text-sm text-[var(--av-text)]">Compliance Items</div>
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]/10 flex items-center justify-center">
               <BookOpen size={20} className="text-[var(--av-success)]" />
             </div>
             <div className="text-2xl font-bold">{stats.activeSOPs}</div>
           </div>
-          <div className="text-sm text-black">Active SOPs</div>
+          <div className="text-sm text-[var(--av-text)]">Active SOPs</div>
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
               <GitBranch size={20} className="text-[var(--av-primary)]" />
             </div>
             <div className="text-2xl font-bold">{stats.pendingApprovals}</div>
           </div>
-          <div className="text-sm text-black">Pending Approvals</div>
+          <div className="text-sm text-[var(--av-text)]">Pending Approvals</div>
         </div>
       </div>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <h3 className="font-medium mb-3">Quick Actions</h3>
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => onNavigate('issues')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
+            <button onClick={() => onNavigate('issues')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-[var(--av-surface-2)] text-left">
               <Plus size={18} className="text-[var(--av-primary)]" />
               <span className="text-sm">Report Issue</span>
             </button>
-            <button onClick={() => onNavigate('announcements')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
+            <button onClick={() => onNavigate('announcements')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-[var(--av-surface-2)] text-left">
               <Bell size={18} className="text-[var(--av-primary)]" />
               <span className="text-sm">Announcement</span>
             </button>
-            <button onClick={() => onNavigate('sops')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
+            <button onClick={() => onNavigate('sops')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-[var(--av-surface-2)] text-left">
               <FileText size={18} className="text-[var(--av-primary)]" />
               <span className="text-sm">New SOP</span>
             </button>
-            <button onClick={() => onNavigate('compliance')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-black/10 text-left">
+            <button onClick={() => onNavigate('compliance')} className="flex items-center gap-2 p-3 rounded-xl hover:bg-[var(--av-surface-2)] text-left">
               <ScrollText size={18} className="text-[var(--av-primary)]" />
               <span className="text-sm">Compliance</span>
             </button>
@@ -155,20 +155,20 @@ function OverviewTab({ businessId, onNavigate }: { businessId?: string; staff: a
         </div>
 
         {/* Recent Announcements */}
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <h3 className="font-medium mb-3">Recent Announcements</h3>
           {recentAnnouncements.length === 0 ? (
-            <p className="text-sm text-black py-4 text-center">No announcements yet</p>
+            <p className="text-sm text-[var(--av-text)] py-4 text-center">No announcements yet</p>
           ) : (
             <div className="space-y-3">
               {recentAnnouncements.map((ann) => (
-                <div key={ann.id} className="p-3 bg-black/10 rounded-xl">
+                <div key={ann.id} className="p-3 bg-[var(--av-surface-2)] rounded-xl">
                   <div className="flex items-center gap-2">
                     {ann.priority === 'urgent' && <span className="text-xs bg-[var(--av-danger-soft)] text-[var(--av-danger)] px-2 py-0.5 rounded">Urgent</span>}
                     {ann.is_pinned && <Pin size={12} className="text-[var(--av-warning)]" />}
                   </div>
                   <p className="font-medium text-sm mt-1">{ann.title}</p>
-                  <p className="text-xs text-black mt-1">{formatDate(new Date(ann.created_at))}</p>
+                  <p className="text-xs text-[var(--av-text)] mt-1">{formatDate(new Date(ann.created_at))}</p>
                 </div>
               ))}
             </div>
@@ -224,7 +224,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
   }
 
   const priorityColors: Record<string, string> = {
-    low: 'bg-white text-black',
+    low: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
     normal: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     high: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     urgent: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
@@ -243,25 +243,25 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="Announcement Title"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <textarea
             placeholder="Announcement content..."
             value={form.content}
             onChange={(e) => setForm({ ...form, content: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             rows={4}
             required
           />
           <div className="grid grid-cols-3 gap-3">
-            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="general">General</option>
               <option value="hr">HR</option>
               <option value="finance">Finance</option>
@@ -269,7 +269,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
               <option value="security">Security</option>
               <option value="event">Event</option>
             </select>
-            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="low">Low Priority</option>
               <option value="normal">Normal</option>
               <option value="high">High</option>
@@ -287,26 +287,26 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : announcements.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Bell size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No announcements yet</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+          <Bell size={48} className="mx-auto text-[var(--av-text-muted)] mb-3" />
+          <p className="text-[var(--av-text)]">No announcements yet</p>
         </div>
       ) : (
         <div className="space-y-3">
           {announcements.map((ann) => (
-            <div key={ann.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={ann.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     {ann.is_pinned && <Pin size={14} className="text-[var(--av-warning)]" />}
                     <span className={`text-xs px-2 py-0.5 rounded-full ${priorityColors[ann.priority]}`}>{ann.priority}</span>
-                    <span className="text-xs bg-black/10 px-2 py-0.5 rounded-full text-black capitalize">{ann.category}</span>
+                    <span className="text-xs bg-[var(--av-surface-2)] px-2 py-0.5 rounded-full text-[var(--av-text)] capitalize">{ann.category}</span>
                   </div>
                   <h3 className="font-medium">{ann.title}</h3>
-                  <p className="text-sm text-black/60 mt-2">{ann.content}</p>
-                  <p className="text-xs text-black mt-3">{formatDate(new Date(ann.created_at), { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+                  <p className="text-sm text-[var(--av-text-secondary)] mt-2">{ann.content}</p>
+                  <p className="text-xs text-[var(--av-text)] mt-3">{formatDate(new Date(ann.created_at), { month: 'long', day: 'numeric', year: 'numeric' })}</p>
                 </div>
               </div>
             </div>
@@ -354,7 +354,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
   }
 
   const priorityColors: Record<string, string> = {
-    low: 'bg-white text-black',
+    low: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
     medium: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     high: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     critical: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
@@ -365,7 +365,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
     acknowledged: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     in_progress: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     resolved: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    closed: 'bg-white text-black',
+    closed: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
   }
 
   return (
@@ -378,11 +378,11 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Issue title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <textarea placeholder="Describe the issue..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" rows={3} required />
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
+          <input type="text" placeholder="Issue title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+          <textarea placeholder="Describe the issue..." value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" rows={3} required />
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.issue_type} onChange={(e) => setForm({ ...form, issue_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.issue_type} onChange={(e) => setForm({ ...form, issue_type: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="internal">Internal</option>
               <option value="bug">Bug</option>
               <option value="process">Process</option>
@@ -390,7 +390,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
               <option value="safety">Safety</option>
               <option value="customer">Customer</option>
             </select>
-            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
@@ -402,26 +402,26 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : issues.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <CheckCircle2 size={48} className="mx-auto text-[var(--av-success)] mb-3" />
-          <p className="text-black">No open issues!</p>
-          <p className="text-sm text-black mt-1">Everything is running smoothly</p>
+          <p className="text-[var(--av-text)]">No open issues!</p>
+          <p className="text-sm text-[var(--av-text)] mt-1">Everything is running smoothly</p>
         </div>
       ) : (
         <div className="space-y-3">
           {issues.map((issue) => (
-            <div key={issue.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={issue.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className={`text-xs px-2 py-0.5 rounded-full ${priorityColors[issue.priority]}`}>{issue.priority}</span>
                     <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[issue.status]}`}>{issue.status.replace('_', ' ')}</span>
-                    <span className="text-xs text-black capitalize">{issue.issue_type}</span>
+                    <span className="text-xs text-[var(--av-text)] capitalize">{issue.issue_type}</span>
                   </div>
                   <h3 className="font-medium">{issue.title}</h3>
-                  <p className="text-sm text-black/60 mt-1">{issue.description}</p>
+                  <p className="text-sm text-[var(--av-text-secondary)] mt-1">{issue.description}</p>
                 </div>
                 <button onClick={async () => {
                   const { error } = await supabase.from('issues').update({ status: 'resolved' }).eq('id', issue.id)
@@ -478,11 +478,11 @@ function SOPsTab({ businessId }: { businessId?: string }) {
   }
 
   const statusColors: Record<string, string> = {
-    draft: 'bg-white text-black',
+    draft: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
     review: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     approved: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
     active: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    archived: 'bg-white text-black',
+    archived: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
   }
 
   const categoryIcons: Record<string, any> = {
@@ -499,24 +499,24 @@ function SOPsTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="SOP Title"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <textarea
             placeholder="Describe this procedure..."
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             rows={3}
           />
           <div className="grid grid-cols-3 gap-3">
-            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="hr">HR</option>
               <option value="finance">Finance</option>
               <option value="operations">Operations</option>
@@ -526,7 +526,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
               <option value="compliance">Compliance</option>
               <option value="other">Other</option>
             </select>
-            <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="draft">Draft</option>
               <option value="review">Review</option>
               <option value="approved">Approved</option>
@@ -537,7 +537,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
               placeholder="Version"
               value={form.version}
               onChange={(e) => setForm({ ...form, version: e.target.value })}
-              className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
           </div>
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
@@ -547,29 +547,29 @@ function SOPsTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : sops.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <BookOpen size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No SOPs created yet</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+          <BookOpen size={48} className="mx-auto text-[var(--av-text-muted)] mb-3" />
+          <p className="text-[var(--av-text)]">No SOPs created yet</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {sops.map((sop) => {
             const Icon = categoryIcons[sop.category] || BookOpen
             return (
-              <div key={sop.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+              <div key={sop.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
                     <Icon size={20} className="text-[var(--av-primary)]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs bg-black/10 px-2 py-0.5 rounded text-black capitalize">{sop.category}</span>
+                      <span className="text-xs bg-[var(--av-surface-2)] px-2 py-0.5 rounded text-[var(--av-text)] capitalize">{sop.category}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[sop.status]}`}>{sop.status}</span>
                     </div>
                     <h3 className="font-medium">{sop.title}</h3>
-                    {sop.description && <p className="text-sm text-black mt-1">{sop.description}</p>}
+                    {sop.description && <p className="text-sm text-[var(--av-text)] mt-1">{sop.description}</p>}
                   </div>
                 </div>
               </div>
@@ -634,24 +634,24 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="Workflow Name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <textarea
             placeholder="Describe when this workflow runs..."
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             rows={3}
           />
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.workflow_type} onChange={(e) => setForm({ ...form, workflow_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.workflow_type} onChange={(e) => setForm({ ...form, workflow_type: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="approval">Approval</option>
               <option value="onboarding">Onboarding</option>
               <option value="offboarding">Offboarding</option>
@@ -674,29 +674,29 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : workflows.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <GitBranch size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No workflows created</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+          <GitBranch size={48} className="mx-auto text-[var(--av-text-muted)] mb-3" />
+          <p className="text-[var(--av-text)]">No workflows created</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {workflows.map((wf) => {
             const Icon = typeIcons[wf.workflow_type] || GitBranch
             return (
-              <div key={wf.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+              <div key={wf.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
                     <Icon size={20} className="text-[var(--av-primary)]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs bg-black/10 px-2 py-0.5 rounded text-black capitalize">{wf.workflow_type}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${wf.is_active ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-white text-black'}`}>{wf.is_active ? 'Active' : 'Inactive'}</span>
+                      <span className="text-xs bg-[var(--av-surface-2)] px-2 py-0.5 rounded text-[var(--av-text)] capitalize">{wf.workflow_type}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${wf.is_active ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'}`}>{wf.is_active ? 'Active' : 'Inactive'}</span>
                     </div>
                     <h3 className="font-medium mt-1">{wf.name}</h3>
-                    {wf.description && <p className="text-sm text-black mt-1">{wf.description}</p>}
+                    {wf.description && <p className="text-sm text-[var(--av-text)] mt-1">{wf.description}</p>}
                   </div>
                 </div>
               </div>
@@ -767,13 +767,13 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="Compliance requirement"
             value={form.requirement}
             onChange={(e) => setForm({ ...form, requirement: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <div className="grid grid-cols-2 gap-3">
@@ -782,17 +782,17 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
               placeholder="Regulation (e.g. NDPR, FIRS)"
               value={form.regulation}
               onChange={(e) => setForm({ ...form, regulation: e.target.value })}
-              className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
             <input
               type="date"
               value={form.due_date}
               onChange={(e) => setForm({ ...form, due_date: e.target.value })}
-              className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.compliance_type} onChange={(e) => setForm({ ...form, compliance_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.compliance_type} onChange={(e) => setForm({ ...form, compliance_type: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="data_protection">Data Protection</option>
               <option value="tax">Tax</option>
               <option value="labor">Labor</option>
@@ -801,7 +801,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
               <option value="financial">Financial</option>
               <option value="other">Other</option>
             </select>
-            <select value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="one_time">One Time</option>
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
@@ -814,7 +814,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
             placeholder="Notes..."
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             rows={2}
           />
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
@@ -824,25 +824,25 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : items.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Scale size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No compliance items</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+          <Scale size={48} className="mx-auto text-[var(--av-text-muted)] mb-3" />
+          <p className="text-[var(--av-text)]">No compliance items</p>
         </div>
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
-            <div key={item.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={item.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs bg-black/10 px-2 py-0.5 rounded text-black capitalize">{item.compliance_type}</span>
+                    <span className="text-xs bg-[var(--av-surface-2)] px-2 py-0.5 rounded text-[var(--av-text)] capitalize">{item.compliance_type}</span>
                     <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[item.status]}`}>{item.status.replace('_', ' ')}</span>
                     {item.regulation && <span className="text-xs bg-[var(--av-primary-soft)] text-[var(--av-primary)] px-2 py-0.5 rounded">{item.regulation}</span>}
                   </div>
                   <h3 className="font-medium">{item.requirement}</h3>
-                  {item.due_date && <p className="text-sm text-black mt-1">Due: {formatDate(new Date(item.due_date))}</p>}
+                  {item.due_date && <p className="text-sm text-[var(--av-text)] mt-1">Due: {formatDate(new Date(item.due_date))}</p>}
                 </div>
                 <button onClick={async () => {
                   const { error } = await supabase.from('compliance_items').update({ status: 'compliant', reviewed_at: new Date().toISOString() }).eq('id', item.id)
@@ -921,9 +921,9 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
     contract: 'bg-[var(--av-primary-soft)]/10 text-[var(--av-primary)]',
     template: 'bg-[var(--av-warning-soft)]/10 text-[var(--av-warning)]',
     report: 'bg-[var(--av-success-soft)]/10 text-[var(--av-success)]',
-    legal: 'bg-black/10 text-black',
+    legal: 'bg-[var(--av-surface-2)] text-[var(--av-text)]',
     training: 'bg-[var(--av-success-soft)]/10 text-[var(--av-success)]',
-    other: 'bg-black/10 text-black',
+    other: 'bg-[var(--av-surface-2)] text-[var(--av-text)]',
   }
 
   return (
@@ -936,24 +936,24 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="Document Title"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <textarea
             placeholder="Description..."
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             rows={2}
           />
           <div className="grid grid-cols-2 gap-3">
-            <select value={form.document_type} onChange={(e) => setForm({ ...form, document_type: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm">
+            <select value={form.document_type} onChange={(e) => setForm({ ...form, document_type: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
               <option value="policy">Policy</option>
               <option value="procedure">Procedure</option>
               <option value="contract">Contract</option>
@@ -968,7 +968,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
               placeholder="Version"
               value={form.version}
               onChange={(e) => setForm({ ...form, version: e.target.value })}
-              className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
           </div>
           <input
@@ -984,16 +984,16 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : documents.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Archive size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No documents uploaded</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+          <Archive size={48} className="mx-auto text-[var(--av-text-muted)] mb-3" />
+          <p className="text-[var(--av-text)]">No documents uploaded</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {documents.map((doc) => (
-            <div key={doc.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={doc.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
                   <ScrollText size={20} className="text-[var(--av-primary)]" />
@@ -1001,7 +1001,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className={`text-xs px-2 py-0.5 rounded ${typeColors[doc.document_type]}`}>{doc.document_type}</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${doc.status === 'active' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-white text-black'}`}>v{doc.version}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${doc.status === 'active' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'}`}>v{doc.version}</span>
                   </div>
                   <h3 className="font-medium">{doc.title}</h3>
                 </div>
@@ -1062,14 +1062,14 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <input
               type="text"
               placeholder="Department Name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
               required
             />
             <input
@@ -1077,23 +1077,23 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
               placeholder="Code (e.g. ENG)"
               value={form.code}
               onChange={(e) => setForm({ ...form, code: e.target.value })}
-              className="rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
           </div>
           <textarea
             placeholder="Description..."
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             rows={2}
           />
           <div className="flex items-center gap-2 text-sm">
-            <label className="text-black">Color</label>
+            <label className="text-[var(--av-text)]">Color</label>
             <input
               type="color"
               value={form.color}
               onChange={(e) => setForm({ ...form, color: e.target.value })}
-              className="w-8 h-8 rounded border border-black/10"
+              className="w-8 h-8 rounded border border-[var(--av-border)]"
             />
           </div>
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
@@ -1103,27 +1103,27 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : departments.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Building2 size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No departments created</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+          <Building2 size={48} className="mx-auto text-[var(--av-text-muted)] mb-3" />
+          <p className="text-[var(--av-text)]">No departments created</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {departments.map((dept) => (
-            <div key={dept.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={dept.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${dept.color}20` }}>
                   <Building2 size={20} style={{ color: dept.color }} />
                 </div>
                 <div>
                   <h3 className="font-medium">{dept.name}</h3>
-                  {dept.code && <p className="text-xs text-black">{dept.code}</p>}
+                  {dept.code && <p className="text-xs text-[var(--av-text)]">{dept.code}</p>}
                 </div>
               </div>
-              {dept.description && <p className="text-sm text-black">{dept.description}</p>}
-              <div className="flex items-center gap-4 mt-3 text-sm text-black">
+              {dept.description && <p className="text-sm text-[var(--av-text)]">{dept.description}</p>}
+              <div className="flex items-center gap-4 mt-3 text-sm text-[var(--av-text)]">
                 {dept.headcount > 0 && <span>{dept.headcount} staff</span>}
                 {dept.budget && <span>{formatCurrency(dept.budget)}</span>}
               </div>
