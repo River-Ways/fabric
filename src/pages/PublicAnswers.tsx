@@ -172,7 +172,7 @@ function setCanonical(href: string) {
 
 function PublicHeader() {
   return (
-    <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl">
+    <header className="border-b border-[var(--av-border)] bg-[var(--av-surface-elevated)] backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
         <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
         <div className="flex items-center gap-2">
