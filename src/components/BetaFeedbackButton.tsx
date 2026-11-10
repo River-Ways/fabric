@@ -118,14 +118,14 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
         <AvenizeOverlay open onOpenChange={(open) => { if (!open) setIsOpen(false) }} kind="modal" side="center" ariaLabel="Report a Bug">
           <div className="av-modal-panel flex w-full flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-black/5">
+            <div className="flex items-center justify-between p-4 border-b border-[var(--av-border)]">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
                   <Bug size={20} className="text-[var(--av-warning)]" />
                 </div>
                 <div>
                   <h2 className="font-semibold">Report a Bug</h2>
-                  <p className="text-xs text-black">
+                  <p className="text-xs text-[var(--av-text)]">
                     Current page: {window.location.pathname}
                   </p>
                 </div>
@@ -134,7 +134,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                 onClick={() => setIsOpen(false)}
                 className="p-2 hover:bg-black/10 rounded-lg transition"
               >
-                <X size={20} className="text-black" />
+                <X size={20} className="text-[var(--av-text)]" />
               </button>
             </div>
 
@@ -147,7 +147,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                     <CheckCircle2 size={32} className="text-[var(--av-success)]" />
                   </div>
                   <h3 className="font-semibold text-lg">Thanks for your feedback!</h3>
-                  <p className="text-sm text-black mt-1">
+                  <p className="text-sm text-[var(--av-text)] mt-1">
                     We'll look into this issue right away.
                   </p>
                 </div>
@@ -162,7 +162,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Describe the issue you're experiencing..."
-                      className="w-full px-4 py-3 rounded-xl border border-black/10 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                      className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] text-sm resize-none focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                       rows={4}
                       autoFocus
                     />
@@ -199,7 +199,7 @@ export default function BetaFeedbackButton({ className = '' }: BetaFeedbackButto
                   )}
 
                   {/* App Version */}
-                  <div className="text-xs text-black">
+                  <div className="text-xs text-[var(--av-text)]">
                     App version: {import.meta.env.VITE_GIT_SHA || 'development'}
                   </div>
 
