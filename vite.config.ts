@@ -1,7 +1,7 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const marketingImmersiveDevEntry = {
+const marketingImmersiveDevEntry: Plugin = {
   name: 'avenize-marketing-immersive-dev-entry',
   configureServer(server) {
     server.middlewares.use((request, _response, next) => {
