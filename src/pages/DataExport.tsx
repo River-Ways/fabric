@@ -337,7 +337,7 @@ export default function DataExportPage() {
               const status = statusConfig[exp.status] || statusConfig.pending
 
               return (
-                <div key={exp.id} className="p-4 hover:bg-black/10 transition">
+                <div key={exp.id} className="p-4 hover:bg-[var(--av-surface-2)] transition">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
                       <Icon size={24} className="text-blue-500" />
