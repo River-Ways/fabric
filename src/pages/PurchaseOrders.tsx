@@ -343,13 +343,13 @@ export default function PurchaseOrders() {
                 placeholder="Search by PO number or vendor..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="px-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             >
               <option value="all">All statuses</option>
               {PO_STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -364,7 +364,7 @@ export default function PurchaseOrders() {
               return (
                 <div key={po.id} className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
                   <div
-                    className="flex items-center gap-4 p-4 cursor-pointer hover:bg-[#F8F9FA]/50 transition"
+                    className="flex items-center gap-4 p-4 cursor-pointer hover:bg-[var(--av-surface-2)]/50 transition"
                     onClick={() => setExpandedId(isExpanded ? null : po.id)}
                   >
                     {isExpanded ? <ChevronDown size={18} className="text-[var(--av-text-muted)]" /> : <ChevronRight size={18} className="text-[var(--av-text-muted)]" />}
@@ -587,7 +587,7 @@ export default function PurchaseOrders() {
           <p className="text-sm text-[var(--av-text-secondary)]">Enter the quantity received for each line. Stock and PO status update automatically.</p>
           <div className="space-y-2">
             {receiveLines.map((l, idx) => (
-              <div key={l.id} className="flex items-center gap-3 p-2 rounded-lg bg-[#F8F9FA]">
+              <div key={l.id} className="flex items-center gap-3 p-2 rounded-lg bg-[var(--av-surface-2)]">
                 <div className="flex-1">
                   <p className="text-sm font-medium text-[var(--av-text)]">{l.description}</p>
                   <p className="text-xs text-[var(--av-text-muted)]">Ordered: {l.ordered} · Already received: {l.received}</p>
