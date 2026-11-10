@@ -73,9 +73,9 @@ function RowMenu({ items, align = 'right' }: {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More actions"
-        className="p-1 rounded-lg hover:bg-black/5 transition"
+        className="p-1 rounded-lg hover:bg-[var(--av-surface-2)] transition"
       >
-        <MoreVertical size={16} className="text-black/40" />
+        <MoreVertical size={16} className="text-[var(--av-text-muted)]" />
       </button>
       {open && (
         <div
@@ -439,7 +439,7 @@ export default function DocumentsHub() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowNewFolderModal(true)}
-            className="flex items-center gap-2 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
+            className="flex items-center gap-2 px-4 py-2 border border-[var(--av-border)] rounded-xl font-medium hover:bg-[var(--av-surface-2)] transition"
           >
             <FolderPlus size={18} />
             New Folder
@@ -463,64 +463,64 @@ export default function DocumentsHub() {
           >
             All Documents
           </button>
-          <span className="text-black/40">/</span>
-          <span className="text-black/60">Current Folder</span>
+          <span className="text-[var(--av-text-muted)]">/</span>
+          <span className="text-[var(--av-text-muted)]">Current Folder</span>
         </div>
       )}
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-primary)]/10 flex items-center justify-center">
               <File size={20} className="text-[var(--av-primary)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.totalDocs}</p>
-              <p className="text-xs text-black/60">Documents</p>
+              <p className="text-xs text-[var(--av-text-muted)]">Documents</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-primary-subtle)] flex items-center justify-center">
               <Folder size={20} className="text-[var(--av-text)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.folders}</p>
-              <p className="text-xs text-black/60">Folders</p>
+              <p className="text-xs text-[var(--av-text-muted)]">Folders</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[#FBBC05]/10 flex items-center justify-center">
               <Star size={20} className="text-[#FBBC05]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.starred}</p>
-              <p className="text-xs text-black/60">Starred</p>
+              <p className="text-xs text-[var(--av-text-muted)]">Starred</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[#34A853]/10 flex items-center justify-center">
               <Download size={20} className="text-[#34A853]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{formatFileSize(stats.totalSize)}</p>
-              <p className="text-xs text-black/60">Total Size</p>
+              <p className="text-xs text-[var(--av-text-muted)]">Total Size</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Search & View */}
-      <div className="bg-white rounded-xl p-4 shadow-sm mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm mb-6">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" />
             <input
               type="text"
               placeholder="Search documents..."
@@ -532,15 +532,15 @@ export default function DocumentsHub() {
           <div className="flex items-center gap-1 bg-[#F8F9FA] rounded-xl p-1">
             <button
               onClick={() => setViewMode('grid')}
-              className={`p-2 rounded-lg transition ${viewMode === 'grid' ? 'bg-white shadow-sm' : ''}`}
+              className={`p-2 rounded-lg transition ${viewMode === 'grid' ? 'bg-[var(--av-surface-elevated)] shadow-sm' : ''}`}
             >
-              <Grid size={18} className={viewMode === 'grid' ? 'text-[var(--av-primary)]' : 'text-black/40'} />
+              <Grid size={18} className={viewMode === 'grid' ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'} />
             </button>
             <button
               onClick={() => setViewMode('list')}
-              className={`p-2 rounded-lg transition ${viewMode === 'list' ? 'bg-white shadow-sm' : ''}`}
+              className={`p-2 rounded-lg transition ${viewMode === 'list' ? 'bg-[var(--av-surface-elevated)] shadow-sm' : ''}`}
             >
-              <List size={18} className={viewMode === 'list' ? 'text-[var(--av-primary)]' : 'text-black/40'} />
+              <List size={18} className={viewMode === 'list' ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'} />
             </button>
           </div>
         </div>
@@ -570,7 +570,7 @@ export default function DocumentsHub() {
               <div
                 key={folder.id}
                 onClick={() => navigateToFolder(folder.id)}
-                className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer group"
+                className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer group"
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-subtle)] flex items-center justify-center">
@@ -583,8 +583,8 @@ export default function DocumentsHub() {
                     ]} />
                   </div>
                 </div>
-                <h3 className="font-medium text-black truncate">{folder.name}</h3>
-                <p className="text-xs text-black/60 mt-1">Folder</p>
+                <h3 className="font-medium text-[var(--av-text)] truncate">{folder.name}</h3>
+                <p className="text-xs text-[var(--av-text-muted)] mt-1">Folder</p>
               </div>
               )
           })}
@@ -594,7 +594,7 @@ export default function DocumentsHub() {
             return (
               <div
                 key={doc.id}
-                className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition group"
+                className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm hover:shadow-md transition group"
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="w-12 h-12 rounded-xl bg-[var(--av-primary)]/10 flex items-center justify-center">
@@ -606,7 +606,7 @@ export default function DocumentsHub() {
                       aria-label={doc.is_starred ? `Unstar ${doc.name}` : `Star ${doc.name}`}
                       className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                     >
-                      <Star size={16} className={doc.is_starred ? 'text-[#FBBC05] fill-[#FBBC05]' : 'text-black/40'} />
+                      <Star size={16} className={doc.is_starred ? 'text-[#FBBC05] fill-[#FBBC05]' : 'text-[var(--av-text-muted)]'} />
                     </button>
                     <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
                       <RowMenu items={[
@@ -618,8 +618,8 @@ export default function DocumentsHub() {
                     </div>
                   </div>
                 </div>
-                <h3 className="font-medium text-black truncate" title={doc.name}>{doc.name}</h3>
-                <div className="flex items-center gap-2 mt-1 text-xs text-black/60">
+                <h3 className="font-medium text-[var(--av-text)] truncate" title={doc.name}>{doc.name}</h3>
+                <div className="flex items-center gap-2 mt-1 text-xs text-[var(--av-text-muted)]">
                   <span>{formatFileSize(doc.size)}</span>
                   <span>•</span>
                   <span>{formatDate(doc.updated_at)}</span>
@@ -629,17 +629,17 @@ export default function DocumentsHub() {
           })}
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
             <thead className="bg-[#F8F9FA]">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase w-8">
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase w-8">
                   <input type="checkbox" className="rounded" />
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Name</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Size</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Modified</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-black/60 uppercase">Actions</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Name</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Size</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Modified</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-[var(--av-text-muted)] uppercase">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5">
@@ -651,11 +651,11 @@ export default function DocumentsHub() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <Folder size={20} className="text-[var(--av-text)]" />
-                      <span className="font-medium text-black">{folder.name}</span>
+                      <span className="font-medium text-[var(--av-text)]">{folder.name}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-sm text-black/60">—</td>
-                  <td className="px-4 py-3 text-sm text-black/60">{formatDate(folder.created_at)}</td>
+                  <td className="px-4 py-3 text-sm text-[var(--av-text-muted)]">—</td>
+                  <td className="px-4 py-3 text-sm text-[var(--av-text-muted)]">{formatDate(folder.created_at)}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end">
                       <RowMenu items={[
@@ -681,19 +681,19 @@ export default function DocumentsHub() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Icon size={20} className="text-[var(--av-primary)]" />
-                        <span className="font-medium text-black">{doc.name}</span>
+                        <span className="font-medium text-[var(--av-text)]">{doc.name}</span>
                         {doc.is_starred && <Star size={14} className="text-[#FBBC05] fill-[#FBBC05]" />}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-sm text-black/60">{formatFileSize(doc.size)}</td>
-                    <td className="px-4 py-3 text-sm text-black/60">{formatDate(doc.updated_at)}</td>
+                    <td className="px-4 py-3 text-sm text-[var(--av-text-muted)]">{formatFileSize(doc.size)}</td>
+                    <td className="px-4 py-3 text-sm text-[var(--av-text-muted)]">{formatDate(doc.updated_at)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => openDocument(doc)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Open">
-                          <Eye size={16} className="text-black/60" />
+                        <button onClick={() => openDocument(doc)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition" title="Open">
+                          <Eye size={16} className="text-[var(--av-text-muted)]" />
                         </button>
-                        <button onClick={() => downloadDocument(doc)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Download">
-                          <Download size={16} className="text-black/60" />
+                        <button onClick={() => downloadDocument(doc)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition" title="Download">
+                          <Download size={16} className="text-[var(--av-text-muted)]" />
                         </button>
                         <RowMenu items={[
                           { label: 'Rename', icon: Pencil, onSelect: () => renameDocument(doc) },
@@ -734,7 +734,7 @@ export default function DocumentsHub() {
               required
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., Contracts 2025"
               autoFocus
             />
@@ -751,13 +751,13 @@ export default function DocumentsHub() {
         <div className="p-6">
           <label className="block border-2 border-dashed border-[var(--av-primary)]/30 rounded-xl p-8 text-center hover:border-[var(--av-primary)]/50 transition cursor-pointer">
             <Upload size={48} className="mx-auto text-[var(--av-primary)] mb-4" />
-            <p className="font-medium text-black mb-2">Choose files to upload</p>
-            <p className="text-sm text-black/60">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG up to 50MB each</p>
+            <p className="font-medium text-[var(--av-text)] mb-2">Choose files to upload</p>
+            <p className="text-sm text-[var(--av-text-muted)]">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG up to 50MB each</p>
             <input type="file" multiple className="sr-only" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.gif" onChange={(e) => handleUpload(e.target.files)} />
           </label>
           <button
             onClick={() => setShowUploadModal(false)}
-            className="w-full mt-4 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition"
+            className="w-full mt-4 px-4 py-2 border border-[var(--av-border)] rounded-xl font-medium hover:bg-[var(--av-surface-2)] transition"
           >
             Cancel
           </button>
