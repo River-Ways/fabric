@@ -280,8 +280,8 @@ export default function DataExportPage() {
             <Download size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Data Export</h1>
-            <p className="text-sm text-black">Export business data without browser row limits or silent table skips</p>
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Data Export</h1>
+            <p className="text-sm text-[var(--av-text)]">Export business data without browser row limits or silent table skips</p>
           </div>
         </div>
         <button
@@ -302,30 +302,30 @@ export default function DataExportPage() {
               setExportForm({ ...exportForm, entityType: entity.value })
               setShowModal(true)
             }}
-            className="p-4 bg-white rounded-xl hover:shadow-lg transition text-left"
+            className="p-4 bg-[var(--av-surface-elevated)] rounded-xl hover:shadow-lg transition text-left"
           >
             <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center mb-3">
               <DownloadCloud size={20} className="text-emerald-500" />
             </div>
             <div className="font-medium text-sm">{entity.label}</div>
-            <div className="text-xs text-black mt-1">Quick export</div>
+            <div className="text-xs text-[var(--av-text)] mt-1">Quick export</div>
           </button>
         ))}
       </div>
 
       {/* Recent Exports */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-        <div className="p-4 border-b border-black/[0.06]">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--av-border)]">
           <h2 className="font-semibold">Recent Exports</h2>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-black">
+          <div className="p-12 text-center text-[var(--av-text)]">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading exports...
           </div>
         ) : exports.length === 0 ? (
-          <div className="p-12 text-center text-black">
+          <div className="p-12 text-center text-[var(--av-text)]">
             <Download size={32} className="mx-auto mb-2" />
             <p>No exports yet</p>
             <p className="text-sm mt-1">Create your first export to get started</p>
@@ -350,7 +350,7 @@ export default function DataExportPage() {
                           {status.text}
                         </span>
                       </div>
-                      <div className="flex items-center gap-4 mt-1 text-sm text-black">
+                      <div className="flex items-center gap-4 mt-1 text-sm text-[var(--av-text)]">
                         <span className="uppercase">{exp.export_type}</span>
                         <span>•</span>
                         <span>{formatNumber(exp.record_count ?? 0) || 0} records</span>
@@ -380,10 +380,10 @@ export default function DataExportPage() {
       {/* Export Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
-            <div className="p-6 border-b border-black/[0.06]">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-2xl w-full max-w-lg">
+            <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="text-xl font-bold">Export Data</h2>
-              <p className="text-sm text-black mt-1">Select what you want to export</p>
+              <p className="text-sm text-[var(--av-text)] mt-1">Select what you want to export</p>
             </div>
 
             <div className="p-6 space-y-6">
@@ -393,7 +393,7 @@ export default function DataExportPage() {
                 <select
                   value={exportForm.entityType}
                   onChange={(e) => setExportForm({ ...exportForm, entityType: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 >
                   {ENTITY_OPTIONS.map(opt => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -415,12 +415,12 @@ export default function DataExportPage() {
                         className={`p-4 rounded-xl border-2 text-left transition ${
                           isSelected 
                             ? 'border-[var(--av-primary, #4285F4)] bg-[var(--av-primary, #4285F4)]/5' 
-                            : 'border-black/10 hover:border-black/20'
+                            : 'border-[var(--av-border)] hover:border-[var(--av-border)]'
                         }`}
                       >
-                        <Icon size={24} className={isSelected ? 'text-[var(--av-primary, #4285F4)]' : 'text-black'} />
+                        <Icon size={24} className={isSelected ? 'text-[var(--av-primary, #4285F4)]' : 'text-[var(--av-text)]'} />
                         <div className="font-medium mt-2">{format.label}</div>
-                        <div className="text-xs text-black mt-1">{format.desc}</div>
+                        <div className="text-xs text-[var(--av-text)] mt-1">{format.desc}</div>
                       </button>
                     )
                   })}
@@ -435,10 +435,10 @@ export default function DataExportPage() {
               </div>
             </div>
 
-            <div className="p-6 border-t border-black/[0.06] flex gap-3">
+            <div className="p-6 border-t border-[var(--av-border)] flex gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium"
+                className="flex-1 px-4 py-3 rounded-xl border border-[var(--av-border)] font-medium"
               >
                 Cancel
               </button>
