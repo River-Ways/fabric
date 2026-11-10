@@ -342,6 +342,17 @@ jobs:
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_public_booking_surface_lockdown.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_resource_ownership_authorization.sql
 
+      # Ads Gate: an anon-executable accept_invite overload let an
+      # unauthenticated caller join any tenant (and overwrite any account's
+      # password) given an invite token; the invites SELECT policy ended in
+      # "OR TRUE"; and is_business_member authorized roleless claims. Drives the
+      # real role switches and asserts the legitimate invite flow still works.
+      - name: Anonymous invite acceptance + invite-token tenant closure
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_ads_gate_accept_invite_tenant_closure.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
