@@ -164,7 +164,7 @@ export default function Experience() {
   }
 
   return (
-    <div className="av-exp">
+    <div className="av-exp" data-avenize-surface="public">
       <header className="av-exp-top">
         <Link to="/" className="av-exp-top__back" aria-label="Back to home">
           <span ref={liquidMarkRef} className="av-exp-top__mark" aria-hidden="true" />
