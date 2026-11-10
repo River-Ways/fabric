@@ -55,6 +55,13 @@ test('public Avenize homepage progressively enhances without losing the accessib
   await page.getByRole('link', { name: 'Explore the experience' }).click()
   await expect(page).toHaveURL(/\\/experience$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore Avenize before you sign up.')
+  const capabilityTabs = page.getByRole('tab')
+  await expect(capabilityTabs).toHaveCount(5)
+  await expect(capabilityTabs.nth(0)).toHaveAttribute('aria-selected', 'true')
+  await capabilityTabs.nth(0).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(capabilityTabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tabpanel')).toContainText('No customers yet')
 
   expect(pageErrors).toEqual([])
 })

@@ -21,6 +21,141 @@
   box-sizing: border-box;
 }
 
+
+/* ------------------------------------------------------- immersive identity */
+
+.av-exp-top__mark {
+  display: inline-flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--av-text);
+}
+
+.av-exp-top__mark .av-liquid-mark,
+.av-exp-top__mark svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.av-exp-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.av-exp-hero__shader {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .42;
+  mix-blend-mode: multiply;
+}
+
+.av-exp-hero__shader .av-shader-field {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.av-exp-hero__layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(15rem, .85fr);
+  align-items: center;
+  gap: var(--av-space-5);
+}
+
+.av-exp-hero__inner {
+  position: relative;
+  z-index: 1;
+}
+
+.av-exp-hero__visual {
+  position: relative;
+  min-width: 0;
+  min-height: 260px;
+  overflow: hidden;
+  border: 1px solid var(--av-border-subtle);
+  border-radius: var(--av-radius-xl);
+  background:
+    radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--av-accent) 17%, transparent), transparent 66%),
+    color-mix(in srgb, var(--av-surface) 72%, transparent);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--av-text) 7%, transparent);
+}
+
+.av-exp-hero__visual .av-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .92;
+  pointer-events: none;
+}
+
+.av-exp-hero__visual .av-3d-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.av-exp-hero__visual-fallback {
+  position: absolute;
+  inset: 12%;
+  border: 1px solid color-mix(in srgb, var(--av-primary) 14%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--av-accent) 22%, transparent), transparent 68%);
+}
+
+.av-exp-hero__visual-caption {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: var(--av-space-4);
+  inset-block-end: var(--av-space-3);
+  padding: var(--av-space-2) var(--av-space-3);
+  color: var(--av-text-secondary);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .03em;
+  background: color-mix(in srgb, var(--av-surface) 84%, transparent);
+  border: 1px solid var(--av-border-subtle);
+  border-radius: var(--av-radius-pill);
+  backdrop-filter: blur(12px);
+}
+
+@media (max-width: 800px) {
+  .av-exp-hero__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .av-exp-hero__visual {
+    width: min(100%, 26rem);
+    min-height: 220px;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .av-exp-hero__visual {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-exp-hero__visual-caption {
+    backdrop-filter: none;
+  }
+}
+
+
 /* ---------------------------------------------------------------- top bar */
 
 .av-exp-top {

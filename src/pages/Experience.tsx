@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -25,6 +25,10 @@ import {
   REGISTRATION_STEPS,
 } from '../lib/productExplorer'
 import { TOOLS } from '../lib/useToolAccess'
+import { mountAvenizeLiquidMark } from '../components/AvenizeLiquidMark'
+import { mountAvenizeShaderField } from '../components/AvenizeShaderField'
+
+const AvenizeBusinessConstellation = lazy(() => import('../components/AvenizeBusinessConstellation'))
 
 /**
  * /experience — explore what Avenize does, then register.
@@ -77,8 +81,50 @@ export default function Experience() {
   const [index, setIndex] = useState(0)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const panelRef = useRef<HTMLDivElement | null>(null)
+  const liquidMarkRef = useRef<HTMLSpanElement | null>(null)
+  const shaderRef = useRef<HTMLDivElement | null>(null)
+  const sceneRef = useRef<HTMLDivElement | null>(null)
+  const [sceneReady, setSceneReady] = useState(false)
 
   const area = CAPABILITY_AREAS[index]
+
+  useEffect(() => {
+    const cleanups: Array<() => void> = []
+    if (liquidMarkRef.current) cleanups.push(mountAvenizeLiquidMark(liquidMarkRef.current, 20))
+    if (shaderRef.current) cleanups.push(mountAvenizeShaderField(shaderRef.current))
+    return () => cleanups.reverse().forEach((cleanup) => cleanup())
+  }, [])
+
+  useEffect(() => {
+    const target = sceneRef.current
+    if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (window.matchMedia('(max-width: 640px)').matches) return
+
+    const probe = document.createElement('canvas')
+    const context = probe.getContext('webgl2') || probe.getContext('webgl')
+    if (!context) return
+    context.getExtension('WEBGL_lose_context')?.loseContext()
+
+    if (!('IntersectionObserver' in window)) {
+      setSceneReady(true)
+      return
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setSceneReady(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '100px 0px' })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!sceneReady) return
+    const key = area.id === 'revenue' ? 'customer' : area.id === 'operations' ? 'work' : area.id
+    window.dispatchEvent(new CustomEvent('avenize:map-select', { detail: key }))
+  }, [area.id, sceneReady])
 
   // Real labels for the modules this area names, resolved from the actual
   // catalog so the page can never show a name the product does not use.
@@ -121,6 +167,7 @@ export default function Experience() {
     <div className="av-exp">
       <header className="av-exp-top">
         <Link to="/" className="av-exp-top__back" aria-label="Back to home">
+          <span ref={liquidMarkRef} className="av-exp-top__mark" aria-hidden="true" />
           <ArrowLeft size={16} aria-hidden="true" />
           <span>Back to home</span>
         </Link>
@@ -128,6 +175,8 @@ export default function Experience() {
       </header>
 
       <section className="av-exp-hero" aria-labelledby="av-exp-title">
+        <div ref={shaderRef} className="av-exp-hero__shader" aria-hidden="true" />
+        <div className="av-exp-hero__layout">
         <div className="av-exp-hero__inner">
           <p className="av-exp-kicker">What Avenize actually does</p>
           <h1 id="av-exp-title" className="av-exp-hero__title">
@@ -152,6 +201,16 @@ export default function Experience() {
               <span className="av-exp-fact__value">Create your business</span>
             </span>
           </div>
+        </div>
+        <div ref={sceneRef} className="av-exp-hero__visual" aria-hidden="true" data-avenize-scene="experience">
+          <div className="av-exp-hero__visual-fallback" />
+          {sceneReady && (
+            <Suspense fallback={null}>
+              <AvenizeBusinessConstellation />
+            </Suspense>
+          )}
+          <span className="av-exp-hero__visual-caption">One business · shared context</span>
+        </div>
         </div>
       </section>
 
