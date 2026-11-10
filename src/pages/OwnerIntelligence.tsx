@@ -202,7 +202,7 @@ export default function OwnerIntelligence() {
         ) : (
           <div className="space-y-2">
             {fa.map((f) => (
-              <div key={f.module_key} className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+              <div key={f.module_key} className="flex items-center justify-between py-2 border-b border-[var(--av-border)] last:border-0">
                 <div>
                   <div className="text-sm font-medium text-[var(--av-text)] capitalize">{f.module_key.replace(/_/g, ' ')}</div>
                   <div className="text-xs text-[var(--av-text-muted)]">
@@ -236,7 +236,7 @@ export default function OwnerIntelligence() {
         ) : (
           <div className="space-y-2">
             {qt.map((t, i) => (
-              <div key={i} className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+              <div key={i} className="flex items-center justify-between py-2 border-b border-[var(--av-border)] last:border-0">
                 <div className="text-sm font-medium text-[var(--av-text)] capitalize">{t.tool_key.replace(/_/g, ' ')}</div>
                 <div className="text-xs text-[var(--av-text-muted)]">
                   Selected {formatDate(t.selected_at)} → off in {t.days_until_turnoff}d
@@ -261,7 +261,7 @@ export default function OwnerIntelligence() {
             {ia.map((a) => {
               const ignored = a.run_count === 0 && a.enabled
               return (
-                <div key={a.id} className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+                <div key={a.id} className="flex items-center justify-between py-2 border-b border-[var(--av-border)] last:border-0">
                   <div className="flex items-center gap-2">
                     {ignored ? <XCircle className="w-4 h-4 text-[var(--av-danger)]" /> : <CheckCircle2 className="w-4 h-4 text-[var(--av-success)]" />}
                     <div>
@@ -323,7 +323,7 @@ export default function OwnerIntelligence() {
             <div className="space-y-2">
               <div className="text-xs text-[var(--av-text-muted)] font-medium">Recent runs</div>
               {health.recent_runs.slice(0, 8).map((r) => (
-                <div key={r.id} className="flex items-center justify-between py-1.5 border-b border-gray-100 last:border-0">
+                <div key={r.id} className="flex items-center justify-between py-1.5 border-b border-[var(--av-border)] last:border-0">
                   <div className="flex items-center gap-2">
                     {r.status === 'success' ? <CheckCircle2 className="w-3.5 h-3.5 text-[var(--av-success)]" /> : <XCircle className="w-3.5 h-3.5 text-[var(--av-danger)]" />}
                     <span className="text-sm text-[var(--av-text)]">{r.automation_name}</span>
@@ -363,7 +363,7 @@ export default function OwnerIntelligence() {
           </div>
           <div className="space-y-2">
             {dlq.dead_lettered.slice(0, 8).map((d) => (
-              <div key={d.id} className="flex items-start justify-between gap-3 py-2 border-b border-gray-100 last:border-0">
+              <div key={d.id} className="flex items-start justify-between gap-3 py-2 border-b border-[var(--av-border)] last:border-0">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-[var(--av-text)] truncate">{d.automation_name}</span>
@@ -380,7 +380,7 @@ export default function OwnerIntelligence() {
                       if (fresh) setDlq(fresh)
                     }
                   }}
-                  className="shrink-0 inline-flex items-center gap-1 rounded-md bg-[var(--av-surface-2)] px-2 py-1 text-xs text-gray-700 hover:bg-gray-200"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-md bg-[var(--av-surface-2)] px-2 py-1 text-xs text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)]"
                 >
                   <RotateCcw className="w-3 h-3" /> Revive
                 </button>
