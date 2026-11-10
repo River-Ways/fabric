@@ -2375,7 +2375,6 @@ button, a, input, select, textarea {
 }
 
 [data-avenize-surface="app"] .av-shell-sidebar {
-  width: 15rem;
   background: var(--av-design-surface) !important;
   border-color: var(--av-design-line) !important;
   box-shadow: 1px 0 0 rgba(32,33,36,.025) !important;
@@ -2444,7 +2443,6 @@ button, a, input, select, textarea {
 }
 
 @media (max-width: 767px) {
-  [data-avenize-surface="app"] .av-shell-sidebar { width: auto; }
   [data-avenize-surface="app"] .av-shell-header.md\:hidden {
     background: var(--av-design-surface) !important;
     border-color: var(--av-design-line) !important;
