@@ -124,6 +124,7 @@ export default function LandingCanonical() {
       </header>
 
       <section className="av-home-hero">
+        <AvenizeShaderField />
         <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[.92fr_1.08fr] lg:gap-4">
           <div className="av-home-hero__grid" data-home-reveal>
             <p className="av-home-kicker">The Business Operating System</p>
