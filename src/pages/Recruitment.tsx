@@ -341,7 +341,7 @@ export default function RecruitmentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <AvenizePageHeader title="Recruitment" description="Manage job postings and track applicants">
@@ -463,7 +463,7 @@ export default function RecruitmentPage() {
               filteredPostings.map((posting) => (
                 <div key={posting.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                   <div
-                    className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
+                    className="p-4 flex items-center gap-4 cursor-pointer hover:bg-[var(--av-surface-2)]"
                     onClick={() => setExpandedPosting(expandedPosting === posting.id ? null : posting.id)}
                   >
                     <div className={`p-2 rounded-lg ${
@@ -504,7 +504,7 @@ export default function RecruitmentPage() {
                   </div>
 
                   {expandedPosting === posting.id && (
-                    <div className="border-t border-[var(--av-border)] p-4 bg-gray-50">
+                    <div className="border-t border-[var(--av-border)] p-4 bg-[var(--av-surface-2)]">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           {posting.description && (
@@ -531,7 +531,7 @@ export default function RecruitmentPage() {
                             <>
                               <button
                                 onClick={(e) => { e.stopPropagation(); openModal(posting) }}
-                                className="flex items-center gap-2 px-4 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                                className="flex items-center gap-2 px-4 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                               >
                                 <Edit2 className="w-4 h-4" /> Edit Posting
                               </button>
@@ -601,7 +601,7 @@ export default function RecruitmentPage() {
               filteredApplications.map((app) => (
                 <div key={app.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                   <div
-                    className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
+                    className="p-4 flex items-center gap-4 cursor-pointer hover:bg-[var(--av-surface-2)]"
                     onClick={() => setExpandedApplication(expandedApplication === app.id ? null : app.id)}
                   >
                     <div className="w-10 h-10 rounded-full bg-[var(--av-surface-3)] flex items-center justify-center text-[var(--av-text-muted)] font-medium">
@@ -626,7 +626,7 @@ export default function RecruitmentPage() {
                   </div>
 
                   {expandedApplication === app.id && (
-                    <div className="border-t border-[var(--av-border)] p-4 bg-gray-50">
+                    <div className="border-t border-[var(--av-border)] p-4 bg-[var(--av-surface-2)]">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-4">
                           {app.cover_letter && (
@@ -788,7 +788,7 @@ export default function RecruitmentPage() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                 >
                   Cancel
                 </button>
