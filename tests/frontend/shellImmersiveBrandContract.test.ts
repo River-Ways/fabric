@@ -317,4 +317,27 @@ describe('Avenize app-shell brand continuity', () => {
     }
   })
 
+
+  it('keeps public growth, comparison and industry pages on the shared Avenize palette', () => {
+    const modules = [
+      read('src/pages/GrowthTools.tsx'),
+      read('src/pages/PublicAnswers.tsx'),
+      read('src/pages/PublicCompare.tsx'),
+      read('src/pages/GrowthResources.tsx'),
+      read('src/pages/IndustryPage.tsx'),
+      read('src/pages/LandingCanonical.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black/)
+    }
+  })
+
+  it('keeps project-template cards and editors theme-consistent', () => {
+    const templates = read('src/pages/ProjectTemplates.tsx')
+    expect(templates).toContain('bg-[var(--av-surface-elevated)]')
+    expect(templates).toContain('border-[var(--av-border)]')
+    expect(templates).not.toMatch(/bg-white|border-black/)
+  })
+
 })
