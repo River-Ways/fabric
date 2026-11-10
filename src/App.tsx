@@ -401,10 +401,10 @@ function AppRoutes() {
         <Route path="/compare/:slug" element={guarded(<PublicCompare />)} />
         <Route path="/resources" element={guarded(<GrowthResources />)} />
         <Route path="/industry/:slug" element={guarded(<IndustryPage />)} />
-        {/* Interactive Business Experience — the public Atelier demonstration.
-            A fictional connected business (Northstar Consulting) the visitor can
-            explore before signing up. Synthetic, isolated data only; it reads and
-            writes nothing in any account. */}
+        {/* Product explorer — a real-customer exploration surface, not a demo.
+            It describes genuine Avenize capabilities and the real modules that
+            deliver them, states honestly that a new workspace starts empty, and
+            makes registration the next step. No fabricated business records. */}
         <Route path="/experience" element={guarded(<Experience />)} />
         {/* /v1 was a second marketing homepage with its own dark navbar
             (bg-[#111111]/90, 43 untokenized white/black classes) served from a
