@@ -189,4 +189,68 @@ describe('Avenize app-shell brand continuity', () => {
     expect(styles).toContain('@media (prefers-reduced-transparency: reduce)')
     expect(styles).toContain('@media (forced-colors: active)')
   })
+
+  it('keeps global loading, sales, reports and signature screens on Avenize tokens', () => {
+    const modules = [
+      read('src/App.tsx'),
+      read('src/pages/SalesPerformance.tsx'),
+      read('src/pages/Reports.tsx'),
+      read('src/pages/ElectronicSignatures.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+    }
+    expect(modules[0]).not.toMatch(/bg-white|bg-\\[#F8F9FA\\]|border-black|border-t-blue-600/)
+    expect(modules[1]).not.toMatch(/bg-white|text-black|border-black|bg-black\\//)
+    expect(modules[2]).toContain('border-[var(--av-border)]')
+    expect(modules[3]).toContain('grid-cols-2 lg:grid-cols-4')
+    expect(modules[3]).not.toMatch(/bg-white|text-black|border-black|F8F9FA|9AA0A6/)
+  })
+
+  it('keeps booking, portal, legal and account workspaces theme-aware', () => {
+    const modules = [
+      read('src/pages/PublicAppointments.tsx'),
+      read('src/pages/CustomerPortal.tsx'),
+      read('src/pages/VendorPortal.tsx'),
+      read('src/pages/HelpCenter.tsx'),
+      read('src/pages/NotFound.tsx'),
+      read('src/pages/Legal.tsx'),
+      read('src/pages/AdminAnalytics.tsx'),
+      read('src/pages/Announcements.tsx'),
+      read('src/pages/Budgets.tsx'),
+      read('src/pages/WorkflowBuilder.tsx'),
+      read('src/pages/CurrencyExchange.tsx'),
+      read('src/pages/NotificationsCenter.tsx'),
+      read('src/pages/RoleSettings.tsx'),
+      read('src/pages/APISettings.tsx'),
+      read('src/pages/Profile.tsx'),
+      read('src/pages/BrandingSettings.tsx'),
+      read('src/pages/SSOSettings.tsx'),
+      read('src/pages/ProjectSettings.tsx'),
+      read('src/pages/PaymentSettings.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
+    }
+  })
+
+  it('keeps intelligence and governance cards on shared Avenize surfaces', () => {
+    const modules = [
+      read('src/pages/ObserverView.tsx'),
+      read('src/pages/Simulation.tsx'),
+      read('src/pages/GovernanceHub.tsx'),
+      read('src/pages/MigrationPipeline.tsx'),
+      read('src/pages/ControlAuditHub.tsx'),
+      read('src/pages/PersonaHub.tsx'),
+      read('src/pages/MarketIndex.tsx'),
+      read('src/pages/RealityGap.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-surface-elevated)')
+      expect(source).not.toMatch(/bg-white/)
+    }
+    expect(read('src/pages/MeetingCapture.tsx')).toContain('bg-[var(--av-surface-elevated)] text-[var(--av-text)]')
+  })
+
 })
