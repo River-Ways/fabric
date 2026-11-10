@@ -23,6 +23,16 @@ describe('Avenize app-shell brand continuity', () => {
     expect(settings).not.toContain('bg-black/[0.05]')
   })
 
+  it('keeps the Projects workspace on shared surface, text and border tokens', () => {
+    const projects = read('src/pages/ProjectsNigeria.tsx')
+    expect(projects).toContain('bg-[var(--av-surface-elevated)]')
+    expect(projects).toContain('text-[var(--av-text)]')
+    expect(projects).toContain('border-[var(--av-border)]')
+    expect(projects).not.toContain('bg-white')
+    expect(projects).not.toContain('text-black')
+    expect(projects).not.toContain('border-black')
+  })
+
   it('uses selective glass on navigation surfaces with accessible fallbacks', () => {
     expect(styles).toContain('Selective liquid hierarchy')
     expect(styles).toContain('backdrop-filter: blur(16px)')
