@@ -5461,7 +5461,7 @@
     {
       "kind": "function",
       "name": "clear_active_role",
-      "defined_in": "20260818250000_multi_role_switching.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,

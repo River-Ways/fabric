@@ -257,11 +257,11 @@ DECLARE
 BEGIN
   INSERT INTO public.meetings (id, business_id, staff_id, title)
     VALUES (v_meeting, 'bbbbbbbb-0000-4000-8000-0000000000b2', v_staff, 'F5 meeting')
-    ON CONFLICT (id) DO NOTHING;
+    ON CONFLICT DO NOTHING;
   INSERT INTO public.portal_invitations (id, business_id, email, name, token, status, expires_at)
     VALUES (v_invite, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'c@ag.test', 'C',
             'F5-PORTAL-' || repeat('z', 30), 'pending', now() + interval '7 days')
-    ON CONFLICT (id) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
   SET LOCAL ROLE authenticated;
   PERFORM tests.ag_set_claims('{}');
@@ -295,11 +295,11 @@ DECLARE
 BEGIN
   INSERT INTO public.meetings (id, business_id, staff_id, title)
     VALUES (v_meeting, 'bbbbbbbb-0000-4000-8000-0000000000b2', v_staff, 'F5 member meeting')
-    ON CONFLICT (id) DO NOTHING;
+    ON CONFLICT DO NOTHING;
   INSERT INTO public.portal_invitations (id, business_id, email, name, token, status, expires_at)
     VALUES (v_invite, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'c@ag.test', 'C',
             'F5-MEMBER-' || repeat('y', 30), 'pending', now() + interval '7 days')
-    ON CONFLICT (id) DO NOTHING;
+    ON CONFLICT DO NOTHING;
 
   SET LOCAL ROLE authenticated;
   PERFORM tests.ag_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid); -- tenant B owner
@@ -358,7 +358,63 @@ BEGIN
 
   PERFORM tests.ag_assert_true(v_svc = 2,
     'F6 control: service_role retains the server-side membership tools (found ' || v_svc || '/2)');
+
+  -- DB-wide guard: no anon-executable SECURITY DEFINER function may write to a
+  -- sensitive tenant table. This is the assertion independent review #3 used to
+  -- falsify the earlier "class closed" claim (it found 4 survivors); it now runs
+  -- on every build so a later migration that re-grants is caught immediately.
+  SELECT count(*) INTO v_anon
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.prosecdef
+    AND has_function_privilege('anon', p.oid, 'EXECUTE')
+    AND p.prosrc ~* '(insert[[:space:]]+into|update[[:space:]]+[a-z_\"]|delete[[:space:]]+from)[[:space:]]+(public\.)?(businesses|staff|invites|auth\.users|organization_memberships|portal_invitations|portal_sessions|notifications|incidents|migration_jobs|otp_requests|account_balances|monitors|monitor_checks)';
+
+  PERFORM tests.ag_assert_true(v_anon = 0,
+    'F6: 0 anon-executable SECURITY DEFINER functions write to sensitive tenant tables (found ' || v_anon || ')');
 END $f6$;
+
+-- ---------------------------------------------------------------------------
+-- F7 (HIGH) - clear_active_role must not clear another tenant's staff row.
+-- Independent review #3 reproduced the cross-tenant write on the fixed tree:
+-- an owner of tenant A cleared a tenant B staff row's active_role because the
+-- function omitted the business_id conjunct its sibling set_active_role has.
+-- ---------------------------------------------------------------------------
+DO $f7$
+DECLARE
+  v_b uuid := 'bbbbbbbb-0000-4000-8000-0000000000b2';
+  v_target uuid := 'bbbbbbbb-0000-4000-8000-0000000000b4';
+  v_after text;
+BEGIN
+  UPDATE public.staff SET active_role = 'owner' WHERE id = v_target;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('aaaaaaaa-0000-4000-8000-0000000000a3'::uuid); -- tenant A member
+  PERFORM public.clear_active_role(v_target);
+  RESET ROLE;
+
+  SELECT active_role INTO v_after FROM public.staff WHERE id = v_target;
+  PERFORM tests.ag_assert_true(v_after IS NOT DISTINCT FROM 'owner',
+    'F7: a member of tenant A cannot clear tenant B staff active_role (after=' || COALESCE(v_after,'<null>') || ')');
+
+  -- The user themselves must still be able to clear their own active persona.
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid); -- tenant B owner
+  PERFORM public.clear_active_role(v_target);
+  RESET ROLE;
+
+  SELECT active_role INTO v_after FROM public.staff WHERE id = v_target;
+  PERFORM tests.ag_assert_true(v_after IS NULL,
+    'F7 control: a member can still clear their own active persona (after=' || COALESCE(v_after,'<null>') || ')');
+
+  -- anon must not be able to execute any of these writers.
+  PERFORM tests.ag_assert_true(
+    NOT has_function_privilege('anon', 'public.clear_active_role(uuid)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.set_active_role(uuid,text)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.update_account_balances(uuid)', 'EXECUTE'),
+    'F7: anon cannot execute clear_active_role / set_active_role / update_account_balances');
+END $f7$;
 
 -- ---------------------------------------------------------------------------
 -- Control - the fix must not break the legitimate flow.

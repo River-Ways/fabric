@@ -479,3 +479,113 @@ BEGIN
   END IF;
 END
 $do$;
+
+-- ---------------------------------------------------------------------------
+-- F7 (HIGH) — clear_active_role had no business scoping (cross-tenant write),
+-- and the active-role / accounting writers were anon-executable.
+--
+-- Independent review #3 reproduced this on the fixed tree:
+--   caller = owner of tenant A, target = a staff row in tenant B
+--   select public.clear_active_role('<tenant B staff id>');
+--   -> tenant B's active_role cleared.  set_active_role has the correct
+--   `v_caller.business_id = v_staff.business_id` conjunct; clear_active_role
+--   dropped it, so an owner/admin of ANY tenant could clear the active persona
+--   of a staff row in another tenant. Both functions are SECURITY DEFINER, so
+--   RLS does not stand in the way.
+--
+-- Same review also reproduced update_account_balances writing another tenant's
+-- account_balances when called directly, and noted the active-role RPCs were
+-- anon-executable. update_account_balances is invoked internally by the
+-- journal-entry trigger (010_accounting.sql), which runs as the table owner and
+-- does not need a client grant, so anon/PUBLIC are revoked and authenticated is
+-- kept for the existing client surface.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.clear_active_role(p_staff_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_staff RECORD;
+  v_caller RECORD;
+  v_authorized BOOLEAN := false;
+BEGIN
+  SELECT * INTO v_staff FROM staff WHERE id = p_staff_id;
+  IF NOT FOUND THEN RETURN; END IF;
+
+  -- Membership guard: only the user themselves, or an owner/admin IN THE SAME
+  -- BUSINESS, may clear the active persona. The business conjunct is the fix;
+  -- without it any tenant's owner could clear any other tenant's staff row.
+  SELECT * INTO v_caller FROM get_current_staff();
+  IF FOUND THEN
+    v_authorized := (v_caller.id = p_staff_id)
+      OR (v_caller.business_id = v_staff.business_id AND v_caller.role IN ('owner','admin'));
+  END IF;
+  IF NOT v_authorized THEN RETURN; END IF;
+
+  UPDATE staff SET active_role = NULL WHERE id = p_staff_id;
+END;
+$function$;
+
+COMMENT ON FUNCTION public.clear_active_role(uuid) IS
+  'Clears the active persona. Server-validated: only the user themselves, or an owner/admin of the SAME business. UX/context only — RLS + staff.role remain the security boundary.';
+
+DO $do$
+BEGIN
+  -- The active-role RPCs are authenticated-only; anon has no session to key on.
+  EXECUTE 'REVOKE ALL ON FUNCTION public.clear_active_role(uuid) FROM anon, PUBLIC';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.clear_active_role(uuid) TO authenticated, service_role';
+
+  IF to_regprocedure('public.set_active_role(uuid,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.set_active_role(uuid,text) FROM anon, PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.set_active_role(uuid,text) TO authenticated, service_role';
+  END IF;
+
+  -- Accounting recompute: internal (trigger/service) + authenticated client.
+  IF to_regprocedure('public.update_account_balances(uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.update_account_balances(uuid) FROM anon, PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.update_account_balances(uuid) TO authenticated, service_role';
+  END IF;
+END
+$do$;
+
+-- ---------------------------------------------------------------------------
+-- F8 (MEDIUM) — remaining anon-executable writers with no caller guard.
+-- Independent review #3 swept every anon-executable SECURITY DEFINER writer and
+-- named these as still reachable by an unauthenticated caller on the fixed
+-- tree (each writes a row with no tenant predicate of its own):
+--   send_notification / create_notification -> any user_id (notification
+--       injection); advance_incident / advance_migration -> any id (status
+--       tampering); record_otp_verification -> any pin_id (OTP status tampering).
+-- None has a direct client .rpc() caller: the notification RPCs are invoked by
+-- internal SQL (running as the owner) and record_otp_verification by an edge
+-- function as the service role. So anon/PUBLIC are revoked; authenticated and
+-- service_role keep EXECUTE.
+--
+-- Reviewed and deliberately NOT revoked (the token IS the credential, so an
+-- unauthenticated caller holding it is the intended flow — same shape as the
+-- canonical accept_invite): accept_portal_invitation(text),
+-- verify_portal_session(text).
+-- ---------------------------------------------------------------------------
+DO $do$
+DECLARE
+  fn text;
+  sigs text[] := ARRAY[
+    'public.send_notification(uuid,text,text,text,jsonb,text)',
+    'public.create_notification(uuid,uuid,text,text,notification_category,notification_channel,text,uuid,jsonb,text,text,timestamptz)',
+    'public.advance_incident(uuid,text)',
+    'public.advance_migration(uuid,text)',
+    'public.record_otp_verification(text,boolean)',
+    'public.record_check(uuid,text,integer,integer,text,text)',
+    'public.notify_critical_recommendation()'
+  ];
+BEGIN
+  FOREACH fn IN ARRAY sigs LOOP
+    IF to_regprocedure(fn) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC', fn);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', fn);
+    END IF;
+  END LOOP;
+END
+$do$;
