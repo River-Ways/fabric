@@ -6455,3 +6455,89 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session (2026-11-10): Blind LLM review returned — a disagreement I could not average
+
+Phase-2 of the Ads Gate security closeout. Two blind reviewer conversations
+finished (independent contexts, separate models, no access to my conclusions).
+They agreed on the core verdict and **disagreed on one finding**; the mandate
+says investigate disagreements, not average them, so I reproduced it.
+
+### The finding: `deals.owner_id` can reference another tenant's staff row
+| | Reviewer A | Reviewer B |
+|---|---|---|
+| severity | **MEDIUM — reachable** | **LOW — pre-existing** |
+
+Both were partly right, and the reproduction settled it:
+- The **schema** weakness pre-exists — `deals.owner_id` → `staff(id)` is a
+  **global** FK, so any business's staff row satisfies it (B's point).
+- But this branch's CRM change is the **first writer that produces it**: after
+  a subsidiary switch, `staff.id` is the ambient row while `bid` is the active
+  business, so `addDeal` sends `{business_id: B, owner_id: <A staff id>}`.
+  Reproduced on the migrated DB: **accepted**, and `profitability_by_segment`
+  then renders a staff name from another tenant (A's point). That made it
+  candidate-level and fixable, so it is a defect, not a pre-existing nit.
+
+**LESSON:** when two reviewers disagree on severity, reproduce it yourself
+before deciding. Here the truth was "pre-existing weakness, newly reachable" —
+neither reviewer's single framing was complete. Averaging would have buried a
+reachable cross-tenant reference.
+
+### Fixed (commit `b7728a52`)
+- `bridge_deal_owner` rejects an `owner_id` not in the deal's business and
+  falls back to the creating member; `revoke … from public, anon`.
+- New `bridge_task_project`: `tasks.project_id` had **no FK**, so a direct
+  caller could point a task at another business's project. Now cleared.
+- `CRM.tsx` resolves the staff row for the **active** business
+  (`business_id = bid AND user_id = auth uid`) instead of the ambient
+  `staff.id`; the My-deals filter uses it.
+- `Tasks.tsx` shows the attached project on the row — the journey was
+  **write-only** (reviewer finding #4: you could attach a project and never
+  see it).
+- `create_bank_account` / `ensure_default_chart_of_accounts` now declare
+  `assert_business_access` **inline** — the `zzzz` tenant-rpc closure injects
+  that call, and re-applying this file **overwrote and stripped it** (reviewer
+  F1). Declaring it in the body makes the injection a no-op and the body stable
+  under re-apply. Also `grant … to authenticated, service_role` (F2: the repo
+  convention is that cron/edge service-role callers keep EXECUTE).
+
+### Evidence
+- Regression suite 17/17; **negative control** reverting to pre-fix → **9/17
+  fail** (the new assertions are real).
+- Fresh `postgres:15`: chain **468/468**; re-apply clean; inline guard
+  **survives** re-apply (`prosrc LIKE '%assert_business_access%'` → t).
+- Real-RLS acceptance: cross-business owner **replaced** with B's member;
+  same-business owner **kept**; cross-business `project_id` **dropped**;
+  same-business **kept**; Bob→A `create_bank_account` → `NOT_AUTHORIZED`;
+  `anon` execute **f** on all four functions; `service_role` **t**.
+- tsc 0 · vitest **1418/1418** · build clean · contract manifest deterministic
+  (1208 objects) · governance **RELEASE APPROVED**.
+- `security.dependency` governance check FAILs — verified **pre-existing** by
+  running it on a clean `git stash` of HEAD.
+
+### TruffleHog 3.99.8 (Workstream 1)
+- Filesystem: **1 verified** — a GitHub token embedded in **local
+  `.git/config`** (my own push credential; **not** in the repo or its history).
+  Removed via `git remote set-url`; rescan **0 verified**.
+- Git history: **0 verified**. Candidate range `4ff679b..HEAD`: **0**.
+- 30 unverified: all `node_modules/` + one doc example (`postgresql://postgres:
+  <pw>@db.<ref>.supabase.co`) + one test fixture (`user:pass@host`) — placeholders.
+- **LESSON:** `git remote set-url origin https://${TOKEN}@github.com/...` (the
+  documented push fix) writes the token into `.git/config`, where a filesystem
+  secret scan finds it. Sanitise the remote afterwards, or push with a
+  credential helper.
+
+### Anti-cloning / IP exposure (Workstream A/B)
+- Source maps **not** built (`sourcemap: false`; 0 `.map` in `dist`) and live
+  `/assets/index-*.js.map` returns the **SPA HTML shell** (`content-type:
+  text/html`, invalid JSON) — probe the **content**, not the status: the SPA
+  soft-404 answers 200 for any path.
+- Live headers (both hosts, Cloudflare-served): HSTS `max-age=63072000;
+  includeSubDomains`, CSP with `frame-ancestors 'none'` + `object-src 'none'`,
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`.
+- `.env` gitignored; only `.env.example` tracked.
+- Cloudflare **account-level** config (WAF / rate-limit / bot) is **inaccessible**
+  (no `CLOUDFLARE_API_TOKEN`) — recorded as unverified, never asserted secure.
