@@ -8,16 +8,16 @@ import { fetchMeetingAnalytics, type MeetingAnalytics } from '../lib/businessOS'
 
 const BRAND = {
   primary: 'var(--av-primary)',
-  primarySoft: 'rgba(21, 91, 180, 0.08)',
-  surface: '#FFFFFF',
-  surface2: '#F8F9FA',
+  primarySoft: 'var(--av-primary-soft)',
+  surface: 'var(--av-surface-elevated)',
+  surface2: 'var(--av-surface-2)',
   text: 'var(--av-text)',
   textSecondary: 'var(--av-text-secondary)',
-  textMuted: '#9AA0A6',
-  border: '#E8EAED',
-  success: '#157342',
-  danger: '#EA4335',
-  warning: '#B45309',
+  textMuted: 'var(--av-text-muted)',
+  border: 'var(--av-border)',
+  success: 'var(--av-success)',
+  danger: 'var(--av-danger)',
+  warning: 'var(--av-warning)',
 }
 
 export default function MeetingAnalyticsView() {
@@ -36,7 +36,7 @@ export default function MeetingAnalyticsView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface2 }}>
         <Loader2 className="animate-spin" size={32} style={{ color: BRAND.primary }} />
       </div>
     )
