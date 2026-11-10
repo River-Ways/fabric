@@ -263,3 +263,20 @@ Owner action (either restores CI without paid minutes):
 Until then, the local battery is the evidence of record. Runner listing and
 billing endpoints both return HTTP 403 to the repository token, so the account
 state itself cannot be read from a session.
+
+
+## Local battery re-run on `b1f2490` (2026-11-10)
+
+`bash scripts/verify-local-ci.sh --with-db` -> **RESULT: PASS — every executed
+gate passed** (exit 0). Tally: **62 PASS / 0 FAIL / 0 BLOCKED**.
+
+- Migrations: **Applied 468/468 cleanly** on a fresh postgres:15 baseline
+  (`.artifacts/local-ci/db-migrations.log`).
+- DB / RLS / authorization suites, typecheck, lint, unit, build, security:all,
+  design + UI + brand + anti-slop constitutions, schema drift, session
+  lifecycle, localization, governance, edge functions — all PASS.
+- The working tree is clean after the full run: the convergence guard harness
+  no longer mutates the real red-team migration (fixed in `b1f2490`).
+
+This is the evidence of record while GitHub-hosted runner allocation stays
+exhausted (REL-01).
