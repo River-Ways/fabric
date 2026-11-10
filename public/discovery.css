@@ -539,3 +539,106 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   .avenize-home #avenize-shader-root{display:none}
   .avenize-home .av-3d-canvas{opacity:.24}
 }
+
+
+
+/* Public static routes inherit the visitor's system colour preference.
+   The homepage owns its richer art direction above; this shared layer brings
+   pricing, security, feature, answer and comparison pages into the same
+   Obsidian + Electric Lime palette without changing their content. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --av-public-ink: #F4F6F1;
+    --av-public-muted: #AAB5AA;
+    --av-public-line: rgba(255,255,255,.12);
+    --av-public-paper: #111719;
+    --av-public-surface: #1B2224;
+    --av-public-soft: #222C2F;
+    --av-public-accent: #D7FB69;
+    --av-public-on-accent: #171D20;
+  }
+
+  body:not(.avenize-home) {
+    background: var(--av-public-paper);
+    color: var(--av-public-ink);
+  }
+
+  body:not(.avenize-home) .nav,
+  body:not(.avenize-home) .site-header {
+    background: var(--av-public-surface);
+    border-color: var(--av-public-line);
+  }
+
+  body:not(.avenize-home) .brand {
+    color: var(--av-public-ink);
+  }
+
+  body:not(.avenize-home) .navlinks a:not(.button) {
+    color: var(--av-public-muted);
+  }
+
+  body:not(.avenize-home) .navlinks a:not(.button):hover {
+    color: var(--av-public-accent);
+  }
+
+  body:not(.avenize-home) .hero,
+  body:not(.avenize-home) .section {
+    color: var(--av-public-ink);
+  }
+
+  body:not(.avenize-home) .hero p,
+  body:not(.avenize-home) .eyebrow,
+  body:not(.avenize-home) .muted,
+  body:not(.avenize-home) .footer {
+    color: var(--av-public-muted);
+  }
+
+  body:not(.avenize-home) .card,
+  body:not(.avenize-home) .panel {
+    background: var(--av-public-surface);
+    border-color: var(--av-public-line);
+    color: var(--av-public-ink);
+  }
+
+  body:not(.avenize-home) .card a {
+    color: var(--av-public-ink);
+  }
+
+  body:not(.avenize-home) .button {
+    background: var(--av-public-accent);
+    border-color: var(--av-public-accent);
+    color: var(--av-public-on-accent) !important;
+  }
+
+  body:not(.avenize-home) .button.secondary {
+    background: var(--av-public-soft);
+    border-color: var(--av-public-line);
+    color: var(--av-public-ink) !important;
+  }
+
+  body:not(.avenize-home) .footer,
+  body:not(.avenize-home) .site-footer {
+    background: var(--av-public-surface);
+    border-color: var(--av-public-line);
+    color: var(--av-public-muted);
+  }
+
+  body:not(.avenize-home) .section a:not(.button),
+  body:not(.avenize-home) .hero a:not(.button) {
+    color: var(--av-public-accent);
+  }
+
+  body:not(.avenize-home) a:focus-visible {
+    outline-color: var(--av-public-accent);
+  }
+
+  body:not(.avenize-home) hr,
+  body:not(.avenize-home) details {
+    border-color: var(--av-public-line);
+  }
+
+  body:not(.avenize-home) summary {
+    color: var(--av-public-ink);
+  }
+}
