@@ -33,6 +33,12 @@ describe('Avenize app-shell brand continuity', () => {
     expect(projects).not.toContain('border-black')
   })
 
+  it('keeps Finance cards and form borders on the workspace border token', () => {
+    const finance = read('src/pages/FinanceCenter.tsx')
+    expect(finance).toContain('border-[var(--av-border)]')
+    expect(finance).not.toContain('border-black')
+  })
+
   it('uses selective glass on navigation surfaces with accessible fallbacks', () => {
     expect(styles).toContain('Selective liquid hierarchy')
     expect(styles).toContain('backdrop-filter: blur(16px)')
