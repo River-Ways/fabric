@@ -9,6 +9,7 @@ describe('Avenize immersive public identity contract', () => {
   const styles = read('public/discovery.css')
   const shader = read('src/components/AvenizeShaderField.tsx')
   const liquidMark = read('src/components/AvenizeLiquidMark.tsx')
+  const canonicalMark = read('src/components/AvenizeMark.tsx')
   const constellation = read('src/components/AvenizeBusinessConstellation.tsx')
   const entry = read('src/marketing/immersive.tsx')
 
@@ -44,13 +45,18 @@ describe('Avenize immersive public identity contract', () => {
   })
 
   it('preserves the canonical Avenize mark and removes liquid motion for reduced-motion users', () => {
-    expect(liquidMark).toContain('<AvenizeMark size={size} variant="mono" />')
+    expect(liquidMark).toContain("M7 18 32 4l25 14v7L32 11 7 25v-7Z")
+    expect(liquidMark).toContain("M7 29 32 15l25 14v7L32 22 7 36v-7Z")
+    expect(canonicalMark).toContain("M7 18 32 4l25 14v7L32 11 7 25v-7Z")
     expect(liquidMark).toContain('feDisplacementMap')
     expect(liquidMark).toContain('if (reducedMotion) return <AvenizeMark size={size} variant="mono" />')
   })
 
   it('loads LiquidGlassJS progressively and retains a non-WebGL visual fallback', () => {
     expect(entry).toContain("import('@surdeddd/liquidglass/element')")
+    expect(entry).toContain("import('react-dom/client')")
+    expect(entry).toContain("import('react')")
+    expect(entry).not.toContain('createPortal')
     expect(entry).toContain("document.documentElement.dataset.liquidGlass = 'fallback'")
     expect(styles).toContain('liquid-glass.home-product-glass-surface:not(:defined)')
     expect(styles).toContain('.home-product-content{position:relative;z-index:22}')

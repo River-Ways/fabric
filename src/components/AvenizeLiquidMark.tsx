@@ -1,34 +1,91 @@
-import { useEffect, useId, useState } from 'react'
-import { AvenizeMark } from './AvenizeMark'
+const SVG_NS = 'http://www.w3.org/2000/svg'
+let liquidMarkSequence = 0
 
-/** The canonical Connected-A mark with a restrained, animated liquid edge. */
-export default function AvenizeLiquidMark({ size = 28 }: { size?: number }) {
-  const filterId = useId().replace(/:/g, '')
-  const [reducedMotion, setReducedMotion] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
+function svgElement<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attributes: Record<string, string> = {},
+): SVGElementTagNameMap[K] {
+  const element = document.createElementNS(SVG_NS, tag)
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value)
+  return element
+}
 
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setReducedMotion(query.matches)
-    query.addEventListener('change', sync)
-    return () => query.removeEventListener('change', sync)
-  }, [])
+/** Mounts the canonical three-plane Avenize mark with restrained, accessible liquid refraction. */
+export function mountAvenizeLiquidMark(target: HTMLElement, size = 24): () => void {
+  const id = `avenize-liquid-mark-${++liquidMarkSequence}`
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const wrapper = document.createElement('span')
+  wrapper.className = 'av-liquid-mark'
+  wrapper.setAttribute('aria-hidden', 'true')
 
-  if (reducedMotion) return <AvenizeMark size={size} variant="mono" />
-  return (
-    <>
-      <svg className="av-liquid-mark-defs" aria-hidden="true" focusable="false">
-        <filter id={filterId} x="-18%" y="-18%" width="136%" height="136%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.014 0.022" numOctaves="2" seed="7" result="surface">
-            <animate attributeName="baseFrequency" values="0.014 0.022;0.019 0.016;0.014 0.022" dur="13s" repeatCount="indefinite" />
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="surface" scale="1.35" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
-      <span className="av-liquid-mark" style={{ filter: `url(#${filterId})` }}>
-        <AvenizeMark size={size} variant="mono" />
-      </span>
-    </>
-  )
+  const svg = svgElement('svg', {
+    xmlns: SVG_NS,
+    viewBox: '0 0 64 64',
+    width: String(size),
+    height: String(size),
+    fill: 'none',
+    class: 'avenize-brand-mark',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  })
+
+  const defs = svgElement('defs')
+  const filter = svgElement('filter', {
+    id,
+    x: '-10%',
+    y: '-10%',
+    width: '120%',
+    height: '120%',
+    colorInterpolationFilters: 'sRGB',
+  })
+  const turbulence = svgElement('feTurbulence', {
+    type: 'fractalNoise',
+    baseFrequency: '0.012 0.028',
+    numOctaves: '2',
+    seed: '5',
+    result: 'distortion',
+  })
+  const displacement = svgElement('feDisplacementMap', {
+    in: 'SourceGraphic',
+    in2: 'distortion',
+    scale: '1.8',
+    xChannelSelector: 'R',
+    yChannelSelector: 'G',
+  })
+  const animate = svgElement('animate', {
+    attributeName: 'baseFrequency',
+    dur: '14s',
+    values: '0.012 0.028;0.018 0.036;0.012 0.028',
+    repeatCount: 'indefinite',
+  })
+  turbulence.append(animate)
+  filter.append(turbulence, displacement)
+  defs.append(filter)
+  svg.append(defs)
+
+  const planes = [
+    'M7 18 32 4l25 14v7L32 11 7 25v-7Z',
+    'M7 29 32 15l25 14v7L32 22 7 36v-7Z',
+    'M7 40 32 26l25 14v7L32 61 7 47v-7Z',
+  ]
+  planes.forEach((path) => {
+    const shape = svgElement('path', { d: path, fill: 'currentColor' })
+    svg.append(shape)
+  })
+
+  const syncMotion = () => {
+    svg.style.filter = motion.matches ? 'none' : `url(#${id})`
+    if (motion.matches) animate.remove()
+    else if (!animate.parentNode) turbulence.append(animate)
+  }
+  syncMotion()
+  motion.addEventListener('change', syncMotion)
+
+  wrapper.append(svg)
+  target.replaceChildren(wrapper)
+
+  return () => {
+    motion.removeEventListener('change', syncMotion)
+    wrapper.remove()
+  }
 }

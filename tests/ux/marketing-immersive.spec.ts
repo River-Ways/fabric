@@ -3,9 +3,11 @@ import { expect, test } from '@playwright/test'
 test('public Avenize homepage progressively enhances without losing the accessible map', async ({ page }) => {
   const pageErrors: string[] = []
   const threeChunkRequests: string[] = []
+  const reactChunkRequests: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
   page.on('request', (request) => {
     if (request.url().includes('vendor-three')) threeChunkRequests.push(request.url())
+    if (request.url().includes('vendor-react')) reactChunkRequests.push(request.url())
   })
 
   const response = await page.goto('/marketing/index.html', { waitUntil: 'domcontentloaded' })
@@ -14,6 +16,7 @@ test('public Avenize homepage progressively enhances without losing the accessib
   await expect(page.locator('.home-hero h1')).toBeVisible()
   await expect(page.locator('#avenize-shader-root canvas')).toHaveCount(1, { timeout: 10_000 })
   expect(threeChunkRequests).toHaveLength(0)
+  expect(reactChunkRequests).toHaveLength(0)
   await expect(page.locator('[data-avenize-liquid-mark] .av-liquid-mark svg')).toHaveCount(3)
   await expect.poll(() => page.evaluate(() => Boolean(customElements.get('liquid-glass')))).toBe(true)
   await expect(page.locator('liquid-glass.home-product-glass-surface')).toHaveAttribute('preset', 'clear')
@@ -44,6 +47,7 @@ test('public Avenize homepage progressively enhances without losing the accessib
   if (supportsWebGL && !reducedMotion) {
     await expect(page.locator('#avenize-3d-root canvas')).toHaveCount(1, { timeout: 15_000 })
     expect(threeChunkRequests.length).toBeGreaterThan(0)
+    expect(reactChunkRequests.length).toBeGreaterThan(0)
   } else {
     await expect(page.locator('.relationship-node')).toHaveCount(4)
   }

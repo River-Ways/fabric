@@ -1,30 +1,17 @@
-import { StrictMode, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { createRoot } from 'react-dom/client'
-import AvenizeLiquidMark from '../components/AvenizeLiquidMark'
-import AvenizeShaderField from '../components/AvenizeShaderField'
+import { mountAvenizeLiquidMark } from '../components/AvenizeLiquidMark'
+import { mountAvenizeShaderField } from '../components/AvenizeShaderField'
 
-const mountRoot = document.getElementById('avenize-immersive-root')
+const cleanups: Array<() => void> = []
 const shaderTarget = document.getElementById('avenize-shader-root')
+if (shaderTarget) cleanups.push(mountAvenizeShaderField(shaderTarget))
+
 const markTargets = Array.from(
   document.querySelectorAll<HTMLElement>('[data-avenize-liquid-mark]'),
 )
-
-if (mountRoot) {
-  const portals: ReactNode[] = []
-  if (shaderTarget) {
-    portals.push(createPortal(<AvenizeShaderField />, shaderTarget, 'hero-shader'))
-  }
-  markTargets.forEach((target, index) => {
-    const size = Number(target.dataset.size) || 24
-    portals.push(
-      createPortal(<AvenizeLiquidMark size={size} />, target, `liquid-mark-${index}`),
-    )
-  })
-  createRoot(mountRoot, { identifierPrefix: 'avenize-marketing' }).render(
-    <StrictMode>{portals}</StrictMode>,
-  )
-}
+markTargets.forEach((target) => {
+  const size = Number(target.dataset.size) || 24
+  cleanups.push(mountAvenizeLiquidMark(target, size))
+})
 
 if (document.querySelector('liquid-glass')) {
   void import('@surdeddd/liquidglass/element')
@@ -56,13 +43,14 @@ const supportsWebGL = (() => {
 if (map && mapScene && supportsWebGL) {
   const mountScene = async () => {
     try {
-      const { default: AvenizeBusinessConstellation } = await import(
-        '../components/AvenizeBusinessConstellation'
-      )
+      const [{ default: AvenizeBusinessConstellation }, { createRoot }, React] =
+        await Promise.all([
+          import('../components/AvenizeBusinessConstellation'),
+          import('react-dom/client'),
+          import('react'),
+        ])
       createRoot(mapScene, { identifierPrefix: 'avenize-constellation' }).render(
-        <StrictMode>
-          <AvenizeBusinessConstellation />
-        </StrictMode>,
+        React.createElement(AvenizeBusinessConstellation),
       )
     } catch {
       mapScene.dataset.fallback = 'true'

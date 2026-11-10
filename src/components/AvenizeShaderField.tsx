@@ -1,5 +1,3 @@
-import { useEffect, useRef } from 'react'
-
 const vertexShader = `
 attribute vec2 a_position;
 varying vec2 v_uv;
@@ -61,128 +59,145 @@ function compileShader(gl: WebGLRenderingContext, type: number, source: string) 
   return shader
 }
 
-/** Lightweight GPU atmosphere for the public brand hero; no external runtime or asset dependency. */
-export default function AvenizeShaderField() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+/** Mounts the GPU atmosphere without pulling React into the initial marketing payload. */
+export function mountAvenizeShaderField(target: HTMLElement): () => void {
+  const canvas = document.createElement('canvas')
+  canvas.className = 'av-shader-field'
+  canvas.setAttribute('aria-hidden', 'true')
+  canvas.dataset.testid = 'avenize-shader-field'
+  target.replaceChildren(canvas)
 
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+  const gl = canvas.getContext('webgl', {
+    alpha: true,
+    antialias: false,
+    powerPreference: 'low-power',
+  })
+  if (!gl) {
+    canvas.dataset.shaderFallback = 'true'
+    return () => canvas.remove()
+  }
 
-    const gl = canvas.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'low-power' })
-    if (!gl) {
-      canvas.dataset.shaderFallback = 'true'
-      return
+  const vertex = compileShader(gl, gl.VERTEX_SHADER, vertexShader)
+  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShader)
+  if (!vertex || !fragment) {
+    if (vertex) gl.deleteShader(vertex)
+    if (fragment) gl.deleteShader(fragment)
+    canvas.dataset.shaderFallback = 'true'
+    return () => canvas.remove()
+  }
+
+  const program = gl.createProgram()
+  if (!program) {
+    gl.deleteShader(vertex)
+    gl.deleteShader(fragment)
+    return () => canvas.remove()
+  }
+
+  gl.attachShader(program, vertex)
+  gl.attachShader(program, fragment)
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program)
+    gl.deleteShader(vertex)
+    gl.deleteShader(fragment)
+    canvas.dataset.shaderFallback = 'true'
+    return () => canvas.remove()
+  }
+
+  const buffer = gl.createBuffer()
+  const position = gl.getAttribLocation(program, 'a_position')
+  const resolution = gl.getUniformLocation(program, 'u_resolution')
+  const pointer = gl.getUniformLocation(program, 'u_pointer')
+  const time = gl.getUniformLocation(program, 'u_time')
+  if (!buffer || position < 0 || !resolution || !pointer || !time) {
+    if (buffer) gl.deleteBuffer(buffer)
+    gl.deleteProgram(program)
+    gl.deleteShader(vertex)
+    gl.deleteShader(fragment)
+    canvas.dataset.shaderFallback = 'true'
+    return () => canvas.remove()
+  }
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+  gl.useProgram(program)
+  gl.enableVertexAttribArray(position)
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const point = { x: 0.72, y: 0.48 }
+  let frame = 0
+  let elapsed = 0
+  let visible = true
+  let disposed = false
+
+  const resize = () => {
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
+    const width = Math.max(1, Math.floor(canvas.clientWidth * ratio))
+    const height = Math.max(1, Math.floor(canvas.clientHeight * ratio))
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width
+      canvas.height = height
+      gl.viewport(0, 0, width, height)
     }
+    gl.uniform2f(resolution, width, height)
+  }
 
-    const vertex = compileShader(gl, gl.VERTEX_SHADER, vertexShader)
-    const fragment = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShader)
-    if (!vertex || !fragment) {
-      canvas.dataset.shaderFallback = 'true'
-      return
-    }
+  const draw = (now: number) => {
+    if (disposed || !visible) return
+    if (!reducedMotion.matches) elapsed = now * 0.001
+    gl.uniform2f(pointer, point.x, point.y)
+    gl.uniform1f(time, elapsed)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    if (!reducedMotion.matches) frame = window.requestAnimationFrame(draw)
+  }
 
-    const program = gl.createProgram()
-    if (!program) return
-    gl.attachShader(program, vertex)
-    gl.attachShader(program, fragment)
-    gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program)
-      canvas.dataset.shaderFallback = 'true'
-      return
-    }
-
-    const buffer = gl.createBuffer()
-    if (!buffer) {
-      gl.deleteProgram(program)
-      return
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    gl.useProgram(program)
-
-    const position = gl.getAttribLocation(program, 'a_position')
-    const resolution = gl.getUniformLocation(program, 'u_resolution')
-    const pointer = gl.getUniformLocation(program, 'u_pointer')
-    const time = gl.getUniformLocation(program, 'u_time')
-    gl.enableVertexAttribArray(position)
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
-    gl.enable(gl.BLEND)
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const point = { x: 0.72, y: 0.48 }
-    let frame = 0
-    let elapsed = 0
-    let visible = true
-    let disposed = false
-
-    const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
-      const width = Math.max(1, Math.floor(canvas.clientWidth * ratio))
-      const height = Math.max(1, Math.floor(canvas.clientHeight * ratio))
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width
-        canvas.height = height
-        gl.viewport(0, 0, width, height)
-      }
-      gl.uniform2f(resolution, width, height)
-    }
-
-    const draw = (now: number) => {
-      if (disposed || !visible) return
-      if (!reducedMotion.matches) elapsed = now * 0.001
-      gl.uniform2f(pointer, point.x, point.y)
-      gl.uniform1f(time, elapsed)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      if (!reducedMotion.matches) frame = window.requestAnimationFrame(draw)
-    }
-
-    const onPointerMove = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect()
-      point.x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
-      point.y = 1 - Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
-    }
-    const onMotionChange = () => {
-      window.cancelAnimationFrame(frame)
-      frame = window.requestAnimationFrame(draw)
-    }
-    const onVisibility = () => {
-      visible = document.visibilityState === 'visible'
-      if (visible) frame = window.requestAnimationFrame(draw)
-      else window.cancelAnimationFrame(frame)
-    }
-
-    const resizeObserver = new ResizeObserver(resize)
-    resizeObserver.observe(canvas)
-    const intersection = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting && document.visibilityState === 'visible'
-      if (visible) frame = window.requestAnimationFrame(draw)
-      else window.cancelAnimationFrame(frame)
-    })
-    intersection.observe(canvas)
-    canvas.addEventListener('pointermove', onPointerMove, { passive: true })
-    reducedMotion.addEventListener('change', onMotionChange)
-    document.addEventListener('visibilitychange', onVisibility)
-
-    resize()
+  const onPointerMove = (event: PointerEvent) => {
+    const rect = canvas.getBoundingClientRect()
+    point.x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+    point.y = 1 - Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
+  }
+  const onMotionChange = () => {
+    window.cancelAnimationFrame(frame)
     frame = window.requestAnimationFrame(draw)
+  }
+  const onVisibility = () => {
+    visible = document.visibilityState === 'visible'
+    if (visible) frame = window.requestAnimationFrame(draw)
+    else window.cancelAnimationFrame(frame)
+  }
 
-    return () => {
-      disposed = true
-      window.cancelAnimationFrame(frame)
-      resizeObserver.disconnect()
-      intersection.disconnect()
-      canvas.removeEventListener('pointermove', onPointerMove)
-      reducedMotion.removeEventListener('change', onMotionChange)
-      document.removeEventListener('visibilitychange', onVisibility)
-      gl.deleteBuffer(buffer)
-      gl.deleteProgram(program)
-      gl.deleteShader(vertex)
-      gl.deleteShader(fragment)
-    }
-  }, [])
+  const resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(resize) : null
+  resizeObserver?.observe(canvas)
+  const intersection = 'IntersectionObserver' in window
+    ? new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting && document.visibilityState === 'visible'
+        if (visible) frame = window.requestAnimationFrame(draw)
+        else window.cancelAnimationFrame(frame)
+      })
+    : null
+  intersection?.observe(canvas)
+  canvas.addEventListener('pointermove', onPointerMove, { passive: true })
+  reducedMotion.addEventListener('change', onMotionChange)
+  document.addEventListener('visibilitychange', onVisibility)
 
-  return <canvas ref={canvasRef} className="av-shader-field" aria-hidden="true" data-testid="avenize-shader-field" />
+  resize()
+  frame = window.requestAnimationFrame(draw)
+
+  return () => {
+    disposed = true
+    window.cancelAnimationFrame(frame)
+    resizeObserver?.disconnect()
+    intersection?.disconnect()
+    canvas.removeEventListener('pointermove', onPointerMove)
+    reducedMotion.removeEventListener('change', onMotionChange)
+    document.removeEventListener('visibilitychange', onVisibility)
+    gl.deleteBuffer(buffer)
+    gl.deleteProgram(program)
+    gl.deleteShader(vertex)
+    gl.deleteShader(fragment)
+    canvas.remove()
+  }
 }
