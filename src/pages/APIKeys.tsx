@@ -232,7 +232,7 @@ export default function APIKeysPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <div className="flex items-center justify-between">
@@ -272,7 +272,7 @@ export default function APIKeysPage() {
         <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)]">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-[var(--av-border)]">
+              <thead className="bg-[var(--av-surface-2)] border-b border-[var(--av-border)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Name</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Key</th>
@@ -307,7 +307,7 @@ export default function APIKeysPage() {
                   </tr>
                 ) : (
                   apiKeys.map((apiKey) => (
-                    <tr key={apiKey.id} className="hover:bg-gray-50">
+                    <tr key={apiKey.id} className="hover:bg-[var(--av-surface-2)]">
                       <td className="px-4 py-3">
                         <div>
                           <p className="text-sm font-medium text-[var(--av-text)]">{apiKey.name}</p>
@@ -484,7 +484,7 @@ export default function APIKeysPage() {
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-2">Scopes</label>
                   <div className="grid grid-cols-2 gap-2">
                     {SCOPE_OPTIONS.map(scope => (
-                      <label key={scope.value} className="flex items-center gap-2 cursor-pointer p-2 rounded hover:bg-gray-50">
+                      <label key={scope.value} className="flex items-center gap-2 cursor-pointer p-2 rounded hover:bg-[var(--av-surface-2)]">
                         <input
                           type="checkbox"
                           checked={formData.scopes.includes(scope.value)}
@@ -522,7 +522,7 @@ export default function APIKeysPage() {
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                    className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                   >
                     Cancel
                   </button>
