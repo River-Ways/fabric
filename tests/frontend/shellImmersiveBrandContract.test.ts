@@ -388,4 +388,32 @@ describe('Avenize app-shell brand continuity', () => {
     }
   })
 
+
+  it('keeps meeting intelligence, reports and analytics on shared Avenize palette tokens', () => {
+    const modules = [
+      read('src/pages/MeetingIntelligenceView.tsx'),
+      read('src/pages/MeetingReportView.tsx'),
+      read('src/pages/MeetingAnalyticsView.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/#F8F9FA|#FFFFFF|#9AA0A6|#E8EAED/)
+    }
+  })
+
+  it('keeps subsidiary, maintenance, procurement and property tables theme-aware', () => {
+    const modules = [
+      read('src/pages/Subsidiaries.tsx'),
+      read('src/pages/MaintenanceRequests.tsx'),
+      read('src/pages/PurchaseOrders.tsx'),
+      read('src/pages/Vendors.tsx'),
+      read('src/pages/LeaseManagement.tsx'),
+      read('src/pages/PropertySales.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|#F8F9FA/)
+    }
+  })
+
 })
