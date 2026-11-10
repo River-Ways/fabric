@@ -156,6 +156,12 @@ export function mountAvenizeShaderField(target: HTMLElement): () => void {
 
   const onPointerMove = (event: PointerEvent) => {
     const rect = canvas.getBoundingClientRect()
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    ) return
     point.x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
     point.y = 1 - Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
   }
