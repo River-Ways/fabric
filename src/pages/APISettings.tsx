@@ -209,8 +209,8 @@ export default function APISettings() {
   if (loading) {
     return (
       <div className="animate-pulse space-y-4">
-        <div className="h-8 bg-black/10 rounded w-32" />
-        <div className="h-64 bg-black/10 rounded" />
+        <div className="h-8 bg-[var(--av-surface-2)] rounded w-32" />
+        <div className="h-64 bg-[var(--av-surface-2)] rounded" />
       </div>
     )
   }
@@ -219,14 +219,14 @@ export default function APISettings() {
     <div className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-medium text-black">API & Integrations</h1>
-          <p className="text-sm text-black mt-0.5">Connect Avenize to your tools</p>
+          <h1 className="text-xl font-medium text-[var(--av-text)]">API & Integrations</h1>
+          <p className="text-sm text-[var(--av-text)] mt-0.5">Connect Avenize to your tools</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={() => setActiveTab('keys')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
-              activeTab === 'keys' ? 'bg-[var(--av-primary)] text-white' : 'border border-black/10'
+              activeTab === 'keys' ? 'bg-[var(--av-primary)] text-white' : 'border border-[var(--av-border)]'
             }`}
           >
             <Key size={14} className="inline mr-1" />
@@ -235,7 +235,7 @@ export default function APISettings() {
           <button
             onClick={() => setActiveTab('webhooks')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
-              activeTab === 'webhooks' ? 'bg-[var(--av-primary)] text-white' : 'border border-black/10'
+              activeTab === 'webhooks' ? 'bg-[var(--av-primary)] text-white' : 'border border-[var(--av-border)]'
             }`}
           >
             <Webhook size={14} className="inline mr-1" />
@@ -264,8 +264,8 @@ export default function APISettings() {
           </div>
 
           {/* API Keys List */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-            <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+            <div className="p-4 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="font-medium">Your API Keys</h2>
               <button
                 onClick={() => {
@@ -282,16 +282,16 @@ export default function APISettings() {
 
             {apiKeys.length === 0 ? (
               <div className="p-8 text-center">
-                <Key className="w-12 h-12 mx-auto text-black/50 mb-3" />
-                <p className="text-black">No API keys yet</p>
-                <p className="text-xs text-black mt-1">Create a key to access the REST API</p>
+                <Key className="w-12 h-12 mx-auto text-[var(--av-text-secondary)] mb-3" />
+                <p className="text-[var(--av-text)]">No API keys yet</p>
+                <p className="text-xs text-[var(--av-text)] mt-1">Create a key to access the REST API</p>
               </div>
             ) : (
               <div className="divide-y divide-black/[0.04]">
                 {apiKeys.map((key) => (
                   <div key={key.id} className="p-4 flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-black/[0.05] flex items-center justify-center">
-                      <Key size={18} className="text-black" />
+                    <div className="w-10 h-10 rounded-xl bg-[var(--av-surface-2)] flex items-center justify-center">
+                      <Key size={18} className="text-[var(--av-text)]" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
@@ -302,10 +302,10 @@ export default function APISettings() {
                           {key.is_active ? 'Active' : 'Inactive'}
                         </span>
                       </div>
-                      <p className="text-sm text-black font-mono">
+                      <p className="text-sm text-[var(--av-text)] font-mono">
                         {key.key_prefix}••••••••••••••
                       </p>
-                      <div className="flex items-center gap-4 mt-1 text-xs text-black">
+                      <div className="flex items-center gap-4 mt-1 text-xs text-[var(--av-text)]">
                         <span>Created {formatDate(new Date(key.created_at))}</span>
                         {key.last_used_at && (
                           <span>Last used {formatDate(new Date(key.last_used_at))}</span>
@@ -366,8 +366,8 @@ export default function APISettings() {
           </div>
 
           {/* Webhooks List */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-            <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+            <div className="p-4 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="font-medium">Your Webhooks</h2>
               <button
                 onClick={() => {
@@ -385,9 +385,9 @@ export default function APISettings() {
 
             {webhooks.length === 0 ? (
               <div className="p-8 text-center">
-                <Webhook className="w-12 h-12 mx-auto text-black/50 mb-3" />
-                <p className="text-black">No webhooks yet</p>
-                <p className="text-xs text-black mt-1">Create a webhook to receive event notifications</p>
+                <Webhook className="w-12 h-12 mx-auto text-[var(--av-text-secondary)] mb-3" />
+                <p className="text-[var(--av-text)]">No webhooks yet</p>
+                <p className="text-xs text-[var(--av-text)] mt-1">Create a webhook to receive event notifications</p>
               </div>
             ) : (
               <div className="divide-y divide-black/[0.04]">
@@ -396,24 +396,24 @@ export default function APISettings() {
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                          webhook.is_active ? 'bg-green-100' : 'bg-black/[0.05]'
+                          webhook.is_active ? 'bg-green-100' : 'bg-[var(--av-surface-2)]'
                         }`}>
                           {webhook.is_active ? (
                             <CheckCircle2 size={18} className="text-[var(--av-success)]" />
                           ) : (
-                            <AlertTriangle size={18} className="text-black" />
+                            <AlertTriangle size={18} className="text-[var(--av-text)]" />
                           )}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
                             <p className="font-medium">{webhook.name}</p>
                             <span className={`px-2 py-0.5 rounded-full text-xs ${
-                              webhook.is_active ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-black/[0.05]'
+                              webhook.is_active ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-2)]'
                             }`}>
                               {webhook.is_active ? 'Active' : 'Paused'}
                             </span>
                           </div>
-                          <p className="text-sm text-black font-mono truncate max-w-md">
+                          <p className="text-sm text-[var(--av-text)] font-mono truncate max-w-md">
                             {webhook.url}
                           </p>
                         </div>
@@ -437,12 +437,12 @@ export default function APISettings() {
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1">
                       {webhook.events.map((event) => (
-                        <span key={event} className="px-2 py-0.5 rounded-full bg-black/[0.05] text-xs">
+                        <span key={event} className="px-2 py-0.5 rounded-full bg-[var(--av-surface-2)] text-xs">
                           {event}
                         </span>
                       ))}
                     </div>
-                    <div className="mt-2 flex items-center gap-4 text-xs text-black">
+                    <div className="mt-2 flex items-center gap-4 text-xs text-[var(--av-text)]">
                       {webhook.last_triggered_at && (
                         <span className="flex items-center gap-1">
                           <Clock size={12} />
@@ -463,15 +463,15 @@ export default function APISettings() {
           </div>
 
           {/* Available Events */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="font-medium mb-4">Available Events</h2>
             <div className="grid md:grid-cols-3 gap-4">
               {['CRM', 'Tasks', 'Finance', 'Team', 'Support'].map((category) => (
                 <div key={category}>
-                  <h3 className="text-xs font-medium text-black uppercase mb-2">{category}</h3>
+                  <h3 className="text-xs font-medium text-[var(--av-text)] uppercase mb-2">{category}</h3>
                   <div className="space-y-1">
                     {WEBHOOK_EVENTS.filter((e) => e.category === category).map((event) => (
-                      <div key={event.name} className="text-sm text-black/70">
+                      <div key={event.name} className="text-sm text-[var(--av-text-secondary)]">
                         {event.label}
                       </div>
                     ))}
@@ -485,9 +485,9 @@ export default function APISettings() {
 
       {/* New API Key Modal */}
       {showNewKeyModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl">
-            <div className="p-6 border-b border-black/[0.06]">
+        <div className="fixed inset-0 bg-[var(--av-surface-2)] flex items-center justify-center z-50 p-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-md shadow-xl">
+            <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="font-semibold">Create API Key</h2>
             </div>
             <div className="p-6">
@@ -505,12 +505,12 @@ export default function APISettings() {
                   <div>
                     <label className="text-sm font-medium block mb-1">Your API Key</label>
                     <div className="flex gap-2">
-                      <code className="flex-1 px-4 py-3 rounded-xl bg-black/[0.05] font-mono text-sm break-all">
+                      <code className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-surface-2)] font-mono text-sm break-all">
                         {newKey}
                       </code>
                       <button
                         onClick={() => copyToClipboard(newKey)}
-                        className="px-3 py-2 rounded-xl border border-black/10 hover:bg-black/10"
+                        className="px-3 py-2 rounded-xl border border-[var(--av-border)] hover:bg-[var(--av-surface-2)]"
                       >
                         <Copy size={16} />
                       </button>
@@ -525,19 +525,19 @@ export default function APISettings() {
                       value={newKeyName}
                       onChange={(e) => setNewKeyName(e.target.value)}
                       placeholder="Zapier Integration"
-                      className="w-full px-4 py-3 rounded-xl border border-black/10"
+                      className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                     />
-                    <p className="text-xs text-black mt-1">
+                    <p className="text-xs text-[var(--av-text)] mt-1">
                       Give it a descriptive name to remember its purpose
                     </p>
                   </div>
                 </div>
               )}
             </div>
-            <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
+            <div className="px-6 py-4 border-t border-[var(--av-border)] flex justify-end gap-2">
               <button
                 onClick={() => setShowNewKeyModal(false)}
-                className="px-4 py-2 rounded-lg border border-black/10"
+                className="px-4 py-2 rounded-lg border border-[var(--av-border)]"
               >
                 {newKey ? 'Done' : 'Cancel'}
               </button>
@@ -557,11 +557,11 @@ export default function APISettings() {
 
       {/* New Webhook Modal */}
       {showNewWebhookModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-black/[0.06] flex items-center justify-between">
+        <div className="fixed inset-0 bg-[var(--av-surface-2)] flex items-center justify-center z-50 p-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="font-semibold">Create Webhook</h2>
-              <button onClick={() => setShowNewWebhookModal(false)} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={() => setShowNewWebhookModal(false)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
                 <X size={20} />
               </button>
             </div>
@@ -572,7 +572,7 @@ export default function APISettings() {
                   value={webhookName}
                   onChange={(e) => setWebhookName(e.target.value)}
                   placeholder="Zapier Integration"
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
               </div>
               <div>
@@ -581,9 +581,9 @@ export default function APISettings() {
                   value={webhookUrl}
                   onChange={(e) => setWebhookUrl(e.target.value)}
                   placeholder="https://hooks.zapier.com/hooks/catch/..."
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
-                <p className="text-xs text-black mt-1">Must use HTTPS</p>
+                <p className="text-xs text-[var(--av-text)] mt-1">Must use HTTPS</p>
               </div>
               <div>
                 <label className="text-sm font-medium block mb-2">Events</label>
@@ -598,17 +598,17 @@ export default function APISettings() {
                       />
                       <div>
                         <span className="text-sm">{event.label}</span>
-                        <span className="text-xs text-black ml-2">({event.category})</span>
+                        <span className="text-xs text-[var(--av-text)] ml-2">({event.category})</span>
                       </div>
                     </label>
                   ))}
                 </div>
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
+            <div className="px-6 py-4 border-t border-[var(--av-border)] flex justify-end gap-2">
               <button
                 onClick={() => setShowNewWebhookModal(false)}
-                className="px-4 py-2 rounded-lg border border-black/10"
+                className="px-4 py-2 rounded-lg border border-[var(--av-border)]"
               >
                 Cancel
               </button>
