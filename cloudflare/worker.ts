@@ -86,10 +86,16 @@ function spaShellRequest(request: Request): Request {
   return new Request(shellUrl.toString(), request)
 }
 
+function normalizePathname(pathname: string): string {
+  let normalized = pathname
+  while (normalized.length > 1 && normalized.endsWith('/')) normalized = normalized.slice(0, -1)
+  return normalized
+}
+
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
   const host = url.hostname.toLowerCase()
   if (!MARKETING_HOSTS.has(host) && !isPreviewHost(host)) return null
-      let pathname = url.pathname
+      const pathname = normalizePathname(url.pathname)
       while (pathname.length > 1 && pathname.endsWith('/')) pathname = pathname.slice(0, -1)
   const isStaticPrefix = STATIC_MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
@@ -177,7 +183,7 @@ export default {
     // soft-404 (the asset fallback would answer index.html with `index, follow`
     // for any misspelled URL, which lets search engines index error pages).
     if (MARKETING_HOSTS.has(host) && !isStaticAssetPath(url.pathname)) {
-      const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+      const pathname = normalizePathname(url.pathname)
       const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
       if (!isKnownStaticPage && !isKnownSpaRoute(pathname)) {
         const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
@@ -189,7 +195,7 @@ export default {
     // known SPA routes without redirecting to production domains. Preview
     // credentials are supplied by the branch-specific Cloudflare Preview config.
     if (isPreviewHost(host) && !isStaticAssetPath(url.pathname)) {
-      const pathname = url.pathname.length > 1 ? url.pathname.replace(/\\/+$/, '') : '/'
+      const pathname = normalizePathname(url.pathname)
       if (!isKnownSpaRoute(pathname) && !isAppPath(pathname)) {
         const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
         return withSecurityHeaders(notFound, host, url.pathname)
