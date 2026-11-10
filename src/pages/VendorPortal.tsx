@@ -122,15 +122,15 @@ export default function VendorPortal() {
       </div>
 
       {showForm && (
-        <div className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)] mb-5 space-y-3">
+        <div className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)] mb-5 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <input placeholder="Vendor / company name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
             <input placeholder="Email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
-            <select value={form.contact_id} onChange={e => setForm({ ...form, contact_id: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-white">
+            <select value={form.contact_id} onChange={e => setForm({ ...form, contact_id: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]">
               <option value="">Link to contact (optional)</option>
               {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
-            <select value={form.portal_type} onChange={e => setForm({ ...form, portal_type: e.target.value as PortalType })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-white">
+            <select value={form.portal_type} onChange={e => setForm({ ...form, portal_type: e.target.value as PortalType })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]">
               <option value="vendor">Vendor</option>
               <option value="partner">Partner</option>
               <option value="contractor">Contractor</option>
@@ -145,11 +145,11 @@ export default function VendorPortal() {
       )}
 
       {accounts.length === 0 ? (
-        <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">
+        <div className="rounded-xl bg-[var(--av-surface-elevated)] p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">
           No vendor portal accounts yet. Invite a vendor to give them scoped access to their POs and payment status.
         </div>
       ) : (
-        <div className="rounded-xl bg-white shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
+        <div className="rounded-xl bg-[var(--av-surface-elevated)] shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
           {accounts.map(account => {
             const statusClass = account.is_active
               ? 'bg-[var(--av-success)]/15 text-[var(--av-success)]'
