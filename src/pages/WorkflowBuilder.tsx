@@ -320,8 +320,8 @@ export default function WorkflowBuilderPage() {
             <GitBranch size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Workflows</h1>
-            <p className="text-sm text-black">Set up repeated work once and run it again whenever the business needs it.</p>
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Workflows</h1>
+            <p className="text-sm text-[var(--av-text)]">Set up repeated work once and run it again whenever the business needs it.</p>
           </div>
         </div>
         <button
@@ -335,19 +335,19 @@ export default function WorkflowBuilderPage() {
 
       {runMessage && <div className="mb-4 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-sm">{runMessage}</div>}
 
-      <div className="mb-6"><div className="flex items-center justify-between mb-3"><div><h2 className="font-medium">Start from a template</h2><p className="text-xs text-black">You can change every step before saving.</p></div></div><div className="grid md:grid-cols-2 gap-3">{PROCESS_TEMPLATES.map(template => <button key={template.name} onClick={() => { setEditingWorkflow(null); setForm({ name: template.name, description: template.description, triggerType: 'manual', entityType: template.category, eventType: 'EmployeeJoined', scheduleIntervalMinutes: 60, steps: template.steps as WorkflowStep[] }); setShowModal(true) }} className="text-left bg-white rounded-2xl border border-black/[0.06] p-4 hover:border-[var(--av-primary)]/40"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center text-[var(--av-primary)]"><GitBranch size={18}/></div><div><div className="font-medium text-sm">{template.name}</div><div className="text-xs text-black capitalize">{template.category}</div></div></div><p className="text-xs text-black mt-3">{template.description}</p></button>)}</div></div>
+      <div className="mb-6"><div className="flex items-center justify-between mb-3"><div><h2 className="font-medium">Start from a template</h2><p className="text-xs text-[var(--av-text)]">You can change every step before saving.</p></div></div><div className="grid md:grid-cols-2 gap-3">{PROCESS_TEMPLATES.map(template => <button key={template.name} onClick={() => { setEditingWorkflow(null); setForm({ name: template.name, description: template.description, triggerType: 'manual', entityType: template.category, eventType: 'EmployeeJoined', scheduleIntervalMinutes: 60, steps: template.steps as WorkflowStep[] }); setShowModal(true) }} className="text-left bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 hover:border-[var(--av-primary)]/40"><div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center text-[var(--av-primary)]"><GitBranch size={18}/></div><div><div className="font-medium text-sm">{template.name}</div><div className="text-xs text-[var(--av-text)] capitalize">{template.category}</div></div></div><p className="text-xs text-[var(--av-text)] mt-3">{template.description}</p></button>)}</div></div>
 
       {/* Workflows List */}
       {loading ? (
-        <div className="text-center py-20 text-black">
+        <div className="text-center py-20 text-[var(--av-text)]">
           <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
           Loading workflows...
         </div>
       ) : workflows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-12 text-center">
-          <GitBranch size={48} className="mx-auto text-black/50 mb-4" />
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-12 text-center">
+          <GitBranch size={48} className="mx-auto text-[var(--av-text-secondary)] mb-4" />
           <h3 className="text-lg font-medium mb-2">No workflows yet</h3>
-          <p className="text-black mb-4">Create your first workflow to automate tasks</p>
+          <p className="text-[var(--av-text)] mb-4">Create your first workflow to automate tasks</p>
           <button
             onClick={() => setShowModal(true)}
             className="px-6 py-3 rounded-xl bg-[var(--av-primary, #4285F4)] text-white font-medium"
@@ -358,12 +358,12 @@ export default function WorkflowBuilderPage() {
       ) : (
         <div className="space-y-4">
           {workflows.map(workflow => (
-            <div key={workflow.id} className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
+            <div key={workflow.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
               <div className="p-4 flex items-center gap-4">
                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
                   workflow.is_active 
                     ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' 
-                    : 'bg-black/10 text-black'
+                    : 'bg-[var(--av-surface-2)] text-[var(--av-text)]'
                 }`}>
                   <Zap size={24} />
                 </div>
@@ -373,12 +373,12 @@ export default function WorkflowBuilderPage() {
                     <span className={`px-2 py-0.5 rounded text-xs ${
                       workflow.is_active 
                         ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' 
-                        : 'bg-black/10 text-black'
+                        : 'bg-[var(--av-surface-2)] text-[var(--av-text)]'
                     }`}>
                       {workflow.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-4 mt-1 text-sm text-black">
+                  <div className="flex items-center gap-4 mt-1 text-sm text-[var(--av-text)]">
                     <span className="capitalize">{workflow.trigger_type.replace('_', ' ')}</span>
                     <span>•</span>
                     <span>{workflow.steps?.length || 0} steps</span>
@@ -408,7 +408,7 @@ export default function WorkflowBuilderPage() {
                   </button>
                   <button
                     onClick={() => editWorkflow(workflow)}
-                    className="p-2 rounded-lg hover:bg-black/10"
+                    className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]"
                   >
                     <Edit2 size={18} />
                   </button>
@@ -437,9 +437,9 @@ export default function WorkflowBuilderPage() {
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-8">
-            <div className="p-6 border-b border-black/[0.06]">
+        <div className="fixed inset-0 z-50 bg-[var(--av-surface-2)] flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-2xl w-full max-w-2xl my-8">
+            <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="text-lg font-bold">{editingWorkflow ? 'Edit Workflow' : 'Create Workflow'}</h2>
             </div>
 
@@ -451,7 +451,7 @@ export default function WorkflowBuilderPage() {
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   placeholder="e.g., Welcome Email Sequence"
                 />
               </div>
@@ -461,7 +461,7 @@ export default function WorkflowBuilderPage() {
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
                   rows={2}
                   placeholder="What does this workflow do?"
                 />
@@ -470,7 +470,7 @@ export default function WorkflowBuilderPage() {
               {/* Trigger */}
               <div>
                 <label className="block text-sm font-medium mb-2">Trigger</label>
-                <p className="text-xs text-black mb-2">When should this workflow run?</p>
+                <p className="text-xs text-[var(--av-text)] mb-2">When should this workflow run?</p>
                 <div className="grid grid-cols-2 gap-3">
                   {TRIGGER_TYPES.map(trigger => (
                     <button
@@ -479,11 +479,11 @@ export default function WorkflowBuilderPage() {
                       className={`p-3 rounded-xl border-2 text-left transition ${
                         form.triggerType === trigger.value
                           ? 'border-[var(--av-primary, #4285F4)] bg-[var(--av-primary, #4285F4)]/5'
-                          : 'border-black/10 hover:border-black/20'
+                          : 'border-[var(--av-border)] hover:border-[var(--av-border)]'
                       }`}
                     >
                       <div className="font-medium text-sm">{trigger.label}</div>
-                      <div className="text-xs text-black">{trigger.desc}</div>
+                      <div className="text-xs text-[var(--av-text)]">{trigger.desc}</div>
                     </button>
                   ))}
                 </div>
@@ -496,7 +496,7 @@ export default function WorkflowBuilderPage() {
                   <select
                     value={form.entityType}
                     onChange={(e) => setForm({ ...form, entityType: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   >
                     {ENTITY_TYPES.map(entity => (
                       <option key={entity.value} value={entity.value}>{entity.label}</option>
@@ -508,14 +508,14 @@ export default function WorkflowBuilderPage() {
               {/* Steps */}
               <div>
                 <label className="block text-sm font-medium mb-2">Steps</label>
-                <p className="text-xs text-black mb-3">Add actions to perform when triggered</p>
+                <p className="text-xs text-[var(--av-text)] mb-3">Add actions to perform when triggered</p>
 
                 {/* Existing Steps */}
                 <div className="space-y-3 mb-4">
                   {form.steps.map((step, index) => {
                     
                     return (
-                      <div key={step.id} className="p-4 bg-black/[0.02] rounded-xl flex items-start gap-3">
+                      <div key={step.id} className="p-4 bg-[var(--av-surface-2)] rounded-xl flex items-start gap-3">
                         <div className="w-8 h-8 rounded-lg bg-[var(--av-primary, #4285F4)]/10 flex items-center justify-center text-[var(--av-primary, #4285F4)]">
                           <span className="text-sm font-bold">{index + 1}</span>
                         </div>
@@ -525,17 +525,17 @@ export default function WorkflowBuilderPage() {
                             <select
                               value={step.config.action_type}
                               onChange={(e) => updateStep(step.id, { action_type: e.target.value })}
-                              className="w-full mt-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
+                              className="w-full mt-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
                             >
                               {ACTION_TYPES.map(action => (
                                 <option key={action.value} value={action.value}>{action.label}</option>
                               ))}
                             </select>
                           )}
-                          {step.type === 'action' && step.config.action_type === 'send_notification' && <div className="grid md:grid-cols-2 gap-2 mt-2"><select value={step.config.staff_id || ''} onChange={e => updateStep(step.id,{staff_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="">Choose recipient</option>{members.map(m => <option key={m.id} value={m.id}>{m.full_name || m.name}</option>)}</select><input value={step.config.message || ''} onChange={e => updateStep(step.id,{message:e.target.value})} placeholder="Notification message" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"/></div>}
-                          {step.type === 'action' && step.config.action_type === 'create_task' && <div className="grid md:grid-cols-3 gap-2 mt-2"><input value={step.config.title || ''} onChange={e => updateStep(step.id,{title:e.target.value})} placeholder="Task title" className="md:col-span-2 w-full px-3 py-2 rounded-lg border border-black/10 text-sm"/><select value={step.config.assignee_id || ''} onChange={e => updateStep(step.id,{assignee_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="">Unassigned</option>{members.map(m => <option key={m.id} value={m.id}>{m.full_name || m.name}</option>)}</select><input type="number" value={step.config.due_hours || '24'} onChange={e => updateStep(step.id,{due_hours:e.target.value})} placeholder="Due in hours" className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"/></div>}
-                          {step.type === 'action' && (step.config.action_type === 'send_message' || step.config.action_type === 'share_document') && <div className="grid md:grid-cols-2 gap-2 mt-2"><select value={step.config.channel_id || ''} onChange={e => updateStep(step.id,{channel_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="">Choose conversation</option>{channels.map(ch => <option key={ch.id} value={ch.id}>{ch.type === 'direct' ? (ch.description || 'Direct message') : '#' + ch.name}</option>)}</select>{step.config.action_type === 'share_document' && <select value={step.config.document_id || ''} onChange={e => updateStep(step.id,{document_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="">Choose document</option>{documents.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}</select>}<input value={step.config.message || ''} onChange={e => updateStep(step.id,{message:e.target.value})} placeholder="Message" className="md:col-span-2 w-full px-3 py-2 rounded-lg border border-black/10 text-sm"/></div>}
-                          {step.type === 'action' && step.config.action_type === 'share_document' && <select value={step.config.access || 'view'} onChange={e => updateStep(step.id,{access:e.target.value})} className="mt-2 w-full px-3 py-2 rounded-lg border border-black/10 text-sm"><option value="view">View</option><option value="download">Download</option><option value="edit">Edit</option><option value="sign">Sign</option><option value="approve">Approve</option></select>}
+                          {step.type === 'action' && step.config.action_type === 'send_notification' && <div className="grid md:grid-cols-2 gap-2 mt-2"><select value={step.config.staff_id || ''} onChange={e => updateStep(step.id,{staff_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"><option value="">Choose recipient</option>{members.map(m => <option key={m.id} value={m.id}>{m.full_name || m.name}</option>)}</select><input value={step.config.message || ''} onChange={e => updateStep(step.id,{message:e.target.value})} placeholder="Notification message" className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"/></div>}
+                          {step.type === 'action' && step.config.action_type === 'create_task' && <div className="grid md:grid-cols-3 gap-2 mt-2"><input value={step.config.title || ''} onChange={e => updateStep(step.id,{title:e.target.value})} placeholder="Task title" className="md:col-span-2 w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"/><select value={step.config.assignee_id || ''} onChange={e => updateStep(step.id,{assignee_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"><option value="">Unassigned</option>{members.map(m => <option key={m.id} value={m.id}>{m.full_name || m.name}</option>)}</select><input type="number" value={step.config.due_hours || '24'} onChange={e => updateStep(step.id,{due_hours:e.target.value})} placeholder="Due in hours" className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"/></div>}
+                          {step.type === 'action' && (step.config.action_type === 'send_message' || step.config.action_type === 'share_document') && <div className="grid md:grid-cols-2 gap-2 mt-2"><select value={step.config.channel_id || ''} onChange={e => updateStep(step.id,{channel_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"><option value="">Choose conversation</option>{channels.map(ch => <option key={ch.id} value={ch.id}>{ch.type === 'direct' ? (ch.description || 'Direct message') : '#' + ch.name}</option>)}</select>{step.config.action_type === 'share_document' && <select value={step.config.document_id || ''} onChange={e => updateStep(step.id,{document_id:e.target.value})} className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"><option value="">Choose document</option>{documents.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}</select>}<input value={step.config.message || ''} onChange={e => updateStep(step.id,{message:e.target.value})} placeholder="Message" className="md:col-span-2 w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"/></div>}
+                          {step.type === 'action' && step.config.action_type === 'share_document' && <select value={step.config.access || 'view'} onChange={e => updateStep(step.id,{access:e.target.value})} className="mt-2 w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"><option value="view">View</option><option value="download">Download</option><option value="edit">Edit</option><option value="sign">Sign</option><option value="approve">Approve</option></select>}
                         </div>
                         <button
                           onClick={() => removeStep(step.id)}
@@ -552,21 +552,21 @@ export default function WorkflowBuilderPage() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => addStep('action')}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/10 text-sm hover:bg-black/10"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-surface-2)] text-sm hover:bg-[var(--av-surface-2)]"
                   >
                     <Plus size={14} />
                     Add Action
                   </button>
                   <button
                     onClick={() => addStep('condition')}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/10 text-sm hover:bg-black/10"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-surface-2)] text-sm hover:bg-[var(--av-surface-2)]"
                   >
                     <GitBranch size={14} />
                     Add Condition
                   </button>
                   <button
                     onClick={() => addStep('delay')}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/10 text-sm hover:bg-black/10"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--av-surface-2)] text-sm hover:bg-[var(--av-surface-2)]"
                   >
                     <Clock size={14} />
                     Add Delay
@@ -575,14 +575,14 @@ export default function WorkflowBuilderPage() {
               </div>
             </div>
 
-            <div className="p-6 border-t border-black/[0.06] flex gap-3">
+            <div className="p-6 border-t border-[var(--av-border)] flex gap-3">
               <button
                 onClick={() => {
                   setShowModal(false)
                   setEditingWorkflow(null)
                   setForm({ name: '', description: '', triggerType: 'manual', entityType: 'tasks', eventType: 'EmployeeJoined', scheduleIntervalMinutes: 60, steps: [] })
                 }}
-                className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium"
+                className="flex-1 px-4 py-3 rounded-xl border border-[var(--av-border)] font-medium"
               >
                 Cancel
               </button>
