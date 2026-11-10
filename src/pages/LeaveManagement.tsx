@@ -225,7 +225,7 @@ export default function LeaveManagementPage() {
     pending: { bg: 'bg-[var(--av-warning-soft)]', text: 'text-[var(--av-warning)]', icon: Clock },
     approved: { bg: 'bg-[var(--av-success-soft)]', text: 'text-[var(--av-success)]', icon: CheckCircle },
     rejected: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]', icon: XCircle },
-    cancelled: { bg: 'bg-white', text: 'text-black', icon: XCircle },
+    cancelled: { bg: 'bg-[var(--av-surface-elevated)]', text: 'text-[var(--av-text)]', icon: XCircle },
   }
 
   if (loading) return <div className="max-w-6xl mx-auto pb-20"><AvenizeState kind="loading" title="Loading leave records" description="Checking balances, requests and approvals." /></div>
@@ -249,7 +249,7 @@ export default function LeaveManagementPage() {
       {/* Balance Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {balances.map(bal => (
-          <div key={bal.leave_type_id} className="bg-white rounded-xl border border-black/[0.06] p-4">
+          <div key={bal.leave_type_id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
             <div className="flex items-center gap-2 mb-3">
               <div 
                 className="w-3 h-3 rounded-full" 
@@ -258,10 +258,10 @@ export default function LeaveManagementPage() {
               <span className="font-medium text-sm">{bal.leave_type.name}</span>
             </div>
             <div className="text-3xl font-bold mb-1">{bal.available_days}</div>
-            <div className="text-sm text-black">
+            <div className="text-sm text-[var(--av-text)]">
               of {bal.total_days} days available
             </div>
-            <div className="mt-2 flex items-center gap-4 text-xs text-black">
+            <div className="mt-2 flex items-center gap-4 text-xs text-[var(--av-text)]">
               <span>{bal.used_days} used</span>
               {bal.pending_days > 0 && <span className="text-[var(--av-warning)]">{bal.pending_days} pending</span>}
             </div>
@@ -283,7 +283,7 @@ export default function LeaveManagementPage() {
               className={`px-4 py-2 rounded-lg text-sm font-medium ${
                 tab === t.key 
                   ? 'bg-[var(--av-primary, #111111)] text-white' 
-                  : 'bg-white border border-black/10'
+                  : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
               }`}
             >
               {t.label}
@@ -294,19 +294,19 @@ export default function LeaveManagementPage() {
 
       {/* My Requests Tab */}
       {(tab === 'my' || !isAdmin) && (
-        <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-          <div className="p-4 border-b border-black/[0.06]">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+          <div className="p-4 border-b border-[var(--av-border)]">
             <h2 className="font-semibold">My Leave Requests</h2>
           </div>
 
           {loading ? (
-            <div className="p-12 text-center text-black">
+            <div className="p-12 text-center text-[var(--av-text)]">
               <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
               Loading...
             </div>
           ) : requests.length === 0 ? (
-            <div className="p-12 text-center text-black">
-              <Calendar size={48} className="mx-auto mb-4 text-black/50" />
+            <div className="p-12 text-center text-[var(--av-text)]">
+              <Calendar size={48} className="mx-auto mb-4 text-[var(--av-text-muted)]" />
               <p className="font-medium mb-2">No leave requests</p>
               <p className="text-sm">Request your first leave to get started</p>
             </div>
@@ -317,7 +317,7 @@ export default function LeaveManagementPage() {
                 const StatusIcon = status.icon
 
                 return (
-                  <div key={req.id} className="p-4 hover:bg-black/10">
+                  <div key={req.id} className="p-4 hover:bg-[var(--av-surface-2)]">
                     <div className="flex items-start gap-4">
                       <div 
                         className="w-10 h-10 rounded-lg flex items-center justify-center text-white"
@@ -333,13 +333,13 @@ export default function LeaveManagementPage() {
                             {req.status}
                           </span>
                         </div>
-                        <div className="mt-1 text-sm text-black/60">
+                        <div className="mt-1 text-sm text-[var(--av-text-secondary)]">
                           {formatDate(req.start_date)} - {formatDate(req.end_date)}
                           <span className="mx-2">•</span>
                           {req.total_days} day{req.total_days > 1 ? 's' : ''}
                         </div>
                         {req.reason && (
-                          <div className="mt-2 text-sm text-black">{req.reason}</div>
+                          <div className="mt-2 text-sm text-[var(--av-text)]">{req.reason}</div>
                         )}
                         {req.status === 'rejected' && req.rejection_reason && (
                           <div className="mt-2 p-2 bg-[var(--av-danger-soft)] rounded-lg text-sm text-[var(--av-danger)]">
@@ -358,13 +358,13 @@ export default function LeaveManagementPage() {
 
       {/* Approvals Tab (Admin only) */}
       {tab === 'approvals' && isAdmin && (
-        <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-          <div className="p-4 border-b border-black/[0.06]">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+          <div className="p-4 border-b border-[var(--av-border)]">
             <h2 className="font-semibold">Pending Approvals</h2>
           </div>
 
           {pendingApprovals.length === 0 ? (
-            <div className="p-12 text-center text-black">
+            <div className="p-12 text-center text-[var(--av-text)]">
               <CheckCircle size={48} className="mx-auto mb-4 text-[var(--av-success)]" />
               <p className="font-medium mb-2">All caught up!</p>
               <p className="text-sm">No pending leave requests to approve</p>
@@ -383,7 +383,7 @@ export default function LeaveManagementPage() {
                         <div className="flex items-center justify-between">
                           <div>
                             <div className="font-medium">{pending.requester?.full_name}</div>
-                            <div className="text-sm text-black">{pending.requester?.email}</div>
+                            <div className="text-sm text-[var(--av-text)]">{pending.requester?.email}</div>
                           </div>
                           <div 
                             className="px-2 py-1 rounded-full text-xs font-medium text-white"
@@ -392,7 +392,7 @@ export default function LeaveManagementPage() {
                             {req.leave_type.name}
                           </div>
                         </div>
-                        <div className="mt-2 p-3 bg-black/[0.02] rounded-lg">
+                        <div className="mt-2 p-3 bg-[var(--av-surface-2)] rounded-lg">
                           <div className="flex items-center gap-4 text-sm">
                             <span>📅 {formatDate(req.start_date)}</span>
                             <span>→</span>
@@ -400,7 +400,7 @@ export default function LeaveManagementPage() {
                             <span className="font-medium">({req.total_days} day{req.total_days > 1 ? 's' : ''})</span>
                           </div>
                           {req.reason && (
-                            <p className="mt-2 text-sm text-black/60">{req.reason}</p>
+                            <p className="mt-2 text-sm text-[var(--av-text-secondary)]">{req.reason}</p>
                           )}
                         </div>
                         <div className="mt-3 flex gap-2">
@@ -535,7 +535,7 @@ function LeaveRequestModal({
             <select
               value={form.leave_type_id}
               onChange={e => setForm({ ...form, leave_type_id: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               required
             >
               {leaveTypes.map(type => {
@@ -556,7 +556,7 @@ function LeaveRequestModal({
                 type="date"
                 value={form.start_date}
                 onChange={e => setForm({ ...form, start_date: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 required
               />
             </div>
@@ -566,7 +566,7 @@ function LeaveRequestModal({
                 type="date"
                 value={form.end_date}
                 onChange={e => setForm({ ...form, end_date: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 min={form.start_date}
                 required
               />
@@ -592,7 +592,7 @@ function LeaveRequestModal({
                     className={`flex-1 py-2 rounded-lg text-sm ${
                       form.half_day_period === 'morning' 
                         ? 'bg-[var(--av-primary, #111111)] text-white' 
-                        : 'bg-black/10'
+                        : 'bg-[var(--av-surface-2)]'
                     }`}
                   >
                     Morning
@@ -603,7 +603,7 @@ function LeaveRequestModal({
                     className={`flex-1 py-2 rounded-lg text-sm ${
                       form.half_day_period === 'afternoon' 
                         ? 'bg-[var(--av-primary, #111111)] text-white' 
-                        : 'bg-black/10'
+                        : 'bg-[var(--av-surface-2)]'
                     }`}
                   >
                     Afternoon
@@ -618,7 +618,7 @@ function LeaveRequestModal({
             <textarea
               value={form.reason}
               onChange={e => setForm({ ...form, reason: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
               rows={3}
               placeholder="Brief description for your leave request"
             />
