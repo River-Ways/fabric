@@ -23,14 +23,18 @@ Exit: 0 when every RPC is guarded; 1 otherwise.
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MIGRATION = (
-    ROOT / "supabase" / "migrations"
-    / "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
+MIGRATION = Path(
+    os.environ.get("REDTEAM_CLOSURE_FILE")
+    or (
+        ROOT / "supabase" / "migrations"
+        / "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
+    )
 )
 
 HELPERS = {"is_business_member", "assert_staff_in_business", "assert_business_access"}

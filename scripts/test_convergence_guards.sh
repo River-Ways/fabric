@@ -207,7 +207,11 @@ echo "-- closure verifier: a guard that is not executable code must not count --
 # 17. The verifier must not be satisfiable by a guard that exists only in prose.
 #     Each mutation removes the REAL guard from one function body and leaves a
 #     non-executable mention behind; the verifier must exit 1 every time.
-M2="supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
+# Work on a throwaway copy: the real migration is never mutated, so an
+# interrupted run cannot leave a stripped guard in the repository.
+M2_REAL="supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql"
+M2="$TMP/m2.sql"
+cp "$M2_REAL" "$M2"
 cp "$M2" "$TMP/m2.bak"
 strip_variant() { # $1 = python replacement for the real guard call
   python3 - "$M2" "$1" <<'PY'
@@ -234,7 +238,7 @@ for spec in \
   name="${spec%%|*}"; repl="${spec#*|}"
   cp "$TMP/m2.bak" "$M2"
   strip_variant "$repl"
-  python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
+  REDTEAM_CLOSURE_FILE="$M2" python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
   expect_code "closure verifier rejects $name guard" 1 $?
 done
 
@@ -246,18 +250,18 @@ import re,sys
 p=sys.argv[1]
 open(p,'w').write(re.sub(r"create or replace function public\.get_full_team.*?\$fn\$;", "", open(p).read(), count=1, flags=re.S|re.I))
 PY
-python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
+REDTEAM_CLOSURE_FILE="$M2" python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
 expect_code "closure verifier rejects an omitted RPC" 1 $?
 
 # A second definition of a guarded RPC must fail: the later CREATE OR REPLACE
 # would override the guarded body.
 cp "$TMP/m2.bak" "$M2"
 printf '\nCREATE OR REPLACE FUNCTION public.get_account_balance(p_id uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $fn$ SELECT '"'"'{}'"'"'::jsonb; $fn$;\n' >>"$M2"
-python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
+REDTEAM_CLOSURE_FILE="$M2" python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
 expect_code "closure verifier rejects a duplicate redefinition" 1 $?
 
 cp "$TMP/m2.bak" "$M2"
-python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
+REDTEAM_CLOSURE_FILE="$M2" python3 scripts/verify_redteam_closure.py >/dev/null 2>&1
 expect_code "closure verifier accepts the real guards (control)" 0 $?
 
 echo
