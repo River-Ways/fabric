@@ -82,6 +82,16 @@ describe('Avenize app-shell brand continuity', () => {
     expect(styles).not.toContain('[data-avenize-surface="app"] .av-shell-sidebar { width: auto; }')
   })
 
+  it('keeps the People directory, invite flows and role dialogs on workspace theme tokens', () => {
+    const people = read('src/pages/People.tsx')
+    expect(people).toContain('bg-[var(--av-surface-elevated)]')
+    expect(people).toContain('text-[var(--av-text)]')
+    expect(people).toContain('text-[var(--av-text-secondary)]')
+    expect(people).toContain('border-[var(--av-border)]')
+    expect(people).toContain('bg-[var(--av-surface-2)]')
+    expect(people).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
+  })
+
   it('keeps meeting empty states readable and gates creation only on required context', () => {
     const meetings = read('src/pages/Meetings.tsx')
     const state = read('src/components/AvenizeState.tsx')
