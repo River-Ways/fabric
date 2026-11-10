@@ -41,7 +41,7 @@ const STATUS_COLORS: Record<string, string> = {
   viewed: 'bg-[var(--av-primary)]/10 text-[var(--av-primary)]',
   signed: 'bg-[var(--av-success)]/10 text-[var(--av-success)]',
   declined: 'bg-[var(--av-danger)]/10 text-[var(--av-danger)]',
-  expired: 'bg-[#9AA0A6]/10 text-[#9AA0A6]',
+  expired: 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]',
 }
 
 export default function ElectronicSignatures() {
@@ -412,8 +412,8 @@ export default function ElectronicSignatures() {
         </div>
         <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#9AA0A6]/10 flex items-center justify-center">
-              <Edit size={20} className="text-[#9AA0A6]" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--av-surface-2)] flex items-center justify-center">
+              <Edit size={20} className="text-[var(--av-text-muted)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.draft}</p>
@@ -483,7 +483,7 @@ export default function ElectronicSignatures() {
             </thead>
             <tbody className="divide-y divide-[var(--av-border)]">
               {filteredRequests.map(request => (
-                <tr key={request.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
+                <tr key={request.id} className="hover:bg-[var(--av-surface-2)] transition">
                   <td className="px-4 py-3">
                     <p className="font-medium text-[var(--av-text)]">{request.title}</p>
                     <p className="text-sm text-[var(--av-text-secondary)]">{request.document_name}</p>
@@ -603,7 +603,7 @@ export default function ElectronicSignatures() {
               required
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., Service Agreement"
             />
           </div>
@@ -614,7 +614,7 @@ export default function ElectronicSignatures() {
               rows={2}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="Brief description of the document..."
             />
           </div>
@@ -626,7 +626,7 @@ export default function ElectronicSignatures() {
               required
               accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
               onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--av-primary)]/10 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--av-primary)]"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--av-primary)]/10 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--av-primary)]"
             />
             <p className="mt-1 text-xs text-[var(--av-text-secondary)]">
               {documentFile
@@ -643,7 +643,7 @@ export default function ElectronicSignatures() {
               max="90"
               value={formData.expires_in_days}
               onChange={(e) => setFormData({ ...formData, expires_in_days: parseInt(e.target.value) || 7 })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
 
@@ -665,14 +665,14 @@ export default function ElectronicSignatures() {
                     type="text"
                     value={signer.name}
                     onChange={(e) => updateSigner(index, 'name', e.target.value)}
-                    className="flex-1 px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                    className="flex-1 px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
                     placeholder="Signer name"
                   />
                   <input
                     type="email"
                     value={signer.email}
                     onChange={(e) => updateSigner(index, 'email', e.target.value)}
-                    className="flex-1 px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                    className="flex-1 px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
                     placeholder="signer@email.com"
                   />
                   {formData.signers.length > 1 && (
