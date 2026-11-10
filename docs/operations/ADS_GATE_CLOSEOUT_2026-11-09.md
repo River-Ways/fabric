@@ -236,3 +236,30 @@ start returns "Daily sandbox limit of 20 reached" (retried three times).
 
 These tasks do not block unrelated product workstreams (e.g. the redesign), which
 progress independently on their own branches.
+
+
+## REL-01 re-measured (2026-11-10) — runner allocation, allocation-proof evidence
+
+Measured with `runner_id` (the only field that proves allocation), not run
+conclusions:
+
+| Lane | Run | Job evidence | Verdict |
+|---|---|---|---|
+| Hosted (`ubuntu-latest`) | runner-probe 42776578352 | `runner_name=""`, `runner_id=0`, `steps=0` | failure **before** allocation |
+| Self-hosted (`[self-hosted, Windows, X64, avenize-free]`) | free-self-hosted-certification 42776630345 | `status=queued`, `runner_id=0`, `steps=0` for >2 min | **no runner picking it up** |
+| Every workflow on the current SHA | e.g. 42776486653 | `runner_id=0`, `steps=0` | failure before allocation |
+
+Conclusion: the account-level hosted allocation is still exhausted, **and the
+documented free self-hosted Windows runner is not currently registered/online**
+(the lane queues indefinitely). Neither is fixable from the repository.
+
+Owner action (either restores CI without paid minutes):
+1. Bring the `avenize-free` self-hosted runner machine online and confirm it is
+   registered to `akinsify00511-cpu/fabric` with labels
+   `self-hosted, Windows, X64, avenize-free`; **or**
+2. Confirm Settings → Billing and plans → Actions spending limit is not $0
+   (hosted allowance resets at the start of the next billing cycle).
+
+Until then, the local battery is the evidence of record. Runner listing and
+billing endpoints both return HTTP 403 to the repository token, so the account
+state itself cannot be read from a session.
