@@ -84,7 +84,7 @@ export default function Legal() {
         {(['contracts','cases','obligations'] as Tab[]).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium capitalize transition-colors ${
-              tab === t ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
+              tab === t ? 'bg-[var(--av-surface-elevated)] text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
             {t}
           </button>
         ))}
@@ -109,7 +109,7 @@ function Signal({ label, count, tone, icon: Icon }: { label: string; count: numb
   const color = tone === 'danger' ? 'var(--av-danger)' : tone === 'warn' ? 'var(--av-warning)' : 'var(--av-info)'
   const bg = tone === 'danger' ? 'var(--av-danger-soft)' : tone === 'warn' ? 'var(--av-warning-soft)' : 'var(--av-info-soft)'
   return (
-    <div className="rounded-xl bg-white p-3 shadow-[var(--av-shadow-sm)] flex items-center gap-2">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-3 shadow-[var(--av-shadow-sm)] flex items-center gap-2">
       <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: bg }}><Icon size={16} style={{ color }} /></div>
       <div>
         <div className="text-lg font-bold text-[var(--av-text)]">{count}</div>
@@ -129,7 +129,7 @@ function ContractList({ items, expiring, _expired }: any) {
   return (
     <div className="space-y-2">
       {items.map((c: any) => (
-        <div key={c.id} className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+        <div key={c.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1">
               <div className="flex items-center gap-2">
@@ -160,7 +160,7 @@ function CaseList({ items, _onAction }: any) {
   return (
     <div className="space-y-2">
       {items.map((k: any) => (
-        <div key={k.id} className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+        <div key={k.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
           <div className="flex items-center gap-2">
             <Gavel size={16} className="text-[var(--av-text-muted)]" />
             <span className="font-medium text-[var(--av-text)]">{k.title}</span>
@@ -183,7 +183,7 @@ function ObligationList({ items, overdue, _onAction }: any) {
   return (
     <div className="space-y-2">
       {items.map((o: any) => (
-        <div key={o.id} className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+        <div key={o.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ClipboardCheck size={16} className={overdue.includes(o) ? 'text-[var(--av-danger)]' : 'text-[var(--av-text-muted)]'} />
@@ -201,7 +201,7 @@ function ObligationList({ items, overdue, _onAction }: any) {
 
 function Empty({ label }: { label: string }) {
   return (
-    <div className="rounded-2xl bg-white p-8 text-center shadow-[var(--av-shadow-sm)]">
+    <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-8 text-center shadow-[var(--av-shadow-sm)]">
       <p className="text-sm text-[var(--av-text-muted)]">No {label} yet. Add one to start tracking.</p>
     </div>
   )
@@ -228,7 +228,7 @@ function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
 
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-md shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-[var(--av-text)]">New contract</h2>
           <button onClick={onClose}><X size={18} className="text-[var(--av-text-muted)]" /></button>
