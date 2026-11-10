@@ -6557,3 +6557,47 @@ Scoped separately from the onboarding/theme work. tsc 0; vitest 1419/1419.
 factual claim to a reader unless it is labelled. Grep the marketing components
 for named entities and naira/currency amounts when auditing for
 anti-fabrication, not just for fake testimonials and stats.
+
+## Session (2026-11-10, continued): Release-assurance freeze + River Ways as first real business
+
+### Combined candidate identity (re-captured AFTER all changes)
+The prior session captured `5815259f` as the frozen candidate; later additive
+work moved the tip. The authoritative revision for review is now:
+- **combined commit** `1be9b3b746cebf76a185da9803d023dfbd26e7dc`
+- **combined tree** `c0c21b0a7076abbc927a5004978fd8223099c959`
+- branch `fix/onboarding-theme-persistence`, base `4ff679b`, 9 commits / 17 files
+- `5815259f` (tree `e4200c28…`) **preserved and verified an ancestor** — all
+  later work is additive.
+**LESSON:** re-capture the combined SHA/tree after the last change; never
+present an earlier frozen candidate as the review revision.
+
+### `git ls-remote` prompts for a password once the remote is sanitized
+After `git remote set-url origin https://github.com/...` (no token), a
+network git command hangs on an interactive credential prompt and burns the
+command timeout. Verify remote state via the **GitHub API**
+(`/repos/{o}/{r}/branches/{b}` → `commit.sha` + `commit.commit.tree.sha`),
+which needs no on-disk credential. Same lesson as Session 51b, inverted: the
+sanitized remote is correct for secret hygiene but blocks interactive git.
+
+### River Ways as the first genuine operating business (next milestone)
+Verified: **no synthetic River Ways business exists** — "riverways" in the
+tree is only the platform-operator identity (`is_riverways_admin`,
+`RiverwaysAdmin*`, `PlatformOpsDashboard`). So this is a real production
+onboarding, not a seed/fixture, and it is **owner-gated**: it needs
+`SUPABASE_DB_URL` + a real owner auth user.
+
+Provisioning path is code-complete (`20260825200000_onboarding_chain_repair`):
+`create_business_and_owner(...)` → organization → business (with
+`organization_id`) → founder `staff` row (`member_kind='owner'`) → group_owner
+`organization_membership` → `#general` channel; identity resolved by
+`resolve_current_user_context()`.
+
+Intended sequence: onboard the real workspace through the real journey, then
+create **real records** (customers, deals, invoices, projects, tasks) so the
+intelligence/analytics layers run on genuine data instead of a showcase. This
+is the operational validation milestone, after the release-assurance gates.
+
+### Gate status: still NO-GO
+Human review (outstanding), Cloudflare account audit (outstanding), hosted CI
+runner allocation (outstanding), payment sandbox verification (last). No
+production migration, deployment, or merge was performed.
