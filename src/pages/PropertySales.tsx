@@ -247,8 +247,8 @@ export default function PropertySales() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-black">Property Sales</h1>
-          <p className="text-sm text-black/60 mt-1">Track offers, closings, and agent commissions</p>
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Property Sales</h1>
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">Track offers, closings, and agent commissions</p>
         </div>
         <button
           onClick={openCreate}
@@ -277,16 +277,16 @@ export default function PropertySales() {
           tip="Start with the property, the buyer's offer, and the agent — commissions flow to approvals automatically."
         />
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
             <thead className="bg-[#F8F9FA]">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Property</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Agent</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Offer</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Commission</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-black/60 uppercase">Actions</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Property</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Agent</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Offer</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Status</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Commission</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-[var(--av-text-secondary)] uppercase">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5">
@@ -295,13 +295,13 @@ export default function PropertySales() {
                 return (
                   <tr key={s.id} className="hover:bg-[#F8F9FA]/50 transition">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-black">{s.property_title}</p>
-                      {s.sale_date && <p className="text-xs text-black/40">Sold {formatDate(new Date(s.sale_date))}</p>}
+                      <p className="font-medium text-[var(--av-text)]">{s.property_title}</p>
+                      {s.sale_date && <p className="text-xs text-[var(--av-text-muted)]">Sold {formatDate(new Date(s.sale_date))}</p>}
                     </td>
-                    <td className="px-4 py-3 text-sm text-black/60">
+                    <td className="px-4 py-3 text-sm text-[var(--av-text-secondary)]">
                       {s.agent_name}
                     </td>
-                    <td className="px-4 py-3 font-medium text-black">{fmtMoney(s.offer_amount, s.currency)}</td>
+                    <td className="px-4 py-3 font-medium text-[var(--av-text)]">{fmtMoney(s.offer_amount, s.currency)}</td>
                     <td className="px-4 py-3">
                       <span className="px-2 py-1 rounded-lg text-xs font-medium" style={{ background: (status?.color || '#999') + '1A', color: status?.color }}>
                         {status?.label || s.status}
@@ -321,8 +321,8 @@ export default function PropertySales() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => openEdit(s)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
-                          <Edit size={16} className="text-black/60" />
+                        <button onClick={() => openEdit(s)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition" title="Edit">
+                          <Edit size={16} className="text-[var(--av-text-secondary)]" />
                         </button>
                         <button onClick={() => remove(s)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Delete">
                           <Trash2 size={16} className="text-[var(--av-danger)]" />
@@ -356,7 +356,7 @@ export default function PropertySales() {
               required
               value={form.property_id}
               onChange={(e) => setForm({ ...form, property_id: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition bg-white"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition bg-[var(--av-surface-elevated)]"
             >
               <option value="">Select a property...</option>
               {properties.map(p => (
@@ -369,7 +369,7 @@ export default function PropertySales() {
             <select
               value={form.agent_id}
               onChange={(e) => setForm({ ...form, agent_id: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition bg-white"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition bg-[var(--av-surface-elevated)]"
             >
               <option value="">Unassigned</option>
               {agents.map(a => (
@@ -386,7 +386,7 @@ export default function PropertySales() {
                 min="0"
                 value={form.offer_amount}
                 onChange={(e) => setForm({ ...form, offer_amount: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
             <div>
@@ -394,7 +394,7 @@ export default function PropertySales() {
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition bg-white"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition bg-[var(--av-surface-elevated)]"
               >
                 {SALE_STATUSES.map(st => (
                   <option key={st.value} value={st.value}>{st.label}</option>
@@ -408,7 +408,7 @@ export default function PropertySales() {
               type="date"
               value={form.sale_date}
               onChange={(e) => setForm({ ...form, sale_date: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <div>
@@ -417,7 +417,7 @@ export default function PropertySales() {
               rows={2}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           
@@ -437,8 +437,8 @@ export default function PropertySales() {
       >
 
         <form id="form-showCommissionModal" onSubmit={handleCommissionSubmit} className="p-6 space-y-4">
-          <div className="bg-[var(--av-primary)]/5 rounded-xl p-3 text-sm text-black/70">
-            <p className="font-medium text-black">{commissionSale?.property_title}</p>
+          <div className="bg-[var(--av-primary)]/5 rounded-xl p-3 text-sm text-[var(--av-text-secondary)]">
+            <p className="font-medium text-[var(--av-text)]">{commissionSale?.property_title}</p>
             <p>Agent: {commissionSale?.agent_name} · Offer: {commissionSale && fmtMoney(commissionSale.offer_amount, commissionSale.currency)}</p>
           </div>
           <div>
@@ -449,25 +449,25 @@ export default function PropertySales() {
               min="0"
               value={commissionForm.gross_amount}
               onChange={(e) => setCommissionForm({ ...commissionForm, gross_amount: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="Total commission to split"
             />
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium mb-1">Agency %</label>
-              <input type="number" min="0" max="100" value={commissionForm.agency_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, agency_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
+              <input type="number" min="0" max="100" value={commissionForm.agency_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, agency_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Agent %</label>
-              <input type="number" min="0" max="100" value={commissionForm.agent_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, agent_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
+              <input type="number" min="0" max="100" value={commissionForm.agent_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, agent_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition" />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">Referral %</label>
-              <input type="number" min="0" max="100" value={commissionForm.referral_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, referral_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" />
+              <input type="number" min="0" max="100" value={commissionForm.referral_split_pct} onChange={(e) => setCommissionForm({ ...commissionForm, referral_split_pct: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition" />
             </div>
           </div>
-          <p className="text-xs text-black/40">Splits must total ≤ 100%. The commission starts as "Pending Approval" and must be approved by a manager before payment.</p>
+          <p className="text-xs text-[var(--av-text-muted)]">Splits must total ≤ 100%. The commission starts as "Pending Approval" and must be approved by a manager before payment.</p>
           
         </form>
       </Modal>
@@ -477,18 +477,18 @@ export default function PropertySales() {
 
 function StatCard({ icon: Icon, label, value, color }: { icon: any; label: string; value: string; color: string }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm p-4">
+    <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm p-4">
       <div className="w-9 h-9 rounded-lg flex items-center justify-center mb-2" style={{ background: color + '1A' }}>
         <Icon size={18} style={{ color }} />
       </div>
-      <p className="text-xs text-black/50">{label}</p>
-      <p className="text-lg font-bold text-black">{value}</p>
+      <p className="text-xs text-[var(--av-text-muted)]">{label}</p>
+      <p className="text-lg font-bold text-[var(--av-text)]">{value}</p>
     </div>
   )
 }
 
 function CommissionBadge({ status }: { status: string | null | undefined }) {
-  if (!status) return <span className="text-xs text-black/30">—</span>
+  if (!status) return <span className="text-xs text-[var(--av-text)]/30">—</span>
   const map: Record<string, { label: string; color: string }> = {
     pending_approval: { label: 'Pending', color: 'var(--av-warning)' },
     approved: { label: 'Approved', color: 'var(--av-primary)' },
