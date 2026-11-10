@@ -139,7 +139,7 @@ export default function LabQC() {
                     sample.status === 'reported' ? 'bg-[var(--av-success-soft)]/10' :
                     sample.status === 'completed' ? 'bg-[var(--av-primary-soft)]/10' :
                     sample.status === 'testing' ? 'bg-[var(--av-warning-soft)]/10' :
-                    'bg-white0/10'
+                    'bg-[var(--av-surface-2)]'
                   }`}>
                     <FlaskConical size={24} className={
                       sample.status === 'reported' ? 'text-[var(--av-success)]' :
