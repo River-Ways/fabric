@@ -110,6 +110,28 @@ BEGIN
 END $fixture$;
 
 -- ---------------------------------------------------------------------------
+-- F4a - the SERVER-SIDE path (claims never set) must still be authorized.
+-- This MUST run before any claim is set in this transaction: set_config()
+-- cannot restore the "never set" state (RESET yields '' not NULL), so the
+-- server-side session can only be observed here. A cron/trigger/edge call has
+-- no JWT at all; the fix must not lock those out.
+-- ---------------------------------------------------------------------------
+DO $f4server$
+DECLARE
+  v_member boolean;
+  v_role   boolean;
+BEGIN
+  SET LOCAL ROLE authenticated;
+  SELECT public.is_business_member('bbbbbbbb-0000-4000-8000-0000000000b2'::uuid) INTO v_member;
+  SELECT public.has_business_role('bbbbbbbb-0000-4000-8000-0000000000b2'::uuid, ARRAY['owner']) INTO v_role;
+  RESET ROLE;
+  PERFORM tests.ag_assert_true(v_member IS TRUE,
+    'F4: is_business_member authorizes a server-side session (claims never set)');
+  PERFORM tests.ag_assert_true(v_role IS TRUE,
+    'F4: has_business_role authorizes a server-side session (claims never set)');
+END $f4server$;
+
+-- ---------------------------------------------------------------------------
 -- F1 - the anon-executable overload must be gone.
 -- ---------------------------------------------------------------------------
 DO $f1$
@@ -186,6 +208,110 @@ BEGIN
   PERFORM tests.ag_assert_true(NOT v_guard_passed,
     'F3: assert_business_access denies roleless claims for a foreign business');
 END $f3$;
+
+-- ---------------------------------------------------------------------------
+-- F4 - has_business_role carried the SAME fail-open as is_business_member.
+-- Found by independent review of the first fix; asserted here so the twin
+-- predicate cannot silently regress. The server-side (claims never set) path
+-- is asserted earlier, in the F4a block.
+-- ---------------------------------------------------------------------------
+DO $f4$
+DECLARE
+  v_roleless boolean;
+  v_member   boolean;
+BEGIN
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_claims('{}');
+  SELECT public.has_business_role('bbbbbbbb-0000-4000-8000-0000000000b2'::uuid,
+                                  ARRAY['owner','admin','manager','team_lead','staff'])
+    INTO v_roleless;
+  -- A real member of tenant B (owner-b) must still pass.
+  PERFORM tests.ag_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid);
+  SELECT public.has_business_role('bbbbbbbb-0000-4000-8000-0000000000b2'::uuid, ARRAY['owner'])
+    INTO v_member;
+  RESET ROLE;
+  PERFORM tests.ag_assert_true(v_roleless IS NOT TRUE,
+    'F4: has_business_role denies roleless claims for a foreign business');
+  PERFORM tests.ag_assert_true(v_member IS TRUE,
+    'F4: has_business_role still authorizes a real member holding the role');
+END $f4$;
+
+-- ---------------------------------------------------------------------------
+-- F5 - three SECURITY DEFINER writers guarded with an inline
+-- "IF (claims->>'sub') IS NOT NULL THEN <check> END IF", which a roleless
+-- claims value skips. Found by extending the F4 sweep to every inline claims
+-- guard. Each must now deny a roleless caller acting on a foreign tenant.
+-- ---------------------------------------------------------------------------
+DO $f5$
+DECLARE
+  v_meeting uuid := 'bbbbbbbb-0000-4000-8000-0000000000b7';
+  v_invite  uuid := 'bbbbbbbb-0000-4000-8000-0000000000b8';
+  v_staff   uuid := 'bbbbbbbb-0000-4000-8000-0000000000b4';
+  v_skipped int := 0;
+BEGIN
+  INSERT INTO public.meetings (id, business_id, staff_id, title)
+    VALUES (v_meeting, 'bbbbbbbb-0000-4000-8000-0000000000b2', v_staff, 'F5 meeting')
+    ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.portal_invitations (id, business_id, email, name, token, status, expires_at)
+    VALUES (v_invite, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'c@ag.test', 'C',
+            'F5-PORTAL-' || repeat('z', 30), 'pending', now() + interval '7 days')
+    ON CONFLICT (id) DO NOTHING;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_claims('{}');
+
+  BEGIN PERFORM public.set_reporting_manager(v_staff, NULL, 'Injected', 'X');
+  EXCEPTION WHEN others THEN v_skipped := v_skipped + 1; END;
+
+  BEGIN PERFORM public.create_portal_session(v_invite);
+  EXCEPTION WHEN others THEN v_skipped := v_skipped + 1; END;
+
+  BEGIN PERFORM public.save_meeting_decisions(v_meeting, '[{"text":"x"}]'::jsonb, NULL);
+  EXCEPTION WHEN others THEN v_skipped := v_skipped + 1; END;
+
+  RESET ROLE;
+  PERFORM tests.ag_assert_true(v_skipped = 3,
+    'F5: all three inline-guarded writers deny roleless claims (blocked ' || v_skipped || '/3)');
+END $f5$;
+
+-- ---------------------------------------------------------------------------
+-- F5 (control) - the same three writers must still serve a real member of the
+-- business. Locks the no-over-restriction property for the inline guards.
+-- ---------------------------------------------------------------------------
+DO $f5ok$
+DECLARE
+  v_meeting uuid := 'bbbbbbbb-0000-4000-8000-0000000000b9';
+  v_invite  uuid := 'bbbbbbbb-0000-4000-8000-0000000000ba';
+  v_staff   uuid := 'bbbbbbbb-0000-4000-8000-0000000000b4';
+  v_tok text;
+  v_dec jsonb;
+  v_mgr_ok boolean := false;
+BEGIN
+  INSERT INTO public.meetings (id, business_id, staff_id, title)
+    VALUES (v_meeting, 'bbbbbbbb-0000-4000-8000-0000000000b2', v_staff, 'F5 member meeting')
+    ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.portal_invitations (id, business_id, email, name, token, status, expires_at)
+    VALUES (v_invite, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'c@ag.test', 'C',
+            'F5-MEMBER-' || repeat('y', 30), 'pending', now() + interval '7 days')
+    ON CONFLICT (id) DO NOTHING;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid); -- tenant B owner
+
+  BEGIN PERFORM public.set_reporting_manager(v_staff, NULL, 'CEO', 'Exec');
+    v_mgr_ok := true;
+  EXCEPTION WHEN others THEN v_mgr_ok := false; END;
+  v_tok := public.create_portal_session(v_invite);
+  v_dec := public.save_meeting_decisions(v_meeting, '[{"text":"ship"}]'::jsonb, NULL);
+  RESET ROLE;
+
+  PERFORM tests.ag_assert_true(v_mgr_ok,
+    'F5 control: a real member can still set a reporting manager');
+  PERFORM tests.ag_assert_true(v_tok IS NOT NULL,
+    'F5 control: a real member can still create a portal session');
+  PERFORM tests.ag_assert_true((v_dec->>'decisions_saved')::int = 1,
+    'F5 control: a real member can still save meeting decisions');
+END $f5ok$;
 
 -- ---------------------------------------------------------------------------
 -- Control - the fix must not break the legitimate flow.

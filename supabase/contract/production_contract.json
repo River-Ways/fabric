@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 646,
+    "functions": 647,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -6026,7 +6026,7 @@
     {
       "kind": "function",
       "name": "create_portal_session",
-      "defined_in": "20261008211000_requisition_and_portal_tenant_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7851,7 +7851,7 @@
     {
       "kind": "function",
       "name": "has_business_role",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8198,6 +8198,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid, p_guest_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "jwt_is_server_side_session",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -10256,7 +10267,7 @@
     {
       "kind": "function",
       "name": "save_meeting_decisions",
-      "defined_in": "zzzzzzzz_internal_writer_reachability_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10597,7 +10608,7 @@
     {
       "kind": "function",
       "name": "set_reporting_manager",
-      "defined_in": "20261008210000_reporting_manager_tenant_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12662,6 +12673,9 @@
     ],
     "join_meeting": [
       "p_meeting_id uuid, p_guest_token text"
+    ],
+    "jwt_is_server_side_session": [
+      ""
     ],
     "knowledge_concentration": [
       "p_business_id uuid"

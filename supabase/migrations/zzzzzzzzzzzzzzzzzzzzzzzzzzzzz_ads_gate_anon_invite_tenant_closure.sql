@@ -132,3 +132,274 @@ GRANT EXECUTE ON FUNCTION public.is_business_member(uuid) TO authenticated, serv
 
 COMMENT ON FUNCTION public.is_business_member(uuid) IS
   'True only for a member of the business. Server-side sessions (claims unset, or an explicit non-client role) are authorized by design; a claims value that is set but carries no sub and no role fails closed.';
+
+-- ---------------------------------------------------------------------------
+-- F4 (HIGH) — has_business_role carried the SAME fail-open as F3.
+--
+-- Found by independent review of this fix, not in the original report: the
+-- twin predicate kept the pre-fix shape
+--   (claims->>'sub') IS NULL OR EXISTS (member with role ...)
+-- so a claims value that was set but roleless authorized ANY business id.
+-- Reproduced on the fixed tree (before this block): with claims "{}",
+-- is_business_member(<victim>) = false but has_business_role(<victim>) = true.
+-- It backs 7 RLS policies (handoffs update/delete, messages_delete,
+-- chat_messages_delete, approval_levels_manage_admin,
+-- user_activity_daily_select_admin, feature_adoption_select_admin) and guards
+-- create_invite / can_manage_handoff / grant_business_plan, so the same
+-- roleless-session class read another tenant's rows (e.g. feature_adoption).
+--
+-- Re-declared fail-closed with the identical class logic as is_business_member.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.has_business_role(p_business_id uuid, p_roles text[])
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+  WITH claims AS (
+    SELECT
+      current_setting('request.jwt.claims', true) AS raw,
+      COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb AS j
+  )
+  SELECT CASE
+    WHEN p_business_id IS NULL THEN false
+    WHEN (SELECT j->>'sub' FROM claims) IS NOT NULL THEN
+      EXISTS (
+        SELECT 1 FROM public.get_current_staff() cs
+        WHERE cs.business_id = p_business_id
+          AND cs.role = ANY(p_roles)
+      )
+    WHEN (SELECT raw FROM claims) IS NULL THEN true
+    WHEN COALESCE((SELECT j->>'role' FROM claims), '') NOT IN ('', 'anon', 'authenticated')
+      THEN true
+    ELSE false
+  END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.has_business_role(uuid, text[]) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.has_business_role(uuid, text[]) TO authenticated, service_role;
+
+COMMENT ON FUNCTION public.has_business_role(uuid, text[]) IS
+  'True only when the caller holds one of p_roles in the business. Server-side sessions (claims unset, or an explicit non-client role) are authorized by design; a claims value that is set but carries no sub and no role fails closed (same rule as is_business_member).';
+
+-- ---------------------------------------------------------------------------
+-- F5 (HIGH) — the same fail-open shape, re-implemented inline in three more
+-- SECURITY DEFINER functions. Each guards with
+--
+--   IF (claims->>'sub') IS NOT NULL THEN <membership check> END IF;
+--
+-- so a claims value that is SET but carries no `sub` (roleless) skips the
+-- membership check entirely and the function proceeds as if it were a
+-- server-side session. Found by extending the independent review's F4 sweep
+-- from predicates to every inline claims guard.
+--
+-- Reproduced on the fixed tree (before this block), caller = `authenticated`
+-- with claims '{}':
+--   * set_reporting_manager(<foreign staff>)  -> GUARD SKIPPED; the row was
+--     written into the foreign tenant's reporting_structure.
+--   * create_portal_session(<foreign invite>) -> GUARD SKIPPED; a portal
+--     session token was minted for another tenant's invitation.
+--   * save_meeting_decisions(<foreign meeting>) -> GUARD SKIPPED; decisions
+--     and actions were written into the foreign tenant's meeting.
+--
+-- Rather than re-inline the class test three more times, a single helper
+-- expresses "the caller is a browser session that must prove membership"
+-- (claims carry a `sub`). The server-side classes (claims never set, or an
+-- explicit non-client role) keep the by-design bypass.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.jwt_is_server_side_session()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+  WITH claims AS (
+    SELECT
+      current_setting('request.jwt.claims', true) AS raw,
+      COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb AS j
+  )
+  SELECT
+    (SELECT raw FROM claims) IS NULL
+    OR COALESCE((SELECT j->>'role' FROM claims), '') NOT IN ('', 'anon', 'authenticated');
+$function$;
+
+REVOKE ALL ON FUNCTION public.jwt_is_server_side_session() FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.jwt_is_server_side_session() TO authenticated, service_role;
+
+COMMENT ON FUNCTION public.jwt_is_server_side_session() IS
+  'True only for a session with no client identity: claims never set (triggers, cron, edge as service role) or an explicit non-client role. A claims value that is set but carries no sub and no role is NOT server-side, so an inline "IF NOT <this> THEN <membership check>" runs the check and fails closed for it.';
+
+-- create_portal_session: identical body, membership check now keyed on the
+-- helper so roleless claims cannot skip it.
+CREATE OR REPLACE FUNCTION public.create_portal_session(p_invitation_id uuid)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_token TEXT;
+  v_business_id UUID;
+  v_status TEXT;
+BEGIN
+  SELECT business_id, status INTO v_business_id, v_status
+  FROM public.portal_invitations
+  WHERE id = p_invitation_id;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Invitation not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  -- Any client session (including a claims value that is set but roleless)
+  -- must prove membership; only a genuinely server-side session may skip it.
+  IF NOT public.jwt_is_server_side_session() THEN
+    PERFORM 1 FROM public.get_current_staff() gcs WHERE gcs.business_id = v_business_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  IF v_status IS DISTINCT FROM 'pending' AND v_status IS DISTINCT FROM 'accepted' THEN
+    RAISE EXCEPTION 'Invitation is not active' USING ERRCODE = '22023';
+  END IF;
+
+  v_token := encode(gen_random_bytes(32), 'hex');
+
+  INSERT INTO public.portal_sessions (invitation_id, token)
+  VALUES (p_invitation_id, v_token);
+
+  RETURN v_token;
+END;
+$function$;
+
+-- set_reporting_manager: identical body, owner/admin check keyed on the helper.
+CREATE OR REPLACE FUNCTION public.set_reporting_manager(
+  p_staff_id uuid,
+  p_manager_id uuid,
+  p_position_title text,
+  p_department text DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_level INTEGER;
+  v_business_id UUID;
+BEGIN
+  SELECT s.business_id INTO v_business_id
+  FROM public.staff s
+  WHERE s.id = p_staff_id;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Unknown staff member.';
+  END IF;
+
+  -- Any client session (including a claims value that is set but roleless)
+  -- must be owner/admin here; only a genuinely server-side session may skip it.
+  IF NOT public.jwt_is_server_side_session() THEN
+    PERFORM 1
+    FROM public.get_current_staff() gcs
+    WHERE gcs.business_id = v_business_id
+      AND gcs.role IN ('owner', 'admin');
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Reporting structure changes require owner/admin in this business.';
+    END IF;
+  END IF;
+
+  -- A reporting line may never cross a tenant boundary.
+  IF p_manager_id IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = p_manager_id AND s.business_id = v_business_id
+    ) THEN
+      RAISE EXCEPTION 'Manager must belong to the same business.';
+    END IF;
+  END IF;
+
+  IF p_manager_id IS NULL THEN
+    v_level := 0; -- Top level
+  ELSE
+    SELECT COALESCE(MAX(level), 0) + 1 INTO v_level
+    FROM public.reporting_structure
+    WHERE staff_id = p_manager_id;
+  END IF;
+
+  INSERT INTO public.reporting_structure (business_id, staff_id, manager_id, position_title, department, level)
+  VALUES (v_business_id, p_staff_id, p_manager_id, p_position_title, p_department, v_level)
+  ON CONFLICT (business_id, staff_id) DO UPDATE SET
+    manager_id = p_manager_id,
+    position_title = p_position_title,
+    department = p_department,
+    level = v_level,
+    updated_at = NOW();
+END;
+$function$;
+
+-- save_meeting_decisions: identical body, membership check keyed on the helper.
+CREATE OR REPLACE FUNCTION public.save_meeting_decisions(
+  p_meeting_id uuid,
+  p_decisions jsonb DEFAULT NULL,
+  p_actions jsonb DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_dec_count INT := 0;
+  v_act_count INT := 0;
+  v_dec JSONB;
+  v_act JSONB;
+BEGIN
+  SELECT business_id INTO v_business_id FROM public.meetings WHERE id = p_meeting_id;
+  IF v_business_id IS NULL THEN
+    RETURN jsonb_build_object('error', 'Meeting not found');
+  END IF;
+
+  -- Server-side sessions (no JWT: the service role, triggers, cron) are
+  -- authorized by design; any client session (including a claims value that is
+  -- set but roleless) must be a member of the meeting's business.
+  IF NOT public.jwt_is_server_side_session() THEN
+    PERFORM 1 FROM public.get_current_staff() gcs WHERE gcs.business_id = v_business_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  -- Decisions
+  IF p_decisions IS NOT NULL THEN
+    FOR v_dec IN SELECT * FROM jsonb_array_elements(p_decisions) LOOP
+      INSERT INTO public.meeting_decisions (business_id, meeting_id, decision_text, rationale, timestamp_ms, status)
+      VALUES (v_business_id, p_meeting_id,
+        v_dec->>'text', v_dec->>'rationale',
+        NULLIF((v_dec->>'timestamp_ms')::bigint, NULL),
+        COALESCE(v_dec->>'status', 'decided'));
+      v_dec_count := v_dec_count + 1;
+    END LOOP;
+  END IF;
+
+  -- Actions
+  IF p_actions IS NOT NULL THEN
+    FOR v_act IN SELECT * FROM jsonb_array_elements(p_actions) LOOP
+      INSERT INTO public.meeting_actions (business_id, meeting_id, action_text, assignee_id, due_date, priority, status, timestamp_ms)
+      VALUES (v_business_id, p_meeting_id,
+        v_act->>'text',
+        NULLIF(v_act->>'assignee_id', '')::uuid,
+        NULLIF(v_act->>'due_date', '')::date,
+        COALESCE(v_act->>'priority', 'medium'),
+        COALESCE(v_act->>'status', 'open'),
+        NULLIF(v_act->>'timestamp_ms', '')::bigint);
+      v_act_count := v_act_count + 1;
+    END LOOP;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'decisions_saved', v_dec_count,
+    'actions_saved', v_act_count
+  );
+END;
+$function$;
