@@ -24,6 +24,11 @@ function run(args: string[] = []): { code: number; out: string } {
 describe('accessible button name gate', () => {
   it('passes on the current tree', () => {
     const { code, out } = run()
+    if (code !== 0) {
+      // Keep the exact offending component paths in CI logs so accessibility
+      // debt is fixed at source rather than hidden by updating a baseline.
+      console.error(run(['--list']).out)
+    }
     expect(out).toContain('PASS')
     expect(code).toBe(0)
   })
