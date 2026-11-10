@@ -304,4 +304,17 @@ describe('Avenize app-shell brand continuity', () => {
     }
   })
 
+
+  it('keeps chat, tickets and the canonical acquisition page aligned with shared surfaces', () => {
+    const modules = [
+      read('src/pages/Chat.tsx'),
+      read('src/pages/Tickets.tsx'),
+      read('src/pages/LandingCanonical.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-\\[#F8F9FA\\]|bg-white|text-black|border-black/)
+    }
+  })
+
 })
