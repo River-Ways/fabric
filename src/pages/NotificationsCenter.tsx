@@ -220,7 +220,7 @@ export default function NotificationsCenterPage() {
           <div className="divide-y divide-black/[0.06]">
             {filteredNotifications.map(notification => {
               const Icon = notificationIcons[notification.type] || Bell
-              const color = notificationColors[notification.type] || 'bg-white0'
+              const color = notificationColors[notification.type] || 'bg-[var(--av-surface-2)]'
 
               return (
                 <div
