@@ -155,8 +155,8 @@ export default function Services() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-black">Booking Services</h1>
-          <p className="text-sm text-black/60 mt-1">
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Booking Services</h1>
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
             Services customers can book on your public booking page
           </p>
         </div>
@@ -173,7 +173,7 @@ export default function Services() {
         <div className="bg-[var(--av-primary)]/5 border border-[var(--av-primary)]/20 rounded-xl p-4 mb-6 flex items-center gap-3">
           <Calendar size={20} className="text-[var(--av-primary)]" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-black">Your public booking page</p>
+            <p className="text-sm font-medium text-[var(--av-text)]">Your public booking page</p>
             <a href={bookingLink} target="_blank" rel="noreferrer" className="text-sm text-[var(--av-primary)] hover:underline">
               {bookingLink}
             </a>
@@ -193,9 +193,9 @@ export default function Services() {
         />
       ) : (
         <>
-          <div className="bg-white rounded-xl p-4 shadow-sm mb-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm mb-6">
             <div className="flex-1 relative">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" />
               <input
                 type="text"
                 placeholder="Search services..."
@@ -208,39 +208,39 @@ export default function Services() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map(s => (
-              <div key={s.id} className="bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition">
+              <div key={s.id} className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm p-5 hover:shadow-md transition">
                 <div className="flex items-start justify-between mb-3">
                   <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: (s.color || SERVICE_COLORS[0]) + '1A' }}>
                     <Tag size={20} style={{ color: s.color || SERVICE_COLORS[0] }} />
                   </div>
                   <div className="flex gap-1">
-                    <button onClick={() => openEdit(s)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
-                      <Edit size={16} className="text-black/60" />
+                    <button onClick={() => openEdit(s)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition" title="Edit">
+                      <Edit size={16} className="text-[var(--av-text-secondary)]" />
                     </button>
                     <button onClick={() => remove(s)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Delete">
                       <Trash2 size={16} className="text-[var(--av-danger)]" />
                     </button>
                   </div>
                 </div>
-                <h3 className="font-semibold text-black mb-1">{s.name}</h3>
-                {s.description && <p className="text-sm text-black/60 mb-3 line-clamp-2">{s.description}</p>}
-                <div className="flex items-center gap-4 text-sm text-black/60">
+                <h3 className="font-semibold text-[var(--av-text)] mb-1">{s.name}</h3>
+                {s.description && <p className="text-sm text-[var(--av-text-secondary)] mb-3 line-clamp-2">{s.description}</p>}
+                <div className="flex items-center gap-4 text-sm text-[var(--av-text-secondary)]">
                   <span className="flex items-center gap-1">
                     <Clock size={14} /> {s.duration_minutes} min
                   </span>
                   {s.price != null && (
-                    <span className="font-medium text-black/80">
+                    <span className="font-medium text-[var(--av-text)]/80">
                       {formatCurrency(Number(s.price))}
                     </span>
                   )}
                 </div>
-                <div className="mt-4 pt-4 border-t border-black/5 flex items-center justify-between">
+                <div className="mt-4 pt-4 border-t border-[var(--av-border)] flex items-center justify-between">
                   <button
                     onClick={() => toggleActive(s)}
                     className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
                       s.is_active
                         ? 'bg-[var(--av-success)]/10 text-[var(--av-success)]'
-                        : 'bg-black/5 text-black/40'
+                        : 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]'
                     }`}
                   >
                     {s.is_active ? 'Visible to bookers' : 'Hidden'}
@@ -274,7 +274,7 @@ export default function Services() {
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="e.g., Consultation, Viewing, Haircut"
             />
           </div>
@@ -284,7 +284,7 @@ export default function Services() {
               rows={2}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="What does this service include?"
             />
           </div>
@@ -297,7 +297,7 @@ export default function Services() {
                 min="5"
                 value={form.duration_minutes}
                 onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
             <div>
@@ -307,7 +307,7 @@ export default function Services() {
                 min="0"
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
                 placeholder="Optional"
               />
             </div>
