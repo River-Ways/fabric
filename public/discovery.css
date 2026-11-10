@@ -529,3 +529,13 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media(prefers-reduced-motion:reduce){.avenize-home #avenize-shader-root .av-shader-field{opacity:.18}.avenize-home .av-liquid-mark{filter:none!important}}
 @media(prefers-reduced-transparency:reduce){.avenize-home .home-product{background:rgba(255,255,253,.97)}.avenize-home liquid-glass.home-product-glass-surface{display:none}}
 @media(forced-colors:active){.avenize-home #avenize-shader-root,.avenize-home #avenize-3d-root{display:none}.avenize-home liquid-glass.home-product-glass-surface{display:none}.avenize-home .home-product{background:Canvas;border:1px solid CanvasText}.avenize-home .brand-symbol,.avenize-home .center-mark{color:CanvasText}}
+
+@media (forced-colors:active){
+  .avenize-home #avenize-shader-root,
+  .avenize-home .av-3d-canvas{display:none!important}
+  .avenize-home .av-liquid-mark svg{filter:none!important}
+}
+@media (prefers-reduced-transparency:reduce){
+  .avenize-home #avenize-shader-root{display:none}
+  .avenize-home .av-3d-canvas{opacity:.24}
+}

@@ -180,7 +180,7 @@ export function mountAvenizeShaderField(target: HTMLElement): () => void {
       })
     : null
   intersection?.observe(canvas)
-  canvas.addEventListener('pointermove', onPointerMove, { passive: true })
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
   reducedMotion.addEventListener('change', onMotionChange)
   document.addEventListener('visibilitychange', onVisibility)
 
@@ -193,7 +193,7 @@ export function mountAvenizeShaderField(target: HTMLElement): () => void {
     resizeObserver?.disconnect()
     if (!resizeObserver) window.removeEventListener('resize', resize)
     intersection?.disconnect()
-    canvas.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointermove', onPointerMove)
     reducedMotion.removeEventListener('change', onMotionChange)
     document.removeEventListener('visibilitychange', onVisibility)
     gl.deleteBuffer(buffer)

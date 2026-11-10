@@ -177,40 +177,45 @@ export default function Experience() {
       <section className="av-exp-hero" aria-labelledby="av-exp-title">
         <div ref={shaderRef} className="av-exp-hero__shader" aria-hidden="true" />
         <div className="av-exp-hero__layout">
-        <div className="av-exp-hero__inner">
-          <p className="av-exp-kicker">What Avenize actually does</p>
-          <h1 id="av-exp-title" className="av-exp-hero__title">
-            Explore Avenize before you sign up.
-          </h1>
-          <p className="av-exp-hero__lede">
-            Five questions every business owner asks, and the real modules that answer them. Nothing
-            here is a mock-up or a sample company — and once you register, your own workspace starts
-            honestly empty until you add your first record.
-          </p>
-          <div className="av-exp-hero__facts">
-            <span className="av-exp-fact">
-              <span className="av-exp-fact__label">No demo data</span>
-              <span className="av-exp-fact__value">Your workspace, your records</span>
-            </span>
-            <span className="av-exp-fact">
-              <span className="av-exp-fact__label">Real capabilities</span>
-              <span className="av-exp-fact__value">{EXPLORER_MODULE_KEYS.length} live modules</span>
-            </span>
-            <span className="av-exp-fact">
-              <span className="av-exp-fact__label">Next step</span>
-              <span className="av-exp-fact__value">Create your business</span>
-            </span>
+          <div className="av-exp-hero__inner">
+            <p className="av-exp-kicker">What Avenize actually does</p>
+            <h1 id="av-exp-title" className="av-exp-hero__title">
+              Explore Avenize before you sign up.
+            </h1>
+            <p className="av-exp-hero__lede">
+              Five questions every business owner asks, and the real modules that answer them. Nothing
+              here is a mock-up or a sample company — and once you register, your own workspace starts
+              honestly empty until you add your first record.
+            </p>
+            <div className="av-exp-hero__facts">
+              <span className="av-exp-fact">
+                <span className="av-exp-fact__label">No demo data</span>
+                <span className="av-exp-fact__value">Your workspace, your records</span>
+              </span>
+              <span className="av-exp-fact">
+                <span className="av-exp-fact__label">Real capabilities</span>
+                <span className="av-exp-fact__value">{EXPLORER_MODULE_KEYS.length} live modules</span>
+              </span>
+              <span className="av-exp-fact">
+                <span className="av-exp-fact__label">Next step</span>
+                <span className="av-exp-fact__value">Create your business</span>
+              </span>
+            </div>
           </div>
-        </div>
-        <div ref={sceneRef} className="av-exp-hero__visual" aria-hidden="true" data-avenize-scene="experience">
-          <div className="av-exp-hero__visual-fallback" />
-          {sceneReady && (
-            <Suspense fallback={null}>
-              <AvenizeBusinessConstellation />
-            </Suspense>
-          )}
-          <span className="av-exp-hero__visual-caption">One business · shared context</span>
-        </div>
+          <div
+            ref={sceneRef}
+            className="av-exp-hero__visual"
+            aria-hidden="true"
+            data-avenize-scene="experience"
+          >
+            <div className="av-exp-hero__visual-fallback" />
+            {sceneReady && (
+              <Suspense fallback={null}>
+                <AvenizeBusinessConstellation />
+              </Suspense>
+            )}
+            <span className="av-exp-hero__visual-caption">One business · shared context</span>
+          </div>
         </div>
       </section>
 

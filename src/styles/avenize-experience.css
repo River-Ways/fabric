@@ -648,3 +648,34 @@
     transition: none;
   }
 }
+
+@media (prefers-reduced-transparency: reduce) {
+  .av-exp-hero__shader {
+    display: none;
+  }
+
+  .av-exp-hero__visual-caption {
+    background: var(--av-surface);
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .av-exp-hero__shader,
+  .av-exp-hero__visual-fallback {
+    display: none;
+  }
+
+  .av-exp-hero__visual {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .av-exp-hero__visual-caption {
+    color: CanvasText;
+    background: Canvas;
+    border: 1px solid CanvasText;
+    backdrop-filter: none;
+  }
+}

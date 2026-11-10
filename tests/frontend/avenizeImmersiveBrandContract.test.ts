@@ -43,6 +43,8 @@ describe('Avenize immersive public identity contract', () => {
     expect(liquidMark).not.toContain("from 'react'")
     expect(entry).not.toContain("from 'react'")
     expect(shader).toContain('u_pointer')
+    expect(shader).toContain("window.addEventListener('pointermove', onPointerMove")
+    expect(shader).toContain("window.removeEventListener('pointermove', onPointerMove")
     expect(shader).toContain('requestAnimationFrame')
     expect(shader).toContain('IntersectionObserver')
     expect(shader).toContain('ResizeObserver')
@@ -71,6 +73,21 @@ describe('Avenize immersive public identity contract', () => {
     expect(styles).toContain('.home-product-content{position:relative;z-index:22}')
     expect(styles).not.toContain('home-product{position:relative;isolation:isolate')
     expect(styles).toContain('@media(prefers-reduced-transparency:reduce)')
+  })
+
+  it('extends the liquid identity and connected scene to the honest product explorer', () => {
+    const experience = read('src/pages/Experience.tsx')
+    const experienceStyles = read('src/styles/avenize-experience.css')
+    expect(experience).toContain('mountAvenizeLiquidMark')
+    expect(experience).toContain('mountAvenizeShaderField')
+    expect(experience).toContain('data-avenize-scene="experience"')
+    expect(experience).toContain("prefers-reduced-motion: reduce")
+    expect(experience).toContain("new CustomEvent('avenize:map-select'")
+    expect(experienceStyles).toContain('.av-exp-hero__visual')
+    expect(experienceStyles).toContain('@media (forced-colors: active)')
+    expect(experience).toContain('No demo data')
+    expect(experience).not.toContain('Acme Industries')
+    expect(experience).not.toContain('Northstar Consulting')
   })
 
   it('keeps executable JavaScript external for the public-page CSP', () => {
