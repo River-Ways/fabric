@@ -6601,3 +6601,51 @@ is the operational validation milestone, after the release-assurance gates.
 Human review (outstanding), Cloudflare account audit (outstanding), hosted CI
 runner allocation (outstanding), payment sandbox verification (last). No
 production migration, deployment, or merge was performed.
+
+## Session (2026-11-10): Release-assurance certificate — separate branch, candidate frozen
+
+Transitioned from implementation to release assurance. The deliverable was a
+**Release Assurance Certificate** recording the frozen candidate, the local
+verification re-run on that exact SHA, and the owner gates still outstanding.
+
+### Boundary discipline (the point of the session)
+The certificate is a **new commit**, so it must not land on the candidate
+branch. Created `release-assurance/c3bca7d8-certificate` **from** the frozen
+candidate and committed there. Verified afterwards that
+`fix/onboarding-theme-persistence` is still `c3bca7d8` both locally and on the
+remote. **LESSON:** a documentation deliverable that describes a frozen
+candidate belongs on its own branch; committing it to the candidate moves the
+ref and invalidates the freeze.
+
+### The freeze error, again, in miniature
+While recording the combined identity I committed a docs update and moved the
+tip from `1be9b3b7` to `c3bca7d8`. Posted an explicit CORRECTION superseding the
+earlier identity rather than leaving two competing values. Re-capture the
+SHA/tree **after** the last commit, then stop.
+
+### Verified on `c3bca7d8` (re-run, not carried over)
+tsc 0 · vitest **1419/1419** (153 files) · build 0 · governance 91.7% (22/24)
+RELEASE APPROVED · contract manifest deterministic. Only `security.dependency`
+fails — a **non-blocking P2** npm-audit check; the candidate changes no
+dependency files, so it is independent of the candidate. `edge.functions` is
+UNKNOWN locally (no `deno`).
+
+### Owner gates (all outstanding — none representable as complete)
+1. Independent human reviewer against `c3bca7d8`
+2. Cloudflare account-level audit (narrowly scoped token)
+3. Hosted CI runner allocation
+4. Payment sandbox verification (last)
+
+### River Ways — separate operational track
+Confirmed again: no synthetic River Ways business exists; "riverways" is only
+the platform-operator identity. The provisioning code is complete
+(`20260825200000_onboarding_chain_repair`) but the production business does not
+exist, so this is a real onboarding requiring owner authorization, not a seed.
+Not executed. Preconditions (owner account, production target, backup/recovery,
+explicit authorization, then verify the org/business/staff/membership/channel
+and owner sign-in) are recorded in the certificate.
+
+### Artifacts
+- `docs/operations/RELEASE_ASSURANCE_CERTIFICATE_c3bca7d8.md` — the certificate.
+- Branch `release-assurance/c3bca7d8-certificate` (commit `fc0c3a58`), draft
+  PR #702. Candidate PR #699 remains draft and unmerged.
