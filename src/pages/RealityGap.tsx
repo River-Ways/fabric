@@ -96,7 +96,7 @@ export default function RealityGap() {
       ) : (
         <div className="space-y-3">
           {gaps.length === 0 ? (
-            <div className="rounded-2xl bg-white p-8 text-center shadow-[var(--av-shadow-sm)]">
+            <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-8 text-center shadow-[var(--av-shadow-sm)]">
               <CheckCircle2 size={32} className="mx-auto text-[var(--av-success)] mb-2" />
               <p className="text-sm text-[var(--av-text-muted)]">No reality gaps recorded. When process and reality diverge, record it here.</p>
             </div>
@@ -113,7 +113,7 @@ function Stat({ label, count, tone, icon: Icon }: any) {
   const color = tone === 'danger' ? 'var(--av-danger)' : tone === 'warn' ? 'var(--av-warning)' : 'var(--av-success)'
   const bg = tone === 'danger' ? 'var(--av-danger-soft)' : tone === 'warn' ? 'var(--av-warning-soft)' : 'var(--av-success-soft)'
   return (
-    <div className="rounded-xl bg-white p-3 shadow-[var(--av-shadow-sm)] flex items-center gap-2">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-3 shadow-[var(--av-shadow-sm)] flex items-center gap-2">
       <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: bg }}><Icon size={16} style={{ color }} /></div>
       <div><div className="text-lg font-bold text-[var(--av-text)]">{count}</div><div className="text-[11px] text-[var(--av-text-muted)]">{label}</div></div>
     </div>
@@ -131,7 +131,7 @@ function GapCard({ gap, onAction, showToast }: any) {
   }
   const sevColor = gap.severity === 'critical' ? 'var(--av-danger)' : gap.severity === 'high' ? 'var(--av-danger)' : gap.severity === 'medium' ? 'var(--av-warning)' : 'var(--av-text-muted)'
   return (
-    <div className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <span className="font-medium text-[var(--av-text)] capitalize">{gap.entity_type}</span>
@@ -175,7 +175,7 @@ function SaidVsUsedRowCard({ row, tone }: { row: SaidVsUsedRow; tone: 'warn' | '
     ? `Selected “${row.module_key}” but no one used it in 30 days`
     : `“${row.module_key}” is being used but wasn't selected`
   return (
-    <div className="rounded-xl bg-white p-3 shadow-[var(--av-shadow-sm)] flex items-center justify-between gap-3">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-3 shadow-[var(--av-shadow-sm)] flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 min-w-0">
         <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded shrink-0" style={{ color, backgroundColor: soft }}>
           {row.gap_label.replace('_', ' ')}
@@ -207,7 +207,7 @@ function NewGapModal({ onClose, onSaved, bid, staffId, showToast }: any) {
   }
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl p-6 w-full max-w-lg shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-lg shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-[var(--av-text)]">Record a reality gap</h2>
           <button onClick={onClose}><X size={18} className="text-[var(--av-text-muted)]" /></button>
