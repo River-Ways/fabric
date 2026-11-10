@@ -301,3 +301,32 @@ Environment note: the first `--all` run failed only the UX gate on Mobile
 Safari with "Host system is missing dependencies to run browsers". That is an
 environment gap, not a code failure — installing `playwright install-deps
 webkit` made the same gate pass with 66 tests. Chromium had passed throughout.
+
+
+## Candidate freeze + PR #682 incorporation (2026-11-10)
+
+**Security candidate:** branch `fix/convergence-required-migrations`,
+SHA `4ac0278` (tree `4516f57`), local == remote, `origin/main` is an ancestor
+(no rewrite, main untouched at `f058729`).
+
+Work shipped on the candidate this session:
+
+1. **Live grant-surface audit** (`32187b8`) — 324 client-callable SECURITY
+   DEFINER functions: 300 guarded, 24 public by design, **0 unguarded
+   tenant-data functions**.
+2. **Convergence guard-harness fix** (`b1f2490`) — the harness mutated a real
+   tracked security migration in place; it now works on a throwaway copy. This
+   is a confirmed defect: the harness could leave a commented-out
+   `assert_business_access` guard in the repository, and it failed its own
+   suite (4 failures) on an otherwise clean checkout.
+3. **PR #682 incorporation** (`85b4735`) — the `avenize-security-redteam` skill
+   and two security workflows, with the Nuclei install pinned (the PR's
+   `curl …/main/install.sh | bash` was an unpinned pipe-to-shell). Additive;
+   no existing gate modified.
+
+**Evidence of record** (GitHub-hosted runner allocation still exhausted, REL-01):
+`verify-local-ci.sh --all` -> 63 PASS / 0 FAIL / 0 BLOCKED; 468/468 migrations;
+1378 unit; 66 UX; Cloudflare build 48/48.
+
+**Not done (blocked, not faked):** independent review (no second reviewer
+available), payment sandbox verification (needs owner authorization).
