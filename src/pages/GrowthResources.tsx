@@ -45,7 +45,7 @@ export default function GrowthResources() {
   return <div>
     <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
     <main id="avenize-public-main" tabIndex={-1} className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
-    <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl">
+    <header className="border-b border-[var(--av-border)] bg-[var(--av-surface-elevated)] backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
         <Link to="/signup" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold bg-[var(--av-primary)] text-[var(--av-on-primary)]">Get started <ArrowRight size={15}/></Link>
@@ -63,7 +63,7 @@ export default function GrowthResources() {
         <label className="relative flex-1 max-w-xl">
           <span className="sr-only">Search resources</span>
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" aria-hidden="true"/>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search guides, tools and worksheets" className="w-full min-h-11 rounded-xl border border-[var(--av-border)] bg-white px-10 pr-4 text-sm outline-none focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary)]/15"/>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search guides, tools and worksheets" className="w-full min-h-11 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-10 pr-4 text-sm outline-none focus:border-[var(--av-primary)] focus:ring-2 focus:ring-[var(--av-primary)]/15"/>
         </label>
         <span className="text-xs text-[var(--av-text-muted)]" aria-live="polite">{filteredResources.length} resource{filteredResources.length === 1 ? '' : 's'}</span>
       </div>
@@ -75,7 +75,7 @@ export default function GrowthResources() {
             type="button"
             onClick={() => setCategory(option)}
             aria-pressed={category === option}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${category === option ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'border-[var(--av-border)] bg-white/70 text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]/40'}`}
+            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${category === option ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'border-[var(--av-border)] bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] hover:border-[var(--av-primary)]/40'}`}
           >
             {option}
           </button>
