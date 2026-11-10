@@ -1,4 +1,6 @@
 import { AvenizeMark } from '../components/AvenizeMark'
+import AvenizeShaderField from '../components/AvenizeShaderField'
+import AvenizeLiquidMark from '../components/AvenizeLiquidMark'
 import MarketingFooter from '../components/MarketingFooter'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -149,7 +151,7 @@ export default function LandingCanonical() {
             <div className="av-flow-node av-flow-node--people"><b><UserRound size={15} /></b>People</div>
             <div className="av-flow-node av-flow-node--money"><b><CircleDollarSign size={15} /></b>Money</div>
             <div className="av-business-core">
-              <div className="av-business-core__top"><span>Avenize</span><span className="av-business-core__mark"><AvenizeMark size={23} /></span></div>
+              <div className="av-business-core__top"><span>Avenize</span><span className="av-business-core__mark"><AvenizeLiquidMark size={23} /></span></div>
               <div>
                 <div className="av-business-core__title">One operating picture.</div>
                 <div className="av-business-core__state mt-4"><i />Business is in motion</div>
