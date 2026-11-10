@@ -322,7 +322,7 @@ export default function PublicAppointmentsPage() {
   if (error && !business) {
     return (
       <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center px-6">
-        <div role="alert" className="max-w-md rounded-2xl bg-white p-6 text-center shadow-sm">
+        <div role="alert" className="max-w-md rounded-2xl bg-[var(--av-surface-elevated)] p-6 text-center shadow-sm">
           <AlertCircle className="mx-auto h-8 w-8 text-[var(--av-danger)]" aria-hidden="true" />
           <h1 className="mt-3 text-lg font-semibold text-[var(--av-text)]">Booking is unavailable</h1>
           <p className="mt-2 text-sm text-[var(--av-text-muted)]">{error}</p>
@@ -334,7 +334,7 @@ export default function PublicAppointmentsPage() {
   return (
     <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
-      <div className="bg-white border-b border-[var(--av-border)] px-6 py-4">
+      <div className="bg-[var(--av-surface-elevated)] border-b border-[var(--av-border)] px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-xl font-semibold text-[var(--av-text)]">
             {business?.business_name || 'Book an Appointment'}
@@ -344,7 +344,7 @@ export default function PublicAppointmentsPage() {
       </div>
 
       {/* Progress Steps */}
-      <div className="bg-white border-b border-[var(--av-border)]">
+      <div className="bg-[var(--av-surface-elevated)] border-b border-[var(--av-border)]">
         <div className="max-w-4xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             {[
@@ -446,7 +446,7 @@ export default function PublicAppointmentsPage() {
         {step === 2 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Calendar */}
-            <div className="bg-white rounded-xl border border-[var(--av-border)] p-6">
+            <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-[var(--av-text)]">
                   {formatDate(currentMonth, { month: 'long', year: 'numeric' })}
@@ -495,9 +495,9 @@ export default function PublicAppointmentsPage() {
                       disabled={!selectable}
                       className={`aspect-square flex items-center justify-center rounded-lg text-sm ${
                         !isCurrentMonth
-                          ? 'text-gray-300'
+                          ? 'text-[var(--av-text-muted)]'
                           : !selectable
-                          ? 'text-gray-300 cursor-not-allowed'
+                          ? 'text-[var(--av-text-muted)] cursor-not-allowed'
                           : isSelected(date)
                           ? 'bg-[var(--av-primary-soft)] text-white'
                           : isToday(date)
@@ -513,7 +513,7 @@ export default function PublicAppointmentsPage() {
             </div>
 
             {/* Time Slots */}
-            <div className="bg-white rounded-xl border border-[var(--av-border)] p-6">
+            <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-6">
               <h3 className="font-semibold text-[var(--av-text)] mb-4">
                 {selectedDate
                   ? `Available Times - ${formatDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' })}`
@@ -529,10 +529,10 @@ export default function PublicAppointmentsPage() {
                       disabled={!slot.available}
                       className={`py-2 px-3 rounded-lg text-sm font-medium ${
                         !slot.available
-                          ? 'bg-gray-100 text-[var(--av-text-muted)] cursor-not-allowed line-through'
+                          ? 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)] cursor-not-allowed line-through'
                           : form.time === slot.time
                           ? 'bg-[var(--av-primary-soft)] text-white'
-                          : 'bg-gray-100 hover:bg-[var(--av-surface-2)]'
+                          : 'bg-[var(--av-surface-2)] hover:bg-[var(--av-surface-2)]'
                       }`}
                     >
                       {slot.time}
@@ -563,9 +563,9 @@ export default function PublicAppointmentsPage() {
           <div className="max-w-lg mx-auto">
             <h2 className="text-lg font-semibold text-[var(--av-text)] mb-4">Your Details</h2>
 
-            <div className="bg-white rounded-xl border border-[var(--av-border)] p-6 space-y-4">
+            <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Full Name *</label>
                 <input
                   type="text"
                   value={form.name}
@@ -576,7 +576,7 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Email *</label>
                 <input
                   type="email"
                   value={form.email}
@@ -587,7 +587,7 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
+                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Phone *</label>
                 <input
                   type="tel"
                   value={form.phone}
@@ -598,7 +598,7 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+                <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Notes (optional)</label>
                 <textarea
                   value={form.notes}
                   onChange={(e) => setForm(prev => ({ ...prev, notes: e.target.value }))}
@@ -641,7 +641,7 @@ export default function PublicAppointmentsPage() {
         {/* Step 4: Confirmation */}
         {step === 4 && (
           <div className="max-w-lg mx-auto text-center">
-            <div className="bg-white rounded-xl border border-[var(--av-border)] p-8">
+            <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-8">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 className="w-8 h-8 text-[var(--av-success)]" />
               </div>
