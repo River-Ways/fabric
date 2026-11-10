@@ -364,17 +364,17 @@ function AnnouncementCard({
             {isUserAnn && announcement.is_dismissible && !isUserAnn.is_dismissed && (
               <button
                 onClick={(e) => { e.stopPropagation(); onDismiss() }}
-                className="px-3 py-1.5 rounded-lg bg-black/10 text-sm hover:bg-black/10"
+                className="px-3 py-1.5 rounded-lg bg-[var(--av-surface-2)] text-sm hover:bg-[var(--av-surface-2)]"
               >
                 Dismiss
               </button>
             )}
             {isAdmin && (
               <>
-                <button onClick={onTogglePin} className="p-1.5 rounded hover:bg-black/10">
+                <button onClick={onTogglePin} className="p-1.5 rounded hover:bg-[var(--av-surface-2)]">
                   <Pin size={16} className={announcement.is_pinned ? 'text-[var(--av-warning)]' : 'text-[var(--av-text)]'} />
                 </button>
-                <button onClick={onEdit} className="p-1.5 rounded hover:bg-black/10">
+                <button onClick={onEdit} className="p-1.5 rounded hover:bg-[var(--av-surface-2)]">
                   <Edit2 size={16} className="text-[var(--av-text)]" />
                 </button>
                 <button onClick={onDelete} className="p-1.5 rounded hover:bg-[var(--av-danger-soft)]">
