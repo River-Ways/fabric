@@ -109,6 +109,9 @@ describe('Avenize immersive public identity contract', () => {
     expect(constitution).toContain('[class~="text-black/60"]')
     expect(constitution).toContain('[class~="border-black/[0.06]"]')
     expect(constitution).not.toContain('background: rgba(255,255,255,.96) !important')
+    expect(constitution).toContain('[data-avenize-surface="public"] [class~="bg-white"]')
+    expect(constitution).toContain('[data-avenize-surface="public"] [class*="text-black/"]')
+    expect(constitution).toContain('[data-avenize-surface="public"] [class*="border-black/"]')
   })
 
   it('keeps executable JavaScript external for the public-page CSP', () => {
