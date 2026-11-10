@@ -59,7 +59,7 @@ export default function Procurement() {
           const count = requests.filter(r => r.status === s).length
           return (
             <div key={s} className="flex items-center gap-2">
-              <div className="rounded-lg bg-white px-2.5 py-1.5 shadow-[var(--av-shadow-sm)]">
+              <div className="rounded-lg bg-[var(--av-surface-elevated)] px-2.5 py-1.5 shadow-[var(--av-shadow-sm)]">
                 <span className="text-[var(--av-text-muted)] capitalize">{s.replace(/_/g,' ')}</span>
                 <span className="ml-1.5 font-bold text-[var(--av-text)]">{count}</span>
               </div>
@@ -73,7 +73,7 @@ export default function Procurement() {
         {(['requests','rfqs'] as Stage[]).map(s => (
           <button key={s} onClick={() => setStage(s)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium capitalize transition-colors ${
-              stage === s ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
+              stage === s ? 'bg-[var(--av-surface-elevated)] text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
             {s === 'rfqs' ? 'RFQs' : s}
           </button>
         ))}
@@ -97,7 +97,7 @@ function RequestList({ items, onCompare }: any) {
   return (
     <div className="space-y-2">
       {items.map((r: any) => (
-        <div key={r.id} className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+        <div key={r.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1">
               <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
     showToast('Quote awarded — ready to raise PO', 'success'); onAction()
   }
   return (
-    <div className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
       <div className="flex items-center justify-between mb-2">
         <span className="font-medium text-[var(--av-text)]">{rfq.vendor_name || vendors.find((v:any)=>v.id===rfq.vendor_id)?.name || 'Vendor'}</span>
         <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]">{rfq.status}</span>
@@ -188,7 +188,7 @@ function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
 
 function Empty({ label, cta }: { label: string; cta?: boolean }) {
   return (
-    <div className="rounded-2xl bg-white p-8 text-center shadow-[var(--av-shadow-sm)]">
+    <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-8 text-center shadow-[var(--av-shadow-sm)]">
       <p className="text-sm text-[var(--av-text-muted)]">No {label} yet.</p>
       {cta && <p className="text-xs text-[var(--av-text-muted)] mt-1">Send an RFQ to a vendor from a request.</p>}
     </div>
@@ -213,7 +213,7 @@ function NewRequestModal({ onClose, onSaved, bid, staffId, showToast }: any) {
   }
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-md shadow-[var(--av-shadow-lg)]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-[var(--av-text)]">New purchase request</h2>
           <button onClick={onClose}><X size={18} className="text-[var(--av-text-muted)]" /></button>
