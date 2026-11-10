@@ -89,7 +89,8 @@ function spaShellRequest(request: Request): Request {
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
   const host = url.hostname.toLowerCase()
   if (!MARKETING_HOSTS.has(host) && !isPreviewHost(host)) return null
-      const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+      let pathname = url.pathname
+      while (pathname.length > 1 && pathname.endsWith('/')) pathname = pathname.slice(0, -1)
   const isStaticPrefix = STATIC_MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
   // A missing nested SEO route must not be rewritten to the SPA shell by the
