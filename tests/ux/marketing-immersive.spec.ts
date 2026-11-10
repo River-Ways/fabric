@@ -17,7 +17,7 @@ test('public Avenize homepage progressively enhances without losing the accessib
   await expect(page.locator('#avenize-shader-root canvas')).toHaveCount(1, { timeout: 10_000 })
   expect(threeChunkRequests).toHaveLength(0)
   expect(reactChunkRequests).toHaveLength(0)
-  await expect(page.locator('[data-avenize-liquid-mark] .av-liquid-mark svg')).toHaveCount(3)
+  await expect(page.locator('[data-avenize-liquid-mark] .av-liquid-mark svg path')).toHaveCount(3)
   await expect.poll(() => page.evaluate(() => Boolean(customElements.get('liquid-glass')))).toBe(true)
   await expect(page.locator('liquid-glass.home-product-glass-surface')).toHaveAttribute('preset', 'clear')
 
@@ -53,7 +53,7 @@ test('public Avenize homepage progressively enhances without losing the accessib
   }
 
   await page.getByRole('link', { name: 'Explore the experience' }).click()
-  await expect(page).toHaveURL(/\\/experience$/)
+  await expect(page).toHaveURL(/\/experience$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore Avenize before you sign up.')
   const capabilityTabs = page.getByRole('tab')
   await expect(capabilityTabs).toHaveCount(5)
