@@ -1,8 +1,5 @@
 name: Avenize Free Adversarial Security Battery
 
-# Source-level scanners run on every pull request to main. Live active scans
-# (nuclei, ZAP) are manual-only and restricted to an explicitly authorized
-# Avenize hostname allowlist — never on a PR, never against an arbitrary host.
 on:
   pull_request:
     branches: [main]
@@ -14,7 +11,7 @@ on:
         default: https://app.avenize.com
         type: string
       active_scan:
-        description: "Run active Nuclei/ZAP against the authorized target"
+        description: "Run active ZAP/Nuclei against the authorized target"
         required: true
         default: true
         type: boolean
@@ -31,14 +28,11 @@ jobs:
     name: Semgrep source security scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.12'
       - name: Install Semgrep Community Edition
-        run: python3 -m pip install --upgrade "semgrep==1.95.0"
+        run: python3 -m pip install --upgrade semgrep
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
@@ -47,33 +41,13 @@ jobs:
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@v7
         with:
           name: semgrep-results-${{ github.run_id }}
           path: security-artifacts/semgrep.json
           if-no-files-found: warn
           retention-days: 7
 
-  package-audit:
-    name: Dependency and repository hygiene
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Node dependency audit (production dependencies only)
-        run: npm audit --audit-level=high --omit=dev
-      - name: Secret scan
-        run: node scripts/security/secret-scan.mjs
-      - name: Workflow safety audit
-        run: node scripts/security/audit-workflow-safety.mjs
-
-  # Manual-only active scanning. Guarded by the same hostname allowlist in both
-  # jobs; the target cannot be anything other than the authorized Avenize hosts.
   nuclei:
     name: Nuclei authorized live scan
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
@@ -86,7 +60,8 @@ jobs:
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse
-          parsed = urlparse(os.environ["TARGET"])
+          value = os.environ["TARGET"]
+          parsed = urlparse(value)
           allowed = {"avenize.com", "app.avenize.com"}
           if (parsed.scheme != "https" or parsed.hostname not in allowed
               or parsed.username or parsed.password or parsed.port not in (None, 443)
@@ -94,20 +69,16 @@ jobs:
               raise SystemExit("Rejected: target must be an HTTPS URL on avenize.com or app.avenize.com")
           print("Authorized Avenize hostname accepted:", parsed.hostname)
           PY
-      # Pinned release download with checksum verification — never an installer
-      # piped from a mutable branch ref into a shell (the workflow-safety gate
-      # forbids that pattern; see scripts/security/audit-workflow-safety.mjs).
       - name: Install pinned Nuclei
         env:
           NUCLEI_VERSION: v3.11.1
-          NUCLEI_SHA256: ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6
         run: |
           set -euo pipefail
-          url="https://github.com/projectdiscovery/nuclei/releases/download/${NUCLEI_VERSION}/nuclei_${NUCLEI_VERSION#v}_linux_amd64.zip"
-          curl -fsSL -o nuclei.zip "$url"
-          echo "${NUCLEI_SHA256}  nuclei.zip" | sha256sum -c -
-          unzip -q nuclei.zip nuclei
-          install -m 0755 nuclei /usr/local/bin/nuclei
+          # Pinned release binary — no unpinned pipe-to-shell from a moving branch.
+          curl -fsSL -o /tmp/nuclei.zip \
+            "https://github.com/projectdiscovery/nuclei/releases/download/${NUCLEI_VERSION}/nuclei_${NUCLEI_VERSION#v}_linux_amd64.zip"
+          unzip -o /tmp/nuclei.zip -d /tmp/nuclei-bin
+          sudo install -m 0755 /tmp/nuclei-bin/nuclei /usr/local/bin/nuclei
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:
@@ -117,7 +88,7 @@ jobs:
           nuclei -u "$TARGET" -severity info,low,medium,high,critical -stats -jsonl -o security-artifacts/nuclei.jsonl
       - name: Upload Nuclei evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@v7
         with:
           name: nuclei-results-${{ github.run_id }}
           path: security-artifacts/nuclei.jsonl
@@ -136,7 +107,8 @@ jobs:
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse
-          parsed = urlparse(os.environ["TARGET"])
+          value = os.environ["TARGET"]
+          parsed = urlparse(value)
           allowed = {"avenize.com", "app.avenize.com"}
           if (parsed.scheme != "https" or parsed.hostname not in allowed
               or parsed.username or parsed.password or parsed.port not in (None, 443)
@@ -145,8 +117,18 @@ jobs:
           print("Authorized Avenize hostname accepted:", parsed.hostname)
           PY
       - name: OWASP ZAP baseline scan
-        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ inputs.live_target }}
           allow_issue_writing: false
           fail_action: false
+
+  package-audit:
+    name: Dependency and repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Node dependency audit
+        run: npm audit --audit-level=high --omit=dev

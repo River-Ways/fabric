@@ -1,7 +1,5 @@
 name: Strix Open-Source Security Assessment
 
-# Manual-only. Runs the pinned open-source Strix agent against the repository
-# and/or an explicitly authorized Avenize live host. Never on pull_request.
 on:
   workflow_dispatch:
     inputs:
@@ -34,7 +32,7 @@ jobs:
       TARGET_SCOPE: ${{ inputs.target_scope }}
     steps:
       - name: Checkout Avenize
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
@@ -46,7 +44,8 @@ jobs:
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse
-          parsed = urlparse(os.environ["TARGET"])
+          value = os.environ["TARGET"]
+          parsed = urlparse(value)
           allowed = {"avenize.com", "app.avenize.com"}
           if (parsed.scheme != "https" or parsed.hostname not in allowed
               or parsed.username or parsed.password or parsed.port not in (None, 443)
@@ -56,7 +55,7 @@ jobs:
           PY
 
       - name: Checkout pinned Strix source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@v4
         with:
           repository: usestrix/strix
           ref: 215482eb2204cd30ac6b87520e3f5c6511e2e2e8
@@ -91,12 +90,14 @@ jobs:
           if [[ "$TARGET_SCOPE" == "live" || "$TARGET_SCOPE" == "both" ]]; then
             args+=(--target "$LIVE_TARGET")
           fi
-          echo "Starting pinned Strix assessment. Scope: $TARGET_SCOPE"
+          echo "Starting pinned Strix assessment."
+          echo "Scope: $TARGET_SCOPE"
+          echo "Live target hostname is restricted to the Avenize allowlist."
           strix -n "${args[@]}"
 
       - name: Upload Strix evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@v7
         with:
           name: strix-open-source-results-${{ github.run_id }}
           path: strix_runs/**
