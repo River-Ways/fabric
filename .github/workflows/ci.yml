@@ -367,6 +367,8 @@ jobs:
         run: npx playwright test tests/ux/accessibility.spec.ts
       - name: Keyboard navigation
         run: npx playwright test tests/ux/keyboard-navigation.spec.ts
+      - name: Marketing immersive experience
+        run: npx playwright test tests/ux/marketing-immersive.spec.ts
       - name: Error messages
         run: npx playwright test tests/ux/error-messages.spec.ts
       - name: Tap targets

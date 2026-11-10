@@ -4,47 +4,62 @@ import { resolve } from 'node:path'
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
 
-describe('Avenize immersive identity contract', () => {
-  const landing = read('src/pages/LandingCanonical.tsx')
+describe('Avenize immersive public identity contract', () => {
+  const html = read('public/marketing/index.html')
+  const styles = read('public/discovery.css')
   const shader = read('src/components/AvenizeShaderField.tsx')
   const liquidMark = read('src/components/AvenizeLiquidMark.tsx')
-  const styles = read('src/styles/avenize-homepage-excellence.css')
+  const constellation = read('src/components/AvenizeBusinessConstellation.tsx')
+  const entry = read('src/marketing/immersive.tsx')
 
-  it('mounts the GPU atmosphere without replacing semantic landing content', () => {
-    expect(landing).toContain('<AvenizeShaderField />')
-    expect(landing).toContain('Your business is connected.')
-    expect(landing).toContain('to="/signup"')
-    expect(shader).toContain('aria-hidden="true"')
-    expect(shader).toContain('data-testid="avenize-shader-field"')
+  it('mounts the shader, liquid identity, glass surface and relationship scene on the real public homepage', () => {
+    expect(html).toContain('id="avenize-shader-root"')
+    expect(html).toContain('data-avenize-liquid-mark')
+    expect(html).toContain('id="avenize-3d-root"')
+    expect(html).toContain('<liquid-glass')
+    expect(html).toContain('src="/marketing/immersive.js"')
+    expect(html).toContain('aria-hidden="true"')
   })
 
-  it('uses a real fragment shader with pointer response and a bounded render loop', () => {
+  it('keeps the semantic map interactive when WebGL is unavailable', () => {
+    expect(html).toContain('class="relationship-node')
+    expect(html).toContain('aria-pressed="true"')
+    expect(entry).toContain("window.dispatchEvent(new CustomEvent('avenize:map-select'")
+    expect(constellation).toContain("if (!supported || reducedMotion) return null")
+    expect(constellation).toContain('frameloop="demand"')
+    expect(constellation).toContain("powerPreference: 'low-power'")
+  })
+
+  it('uses a real, low-power fragment shader with pointer response and lifecycle cleanup', () => {
     expect(shader).toContain('precision highp float')
     expect(shader).toContain('u_pointer')
     expect(shader).toContain('requestAnimationFrame')
     expect(shader).toContain('IntersectionObserver')
     expect(shader).toContain('ResizeObserver')
-    expect(shader).toContain('powerPreference: \'low-power\'')
+    expect(shader).toContain("powerPreference: 'low-power'")
     expect(shader).toContain('window.cancelAnimationFrame(frame)')
-  })
-
-  it('provides a static, accessible path when motion is reduced or WebGL is unavailable', () => {
-    expect(shader).toContain('prefers-reduced-motion: reduce')
     expect(shader).toContain("canvas.dataset.shaderFallback = 'true'")
-    expect(styles).toContain('@media(prefers-reduced-motion:reduce)')
-    expect(styles).toContain('.av-home-excellence .av-shader-field')
   })
 
-  it('preserves the canonical Avenize mark geometry while adding restrained liquid motion', () => {
-    expect(landing).toContain('<AvenizeLiquidMark size={23} />')
+  it('preserves the canonical Avenize mark and removes liquid motion for reduced-motion users', () => {
     expect(liquidMark).toContain('<AvenizeMark size={size} variant="mono" />')
     expect(liquidMark).toContain('feDisplacementMap')
-    expect(styles).toContain('.av-liquid-mark')
+    expect(liquidMark).toContain('if (reducedMotion) return <AvenizeMark size={size} variant="mono" />')
   })
 
-  it('keeps the effect isolated to the public marketing hero', () => {
-    expect(styles).toContain('.av-home-excellence .av-home-hero')
-    expect(styles).toContain('@media(max-width:767px)')
-    expect(styles).toContain('prefers-reduced-motion:reduce')
+  it('loads LiquidGlassJS progressively and retains a non-WebGL visual fallback', () => {
+    expect(entry).toContain("import('@surdeddd/liquidglass/element')")
+    expect(entry).toContain("document.documentElement.dataset.liquidGlass = 'fallback'")
+    expect(styles).toContain('liquid-glass.home-product-glass-surface:not(:defined)')
+    expect(styles).toContain('@media(prefers-reduced-transparency:reduce)')
+  })
+
+  it('keeps executable JavaScript external for the public-page CSP', () => {
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1] ?? '')
+    const inlineExecutable = scripts.filter(
+      (attributes) =>
+        !/\bsrc\s*=/.test(attributes) && !/application\/ld\+json/i.test(attributes),
+    )
+    expect(inlineExecutable).toHaveLength(0)
   })
 })
