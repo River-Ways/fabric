@@ -51,6 +51,8 @@ describe('Avenize immersive public identity contract', () => {
     expect(entry).toContain("import('@surdeddd/liquidglass/element')")
     expect(entry).toContain("document.documentElement.dataset.liquidGlass = 'fallback'")
     expect(styles).toContain('liquid-glass.home-product-glass-surface:not(:defined)')
+    expect(styles).toContain('.home-product-content{position:relative;z-index:22}')
+    expect(styles).not.toContain('home-product{position:relative;isolation:isolate')
     expect(styles).toContain('@media(prefers-reduced-transparency:reduce)')
   })
 
