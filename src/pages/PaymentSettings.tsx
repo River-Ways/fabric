@@ -65,8 +65,8 @@ export default function PaymentSettingsPage() {
             <CreditCard size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Payments</h1>
-            <p className="text-sm text-black">Money received from customers</p>
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Payments</h1>
+            <p className="text-sm text-[var(--av-text)]">Money received from customers</p>
           </div>
         </div>
       </div>
@@ -100,16 +100,16 @@ export default function PaymentSettingsPage() {
       </div>
 
       {/* How payments get here */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-6">
-        <p className="text-sm text-black">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-6">
+        <p className="text-sm text-[var(--av-text)]">
           Payments appear here when your team records them against invoices in Finance.
           Share your invoice with the customer, they pay by bank transfer, and you mark it paid.
         </p>
       </div>
 
       {/* Recent Payments */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-        <div className="p-4 border-b border-black/[0.06]">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--av-border)]">
           <h2 className="font-semibold">Recent Payments</h2>
         </div>
 
@@ -121,19 +121,19 @@ export default function PaymentSettingsPage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-black/[0.02]">
-                  <th className="p-3 text-left text-xs font-medium text-black">Reference</th>
-                  <th className="p-3 text-left text-xs font-medium text-black">Amount</th>
-                  <th className="p-3 text-left text-xs font-medium text-black">Method</th>
-                  <th className="p-3 text-left text-xs font-medium text-black">Status</th>
-                  <th className="p-3 text-left text-xs font-medium text-black">Date</th>
+                <tr className="bg-[var(--av-surface-2)]">
+                  <th className="p-3 text-left text-xs font-medium text-[var(--av-text)]">Reference</th>
+                  <th className="p-3 text-left text-xs font-medium text-[var(--av-text)]">Amount</th>
+                  <th className="p-3 text-left text-xs font-medium text-[var(--av-text)]">Method</th>
+                  <th className="p-3 text-left text-xs font-medium text-[var(--av-text)]">Status</th>
+                  <th className="p-3 text-left text-xs font-medium text-[var(--av-text)]">Date</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.06]">
                 {payments.map(payment => {
                   const status = statusConfig[payment.status] || statusConfig.pending
                   return (
-                    <tr key={payment.id} className="hover:bg-black/10">
+                    <tr key={payment.id} className="hover:bg-[var(--av-surface-2)]">
                       <td className="p-3 text-sm font-mono">{payment.reference}</td>
                       <td className="p-3 text-sm font-medium">
                         {payment.currency} {formatNumber(payment.amount)}
@@ -146,7 +146,7 @@ export default function PaymentSettingsPage() {
                           {payment.status}
                         </span>
                       </td>
-                      <td className="p-3 text-sm text-black">
+                      <td className="p-3 text-sm text-[var(--av-text)]">
                         {payment.paid_at ? formatDate(payment.paid_at) : '-'}
                       </td>
                     </tr>
@@ -163,12 +163,12 @@ export default function PaymentSettingsPage() {
 
 function StatCard({ title, value, icon, color }: any) {
   return (
-    <div className="bg-white rounded-xl border border-black/[0.06] p-4">
+    <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
       <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center text-white mb-3`}>
         {icon}
       </div>
       <div className="text-2xl font-bold">{value}</div>
-      <div className="text-sm text-black">{title}</div>
+      <div className="text-sm text-[var(--av-text)]">{title}</div>
     </div>
   )
 }
