@@ -60,6 +60,33 @@ describe('Avenize app-shell brand continuity', () => {
     expect(modules[5]).toContain('bg-[var(--av-surface-2)]')
   })
 
+  it('keeps mobile workspace navigation off-canvas without desktop width offsets', () => {
+    const shell = read('src/components/Shell.tsx')
+    expect(shell).toContain('mobileSidebarOpen')
+    expect(shell).toContain('-translate-x-full')
+    expect(shell).toContain('md:translate-x-0')
+    expect(shell).toContain('md:w-60')
+    expect(shell).toContain('md:w-16')
+    expect(shell).toContain("window.matchMedia('(min-width: 768px)')")
+    expect(shell).toContain("window.matchMedia('(max-width: 767px)')")
+    expect(shell).toContain('}, [location.pathname])')
+    expect(shell).toContain('Close workspace navigation')
+    expect(shell).toContain('md:ml-60 md:mr-0')
+    expect(shell).not.toContain('hidden md:flex')
+  })
+
+  it('keeps meeting empty states readable and gates creation only on required context', () => {
+    const meetings = read('src/pages/Meetings.tsx')
+    const state = read('src/components/AvenizeState.tsx')
+    expect(meetings).toContain('icon={!query ? <Video')
+    expect(meetings).toContain('disabled={!canCreateMeeting}')
+    expect(meetings).toContain('Select a workspace to enable meeting scheduling.')
+    expect(meetings).toContain('action={query ?')
+    expect(state).toContain('color: \'var(--av-text)\'')
+    expect(state).toContain('color: \'var(--av-text-secondary)\'')
+    expect(state).toContain('{icon ?? <Icon kind={kind} />}')
+  })
+
   it('uses selective glass on navigation surfaces with accessible fallbacks', () => {
     expect(styles).toContain('Selective liquid hierarchy')
     expect(styles).toContain('backdrop-filter: blur(16px)')
