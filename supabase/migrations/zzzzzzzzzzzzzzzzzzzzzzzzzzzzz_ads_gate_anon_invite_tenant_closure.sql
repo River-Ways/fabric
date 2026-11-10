@@ -866,3 +866,371 @@ BEGIN
   RETURN QUERY SELECT TRUE, v_key.rate_limit_daily - v_key.request_count - 1;
 END;
 $function$;
+
+-- ---------------------------------------------------------------------------
+-- F10 (HIGH) — review #5 falsified the claim a third time, with three more
+-- anon-executable writers to tenant tables (all present on FIXED because they
+-- were never on the F8/F9 list), plus two regressions I introduced and the
+-- structural weakness of the F6 guard.
+--
+--   RES-1 submit_requisition(uuid)      -> requisitions.status, any id, no guard
+--   RES-2 resubmit_requisition(uuid,jsonb) -> requisitions (denied -> pending)
+--   RES-3 approve_time_off(uuid)        -> time_off_requests.status, any id
+--   RES-5 send_email_notification compared get_current_staff().id (staff PK)
+--         to notifications.user_id (auth uid) -> denied the legitimate recipient.
+--   RES-6 the F9 inline guard skipped the check when claims were set but carried
+--         no `sub`, contradicting the F3/F4 closures (which DENY that case).
+--   RES-4 the F6 guard in tests/database/50 matched a hardcoded table allowlist,
+--         so a same-class writer to an unlisted tenant table was invisible.
+--
+-- Fix: one shared, fail-closed guard (ads_gate_require_business) with the exact
+-- F3/F4 semantics — sub present => membership required; claims set with a
+-- client role and no sub => DENY; server-side session (claims unset, or a
+-- non-client role) => authorized by design. Every writer below calls it.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.ads_gate_require_business(p_business_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $fn$
+DECLARE
+  v_raw text := current_setting('request.jwt.claims', true);
+  v_claims jsonb := COALESCE(NULLIF(v_raw, ''), '{}')::jsonb;
+BEGIN
+  IF p_business_id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized: no business context' USING errcode = '42501';
+  END IF;
+  IF (v_claims->>'sub') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM get_current_staff() cs WHERE cs.business_id = p_business_id) THEN
+      RAISE EXCEPTION 'Not authorized for this business' USING errcode = '42501';
+    END IF;
+  ELSIF v_raw IS NOT NULL AND COALESCE(v_claims->>'role', '') IN ('', 'anon', 'authenticated') THEN
+    RAISE EXCEPTION 'Not authorized for this business' USING errcode = '42501';
+  END IF;
+END;
+$fn$;
+
+DO $do$
+DECLARE
+  fn text;
+  sigs text[] := ARRAY[
+    'public.submit_requisition(uuid)',
+    'public.resubmit_requisition(uuid,jsonb)',
+    'public.approve_time_off(uuid)'
+  ];
+BEGIN
+  FOREACH fn IN ARRAY sigs LOOP
+    IF to_regprocedure(fn) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC', fn);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', fn);
+    END IF;
+  END LOOP;
+END
+$do$;
+
+CREATE OR REPLACE FUNCTION public.submit_requisition(p_requisition_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_req RECORD;
+  v_category RECORD;
+BEGIN
+  SELECT * INTO v_req FROM requisitions WHERE id = p_requisition_id;
+  IF NOT FOUND THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_req.business_id);
+
+  SELECT * INTO v_category FROM requisition_categories WHERE id = v_req.category_id;
+
+  IF v_category.auto_approve_below IS NOT NULL
+     AND v_req.amount <= v_category.auto_approve_below
+     AND v_category.requires_approval = FALSE THEN
+    UPDATE requisitions SET status = 'approved', resolved_at = NOW() WHERE id = p_requisition_id;
+    INSERT INTO approval_workflow_log (requisition_id, action, actor_type, details)
+    VALUES (p_requisition_id, 'auto_approved', 'system', '{"reason": "Below auto-approve threshold"}');
+    RETURN;
+  END IF;
+
+  UPDATE requisitions
+  SET status = 'pending_approval', submitted_at = NOW(), updated_at = NOW()
+  WHERE id = p_requisition_id;
+
+  INSERT INTO approval_workflow_log (requisition_id, action, actor_id, actor_type)
+  SELECT p_requisition_id, 'submitted', id, 'staff' FROM staff WHERE user_id = auth.uid();
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.resubmit_requisition(p_requisition_id uuid, p_changes jsonb DEFAULT NULL::jsonb)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_req RECORD;
+BEGIN
+  SELECT * INTO v_req FROM requisitions WHERE id = p_requisition_id;
+  IF NOT FOUND THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_req.business_id);
+
+  IF v_req.status != 'denied' THEN
+    RAISE EXCEPTION 'Can only resubmit denied requisitions';
+  END IF;
+
+  IF p_changes IS NOT NULL THEN
+    UPDATE requisitions
+    SET title = COALESCE(p_changes->>'title', title),
+        description = COALESCE(p_changes->>'description', description),
+        amount = COALESCE((p_changes->>'amount')::numeric, amount),
+        items = COALESCE(p_changes->'items', items),
+        reason = COALESCE(p_changes->>'reason', reason),
+        status = 'pending_approval',
+        denial_reason = NULL, denial_notes = NULL, denied_by = NULL, denied_at = NULL,
+        submitted_at = NOW(), updated_at = NOW()
+    WHERE id = p_requisition_id;
+  ELSE
+    UPDATE requisitions
+    SET status = 'pending_approval',
+        denial_reason = NULL, denial_notes = NULL, denied_by = NULL, denied_at = NULL,
+        submitted_at = NOW(), updated_at = NOW()
+    WHERE id = p_requisition_id;
+  END IF;
+
+  INSERT INTO approval_workflow_log (requisition_id, action, actor_id, actor_type)
+  SELECT p_requisition_id, 'resubmitted', id, 'staff' FROM staff WHERE user_id = auth.uid();
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.approve_time_off(p_request_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business uuid;
+BEGIN
+  SELECT business_id INTO v_business FROM time_off_requests WHERE id = p_request_id;
+  IF v_business IS NULL THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_business);
+
+  UPDATE time_off_requests
+  SET status = 'approved',
+      approved_by = (SELECT id FROM staff WHERE user_id = auth.uid()),
+      approved_at = NOW()
+  WHERE id = p_request_id;
+END;
+$function$;
+
+-- RES-5: a notification's owner is notifications.user_id (the auth uid), not
+-- the staff primary key.
+CREATE OR REPLACE FUNCTION public.send_email_notification(p_notification_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_notification RECORD;
+  v_raw text := current_setting('request.jwt.claims', true);
+  v_claims jsonb := COALESCE(NULLIF(v_raw, ''), '{}')::jsonb;
+BEGIN
+  SELECT * INTO v_notification FROM notifications WHERE id = p_notification_id;
+  IF NOT FOUND OR v_notification.email_sent THEN
+    RETURN FALSE;
+  END IF;
+
+  IF (v_claims->>'sub') IS NOT NULL THEN
+    IF v_notification.user_id IS DISTINCT FROM auth.uid() THEN
+      RAISE EXCEPTION 'Not authorized for this notification' USING errcode = '42501';
+    END IF;
+  ELSIF v_raw IS NOT NULL AND COALESCE(v_claims->>'role', '') IN ('', 'anon', 'authenticated') THEN
+    RAISE EXCEPTION 'Not authorized for this notification' USING errcode = '42501';
+  END IF;
+
+  UPDATE notifications SET email_sent = TRUE, email_sent_at = NOW() WHERE id = p_notification_id;
+  RETURN TRUE;
+END;
+$function$;
+
+-- RES-6: re-declare the F9 writers on the shared fail-closed guard so a claims
+-- value that is set but carries no `sub` denies, exactly like the F3/F4 closures.
+CREATE OR REPLACE FUNCTION public.acknowledge_incident(p_incident_id uuid, p_reason text DEFAULT NULL::text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE v_business uuid;
+BEGIN
+  SELECT business_id INTO v_business FROM incidents WHERE id = p_incident_id;
+  IF v_business IS NULL THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_business);
+  UPDATE incidents
+  SET status = 'investigating', acknowledged_at = NOW(),
+      acknowledged_by = (SELECT id FROM staff WHERE user_id = auth.uid()),
+      acknowledged_reason = p_reason
+  WHERE id = p_incident_id;
+  INSERT INTO incident_timeline (incident_id, entry_type, content, incident_status)
+  VALUES (p_incident_id, 'acknowledgment', 'Incident acknowledged', 'investigating');
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.resolve_incident(p_incident_id uuid, p_resolution_notes text DEFAULT NULL::text, p_root_cause text DEFAULT NULL::text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE v_business uuid;
+BEGIN
+  SELECT business_id INTO v_business FROM incidents WHERE id = p_incident_id;
+  IF v_business IS NULL THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_business);
+  UPDATE incidents
+  SET status = 'resolved', resolved_at = NOW(),
+      resolved_by = (SELECT id FROM staff WHERE user_id = auth.uid()),
+      resolution_notes = p_resolution_notes, root_cause = p_root_cause
+  WHERE id = p_incident_id;
+  UPDATE monitors SET status = 'up'
+  WHERE id = (SELECT monitor_id FROM incidents WHERE id = p_incident_id);
+  INSERT INTO incident_timeline (incident_id, entry_type, content, incident_status)
+  VALUES (p_incident_id, 'status_change', 'Incident resolved', 'resolved');
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.record_heartbeat(p_heartbeat_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE v_business uuid;
+BEGIN
+  SELECT business_id INTO v_business FROM heartbeats WHERE id = p_heartbeat_id;
+  IF v_business IS NULL THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_business);
+  UPDATE heartbeats
+  SET last_heartbeat_at = NOW(),
+      next_expected_at = NOW() + (check_interval_seconds || ' seconds')::interval,
+      status = 'healthy', consecutive_misses = 0
+  WHERE id = p_heartbeat_id;
+  INSERT INTO heartbeat_logs (heartbeat_id, status, response_time_ms)
+  VALUES (p_heartbeat_id, 'ok', 0);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.check_api_key_usage(p_key_id uuid)
+RETURNS TABLE(allowed boolean, remaining integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_key RECORD;
+  v_today DATE := CURRENT_DATE;
+  v_raw text := current_setting('request.jwt.claims', true);
+  v_claims jsonb := COALESCE(NULLIF(v_raw, ''), '{}')::jsonb;
+BEGIN
+  SELECT * INTO v_key FROM api_keys WHERE id = p_key_id;
+  IF NOT FOUND THEN RETURN QUERY SELECT FALSE, 0; RETURN; END IF;
+
+  IF (v_claims->>'sub') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM get_current_staff() cs WHERE cs.business_id = v_key.business_id) THEN
+      RETURN QUERY SELECT FALSE, 0; RETURN;
+    END IF;
+  ELSIF v_raw IS NOT NULL AND COALESCE(v_claims->>'role', '') IN ('', 'anon', 'authenticated') THEN
+    RETURN QUERY SELECT FALSE, 0; RETURN;
+  END IF;
+
+  IF NOT v_key.is_active THEN RETURN QUERY SELECT FALSE, 0; RETURN; END IF;
+
+  IF v_key.last_used_at IS NULL OR v_key.last_used_at::date < v_today THEN
+    UPDATE api_keys SET request_count = 1, last_used_at = NOW() WHERE id = p_key_id;
+    RETURN QUERY SELECT TRUE, v_key.rate_limit_daily - 1; RETURN;
+  END IF;
+
+  IF v_key.request_count >= v_key.rate_limit_daily THEN
+    RETURN QUERY SELECT FALSE, 0; RETURN;
+  END IF;
+
+  UPDATE api_keys SET request_count = request_count + 1, last_used_at = NOW() WHERE id = p_key_id;
+  RETURN QUERY SELECT TRUE, v_key.rate_limit_daily - v_key.request_count - 1;
+END;
+$function$;
+
+DO $do$
+BEGIN
+  IF to_regprocedure('public.ads_gate_require_business(uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.ads_gate_require_business(uuid) FROM anon, PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.ads_gate_require_business(uuid) TO authenticated, service_role';
+  END IF;
+END
+$do$;
+
+-- ---------------------------------------------------------------------------
+-- F11 (CRITICAL, root cause) — the anon-executable-writer class cannot be
+-- closed by enumerating functions, because 998_create_all_missing_tables.sql
+-- does `GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon, authenticated`
+-- and sorts AFTER every timestamped migration. Any unguarded SECURITY DEFINER
+-- writer — present or future — is therefore anon-reachable by default, which is
+-- exactly why reviews #3, #4 and #5 each found a fresh batch.
+--
+-- Fix at the root: default-deny anon. Revoke anon + PUBLIC from EVERY function
+-- in public, then re-grant anon only the intended public surface (token-as-
+-- credential and pre-auth RPCs). authenticated and service_role are preserved
+-- EXACTLY — captured before the revoke and re-granted after — so no legitimate
+-- caller loses access and no deliberate revoke (e.g. zz_rpc_tenant_guards_closure
+-- admin/cron functions) is undone.
+-- ---------------------------------------------------------------------------
+DO $do$
+DECLARE
+  r        record;
+  v_sig    text;
+  auth_fns oid[] := ARRAY[]::oid[];
+  svc_fns  oid[] := ARRAY[]::oid[];
+  allow text[] := ARRAY[
+    'public.get_current_staff()',
+    'public.get_invite_info(text)',
+    'public.get_quote_by_token(text)',
+    'public.respond_to_quote(text,boolean)',
+    'public.accept_portal_invitation(text)',
+    'public.verify_portal_session(text)',
+    'public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)',
+    'public.booking_page_data(text)',
+    'public.get_enabled_sso_providers(text)',
+    'public.get_pricing_tiers()',
+    'public.get_signature_request_by_token(text)',
+    'public.mark_signature_viewed(text)',
+    'public.record_signature(text,text,inet,text)',
+    'public.decline_signature(text)',
+    'public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean)',
+    'public.verify_api_key(text,inet)'
+  ];
+BEGIN
+  -- Capture the current authenticated / service_role surface.
+  SELECT array_agg(p.oid) INTO auth_fns
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND has_function_privilege('authenticated', p.oid, 'EXECUTE');
+
+  SELECT array_agg(p.oid) INTO svc_fns
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND has_function_privilege('service_role', p.oid, 'EXECUTE');
+
+  -- Default-deny: remove anon AND PUBLIC from every function in public.
+  FOR r IN SELECT p.oid::regprocedure AS sig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC', r.sig);
+  END LOOP;
+
+  -- Restore authenticated / service_role exactly as they were.
+  IF auth_fns IS NOT NULL THEN
+    FOREACH v_sig IN ARRAY (SELECT array_agg(oid::regprocedure::text) FROM unnest(auth_fns) AS oid) LOOP
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', v_sig);
+    END LOOP;
+  END IF;
+  IF svc_fns IS NOT NULL THEN
+    FOREACH v_sig IN ARRAY (SELECT array_agg(oid::regprocedure::text) FROM unnest(svc_fns) AS oid) LOOP
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', v_sig);
+    END LOOP;
+  END IF;
+
+  -- Re-grant anon ONLY the intended public surface.
+  FOREACH v_sig IN ARRAY allow LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon', v_sig);
+    END IF;
+  END LOOP;
+END
+$do$;

@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 647,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4524,6 +4524,17 @@
     },
     {
       "kind": "function",
+      "name": "ads_gate_require_business",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "advance_action_step",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "repairable": false,
@@ -4624,7 +4635,7 @@
     {
       "kind": "function",
       "name": "approve_time_off",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9684,7 +9695,7 @@
     {
       "kind": "function",
       "name": "resubmit_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10773,7 +10784,7 @@
     {
       "kind": "function",
       "name": "submit_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11659,6 +11670,9 @@
     ],
     "adjust_inventory_stock": [
       "p_business_id uuid, p_product_id uuid, p_change int4, p_reason text"
+    ],
+    "ads_gate_require_business": [
+      "p_business_id uuid"
     ],
     "advance_action_step": [
       "p_run_id uuid, p_step text, p_note text, p_result jsonb"

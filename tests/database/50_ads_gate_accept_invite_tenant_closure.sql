@@ -330,6 +330,7 @@ DO $f6$
 DECLARE
   v_anon int := 0;
   v_svc  int := 0;
+  v_tbl  text;
 BEGIN
   -- anon must not be able to execute any of them.
   SELECT count(*) INTO v_anon
@@ -359,24 +360,34 @@ BEGIN
   PERFORM tests.ag_assert_true(v_svc = 2,
     'F6 control: service_role retains the server-side membership tools (found ' || v_svc || '/2)');
 
-  -- DB-wide guard: no anon-executable SECURITY DEFINER function may write to a
-  -- sensitive tenant table. This is the assertion independent review #3 used to
-  -- falsify the earlier "class closed" claim (it found 4 survivors); it now runs
-  -- on every build so a later migration that re-grants is caught immediately.
+  -- DB-wide guard (RES-4): no anon-executable SECURITY DEFINER function may
+  -- write to ANY table carrying a tenant key (business_id/organization_id).
+  -- The predicate is derived from the catalogue, NOT a hardcoded allowlist, so
+  -- a writer to a table that did not exist when this guard was written is still
+  -- caught. Token-as-credential RPCs are the only intentional anon writers.
+  SELECT string_agg(format('%s', quote_ident(c.relname)), '|')
+    INTO v_tbl
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relkind = 'r'
+    AND (EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'business_id' AND NOT a.attisdropped)
+      OR EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'organization_id' AND NOT a.attisdropped));
+
   SELECT count(*) INTO v_anon
   FROM pg_proc p
   JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public'
     AND p.prosecdef
     AND has_function_privilege('anon', p.oid, 'EXECUTE')
-    AND p.prosrc ~* '(insert[[:space:]]+into|update|delete[[:space:]]+from)[[:space:]]+(public\.)?(businesses|staff|invites|auth\.users|organization_memberships|portal_invitations|portal_sessions|notifications|incidents|incident_timeline|heartbeats|heartbeat_logs|migration_jobs|otp_requests|account_balances|monitors|monitor_checks|user_engagement|api_keys|journal_entries|journal_lines)'
-    -- token-as-credential RPCs are intentionally anon-executable; create_journal_entry
-    -- resolves its business from get_current_staff() (anon -> NULL -> not-null violation);
-    -- mark_notifications_read filters by user_id = auth.uid() (anon -> no rows).
-    AND p.proname NOT IN ('accept_portal_invitation','verify_portal_session','verify_api_key','create_journal_entry','mark_notifications_read');
+    AND p.prosrc ~* ('(insert[[:space:]]+into|update|delete[[:space:]]+from)[[:space:]]+(public\.)?(' || v_tbl || ')')
+    AND p.proname NOT IN ('accept_portal_invitation','verify_portal_session','verify_api_key',
+                          'get_quote_by_token','respond_to_quote','mark_signature_viewed',
+                          'decline_signature','record_signature','book_appointment_by_slug',
+                          'create_journal_entry','mark_notifications_read','ads_gate_require_business',
+                          'log_security_event');
 
   PERFORM tests.ag_assert_true(v_anon = 0,
-    'F6: 0 anon-executable SECURITY DEFINER functions write to sensitive tenant tables (found ' || v_anon || ')');
+    'F6: 0 anon-executable SECURITY DEFINER functions write to a tenant-keyed table (found ' || v_anon || ')');
 END $f6$;
 
 -- ---------------------------------------------------------------------------
@@ -479,6 +490,48 @@ BEGIN
   PERFORM tests.ag_assert_true(v_status = 'resolved',
     'F9 control: the tenant B owner can resolve their own incident (status=' || COALESCE(v_status,'<null>') || ')');
 END $f9$;
+
+-- ---------------------------------------------------------------------------
+-- F10 (HIGH) - review #5 found three more anon writers (requisitions/time-off)
+-- and showed the F6 guard was an allowlist. Assert both are closed.
+-- ---------------------------------------------------------------------------
+DO $f10$
+DECLARE
+  v_req uuid := 'dddddddd-0000-4000-8000-0000000000e1';
+  v_to  uuid := 'dddddddd-0000-4000-8000-0000000000e2';
+  v_status text;
+BEGIN
+  PERFORM tests.ag_assert_true(
+    NOT has_function_privilege('anon', 'public.submit_requisition(uuid)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.resubmit_requisition(uuid,jsonb)', 'EXECUTE')
+    AND NOT has_function_privilege('anon', 'public.approve_time_off(uuid)', 'EXECUTE'),
+    'F10: anon cannot execute the requisition/time-off writers');
+
+  INSERT INTO public.requisitions (id, business_id, title, amount, status)
+  VALUES (v_req, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'F10 req', 100, 'denied')
+  ON CONFLICT (id) DO UPDATE SET status = 'denied';
+
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('aaaaaaaa-0000-4000-8000-0000000000a3'::uuid);
+  BEGIN
+    PERFORM public.resubmit_requisition(v_req, NULL);
+  EXCEPTION WHEN others THEN NULL; END;
+  RESET ROLE;
+
+  SELECT status INTO v_status FROM public.requisitions WHERE id = v_req;
+  PERFORM tests.ag_assert_true(v_status = 'denied',
+    'F10: a member of tenant A cannot resubmit tenant B requisition (status=' || COALESCE(v_status,'<null>') || ')');
+
+  -- The tenant B owner can still resubmit their own denied requisition.
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid);
+  PERFORM public.resubmit_requisition(v_req, NULL);
+  RESET ROLE;
+
+  SELECT status INTO v_status FROM public.requisitions WHERE id = v_req;
+  PERFORM tests.ag_assert_true(v_status = 'pending_approval',
+    'F10 control: the tenant B owner can resubmit their own requisition (status=' || COALESCE(v_status,'<null>') || ')');
+END $f10$;
 
 -- ---------------------------------------------------------------------------
 -- Control - the fix must not break the legitimate flow.
