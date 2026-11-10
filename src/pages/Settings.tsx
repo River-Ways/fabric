@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid, Clock } from 'lucide-react'
 import { LANGUAGES, useLocale } from '../lib/LocaleContext'
+import { GLOBAL_LANGUAGE_REGISTRY } from '../lib/languageRegistry'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 import { formatTimeZoneLabel, getSupportedTimeZones, groupTimeZones } from '../lib/timezoneCatalog'
 
@@ -107,15 +108,24 @@ export default function Settings() {
             value={locale.language}
             onChange={(event) => setLanguage(event.target.value)}
             aria-label={tr('language', 'Language')}
-            className="rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+            aria-describedby="settings-language-availability"
+            className="w-full max-w-[280px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm sm:w-auto"
           >
-            {LANGUAGES.map((language) => (
-              <option key={language.code} value={language.code}>
-                {language.nativeName}
+            {GLOBAL_LANGUAGE_REGISTRY.map((language) => (
+              <option
+                key={language.code}
+                value={language.code}
+                disabled={language.rollout !== 'live'}
+              >
+                {language.nativeName} ({language.code}){language.rollout === 'live' ? '' : ' — Coming soon'}
               </option>
             ))}
           </select>
         </div>
+        <p id="settings-language-availability" className="mt-3 text-xs text-[var(--av-text-muted)]">
+          {LANGUAGES.length} languages available now · {GLOBAL_LANGUAGE_REGISTRY.length} in the global catalog.
+          Planned languages stay disabled until their complete translation catalogs pass coverage checks.
+        </p>
       </div>
 
       <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">
