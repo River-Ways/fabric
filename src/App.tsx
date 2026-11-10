@@ -190,7 +190,7 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 // Loading fallback component
 function PageLoader() {
   return (
-    <div className="min-h-screen p-6 bg-[#F8F9FA]">
+    <div className="min-h-screen p-6 bg-[var(--av-surface-2)]">
       <PageSkeleton />
     </div>
   )
@@ -232,8 +232,8 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="w-8 h-8 border-2 border-black border-t-blue-600 rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]">
+        <div className="w-8 h-8 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
       </div>
     )
   }
@@ -244,7 +244,7 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 }
 
 // Shared auth screens for the route guards. Kept deliberately small and
-// token-free (they render before the app shell exists).
+// design-token themed (they render before the app shell exists).
 function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => void }) {
   if (stuck) {
     return (
