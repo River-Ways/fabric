@@ -1,0 +1,235 @@
+{
+  "automation": "C — database and migration safety rehearsal",
+  "run_date": "2026-11-10",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
+  "candidate_ref": "main (depth-1 clone)",
+  "run_start_utc": "2026-11-10T07:01:13Z",
+  "production_contact": false,
+  "production_credential_read": false,
+  "production_credential_note": "SUPABASE_DB_URL and any service-role key were never read or used, per the safety boundary. The rehearsal database is a local disposable postgres:15 container; nothing else was contacted.",
+  "database_version": "PostgreSQL 15.19 (Debian 15.19-1.pgdg13+2) on x86_64-pc-linux-gnu",
+  "database_status": "PROVISIONED (disposable postgres:15 container, host port 55432, scratch db rehearsal_scratch)",
+  "disposable_database": {
+    "engine": "postgres:15 (docker image digest sha256:1aac5b49cefd627f02816141ca4ad012d6cc19460dfe02a9b5168a105be3fc53)",
+    "container_name": "avz-rehearsal-db",
+    "host_port": 55432,
+    "scratch_db": "rehearsal_scratch",
+    "created": true,
+    "destroyed": true,
+    "note": "Docker daemon was started in this sandbox with a bounded `sudo dockerd` (the CLI was present but no daemon was running). This is the disposable instance the automation authorizes; it is NOT production."
+  },
+  "chain_length": 466,
+  "tool_versions": {
+    "python3": "3.13.15",
+    "bash": "5.2.37(1)-release",
+    "git": "2.47.3",
+    "node": "v24.22.1",
+    "docker_cli": "29.9.3",
+    "docker_daemon": "29.9.3 (started in-sandbox via bounded `sudo dockerd`)",
+    "psql": "17.11 (postgresql-client-17, installed via apt in-sandbox)",
+    "pg_isready": "17.11",
+    "postgres_server": "15.19"
+  },
+  "input_sha256": {
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "supabase/contract/column_drift_report.json": "316fb5344e43c97d857fbeb83769d2d83cde8eb520ce2389eba64e0af837e85c",
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "scripts/test_verifier_negatives.sh": "9c5f30d60071c8b05700c2d6ceae5e42d3dda326900dc05e3393000a2ea76055",
+    "scripts/migration_apply_baseline.json": "02a7d396660f1ea8ca56760aa5ecbcfa8b1cbfac1418f77d8eba59356b06e424",
+    "supabase/contract/verification_report.json": "ABSENT (gitignored; see blocker B4 / issue #614)"
+  },
+  "per_step_exit_codes": {
+    "pg_isready (disposable db)": 0,
+    "psql_select_1 (disposable db)": 0,
+    "apply shim (tests/database/ci_shim.sql)": 0,
+    "check_migration_apply.py (fresh db)": 0,
+    "check_migration_apply.py (non-fresh db, refuses)": 1,
+    "idempotency replay loop (bash, 466 migrations)": 0,
+    "validate_convergence_plan.py": 0,
+    "validate_convergence_plan.py --quiet": 0,
+    "test_convergence_guards.sh": 0,
+    "test_verifier_negatives.sh": 0,
+    "check_shadowed_table_definitions.py": 0,
+    "check_shadowed_repair_coverage.py": 0
+  },
+  "method_steps": {
+    "1_provision_disposable_db": {
+      "result": "PASS",
+      "detail": "postgres:15 pulled and run as container `avz-rehearsal-db` (host port 55432, scratch db rehearsal_scratch). pg_isready -> accepting connections; select version() -> PostgreSQL 15.19."
+    },
+    "2_shim_then_full_chain": {
+      "result": "PASS",
+      "chain_length": 466,
+      "shim": "tests/database/ci_shim.sql applied first, exit 0 (creates pgcrypto, ltree, supabase_realtime publication, roles anon/authenticated/service_role, schemas auth/storage/supabase_migrations, auth.uid()/jwt()/role(), update_updated_at_column(), auth.users, storage.buckets/objects)",
+      "apply_command": "python3 scripts/check_migration_apply.py (fresh database)",
+      "apply_result": "Applied 466/466 migrations cleanly. PASS: every migration applies cleanly. exit 0",
+      "note": "Every one of the 466 migrations applies cleanly from scratch on the shimmed disposable database. This is the first run in this series with a live database; prior runs were BLOCKED."
+    },
+    "3_idempotency_replay": {
+      "result": "FAIL (chain is NOT idempotent)",
+      "command": "for m in $(ls supabase/migrations/*.sql | sort); do psql -v ON_ERROR_STOP=1 -q -f \"$m\"; done",
+      "total": 466,
+      "ok": 374,
+      "failed": 92,
+      "reason_histogram": {
+        "policy already exists": 73,
+        "relation already exists": 7,
+        "trigger already exists": 4,
+        "type already exists": 3,
+        "cannot change return type of existing function": 3,
+        "function name is not unique": 1,
+        "tenant rpc closure self-check failed (authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard)": 1
+      },
+      "claim": "CONFIRMED LIVE — blocker B1 reproduced with a disposable database (previously carried forward, never verified)."
+    },
+    "4_missing_object_baseline": {
+      "result": "CONFIRMED LIVE",
+      "documented_scenario": "An existing table declared with CREATE TABLE IF NOT EXISTS is a silent no-op and never adds missing columns.",
+      "live_evidence": "public.inventory_categories has columns {business_id, created_at, id, name, parent_id, updated_at} after the FRESH apply, and {business_id, color, created_at, description, icon, id, name, parent_id, updated_at} after the REPLAY. color/description/icon are added ONLY on replay.",
+      "root_cause": "998_create_all_missing_tables.sql creates inventory_categories but sorts AFTER 20261008200500_shadowed_column_repair.sql. On a fresh chain the repair's DO block sees to_regclass('public.inventory_categories') IS NULL and returns early; the table is then created without color/description/icon. The columns only land on a second pass.",
+      "significance": "Order-sensitive divergence: a fresh production apply and a replayed apply produce DIFFERENT schemas. This is exactly the silent-no-op hazard the documented baseline describes.",
+      "offline_evidence": "python3 scripts/check_shadowed_table_definitions.py -> exit 0, 0 shadowed columns (static ratchet only; does not detect this order-sensitive case)."
+    },
+    "5_prerequisites_and_privileges": {
+      "result": "PASS",
+      "extensions_present": ["pgcrypto", "ltree", "plpgsql"],
+      "roles_present": ["anon", "authenticated", "service_role"],
+      "schemas_present": ["auth", "storage", "supabase_migrations"],
+      "note": "Required extensions, roles and schemas exist before dependent objects are created; the shim supplies the Supabase-only surface."
+    },
+    "6_scope_match": {
+      "result": "PASS",
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit_code": 0,
+      "reviewed_apply_migrations": 13,
+      "order_matches_approved": true,
+      "per_migration_sha256_match": "13/13 recomputed from disk and matched the approved snapshot",
+      "note": "Scope match verifies the plan against the approved snapshot only; it does NOT verify the chain applies to a database (that is step 2)."
+    },
+    "7_negative_controls": {
+      "result": "PASS",
+      "detail": "see negative_controls"
+    }
+  },
+  "shim_apply": {"result": "PASS", "exit_code": 0},
+  "fresh_apply": {"result": "PASS", "exit_code": 0, "migrations": 466, "applied_cleanly": 466},
+  "idempotency_result": {
+    "result": "FAIL",
+    "total": 466,
+    "ok": 374,
+    "failed": 92,
+    "claim": "CONFIRMED LIVE — chain is not idempotent."
+  },
+  "rls_surface_mutation": {
+    "result": "FAIL (replay mutates the security surface)",
+    "measurements": {
+      "public_policies": {"fresh": 1093, "after_replay": 1091, "delta": -2},
+      "public_table_grants": {"fresh": 7377, "after_replay": 8027, "delta": 650},
+      "public_columns": {"fresh": 7169, "after_replay": 7172, "delta": 3, "detail": "inventory_categories.color/description/icon (missing-object baseline, step 4)"},
+      "public_functions": {"fresh": 775, "after_replay": 776, "delta": 1, "detail": "get_my_channels(uuid) appears only after replay"}
+    },
+    "grant_changes": {
+      "gained": {"count": 704, "all_grantee": "service_role", "detail": "broad service_role DML grants appear only after replay"},
+      "lost": {"count": 54, "all_grantee": "authenticated", "detail": "authenticated DML grants are DROPPED for 54 (table,privilege) pairs on replay"}
+    },
+    "lost_authenticated_grant_samples": [
+      "audit_logs | authenticated | INSERT/DELETE/UPDATE",
+      "business_email_domains | authenticated | SELECT/INSERT/UPDATE/DELETE",
+      "sso_audit_log | authenticated | INSERT/DELETE/UPDATE",
+      "webauthn_audit_log | authenticated | INSERT/DELETE/UPDATE",
+      "webhook_logs | authenticated | SELECT/INSERT/UPDATE/DELETE",
+      "teams | authenticated | INSERT/DELETE/UPDATE",
+      "commercial_prices | authenticated | INSERT/DELETE/UPDATE"
+    ],
+    "note": "The -2 policy delta is TEST-CONFIRMED; the exact names of the 2 lost policies were not captured because the fresh policy key set was not snapshotted before the replay. Recorded as a methodology gap to close next run (capture pg_policies keys immediately after the fresh apply).",
+    "user_xp_check": "public.user_xp carries broad anon/authenticated DML grants on BOTH the fresh and the replayed database (identical sets). Blocker B2 as stated ('replay re-opens public.user_xp to anon') was NOT reproduced this run; the anon grants are present in the fresh state too, so this is a standing grant-surface finding, not a replay-induced change.",
+    "claim": "CONFIRMED LIVE — replay mutates the RLS/grant surface (blockers B3 and B2 refined)."
+  },
+  "missing_object_baseline": {
+    "result": "CONFIRMED LIVE",
+    "table": "public.inventory_categories",
+    "columns_added_only_on_replay": ["color", "description", "icon"],
+    "offline_check": "check_shadowed_table_definitions.py exit 0 (0 shadowed columns; static ratchet only)"
+  },
+  "prerequisites_privileges": {
+    "result": "PASS",
+    "extensions_present": ["pgcrypto", "ltree", "plpgsql"],
+    "roles_present": ["anon", "authenticated", "service_role"],
+    "schemas_present": ["auth", "storage", "supabase_migrations"]
+  },
+  "scope_match": {
+    "result": "PASS",
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0,
+    "reviewed_apply_migrations": 13,
+    "order_matches_approved": true,
+    "per_migration_sha256_match": "13/13 recomputed from disk and matched"
+  },
+  "negative_controls": {
+    "convergence_guards": {"command": "bash scripts/test_convergence_guards.sh", "passed": 21, "failed": 0, "exit_code": 0},
+    "verifier_negatives": {"command": "bash scripts/test_verifier_negatives.sh", "passed": 8, "failed": 0, "exit_code": 0},
+    "validator_mutations": [
+      {"control": "NC0", "mutation": "none (baseline)", "exit": 0, "expected": 0},
+      {"control": "NC1", "mutation": "drop one entry from reviewed_apply_set", "exit": 5, "expected": 5},
+      {"control": "NC2", "mutation": "reorder the reviewed_apply_set", "exit": 5, "expected": 5},
+      {"control": "NC3", "mutation": "mutate a SHA-256 in the approved snapshot", "exit": 8, "expected": 8},
+      {"control": "NC4", "mutation": "corrupt a migration file on disk (hash mismatch)", "exit": 8, "expected": 8}
+    ],
+    "all_fail_closed": true,
+    "note": "NC4 mutated a real migration on disk and restored it; `git status --porcelain` was empty afterward (no source change persisted)."
+  },
+  "ci_wiring": {
+    "test_convergence_guards.sh": "NOT referenced by any workflow (no run: step)",
+    "test_verifier_negatives.sh": "NOT referenced by any workflow",
+    "validate_convergence_plan.py": "appears only in paths: filters of .github/workflows/schema-drift.yml (lines 35, 66); no run: step invokes it",
+    "check_migration_apply.py": "invoked at .github/workflows/ci.yml:244; requires a Postgres service container",
+    "related_open_prs": [643, 656],
+    "significance": "the repository's only no-database fail-closed convergence proof does not run in blocking CI, so the convergence path can regress while CI stays green"
+  },
+  "runner_evidence": {
+    "conclusion": "INFRASTRUCTURE BLOCKED (runner_id=0, zero steps)",
+    "sample_job": {
+      "run_id": 42686463761,
+      "job_id": 129394507090,
+      "name": "certify",
+      "head_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": 0
+    },
+    "note": "GitHub Actions cannot allocate runners on this account; a job with runner_id=0 and zero steps is infrastructure-blocked, never a PASS. No workflow execution is claimed."
+  },
+  "carried_forward_blockers": [
+    {"id": "B1", "severity": "P0", "summary": "chain not idempotent", "issues": [636, 640], "reverified_this_run": true, "this_run_result": "CONFIRMED LIVE — 92/466 replay failures"},
+    {"id": "B2", "severity": "P0", "summary": "replay re-opens public.user_xp to anon", "issues": [645], "reverified_this_run": true, "this_run_result": "NOT REPRODUCED AS STATED — user_xp anon grants identical fresh vs replay (broad in both); see rls_surface_mutation.user_xp_check"},
+    {"id": "B3", "severity": "P0", "summary": "replay drops hardened tenant policies/grants", "issues": [636, 640], "reverified_this_run": true, "this_run_result": "CONFIRMED LIVE — 2 policies lost; 54 authenticated grants dropped; 704 service_role grants added"},
+    {"id": "B4", "severity": "P0", "summary": "convergence-plan provenance not independently reproducible (verification_report.json gitignored)", "issues": [614], "status": "UNRESOLVED", "reverified_this_run": true, "this_run_result": "supabase/contract/verification_report.json still absent"}
+  ],
+  "blockers": [
+    {"id": "B1", "severity": "P0", "class": "TEST-CONFIRMED", "summary": "The migration chain is NOT idempotent: 92/466 migrations fail on a second application (73 policy-already-exists, 7 relation-already-exists, 4 trigger, 3 type, 3 cannot-change-return-type, 1 non-unique function, 1 tenant-RPC closure self-check failure). A re-run of the chain cannot be relied on to converge."},
+    {"id": "B3", "severity": "P0", "class": "TEST-CONFIRMED", "summary": "Replay mutates the security surface: public policies 1093 -> 1091, 54 authenticated DML grants dropped (audit_logs, sso_audit_log, webauthn_audit_log, webhook_logs, teams, ...), and 704 broad service_role grants added. A second apply changes who can read/write."},
+    {"id": "B5", "severity": "P1", "class": "TEST-CONFIRMED", "summary": "Order-sensitive missing-object divergence: a fresh apply creates public.inventory_categories WITHOUT color/description/icon (the repair migration sorts before the CREATE TABLE IF NOT EXISTS), so the fresh and replayed schemas differ. Confirmed live."},
+    {"id": "B4", "severity": "P0", "class": "UNRESOLVED", "summary": "convergence-plan provenance not independently reproducible; supabase/contract/verification_report.json is gitignored and absent (#614)."},
+    {"id": "CI-WIRING", "severity": "P0", "class": "SOURCE-CONFIRMED", "summary": "the fail-closed convergence guard harness and the scope validator are not invoked by any blocking CI run: step; the path can regress green. Open PRs #643/#656 propose the wiring but are unmerged at the candidate SHA."}
+  ],
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": ["CI-wiring gap", "shim prerequisites (declared)", "chain length 466", "approved-plan contents", "gitignored verification_report.json"],
+    "TEST-CONFIRMED": ["disposable DB provisioned + connected (pg 15.19)", "shim apply exit 0", "fresh apply 466/466 clean exit 0", "idempotency replay 374 ok / 92 fail", "RLS surface mutation (policies -2, grants +704/-54)", "missing-object live divergence (inventory_categories)", "prerequisites/privileges present", "scope match", "approved-set SHA-256 recompute 13/13", "guards 21/0", "verifier negatives 8/0", "validator negative controls NC0-NC4", "shadowed-table/repair-coverage offline", "runner_id=0 zero-step job"],
+    "BROWSER-CONFIRMED": [],
+    "SECURITY-CONFIRMED": [],
+    "INFERRED": [],
+    "UNRESOLVED": ["issue #614 convergence-plan provenance reproducibility", "identity of the 2 lost policies (fresh policy keys not snapshotted)"],
+    "BLOCKED": ["tests/database/*.sql suites (not run per environment contract)", "GitHub Actions runner allocation"]
+  },
+  "disposable_database_created": true,
+  "disposable_database_destroyed": true,
+  "migration_or_contract_edited": false,
+  "verdict": "NOT CERTIFIED"
+}
