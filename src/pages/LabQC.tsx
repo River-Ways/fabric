@@ -58,8 +58,8 @@ export default function LabQC() {
     <div className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-black">Lab & Quality Control</h1>
-          <p className="text-sm text-black">Samples, tests & QC reports</p>
+          <h1 className="text-xl font-semibold text-[var(--av-text)]">Lab & Quality Control</h1>
+          <p className="text-sm text-[var(--av-text)]">Samples, tests & QC reports</p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
@@ -70,7 +70,7 @@ export default function LabQC() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="bg-[var(--av-warning)] rounded-2xl p-4 text-white text-center">
           <Clock size={24} className="mx-auto mb-1" />
           <div className="text-2xl font-bold">{pendingCount}</div>
@@ -89,13 +89,13 @@ export default function LabQC() {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-6 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-6 space-y-3">
           <input
             type="text"
             placeholder="Sample ID (e.g., LAB-001)"
             value={form.sample_id}
             onChange={(e) => setForm({ ...form, sample_id: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <div className="grid grid-cols-2 gap-3">
@@ -104,14 +104,14 @@ export default function LabQC() {
               placeholder="Sample Type"
               value={form.sample_type}
               onChange={(e) => setForm({ ...form, sample_type: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Client Name"
               value={form.client_name}
               onChange={(e) => setForm({ ...form, client_name: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
           </div>
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #4285F4)] text-white">
@@ -122,17 +122,17 @@ export default function LabQC() {
 
       {/* Samples List */}
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : samples.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <FlaskConical size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No samples registered</p>
-          <p className="text-sm text-black mt-1">Register your first lab sample</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+          <FlaskConical size={48} className="mx-auto text-[var(--av-text-secondary)] mb-3" />
+          <p className="text-[var(--av-text)]">No samples registered</p>
+          <p className="text-sm text-[var(--av-text)] mt-1">Register your first lab sample</p>
         </div>
       ) : (
         <div className="space-y-3">
           {samples.map((sample) => (
-            <div key={sample.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={sample.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
@@ -145,12 +145,12 @@ export default function LabQC() {
                       sample.status === 'reported' ? 'text-[var(--av-success)]' :
                       sample.status === 'completed' ? 'text-[var(--av-primary)]500' :
                       sample.status === 'testing' ? 'text-[var(--av-warning)]' :
-                      'text-black'
+                      'text-[var(--av-text)]'
                     } />
                   </div>
                   <div>
                     <h3 className="font-medium">{sample.sample_id}</h3>
-                    <p className="text-sm text-black">
+                    <p className="text-sm text-[var(--av-text)]">
                       {sample.client_name || 'No client'} • {sample.sample_type || 'No type'}
                     </p>
                   </div>
@@ -159,13 +159,13 @@ export default function LabQC() {
                   sample.status === 'reported' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                   sample.status === 'completed' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
                   sample.status === 'testing' ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' :
-                  'bg-white text-black'
+                  'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
                 }`}>
                   {sample.status}
                 </span>
               </div>
-              <div className="flex items-center justify-between pt-3 border-t border-black/5">
-                <span className="text-xs text-black">
+              <div className="flex items-center justify-between pt-3 border-t border-[var(--av-border)]">
+                <span className="text-xs text-[var(--av-text)]">
                   Registered: {formatDate(sample.created_at)}
                 </span>
                 <button 
