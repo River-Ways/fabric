@@ -20,6 +20,10 @@ describe('Avenize immersive public identity contract', () => {
     expect(html).toContain('<liquid-glass')
     expect(html).toContain('src="/marketing/immersive.js"')
     expect(html).toContain('aria-hidden="true"')
+    expect(html).toContain('href="/experience"')
+    expect(html).not.toContain('Acme Industries')
+    expect(html).not.toContain('Northstar Consulting')
+    expect(html).not.toContain('₦2.4m')
   })
 
   it('keeps the semantic map interactive when WebGL is unavailable', () => {

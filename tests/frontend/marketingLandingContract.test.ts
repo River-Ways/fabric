@@ -65,12 +65,14 @@ describe('marketing landing excellence contract', () => {
     expect(landing).toContain('aria-expanded={open}')
   })
 
-  it('labels the business map as an illustrative example, not real customer data', () => {
-    // The map shows a named company and naira figures; without this it reads as
-    // a real customer outcome.
-    expect(landing).toContain('Illustrative example')
-    expect(landing).toContain('not real customer data')
-    expect(landing).toContain('av-map-example')
+  it('keeps the business map abstract and free of fabricated customer outcomes', () => {
+    // The current canonical map uses category-level relationships, not a
+    // named customer or sample financial result that could be mistaken for data.
+    expect(landing).toContain('className="av-business-stage"')
+    expect(landing).toContain('aria-label="Avenize connects the business"')
+    expect(landing).not.toContain('Acme Industries')
+    expect(landing).not.toContain('Northstar Consulting')
+    expect(landing).not.toContain('₦2.4m')
   })
 })
 

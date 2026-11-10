@@ -52,5 +52,9 @@ test('public Avenize homepage progressively enhances without losing the accessib
     await expect(page.locator('.relationship-node')).toHaveCount(4)
   }
 
+  await page.getByRole('link', { name: 'Explore the experience' }).click()
+  await expect(page).toHaveURL(/\\/experience$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore Avenize before you sign up.')
+
   expect(pageErrors).toEqual([])
 })
