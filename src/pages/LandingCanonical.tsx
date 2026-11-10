@@ -95,7 +95,8 @@ export default function LandingCanonical() {
             <a href="#business"><b>02</b> Business in motion</a>
             <a href="#experience"><b>03</b> Perspectives</a>
             <a href="#platform"><b>04</b> Platform</a>
-            <Link to="/pricing"><b>05</b> Pricing</Link>
+            <Link to="/experience"><b>05</b> Experience</Link>
+            <Link to="/pricing"><b>06</b> Pricing</Link>
           </nav>
           <div className="av-home-nav__actions">
             <span className="av-home-nav__status"><i /> Connected business system</span>
@@ -115,7 +116,8 @@ export default function LandingCanonical() {
               ['#experience', '03', 'Perspectives'],
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
             <a href="#platform" onClick={() => setOpen(false)}><b>04</b><span>Platform</span><ArrowRight size={16} /></a>
-            <Link to="/pricing"><b>05</b><span>Pricing</span><ArrowRight size={16} /></Link>
+            <Link to="/experience" onClick={() => setOpen(false)}><b>05</b><span>Experience</span><ArrowRight size={16} /></Link>
+            <Link to="/pricing"><b>06</b><span>Pricing</span><ArrowRight size={16} /></Link>
             <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
           </div>
         )}
@@ -130,6 +132,7 @@ export default function LandingCanonical() {
             <div className="av-home-actions">
               <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
               <a href="#business" className="av-home-secondary">See the business in motion <ArrowRight size={17} /></a>
+              <Link to="/experience" className="av-home-secondary">Explore a live business <ArrowRight size={17} /></Link>
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>

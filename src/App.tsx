@@ -77,6 +77,7 @@ const Events = lazy(() => import('./pages/Events'))
 const Monitoring = lazy(() => import('./pages/Monitoring'))
 const Organogram = lazy(() => import('./pages/Organogram'))
 const LandingCanonical = lazy(() => import('./pages/LandingCanonical'))
+const Experience = lazy(() => import('./pages/Experience'))
 const GrowthTools = lazy(() => import('./pages/GrowthTools'))
 const PublicAnswers = lazy(() => import('./pages/PublicAnswers'))
 const PublicCompare = lazy(() => import('./pages/PublicCompare'))
@@ -400,6 +401,11 @@ function AppRoutes() {
         <Route path="/compare/:slug" element={guarded(<PublicCompare />)} />
         <Route path="/resources" element={guarded(<GrowthResources />)} />
         <Route path="/industry/:slug" element={guarded(<IndustryPage />)} />
+        {/* Interactive Business Experience — the public Atelier demonstration.
+            A fictional connected business (Northstar Consulting) the visitor can
+            explore before signing up. Synthetic, isolated data only; it reads and
+            writes nothing in any account. */}
+        <Route path="/experience" element={guarded(<Experience />)} />
         {/* /v1 was a second marketing homepage with its own dark navbar
             (bg-[#111111]/90, 43 untokenized white/black classes) served from a
             separate 1214-line module. Nothing links to it and it is absent from
