@@ -1,0 +1,173 @@
+{
+  "stage": "dedup-verify",
+  "run_id": "automation-b-20261110T0631Z",
+  "timestamp": "2026-11-10T06:40:00Z",
+  "candidate_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
+  "candidate_branch": "main",
+  "issue": 614,
+  "issue_title": "P0 ads gate: make convergence-plan provenance independently reproducible",
+  "mode": "DEDUP_VERIFY",
+  "covering_pr": 617,
+  "pr617_head": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "pr617_base": "release/pre-ads-combined",
+  "pr617_draft": true,
+  "pr617_mergeable": true,
+  "pr617_commits": 29,
+  "pr617_files_changed": 34,
+  "pr617_head_unchanged_since": "2026-11-08T06:48:08Z",
+  "action": "Verified only. No competing fix written. No merge. No production contact.",
+  "tool_versions": {
+    "git": "2.47.3",
+    "node": "v24.22.1",
+    "python3": "3.13.15"
+  },
+  "setup_note": "The charter SETUP specifies `git clone --depth 1` and `github_token`; in this sandbox `github_token` was EMPTY (Invalid username or token), so the clone was performed with the injected GITHUB_TOKEN (HTTP 200 against the repo API). Recorded so another agent can reproduce.",
+  "input_hashes": {
+    "probe_artifact.json_sha256": "85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9",
+    "probe_artifact_declared_artifact_sha256": "917c104b738791844b511798b5058ae03205ffee916fcd308c7efb61fd36f75d",
+    "convergence_plan.json_sha256": "5ae4f8630a49bfad317f2f9556239d581e712bd29a368da81c3cc65856e7908d",
+    "convergence_plan.approved.json_sha256": "3e8d47e91f417f5a667b689121955502de1c4b5bcff8fbb7d7f2e703e5be9d97",
+    "probe_artifact_project_ref": "kgsgqvatyleetyquffya",
+    "probe_artifact_candidate_sha": "085570a8d912e8736571eb35b0db75b8cf51d274",
+    "probe_artifact_candidate_tree_sha": "922a9ce454fe0a3fd0100b25a9f2ade0be675a7f",
+    "probe_artifact_captured_at": "2026-10-24T15:32:14Z",
+    "probe_artifact_summary": {
+      "missing": 18,
+      "signature_drift": 1,
+      "unknown": 10,
+      "column_drift_tables": 16,
+      "edge_functions_missing": [
+        "maxkb-knowledge"
+      ]
+    }
+  },
+  "verification": [
+    {
+      "cmd": "bash scripts/test_convergence_guards.sh",
+      "worktree": "PR #617 head d0a7bc04 (full history)",
+      "exit": 0,
+      "result": "guards passed: 52 | failed: 0",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/test_convergence_provenance_controls.py",
+      "exit": 0,
+      "result": "PASS=8 FAIL=0 (positive + 7 adversarial mutations)",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/validate_convergence_plan.py",
+      "exit": 0,
+      "result": "32 reviewed migrations accepted",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/reconstruct_convergence_reports.py",
+      "exit": 20,
+      "result": "REFUSED: retired; no plan->report->plan path remains",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/verify_convergence_reproducible.py",
+      "worktree": "PR #617 head d0a7bc04 (full history, git fetch --unshallow)",
+      "exit": 0,
+      "result": "RESULT: REPRODUCIBLE - plan reproduces byte-identically (32 migrations); approval bound to artifact 917c104b... and tree 922a9ce4",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/verify_convergence_reproducible.py",
+      "worktree": "PR #617 head d0a7bc04 (git clone --depth 1)",
+      "exit": 13,
+      "result": "FAIL: planner refused: 'probe artifact names commit 085570a8..., which is not in this repository's history. Re-probe the candidate before approving.' (GAP-D, see below)",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 -m unittest discover -s tests -p 'test_*.py'",
+      "exit": 0,
+      "result": "Ran 83 tests OK",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/check_test_discovery.py",
+      "exit": 0,
+      "result": "OK: 2 explicit CI test path(s) are discoverable",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 -m unittest tests.test_ci_trigger_coverage tests.test_schema_drift_trigger_covers_release_branches tests.test_convergence_provenance_ci_history",
+      "exit": 0,
+      "result": "Ran 14 tests OK",
+      "evidence": "TEST-CONFIRMED"
+    }
+  ],
+  "criteria": {
+    "1_typed_live_probe_artifact_committed_self_hashed": {
+      "status": "SOURCE-CONFIRMED",
+      "note": "probe_artifact.json tracked (git ls-files), NOT gitignored; self-hash 917c104b verified; carries project_ref, candidate_sha, candidate_tree_sha, captured_at, typed results incl. missing/unknown/edge_functions."
+    },
+    "2_no_circular_fallback": {
+      "status": "TEST-CONFIRMED",
+      "note": "reconstruct_convergence_reports.py retired (exit 20); planner refuses with no artifact (exit 11). No plan->report->plan path."
+    },
+    "3_approval_bound_to_exact_inputs": {
+      "status": "TEST-CONFIRMED",
+      "note": "controls 5/6/7 refuse dropped security repair, changed migration hash, changed contract manifest."
+    },
+    "4_fail_closed_on_absent_provenance": {
+      "status": "TEST-CONFIRMED",
+      "note": "control 2 (absent artifact -> exit 11) and control 3 (placeholder project -> rejected) pass."
+    },
+    "5_adversarial_regression_controls": {
+      "status": "TEST-CONFIRMED",
+      "note": "test_convergence_provenance_controls.py PASS=8 FAIL=0."
+    },
+    "6_independent_reproducibility": {
+      "status": "TEST-CONFIRMED_ON_FULL_HISTORY__BLOCKED_ON_SHALLOW_CLONE",
+      "note": "REPRODUCIBLE exit 0 with full history; exit 13 on a depth-1 clone (GAP-D)."
+    },
+    "7_rerun_review_and_rehearsal": {
+      "status": "UNRESOLVED",
+      "note": "the live/isolated rehearsal (criterion 7) requires production-adjacent evidence; no production authorization. Not claimed as pass."
+    }
+  },
+  "gap_c": {
+    "id": "GAP-C",
+    "tracked_by_issue": 635,
+    "status": "OPEN__CONFIRMED_STILL_PRESENT__NOT_COVERED_BY_PR_617",
+    "title": "candidate binding breaks under the repository's squash-merge convention",
+    "reproduction_this_run": "worktree on origin/release/pre-ads-combined (84c67830), read-tree --reset to d0a7bc04 tree, one commit -> 17ba4c0e (squash-like, single parent). git merge-base --is-ancestor 085570a8 17ba4c0e -> NO. python3 scripts/verify_convergence_reproducible.py -> exit 13 'REFUSED (provenance): probe artifact names commit 085570a8..., which is not in this repository's history.'",
+    "evidence": "TEST-CONFIRMED",
+    "authority_note": "Repair touches the approved-plan/provenance contract = human scope decision (already filed as #635). NOT applied.",
+    "follow_up_issue": 635
+  },
+  "gap_d": {
+    "id": "GAP-D",
+    "severity": "medium",
+    "status": "OPEN__NEW_FINDING_THIS_RUN__NOT_COVERED_BY_PR_617",
+    "title": "verify_convergence_reproducible.py cannot satisfy its documented 'any checkout' contract on a shallow checkout and misreports the cause as a provenance failure",
+    "description": "The script's docstring states criterion 6 holds for 'a second clean checkout' and 'Run it from any checkout'; step 4 explicitly tolerates history differences ('Reproducibility must hold on any checkout, including one that is not the candidate'). But step 2 invokes plan_migration_convergence.py as a subprocess, whose main() calls assert_candidate_in_history(artifact) with the strict default. On a shallow checkout (only the tip commit present) the probed candidate 085570a8 is unresolvable, so git merge-base --is-ancestor fails and the planner returns EXIT_ARTIFACT_STALE (13). The verifier surfaces this as 'FAIL: planner refused on the committed artifact' + 'Re-probe the candidate before approving' - which accuses the EVIDENCE for what is a missing-history environment problem. The repository's own test tests/test_convergence_provenance_ci_history.py documents exactly this class ('the gate would go red for a wiring reason while reporting a provenance reason, which is worse than no gate: the exit code accuses the evidence') and fixed CI by setting fetch-depth: 0 - but no such remedy exists for an offline shallow clone, and this automation's SETUP mandates `git clone --depth 1`.",
+    "reproduction": "git clone --depth 1 --no-local file://<full-history-checkout-of-d0a7bc04> /tmp/sh_test; cd /tmp/sh_test; python3 scripts/verify_convergence_reproducible.py -> exit 13. With `git fetch --unshallow` in the same checkout -> exit 0 REPRODUCIBLE.",
+    "why_it_matters": "A verifier that fails on a clean shallow checkout, and blames the artifact, cannot be used to validate criterion 6 in the very environment the automation charter prescribes. It also makes the real GAP-C refusal indistinguishable from a shallow-clone refusal (both exit 13, same message).",
+    "candidate_repairs_NOT_applied": [
+      "Wire the already-documented `allow_older` parameter (provenance_artifacts.assert_candidate_in_history, described in-source as existing 'for the read-only reproducibility check') into the verifier's replay only, keeping the default strict for approve/apply. NOT applied: it edits the provenance gate's behaviour = scope decision.",
+      "Detect `git rev-parse --is-shallow-repository` in assert_candidate_in_history and fail with a distinct 'history unavailable' exit rather than EXIT_ARTIFACT_STALE. NOT applied: weakens/alters a fail-closed security control.",
+      "Require a full-history checkout for the verifier and document it. NOT applied: contradicts the script's own 'any checkout' contract and the charter's `--depth 1` SETUP."
+    ],
+    "authority_note": "Every candidate repair touches the provenance contract / a security control = human scope decision, same class as GAP-C (#635). NOT applied. Follow-up issue filed.",
+    "follow_up_issue": 689
+  },
+  "ci_wiring": {
+    "status": "WIRED__INFRASTRUCTURE_BLOCKED__NEVER_PASS",
+    "evidence": "SOURCE-CONFIRMED: .github/workflows/schema-drift.yml convergence-plan-guards job (line 328) runs test_convergence_guards.sh and verify_convergence_reproducible.py + test_convergence_provenance_controls.py, checkout fetch-depth: 0; pull_request trigger branches [main, release/pre-ads-combined, reconcile/pre-ads-final-certification].",
+    "execution": "TEST-CONFIRMED: run 40215887002 on head d0a7bc04 has 9 jobs, EVERY job runner_id=0, runner_name='', steps=0, conclusion=failure => INFRASTRUCTURE BLOCKED per charter rule 7, never PASS."
+  },
+  "not_verified": [
+    "CI execution of convergence-plan-guards: runner_id=0, zero steps => infrastructure BLOCKED. Scheduled but never ran; no gate is claimed green or red from CI.",
+    "Criterion 7 (exact-candidate review + isolated rehearsal): requires production-adjacent evidence; no production authorization per issue #614. Not claimed.",
+    "No production probe re-run (no production authorization). Criterion 1 relies on the committed artifact + prior source confirmation.",
+    "DB-dependent suites not run: no database in sandbox (BLOCKED)."
+  ],
+  "conclusion": "Issue #614's provenance work in PR #617 (head d0a7bc04) is TEST-CONFIRMED for every locally-runnable closure criterion on a FULL-HISTORY checkout: guards 52/0, controls 8/8, validator exit 0, reproducibility exit 0 byte-identical, 83 unit tests OK. The circular plan->report->plan path is gone. GAP-C (#635, squash-merge candidate reachability) is reproduced and remains a human scope decision. A NEW distinct finding, GAP-D, is reported: the reproducibility verifier cannot run on a shallow checkout (the charter's own SETUP) and misattributes the cause to the evidence. No competing fix written; no merge; no production contact. Recommended: human review/merge of PR #617 after deciding the merge method and the GAP-C/GAP-D disposition.",
+  "verdict": "PR_617_VERIFIED_FOR_ISSUE_614__GAP_C_STILL_OPEN__NEW_GAP_D_REPORTED__NO_COMPETING_FIX__NO_MERGE",
+  "verification_comment": "https://github.com/akinsify00511-cpu/fabric/pull/617#issuecomment-6761034745"
+}

@@ -2,10 +2,17 @@
  "issue": 614,
  "run_id": "automation-b-20261110T0631Z",
  "claimed_at": "2026-11-10T06:33:00Z",
- "status": "in_progress",
+ "completed_at": "2026-11-10T06:50:00Z",
+ "status": "completed",
  "branch": "verification-only",
  "base": "release/pre-ads-combined",
  "mode": "DEDUP_VERIFY",
  "prs_verified": [617],
- "note": "PR #617 (draft, head d0a7bc04, base release/pre-ads-combined) already implements #614; per the dedup rule, verify not compete. Prior runs verified it 4x and filed #635 (GAP-C: candidate binding breaks under squash-merge) as a human scope decision. This run re-verifies #617 at its current head and, per the do-not-stop rule, works the next independently actionable blocker. No production contact. No competing fix for #614. No merge."
+ "pr": 617,
+ "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+ "verdict": "PR_617_VERIFIED_FOR_ISSUE_614__GAP_C_STILL_OPEN__NEW_GAP_D_REPORTED__NO_COMPETING_FIX__NO_MERGE",
+ "note": "Open draft PR #617 already implements #614; per the dedup rule, verified not competed. TEST-CONFIRMED at head d0a7bc04 on a full-history checkout: guards 52/0, provenance controls 8/8, validator exit 0, reproducibility exit 0 (byte-identical 32 migrations), 83 unit tests OK, reconstruct retired (exit 20). GAP-C (#635) reproduced (squash-merge candidate reachability). NEW GAP-D found and filed as #689: verify_convergence_reproducible.py exits 13 on a --depth 1 clone (the charter's own SETUP) and misreports it as a provenance/evidence failure. No competing fix written (all candidate repairs touch the provenance contract = human scope decision). CI is wired but infra-BLOCKED (runner_id=0, zero steps = never PASS). No production contact. No merge.",
+ "new_issues": [689],
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261110T0631Z-rank6-verify-617.json",
+ "verification_comment": "https://github.com/akinsify00511-cpu/fabric/pull/617#issuecomment-6761034745"
 }
