@@ -97,6 +97,20 @@ describe('Avenize immersive public identity contract', () => {
     expect(constitution).not.toContain('md\\\\:hidden')
   })
 
+  it('keeps authenticated app surfaces aligned to the selected light or dark brand theme', () => {
+    expect(constitution).toContain('--av-design-bg: var(--av-home-bg, #fbfcfe)')
+    expect(constitution).toContain('--av-design-surface: var(--av-surface, #ffffff)')
+    expect(constitution).toContain('--av-design-text: var(--av-text, #202124)')
+    expect(constitution).toContain('--av-design-line: var(--av-border, #e4e8ef)')
+    expect(constitution).toContain('background: var(--av-glass-bg-strong, var(--av-design-surface)) !important')
+    expect(constitution).toContain('background: var(--av-primary) !important')
+    expect(constitution).toContain('color: var(--av-on-primary, var(--av-surface)) !important')
+    expect(constitution).toContain('[class~="text-black"]')
+    expect(constitution).toContain('[class~="text-black/60"]')
+    expect(constitution).toContain('[class~="border-black/[0.06]"]')
+    expect(constitution).not.toContain('background: rgba(255,255,255,.96) !important')
+  })
+
   it('keeps executable JavaScript external for the public-page CSP', () => {
     const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1] ?? '')
     const inlineExecutable = scripts.filter(
