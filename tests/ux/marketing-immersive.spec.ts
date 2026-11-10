@@ -64,7 +64,8 @@ test('public Avenize homepage progressively enhances without losing the accessib
   await expect(page.getByRole('tabpanel')).toContainText('No customers yet')
   await expect(page.locator('.av-exp-top__mark svg')).toHaveCount(1)
   await expect(page.locator('.av-exp-hero__shader canvas')).toHaveCount(1)
-  if (supportsWebGL && !reducedMotion) {
+  const desktopViewport = (page.viewportSize()?.width ?? 0) > 640
+  if (supportsWebGL && !reducedMotion && desktopViewport) {
     await expect(page.locator('[data-avenize-scene="experience"] .av-3d-canvas canvas')).toHaveCount(1, { timeout: 15_000 })
   } else {
     await expect(page.locator('[data-avenize-scene="experience"] canvas')).toHaveCount(0)
