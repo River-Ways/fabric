@@ -391,7 +391,7 @@ export default function Onboarding() {
   return (
     <div className="av-product-surface av-onboarding-experience min-h-screen flex" data-avenize-onboarding="true" data-avenize-surface="onboarding" data-avenize-perspective="see-understand-decide-act-learn-improve" style={{ background: BRAND.surface }}>
       {/* Progress Sidebar */}
-      <div className="hidden md:flex w-80 bg-white border-r flex-col" style={{ borderColor: BRAND.border }}>
+      <div className="hidden md:flex w-80 bg-[var(--av-surface-elevated)] border-r flex-col" style={{ borderColor: BRAND.border }}>
         <div className="p-8">
           <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mb-4" />
           <h1 className="text-xl font-bold" style={{ color: BRAND.text }}>Welcome to Avenize</h1>
@@ -452,7 +452,7 @@ export default function Onboarding() {
               <span className="text-sm font-medium text-[var(--av-text)]">Step {step + 1} of {STEPS.length}</span>
               <span className="text-sm text-[var(--av-text)]">{Math.round(((step + 1) / STEPS.length) * 100)}%</span>
             </div>
-            <div className="h-2 bg-white rounded-full">
+            <div className="h-2 bg-[var(--av-surface-elevated)] rounded-full">
               <div 
                 className="h-2 bg-[var(--av-primary)] rounded-full transition-all"
                 style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
@@ -478,7 +478,7 @@ export default function Onboarding() {
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
                 placeholder="Your Company Ltd"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-[var(--av-surface-elevated)]"
                 autoFocus
               />
             </div>
@@ -496,7 +496,7 @@ export default function Onboarding() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Chinedu Okonkwo"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-[var(--av-surface-elevated)]"
                 autoFocus
               />
               <div>
@@ -508,7 +508,7 @@ export default function Onboarding() {
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   placeholder="e.g. Founder & CEO, Operations Director"
-                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-[var(--av-surface-elevated)]"
                 />
                 <p className="text-xs text-[var(--av-text-secondary)] mt-1.5">Optional — helps your team know who you are.</p>
               </div>
@@ -658,7 +658,7 @@ export default function Onboarding() {
                 </p>
               </div>
               {(teamSize || firstWin || industry) && (
-                <div className="bg-white rounded-xl p-4 text-left border" style={{ borderColor: BRAND.border }}>
+                <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 text-left border" style={{ borderColor: BRAND.border }}>
                   <p className="text-sm font-medium text-[var(--av-text)] mb-3">Your setup is tuned for:</p>
                   <div className="space-y-2 text-sm text-[var(--av-text-secondary)]">
                     {industry && <p>Industry: <strong className="text-[var(--av-text)]">{INDUSTRIES.find((item) => item.id === industry)?.name ?? industry}</strong></p>}
@@ -667,7 +667,7 @@ export default function Onboarding() {
                   </div>
                 </div>
               )}
-              <div className="bg-white rounded-xl p-4 text-left">
+              <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 text-left">
                 <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with Avenize:</p>
                 <ul className="space-y-2 text-sm text-[var(--av-text)]">
                   <li className="flex items-center gap-2">
@@ -696,7 +696,7 @@ export default function Onboarding() {
             {step > 0 && (
               <button
                 onClick={() => setStep(step - 1)}
-                className="px-6 py-3 rounded-lg border-2 border-[var(--av-border)] font-medium text-[var(--av-text)] hover:bg-white transition-colors bg-white"
+                className="px-6 py-3 rounded-lg border-2 border-[var(--av-border)] font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-elevated)] transition-colors bg-[var(--av-surface-elevated)]"
               >
                 Back
               </button>
