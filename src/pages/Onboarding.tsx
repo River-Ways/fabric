@@ -478,7 +478,7 @@ export default function Onboarding() {
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
                 placeholder="Your Company Ltd"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
                 autoFocus
               />
             </div>
@@ -496,7 +496,7 @@ export default function Onboarding() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Chinedu Okonkwo"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
                 autoFocus
               />
               <div>
@@ -508,7 +508,7 @@ export default function Onboarding() {
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   placeholder="e.g. Founder & CEO, Operations Director"
-                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
                 />
                 <p className="text-xs text-[var(--av-text-secondary)] mt-1.5">Optional — helps your team know who you are.</p>
               </div>
@@ -631,13 +631,13 @@ export default function Onboarding() {
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-[var(--av-text)]">{tool.label}</span>
-                        <span className="block text-xs text-[#9AA0A6] leading-snug mt-0.5">{tool.description}</span>
+                        <span className="block text-xs text-[var(--av-text-muted)] leading-snug mt-0.5">{tool.description}</span>
                       </span>
                     </button>
                   )
                 })}
               </div>
-              <p className="text-xs text-[#9AA0A6]">
+              <p className="text-xs text-[var(--av-text-muted)]">
                 {selectedTools.length === 0
                   ? "No tools selected — we'll show everything you're authorized for."
                   : `${selectedTools.length} selected. Other tools stay available but out of your way.`}
@@ -648,8 +648,8 @@ export default function Onboarding() {
           {/* Step 5: Ready */}
           {step === 5 && (
             <div className="text-center space-y-6">
-              <div className="w-20 h-20 rounded-full bg-[#E8F5EE] flex items-center justify-center mx-auto">
-                <Check size={40} className="text-[#157342]" />
+              <div className="w-20 h-20 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center mx-auto">
+                <Check size={40} className="text-[var(--av-success)]" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">You're all set!</h2>
@@ -671,19 +671,19 @@ export default function Onboarding() {
                 <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with Avenize:</p>
                 <ul className="space-y-2 text-sm text-[var(--av-text)]">
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-success)]" />
                     Job & project tracking
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-success)]" />
                     Inventory management
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-success)]" />
                     Invoicing & payments
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-success)]" />
                     Team coordination
                   </li>
                 </ul>
@@ -704,7 +704,7 @@ export default function Onboarding() {
             <button
               onClick={handleNext}
               disabled={loading}
-              className="av-direct-manipulation flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-primary)] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[#1247A0] transition-colors shadow-sm hover:shadow-md"
+              className="av-direct-manipulation flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-primary)] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[var(--av-primary-hover)] transition-colors shadow-sm hover:shadow-md"
             >
               {loading ? (
                 <Loader2 size={20} className="animate-spin" />
