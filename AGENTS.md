@@ -6541,3 +6541,19 @@ reachable cross-tenant reference.
 - `.env` gitignored; only `.env.example` tracked.
 - Cloudflare **account-level** config (WAF / rate-limit / bot) is **inaccessible**
   (no `CLOUDFLARE_API_TOKEN`) — recorded as unverified, never asserted secure.
+
+### Landing-page trust correction (commit `5e11f62f`)
+`LandingCanonical.tsx` (`/`) presented **Acme Industries** and **₦2.4m** under
+"The business in motion — the chain of cause and effect" with **no indication
+they were illustrative**, so a visitor could read them as a real customer
+outcome. Kept the worked scenario (it demonstrates the idea well) and labelled
+it: an "Illustrative example — a sample scenario, not real customer data." note
+in the insight panel, section copy that says the example traces one such chain,
+and a contract assertion in `marketingLandingContract.test.ts` (negative
+control: removing the label fails it). Styled with `rgba` so no new hex.
+Scoped separately from the onboarding/theme work. tsc 0; vitest 1419/1419.
+
+**LESSON:** a named company + currency figure in a marketing illustration is a
+factual claim to a reader unless it is labelled. Grep the marketing components
+for named entities and naira/currency amounts when auditing for
+anti-fabrication, not just for fake testimonials and stats.
