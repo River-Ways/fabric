@@ -280,3 +280,24 @@ gate passed** (exit 0). Tally: **62 PASS / 0 FAIL / 0 BLOCKED**.
 
 This is the evidence of record while GitHub-hosted runner allocation stays
 exhausted (REL-01).
+
+
+## Definitive battery on final SHA `85b4735` (2026-11-10)
+
+`bash scripts/verify-local-ci.sh --all` -> **RESULT: PASS — every executed gate
+passed** (exit 0). Tally: **63 PASS / 0 FAIL / 0 BLOCKED**.
+
+| Gate group | Result |
+|---|---|
+| Migrations (fresh postgres:15) | **468/468 applied cleanly** |
+| Unit tests | **1378/1378** (148 files) |
+| UX (chromium + Mobile Safari) | **66 passed** |
+| typecheck, lint, build, security:all, schema drift, session lifecycle, design/UI/brand/anti-slop constitutions, localization, governance, edge functions | PASS |
+
+The working tree is clean after the full run (the convergence guard harness no
+longer mutates the real red-team migration — `b1f2490`).
+
+Environment note: the first `--all` run failed only the UX gate on Mobile
+Safari with "Host system is missing dependencies to run browsers". That is an
+environment gap, not a code failure — installing `playwright install-deps
+webkit` made the same gate pass with 66 tests. Chromium had passed throughout.
