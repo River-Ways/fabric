@@ -357,7 +357,7 @@ function PreferenceToggle({
         <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${
           checked 
             ? 'bg-[var(--av-primary, #111111)] border-[var(--av-primary, #111111)]' 
-            : 'border-black/20'
+            : 'border-[var(--av-border)]'
         }`}>
           {checked && <Check size={12} className="text-white" />}
         </div>
