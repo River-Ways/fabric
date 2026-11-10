@@ -177,7 +177,7 @@ export default function ProjectTemplates() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {templates.map((template) => (
-            <article key={template.id} className="bg-white rounded-2xl border border-[var(--av-border)] p-5">
+            <article key={template.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="font-semibold">{template.name}</h2>
@@ -208,13 +208,13 @@ export default function ProjectTemplates() {
 
       {showEditor && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-5 border-b border-[var(--av-border)]">
               <h2 className="font-semibold">{editing ? 'Edit project template' : 'New project template'}</h2>
             </div>
             <div className="p-5 space-y-4">
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Template name" className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm" />
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What kind of project is this for?" className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm min-h-20" />
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Template name" className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm" />
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What kind of project is this for?" className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm min-h-20" />
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-medium text-sm">Starter tasks</h3>
@@ -224,22 +224,22 @@ export default function ProjectTemplates() {
                   {tasks.map((task, index) => (
                     <div key={index} className="rounded-xl border border-[var(--av-border)] p-3">
                       <div className="flex gap-2">
-                        <input value={task.title} onChange={(e) => setTasks((prev) => prev.map((item, i) => i === index ? { ...item, title: e.target.value } : item))} placeholder={`Task ${index + 1}`} className="flex-1 px-3 py-2 rounded-lg border border-black/10 text-sm" />
+                        <input value={task.title} onChange={(e) => setTasks((prev) => prev.map((item, i) => i === index ? { ...item, title: e.target.value } : item))} placeholder={`Task ${index + 1}`} className="flex-1 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm" />
                         <button onClick={() => setTasks((prev) => prev.length > 1 ? prev.filter((_, i) => i !== index) : prev)} className="p-2 rounded-lg hover:bg-[var(--av-danger-soft)] text-[var(--av-danger)]" aria-label={`Remove task ${index + 1}`}><Trash2 size={15} /></button>
                       </div>
                       <div className="grid grid-cols-3 gap-2 mt-2">
-                        <select value={task.priority} onChange={(e) => setTasks((prev) => prev.map((item, i) => i === index ? { ...item, priority: e.target.value as TemplateTask['priority'] } : item))} className="px-3 py-2 rounded-lg border border-black/10 text-xs">
+                        <select value={task.priority} onChange={(e) => setTasks((prev) => prev.map((item, i) => i === index ? { ...item, priority: e.target.value as TemplateTask['priority'] } : item))} className="px-3 py-2 rounded-lg border border-[var(--av-border)] text-xs">
                           <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
                         </select>
-                        <input type="number" min="0" value={task.due_offset_days ?? ''} onChange={(e) => setTasks((prev) => prev.map((item, i) => i === index ? { ...item, due_offset_days: e.target.value === '' ? null : Number(e.target.value) } : item))} placeholder="Days after due date" className="px-3 py-2 rounded-lg border border-black/10 text-xs" />
-                        <input type="number" min="0" step="0.25" value={task.estimated_hours ?? ''} onChange={(e) => setTasks((prev) => prev.map((item, i) => i === index ? { ...item, estimated_hours: e.target.value === '' ? null : Number(e.target.value) } : item))} placeholder="Estimated hours" className="px-3 py-2 rounded-lg border border-black/10 text-xs" />
+                        <input type="number" min="0" value={task.due_offset_days ?? ''} onChange={(e) => setTasks((prev) => prev.map((item, i) => i === index ? { ...item, due_offset_days: e.target.value === '' ? null : Number(e.target.value) } : item))} placeholder="Days after due date" className="px-3 py-2 rounded-lg border border-[var(--av-border)] text-xs" />
+                        <input type="number" min="0" step="0.25" value={task.estimated_hours ?? ''} onChange={(e) => setTasks((prev) => prev.map((item, i) => i === index ? { ...item, estimated_hours: e.target.value === '' ? null : Number(e.target.value) } : item))} placeholder="Estimated hours" className="px-3 py-2 rounded-lg border border-[var(--av-border)] text-xs" />
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
               <div className="flex gap-3 pt-2">
-                <button onClick={() => setShowEditor(false)} className="flex-1 px-4 py-2.5 rounded-xl border border-black/10">Cancel</button>
+                <button onClick={() => setShowEditor(false)} className="flex-1 px-4 py-2.5 rounded-xl border border-[var(--av-border)]">Cancel</button>
                 <button onClick={saveTemplate} className="flex-1 px-4 py-2.5 rounded-xl avenize-gradient text-white font-medium">{editing ? 'Save changes' : 'Create template'}</button>
               </div>
             </div>
@@ -249,16 +249,16 @@ export default function ProjectTemplates() {
 
       {applyTemplate && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-5">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg p-5">
             <h2 className="font-semibold">Create from {applyTemplate.name}</h2>
             <p className="text-sm text-[var(--av-text-secondary)] mt-1">Avenize will create the project and its {applyTemplate.tasks.length} starter tasks together.</p>
             <div className="space-y-3 mt-5">
-              <input value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Project name" className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm" />
-              <textarea value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} placeholder="Project description" className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm" />
-              <input type="date" value={projectDueDate} onChange={(e) => setProjectDueDate(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm" />
+              <input value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Project name" className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm" />
+              <textarea value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} placeholder="Project description" className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm" />
+              <input type="date" value={projectDueDate} onChange={(e) => setProjectDueDate(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-[var(--av-border)] text-sm" />
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setApplyTemplate(null)} className="flex-1 px-4 py-2.5 rounded-xl border border-black/10">Cancel</button>
+              <button onClick={() => setApplyTemplate(null)} className="flex-1 px-4 py-2.5 rounded-xl border border-[var(--av-border)]">Cancel</button>
               <button onClick={createFromTemplate} className="flex-1 px-4 py-2.5 rounded-xl avenize-gradient text-white font-medium"><Copy size={15} className="inline mr-1" /> Create project</button>
             </div>
           </div>
