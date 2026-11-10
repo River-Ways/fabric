@@ -403,3 +403,79 @@ BEGIN
   );
 END;
 $function$;
+
+-- ---------------------------------------------------------------------------
+-- F6 (CRITICAL) — anon-executable membership writers with no caller guard.
+--
+-- Independent review #2 swept every anon-executable SECURITY DEFINER function
+-- and found that the F1 fix removed one unauthenticated membership-write path
+-- while siblings with the same effect remained reachable. Reproduced on the
+-- fixed tree: an unauthenticated caller (`SET ROLE anon`) ran
+--
+--   select public.bootstrap_business('EvilCorp','Eve','eve@evil.test','PW');
+--
+-- and received a `businesses` row, an `auth.users` row and a `staff` row with
+-- role='owner' -- a complete unauthenticated tenant + owner account creation.
+-- The repo's own supabase/security/RPC_ATTACK_MATRIX.md already classifies
+-- bootstrap_business (both overloads) and seed_golden_dataset as
+-- NO_CALLER_GUARD (P1); they were simply never revoked.
+--
+-- All of these have ZERO callers in src/, supabase/functions/ and scripts/
+-- (verified by grep). bootstrap_business is a dead duplicate of the canonical
+-- onboarding RPC create_business_and_owner; seed_golden_dataset is a test
+-- fixture; validate_invite_token is a token->details lookup the join page does
+-- not use (src/pages/Join.tsx calls get_invite_info). Closing the grant is the
+-- minimal fix that removes the client-reachable surface without changing any
+-- behavior a caller depends on.
+--
+-- REVOKEs live in this z-family file, which sorts after the 998 blanket
+-- GRANT ... TO authenticated, so the revocation holds.
+-- ---------------------------------------------------------------------------
+DO $do$
+DECLARE
+  v_sig TEXT;
+BEGIN
+  -- bootstrap_business: server-side/admin only. Not anon, not a browser.
+  FOREACH v_sig IN ARRAY ARRAY[
+    'public.bootstrap_business(text,text,text,text)',
+    'public.bootstrap_business(text,text,uuid)'
+  ] LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC, authenticated', v_sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', v_sig);
+    END IF;
+  END LOOP;
+
+  -- seed_golden_dataset: test fixture, service role only.
+  IF to_regprocedure('public.seed_golden_dataset(text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.seed_golden_dataset(text) FROM anon, PUBLIC, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.seed_golden_dataset(text) TO service_role';
+  END IF;
+
+  -- validate_invite_token: token->details lookup. The join page uses
+  -- get_invite_info, so the anonymous surface is removed; authenticated and
+  -- service_role keep it.
+  IF to_regprocedure('public.validate_invite_token(text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.validate_invite_token(text) FROM anon, PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.validate_invite_token(text) TO authenticated, service_role';
+  END IF;
+
+  -- provision_sso_user: provisions a staff row into the business named by the
+  -- sso_connections row. As anon it needs no session, so a leaked or guessed
+  -- connection id would be a cross-tenant membership write. No anon caller
+  -- exists (the SSO flow is authenticated/service-side).
+  IF to_regprocedure('public.provision_sso_user(uuid,text,text,text,jsonb)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.provision_sso_user(uuid,text,text,text,jsonb) FROM anon, PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.provision_sso_user(uuid,text,text,text,jsonb) TO authenticated, service_role';
+  END IF;
+
+  -- generate_portal_invitation: derives business_id from get_current_staff(),
+  -- so it already no-ops for anon. The anon grant is removed anyway -- the
+  -- caller (CustomerPortal.tsx) is authenticated, and a smaller surface is
+  -- strictly safer.
+  IF to_regprocedure('public.generate_portal_invitation(text,text,boolean,boolean,boolean,boolean)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.generate_portal_invitation(text,text,boolean,boolean,boolean,boolean) FROM anon, PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.generate_portal_invitation(text,text,boolean,boolean,boolean,boolean) TO authenticated, service_role';
+  END IF;
+END
+$do$;

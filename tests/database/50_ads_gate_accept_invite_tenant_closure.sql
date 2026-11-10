@@ -101,12 +101,18 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   -- Live owner invite for tenant B, and a live invite for a third party.
+  -- The control leg consumes VICTIM-STAFF-TOKEN (accept_invite marks it used),
+  -- so the invite is RESET on every run. Without this the suite is not
+  -- self-isolating: a second run sees used=true and the control leg fails with
+  -- "Invalid or expired invite" (Session-33 class: a test that does not clear
+  -- its own residue cannot detect the defect it exists for).
   INSERT INTO public.invites (id, business_id, email, role, token, used, expires_at) VALUES
     ('bbbbbbbb-0000-4000-8000-0000000000b5', b_biz, 'owner-b@ag.test', 'owner',
      'VICTIM-OWNER-TOKEN-' || repeat('v', 40), false, now() + interval '7 days'),
     ('bbbbbbbb-0000-4000-8000-0000000000b6', b_biz, 'invitee-b@ag.test', 'team_lead',
      'VICTIM-STAFF-TOKEN-' || repeat('w', 40), false, now() + interval '7 days')
-  ON CONFLICT (id) DO NOTHING;
+  ON CONFLICT (id) DO UPDATE
+    SET used = false, expires_at = now() + interval '7 days';
 END $fixture$;
 
 -- ---------------------------------------------------------------------------
@@ -312,6 +318,47 @@ BEGIN
   PERFORM tests.ag_assert_true((v_dec->>'decisions_saved')::int = 1,
     'F5 control: a real member can still save meeting decisions');
 END $f5ok$;
+
+-- ---------------------------------------------------------------------------
+-- F6 (CRITICAL) - anon-executable membership writers with no caller guard.
+-- Independent review #2 reproduced unauthenticated tenant+owner creation via
+-- bootstrap_business on the fixed tree. Each of these must be non-executable
+-- by anon after the fix, while service_role keeps the ones that are server-side
+-- tools.
+-- ---------------------------------------------------------------------------
+DO $f6$
+DECLARE
+  v_anon int := 0;
+  v_svc  int := 0;
+BEGIN
+  -- anon must not be able to execute any of them.
+  SELECT count(*) INTO v_anon
+  FROM unnest(ARRAY[
+    'public.bootstrap_business(text,text,text,text)',
+    'public.bootstrap_business(text,text,uuid)',
+    'public.seed_golden_dataset(text)',
+    'public.validate_invite_token(text)',
+    'public.provision_sso_user(uuid,text,text,text,jsonb)',
+    'public.generate_portal_invitation(text,text,boolean,boolean,boolean,boolean)'
+  ]) AS s(sig)
+  WHERE to_regprocedure(s.sig) IS NOT NULL
+    AND has_function_privilege('anon', to_regprocedure(s.sig), 'EXECUTE');
+
+  PERFORM tests.ag_assert_true(v_anon = 0,
+    'F6: no unguarded anon membership writer remains anon-executable (found ' || v_anon || ')');
+
+  -- service_role must keep the server-side tools it legitimately needs.
+  SELECT count(*) INTO v_svc
+  FROM unnest(ARRAY[
+    'public.bootstrap_business(text,text,text,text)',
+    'public.seed_golden_dataset(text)'
+  ]) AS s(sig)
+  WHERE to_regprocedure(s.sig) IS NOT NULL
+    AND has_function_privilege('service_role', to_regprocedure(s.sig), 'EXECUTE');
+
+  PERFORM tests.ag_assert_true(v_svc = 2,
+    'F6 control: service_role retains the server-side membership tools (found ' || v_svc || '/2)');
+END $f6$;
 
 -- ---------------------------------------------------------------------------
 -- Control - the fix must not break the legitimate flow.
