@@ -521,10 +521,10 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 .avenize-home #avenize-3d-root{position:absolute;inset:0;z-index:0;pointer-events:none}
 .avenize-home .av-3d-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.9}
 .avenize-home .av-3d-canvas canvas{display:block;width:100%;height:100%}
-.avenize-home .relationship-map .map-lines{position:relative;z-index:1}
+.avenize-home .relationship-map .map-lines{position:absolute;inset:0;z-index:1}
 .avenize-home .relationship-map .relationship-node,.avenize-home .relationship-map .relationship-center{position:relative;z-index:2}
-.avenize-home .relationship-map .relationship-insight{position:relative;z-index:3}
-@media(max-width:760px){.avenize-home #avenize-shader-root .av-shader-field{opacity:.32}.avenize-home .av-3d-canvas{opacity:.52}}
+.avenize-home .relationship-map .relationship-insight{position:absolute;z-index:3}
+@media(max-width:620px){.avenize-home .relationship-map .relationship-insight{position:relative;left:auto;bottom:auto;transform:none}}\n@media(max-width:760px){.avenize-home #avenize-shader-root .av-shader-field{opacity:.32}.avenize-home .av-3d-canvas{opacity:.52}}
 @media(prefers-reduced-motion:reduce){.avenize-home #avenize-shader-root .av-shader-field{opacity:.18}.avenize-home .av-liquid-mark{filter:none!important}}
 @media(prefers-reduced-transparency:reduce){.avenize-home .home-product{background:rgba(255,255,253,.97)}.avenize-home liquid-glass.home-product-glass-surface{display:none}}
 @media(forced-colors:active){.avenize-home #avenize-shader-root,.avenize-home #avenize-3d-root{display:none}.avenize-home liquid-glass.home-product-glass-surface{display:none}.avenize-home .home-product{background:Canvas;border:1px solid CanvasText}.avenize-home .brand-symbol,.avenize-home .center-mark{color:CanvasText}}
