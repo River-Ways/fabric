@@ -148,7 +148,7 @@ export default function ExpenseClaimsPage() {
   }
 
   const statusConfig: Record<string, { bg: string; text: string; icon: any }> = {
-    draft: { bg: 'bg-white', text: 'text-black', icon: FileText },
+    draft: { bg: 'bg-[var(--av-surface-elevated)]', text: 'text-[var(--av-text)]', icon: FileText },
     pending: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]', icon: Clock },
     approved: { bg: 'bg-green-100', text: 'text-[var(--av-success)]', icon: CheckCircle },
     rejected: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]', icon: XCircle },
@@ -208,7 +208,7 @@ export default function ExpenseClaimsPage() {
           <button
             onClick={() => setTab('my')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
-              tab === 'my' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              tab === 'my' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
             }`}
           >
             My Expenses ({claims.length})
@@ -216,7 +216,7 @@ export default function ExpenseClaimsPage() {
           <button
             onClick={() => setTab('approvals')}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
-              tab === 'approvals' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              tab === 'approvals' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
             }`}
           >
             Approvals ({pendingApprovals.length})
@@ -236,7 +236,7 @@ export default function ExpenseClaimsPage() {
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize ${
                   filter === f 
                     ? 'bg-[var(--av-primary, #4285F4)] text-white' 
-                    : 'bg-white border border-black/10'
+                    : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
                 }`}
               >
                 {f}
@@ -244,7 +244,7 @@ export default function ExpenseClaimsPage() {
             ))}
           </div>
 
-          <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
             {error ? (
               <AvenizeState kind="error" title="Expenses are unavailable" description={error}>
                 <button type="button" onClick={() => void loadData()} className="avenize-state__action">Try again</button>
@@ -266,7 +266,7 @@ export default function ExpenseClaimsPage() {
                   const StatusIcon = status.icon
 
                   return (
-                    <div key={claim.id} className="p-4 hover:bg-black/10">
+                    <div key={claim.id} className="p-4 hover:bg-[var(--av-surface-2)]">
                       <div className="flex items-start gap-4">
                         <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
                           <Receipt size={20} className="text-emerald-500" />
@@ -275,7 +275,7 @@ export default function ExpenseClaimsPage() {
                           <div className="flex items-center justify-between">
                             <div>
                               <div className="font-medium">{claim.description}</div>
-                              <div className="text-sm text-black">
+                              <div className="text-sm text-[var(--av-text)]">
                                 {claim.category?.name} • {formatDate(claim.expense_date)}
                               </div>
                             </div>
@@ -290,7 +290,7 @@ export default function ExpenseClaimsPage() {
                             </div>
                           </div>
                           {claim.receipt_urls && claim.receipt_urls.length > 0 && (
-                            <div className="mt-2 flex items-center gap-2 text-xs text-black">
+                            <div className="mt-2 flex items-center gap-2 text-xs text-[var(--av-text)]">
                               <Paperclip size={12} />
                               {claim.receipt_urls.length} attachment{claim.receipt_urls.length > 1 ? 's' : ''}
                             </div>
@@ -308,8 +308,8 @@ export default function ExpenseClaimsPage() {
 
       {/* Approvals Tab */}
       {tab === 'approvals' && isAdmin && (
-        <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-          <div className="p-4 border-b border-black/[0.06]">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+          <div className="p-4 border-b border-[var(--av-border)]">
             <h2 className="font-semibold">Pending Approvals</h2>
           </div>
 
@@ -329,19 +329,19 @@ export default function ExpenseClaimsPage() {
                           <Avatar name={claim.staff?.full_name || 'Staff'} src={claim.staff?.avatar_url} size={36} />
                           <div>
                             <div className="font-medium">{claim.staff?.full_name}</div>
-                            <div className="text-sm text-black">{claim.staff?.email}</div>
+                            <div className="text-sm text-[var(--av-text)]">{claim.staff?.email}</div>
                           </div>
                         </div>
                         <div className="text-right">
                           <div className="text-xl font-bold text-emerald-600">
                             {claim.currency} {formatNumber(claim.amount)}
                           </div>
-                          <div className="text-xs text-black">{claim.category?.name}</div>
+                          <div className="text-xs text-[var(--av-text)]">{claim.category?.name}</div>
                         </div>
                       </div>
-                      <div className="mt-2 p-3 bg-black/[0.02] rounded-lg">
+                      <div className="mt-2 p-3 bg-[var(--av-surface-2)] rounded-lg">
                         <div className="font-medium">{claim.description}</div>
-                        <div className="text-sm text-black mt-1">
+                        <div className="text-sm text-[var(--av-text)] mt-1">
                           {formatDate(claim.expense_date)}
                         </div>
                       </div>
@@ -388,12 +388,12 @@ export default function ExpenseClaimsPage() {
 
 function StatCard({ title, value, icon, color }: any) {
   return (
-    <div className="bg-white rounded-xl border border-black/[0.06] p-4">
+    <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
       <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center text-white mb-3`}>
         {icon}
       </div>
       <div className="text-xl font-bold">{value}</div>
-      <div className="text-sm text-black">{title}</div>
+      <div className="text-sm text-[var(--av-text)]">{title}</div>
     </div>
   )
 }
@@ -462,7 +462,7 @@ function ExpenseModal({
             <select
               value={form.category_id}
               onChange={e => setForm({ ...form, category_id: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               required
             >
               {categories.map(cat => (
@@ -479,7 +479,7 @@ function ExpenseModal({
                 type="number"
                 value={form.amount}
                 onChange={e => setForm({ ...form, amount: e.target.value })}
-                className="w-full pl-8 pr-4 py-3 rounded-xl border border-black/10"
+                className="w-full pl-8 pr-4 py-3 rounded-xl border border-[var(--av-border)]"
                 placeholder="0.00"
                 required
               />
@@ -492,7 +492,7 @@ function ExpenseModal({
               type="date"
               value={form.expense_date}
               onChange={e => setForm({ ...form, expense_date: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               required
             />
           </div>
@@ -502,7 +502,7 @@ function ExpenseModal({
             <textarea
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
               rows={3}
               placeholder="What was this expense for?"
               required
