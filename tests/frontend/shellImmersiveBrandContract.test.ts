@@ -340,4 +340,23 @@ describe('Avenize app-shell brand continuity', () => {
     expect(templates).not.toMatch(/bg-white|border-black/)
   })
 
+
+  it('keeps documents, audit, risk, OKR and owner intelligence views theme-safe', () => {
+    const modules = [
+      read('src/pages/OwnerInsights.tsx'),
+      read('src/pages/DocumentsHub.tsx'),
+      read('src/pages/SelfAudit.tsx'),
+      read('src/pages/DataQuality.tsx'),
+      read('src/pages/OKR.tsx'),
+      read('src/pages/RiskRegister.tsx'),
+      read('src/pages/TrustRecovery.tsx'),
+      read('src/pages/OwnerIntelligence.tsx'),
+      read('src/pages/MonthlyReview.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-|#F8F9FA/)
+    }
+  })
+
 })
