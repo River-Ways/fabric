@@ -30,6 +30,7 @@ type AvenizeStateProps = {
   children?: ReactNode
   compact?: boolean
   role?: 'status' | 'alert'
+  icon?: ReactNode
 }
 
 const defaults: Record<StateKind, { title: string; description: string }> = {
@@ -67,6 +68,7 @@ export function AvenizeState({
   children,
   compact = false,
   role = kind === 'error' || kind === 'offline' || kind === 'permission' ? 'alert' : 'status',
+  icon,
 }: AvenizeStateProps) {
   const copy = defaults[kind]
   const isBusy = kind === 'loading' || kind === 'refreshing' || kind === 'saving'
@@ -100,7 +102,7 @@ export function AvenizeState({
           style={{ backgroundColor: 'var(--av-primary-soft)', color: 'var(--av-primary)' }}
           aria-hidden="true"
         >
-          <Icon kind={kind} />
+          {icon ?? <Icon kind={kind} />}
         </div>
 
         <h3 className="text-base font-semibold" style={{ color: 'var(--av-text)' }}>
