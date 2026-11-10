@@ -4,10 +4,12 @@ import { resolve } from 'node:path'
 
 const landingPath = resolve(process.cwd(), 'src/pages/LandingCanonical.tsx')
 const motionPath = resolve(process.cwd(), 'src/styles/avenize-homepage-excellence.css')
+const discoveryPath = resolve(process.cwd(), 'public/discovery.css')
 
 describe('marketing landing excellence contract', () => {
   const landing = readFileSync(landingPath, 'utf8')
   const motion = readFileSync(motionPath, 'utf8')
+  const discovery = readFileSync(discoveryPath, 'utf8')
 
   it('keeps the primary acquisition path explicit', () => {
     expect(landing).toContain('to="/signup"')
@@ -58,6 +60,15 @@ describe('marketing landing excellence contract', () => {
     const reduceBlock = motion.slice(motion.indexOf('@media(prefers-reduced-motion:reduce)'))
     expect(reduceBlock).toContain('.av-business-stage__halo')
     expect(reduceBlock).toContain('animation:none!important')
+  })
+
+  it('keeps every static marketing subpage legible in system dark mode', () => {
+    expect(discovery).toContain('@media (prefers-color-scheme: dark)')
+    expect(discovery).toContain('body:not(.avenize-home)')
+    expect(discovery).toContain('--av-public-paper: #111719')
+    expect(discovery).toContain('--av-public-accent: #D7FB69')
+    expect(discovery).toContain('body:not(.avenize-home) .card')
+    expect(discovery).toContain('color: var(--av-public-on-accent) !important')
   })
 
   it('keeps the mobile navigation keyboard-addressable', () => {
