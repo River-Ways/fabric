@@ -209,8 +209,8 @@ export default function MaintenanceRequests() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-black">Maintenance Requests</h1>
-          <p className="text-sm text-black/60 mt-1">
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Maintenance Requests</h1>
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
             Track and manage property maintenance issues
           </p>
         </div>
@@ -225,57 +225,57 @@ export default function MaintenanceRequests() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-primary)]/10 flex items-center justify-center">
               <Wrench size={20} className="text-[var(--av-primary)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.total}</p>
-              <p className="text-xs text-black/60">Total Requests</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Total Requests</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-danger)]/10 flex items-center justify-center">
               <AlertTriangle size={20} className="text-[var(--av-danger)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.urgent}</p>
-              <p className="text-xs text-black/60">Urgent</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Urgent</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-warning)]/10 flex items-center justify-center">
               <Clock size={20} className="text-[var(--av-warning)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.inProgress}</p>
-              <p className="text-xs text-black/60">In Progress</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">In Progress</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-success)]/10 flex items-center justify-center">
               <CheckCircle size={20} className="text-[var(--av-success)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.completed}</p>
-              <p className="text-xs text-black/60">Completed</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Completed</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl p-4 shadow-sm mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm mb-6">
         <div className="flex items-center gap-4">
           <div className="flex-1 relative">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" />
             <input
               type="text"
               placeholder="Search requests..."
@@ -331,7 +331,7 @@ export default function MaintenanceRequests() {
       ) : (
         <div className="space-y-4">
           {filteredRequests.map(request => (
-            <div key={request.id} className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition">
+            <div key={request.id} className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm hover:shadow-md transition">
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 rounded-xl bg-[#F8F9FA] flex items-center justify-center text-2xl">
@@ -339,7 +339,7 @@ export default function MaintenanceRequests() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-black">{request.title}</h3>
+                      <h3 className="font-semibold text-[var(--av-text)]">{request.title}</h3>
                       <span className={`px-2 py-0.5 rounded-lg text-xs font-medium ${PRIORITY_COLORS[request.priority]}`}>
                         {request.priority}
                       </span>
@@ -347,8 +347,8 @@ export default function MaintenanceRequests() {
                         {request.status.replace('_', ' ')}
                       </span>
                     </div>
-                    <p className="text-sm text-black/60 mb-2">{request.description}</p>
-                    <div className="flex items-center gap-4 text-xs text-black/50">
+                    <p className="text-sm text-[var(--av-text-secondary)] mb-2">{request.description}</p>
+                    <div className="flex items-center gap-4 text-xs text-[var(--av-text-muted)]">
                       <span className="flex items-center gap-1">
                         <Building2 size={12} />
                         {request.property?.title || 'N/A'}
@@ -424,7 +424,7 @@ export default function MaintenanceRequests() {
               required
               value={formData.property_id}
               onChange={(e) => setFormData({ ...formData, property_id: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
             >
               <option value="">Select Property</option>
               <option value="demo-property-1">3 Bedroom Flat - Victoria Island</option>
@@ -439,7 +439,7 @@ export default function MaintenanceRequests() {
                 required
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value as MaintenanceRequest['category'] })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               >
                 <option value="plumbing">Plumbing</option>
                 <option value="electrical">Electrical</option>
@@ -460,7 +460,7 @@ export default function MaintenanceRequests() {
                 required
                 value={formData.priority}
                 onChange={(e) => setFormData({ ...formData, priority: e.target.value as MaintenanceRequest['priority'] })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -477,7 +477,7 @@ export default function MaintenanceRequests() {
               required
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="Brief description of the issue"
             />
           </div>
@@ -489,7 +489,7 @@ export default function MaintenanceRequests() {
               rows={4}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="Provide detailed information about the issue..."
             />
           </div>
