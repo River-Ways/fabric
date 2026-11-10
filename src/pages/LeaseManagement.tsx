@@ -315,7 +315,7 @@ export default function LeaseManagement() {
           className={`px-4 py-2 rounded-xl font-medium transition ${
             activeTab === 'leases'
               ? 'bg-[var(--av-primary)] text-white'
-              : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] hover:bg-[#F8F9FA]'
+              : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)]'
           }`}
         >
           Leases ({filteredLeases.length})
@@ -325,7 +325,7 @@ export default function LeaseManagement() {
           className={`px-4 py-2 rounded-xl font-medium transition ${
             activeTab === 'payments'
               ? 'bg-[var(--av-primary)] text-white'
-              : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] hover:bg-[#F8F9FA]'
+              : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)]'
           }`}
         >
           Rent Payments ({allPayments.length})
@@ -343,13 +343,13 @@ export default function LeaseManagement() {
                 placeholder="Search leases..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="px-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             >
               <option value="all">All Status</option>
               <option value="draft">Draft</option>
@@ -384,7 +384,7 @@ export default function LeaseManagement() {
         ) : (
           <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
             <table className="w-full">
-              <thead className="bg-[#F8F9FA]">
+              <thead className="bg-[var(--av-surface-2)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Property</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Tenant</th>
@@ -395,7 +395,7 @@ export default function LeaseManagement() {
               </thead>
               <tbody className="divide-y divide-black/5">
                 {filteredLeases.map(lease => (
-                  <tr key={lease.id} className="hover:bg-[#F8F9FA]/50 transition">
+                  <tr key={lease.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                     <td className="px-4 py-3">
                       <p className="font-medium text-[var(--av-text)]">{lease.property?.title || 'N/A'}</p>
                       <p className="text-sm text-[var(--av-text-secondary)]">{lease.property?.city}</p>
@@ -436,7 +436,7 @@ export default function LeaseManagement() {
         ) : (
           <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
             <table className="w-full">
-              <thead className="bg-[#F8F9FA]">
+              <thead className="bg-[var(--av-surface-2)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Lease</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Period</th>
@@ -450,7 +450,7 @@ export default function LeaseManagement() {
                 {allPayments.map(payment => {
                   const lease = leases.find(l => l.id === payment.lease_id)
                   return (
-                    <tr key={payment.id} className="hover:bg-[#F8F9FA]/50 transition">
+                    <tr key={payment.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                       <td className="px-4 py-3">
                         <p className="font-medium text-[var(--av-text)]">{lease?.property?.title || 'N/A'}</p>
                         <p className="text-sm text-[var(--av-text-secondary)]">{lease?.tenant?.name}</p>
