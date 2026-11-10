@@ -261,10 +261,10 @@ export default function Tasks() {
     return (
       <div className="max-w-4xl mx-auto">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-white rounded w-1/4"></div>
+          <div className="h-8 bg-[var(--av-surface-elevated)] rounded w-1/4"></div>
           <div className="grid grid-cols-4 gap-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-20 bg-white rounded-xl"></div>
+              <div key={i} className="h-20 bg-[var(--av-surface-elevated)] rounded-xl"></div>
             ))}
           </div>
         </div>
@@ -296,34 +296,34 @@ export default function Tasks() {
           <button
             key={stat.key}
             onClick={() => setFilter(stat.key as any)}
-            className={`bg-white rounded-xl p-3 border text-center transition ${
+            className={`bg-[var(--av-surface-elevated)] rounded-xl p-3 border text-center transition ${
               filter === stat.key
                 ? 'border-[var(--av-primary)] ring-2 ring-[var(--av-primary)]/20'
-                : 'border-black/[0.06]'
+                : 'border-[var(--av-border)]'
             }`}
           >
             <p className="text-2xl font-bold">{stat.value}</p>
-            <p className="text-xs text-black">{stat.label}</p>
+            <p className="text-xs text-[var(--av-text)]">{stat.label}</p>
           </button>
         ))}
       </div>
 
       {(totalEstimated > 0 || totalActual > 0) && (
-        <div className="bg-white rounded-xl p-3 border border-black/[0.06] mb-6 flex items-center gap-4 text-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-3 border border-[var(--av-border)] mb-6 flex items-center gap-4 text-sm">
           <Timer size={16} className="text-[var(--av-text-muted)]" />
-          <span className="text-black">
+          <span className="text-[var(--av-text)]">
             Time tracked: <b>{totalActual}h</b> logged / <b>{totalEstimated}h</b> estimated
           </span>
         </div>
       )}
 
       {showForm && canCreate && (
-        <div className="bg-white rounded-xl p-4 border border-black/[0.06] mb-6 space-y-3">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)] mb-6 space-y-3">
           <input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="Task title..."
-            className="w-full rounded-lg border border-black/10 px-4 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-4 py-2 text-sm"
             autoFocus
           />
           <textarea
@@ -331,15 +331,15 @@ export default function Tasks() {
             onChange={(e) => setNewDesc(e.target.value)}
             placeholder="Description / instructions (optional)..."
             rows={2}
-            className="w-full rounded-lg border border-black/10 px-4 py-2 text-sm resize-none"
+            className="w-full rounded-lg border border-[var(--av-border)] px-4 py-2 text-sm resize-none"
           />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs text-black/60 mb-1">Assign to</label>
+              <label className="block text-xs text-[var(--av-text-muted)] mb-1">Assign to</label>
               <select
                 value={newAssignee}
                 onChange={(e) => setNewAssignee(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"
+                className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]"
               >
                 <option value="">Unassigned</option>
                 {teamMembers.map((m) => (
@@ -350,20 +350,20 @@ export default function Tasks() {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-black/60 mb-1">Due date</label>
+              <label className="block text-xs text-[var(--av-text-muted)] mb-1">Due date</label>
               <input
                 type="date"
                 value={newDue}
                 onChange={(e) => setNewDue(e.target.value)}
-                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs text-black/60 mb-1">Priority</label>
+              <label className="block text-xs text-[var(--av-text-muted)] mb-1">Priority</label>
               <select
                 value={newPriority}
                 onChange={(e) => setNewPriority(e.target.value as Priority)}
-                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"
+                className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -373,11 +373,11 @@ export default function Tasks() {
             </div>
             {projects.length > 0 && (
               <div>
-                <label className="block text-xs text-black/60 mb-1">Project</label>
+                <label className="block text-xs text-[var(--av-text-muted)] mb-1">Project</label>
                 <select
                   value={newProject}
                   onChange={(e) => setNewProject(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"
+                  className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]"
                 >
                   <option value="">No project</option>
                   {projects.map((p) => (
@@ -387,7 +387,7 @@ export default function Tasks() {
               </div>
             )}
             <div>
-              <label className="block text-xs text-black/60 mb-1">Est. hours</label>
+              <label className="block text-xs text-[var(--av-text-muted)] mb-1">Est. hours</label>
               <input
                 type="number"
                 min="0"
@@ -395,12 +395,12 @@ export default function Tasks() {
                 value={newEstimate}
                 onChange={(e) => setNewEstimate(e.target.value)}
                 placeholder="—"
-                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
               />
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <button onClick={resetForm} className="px-4 py-2 rounded-lg text-sm text-black/60 hover:bg-black/5">
+            <button onClick={resetForm} className="px-4 py-2 rounded-lg text-sm text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]">
               Cancel
             </button>
             <button
@@ -414,9 +414,9 @@ export default function Tasks() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-black/[0.06] overflow-hidden">
+      <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="p-10 text-center text-black">
+          <div className="p-10 text-center text-[var(--av-text)]">
             <Circle size={36} className="mx-auto mb-3 text-[var(--av-primary)]/60" />
             {filter === 'all' && tasks.length === 0 ? (
               <>
@@ -454,7 +454,7 @@ export default function Tasks() {
               return (
                 <div
                   key={task.id}
-                  className="p-4 hover:bg-black/[0.02] group cursor-pointer"
+                  className="p-4 hover:bg-[var(--av-surface-2)] group cursor-pointer"
                   onClick={() => setSelectedTask(task)}
                 >
                   <div className="flex items-center gap-3">
@@ -468,7 +468,7 @@ export default function Tasks() {
                           ? 'bg-[var(--av-success-soft)] border-green-500 text-white'
                           : task.status === 'in_progress'
                             ? 'border-amber-400 text-amber-400'
-                            : 'border-black/20 hover:border-black/40'
+                            : 'border-[var(--av-border-strong)] hover:border-[var(--av-border-strong)]'
                       }`}
                     >
                       {task.status === 'done' && <Check size={14} />}
@@ -477,25 +477,25 @@ export default function Tasks() {
                     <div className="flex-1 min-w-0">
                       <p
                         className={`text-sm truncate ${
-                          task.status === 'done' ? 'line-through text-black/40' : 'text-black'
+                          task.status === 'done' ? 'line-through text-[var(--av-text-muted)]' : 'text-[var(--av-text)]'
                         }`}
                       >
                         {task.title}
                       </p>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                        <span className="text-xs text-black/50">{STATUS_LABELS[task.status]}</span>
+                        <span className="text-xs text-[var(--av-text-muted)]">{STATUS_LABELS[task.status]}</span>
                         {assignee && (
-                          <span className="text-xs text-black/50 flex items-center gap-0.5">
+                          <span className="text-xs text-[var(--av-text-muted)] flex items-center gap-0.5">
                             · <User size={10} /> {assignee}
                           </span>
                         )}
                         {projectName && (
-                          <span className="text-xs text-black/50 flex items-center gap-0.5">
+                          <span className="text-xs text-[var(--av-text-muted)] flex items-center gap-0.5">
                             · <FolderKanban size={10} /> {projectName}
                           </span>
                         )}
                         {task.due_date && (
-                          <span className={`text-xs ${isOverdue ? 'text-[var(--av-danger)] font-medium' : 'text-black/50'}`}>
+                          <span className={`text-xs ${isOverdue ? 'text-[var(--av-danger)] font-medium' : 'text-[var(--av-text-muted)]'}`}>
                             · {isOverdue ? 'Overdue ' : 'Due '}
                             {formatDate(task.due_date)}
                           </span>
@@ -506,7 +506,7 @@ export default function Tasks() {
                           </span>
                         )}
                         {(task.actual_hours || 0) > 0 && (
-                          <span className="text-xs text-black/40">· {task.actual_hours}h logged</span>
+                          <span className="text-xs text-[var(--av-text-muted)]">· {task.actual_hours}h logged</span>
                         )}
                       </div>
                     </div>
@@ -723,46 +723,46 @@ function TaskDetail({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40" onClick={onClose}>
       <div
-        className="bg-white w-full sm:max-w-lg sm:rounded-2xl max-h-[90vh] overflow-hidden flex flex-col"
+        className="bg-[var(--av-surface-elevated)] w-full sm:max-w-lg sm:rounded-2xl max-h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between p-4 border-b border-black/[0.06]">
+        <div className="flex items-center justify-between p-4 border-b border-[var(--av-border)]">
           <div className="min-w-0">
-            <p className="font-semibold text-black truncate">{task.title}</p>
-            <p className="text-xs text-black/50 mt-0.5">
+            <p className="font-semibold text-[var(--av-text)] truncate">{task.title}</p>
+            <p className="text-xs text-[var(--av-text-muted)] mt-0.5">
               {STATUS_LABELS[task.status]} · {task.priority}
             </p>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-black/5 rounded text-black/50">
+          <button onClick={onClose} className="p-1 hover:bg-[var(--av-surface-2)] rounded text-[var(--av-text-muted)]">
             <X size={18} />
           </button>
         </div>
 
         <div className="overflow-y-auto p-4 space-y-4 flex-1">
-          {task.description && <p className="text-sm text-black/70">{task.description}</p>}
+          {task.description && <p className="text-sm text-[var(--av-text-muted)]">{task.description}</p>}
 
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <p className="text-xs text-black/40 mb-0.5">Assignee</p>
-              <p className="text-black">{memberName(task.assignee_id) || 'Unassigned'}</p>
+              <p className="text-xs text-[var(--av-text-muted)] mb-0.5">Assignee</p>
+              <p className="text-[var(--av-text)]">{memberName(task.assignee_id) || 'Unassigned'}</p>
             </div>
             <div>
-              <p className="text-xs text-black/40 mb-0.5">Due date</p>
-              <p className="text-black">
+              <p className="text-xs text-[var(--av-text-muted)] mb-0.5">Due date</p>
+              <p className="text-[var(--av-text)]">
                 {task.due_date ? formatDate(task.due_date) : '—'}
               </p>
             </div>
             <div>
-              <p className="text-xs text-black/40 mb-0.5">Estimated</p>
-              <p className="text-black">{task.estimated_hours ? `${task.estimated_hours}h` : '—'}</p>
+              <p className="text-xs text-[var(--av-text-muted)] mb-0.5">Estimated</p>
+              <p className="text-[var(--av-text)]">{task.estimated_hours ? `${task.estimated_hours}h` : '—'}</p>
             </div>
             <div>
-              <p className="text-xs text-black/40 mb-0.5">Logged</p>
-              <p className="text-black">{totalLogged}h</p>
+              <p className="text-xs text-[var(--av-text-muted)] mb-0.5">Logged</p>
+              <p className="text-[var(--av-text)]">{totalLogged}h</p>
             </div>
           </div>
 
-          <div className="flex gap-1 border-b border-black/[0.06]">
+          <div className="flex gap-1 border-b border-[var(--av-border)]">
             {(
               [
                 { k: 'comments', label: 'Follow-ups', icon: MessageSquare, count: comments.length },
@@ -776,8 +776,8 @@ function TaskDetail({
                 onClick={() => setTab(t.k)}
                 className={`flex items-center gap-1.5 px-3 py-2 text-sm border-b-2 transition ${
                   tab === t.k
-                    ? 'border-[var(--av-primary)] text-black'
-                    : 'border-transparent text-black/50'
+                    ? 'border-[var(--av-primary)] text-[var(--av-text)]'
+                    : 'border-transparent text-[var(--av-text-muted)]'
                 }`}
               >
                 <t.icon size={14} /> {t.label}
@@ -791,19 +791,19 @@ function TaskDetail({
           {tab === 'comments' && (
             <div className="space-y-3">
               {comments.length === 0 && (
-                <p className="text-sm text-black/40 text-center py-4">No follow-ups yet</p>
+                <p className="text-sm text-[var(--av-text-muted)] text-center py-4">No follow-ups yet</p>
               )}
               {comments.map((c) => (
                 <div key={c.id} className="bg-[var(--av-surface-2)] rounded-lg p-3">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-medium text-black/70">
+                    <span className="text-xs font-medium text-[var(--av-text-muted)]">
                       {memberName(c.author_id) || 'Someone'}
                     </span>
-                    <span className="text-xs text-black/40">
+                    <span className="text-xs text-[var(--av-text-muted)]">
                       {formatDateTime(c.created_at)}
                     </span>
                   </div>
-                  <p className="text-sm text-black/80 whitespace-pre-wrap">{c.body}</p>
+                  <p className="text-sm text-[var(--av-text)] whitespace-pre-wrap">{c.body}</p>
                 </div>
               ))}
               <div className="flex gap-2">
@@ -812,7 +812,7 @@ function TaskDetail({
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && addComment()}
                   placeholder="Add a follow-up comment..."
-                  className="flex-1 rounded-lg border border-black/10 px-3 py-2 text-sm"
+                  className="flex-1 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
                 />
                 <button
                   onClick={addComment}
@@ -835,13 +835,13 @@ function TaskDetail({
                   value={logHours}
                   onChange={(e) => setLogHours(e.target.value)}
                   placeholder="Hours"
-                  className="w-24 rounded-lg border border-black/10 px-3 py-2 text-sm"
+                  className="w-24 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
                 />
                 <input
                   value={logNote}
                   onChange={(e) => setLogNote(e.target.value)}
                   placeholder="What did you work on? (optional)"
-                  className="flex-1 rounded-lg border border-black/10 px-3 py-2 text-sm"
+                  className="flex-1 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
                 />
                 <button
                   onClick={logTime}
@@ -852,7 +852,7 @@ function TaskDetail({
                 </button>
               </div>
               {timeLogs.length === 0 ? (
-                <p className="text-sm text-black/40 text-center py-4">No time logged yet</p>
+                <p className="text-sm text-[var(--av-text-muted)] text-center py-4">No time logged yet</p>
               ) : (
                 timeLogs.map((t) => (
                   <div
@@ -860,10 +860,10 @@ function TaskDetail({
                     className="flex items-center justify-between bg-[var(--av-surface-2)] rounded-lg p-3"
                   >
                     <div>
-                      <p className="text-sm text-black/80">
-                        <b>{t.hours}h</b> {t.note && <span className="text-black/50">— {t.note}</span>}
+                      <p className="text-sm text-[var(--av-text)]">
+                        <b>{t.hours}h</b> {t.note && <span className="text-[var(--av-text-muted)]">— {t.note}</span>}
                       </p>
-                      <p className="text-xs text-black/40">
+                      <p className="text-xs text-[var(--av-text-muted)]">
                         {memberName(t.staff_id) || 'Someone'} · {formatDateTime(t.logged_at)}
                       </p>
                     </div>
@@ -871,7 +871,7 @@ function TaskDetail({
                 ))
               )}
               {(task.estimated_hours || 0) > 0 && (
-                <div className="text-xs text-black/50">
+                <div className="text-xs text-[var(--av-text-muted)]">
                   {totalLogged}h logged of {task.estimated_hours}h estimated
                   {totalLogged > (task.estimated_hours || 0) && (
                     <span className="text-[var(--av-warning)]"> · over estimate</span>
@@ -883,23 +883,23 @@ function TaskDetail({
 
           {tab === 'dependencies' && (
             <div className="space-y-3">
-              <p className="text-sm text-black/60">Prerequisites must be completed before this task is considered ready.</p>
-              {prerequisiteTasks.length === 0 ? <p className="text-sm text-black/40 text-center py-3">No prerequisites yet.</p> : prerequisiteTasks.map((p) => {
+              <p className="text-sm text-[var(--av-text-muted)]">Prerequisites must be completed before this task is considered ready.</p>
+              {prerequisiteTasks.length === 0 ? <p className="text-sm text-[var(--av-text-muted)] text-center py-3">No prerequisites yet.</p> : prerequisiteTasks.map((p) => {
                 const row = dependencyRows.find((d) => d.prerequisite_id === p.id)!
-                return <div key={row.id} className="flex items-center justify-between rounded-lg bg-[var(--av-surface-2)] p-3"><div><p className="text-sm font-medium text-black">{p.title}</p><p className="text-xs text-black/50">{p.status === 'done' ? 'Completed' : 'Not completed'}</p></div><button onClick={() => removeDependency(row.id)} className="text-xs text-[var(--av-danger)]">Remove</button></div>
+                return <div key={row.id} className="flex items-center justify-between rounded-lg bg-[var(--av-surface-2)] p-3"><div><p className="text-sm font-medium text-[var(--av-text)]">{p.title}</p><p className="text-xs text-[var(--av-text-muted)]">{p.status === 'done' ? 'Completed' : 'Not completed'}</p></div><button onClick={() => removeDependency(row.id)} className="text-xs text-[var(--av-danger)]">Remove</button></div>
               })}
-              {candidatePrerequisites.length > 0 && <div className="flex gap-2"><select value={prerequisiteId} onChange={(e) => setPrerequisiteId(e.target.value)} className="flex-1 rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"><option value="">Add a prerequisite…</option>{candidatePrerequisites.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select><button onClick={addDependency} disabled={!prerequisiteId} className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50">Add</button></div>}
+              {candidatePrerequisites.length > 0 && <div className="flex gap-2"><select value={prerequisiteId} onChange={(e) => setPrerequisiteId(e.target.value)} className="flex-1 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]"><option value="">Add a prerequisite…</option>{candidatePrerequisites.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select><button onClick={addDependency} disabled={!prerequisiteId} className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50">Add</button></div>}
             </div>
           )}
 
           {tab === 'review' && (
             <div className="space-y-3">
               {!canManage ? (
-                <p className="text-sm text-black/40">
+                <p className="text-sm text-[var(--av-text-muted)]">
                   Only team leads and managers can review completed work.
                 </p>
               ) : task.status !== 'done' ? (
-                <p className="text-sm text-black/40">Mark the task as done before reviewing it.</p>
+                <p className="text-sm text-[var(--av-text-muted)]">Mark the task as done before reviewing it.</p>
               ) : (
                 <>
                   <div
@@ -912,8 +912,8 @@ function TaskDetail({
                   </div>
                   {task.review_comment && (
                     <div className="bg-[var(--av-surface-2)] rounded-lg p-3">
-                      <p className="text-xs text-black/40 mb-1">Review feedback</p>
-                      <p className="text-sm text-black/80">{task.review_comment}</p>
+                      <p className="text-xs text-[var(--av-text-muted)] mb-1">Review feedback</p>
+                      <p className="text-sm text-[var(--av-text)]">{task.review_comment}</p>
                     </div>
                   )}
                   <textarea
@@ -921,7 +921,7 @@ function TaskDetail({
                     onChange={(e) => setReviewComment(e.target.value)}
                     placeholder="Review feedback (e.g. 'Good work' or 'Please redo the calculations...')"
                     rows={3}
-                    className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm resize-none"
+                    className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm resize-none"
                   />
                   <div className="flex gap-2">
                     <button
@@ -937,7 +937,7 @@ function TaskDetail({
                       <AlertCircle size={14} className="inline mr-1" /> Needs Rework
                     </button>
                   </div>
-                  <p className="text-xs text-black/40">
+                  <p className="text-xs text-[var(--av-text-muted)]">
                     'Needs Rework' sends the task back to In Progress so the assignee can act on your
                     feedback.
                   </p>
