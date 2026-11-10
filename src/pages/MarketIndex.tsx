@@ -83,21 +83,21 @@ export default function MarketIndex() {
     {error&&<div className="mb-4"><ClaimNote tone="warn">{error}</ClaimNote></div>}
     <div className="mb-5"><CountryMarketAnalysis /></div>
     {loading?<div className="p-12 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]"/></div>:<div className="space-y-5">
-      <section className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]">
+      <section className="rounded-2xl bg-[var(--av-surface-elevated)] p-5 shadow-[var(--av-elevation-1)]">
         <div className="flex items-center justify-between mb-4"><div><h2 className="font-semibold text-[var(--av-text)]">What your demand is saying</h2><p className="text-xs text-[var(--av-text-tertiary)] mt-1">CRM leads, last 90 days · <ClaimTag type="FACT"/></p></div><TrendingUp size={19} className="text-[var(--av-primary)]"/></div>
         {channels.length?<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">{channels.map((c:any)=><div key={c.channel} className="rounded-xl bg-[var(--av-surface)] p-4">
           <div className="text-sm font-medium text-[var(--av-text)] capitalize">{String(c.channel).replace(/_/g,' ')}</div><div className="text-2xl font-semibold text-[var(--av-text)] mt-1">{c.leads}</div><div className="text-xs text-[var(--av-text-secondary)]">leads</div>
           <div className="mt-3 flex justify-between text-xs"><span>Converted</span><span className="font-medium">{c.converted}</span></div><div className="flex justify-between text-xs"><span>Conversion</span><span className="font-medium">{c.conversion_rate==null?'—':Math.round(Number(c.conversion_rate)*100)+'%'}</span></div>
         </div>)}</div>:<ClaimNote>No CRM lead activity is recorded for the last 90 days. Avenize will not invent a market signal.</ClaimNote>}
       </section>
-      <section className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]">
+      <section className="rounded-2xl bg-[var(--av-surface-elevated)] p-5 shadow-[var(--av-elevation-1)]">
         <div className="flex items-center justify-between mb-4"><div><h2 className="font-semibold text-[var(--av-text)]">What the market is saying</h2><p className="text-xs text-[var(--av-text-tertiary)] mt-1">Recorded external observations · source-backed</p></div><MessageSquareText size={19} className="text-[var(--av-primary)]"/></div>
         {observations.length?<div className="space-y-3">{observations.map(o=><ObservationCard key={o.id} observation={o}/>)}</div>:<div className="rounded-xl border border-dashed border-[var(--av-border)] p-7 text-center">
           <MessageSquareText size={24} className="mx-auto text-[var(--av-text-muted)]"/><p className="text-sm font-medium mt-2">No market observations recorded yet</p><p className="text-xs text-[var(--av-text-secondary)] mt-1">Add a source-backed observation from research, customer conversations or approved market monitoring.</p>
           <button type="button" onClick={()=>setShowAdd(true)} className="mt-3 text-sm font-medium text-[var(--av-primary)]">Record the first signal</button>
         </div>}
       </section>
-      <section className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]"><h2 className="font-semibold text-[var(--av-text)] mb-3">External benchmarks</h2>
+      <section className="rounded-2xl bg-[var(--av-surface-elevated)] p-5 shadow-[var(--av-elevation-1)]"><h2 className="font-semibold text-[var(--av-text)] mb-3">External benchmarks</h2>
         {data?.benchmarks?.length?<div className="space-y-3">{data.benchmarks.map((b:any,i:number)=><div key={i} className="text-sm border-b border-[var(--av-border)] last:border-0 pb-3">
           <div className="flex justify-between gap-3"><div><div className="font-medium capitalize">{String(b.metric).replace(/_/g,' ')}</div>{b.geography&&<div className="text-xs text-[var(--av-text-secondary)]">{b.geography}{b.industry ? ` · ${b.industry}` : ''}</div>}</div><span className="font-semibold">{b.value}{b.currency ? ` ${b.currency}` : ''}</span></div>
           <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--av-text-muted)]"><span className="flex items-center gap-1"><ExternalLink size={11}/>{b.source}</span>{b.source_date&&<span>{formatDate(b.source_date)}</span>}{b.freshness&&<span className="capitalize">{b.freshness}</span>}</div>
@@ -106,7 +106,7 @@ export default function MarketIndex() {
       </section>
       <ClaimNote tone="info"><b>Evidence rule:</b> internal pulse is computed from recorded CRM activity. External market statements retain source, URL and observation date. Avenize never fills missing market data with fabricated numbers.</ClaimNote>
     </div>}
-    {showAdd&&<div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={()=>setShowAdd(false)}><div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5" onClick={e=>e.stopPropagation()}>
+    {showAdd&&<div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={()=>setShowAdd(false)}><div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5" onClick={e=>e.stopPropagation()}>
       <div className="flex justify-between mb-4"><div><h2 className="font-semibold text-lg">Record a market signal</h2><p className="text-xs text-[var(--av-text-secondary)] mt-1">Use a real source. This becomes part of the evidence trail.</p></div><button type="button" onClick={()=>setShowAdd(false)} className="text-sm">Close</button></div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Signal type"><select value={form.signal_type} onChange={e=>setForm({...form,signal_type:e.target.value as typeof SIGNAL_TYPES[number]})}>{SIGNAL_TYPES.map(x=><option key={x}>{x}</option>)}</select></Field>
