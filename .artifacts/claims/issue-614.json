@@ -1,17 +1,11 @@
 {
  "issue": 614,
- "run_id": "automation-b-20261101T0630Z",
- "claimed_at": "2026-11-01T06:31:00Z",
- "status": "completed",
- "branch": "openhands/wire-convergence-guards-ci",
- "base": "main",
- "mode": "DEDUP_VERIFY_PLUS_NEXT_BLOCKER",
- "note": "PR #617 (draft, head d0a7bc04) already implements #614; per dedup rule, verify not compete. Prior runs verified 3x and filed #635 (GAP-C, human scope decision). This run: (1) re-verify #617 at its head, (2) advance queue rank 12 (do-not-stop rule): wire scripts/test_convergence_guards.sh into blocking CI - currently referenced by no workflow. No production contact. No competing fix for #614.",
- "prs_verified": [
-  617
- ],
- "completed_at": "2026-11-01T06:41:30Z",
- "outcome": "DEDUP-VERIFY honored for #614: open PR #617 (draft, head d0a7bc04) implements the fix; prior runs verified it 3x and reproduced GAP-C; #635 is the human scope decision. No competing fix written. Do-not-stop rule: advanced queue rank 12 (ci:no-migration-replay-step) - wired scripts/test_convergence_guards.sh into a blocking ci.yml job + regression test; draft PR #643 (base main). Second-apply DB replay step escalated as human scope decision. No production contact. No merge.",
- "new_pr": 643,
- "evidence_path": ".artifacts/repair-runs/automation-b-20261101T0630Z-rank12-guards-ci-wiring.json"
+ "run_id": "automation-b-20261110T0631Z",
+ "claimed_at": "2026-11-10T06:33:00Z",
+ "status": "in_progress",
+ "branch": "verification-only",
+ "base": "release/pre-ads-combined",
+ "mode": "DEDUP_VERIFY",
+ "prs_verified": [617],
+ "note": "PR #617 (draft, head d0a7bc04, base release/pre-ads-combined) already implements #614; per the dedup rule, verify not compete. Prior runs verified it 4x and filed #635 (GAP-C: candidate binding breaks under squash-merge) as a human scope decision. This run re-verifies #617 at its current head and, per the do-not-stop rule, works the next independently actionable blocker. No production contact. No competing fix for #614. No merge."
 }
