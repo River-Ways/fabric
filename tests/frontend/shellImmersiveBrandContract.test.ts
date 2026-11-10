@@ -39,6 +39,27 @@ describe('Avenize app-shell brand continuity', () => {
     expect(finance).not.toContain('border-black')
   })
 
+  it('keeps CRM, People, Meetings, Documents, Tasks and Payroll on workspace theme tokens', () => {
+    const modules = [
+      read('src/pages/CRM.tsx'),
+      read('src/pages/HumanResources.tsx'),
+      read('src/pages/Meetings.tsx'),
+      read('src/pages/DocumentsHub.tsx'),
+      read('src/pages/Tasks.tsx'),
+      read('src/pages/Payroll.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
+    }
+    expect(modules[0]).toContain('bg-black/50')
+    expect(modules[0]).not.toContain('bg-[var(--av-surface-1)]0')
+    expect(modules[1]).toContain('border-[var(--av-border)]')
+    expect(modules[2]).toContain('bg-[var(--av-surface-2)]')
+    expect(modules[3]).toContain('bg-[var(--av-surface-elevated)]')
+    expect(modules[4]).toContain('text-[var(--av-text-muted)]')
+    expect(modules[5]).toContain('bg-[var(--av-surface-2)]')
+  })
+
   it('uses selective glass on navigation surfaces with accessible fallbacks', () => {
     expect(styles).toContain('Selective liquid hierarchy')
     expect(styles).toContain('backdrop-filter: blur(16px)')
