@@ -54,6 +54,7 @@ test('public Avenize homepage progressively enhances without losing the accessib
 
   await page.getByRole('link', { name: 'Explore the experience' }).click()
   await expect(page).toHaveURL(/\/experience$/)
+  await expect(page.locator('.av-exp[data-avenize-surface="public"]')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore Avenize before you sign up.')
   const capabilityTabs = page.getByRole('tab')
   await expect(capabilityTabs).toHaveCount(5)
