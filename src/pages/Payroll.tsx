@@ -301,7 +301,7 @@ export default function PayrollPage() {
   function formatDateValue(dateStr: string): string { return formatDateLocale(dateStr) }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <AvenizePageHeader className="av-page-header--flush" title="Payroll" description="Manage payroll runs and salary payments">
@@ -377,7 +377,7 @@ export default function PayrollPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-[var(--av-border)]">
+              <thead className="bg-[var(--av-surface-2)] border-b border-[var(--av-border)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Period</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Status</th>
@@ -402,7 +402,7 @@ export default function PayrollPage() {
                   </tr>
                 ) : (
                   payrollRuns.map((run) => (
-                    <tr key={run.id} className="hover:bg-gray-50">
+                    <tr key={run.id} className="hover:bg-[var(--av-surface-2)]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-[var(--av-text-disabled)]" />
@@ -518,7 +518,7 @@ export default function PayrollPage() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                 >
                   Cancel
                 </button>
@@ -556,7 +556,7 @@ export default function PayrollPage() {
             <div className="p-6">
               {/* Summary */}
               <div className="grid grid-cols-3 gap-4 mb-6">
-                <div className="bg-gray-50 rounded-lg p-4">
+                <div className="bg-[var(--av-surface-2)] rounded-lg p-4">
                   <p className="text-xs text-[var(--av-text-muted)] uppercase">Gross Pay</p>
                   <p className="text-xl font-bold text-[var(--av-text)]">{formatCurrency(selectedRun.total_gross || 0)}</p>
                 </div>
@@ -574,7 +574,7 @@ export default function PayrollPage() {
               <h3 className="text-sm font-medium text-[var(--av-text-secondary)] mb-3">Employee Breakdown</h3>
               <div className="border border-[var(--av-border)] rounded-lg overflow-hidden">
                 <table className="w-full">
-                  <thead className="bg-gray-50">
+                  <thead className="bg-[var(--av-surface-2)]">
                     <tr>
                       <th className="px-4 py-2 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Employee</th>
                       <th className="px-4 py-2 text-right text-xs font-medium text-[var(--av-text-muted)] uppercase">Basic</th>
