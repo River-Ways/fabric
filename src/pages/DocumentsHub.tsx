@@ -526,10 +526,10 @@ export default function DocumentsHub() {
               placeholder="Search documents..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
-          <div className="flex items-center gap-1 bg-[#F8F9FA] rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-[var(--av-surface-2)] rounded-xl p-1">
             <button
               onClick={() => setViewMode('grid')}
               className={`p-2 rounded-lg transition ${viewMode === 'grid' ? 'bg-[var(--av-surface-elevated)] shadow-sm' : ''}`}
@@ -631,7 +631,7 @@ export default function DocumentsHub() {
       ) : (
         <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-surface-2)]">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase w-8">
                   <input type="checkbox" className="rounded" />
@@ -644,7 +644,7 @@ export default function DocumentsHub() {
             </thead>
             <tbody className="divide-y divide-black/5">
               {folders.map(folder => (
-                <tr key={folder.id} className="hover:bg-[#F8F9FA]/50 transition cursor-pointer" onClick={() => navigateToFolder(folder.id)}>
+                <tr key={folder.id} className="hover:bg-[var(--av-surface-2)]/50 transition cursor-pointer" onClick={() => navigateToFolder(folder.id)}>
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <input type="checkbox" className="rounded" />
                   </td>
@@ -669,7 +669,7 @@ export default function DocumentsHub() {
               {documents.map(doc => {
                 const Icon = getFileIcon(doc.type)
                 return (
-                  <tr key={doc.id} className="hover:bg-[#F8F9FA]/50 transition">
+                  <tr key={doc.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                     <td className="px-4 py-3">
                       <input 
                         type="checkbox" 
