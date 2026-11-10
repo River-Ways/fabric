@@ -94,7 +94,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-danger-soft)]/10 flex items-center justify-center">
               <TrendingDown size={20} className="text-[var(--av-danger)]" />
@@ -105,7 +105,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-warning-soft)]/10 flex items-center justify-center">
               <TrendingUp size={20} className="text-[var(--av-warning)]" />
@@ -116,7 +116,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
               <FileText size={20} className="text-[var(--av-primary)]500" />
@@ -127,7 +127,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
             </div>
           </div>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[var(--av-success-soft)]/10 flex items-center justify-center">
               <Banknote size={20} className="text-[var(--av-success)]" />
@@ -230,16 +230,16 @@ function BankingTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Bank Name" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="text" placeholder="Account Name" value={form.account_name} onChange={(e) => setForm({ ...form, account_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="text" placeholder="Account Number" value={form.account_number} onChange={(e) => setForm({ ...form, account_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <select value={form.account_type} onChange={(e) => setForm({ ...form, account_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
+          <input type="text" placeholder="Bank Name" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Account Name" value={form.account_name} onChange={(e) => setForm({ ...form, account_name: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Account Number" value={form.account_number} onChange={(e) => setForm({ ...form, account_number: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+          <select value={form.account_type} onChange={(e) => setForm({ ...form, account_type: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
             <option value="current">Current</option>
             <option value="savings">Savings</option>
             <option value="domiciliary">Domiciliary</option>
           </select>
-          <input type="number" placeholder="Current Balance (₦)" value={form.balance} onChange={(e) => setForm({ ...form, balance: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <input type="number" placeholder="Current Balance (₦)" value={form.balance} onChange={(e) => setForm({ ...form, balance: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">Add Account</button>
         </form>
       )}
@@ -247,14 +247,14 @@ function BankingTab({ businessId }: { businessId?: string }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : accounts.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <Banknote size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No bank accounts added</p>
         </div>
       ) : (
         <div className="space-y-3">
           {accounts.map((account) => (
-            <div key={account.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
+            <div key={account.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-[var(--av-primary-soft)]/10 flex items-center justify-center">
                   <Building2 size={24} className="text-[var(--av-primary)]500" />
@@ -344,7 +344,7 @@ function VATTab({ businessId }: { businessId?: string }) {
           <p className="text-sm opacity-80">Total VAT</p>
           <h2 className="text-2xl font-bold">{formatCurrency(totalVAT, 'NGN')}</h2>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <p className="text-sm text-[var(--av-text)]">Pending Filing</p>
           <h2 className="text-2xl font-bold">{records.filter(r => r.status === 'pending').length}</h2>
         </div>
@@ -358,19 +358,19 @@ function VATTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <select value={form.record_type} onChange={(e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
+          <select value={form.record_type} onChange={(e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
             <option value="sales">Sales VAT</option>
             <option value="purchase">Purchase VAT</option>
           </select>
           <div className="grid grid-cols-2 gap-3">
-            <input type="text" placeholder="Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="date" value={form.invoice_date} onChange={(e) => setForm({ ...form, invoice_date: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="text" placeholder="Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+            <input type="date" value={form.invoice_date} onChange={(e) => setForm({ ...form, invoice_date: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           </div>
-          <input type="text" placeholder="Client Name" value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Client Name" value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Base Amount (₦)" value={form.base_amount} onChange={(e) => setForm({ ...form, base_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="number" placeholder="VAT Amount (₦)" value={form.vat_amount} onChange={(e) => setForm({ ...form, vat_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Base Amount (₦)" value={form.base_amount} onChange={(e) => setForm({ ...form, base_amount: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+            <input type="number" placeholder="VAT Amount (₦)" value={form.vat_amount} onChange={(e) => setForm({ ...form, vat_amount: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           </div>
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">Add Record</button>
         </form>
@@ -379,14 +379,14 @@ function VATTab({ businessId }: { businessId?: string }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : records.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <FileText size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No VAT records</p>
         </div>
       ) : (
         <div className="space-y-3">
           {records.map((record) => (
-            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
+            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs px-2 py-0.5 rounded ${record.record_type === 'sales' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'}`}>
@@ -486,16 +486,16 @@ function WHTTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <select value={form.record_type} onChange={(e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
+          <select value={form.record_type} onChange={(e) => setForm({ ...form, record_type: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
             <option value="withheld">WHT Withheld</option>
             <option value="received">WHT Received</option>
           </select>
-          <input type="text" placeholder="Beneficiary Name" value={form.beneficiary_name} onChange={(e) => setForm({ ...form, beneficiary_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="text" placeholder="Service Type (e.g., Rent, Consulting)" value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Beneficiary Name" value={form.beneficiary_name} onChange={(e) => setForm({ ...form, beneficiary_name: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Service Type (e.g., Rent, Consulting)" value={form.service_type} onChange={(e) => setForm({ ...form, service_type: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Gross Amount (₦)" value={form.gross_amount} onChange={(e) => setForm({ ...form, gross_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="number" placeholder="WHT Rate (%)" value={form.withholding_rate} onChange={(e) => setForm({ ...form, withholding_rate: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Gross Amount (₦)" value={form.gross_amount} onChange={(e) => setForm({ ...form, gross_amount: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+            <input type="number" placeholder="WHT Rate (%)" value={form.withholding_rate} onChange={(e) => setForm({ ...form, withholding_rate: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           </div>
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">Add Record</button>
         </form>
@@ -504,14 +504,14 @@ function WHTTab({ businessId }: { businessId?: string }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : records.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <Receipt size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No WHT records</p>
         </div>
       ) : (
         <div className="space-y-3">
           {records.map((record) => (
-            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
+            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs px-2 py-0.5 rounded ${record.record_type === 'withheld' ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' : 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]'}`}>
@@ -605,7 +605,7 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
           <p className="text-sm opacity-80">Total Outstanding</p>
           <h2 className="text-2xl font-bold">{formatCurrency(totalOutstanding, 'NGN')}</h2>
         </div>
-        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+        <div className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
           <p className="text-sm text-[var(--av-text)]">Overdue</p>
           <h2 className="text-2xl font-bold text-[var(--av-danger)]">{overdueCount}</h2>
         </div>
@@ -619,18 +619,18 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Client Name" value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
+          <input type="text" placeholder="Client Name" value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="email" placeholder="Email" value={form.client_email} onChange={(e) => setForm({ ...form, client_email: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" />
-            <input type="tel" placeholder="Phone" value={form.client_phone} onChange={(e) => setForm({ ...form, client_phone: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" />
+            <input type="email" placeholder="Email" value={form.client_email} onChange={(e) => setForm({ ...form, client_email: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
+            <input type="tel" placeholder="Phone" value={form.client_phone} onChange={(e) => setForm({ ...form, client_phone: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
           </div>
-          <input type="text" placeholder="Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Original Amount (₦)" value={form.original_amount} onChange={(e) => setForm({ ...form, original_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="number" placeholder="Outstanding (₦)" value={form.outstanding_amount} onChange={(e) => setForm({ ...form, outstanding_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Original Amount (₦)" value={form.original_amount} onChange={(e) => setForm({ ...form, original_amount: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Outstanding (₦)" value={form.outstanding_amount} onChange={(e) => setForm({ ...form, outstanding_amount: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           </div>
-          <input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">Add Debtor</button>
         </form>
       )}
@@ -638,14 +638,14 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : debtors.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <CheckCircle2 size={48} className="mx-auto text-[var(--av-success)] mb-3" />
           <p className="text-[var(--av-text)]">No outstanding debtors!</p>
         </div>
       ) : (
         <div className="space-y-3">
           {debtors.map((debtor) => (
-            <div key={debtor.id} className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+            <div key={debtor.id} className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{debtor.client_name}</h3>
@@ -744,15 +744,15 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
-          <input type="text" placeholder="Supplier Name" value={form.supplier_name} onChange={(e) => setForm({ ...form, supplier_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="email" placeholder="Email" value={form.supplier_email} onChange={(e) => setForm({ ...form, supplier_email: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
-          <input type="text" placeholder="Bill/Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
+          <input type="text" placeholder="Supplier Name" value={form.supplier_name} onChange={(e) => setForm({ ...form, supplier_name: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+          <input type="email" placeholder="Email" value={form.supplier_email} onChange={(e) => setForm({ ...form, supplier_email: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
+          <input type="text" placeholder="Bill/Invoice Number" value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
-            <input type="number" placeholder="Original Amount (₦)" value={form.original_amount} onChange={(e) => setForm({ ...form, original_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-            <input type="number" placeholder="Outstanding (₦)" value={form.outstanding_amount} onChange={(e) => setForm({ ...form, outstanding_amount: e.target.value })} className="rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Original Amount (₦)" value={form.original_amount} onChange={(e) => setForm({ ...form, original_amount: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
+            <input type="number" placeholder="Outstanding (₦)" value={form.outstanding_amount} onChange={(e) => setForm({ ...form, outstanding_amount: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           </div>
-          <input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
+          <input type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">Add Creditor</button>
         </form>
       )}
@@ -760,14 +760,14 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : creditors.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <CreditCard size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No creditors</p>
         </div>
       ) : (
         <div className="space-y-3">
           {creditors.map((creditor) => (
-            <div key={creditor.id} className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+            <div key={creditor.id} className="av-visual-card av-visual-card--signal bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{creditor.supplier_name}</h3>
