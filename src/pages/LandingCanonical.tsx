@@ -94,7 +94,8 @@ export default function LandingCanonical() {
             <a href="#why"><b>01</b> Why Avenize</a>
             <a href="#business"><b>02</b> Business in motion</a>
             <a href="#experience"><b>03</b> Perspectives</a>
-            <Link to="/pricing"><b>04</b> Pricing</Link>
+            <a href="#platform"><b>04</b> Platform</a>
+            <Link to="/pricing"><b>05</b> Pricing</Link>
           </nav>
           <div className="av-home-nav__actions">
             <span className="av-home-nav__status"><i /> Connected business system</span>
@@ -113,7 +114,8 @@ export default function LandingCanonical() {
               ['#business', '02', 'Business in motion'],
               ['#experience', '03', 'Perspectives'],
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
-            <Link to="/pricing"><b>04</b><span>Pricing</span><ArrowRight size={16} /></Link>
+            <a href="#platform" onClick={() => setOpen(false)}><b>04</b><span>Platform</span><ArrowRight size={16} /></a>
+            <Link to="/pricing"><b>05</b><span>Pricing</span><ArrowRight size={16} /></Link>
             <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
           </div>
         )}
@@ -267,6 +269,34 @@ export default function LandingCanonical() {
               ['Context at the moment of action', 'The why, who, money and next step stay close to the work.'],
               ['A system that improves with you', 'The more your business runs through Avenize, the clearer its operating picture becomes.'],
             ].map(([title, copy], i) => <article key={title} className="border-t border-black/15 pt-5"><span className="text-xs font-bold text-[var(--av-text-muted)]">0{i + 1}</span><h3 className="mt-8 text-2xl font-semibold tracking-tight">{title}</h3><p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--av-text-muted)]">{copy}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section id="platform" className="av-home-section">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div data-home-reveal>
+            <p className="av-home-eyebrow">Explore the platform</p>
+            <h2 className="av-home-section-title">See how each part of the business works.</h2>
+            <p className="av-home-section-copy">Avenize connects customers, money, people and work. Open any area to see what it manages and how it stays connected to the rest of the business.</p>
+          </div>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-home-reveal>
+            {[
+              ['/features/crm', 'Customers & Sales', 'Contacts, leads and deals from first enquiry to won.'],
+              ['/features/finance', 'Money', 'Invoices, expenses and the cash picture in one place.'],
+              ['/features/projects', 'Work', 'Projects and tasks with owners, due dates and progress.'],
+              ['/features/people', 'People', 'Team, roles, attendance and leave connected to the work.'],
+              ['/features/inventory', 'Inventory', 'Stock levels, movements and low-stock awareness.'],
+              ['/features/accounting', 'Accounting', 'Books, journals and reporting built on real transactions.'],
+              ['/features/tasks', 'Tasks', 'What is open, in progress and done — across the whole team.'],
+              ['/features/automations', 'Automations', 'Repetitive steps handled so nothing is forgotten.'],
+            ].map(([href, title, copy]) => (
+              <a key={href} href={href} className="border-t border-black/15 pt-5 no-underline transition hover:border-black/40">
+                <h3 className="text-lg font-semibold tracking-tight text-[var(--av-text)]">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--av-text-muted)]">{copy}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--av-primary)]">Explore <ArrowRight size={13} /></span>
+              </a>
+            ))}
           </div>
         </div>
       </section>
