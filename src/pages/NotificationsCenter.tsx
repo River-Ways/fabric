@@ -144,8 +144,8 @@ export default function NotificationsCenterPage() {
             <Bell size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Notifications</h1>
-            <p className="text-sm text-black">
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Notifications</h1>
+            <p className="text-sm text-[var(--av-text)]">
               {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up!'}
             </p>
           </div>
@@ -164,9 +164,9 @@ export default function NotificationsCenterPage() {
             onClick={() => navigate('/app/notifications')}
             aria-label="Notification preferences"
             title="Notification preferences"
-            className="p-2 rounded-lg hover:bg-black/10"
+            className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]"
           >
-            <Settings size={20} className="text-black" />
+            <Settings size={20} className="text-[var(--av-text)]" />
           </button>
         </div>
       </div>
@@ -176,7 +176,7 @@ export default function NotificationsCenterPage() {
         <button
           onClick={() => setFilter('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium ${
-            filter === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+            filter === 'all' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
           }`}
         >
           All
@@ -184,18 +184,18 @@ export default function NotificationsCenterPage() {
         <button
           onClick={() => setFilter('unread')}
           className={`px-4 py-2 rounded-lg text-sm font-medium ${
-            filter === 'unread' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+            filter === 'unread' ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
           }`}
         >
           Unread {unreadCount > 0 && `(${unreadCount})`}
         </button>
-        <div className="h-8 w-px bg-black/10" />
+        <div className="h-8 w-px bg-[var(--av-surface-2)]" />
         {types.map(type => (
           <button
             key={type}
             onClick={() => setFilterType(filterType === type ? 'all' : type)}
             className={`px-4 py-2 rounded-lg text-sm font-medium capitalize ${
-              filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-white border border-black/10'
+              filterType === type ? 'bg-[var(--av-primary, #4285F4)] text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
             }`}
           >
             {type}
@@ -204,15 +204,15 @@ export default function NotificationsCenterPage() {
       </div>
 
       {/* Notifications List */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-black">
+          <div className="p-12 text-center text-[var(--av-text)]">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading...
           </div>
         ) : filteredNotifications.length === 0 ? (
-          <div className="p-12 text-center text-black">
-            <Bell size={48} className="mx-auto mb-4 text-black/50" />
+          <div className="p-12 text-center text-[var(--av-text)]">
+            <Bell size={48} className="mx-auto mb-4 text-[var(--av-text-secondary)]" />
             <p className="font-medium mb-2">No notifications</p>
             <p className="text-sm">You're all caught up!</p>
           </div>
@@ -225,7 +225,7 @@ export default function NotificationsCenterPage() {
               return (
                 <div
                   key={notification.id}
-                  className={`p-4 hover:bg-black/10 transition ${
+                  className={`p-4 hover:bg-[var(--av-surface-2)] transition ${
                     !notification.is_read ? 'bg-[var(--av-primary-soft)]/50' : ''
                   }`}
                 >
@@ -235,7 +235,7 @@ export default function NotificationsCenterPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className={`font-medium ${!notification.is_read ? 'text-black' : 'text-black/70'}`}>
+                        <span className={`font-medium ${!notification.is_read ? 'text-[var(--av-text)]' : 'text-[var(--av-text-secondary)]'}`}>
                           {notification.title}
                         </span>
                         {!notification.is_read && (
@@ -243,9 +243,9 @@ export default function NotificationsCenterPage() {
                         )}
                       </div>
                       {notification.message && (
-                        <p className="text-sm text-black/60 line-clamp-2">{notification.message}</p>
+                        <p className="text-sm text-[var(--av-text-secondary)] line-clamp-2">{notification.message}</p>
                       )}
-                      <div className="flex items-center gap-2 mt-2 text-xs text-black">
+                      <div className="flex items-center gap-2 mt-2 text-xs text-[var(--av-text)]">
                         <Clock size={12} />
                         {formatDateTime(new Date(notification.created_at))}
                       </div>
@@ -254,10 +254,10 @@ export default function NotificationsCenterPage() {
                       {!notification.is_read && (
                         <button
                           onClick={() => markAsRead(notification.id)}
-                          className="p-2 hover:bg-black/10 rounded-lg"
+                          className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
                           title="Mark as read"
                         >
-                          <Check size={16} className="text-black" />
+                          <Check size={16} className="text-[var(--av-text)]" />
                         </button>
                       )}
                       <button
