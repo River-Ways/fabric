@@ -1,7 +1,6 @@
 import { StrictMode, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { configure, define } from '@surdeddd/liquidglass/element'
 import AvenizeLiquidMark from '../components/AvenizeLiquidMark'
 import AvenizeShaderField from '../components/AvenizeShaderField'
 
@@ -27,17 +26,15 @@ if (mountRoot) {
   )
 }
 
-try {
-  configure({ overlayZIndex: 20 })
-  define()
-  document.querySelectorAll('liquid-glass').forEach((surface) => {
-    surface.addEventListener('liquid-glass:backendchange', (event) => {
-      const backend = (event as CustomEvent<string>).detail
-      if (backend) (surface as HTMLElement).dataset.backend = backend
+if (document.querySelector('liquid-glass')) {
+  void import('@surdeddd/liquidglass/element')
+    .then(({ configure, define }) => {
+      configure({ overlayZIndex: 20 })
+      define()
     })
-  })
-} catch {
-  document.documentElement.dataset.liquidGlass = 'fallback'
+    .catch(() => {
+      document.documentElement.dataset.liquidGlass = 'fallback'
+    })
 }
 
 const map = document.getElementById('relationship-map')
