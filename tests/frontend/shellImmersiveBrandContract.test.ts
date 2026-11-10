@@ -292,4 +292,16 @@ describe('Avenize app-shell brand continuity', () => {
     expect(signing).toContain('w-full bg-white rounded-xl border-2 border-[var(--av-border)] touch-none cursor-crosshair')
   })
 
+
+  it('keeps equipment and quality-control workspaces theme-safe and mobile-friendly', () => {
+    const equipment = read('src/pages/Equipment.tsx')
+    const lab = read('src/pages/LabQC.tsx')
+    for (const source of [equipment, lab]) {
+      expect(source).toContain('bg-[var(--av-surface-elevated)]')
+      expect(source).toContain('border-[var(--av-border)]')
+      expect(source).toContain('grid-cols-1 sm:grid-cols-3')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
+    }
+  })
+
 })
