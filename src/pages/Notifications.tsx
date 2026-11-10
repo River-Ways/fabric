@@ -147,13 +147,13 @@ export default function NotificationSettings() {
     <div className="max-w-3xl mx-auto pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-black">Notification Settings</h1>
-          <p className="text-sm text-black mt-1">Choose how you want to be notified</p>
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Notification Settings</h1>
+          <p className="text-sm text-[var(--av-text)] mt-1">Choose how you want to be notified</p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={resetToDefaults}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm hover:bg-black/[0.03]"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-2)]"
           >
             <RotateCcw size={16} />
             Reset
@@ -170,14 +170,14 @@ export default function NotificationSettings() {
       </div>
 
       {/* In-App Notifications */}
-      <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <section className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-[#111111]/10 flex items-center justify-center">
             <Bell size={20} className="text-[#111111]" />
           </div>
           <div>
             <h2 className="font-semibold">In-App Notifications</h2>
-            <p className="text-sm text-black">Notifications you see inside the app</p>
+            <p className="text-sm text-[var(--av-text)]">Notifications you see inside the app</p>
           </div>
         </div>
 
@@ -229,14 +229,14 @@ export default function NotificationSettings() {
       </section>
 
       {/* Email Notifications */}
-      <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <section className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
             <Mail size={20} className="text-[var(--av-primary)]" />
           </div>
           <div>
             <h2 className="font-semibold">Email Notifications</h2>
-            <p className="text-sm text-black">Get important updates delivered to your inbox</p>
+            <p className="text-sm text-[var(--av-text)]">Get important updates delivered to your inbox</p>
           </div>
         </div>
 
@@ -266,8 +266,8 @@ export default function NotificationSettings() {
             onChange={() => togglePreference('email_reminders')}
           />
           
-          <div className="border-t border-black/[0.06] pt-4 mt-4">
-            <p className="text-sm font-medium text-black mb-3">Marketing Emails</p>
+          <div className="border-t border-[var(--av-border)] pt-4 mt-4">
+            <p className="text-sm font-medium text-[var(--av-text)] mb-3">Marketing Emails</p>
             <PreferenceToggle
               label="Weekly Digest"
               description="Summary of your week's activity"
@@ -304,17 +304,17 @@ export default function NotificationSettings() {
       </section>
 
       {/* SMS Notifications */}
-      <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <section className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center">
             <MessageSquare size={20} className="text-[var(--av-success)]" />
           </div>
           <div>
             <h2 className="font-semibold">SMS Notifications</h2>
-            <p className="text-sm text-black">Get important updates via text message</p>
+            <p className="text-sm text-[var(--av-text)]">Get important updates via text message</p>
           </div>
         </div>
-        <p className="text-sm text-black/60">
+        <p className="text-sm text-[var(--av-text-secondary)]">
           SMS delivery is not available in this deployment. Use in-app and email notifications instead.
         </p>
       </section>
@@ -345,7 +345,7 @@ function PreferenceToggle({
 }) {
   return (
     <label className={`flex items-start gap-3 p-3 rounded-xl cursor-pointer transition ${
-      highlight ? 'bg-[var(--av-warning-soft)]/50 hover:bg-[var(--av-warning-soft)]' : 'hover:bg-black/10'
+      highlight ? 'bg-[var(--av-warning-soft)]/50 hover:bg-[var(--av-warning-soft)]' : 'hover:bg-[var(--av-surface-2)]'
     }`}>
       <div className="relative mt-0.5">
         <input
@@ -364,7 +364,7 @@ function PreferenceToggle({
       </div>
       <div className="flex-1">
         <div className="font-medium text-sm">{label}</div>
-        <div className="text-xs text-black">{description}</div>
+        <div className="text-xs text-[var(--av-text)]">{description}</div>
       </div>
     </label>
   )
