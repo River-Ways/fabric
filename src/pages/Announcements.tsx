@@ -165,7 +165,7 @@ export default function AnnouncementsPage() {
   }
 
   const priorityConfig: Record<string, { bg: string; text: string; border: string; icon: any }> = {
-    low: { bg: 'bg-white', text: 'text-black', border: 'border-black', icon: Info },
+    low: { bg: 'bg-[var(--av-surface-elevated)]', text: 'text-[var(--av-text)]', border: 'border-[var(--av-border)]', icon: Info },
     normal: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]', border: 'border-[var(--av-primary)]/30', icon: Info },
     high: { bg: 'bg-[var(--av-warning-soft)]', text: 'text-[var(--av-warning)]', border: 'border-[var(--av-warning)]/30', icon: AlertTriangle },
     urgent: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]', border: 'border-[var(--av-danger)]/30', icon: AlertCircle },
@@ -187,8 +187,8 @@ export default function AnnouncementsPage() {
             <Megaphone size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Announcements</h1>
-            <p className="text-sm text-black">Company updates and notifications</p>
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Announcements</h1>
+            <p className="text-sm text-[var(--av-text)]">Company updates and notifications</p>
           </div>
         </div>
         {isAdmin && (
@@ -211,7 +211,7 @@ export default function AnnouncementsPage() {
             className={`px-4 py-2 rounded-lg text-sm font-medium capitalize ${
               filter === f 
                 ? 'bg-[var(--av-primary, var(--av-primary))] text-white' 
-                : 'bg-white border border-black/10'
+                : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
             }`}
           >
             {f}
@@ -222,7 +222,7 @@ export default function AnnouncementsPage() {
       {/* Pinned Section */}
       {(isAdmin ? announcements : userAnnouncements).filter(a => a.is_pinned && a.status === 'active').length > 0 && (
         <div className="mb-6">
-          <h3 className="text-sm font-medium text-black mb-3 flex items-center gap-2">
+          <h3 className="text-sm font-medium text-[var(--av-text)] mb-3 flex items-center gap-2">
             <Pin size={14} />
             Pinned
           </h3>
@@ -247,13 +247,13 @@ export default function AnnouncementsPage() {
       {/* All Announcements */}
       <div className="space-y-3">
         {loading ? (
-          <div className="text-center py-12 text-black">
+          <div className="text-center py-12 text-[var(--av-text)]">
             <RefreshCw size={24} className="mx-auto animate-spin mb-2" />
             Loading...
           </div>
         ) : filteredAnnouncements.length === 0 ? (
-          <div className="text-center py-12 text-black bg-white rounded-2xl border border-black/[0.06]">
-            <Megaphone size={48} className="mx-auto mb-4 text-black/50" />
+          <div className="text-center py-12 text-[var(--av-text)] bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+            <Megaphone size={48} className="mx-auto mb-4 text-[var(--av-text-secondary)]" />
             <p className="font-medium mb-2">No announcements</p>
             <p className="text-sm">
               {isAdmin ? 'Create your first announcement' : 'No new announcements'}
@@ -308,7 +308,7 @@ function AnnouncementCard({
 
   return (
     <div 
-      className={`bg-white rounded-xl border ${priority.border} overflow-hidden ${
+      className={`bg-[var(--av-surface-elevated)] rounded-xl border ${priority.border} overflow-hidden ${
         !isViewed ? 'ring-2 ring-blue-100' : ''
       }`}
       onClick={() => !isViewed && onView()}
@@ -324,12 +324,12 @@ function AnnouncementCard({
               <span className={`px-2 py-0.5 rounded text-xs font-medium uppercase ${priority.bg} ${priority.text}`}>
                 {announcement.priority}
               </span>
-              <span className="text-xs text-black">
+              <span className="text-xs text-[var(--av-text)]">
                 {formatDate(new Date(announcement.created_at))}
               </span>
             </div>
             <h3 className="font-semibold">{announcement.title}</h3>
-            <div className="mt-2 text-sm text-black/60 whitespace-pre-wrap">
+            <div className="mt-2 text-sm text-[var(--av-text-secondary)] whitespace-pre-wrap">
               {expanded ? announcement.content : announcement.content.slice(0, 200)}
               {announcement.content.length > 200 && !expanded && '...'}
             </div>
@@ -347,13 +347,13 @@ function AnnouncementCard({
         <div className="mt-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             {announcement.author && (
-              <div className="flex items-center gap-2 text-sm text-black">
+              <div className="flex items-center gap-2 text-sm text-[var(--av-text)]">
                 <Avatar name={announcement.author.full_name || 'Staff'} src={announcement.author.avatar_url} size={24} />
                 {announcement.author.full_name}
               </div>
             )}
             {isAdmin && (
-              <span className="flex items-center gap-1 text-xs text-black">
+              <span className="flex items-center gap-1 text-xs text-[var(--av-text)]">
                 <Eye size={12} />
                 {announcement.view_count || 0} views
               </span>
@@ -372,10 +372,10 @@ function AnnouncementCard({
             {isAdmin && (
               <>
                 <button onClick={onTogglePin} className="p-1.5 rounded hover:bg-black/10">
-                  <Pin size={16} className={announcement.is_pinned ? 'text-[var(--av-warning)]' : 'text-black'} />
+                  <Pin size={16} className={announcement.is_pinned ? 'text-[var(--av-warning)]' : 'text-[var(--av-text)]'} />
                 </button>
                 <button onClick={onEdit} className="p-1.5 rounded hover:bg-black/10">
-                  <Edit2 size={16} className="text-black" />
+                  <Edit2 size={16} className="text-[var(--av-text)]" />
                 </button>
                 <button onClick={onDelete} className="p-1.5 rounded hover:bg-[var(--av-danger-soft)]">
                   <Trash2 size={16} className="text-[var(--av-danger)]" />
@@ -440,7 +440,7 @@ function AnnouncementModal({
               type="text"
               value={form.title}
               onChange={e => setForm({ ...form, title: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               placeholder="Announcement title"
               required
             />
@@ -451,7 +451,7 @@ function AnnouncementModal({
             <textarea
               value={form.content}
               onChange={e => setForm({ ...form, content: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
               rows={6}
               placeholder="Write your announcement..."
               required
@@ -464,7 +464,7 @@ function AnnouncementModal({
               <select
                 value={form.priority}
                 onChange={e => setForm({ ...form, priority: e.target.value as any })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               >
                 <option value="low">Low</option>
                 <option value="normal">Normal</option>
@@ -478,7 +478,7 @@ function AnnouncementModal({
                 type="date"
                 value={form.start_date}
                 onChange={e => setForm({ ...form, start_date: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-black/10"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
               />
             </div>
           </div>
