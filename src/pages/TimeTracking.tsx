@@ -37,7 +37,7 @@ const LEAVE_TYPES = [
   { value: 'vacation', label: 'Vacation', icon: Plane, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'sick', label: 'Sick Leave', icon: Heart, color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
   { value: 'personal', label: 'Personal', icon: User, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
-  { value: 'unpaid', label: 'Unpaid', icon: Clock, color: 'bg-white text-black' },
+  { value: 'unpaid', label: 'Unpaid', icon: Clock, color: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]' },
 ]
 
 export default function TimeTracking() {
@@ -336,14 +336,14 @@ export default function TimeTracking() {
         <div className="flex gap-2">
           <button
             onClick={() => setShowManualModal(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <Plus size={14} />
             Manual
           </button>
           <button
             onClick={() => setShowTimeOffModal(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <Calendar size={14} />
             Time Off
@@ -352,9 +352,9 @@ export default function TimeTracking() {
       </AvenizePageHeader>
 
       {/* Timer Card */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <div className="text-center">
-          <div className="text-5xl font-mono font-bold text-black mb-4">
+          <div className="text-5xl font-mono font-bold text-[var(--av-text)] mb-4">
             {formatElapsed(elapsed)}
           </div>
           <div className="flex justify-center gap-3">
@@ -379,7 +379,7 @@ export default function TimeTracking() {
             )}
           </div>
           {activeEntry && (
-            <p className="text-sm text-black mt-3">
+            <p className="text-sm text-[var(--av-text)] mt-3">
               {activeEntry.description || 'Tracking time...'}
             </p>
           )}
@@ -404,7 +404,7 @@ export default function TimeTracking() {
               timesheet.status === 'approved' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
               timesheet.status === 'submitted' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
               timesheet.status === 'rejected' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
-              'bg-gray-100 text-gray-600'
+              'bg-[var(--av-surface-2)] text-[var(--av-text-secondary)]'
             }`}>
               {timesheet.status === 'reopened' ? 'needs edits' : timesheet.status}
             </span>
@@ -456,14 +456,14 @@ export default function TimeTracking() {
           <div
             key={date.toISOString()}
             className={`p-3 rounded-xl text-center ${
-              isToday ? 'avenize-gradient text-white' : 'bg-white border border-black/[0.06]'
+              isToday ? 'avenize-gradient text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
             }`}
           >
-            <p className={`text-xs ${isToday ? 'text-white/80' : 'text-black'}`}>
+            <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
               {WEEKDAYS[date.getDay()]}
             </p>
             <p className="text-lg font-bold">{date.getDate()}</p>
-            <p className={`text-xs ${isToday ? 'text-white/80' : 'text-black'}`}>
+            <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
               {summary ? `${Math.round(summary.total_minutes / 60)}h` : '—'}
             </p>
             {summary?.goal_met && (
@@ -475,22 +475,22 @@ export default function TimeTracking() {
 
       {/* Week Summary */}
       <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <div className="flex items-center gap-2 text-black mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <div className="flex items-center gap-2 text-[var(--av-text)] mb-1">
             <Clock size={16} />
             <span className="text-xs">Total Hours</span>
           </div>
           <p className="text-2xl font-bold">{(weekTotal / 60).toFixed(1)}</p>
         </div>
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <div className="flex items-center gap-2 text-black mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <div className="flex items-center gap-2 text-[var(--av-text)] mb-1">
             <Target size={16} />
             <span className="text-xs">Target</span>
           </div>
           <p className="text-2xl font-bold">40h</p>
         </div>
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <div className="flex items-center gap-2 text-black mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <div className="flex items-center gap-2 text-[var(--av-text)] mb-1">
             <TrendingUp size={16} />
             <span className="text-xs">Progress</span>
           </div>
@@ -504,13 +504,13 @@ export default function TimeTracking() {
       <h3 className="font-medium mb-3">This Week's Entries</h3>
       <div className="space-y-2">
         {entries.length === 0 ? (
-          <div className="bg-white rounded-xl border border-black/[0.06] p-6 text-center">
-            <Clock className="w-10 h-10 mx-auto text-black/50 mb-2" />
-            <p className="text-black">No time entries this week</p>
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-6 text-center">
+            <Clock className="w-10 h-10 mx-auto text-[var(--av-text-muted)] mb-2" />
+            <p className="text-[var(--av-text)]">No time entries this week</p>
           </div>
         ) : (
           entries.map((entry) => (
-            <div key={entry.id} className="bg-white rounded-xl border border-black/[0.06] p-4">
+            <div key={entry.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
@@ -518,7 +518,7 @@ export default function TimeTracking() {
                   </div>
                   <div>
                     <p className="font-medium">{entry.description || 'No description'}</p>
-                    <p className="text-sm text-black">
+                    <p className="text-sm text-[var(--av-text)]">
                       {formatDate(new Date(entry.start_time))} •{' '}
                       {formatTime(entry.start_time)} -{' '}
                       {entry.end_time ? formatTime(entry.end_time) : 'now'}
@@ -530,7 +530,7 @@ export default function TimeTracking() {
                     {entry.duration_minutes ? `${Math.round(entry.duration_minutes / 60 * 10) / 10}h` : 'Active'}
                   </p>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${
-                    entry.billable ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-white text-black'
+                    entry.billable ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
                   }`}>
                     {entry.billable ? 'Billable' : 'Non-billable'}
                   </span>
@@ -544,8 +544,8 @@ export default function TimeTracking() {
       {/* Manual Entry Modal */}
       {showManualModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl">
-            <div className="p-6 border-b border-black/[0.06]">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-md shadow-xl">
+            <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="font-semibold">Add Manual Entry</h2>
             </div>
             <div className="p-6 space-y-4">
@@ -555,7 +555,7 @@ export default function TimeTracking() {
                   value={manualForm.description}
                   onChange={(e) => setManualForm({ ...manualForm, description: e.target.value })}
                   placeholder="What did you work on?"
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
               </div>
               <div>
@@ -564,7 +564,7 @@ export default function TimeTracking() {
                   type="date"
                   value={manualForm.date}
                   onChange={(e) => setManualForm({ ...manualForm, date: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -574,7 +574,7 @@ export default function TimeTracking() {
                     type="time"
                     value={manualForm.startTime}
                     onChange={(e) => setManualForm({ ...manualForm, startTime: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
                 <div>
@@ -583,7 +583,7 @@ export default function TimeTracking() {
                     type="time"
                     value={manualForm.endTime}
                     onChange={(e) => setManualForm({ ...manualForm, endTime: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
               </div>
@@ -597,8 +597,8 @@ export default function TimeTracking() {
                 <span className="text-sm">Billable hours</span>
               </label>
             </div>
-            <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
-              <button onClick={() => setShowManualModal(false)} className="px-4 py-2 rounded-lg border border-black/10">
+            <div className="px-6 py-4 border-t border-[var(--av-border)] flex justify-end gap-2">
+              <button onClick={() => setShowManualModal(false)} className="px-4 py-2 rounded-lg border border-[var(--av-border)]">
                 Cancel
               </button>
               <button onClick={handleAddManual} disabled={saving} className="px-4 py-2 rounded-lg avenize-gradient text-white font-medium disabled:opacity-50">
@@ -612,8 +612,8 @@ export default function TimeTracking() {
       {/* Time Off Modal */}
       {showTimeOffModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl">
-            <div className="p-6 border-b border-black/[0.06]">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-md shadow-xl">
+            <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="font-semibold">Request Time Off</h2>
             </div>
             <div className="p-6 space-y-4">
@@ -629,7 +629,7 @@ export default function TimeTracking() {
                         className={`p-3 rounded-xl border text-left ${
                           timeOffForm.leaveType === type.value
                             ? `${type.color} border-transparent`
-                            : 'border-black/10'
+                            : 'border-[var(--av-border)]'
                         }`}
                       >
                         <Icon size={18} className="mb-1" />
@@ -646,7 +646,7 @@ export default function TimeTracking() {
                     type="date"
                     value={timeOffForm.startDate}
                     onChange={(e) => setTimeOffForm({ ...timeOffForm, startDate: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
                 <div>
@@ -655,7 +655,7 @@ export default function TimeTracking() {
                     type="date"
                     value={timeOffForm.endDate}
                     onChange={(e) => setTimeOffForm({ ...timeOffForm, endDate: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
               </div>
@@ -666,12 +666,12 @@ export default function TimeTracking() {
                   onChange={(e) => setTimeOffForm({ ...timeOffForm, reason: e.target.value })}
                   placeholder="Any additional details..."
                   rows={2}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
                 />
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
-              <button onClick={() => setShowTimeOffModal(false)} className="px-4 py-2 rounded-lg border border-black/10">
+            <div className="px-6 py-4 border-t border-[var(--av-border)] flex justify-end gap-2">
+              <button onClick={() => setShowTimeOffModal(false)} className="px-4 py-2 rounded-lg border border-[var(--av-border)]">
                 Cancel
               </button>
               <button onClick={handleRequestTimeOff} disabled={saving} className="px-4 py-2 rounded-lg avenize-gradient text-white font-medium disabled:opacity-50">
