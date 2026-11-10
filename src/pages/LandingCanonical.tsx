@@ -11,7 +11,7 @@ import {
 const perspectives = [
   { name: 'See', icon: Eye, headline: 'See what is happening.', copy: 'Avenize brings the signals together before you have to chase them.', cards: ['3 decisions waiting', '1 customer needs a response', '2 projects moving off plan'] },
   { name: 'Understand', icon: Brain, headline: 'Understand why it matters.', copy: 'Relationships and context stay attached to the work, so the signal has a reason.', cards: ['Approval → next authority', 'Customer → open request', 'Project → cost exposure'] },
-  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: Operations', 'Impact: ₦480k', 'Deadline: Today'] },
+  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: who decides', 'Impact: what it is worth', 'Deadline: when it is due'] },
   { name: 'Act', icon: Play, headline: 'Act on the next meaningful step.', copy: 'The interface gets out of the way and puts the right action in reach.', cards: ['Approve request', 'Assign owner', 'Reply to customer'] },
   { name: 'Learn', icon: Sparkles, headline: 'Learn from what happened.', copy: 'Outcomes become context for the next decision instead of disappearing into history.', cards: ['Cycle time improved', 'Risk reduced', 'Customer retained'] },
   { name: 'Improve', icon: GitBranch, headline: 'Improve the way the business runs.', copy: 'Patterns become better decisions, better work and better results.', cards: ['Faster approvals', 'Clearer ownership', 'Better forecasting'] },
@@ -31,17 +31,14 @@ const roles = [
 ]
 
 const mapNodes = [
-  { key: 'customer', label: 'Customer', title: 'Acme Industries', detail: 'New request · ₦2.4m opportunity' },
-  { key: 'work', label: 'Work', title: 'Implementation', detail: '3 milestones · 1 at risk' },
-  { key: 'people', label: 'People', title: 'Operations', detail: 'Owner · Ada · 2 decisions' },
-  { key: 'money', label: 'Money', title: 'Cash outcome', detail: 'Invoice · ₦2.4m · due Friday' },
+  { key: 'customer', label: 'Customer', title: 'Request', detail: 'What the customer needs' },
+  { key: 'work', label: 'Work', title: 'Delivery', detail: 'Milestones and blockers' },
+  { key: 'people', label: 'People', title: 'Ownership', detail: 'Who acts, who approves' },
+  { key: 'money', label: 'Money', title: 'Value', detail: 'The amount it represents' },
 ]
 
-// The business map is a worked scenario, not a real customer record. It is
-// labelled as such so the company name and figures are never read as actual
-// customer outcomes.
-const MAP_EXAMPLE_NOTE = 'Illustrative example — a sample scenario, not real customer data.'
-
+// The map illustrates the shape of the connected workflow. It contains no
+// fictional customer, person, or financial record.
 function useReveal() {
   useEffect(() => {
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-home-reveal]'))
@@ -100,7 +97,8 @@ export default function LandingCanonical() {
             <a href="#business"><b>02</b> Business in motion</a>
             <a href="#experience"><b>03</b> Perspectives</a>
             <a href="#platform"><b>04</b> Platform</a>
-            <Link to="/pricing"><b>05</b> Pricing</Link>
+            <Link to="/experience"><b>05</b> Experience</Link>
+            <Link to="/pricing"><b>06</b> Pricing</Link>
           </nav>
           <div className="av-home-nav__actions">
             <span className="av-home-nav__status"><i /> Connected business system</span>
@@ -120,7 +118,8 @@ export default function LandingCanonical() {
               ['#experience', '03', 'Perspectives'],
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
             <a href="#platform" onClick={() => setOpen(false)}><b>04</b><span>Platform</span><ArrowRight size={16} /></a>
-            <Link to="/pricing"><b>05</b><span>Pricing</span><ArrowRight size={16} /></Link>
+            <Link to="/experience" onClick={() => setOpen(false)}><b>05</b><span>Experience</span><ArrowRight size={16} /></Link>
+            <Link to="/pricing"><b>06</b><span>Pricing</span><ArrowRight size={16} /></Link>
             <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
           </div>
         )}
@@ -135,6 +134,7 @@ export default function LandingCanonical() {
             <div className="av-home-actions">
               <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
               <a href="#business" className="av-home-secondary">See the business in motion <ArrowRight size={17} /></a>
+              <Link to="/experience" className="av-home-secondary">See what Avenize does <ArrowRight size={17} /></Link>
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>
@@ -204,7 +204,8 @@ export default function LandingCanonical() {
           <div data-home-reveal>
             <p className="av-home-eyebrow">The business in motion</p>
             <h2 className="av-home-section-title">Customer → Work → People → Money → Decision → Result.</h2>
-            <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move. The example below traces one such chain.</p>
+            <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
+            <p className="av-home-section-copy av-map-note">Illustrative workflow — the connections Avenize makes. Not real customer data.</p>
           </div>
 
           <div className="av-business-map" data-home-reveal aria-label="Connected business map">
@@ -220,7 +221,6 @@ export default function LandingCanonical() {
             <button type="button" aria-pressed={selectedMapNode === 'decision'} onClick={() => setSelectedMapNode('decision')} className="av-map-node av-map-node--decision" data-selected={selectedMapNode === 'decision'}><small>Decision<span className="av-map-node__hint">{selectedMapNode === 'decision' ? 'Selected' : 'Explore'}</span></small><strong>Approve the next move</strong><span>Avenize connects the customer, owner, work and money before the decision.</span></button>
             <div className="av-map-insight" aria-live="polite">
               <span className="av-map-insight__label"><Sparkles size={13} /> CONNECTION INSIGHT</span>
-              <span className="av-map-example">{MAP_EXAMPLE_NOTE}</span>
               <strong>{selectedMapNode === 'customer' ? 'Every relationship has a next move.' : selectedMapNode === 'work' ? 'Projects reveal their dependencies.' : selectedMapNode === 'people' ? 'Accountability travels with the work.' : selectedMapNode === 'money' ? 'Financial impact stays connected.' : 'Decisions use the whole picture.'}</strong>
               <p>{selectedMapNode === 'customer' ? 'Explore how a customer request connects to delivery, ownership and revenue.' : selectedMapNode === 'work' ? 'Follow milestones, blockers and owners without losing the customer context.' : selectedMapNode === 'people' ? 'See who owns the action, who approves it and what happens next.' : selectedMapNode === 'money' ? 'Connect invoices, commitments and costs to the work that created them.' : 'Bring customer, delivery, people and financial context into one decision.'}</p>
             </div>

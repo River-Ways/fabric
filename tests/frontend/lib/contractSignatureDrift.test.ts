@@ -112,3 +112,12 @@ describe('contract signature drift detection', () => {
     expect(gen).toMatch(/signature is not None|else:/)
   })
 })
+
+
+describe('contract seed generation does not rewrite migration history', () => {
+  it('writes the current seed snapshot outside the migrations directory', () => {
+    const gen = readFileSync(resolve(root, 'scripts/generate_contract_manifest.py'), 'utf8')
+    expect(gen).toContain('SEED_SQL = CONTRACT_DIR / "contract_integrity_seed.sql"')
+    expect(gen).not.toContain('SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"')
+  })
+})
