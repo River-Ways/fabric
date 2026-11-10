@@ -99,10 +99,10 @@ export default function OwnerInsights() {
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-black">Owner Insights</h1>
-          <p className="text-black/60">Your business command center</p>
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Owner Insights</h1>
+          <p className="text-[var(--av-text-secondary)]">Your business command center</p>
         </div>
-        <div className="flex items-center gap-2 text-sm text-black/60">
+        <div className="flex items-center gap-2 text-sm text-[var(--av-text-secondary)]">
           <Clock size={16} />
           <span>Last updated: {formatTime(new Date())}</span>
         </div>
@@ -139,10 +139,10 @@ export default function OwnerInsights() {
             <MetricCard label="Properties" value={String(metrics.propertyCount)} icon={BarChart3} color="blue" loading={loading} />
           </div>
 
-          <div className="bg-white rounded-xl p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-black mb-4">Recent Activity</h2>
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-[var(--av-text)] mb-4">Recent Activity</h2>
             {activity.length === 0 ? (
-              <p className="text-sm text-black/40 py-8 text-center">No recent activity recorded yet.</p>
+              <p className="text-sm text-[var(--av-text-secondary)] py-8 text-center">No recent activity recorded yet.</p>
             ) : (
               <div className="space-y-3">
                 {activity.map((item) => (
@@ -154,11 +154,11 @@ export default function OwnerInsights() {
                         item.entity_type === 'property' ? 'bg-[var(--av-warning-soft)]' : 'bg-[var(--av-primary)]'
                       }`} />
                       <div>
-                        <p className="text-sm font-medium text-black capitalize">{item.action}</p>
-                        <p className="text-xs text-black/50">by {item.user_email}</p>
+                        <p className="text-sm font-medium text-[var(--av-text)] capitalize">{item.action}</p>
+                        <p className="text-xs text-[var(--av-text-secondary)]">by {item.user_email}</p>
                       </div>
                     </div>
-                    <span className="text-xs text-black/40">
+                    <span className="text-xs text-[var(--av-text-secondary)]">
                       {formatDateTime(new Date(item.created_at))}
                     </span>
                   </div>
@@ -171,10 +171,10 @@ export default function OwnerInsights() {
 
       {activeTab === 'sarah' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-xl p-8 shadow-sm text-center">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl p-8 shadow-sm text-center">
             <Bot size={40} className="text-[var(--av-text-muted)] mx-auto mb-3" />
-            <h2 className="text-lg font-bold text-black mb-2">Help Guide Analytics</h2>
-            <p className="text-sm text-black/60 max-w-md mx-auto">
+            <h2 className="text-lg font-bold text-[var(--av-text)] mb-2">Help Guide Analytics</h2>
+            <p className="text-sm text-[var(--av-text-secondary)] max-w-md mx-auto">
               Conversation analytics for the Avenize Help Guide require a dedicated
               analytics pipeline. Connect your chat event source to populate these metrics.
             </p>
@@ -184,10 +184,10 @@ export default function OwnerInsights() {
 
       {activeTab === 'modules' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-xl p-8 shadow-sm text-center">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl p-8 shadow-sm text-center">
             <Target size={40} className="text-[var(--av-text-muted)] mx-auto mb-3" />
-            <h2 className="text-lg font-bold text-black mb-2">Module Usage</h2>
-            <p className="text-sm text-black/60 max-w-md mx-auto">
+            <h2 className="text-lg font-bold text-[var(--av-text)] mb-2">Module Usage</h2>
+            <p className="text-sm text-[var(--av-text-secondary)] max-w-md mx-auto">
               Per-module usage stats (active users, sessions, time) require session tracking.
               Enable product analytics to see how your team uses each module.
             </p>
@@ -221,7 +221,7 @@ function MetricCard({ label, value, change, icon: Icon, color, loading }: { labe
     amber: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
   }
   return (
-    <div className="bg-white rounded-xl p-5 shadow-sm">
+    <div className="bg-[var(--av-surface-elevated)] rounded-xl p-5 shadow-sm">
       <div className="flex items-start justify-between mb-3">
         <div className={`w-10 h-10 rounded-lg ${colorClasses[color]} flex items-center justify-center`}>
           <Icon size={20} />
@@ -233,10 +233,10 @@ function MetricCard({ label, value, change, icon: Icon, color, loading }: { labe
           </span>
         )}
       </div>
-      <div className="text-2xl font-bold text-black mb-1">
+      <div className="text-2xl font-bold text-[var(--av-text)] mb-1">
         {loading ? '—' : value}
       </div>
-      <div className="text-sm text-black/60">{label}</div>
+      <div className="text-sm text-[var(--av-text-secondary)]">{label}</div>
     </div>
   )
 }
