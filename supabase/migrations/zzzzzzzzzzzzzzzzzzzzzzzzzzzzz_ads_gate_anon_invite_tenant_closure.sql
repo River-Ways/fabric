@@ -1163,8 +1163,8 @@ $do$;
 -- ---------------------------------------------------------------------------
 -- F11 (CRITICAL, root cause) — the anon-executable-writer class cannot be
 -- closed by enumerating functions, because 998_create_all_missing_tables.sql
--- does `GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon, authenticated`
--- and sorts AFTER every timestamped migration. Any unguarded SECURITY DEFINER
+-- blanket-grants EXECUTE on every public function to the anonymous role
+-- (and to authenticated) and sorts AFTER every timestamped migration. Any unguarded SECURITY DEFINER
 -- writer — present or future — is therefore anon-reachable by default, which is
 -- exactly why reviews #3, #4 and #5 each found a fresh batch.
 --
