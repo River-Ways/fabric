@@ -226,7 +226,7 @@ function HealthTab({ status, onCheck }: { status: any; onCheck: () => void }) {
                   ? 'border-[var(--av-success)]/30 bg-[var(--av-success-soft)]' 
                   : status?.[check.key] === false 
                     ? 'border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)]' 
-                    : 'border-black bg-[var(--av-surface-elevated)]'
+                    : 'border-[var(--av-border)] bg-[var(--av-surface-elevated)]'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
@@ -236,7 +236,7 @@ function HealthTab({ status, onCheck }: { status: any; onCheck: () => void }) {
                 ) : status?.[check.key] === false ? (
                   <XCircle size={18} className="text-[var(--av-danger)]" />
                 ) : (
-                  <div className="w-4 h-4 rounded-full border-2 border-black" />
+                  <div className="w-4 h-4 rounded-full border-2 border-[var(--av-border)] border-t-[var(--av-primary)]" />
                 )}
               </div>
               <div className="font-medium">{check.label}</div>
