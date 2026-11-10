@@ -40,8 +40,20 @@ if (document.querySelector('liquid-glass')) {
 const map = document.getElementById('relationship-map')
 const mapScene = document.getElementById('avenize-3d-root')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+const supportsWebGL = (() => {
+  if (reducedMotion.matches) return false
+  try {
+    const probe = document.createElement('canvas')
+    const context = probe.getContext('webgl2') || probe.getContext('webgl')
+    if (!context) return false
+    context.getExtension('WEBGL_lose_context')?.loseContext()
+    return true
+  } catch {
+    return false
+  }
+})()
 
-if (map && mapScene && !reducedMotion.matches) {
+if (map && mapScene && supportsWebGL) {
   const mountScene = async () => {
     try {
       const { default: AvenizeBusinessConstellation } = await import(

@@ -87,7 +87,6 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 
 export default function AvenizeBusinessConstellation() {
   const [selected, setSelected] = useState('customer')
-  const [supported, setSupported] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
 
   useEffect(() => {
@@ -95,13 +94,6 @@ export default function AvenizeBusinessConstellation() {
     const syncMotion = () => setReducedMotion(motion.matches)
     syncMotion()
     motion.addEventListener?.('change', syncMotion)
-
-    const probe = document.createElement('canvas')
-    const context = probe.getContext('webgl2') || probe.getContext('webgl')
-    if (context) {
-      context.getExtension('WEBGL_lose_context')?.loseContext()
-      setSupported(true)
-    }
 
     return () => motion.removeEventListener?.('change', syncMotion)
   }, [])
@@ -115,7 +107,7 @@ export default function AvenizeBusinessConstellation() {
     return () => window.removeEventListener('avenize:map-select', onSelect)
   }, [])
 
-  if (!supported || reducedMotion) return null
+  if (reducedMotion) return null
 
   return (
     <div className="av-3d-canvas" data-avenize-3d="true" aria-hidden="true">

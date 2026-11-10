@@ -25,6 +25,8 @@ describe('Avenize immersive public identity contract', () => {
     expect(html).toContain('class="relationship-node')
     expect(html).toContain('aria-pressed="true"')
     expect(entry).toContain("window.dispatchEvent(new CustomEvent('avenize:map-select'")
+    expect(entry).toContain("const supportsWebGL = (() => {")
+    expect(entry).toContain("if (map && mapScene && supportsWebGL)")
     expect(constellation).toContain("if (!supported || reducedMotion) return null")
     expect(constellation).toContain('frameloop="demand"')
     expect(constellation).toContain("powerPreference: 'low-power'")
