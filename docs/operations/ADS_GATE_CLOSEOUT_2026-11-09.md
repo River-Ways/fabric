@@ -330,3 +330,37 @@ Work shipped on the candidate this session:
 
 **Not done (blocked, not faked):** independent review (no second reviewer
 available), payment sandbox verification (needs owner authorization).
+
+
+## Evidence boundary — what the battery proves (exact identities)
+
+Two identities must stay distinct; the battery was executed against the first.
+
+| Identity | SHA | Tree SHA | Role |
+|---|---|---|---|
+| Battery point | `85b4735` | `f7776bdc` | the commit `verify-local-ci.sh --all` ran against |
+| Final candidate tip | `2227909` | `4540f358` | tip at freeze |
+
+Exact diff `85b4735..2227909` (`git diff --name-status`):
+
+    M  docs/operations/ADS_GATE_CLOSEOUT_2026-11-09.md
+
+blob `ed209a87` -> `b472cf98`. Exactly one file changed, and it is
+documentation. No executable, workflow, migration, script, configuration or
+dependency file changed — `git diff --name-only 85b4735 2227909 | grep -v '^docs/'`
+is empty. `85b4735` is a linear ancestor of `2227909` (no rewrite, no merge).
+
+The battery results therefore transfer to `2227909` by exact diff and tree
+comparison, not by assertion. Rule: the battery applies to any commit that
+differs from `85b4735` only under `docs/`. Any later commit that changes code,
+workflow, migration, script or config invalidates it and requires a re-run.
+
+Four claims that prove different things — never collapse them:
+
+1. **Local CI** — `verify-local-ci.sh --all` = 63 PASS / 0 FAIL / 0 BLOCKED.
+   Executed in this workspace against `85b4735` (+ docs-only deltas).
+2. **GitHub CI** — `runner_id=0`, `steps=0`. NOT executed; runner allocation
+   exhausted (REL-01). A red check here is infrastructure, not a test result.
+3. **Independent review** — NOT obtained. No second qualified reviewer.
+4. **Production authorization** — NOT granted. No merge, deploy, migration,
+   DNS/route change, billing change or live payment.
