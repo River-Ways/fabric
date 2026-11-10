@@ -13,9 +13,20 @@ export default defineConfig({
   build: {
     sourcemap: false,
     rollupOptions: {
+      input: {
+        app: fileURLToPath(new URL('./index.html', import.meta.url)),
+        marketingImmersive: fileURLToPath(new URL('./src/marketing/immersive.tsx', import.meta.url)),
+      },
       output: {
+        entryFileNames: (chunk) =>
+          chunk.name === 'marketingImmersive'
+            ? 'marketing/immersive.js'
+            : 'assets/[name]-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            if (id.includes('@surdeddd/liquidglass')) return 'vendor-liquid-glass'
+            if (id.includes('@react-three') || id.includes('/three/')) return 'vendor-three'
             if (id.includes('@sentry')) return 'vendor-sentry'
             if (id.includes('react-router') || id.includes('@remix-run')) return 'vendor-router'
             if (id.includes('react')) return 'vendor-react'
