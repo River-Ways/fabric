@@ -1,10 +1,22 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+
+const marketingImmersiveDevEntry = {
+  name: 'avenize-marketing-immersive-dev-entry',
+  configureServer(server) {
+    server.middlewares.use((request, _response, next) => {
+      if (request.url?.startsWith('/marketing/immersive.js')) {
+        request.url = request.url.replace('/marketing/immersive.js', '/src/marketing/immersive.tsx')
+      }
+      next()
+    })
+  },
+}
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), marketingImmersiveDevEntry],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
