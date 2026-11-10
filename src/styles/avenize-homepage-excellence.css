@@ -951,3 +951,6 @@ html.dark [data-avenize-shell="true"] .av-shell-nav {
   .av-home-excellence .av-home-nav__inner{background:rgba(255,255,255,.94)}
   .av-home-excellence .av-home-secondary{background:rgba(255,255,255,.94)}
 }
+
+/* Label the connected workflow as an illustration, never a fabricated customer record. */
+.av-map-note{margin-top:10px;font-size:.8125rem;letter-spacing:.01em;color:var(--av-home-muted)}
