@@ -244,8 +244,8 @@ export default function LeaseManagement() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-black">Lease Management</h1>
-          <p className="text-sm text-black/60 mt-1">
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Lease Management</h1>
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
             Manage lease agreements and rent payments
           </p>
         </div>
@@ -260,18 +260,18 @@ export default function LeaseManagement() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-primary)]/10 flex items-center justify-center">
               <FileText size={20} className="text-[var(--av-primary)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{leases.length}</p>
-              <p className="text-xs text-black/60">Total Leases</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Total Leases</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-success)]/10 flex items-center justify-center">
               <CheckCircle size={20} className="text-[var(--av-success)]" />
@@ -280,29 +280,29 @@ export default function LeaseManagement() {
               <p className="text-2xl font-bold">
                 {leases.filter(l => l.status === 'active').length}
               </p>
-              <p className="text-xs text-black/60">Active</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Active</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-danger)]/10 flex items-center justify-center">
               <AlertCircle size={20} className="text-[var(--av-danger)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{overduePayments.length}</p>
-              <p className="text-xs text-black/60">Overdue Payments</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Overdue Payments</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[var(--av-warning)]/10 flex items-center justify-center">
               <Clock size={20} className="text-[var(--av-warning)]" />
             </div>
             <div>
               <p className="text-2xl font-bold">{pendingPayments.length}</p>
-              <p className="text-xs text-black/60">Pending Payments</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Pending Payments</p>
             </div>
           </div>
         </div>
@@ -315,7 +315,7 @@ export default function LeaseManagement() {
           className={`px-4 py-2 rounded-xl font-medium transition ${
             activeTab === 'leases'
               ? 'bg-[var(--av-primary)] text-white'
-              : 'bg-white text-black/60 hover:bg-[#F8F9FA]'
+              : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] hover:bg-[#F8F9FA]'
           }`}
         >
           Leases ({filteredLeases.length})
@@ -325,7 +325,7 @@ export default function LeaseManagement() {
           className={`px-4 py-2 rounded-xl font-medium transition ${
             activeTab === 'payments'
               ? 'bg-[var(--av-primary)] text-white'
-              : 'bg-white text-black/60 hover:bg-[#F8F9FA]'
+              : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] hover:bg-[#F8F9FA]'
           }`}
         >
           Rent Payments ({allPayments.length})
@@ -334,10 +334,10 @@ export default function LeaseManagement() {
 
       {/* Filters */}
       {activeTab === 'leases' && (
-        <div className="bg-white rounded-xl p-4 shadow-sm mb-6">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm mb-6">
           <div className="flex items-center gap-4">
             <div className="flex-1 relative">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" />
               <input
                 type="text"
                 placeholder="Search leases..."
@@ -382,35 +382,35 @@ export default function LeaseManagement() {
             tip={!(searchQuery || filterStatus !== 'all') ? "Pick the property, the tenant, and the term — Avenize tracks payments and renewals." : undefined}
           />
         ) : (
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
             <table className="w-full">
               <thead className="bg-[#F8F9FA]">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Property</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Tenant</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Term</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Monthly Rent</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Status</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Property</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Tenant</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Term</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Monthly Rent</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/5">
                 {filteredLeases.map(lease => (
                   <tr key={lease.id} className="hover:bg-[#F8F9FA]/50 transition">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-black">{lease.property?.title || 'N/A'}</p>
-                      <p className="text-sm text-black/60">{lease.property?.city}</p>
+                      <p className="font-medium text-[var(--av-text)]">{lease.property?.title || 'N/A'}</p>
+                      <p className="text-sm text-[var(--av-text-secondary)]">{lease.property?.city}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-black">{lease.tenant?.name || 'N/A'}</p>
-                      <p className="text-sm text-black/60">{lease.tenant?.phone || lease.tenant?.email}</p>
+                      <p className="font-medium text-[var(--av-text)]">{lease.tenant?.name || 'N/A'}</p>
+                      <p className="text-sm text-[var(--av-text-secondary)]">{lease.tenant?.phone || lease.tenant?.email}</p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-sm">{formatDate(lease.start_date)} - {formatDate(lease.end_date)}</p>
-                      <p className="text-xs text-black/60">{lease.duration_months} months</p>
+                      <p className="text-xs text-[var(--av-text-secondary)]">{lease.duration_months} months</p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-medium text-[var(--av-primary)]">{formatCurrency(lease.monthly_rent)}</p>
-                      <p className="text-xs text-black/60">Due day {lease.rent_due_day}</p>
+                      <p className="text-xs text-[var(--av-text-secondary)]">Due day {lease.rent_due_day}</p>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded-lg text-xs font-medium ${STATUS_COLORS[lease.status]}`}>
@@ -434,16 +434,16 @@ export default function LeaseManagement() {
             description="Payments will appear here when leases are active"
           />
         ) : (
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
             <table className="w-full">
               <thead className="bg-[#F8F9FA]">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Lease</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Period</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Due Date</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Amount</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Status</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-black/60 uppercase">Actions</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Lease</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Period</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Due Date</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Amount</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Status</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-[var(--av-text-secondary)] uppercase">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/5">
@@ -452,8 +452,8 @@ export default function LeaseManagement() {
                   return (
                     <tr key={payment.id} className="hover:bg-[#F8F9FA]/50 transition">
                       <td className="px-4 py-3">
-                        <p className="font-medium text-black">{lease?.property?.title || 'N/A'}</p>
-                        <p className="text-sm text-black/60">{lease?.tenant?.name}</p>
+                        <p className="font-medium text-[var(--av-text)]">{lease?.property?.title || 'N/A'}</p>
+                        <p className="text-sm text-[var(--av-text-secondary)]">{lease?.tenant?.name}</p>
                       </td>
                       <td className="px-4 py-3 text-sm">
                         {formatDate(payment.period_start)} - {formatDate(payment.period_end)}
@@ -478,7 +478,7 @@ export default function LeaseManagement() {
                             Mark Paid
                           </button>
                         ) : (
-                          <span className="text-xs text-black/60">
+                          <span className="text-xs text-[var(--av-text-secondary)]">
                             {payment.paid_date && `Paid ${formatDate(payment.paid_date)}`}
                           </span>
                         )}
@@ -521,7 +521,7 @@ export default function LeaseManagement() {
                 required
                 value={leaseForm.property_id}
                 onChange={(e) => setLeaseForm({ ...leaseForm, property_id: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               >
                 <option value="">Select Property</option>
                 <option value="demo-property-1">3 Bedroom Flat - Victoria Island</option>
@@ -535,7 +535,7 @@ export default function LeaseManagement() {
                 required
                 value={leaseForm.tenant_id}
                 onChange={(e) => setLeaseForm({ ...leaseForm, tenant_id: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               >
                 <option value="">Select Tenant</option>
                 <option value="demo-tenant-1">John Adeyemi</option>
@@ -548,7 +548,7 @@ export default function LeaseManagement() {
               <select
                 value={leaseForm.lease_type}
                 onChange={(e) => setLeaseForm({ ...leaseForm, lease_type: e.target.value as Lease['lease_type'] })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               >
                 <option value="residential">Residential</option>
                 <option value="commercial">Commercial</option>
@@ -565,7 +565,7 @@ export default function LeaseManagement() {
                 min="0"
                 value={leaseForm.monthly_rent}
                 onChange={(e) => setLeaseForm({ ...leaseForm, monthly_rent: parseInt(e.target.value) || 0 })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
                 placeholder="e.g., 500000"
               />
             </div>
@@ -577,7 +577,7 @@ export default function LeaseManagement() {
                 required
                 value={leaseForm.start_date}
                 onChange={(e) => setLeaseForm({ ...leaseForm, start_date: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
 
@@ -588,7 +588,7 @@ export default function LeaseManagement() {
                 required
                 value={leaseForm.end_date}
                 onChange={(e) => setLeaseForm({ ...leaseForm, end_date: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
 
@@ -600,7 +600,7 @@ export default function LeaseManagement() {
                 max="28"
                 value={leaseForm.rent_due_day}
                 onChange={(e) => setLeaseForm({ ...leaseForm, rent_due_day: parseInt(e.target.value) || 1 })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
 
@@ -611,7 +611,7 @@ export default function LeaseManagement() {
                 min="0"
                 value={leaseForm.security_deposit}
                 onChange={(e) => setLeaseForm({ ...leaseForm, security_deposit: parseInt(e.target.value) || 0 })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
                 placeholder="e.g., 1000000"
               />
             </div>
