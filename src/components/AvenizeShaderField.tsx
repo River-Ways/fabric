@@ -44,7 +44,7 @@ void main() {
   vec3 color = mix(obsidian, moss, contour * 0.82);
   color = mix(color, lime, edge * 0.52);
   color = mix(color, warm, smoothstep(2.55, 3.15, energy) * 0.20);
-  float vignette = smoothstep(0.95, 0.18, length((uv - 0.5) * vec2(1.05, 1.0)));
+  float vignette = 1.0 - smoothstep(0.18, 0.95, length((uv - 0.5) * vec2(1.05, 1.0)));
   float alpha = (0.18 + contour * 0.38 + edge * 0.12) * vignette;
   gl_FragColor = vec4(color, alpha);
 }`
