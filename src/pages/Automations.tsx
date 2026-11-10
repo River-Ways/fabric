@@ -214,15 +214,15 @@ const [automations, setAutomations] = useState<Automation[]>([])
       <div className="pb-20">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-xl font-medium text-black">Automations</h1>
-            <p className="text-sm text-black mt-0.5">Make your workflow smarter — when this happens, do that</p>
+            <h1 className="text-xl font-medium text-[var(--av-text)]">Automations</h1>
+            <p className="text-sm text-[var(--av-text)] mt-0.5">Make your workflow smarter — when this happens, do that</p>
           </div>
         </div>
 
         {/* Beta Request Banner */}
         <div className="bg-[var(--av-primary)] rounded-2xl p-8 mb-6 text-white">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-xl bg-white flex items-center justify-center">
+            <div className="w-14 h-14 rounded-xl bg-[var(--av-surface-elevated)] flex items-center justify-center">
               <Zap className="w-7 h-7 text-white" />
             </div>
             <div className="flex-1">
@@ -246,38 +246,38 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
         {/* Feature Preview */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white rounded-2xl  p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl  p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
                 <Zap className="w-5 h-5 text-[var(--av-warning)]" />
               </div>
               <h3 className="font-medium">Smart Triggers</h3>
             </div>
-            <p className="text-sm text-black">
+            <p className="text-sm text-[var(--av-text)]">
               Fire automations on deal won, task completed, invoice paid, staff joined, and more events.
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl  p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl  p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-[#4285F4]/10 flex items-center justify-center">
                 <Settings className="w-5 h-5 text-[#4285F4]" />
               </div>
               <h3 className="font-medium">Multiple Actions</h3>
             </div>
-            <p className="text-sm text-black">
+            <p className="text-sm text-[var(--av-text)]">
               Send notifications, create tasks, update deals, award merit, or post to chat.
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl  p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl  p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
                 <Activity className="w-5 h-5 text-emerald-600" />
               </div>
               <h3 className="font-medium">Activity Log</h3>
             </div>
-            <p className="text-sm text-black">
+            <p className="text-sm text-[var(--av-text)]">
               Track every automation run with success/failure status and error details.
             </p>
           </div>
@@ -315,8 +315,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-medium text-black">Automations</h1>
-          <p className="text-sm text-black mt-0.5">Make your workflow smarter — when this happens, do that</p>
+          <h1 className="text-xl font-medium text-[var(--av-text)]">Automations</h1>
+          <p className="text-sm text-[var(--av-text)] mt-0.5">Make your workflow smarter — when this happens, do that</p>
         </div>
         <button
           onClick={() => {
@@ -332,30 +332,30 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3 mb-6">
-        <div className="bg-white rounded-2xl  p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl  p-4">
           <div className="flex items-center gap-2 mb-2">
             <Activity size={14} className="text-[var(--av-success)]" />
-            <span className="text-xs text-black uppercase tracking-wide">Active</span>
+            <span className="text-xs text-[var(--av-text)] uppercase tracking-wide">Active</span>
           </div>
-          <p className="text-2xl font-bold text-black">
+          <p className="text-2xl font-bold text-[var(--av-text)]">
             {automations.filter((a) => a.enabled).length}
           </p>
         </div>
-        <div className="bg-white rounded-2xl  p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl  p-4">
           <div className="flex items-center gap-2 mb-2">
             <Zap size={14} className="text-[var(--av-accent)]" />
-            <span className="text-xs text-black uppercase tracking-wide">Total runs</span>
+            <span className="text-xs text-[var(--av-text)] uppercase tracking-wide">Total runs</span>
           </div>
-          <p className="text-2xl font-bold text-black">
+          <p className="text-2xl font-bold text-[var(--av-text)]">
             {automations.reduce((sum, a) => sum + a.run_count, 0)}
           </p>
         </div>
-        <div className="bg-white rounded-2xl  p-4">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl  p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Clock size={14} className="text-black" />
-            <span className="text-xs text-black uppercase tracking-wide">Last run</span>
+            <Clock size={14} className="text-[var(--av-text)]" />
+            <span className="text-xs text-[var(--av-text)] uppercase tracking-wide">Last run</span>
           </div>
-          <p className="text-sm font-medium text-black">
+          <p className="text-sm font-medium text-[var(--av-text)]">
             {automations.filter((a) => a.last_run_at).length > 0
               ? formatDate(new Date(Math.max(...automations.filter((a) => a.last_run_at).map((a) => new Date(a.last_run_at!).getTime()))))
               : 'Never'}
@@ -367,19 +367,19 @@ const [automations, setAutomations] = useState<Automation[]>([])
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white rounded-2xl  p-4 animate-pulse">
-              <div className="h-4 bg-black/10 rounded w-32 mb-2" />
-              <div className="h-3 bg-black/10 rounded w-48" />
+            <div key={i} className="bg-[var(--av-surface-elevated)] rounded-2xl  p-4 animate-pulse">
+              <div className="h-4 bg-[var(--av-surface-2)] rounded w-32 mb-2" />
+              <div className="h-3 bg-[var(--av-surface-2)] rounded w-48" />
             </div>
           ))}
         </div>
       ) : automations.length === 0 ? (
-        <div className="bg-white rounded-2xl  p-12 text-center">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl  p-12 text-center">
           <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center text-white text-2xl mx-auto mb-4">
             🤖
           </div>
-          <h3 className="text-lg font-medium text-black mb-2">No automations yet</h3>
-          <p className="text-sm text-black mb-4 max-w-sm mx-auto">
+          <h3 className="text-lg font-medium text-[var(--av-text)] mb-2">No automations yet</h3>
+          <p className="text-sm text-[var(--av-text)] mb-4 max-w-sm mx-auto">
             Create your first automation to streamline your workflow. For example: when a deal is won, create a task to follow up.
           </p>
           <button
@@ -399,17 +399,17 @@ const [automations, setAutomations] = useState<Automation[]>([])
             return (
               <div
                 key={auto.id}
-                className={`bg-white rounded-2xl  p-4 transition hover:shadow-md ${
+                className={`bg-[var(--av-surface-elevated)] rounded-2xl  p-4 transition hover:shadow-md ${
                   !auto.enabled ? 'opacity-60' : ''
                 }`}
               >
                 {/* Visual Flow Preview */}
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--av-surface-2)] mb-3">
                   {/* Trigger */}
-                  <div className="flex items-center gap-2 px-3 py-2 bg-white rounded-lg shadow-sm">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface-elevated)] rounded-lg shadow-sm">
                     <span className="text-xl">{trigger?.icon || '⚡'}</span>
                     <div>
-                      <div className="text-xs text-black">When</div>
+                      <div className="text-xs text-[var(--av-text)]">When</div>
                       <div className="text-sm font-medium">{trigger?.name || auto.trigger_type}</div>
                     </div>
                   </div>
@@ -420,10 +420,10 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   </div>
                   
                   {/* Action */}
-                  <div className="flex items-center gap-2 px-3 py-2 bg-white rounded-lg shadow-sm">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface-elevated)] rounded-lg shadow-sm">
                     <span className="text-xl">{action?.icon || '⚡'}</span>
                     <div>
-                      <div className="text-xs text-black">Do</div>
+                      <div className="text-xs text-[var(--av-text)]">Do</div>
                       <div className="text-sm font-medium">{action?.name || auto.action_type}</div>
                     </div>
                   </div>
@@ -432,9 +432,9 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="text-sm font-medium text-black">{auto.name}</h3>
+                      <h3 className="text-sm font-medium text-[var(--av-text)]">{auto.name}</h3>
                       {!auto.enabled && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-white text-black">Paused</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--av-surface-elevated)] text-[var(--av-text)]">Paused</span>
                       )}
                       {auto.enabled && (
                         <span className="flex items-center gap-1 text-xs text-[var(--av-success)]">
@@ -444,7 +444,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       )}
                     </div>
                     {auto.description && (
-                      <p className="text-xs text-black">{auto.description}</p>
+                      <p className="text-xs text-[var(--av-text)]">{auto.description}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-1">
@@ -453,7 +453,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                         setSelectedAutomation(auto)
                         setShowRuns(true)
                       }}
-                      className="p-2 hover:bg-black/[0.05] rounded-lg text-black hover:text-black/60"
+                      className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg text-[var(--av-text)] hover:text-[var(--av-text-secondary)]"
                       title="View runs"
                     >
                       <Activity size={16} />
@@ -474,13 +474,13 @@ const [automations, setAutomations] = useState<Automation[]>([])
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-4 mt-3 pt-3 border-t border-black/[0.06]">
-                  <span className="flex items-center gap-1 text-xs text-black">
+                <div className="flex items-center gap-4 mt-3 pt-3 border-t border-[var(--av-border)]">
+                  <span className="flex items-center gap-1 text-xs text-[var(--av-text)]">
                     <Activity size={12} />
                     {auto.run_count} runs
                   </span>
                   {auto.last_run_at && (
-                    <span className="text-xs text-black">
+                    <span className="text-xs text-[var(--av-text)]">
                       Last: {formatDateTime(new Date(auto.last_run_at))}
                     </span>
                   )}
@@ -493,11 +493,11 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
       {/* Builder Modal */}
       {showBuilder && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl w-full max-w-2xl shadow-xl my-8">
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
+        <div className="fixed inset-0 bg-[var(--av-surface-2)]0 flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-2xl shadow-xl my-8">
+            <div className="px-6 py-4 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="text-lg font-semibold">New Automation</h2>
-              <button onClick={resetBuilder} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={resetBuilder} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
                 <X size={20} />
               </button>
             </div>
@@ -505,29 +505,29 @@ const [automations, setAutomations] = useState<Automation[]>([])
             <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
               {/* Name */}
               <div>
-                <label className="text-sm font-medium text-black block mb-1">Name</label>
+                <label className="text-sm font-medium text-[var(--av-text)] block mb-1">Name</label>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Won deal → Create follow-up task"
-                  className="w-full px-4 py-3 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
                 />
               </div>
 
               {/* Description */}
               <div>
-                <label className="text-sm font-medium text-black block mb-1">Description (optional)</label>
+                <label className="text-sm font-medium text-[var(--av-text)] block mb-1">Description (optional)</label>
                 <input
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="What does this automation do?"
-                  className="w-full px-4 py-2 rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
+                  className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:outline-none focus:ring-2 focus:ring-[var(--av-accent)]/30"
                 />
               </div>
 
               {/* Trigger */}
               <div>
-                <label className="text-sm font-medium text-black block mb-2">
+                <label className="text-sm font-medium text-[var(--av-text)] block mb-2">
                   <span className="flex items-center gap-2">
                     <span className="text-lg">⚡</span> When this happens...
                   </span>
@@ -543,14 +543,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       className={`p-3 rounded-xl border text-left transition ${
                         triggerType === trigger.type
                           ? 'border-[var(--av-accent)] bg-[var(--av-accent)]/5'
-                          : 'border-black/[0.08] hover:border-black/[0.15]'
+                          : 'border-[var(--av-border)] hover:border-black/[0.15]'
                       }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <span>{trigger.icon}</span>
                         <span className="text-sm font-medium">{trigger.name}</span>
                       </div>
-                      <p className="text-xs text-black">{trigger.description}</p>
+                      <p className="text-xs text-[var(--av-text)]">{trigger.description}</p>
                     </button>
                   ))}
                 </div>
@@ -575,7 +575,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
               {/* Action */}
               <div>
-                <label className="text-sm font-medium text-black block mb-2">
+                <label className="text-sm font-medium text-[var(--av-text)] block mb-2">
                   <span className="flex items-center gap-2">
                     <span className="text-lg">➡️</span> Do this...
                   </span>
@@ -591,14 +591,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       className={`p-3 rounded-xl border text-left transition ${
                         actionType === action.type
                           ? 'border-[var(--av-accent)] bg-[var(--av-accent)]/5'
-                          : 'border-black/[0.08] hover:border-black/[0.15]'
+                          : 'border-[var(--av-border)] hover:border-black/[0.15]'
                       }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <span>{action.icon}</span>
                         <span className="text-sm font-medium">{action.name}</span>
                       </div>
-                      <p className="text-xs text-black">{action.description}</p>
+                      <p className="text-xs text-[var(--av-text)]">{action.description}</p>
                     </button>
                   ))}
                 </div>
@@ -606,7 +606,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
               {/* Action Config */}
               {actionType && (
-                <div className="bg-black/[0.02] rounded-xl p-4">
+                <div className="bg-[var(--av-surface-2)] rounded-xl p-4">
                   <p className="text-sm font-medium mb-3">Action settings</p>
                   {actionType === 'create_task' && (
                     <>
@@ -614,13 +614,13 @@ const [automations, setAutomations] = useState<Automation[]>([])
                         value={actionConfig.title || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, title: e.target.value })}
                         placeholder="Task title (use {{deal_title}} for dynamic)"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] mb-2 text-sm"
                       />
                       <textarea
                         value={actionConfig.description || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, description: e.target.value })}
                         placeholder="Description (optional)"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
                         rows={2}
                       />
                     </>
@@ -630,7 +630,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       <select
                         value={actionConfig.type || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, type: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] mb-2 text-sm"
                       >
                         <option value="">Select type...</option>
                         <option value="income">Income</option>
@@ -640,14 +640,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
                         value={actionConfig.category || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, category: e.target.value })}
                         placeholder="Category (e.g., Sales, Marketing)"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] mb-2 text-sm"
                       />
                       <input
                         value={actionConfig.amount || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, amount: e.target.value })}
                         placeholder="Amount (use {{value}} for dynamic)"
                         type="number"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
                       />
                     </>
                   )}
@@ -658,13 +658,13 @@ const [automations, setAutomations] = useState<Automation[]>([])
                         onChange={(e) => setActionConfig({ ...actionConfig, points: e.target.value })}
                         placeholder="Points to award"
                         type="number"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] mb-2 text-sm"
                       />
                       <input
                         value={actionConfig.reason || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, reason: e.target.value })}
                         placeholder="Reason (use {{deal_title}} for dynamic)"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
                       />
                     </>
                   )}
@@ -674,7 +674,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                         value={actionConfig.message || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, message: e.target.value })}
                         placeholder="Message (use {{deal_title}} for dynamic)"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
                         rows={2}
                       />
                     </>
@@ -685,13 +685,13 @@ const [automations, setAutomations] = useState<Automation[]>([])
                         value={actionConfig.stage || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, stage: e.target.value })}
                         placeholder="New deal stage (e.g. Won)"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] mb-2 text-sm"
                       />
                       <textarea
                         value={actionConfig.notes || ''}
                         onChange={(e) => setActionConfig({ ...actionConfig, notes: e.target.value })}
                         placeholder="Notes to add (optional)"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 mb-2 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] mb-2 text-sm"
                         rows={2}
                       />
                       <input
@@ -699,7 +699,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                         onChange={(e) => setActionConfig({ ...actionConfig, value_change: e.target.value })}
                         placeholder="Value change (optional)"
                         type="number"
-                        className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
+                        className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
                       />
                     </>
                   )}
@@ -708,20 +708,20 @@ const [automations, setAutomations] = useState<Automation[]>([])
                       value={actionConfig.message || ''}
                       onChange={(e) => setActionConfig({ ...actionConfig, message: e.target.value })}
                       placeholder="Notification message"
-                      className="w-full px-3 py-2 rounded-lg border border-black/10 text-sm"
+                      className="w-full px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
                     />
                   )}
-                  <p className="text-xs text-black mt-2">
+                  <p className="text-xs text-[var(--av-text)] mt-2">
                     Use {"{{variable}}"} for dynamic values (deal_title, value, contact_name)
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-3">
+            <div className="px-6 py-4 border-t border-[var(--av-border)] flex justify-end gap-3">
               <button
                 onClick={resetBuilder}
-                className="px-4 py-2 rounded-lg border border-black/10 text-sm hover:bg-black/10"
+                className="px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-2)]"
               >
                 Cancel
               </button>
@@ -739,27 +739,27 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
       {/* Runs Panel */}
       {showRuns && selectedAutomation && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-end z-50">
-          <div className="bg-white h-full w-full max-w-lg shadow-xl flex flex-col">
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
+        <div className="fixed inset-0 bg-[var(--av-surface-2)]0 flex items-center justify-end z-50">
+          <div className="bg-[var(--av-surface-elevated)] h-full w-full max-w-lg shadow-xl flex flex-col">
+            <div className="px-6 py-4 border-b border-[var(--av-border)] flex items-center justify-between">
               <div>
                 <h2 className="font-semibold">Automation Runs</h2>
-                <p className="text-sm text-black">{selectedAutomation.name}</p>
+                <p className="text-sm text-[var(--av-text)]">{selectedAutomation.name}</p>
               </div>
-              <button onClick={() => { setShowRuns(false); setSelectedAutomation(null) }} className="p-2 hover:bg-black/[0.05] rounded-lg">
+              <button onClick={() => { setShowRuns(false); setSelectedAutomation(null) }} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
                 <X size={20} />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4">
               {getRecentRunsForAutomation(selectedAutomation.id).length === 0 ? (
-                <div className="text-center py-12 text-black">
+                <div className="text-center py-12 text-[var(--av-text)]">
                   <Activity size={32} className="mx-auto mb-2 opacity-30" />
                   <p className="text-sm">No runs yet</p>
                 </div>
               ) : (
                 <div className="space-y-3">
                   {getRecentRunsForAutomation(selectedAutomation.id).map((run) => (
-                    <div key={run.id} className="p-3 rounded-xl bg-black/[0.02]">
+                    <div key={run.id} className="p-3 rounded-xl bg-[var(--av-surface-2)]">
                       <div className="flex items-center gap-2 mb-1">
                         {run.status === 'success' ? (
                           <CheckCircle2 size={14} className="text-[var(--av-success)]" />
@@ -767,7 +767,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                           <XCircle size={14} className="text-[var(--av-danger)]" />
                         )}
                         <span className="text-sm font-medium capitalize">{run.status}</span>
-                        <span className="text-xs text-black">
+                        <span className="text-xs text-[var(--av-text)]">
                           {formatDateTime(new Date(run.executed_at))}
                         </span>
                       </div>
