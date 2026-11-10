@@ -38,10 +38,10 @@ export default function Settings() {
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-6 mb-6">
         <div className="flex items-center gap-4">
           <Avatar name={staff?.full_name || staff?.name || 'User'} src={staff?.avatar_url} size={56} className="rounded-xl" />
-          <div>
-            <p className="font-semibold text-lg">{staff?.full_name || staff?.name || tr('user', 'User')}</p>
-            <p className="text-sm text-[var(--av-text)]">{staff?.email}</p>
-            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-black/[0.05] text-xs capitalize">
+          <div className="min-w-0">
+            <p className="font-semibold text-lg text-[var(--av-text)]">{staff?.full_name || staff?.name || tr('user', 'User')}</p>
+            <p className="text-sm text-[var(--av-text-muted)] break-words">{staff?.email}</p>
+            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[var(--av-surface-2)] text-xs text-[var(--av-text-muted)] capitalize">
               {staff?.role || tr('staff', 'Staff')}
             </span>
           </div>
@@ -61,11 +61,11 @@ export default function Settings() {
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.color}`}>
                 <Icon size={18} />
               </div>
-              <div className="flex-1">
-                <p className="font-medium">{tr(`setting_${item.label.toLowerCase().replace(/\s+/g, '_')}`, item.label)}</p>
-                <p className="text-xs text-[var(--av-text)]">{tr(`setting_${item.label.toLowerCase().replace(/\s+/g, '_')}_desc`, item.desc)}</p>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-[var(--av-text)]">{tr(`setting_${item.label.toLowerCase().replace(/\s+/g, '_')}`, item.label)}</p>
+                <p className="text-xs text-[var(--av-text-muted)]">{tr(`setting_${item.label.toLowerCase().replace(/\s+/g, '_')}_desc`, item.desc)}</p>
               </div>
-              <ChevronRight size={16} className="text-[var(--av-text)]" />
+              <ChevronRight size={16} className="text-[var(--av-text-muted)]" />
             </Link>
           )
         })}
@@ -76,14 +76,14 @@ export default function Settings() {
             <span className="text-lg font-semibold">$</span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium">{tr('currency', 'Currency')}</p>
-            <p className="text-xs text-[var(--av-text)]">Choose the currency Avenize uses to display your business amounts. This is independent of your country.</p>
+            <p className="font-medium text-[var(--av-text)]">{tr('currency', 'Currency')}</p>
+            <p className="text-xs text-[var(--av-text-muted)]">Choose the currency Avenize uses to display your business amounts. This is independent of your country.</p>
           </div>
           <select
             value={currency}
             onChange={(event) => setCurrency(event.target.value)}
             aria-label={tr('currency', 'Currency')}
-            className="max-w-[230px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+            className="max-w-[230px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] text-[var(--av-text)] px-3 py-2 text-sm"
           >
             {CURRENCY_CATALOG.map((item) => (
               <option key={item.code} value={item.code}>
@@ -100,16 +100,16 @@ export default function Settings() {
           <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-success-soft)] text-[var(--av-success)]">
             <Globe size={18} />
           </div>
-          <div className="flex-1">
-            <p className="font-medium">{tr('language', 'Language')}</p>
-            <p className="text-xs text-[var(--av-text)]">{tr('language_desc', 'Choose the language used by Avenize where translations are available.')}</p>
+          <div className="flex-1 min-w-0">
+            <p className="font-medium text-[var(--av-text)]">{tr('language', 'Language')}</p>
+            <p className="text-xs text-[var(--av-text-muted)]">{tr('language_desc', 'Choose the language used by Avenize where translations are available.')}</p>
           </div>
           <select
             value={locale.language}
             onChange={(event) => setLanguage(event.target.value)}
             aria-label={tr('language', 'Language')}
             aria-describedby="settings-language-availability"
-            className="w-full max-w-[280px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm sm:w-auto"
+            className="w-full max-w-[280px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] text-[var(--av-text)] px-3 py-2 text-sm sm:w-auto"
           >
             {GLOBAL_LANGUAGE_REGISTRY.map((language) => (
               <option
@@ -134,14 +134,14 @@ export default function Settings() {
             <Clock size={18} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-medium">{tr('timezone', 'Time zone')}</p>
-            <p className="text-xs text-[var(--av-text)]">{tr('timezoneDescription', 'Dates and times across your workspace use this IANA time zone.')}</p>
+            <p className="font-medium text-[var(--av-text)]">{tr('timezone', 'Time zone')}</p>
+            <p className="text-xs text-[var(--av-text-muted)]">{tr('timezoneDescription', 'Dates and times across your workspace use this IANA time zone.')}</p>
           </div>
           <select
             value={locale.timezone}
             onChange={(event) => setTimezone(event.target.value)}
             aria-label={tr('workspaceTimezone', 'Workspace time zone')}
-            className="w-full sm:max-w-[320px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
+            className="w-full sm:max-w-[320px] rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] text-[var(--av-text)] px-3 py-2 text-sm"
           >
             {Object.entries(timeZoneGroups).map(([region, zones]) => (
               <optgroup key={region} label={region}>
