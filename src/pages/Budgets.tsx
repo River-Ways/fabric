@@ -277,9 +277,9 @@ export default function Budgets() {
     switch (status) {
       case 'active': return 'text-[var(--av-success)] bg-[var(--av-success-soft)]'
       case 'draft': return 'text-[var(--av-warning)] bg-[var(--av-warning-soft)]'
-      case 'closed': return 'text-[var(--av-text-muted)] bg-gray-50'
+      case 'closed': return 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]'
       case 'overbudget': return 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]'
-      default: return 'text-[var(--av-text-muted)] bg-gray-50'
+      default: return 'text-[var(--av-text-muted)] bg-[var(--av-surface-2)]'
     }
   }
 
@@ -350,7 +350,7 @@ export default function Budgets() {
               {/* Year Header */}
               <button
                 onClick={() => toggleYear(year)}
-                className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition"
+                className="w-full flex items-center justify-between p-4 hover:bg-[var(--av-surface-2)] transition"
               >
                 <div className="flex items-center gap-3">
                   {isExpanded ? (
@@ -413,7 +413,7 @@ export default function Budgets() {
                         )
                         
                         return (
-                          <div key={budget.id} className="p-4 hover:bg-gray-50 transition">
+                          <div key={budget.id} className="p-4 hover:bg-[var(--av-surface-2)] transition">
                             <div className="flex items-center justify-between">
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
