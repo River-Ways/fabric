@@ -130,8 +130,8 @@ export default function Subsidiaries() {
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center"><Building2 size={22} className="text-white" /></div>
             <div>
-              <h1 className="text-2xl font-bold text-black">Subsidiaries</h1>
-              <p className="text-sm text-black/55">Each business gets its own profile, CRM configuration and operating context.</p>
+              <h1 className="text-2xl font-bold text-[var(--av-text)]">Subsidiaries</h1>
+              <p className="text-sm text-[var(--av-text-secondary)]">Each business gets its own profile, CRM configuration and operating context.</p>
             </div>
           </div>
         </div>
@@ -143,21 +143,21 @@ export default function Subsidiaries() {
       </div>
 
       <div className="grid lg:grid-cols-[300px_1fr] gap-5">
-        <aside className="bg-white border border-black/[0.07] rounded-2xl overflow-hidden h-fit">
-          <div className="px-4 py-3 border-b border-black/[0.06] font-semibold text-sm">Business portfolio</div>
-          {loading ? <div className="p-6 text-sm text-black/50">Loading subsidiaries…</div> : profiles.map(p => (
-            <button key={p.business_id} onClick={() => selectSubsidiary(p.business_id)} className={`w-full text-left p-4 border-b border-black/[0.05] flex items-center gap-3 ${p.business_id === (selectedId ?? activeBusinessId) ? 'bg-[var(--av-primary-soft)]' : 'hover:bg-black/[0.02]'}`}>
+        <aside className="bg-[var(--av-surface-elevated)] border border-[var(--av-border)] rounded-2xl overflow-hidden h-fit">
+          <div className="px-4 py-3 border-b border-[var(--av-border)] font-semibold text-sm">Business portfolio</div>
+          {loading ? <div className="p-6 text-sm text-[var(--av-text-secondary)]">Loading subsidiaries…</div> : profiles.map(p => (
+            <button key={p.business_id} onClick={() => selectSubsidiary(p.business_id)} className={`w-full text-left p-4 border-b border-[var(--av-border)] flex items-center gap-3 ${p.business_id === (selectedId ?? activeBusinessId) ? 'bg-[var(--av-primary-soft)]' : 'hover:bg-[var(--av-surface-2)]'}`}>
               <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: p.primary_color || '#111111' }}><Building2 size={17} className="text-white" /></div>
-              <div className="min-w-0 flex-1"><div className="font-medium truncate">{p.display_name}</div><div className="text-xs text-black/45 truncate">{p.industry || 'Business'} · {p.currency_code}</div></div>
-              <ChevronRight size={16} className="text-black/30" />
+              <div className="min-w-0 flex-1"><div className="font-medium truncate">{p.display_name}</div><div className="text-xs text-[var(--av-text-secondary)] truncate">{p.industry || 'Business'} · {p.currency_code}</div></div>
+              <ChevronRight size={16} className="text-[var(--av-text-secondary)]" />
             </button>
           ))}
         </aside>
 
-        <section className="bg-white border border-black/[0.07] rounded-2xl p-6">
-          {!selected ? <div className="py-16 text-center text-black/50">Select a subsidiary to configure its operating profile.</div> : <>
+        <section className="bg-[var(--av-surface-elevated)] border border-[var(--av-border)] rounded-2xl p-6">
+          {!selected ? <div className="py-16 text-center text-[var(--av-text-secondary)]">Select a subsidiary to configure its operating profile.</div> : <>
             <div className="flex items-start justify-between gap-4 mb-7">
-              <div><p className="text-xs uppercase tracking-wider text-[var(--av-primary)] font-semibold mb-1">Operating profile</p><h2 className="text-xl font-bold">{selected.display_name}</h2><p className="text-sm text-black/50 mt-1">This profile drives the subsidiary experience and CRM defaults.</p></div>
+              <div><p className="text-xs uppercase tracking-wider text-[var(--av-primary)] font-semibold mb-1">Operating profile</p><h2 className="text-xl font-bold">{selected.display_name}</h2><p className="text-sm text-[var(--av-text-secondary)] mt-1">This profile drives the subsidiary experience and CRM defaults.</p></div>
               <button disabled={saving || !canManage} onClick={saveProfile} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary-soft)] text-white text-sm disabled:opacity-50"><Save size={16} /> {saving ? 'Saving…' : 'Save profile'}</button>
             </div>
 
@@ -174,8 +174,8 @@ export default function Subsidiaries() {
               <Field label="Email" value={draft.email ?? ''} onChange={v => setDraft({ ...draft, email: v })} />
               <Field label="Revenue target" type="number" value={draft.revenue_target?.toString() ?? ''} onChange={v => setDraft({ ...draft, revenue_target: v ? Number(v) : null })} />
               <Field label="Sales target" type="number" value={draft.sales_target?.toString() ?? ''} onChange={v => setDraft({ ...draft, sales_target: v ? Number(v) : null })} />
-              <div className="md:col-span-2"><label className="block text-xs font-medium text-black/60 mb-1.5">Description</label><textarea value={draft.description ?? ''} onChange={e => setDraft({ ...draft, description: e.target.value })} rows={3} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
-              <div className="md:col-span-2"><label className="block text-xs font-medium text-black/60 mb-1.5">Address</label><input value={draft.address ?? ''} onChange={e => setDraft({ ...draft, address: e.target.value })} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
+              <div className="md:col-span-2"><label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1.5">Description</label><textarea value={draft.description ?? ''} onChange={e => setDraft({ ...draft, description: e.target.value })} rows={3} className="w-full rounded-xl border border-[var(--av-border)] px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
+              <div className="md:col-span-2"><label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1.5">Address</label><input value={draft.address ?? ''} onChange={e => setDraft({ ...draft, address: e.target.value })} className="w-full rounded-xl border border-[var(--av-border)] px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
             </div>
 
             <div className="grid sm:grid-cols-3 gap-3 mt-7">
@@ -188,13 +188,13 @@ export default function Subsidiaries() {
       </div>
 
       {showCreate && <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={e => { if (e.target === e.currentTarget) setShowCreate(false) }}>
-        <div className="w-full max-w-lg bg-white rounded-2xl p-6 shadow-2xl">
-          <div className="flex justify-between items-start mb-6"><div><h2 className="text-xl font-bold">Create subsidiary</h2><p className="text-sm text-black/50 mt-1">A new business workspace and CRM will be provisioned automatically.</p></div><button onClick={() => setShowCreate(false)}><X size={20} /></button></div>
+        <div className="w-full max-w-lg bg-[var(--av-surface-elevated)] rounded-2xl p-6 shadow-2xl">
+          <div className="flex justify-between items-start mb-6"><div><h2 className="text-xl font-bold">Create subsidiary</h2><p className="text-sm text-[var(--av-text-secondary)] mt-1">A new business workspace and CRM will be provisioned automatically.</p></div><button onClick={() => setShowCreate(false)}><X size={20} /></button></div>
           <div className="space-y-4">
             <Field label="Business name" value={createName} onChange={setCreateName} placeholder="e.g. Plusworld Roofing & Restoration" />
             <Field label="Industry" value={createIndustry} onChange={setCreateIndustry} placeholder="e.g. Construction" />
             <Field label="Business model" value={createModel} onChange={setCreateModel} placeholder="e.g. B2B project sales" />
-            <div><label className="block text-xs font-medium text-black/60 mb-1.5">Description</label><textarea value={createDescription} onChange={e => setCreateDescription(e.target.value)} rows={3} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm" /></div>
+            <div><label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1.5">Description</label><textarea value={createDescription} onChange={e => setCreateDescription(e.target.value)} rows={3} className="w-full rounded-xl border border-[var(--av-border)] px-3 py-2.5 text-sm" /></div>
           </div>
           <button disabled={creating || !createName.trim()} onClick={createSubsidiary} className="w-full mt-6 py-3 rounded-xl bg-black text-white text-sm font-semibold disabled:opacity-40">{creating ? 'Provisioning business…' : 'Create and provision CRM'}</button>
         </div>
@@ -204,9 +204,9 @@ export default function Subsidiaries() {
 }
 
 function Field({ label, value, onChange, placeholder, type = 'text' }: { label: string; value?: string; onChange: (v: string) => void; placeholder?: string; type?: string }) {
-  return <div><label className="block text-xs font-medium text-black/60 mb-1.5">{label}</label><input type={type} value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
+  return <div><label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1.5">{label}</label><input type={type} value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-[var(--av-border)] px-3 py-2.5 text-sm outline-none focus:border-blue-500" /></div>
 }
 
 function InfoCard({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
-  return <div className="rounded-xl border border-black/[0.07] p-4"><div className="w-8 h-8 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] flex items-center justify-center mb-3">{icon}</div><div className="font-medium text-sm">{title}</div><div className="text-xs text-black/50 mt-1 leading-5">{text}</div></div>
+  return <div className="rounded-xl border border-[var(--av-border)] p-4"><div className="w-8 h-8 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] flex items-center justify-center mb-3">{icon}</div><div className="font-medium text-sm">{title}</div><div className="text-xs text-[var(--av-text-secondary)] mt-1 leading-5">{text}</div></div>
 }
