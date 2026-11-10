@@ -71,3 +71,38 @@ Still outstanding (unchanged, owner/infrastructure dependent): live browser
 screenshots and authenticated journeys are blocked by the Cloudflare managed
 challenge; CI lanes are blocked by the runner-allocation outage (REL-01);
 independent review is blocked by sandbox quota (REL-02).
+
+## Increment 2026-11-09 (2) — Conversion & Product Experience
+
+One complete visitor-to-product journey, not more polished screens.
+
+| Priority | Item | Outcome | Verification |
+|---|---|---|---|
+| P0 | Marketing positioning | Landing states what Avenize does and why, above the fold | `conversion-journey.spec.ts` (landing value proposition) |
+| P0 | Conversion paths | Landing → platform exploration → feature → signup, with pricing reachable | journey spec + `conversionJourney.test.ts` |
+| P1 | Product storytelling | All 8 feature pages now show a real workflow ("How it works"), what you manage, why it connects, related areas, who it is for | `conversionJourney.test.ts` (grounded lifecycle values) |
+| P1 | Reproducible journey | A local, challenge-independent journey test exists | `tests/ux/conversion-journey.spec.ts` (6 tests, both browsers) |
+
+Files: `src/pages/LandingCanonical.tsx` (#platform section + nav), `public/features/*/index.html`
+(8 pages), `tests/ux/conversion-journey.spec.ts` (new), `tests/frontend/lib/conversionJourney.test.ts` (new).
+
+Grounding: every workflow step uses a real lifecycle value from the migrations
+(deals prospect/qualified/proposal/negotiation/won; invoices draft/sent/overdue/
+paid; tasks open/in_progress/waiting/resolved/closed). Nothing invented.
+
+Verified on the increment tip: tsc clean; 1385/1385 unit tests; UX suite 48
+passed / 0 failed (chromium + Mobile Safari); all design + Cloudflare gates PASS;
+production build clean; Cloudflare artifact check 48/48.
+
+### PR #676 scope control (rule 3)
+
+Reviewed the branch boundary before extending it: 131 files, all frontend
+(`src/`, `public/`, `tests/`, `src/styles`) plus the Cloudflare production
+verifier, `wrangler.jsonc`, two design scripts and two `predev`/`prebuild`
+font-copy hooks. **Zero `supabase/` or `.github/` changes.** No dependency or
+runtime change. The branch is a presentation-layer change and does not touch the
+security candidate's surface.
+
+Still outstanding for this increment: app-wide consistency across the remaining
+app pages (AvenizePageHeader covers 37 of 157), and authenticated end-to-end
+journeys (blocked on the live challenge / a seeded staging environment).
