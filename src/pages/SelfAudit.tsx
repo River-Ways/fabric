@@ -160,7 +160,7 @@ export default function SelfAudit() {
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : findings.length === 0 ? (
-        <div className="rounded-2xl bg-white p-8 text-center shadow-[var(--av-shadow-sm)]">
+        <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-8 text-center shadow-[var(--av-shadow-sm)]">
           <CheckCircle2 size={32} className="mx-auto text-[var(--av-success)] mb-2" />
           <p className="text-sm text-[var(--av-text-muted)]">All checks passed. No failed workflows, stale data, duplicates or anomalies detected. <ClaimTag type="FACT" /></p>
         </div>
@@ -174,7 +174,7 @@ export default function SelfAudit() {
           </div>
           <div className="space-y-2">
             {findings.map((f, i) => (
-              <div key={i} className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+              <div key={i} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
@@ -210,7 +210,7 @@ export default function SelfAudit() {
 function Stat({ label, count, tone }: { label: string; count: number; tone: 'danger'|'warn'|'info'|'muted' }) {
   const color = tone === 'danger' ? 'var(--av-danger)' : tone === 'warn' ? 'var(--av-warning)' : tone === 'info' ? 'var(--av-info)' : 'var(--av-text-muted)'
   return (
-    <div className="rounded-xl bg-white p-3 shadow-[var(--av-shadow-sm)] text-center">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-3 shadow-[var(--av-shadow-sm)] text-center">
       <div className="text-2xl font-bold" style={{ color }}>{count}</div>
       <div className="text-[11px] text-[var(--av-text-muted)]">{label}</div>
     </div>
