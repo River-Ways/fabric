@@ -359,4 +359,17 @@ describe('Avenize app-shell brand continuity', () => {
     }
   })
 
+
+  it('keeps data export, global search and services controls theme-aware', () => {
+    const modules = [
+      read('src/pages/DataExport.tsx'),
+      read('src/pages/SearchPage.tsx'),
+      read('src/pages/Services.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-|#F8F9FA/)
+    }
+  })
+
 })
