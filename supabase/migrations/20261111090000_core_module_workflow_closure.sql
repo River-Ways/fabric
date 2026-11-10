@@ -28,6 +28,19 @@ as $$
 declare
   v_staff_id uuid;
 begin
+  -- deals.owner_id has a foreign key to the GLOBAL staff table, so the
+  -- database alone would accept a staff row from an unrelated business.
+  -- Reject that here: an owner must be a member of THIS deal's business.
+  if new.owner_id is not null then
+    if not exists (
+      select 1 from public.staff s
+       where s.id = new.owner_id
+         and s.business_id = new.business_id
+    ) then
+      new.owner_id := null;
+    end if;
+  end if;
+
   if new.owner_id is null then
     -- Resolve the member of THIS deal's business. A user may belong to more
     -- than one business (subsidiaries), so never take an arbitrary row.
@@ -49,6 +62,8 @@ create trigger bridge_deal_owner_trg
   for each row
   execute function public.bridge_deal_owner();
 
+revoke all on function public.bridge_deal_owner() from public, anon;
+
 -- ---------------------------------------------------------------------------
 -- 2. Chart of accounts: idempotently ensure a default cash/bank account.
 --    Returns the id of the business's cash account.
@@ -66,6 +81,10 @@ begin
   if p_business_id is null then
     raise exception 'business_id is required';
   end if;
+
+  -- Same guard the zzzz tenant-rpc closure injects; declared inline so the
+  -- body stays correct when this migration is re-applied on its own.
+  perform public.assert_business_access(p_business_id);
 
   select cs.id into v_staff_id
     from public.get_current_staff() cs
@@ -143,6 +162,8 @@ begin
     raise exception 'Account name is required';
   end if;
 
+  perform public.assert_business_access(p_business_id);
+
   select cs.id into v_staff_id
     from public.get_current_staff() cs
    where cs.business_id = p_business_id
@@ -174,5 +195,39 @@ $$;
 
 revoke all on function public.ensure_default_chart_of_accounts(uuid) from public, anon;
 revoke all on function public.create_bank_account(uuid, text, text, text, text, numeric) from public, anon;
-grant execute on function public.ensure_default_chart_of_accounts(uuid) to authenticated;
-grant execute on function public.create_bank_account(uuid, text, text, text, text, numeric) to authenticated;
+grant execute on function public.ensure_default_chart_of_accounts(uuid) to authenticated, service_role;
+grant execute on function public.create_bank_account(uuid, text, text, text, text, numeric) to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- 4. Tasks: keep project_id inside the task's own business.
+--    tasks.project_id has no foreign key, so a direct API caller could point a
+--    task at another business's project. The UI only offers same-business
+--    projects; this makes the guarantee hold for every caller.
+-- ---------------------------------------------------------------------------
+create or replace function public.bridge_task_project()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.project_id is not null then
+    if not exists (
+      select 1 from public.projects p
+       where p.id = new.project_id
+         and p.business_id = new.business_id
+    ) then
+      new.project_id := null;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists bridge_task_project_trg on public.tasks;
+create trigger bridge_task_project_trg
+  before insert or update of project_id, business_id on public.tasks
+  for each row
+  execute function public.bridge_task_project();
+
+revoke all on function public.bridge_task_project() from public, anon;

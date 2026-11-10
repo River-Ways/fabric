@@ -3,7 +3,7 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
-  CheckCircle2, AlertCircle, User, GitBranch,
+  CheckCircle2, AlertCircle, User, GitBranch, FolderKanban,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -444,6 +444,9 @@ export default function Tasks() {
             {filtered.map((task) => {
               const assignee = memberName(task.assignee_id)
               const review = REVIEW_BADGE[task.review_status || 'pending']
+              const projectName = task.project_id
+                ? projects.find((p) => p.id === task.project_id)?.name
+                : null
               const isOverdue =
                 !!task.due_date &&
                 task.status !== 'done' &&
@@ -484,6 +487,11 @@ export default function Tasks() {
                         {assignee && (
                           <span className="text-xs text-black/50 flex items-center gap-0.5">
                             · <User size={10} /> {assignee}
+                          </span>
+                        )}
+                        {projectName && (
+                          <span className="text-xs text-black/50 flex items-center gap-0.5">
+                            · <FolderKanban size={10} /> {projectName}
                           </span>
                         )}
                         {task.due_date && (

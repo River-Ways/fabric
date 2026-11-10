@@ -84,6 +84,30 @@ export default function CRM() {
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
 
+  // Deals are scoped to the active business, but `staff` is the ambient
+  // identity. After a subsidiary switch those disagree, so resolve the staff
+  // row for the ACTIVE business: the server drops a cross-business owner_id
+  // (bridge_deal_owner), which would leave the deal unattributed and invisible
+  // to the owner's own "My deals" filter.
+  const [ownerStaffId, setOwnerStaffId] = useState<string | null>(staff?.id ?? null)
+  useEffect(() => {
+    let cancelled = false
+    const resolve = async () => {
+      if (!bid) { setOwnerStaffId(null); return }
+      if (staff?.id && staff.business_id === bid) { setOwnerStaffId(staff.id); return }
+      const { data } = await supabase
+        .from('staff')
+        .select('id')
+        .eq('business_id', bid)
+        .eq('user_id', staff?.user_id ?? '')
+        .limit(1)
+        .maybeSingle()
+      if (!cancelled) setOwnerStaffId((data as { id?: string } | null)?.id ?? null)
+    }
+    void resolve()
+    return () => { cancelled = true }
+  }, [bid, staff?.id, staff?.user_id, staff?.business_id])
+
   useEffect(() => {
     if (bid) {
       void loadData()
@@ -149,7 +173,7 @@ export default function CRM() {
         notes: newDealForm.notes || null,
         // Record ownership so the deal is attributed to whoever created it.
         // Without this the default "My deals" view for sales roles was empty.
-        owner_id: staff?.id ?? null,
+        owner_id: ownerStaffId,
       }).select().single()
       if (error) throw error
       setDeals(prev => [data, ...prev])
@@ -226,7 +250,7 @@ export default function CRM() {
     // deals has no assignee_id column, so only owner_id can ever match. A
     // brand-new deal previously matched neither and disappeared from the
     // salesperson's own default view; new deals now record owner_id.
-    (!mineOnly || d.owner_id === staff?.id)
+    (!mineOnly || d.owner_id === ownerStaffId)
   )
 
   const filteredContacts = contacts.filter(c =>

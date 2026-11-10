@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 648,
+    "functions": 649,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4989,6 +4989,17 @@
       "kind": "function",
       "name": "bridge_leave_request_tenant",
       "defined_in": "20261110120000_hr_workflow_defect_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "bridge_task_project",
+      "defined_in": "20261111090000_core_module_workflow_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11799,6 +11810,9 @@
       ""
     ],
     "bridge_leave_request_tenant": [
+      ""
+    ],
+    "bridge_task_project": [
       ""
     ],
     "broadcast_notification": [

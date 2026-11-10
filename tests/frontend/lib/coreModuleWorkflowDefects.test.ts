@@ -28,16 +28,23 @@ const migration = readFileSync(
 )
 
 describe('CRM deals record an owner so "My deals" is never empty', () => {
-  it('addDeal sends owner_id', () => {
+  it('addDeal sends owner_id resolved for the active business', () => {
     const insert = crm.slice(crm.indexOf("from('deals').insert("))
     const body = insert.slice(0, insert.indexOf('}).select()'))
-    expect(body).toContain('owner_id: staff?.id')
+    expect(body).toContain('owner_id: ownerStaffId')
+  })
+
+  it('the owner id is resolved against the active business, not the ambient staff row', () => {
+    // After a subsidiary switch, `staff` belongs to another business; sending
+    // its id would be dropped by bridge_deal_owner and the deal left unattributed.
+    expect(crm).toContain('staff.business_id === bid')
+    expect(crm).toContain(".eq('user_id', staff?.user_id")
   })
 
   it('the My-deals filter only matches a column that exists (owner_id)', () => {
     const filter = crm.slice(crm.indexOf('const filteredDeals'))
     const body = filter.slice(0, filter.indexOf('const filteredContacts'))
-    expect(body).toContain('d.owner_id === staff?.id')
+    expect(body).toContain('d.owner_id === ownerStaffId')
     // deals has no assignee_id column; matching it was dead code.
     expect(body).not.toContain('d.assignee_id')
   })
@@ -46,6 +53,15 @@ describe('CRM deals record an owner so "My deals" is never empty', () => {
     expect(migration).toContain('bridge_deal_owner')
     expect(migration).toContain('before insert on public.deals')
     expect(migration).toContain('new.owner_id := v_staff_id')
+  })
+
+  it('the trigger rejects an owner from another business', () => {
+    // deals.owner_id -> staff(id) is a global FK, so a cross-business owner is
+    // accepted by the constraint; the trigger must drop it.
+    const fn = migration.slice(migration.indexOf('function public.bridge_deal_owner'))
+    const body = fn.slice(0, fn.indexOf('drop trigger if exists bridge_deal_owner_trg'))
+    expect(body).toContain('s.business_id = new.business_id')
+    expect(body).toContain('new.owner_id := null')
   })
 })
 
@@ -87,6 +103,18 @@ describe('Tasks can be attached to the project they belong to', () => {
     expect(tasks).toContain('value={newProject}')
     expect(tasks).toContain('No project')
   })
+
+  it('the attached project is shown back on the task row', () => {
+    // Writing project_id with no way to observe it made the journey write-only.
+    expect(tasks).toContain('projectName')
+    expect(tasks).toContain('projects.find((p) => p.id === task.project_id)')
+  })
+
+  it('the migration keeps project_id inside the task business', () => {
+    expect(migration).toContain('bridge_task_project')
+    expect(migration).toContain('before insert or update of project_id, business_id on public.tasks')
+    expect(migration).toContain('p.business_id = new.business_id')
+  })
 })
 
 describe('the closure migration is safe to re-apply', () => {
@@ -99,5 +127,18 @@ describe('the closure migration is safe to re-apply', () => {
   it('never grants the privileged helpers to anon', () => {
     expect(migration).toContain('revoke all on function public.create_bank_account')
     expect(migration).toContain('revoke all on function public.ensure_default_chart_of_accounts')
+    expect(migration).toContain('revoke all on function public.bridge_deal_owner')
+    expect(migration).toContain('revoke all on function public.bridge_task_project')
+  })
+
+  it('declares the tenant guard inline so a re-apply cannot strip it', () => {
+    // The zzzz tenant-rpc closure injects assert_business_access into these
+    // bodies; re-applying this file used to overwrite and lose it.
+    const fn = migration.slice(migration.indexOf('function public.create_bank_account'))
+    expect(fn).toContain('perform public.assert_business_access(p_business_id)')
+  })
+
+  it('keeps service_role able to call the RPCs (cron/edge convention)', () => {
+    expect(migration).toContain('to authenticated, service_role')
   })
 })
