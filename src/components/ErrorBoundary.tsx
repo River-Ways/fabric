@@ -119,15 +119,15 @@ export default class ErrorBoundary extends Component<Props, State> {
             <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle size={32} className="text-[var(--av-danger)]" />
             </div>
-            <h2 className="text-xl font-bold text-black mb-2">Something went wrong</h2>
-            <p className="text-black mb-6">
+            <h2 className="text-xl font-bold text-[var(--av-text)] mb-2">Something went wrong</h2>
+            <p className="text-[var(--av-text)] mb-6">
               Please try again. If this keeps happening, share the reference ID with support.
             </p>
 
             {this.state.errorId && (
               <div className="mb-4 p-3 bg-black/10 rounded-lg">
-                <p className="text-xs text-black">Reference ID</p>
-                <p className="font-mono text-sm text-black/70">{this.state.errorId}</p>
+                <p className="text-xs text-[var(--av-text)]">Reference ID</p>
+                <p className="font-mono text-sm text-[var(--av-text-secondary)]">{this.state.errorId}</p>
               </div>
             )}
 
@@ -141,7 +141,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               </button>
               <button
                 onClick={() => window.location.href = '/app'}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white text-black rounded-lg font-medium hover:bg-white transition"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[var(--av-surface-elevated)] text-[var(--av-text)] rounded-lg font-medium hover:bg-[var(--av-surface-elevated)] transition"
               >
                 <Home size={18} />
                 Go to Dashboard
@@ -154,7 +154,7 @@ export default class ErrorBoundary extends Component<Props, State> {
                 <summary className="text-xs font-medium text-[var(--av-danger)] cursor-pointer">
                   Technical Details
                 </summary>
-                <pre className="mt-2 p-2 bg-white rounded text-xs text-[var(--av-danger)] overflow-x-auto max-h-40">
+                <pre className="mt-2 p-2 bg-[var(--av-surface-elevated)] rounded text-xs text-[var(--av-danger)] overflow-x-auto max-h-40">
                   {this.state.error.message}
                   {'\n\n'}
                   {this.state.error.stack?.split('\n').slice(0, 8).join('\n')}
