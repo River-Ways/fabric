@@ -279,7 +279,7 @@ export default function PropertySales() {
       ) : (
         <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-surface-2)]">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Property</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Agent</th>
@@ -293,7 +293,7 @@ export default function PropertySales() {
               {sales.map(s => {
                 const status = SALE_STATUSES.find(st => st.value === s.status)
                 return (
-                  <tr key={s.id} className="hover:bg-[#F8F9FA]/50 transition">
+                  <tr key={s.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                     <td className="px-4 py-3">
                       <p className="font-medium text-[var(--av-text)]">{s.property_title}</p>
                       {s.sale_date && <p className="text-xs text-[var(--av-text-muted)]">Sold {formatDate(new Date(s.sale_date))}</p>}
