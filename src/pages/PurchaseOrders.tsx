@@ -335,9 +335,9 @@ export default function PurchaseOrders() {
         />
       ) : (
         <>
-          <div className="bg-white rounded-xl p-4 shadow-sm mb-6 flex gap-3">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm mb-6 flex gap-3">
             <div className="flex-1 relative">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" />
               <input
                 type="text"
                 placeholder="Search by PO number or vendor..."
@@ -362,35 +362,35 @@ export default function PurchaseOrders() {
               const isExpanded = expandedId === po.id
               const canReceive = ['sent', 'acknowledged', 'partially_received'].includes(po.status)
               return (
-                <div key={po.id} className="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div key={po.id} className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
                   <div
                     className="flex items-center gap-4 p-4 cursor-pointer hover:bg-[#F8F9FA]/50 transition"
                     onClick={() => setExpandedId(isExpanded ? null : po.id)}
                   >
-                    {isExpanded ? <ChevronDown size={18} className="text-black/40" /> : <ChevronRight size={18} className="text-black/40" />}
+                    {isExpanded ? <ChevronDown size={18} className="text-[var(--av-text-muted)]" /> : <ChevronRight size={18} className="text-[var(--av-text-muted)]" />}
                     <div className="flex-1">
                       <div className="flex items-center gap-3">
-                        <span className="font-medium text-black">{po.po_number}</span>
+                        <span className="font-medium text-[var(--av-text)]">{po.po_number}</span>
                         <span className="px-2 py-0.5 rounded-lg text-xs font-medium" style={{ background: (status?.color || '#999') + '1A', color: status?.color }}>
                           {status?.label || po.status}
                         </span>
                       </div>
-                      <p className="text-sm text-black/60">{po.vendor_name} · {formatDate(new Date(po.created_at))}</p>
+                      <p className="text-sm text-[var(--av-text-secondary)]">{po.vendor_name} · {formatDate(new Date(po.created_at))}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-black">{fmtMoney(po.total_amount, po.currency)}</p>
+                      <p className="font-bold text-[var(--av-text)]">{fmtMoney(po.total_amount, po.currency)}</p>
                       {po.lines_total! > 0 && (
-                        <p className="text-xs text-black/40">{po.lines_received}/{po.lines_total} lines received</p>
+                        <p className="text-xs text-[var(--av-text-muted)]">{po.lines_received}/{po.lines_total} lines received</p>
                       )}
                     </div>
                   </div>
 
                   {isExpanded && (
-                    <div className="border-t border-black/5 p-4 bg-[#F8F9FA]/30">
+                    <div className="border-t border-[var(--av-border)] p-4 bg-[var(--av-surface-2)]">
                       {po.lines && po.lines.length > 0 && (
                         <table className="w-full mb-4 text-sm">
                           <thead>
-                            <tr className="text-left text-xs text-black/40 uppercase">
+                            <tr className="text-left text-xs text-[var(--av-text-muted)] uppercase">
                               <th className="pb-2">Item</th>
                               <th className="pb-2 text-right">Qty</th>
                               <th className="pb-2 text-right">Unit Price</th>
@@ -400,7 +400,7 @@ export default function PurchaseOrders() {
                           </thead>
                           <tbody>
                             {po.lines.map((l, i) => (
-                              <tr key={i} className="border-t border-black/5">
+                              <tr key={i} className="border-t border-[var(--av-border)]">
                                 <td className="py-2">{l.description}</td>
                                 <td className="py-2 text-right">{l.quantity}</td>
                                 <td className="py-2 text-right">{fmtMoney(Number(l.unit_price), po.currency)}</td>
@@ -414,7 +414,7 @@ export default function PurchaseOrders() {
                           </tbody>
                         </table>
                       )}
-                      {po.notes && <p className="text-sm text-black/60 mb-3">Notes: {po.notes}</p>}
+                      {po.notes && <p className="text-sm text-[var(--av-text-secondary)] mb-3">Notes: {po.notes}</p>}
                       <div className="flex gap-2">
                         {po.status === 'draft' && (
                           <button onClick={() => advanceStatus(po, 'sent')} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] transition">
@@ -427,13 +427,13 @@ export default function PurchaseOrders() {
                           </button>
                         )}
                         {po.status === 'received' && (
-                          <button onClick={() => advanceStatus(po, 'closed')} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
+                          <button onClick={() => advanceStatus(po, 'closed')} className="flex items-center gap-1 px-3 py-1.5 border border-[var(--av-border)] rounded-lg text-sm font-medium hover:bg-[var(--av-surface-2)] transition">
                             Close PO
                           </button>
                         )}
                         {po.status === 'draft' && (
                           <>
-                            <button onClick={() => openEdit(po)} className="flex items-center gap-1 px-3 py-1.5 border border-black/10 rounded-lg text-sm font-medium hover:bg-black/5 transition">
+                            <button onClick={() => openEdit(po)} className="flex items-center gap-1 px-3 py-1.5 border border-[var(--av-border)] rounded-lg text-sm font-medium hover:bg-[var(--av-surface-2)] transition">
                               <Edit size={14} /> Edit
                             </button>
                             <button onClick={() => remove(po)} className="flex items-center gap-1 px-3 py-1.5 border border-[var(--av-danger)]/30 text-[var(--av-danger)] rounded-lg text-sm font-medium hover:bg-[var(--av-danger-soft)] transition">
@@ -471,7 +471,7 @@ export default function PurchaseOrders() {
                 required
                 value={form.vendor_id}
                 onChange={(e) => setForm({ ...form, vendor_id: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition bg-white"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition bg-[var(--av-surface-elevated)]"
               >
                 <option value="">Select a vendor...</option>
                 {vendors.map(v => <option key={v.id} value={v.id}>{v.name}{v.payment_terms ? ` (${v.payment_terms})` : ''}</option>)}
@@ -484,7 +484,7 @@ export default function PurchaseOrders() {
                 type="date"
                 value={form.expected_date}
                 onChange={(e) => setForm({ ...form, expected_date: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
           </div>
@@ -502,7 +502,7 @@ export default function PurchaseOrders() {
                   <select
                     value={line.product_id}
                     onChange={(e) => updateLine(idx, 'product_id', e.target.value)}
-                    className="w-40 px-2 py-2 rounded-lg border border-black/10 text-sm bg-white"
+                    className="w-40 px-2 py-2 rounded-lg border border-[var(--av-border)] text-sm bg-[var(--av-surface-elevated)]"
                   >
                     <option value="">Custom item</option>
                     {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -513,7 +513,7 @@ export default function PurchaseOrders() {
                     required
                     value={line.description}
                     onChange={(e) => updateLine(idx, 'description', e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-lg border border-black/10 text-sm"
+                    className="flex-1 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
                   />
                   <input
                     type="number"
@@ -523,7 +523,7 @@ export default function PurchaseOrders() {
                     step="any"
                     value={line.quantity}
                     onChange={(e) => updateLine(idx, 'quantity', e.target.value)}
-                    className="w-20 px-2 py-2 rounded-lg border border-black/10 text-sm text-right"
+                    className="w-20 px-2 py-2 rounded-lg border border-[var(--av-border)] text-sm text-right"
                   />
                   <input
                     type="number"
@@ -533,7 +533,7 @@ export default function PurchaseOrders() {
                     step="0.01"
                     value={line.unit_price}
                     onChange={(e) => updateLine(idx, 'unit_price', e.target.value)}
-                    className="w-28 px-2 py-2 rounded-lg border border-black/10 text-sm text-right"
+                    className="w-28 px-2 py-2 rounded-lg border border-[var(--av-border)] text-sm text-right"
                   />
                   <span className="w-28 text-right text-sm font-medium py-2">
                     {fmtMoney(Number(line.quantity) * Number(line.unit_price))}
@@ -548,8 +548,8 @@ export default function PurchaseOrders() {
             </div>
             <div className="flex justify-end mt-3 text-right">
               <div>
-                <p className="text-xs text-black/40">Total</p>
-                <p className="text-lg font-bold text-black">
+                <p className="text-xs text-[var(--av-text-muted)]">Total</p>
+                <p className="text-lg font-bold text-[var(--av-text)]">
                   {fmtMoney(form.lines.reduce((sum, l) => sum + Number(l.quantity) * Number(l.unit_price), 0))}
                 </p>
               </div>
@@ -562,7 +562,7 @@ export default function PurchaseOrders() {
               rows={2}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition"
               placeholder="Delivery instructions, etc."
             />
           </div>
@@ -584,13 +584,13 @@ export default function PurchaseOrders() {
       >
 
         <form id="form-showReceiveModal" onSubmit={handleReceiveSubmit} className="p-6 space-y-4">
-          <p className="text-sm text-black/60">Enter the quantity received for each line. Stock and PO status update automatically.</p>
+          <p className="text-sm text-[var(--av-text-secondary)]">Enter the quantity received for each line. Stock and PO status update automatically.</p>
           <div className="space-y-2">
             {receiveLines.map((l, idx) => (
               <div key={l.id} className="flex items-center gap-3 p-2 rounded-lg bg-[#F8F9FA]">
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-black">{l.description}</p>
-                  <p className="text-xs text-black/40">Ordered: {l.ordered} · Already received: {l.received}</p>
+                  <p className="text-sm font-medium text-[var(--av-text)]">{l.description}</p>
+                  <p className="text-xs text-[var(--av-text-muted)]">Ordered: {l.ordered} · Already received: {l.received}</p>
                 </div>
                 <input
                   type="number"
@@ -600,7 +600,7 @@ export default function PurchaseOrders() {
                   placeholder="0"
                   value={l.receiving}
                   onChange={(e) => setReceiveLines(prev => prev.map((x, i) => i === idx ? { ...x, receiving: e.target.value } : x))}
-                  className="w-24 px-2 py-2 rounded-lg border border-black/10 text-sm text-right"
+                  className="w-24 px-2 py-2 rounded-lg border border-[var(--av-border)] text-sm text-right"
                 />
               </div>
             ))}
