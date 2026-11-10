@@ -8104,7 +8104,7 @@
     {
       "kind": "function",
       "name": "is_business_member",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_runtime_authorization_review_fixes.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,

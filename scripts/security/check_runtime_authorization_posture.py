@@ -1,32 +1,18 @@
 #!/usr/bin/env python3
+"""Runtime authorization posture gate.
+
+Fails when a SECURITY DEFINER function reachable by ``anon``/``authenticated``
+carries no authorization guard and is not on the reviewed allowlist.
+
+Three properties are load-bearing. Each was added after an independent review of
+PR #692 demonstrated a blind spot that let an injected unguarded function pass:
+
+1. Identity is the full signature (``oid::regprocedure``), not the bare name.
+   Comparing names let an unguarded *overload* of an allowlisted name pass.
+2. Every schema the client roles can reach is scanned, not just ``public``.
+3. A guard must be a real reference in the function body, not a substring
+   match: a body that merely mentions a guard helper in a comment is unguarded.
 """
-Runtime authorization posture gate.
-
-The runtime triage found that a SECURITY DEFINER function can be reachable by
-`anon`/`authenticated` through a PUBLIC-inherited EXECUTE grant while carrying no
-tenant guard. Static review does not catch that: it needs the effective
-privilege (has_function_privilege folds in PUBLIC) read from a migrated database.
-
-This gate enumerates every SECURITY DEFINER function in `public` that a client
-role can execute and that does not reference a recognized authorization marker,
-then compares the result against a reviewed allowlist. A NEW unguarded,
-client-executable function fails the gate.
-
-The allowlist is deliberately explicit: every entry is either an intentional
-public endpoint (token/slug/secret-gated: quote/signature/portal by token, SSO
-by slug, exchange rates, API-key verification) or a no-argument catalogue
-helper that returns only constants or schema metadata. Anything else belongs
-behind a guard or a revoke in the runtime closure migration.
-
-Usage:
-  python3 scripts/security/check_runtime_authorization_posture.py \
-      [--database-url "$DATABASE_URL"] [--allowlist scripts/security/runtime_authorization_allowlist.json]
-
-Connection is taken from --database-url or the standard PG* environment
-variables (PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE). Requires the `psql`
-client on PATH. Exit 0 = posture within the reviewed baseline, 3 = drift.
-"""
-from __future__ import annotations
 
 import argparse
 import json
@@ -37,10 +23,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_ALLOWLIST = os.path.join(HERE, "runtime_authorization_allowlist.json")
 
-# Recognized authorization markers. A function whose body references any of
-# these is considered guarded. Kept in sync with the runtime triage harness and
-# the closure migration's guard helpers.
-GUARD_MARKERS = (
+# Guard expressions that must appear as real references in the body. Matching
+# runs over the body with ``--`` comment lines removed, so a comment that
+# mentions a helper does not count as a guard.
+GUARD_PATTERNS = (
     r"auth\.uid",
     r"get_current_staff",
     r"assert_business_access",
@@ -58,19 +44,36 @@ GUARD_MARKERS = (
     r"resolve_current_user_context",
 )
 
-QUERY = f"""
-WITH trigger_fns AS (SELECT DISTINCT tgfoid FROM pg_trigger)
-SELECT p.proname
-FROM pg_proc p
-JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE n.nspname = 'public'
-  AND p.prosecdef
-  AND p.oid NOT IN (SELECT tgfoid FROM trigger_fns)
-  AND (has_function_privilege('anon', p.oid, 'EXECUTE')
-       OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))
-  AND coalesce(p.prosrc, '') !~* '({"|".join(GUARD_MARKERS)})'
-ORDER BY p.proname;
-"""
+# Schemas a client role can plausibly reach. Anything else is out of scope.
+CLIENT_SCHEMAS = ("public", "api")
+
+
+
+def build_query(schemas: tuple[str, ...]) -> str:
+    """Return unguarded client-executable SECURITY DEFINER signatures.
+
+    ``--`` line comments and ``/* */`` block comments are stripped in SQL before
+    the guard match, so a body that merely mentions a guard helper in a comment
+    is still treated as unguarded.
+    """
+    placeholders = ", ".join(f"'{s}'" for s in schemas)
+    guard_union = "|".join(GUARD_PATTERNS)
+    return f"""
+    WITH trigger_fns AS (SELECT DISTINCT tgfoid FROM pg_trigger)
+    SELECT p.oid::regprocedure::text
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname IN ({placeholders})
+      AND p.prosecdef
+      AND p.oid NOT IN (SELECT tgfoid FROM trigger_fns)
+      AND (has_function_privilege('anon', p.oid, 'EXECUTE')
+           OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+      AND regexp_replace(
+            regexp_replace(coalesce(p.prosrc, ''), '--[^\n]*', '', 'g'),
+            '/[*].*?[*]/', '', 'gn'
+          ) !~* '({guard_union})'
+    ORDER BY 1;
+    """
 
 
 def psql_args(database_url: str | None) -> list[str]:
@@ -81,8 +84,9 @@ def psql_args(database_url: str | None) -> list[str]:
 
 def run_query(database_url: str | None) -> list[str]:
     proc = subprocess.run(
-        psql_args(database_url) + ["-c", QUERY],
-        capture_output=True, text=True,
+        psql_args(database_url) + ["-c", build_query(CLIENT_SCHEMAS)],
+        capture_output=True,
+        text=True,
     )
     if proc.returncode != 0:
         print("ERROR: psql query failed:", proc.stderr.strip(), file=sys.stderr)

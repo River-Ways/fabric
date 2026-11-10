@@ -151,6 +151,12 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_function_privilege_closure.sql
+
+      - name: Runtime authorization review regressions (PR #692 findings)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_runtime_authorization_review_regressions.sql
       - name: Runtime authorization posture (no new unguarded client-executable fn)
         env:
           PGPASSWORD: postgres

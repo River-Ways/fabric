@@ -232,6 +232,7 @@ if [ "$WITH_DB" = "1" ]; then
         46_resource_ownership_authorization
         47_runtime_tenant_authorization
         48_function_privilege_closure
+        49_runtime_authorization_review_regressions
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
