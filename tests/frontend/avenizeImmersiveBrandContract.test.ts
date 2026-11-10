@@ -12,6 +12,7 @@ describe('Avenize immersive public identity contract', () => {
   const canonicalMark = read('src/components/AvenizeMark.tsx')
   const constellation = read('src/components/AvenizeBusinessConstellation.tsx')
   const entry = read('src/marketing/immersive.tsx')
+  const constitution = read('src/styles/avenize-design-constitution.css')
 
   it('mounts the shader, liquid identity, glass surface and relationship scene on the real public homepage', () => {
     expect(html).toContain('id="avenize-shader-root"')
