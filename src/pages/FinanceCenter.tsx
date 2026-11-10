@@ -192,12 +192,18 @@ function BankingTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('bank_accounts').insert({
-      ...form,
-      business_id: businessId,
-      balance: parseFloat(form.balance) || 0,
+    // bank_accounts.account_id is NOT NULL and FK -> accounts(id); the form does
+    // not (and should not) pick a GL account, so route through the RPC that
+    // ensures the chart-of-accounts entry and creates the bank account.
+    const { error } = await supabase.rpc('create_bank_account', {
+      p_business_id: businessId,
+      p_account_name: form.account_name,
+      p_bank_name: form.bank_name || null,
+      p_account_number: form.account_number || null,
+      p_account_type: form.account_type || 'current',
+      p_balance: parseFloat(form.balance) || 0,
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
     showToast('Bank account added!', 'success')
     setShowForm(false)
     loadAccounts()

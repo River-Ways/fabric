@@ -3,7 +3,7 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
-  CheckCircle2, AlertCircle, User, GitBranch,
+  CheckCircle2, AlertCircle, User, GitBranch, FolderKanban,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -33,7 +33,10 @@ type Task = {
   created_at: string
   business_id?: string
   created_by?: string | null
+  project_id?: string | null
 }
+
+type ProjectOption = { id: string; name: string }
 
 type TaskComment = {
   id: string
@@ -74,6 +77,7 @@ export default function Tasks() {
   const { showToast } = useToast()
   const [tasks, setTasks] = useState<Task[]>([])
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
+  const [projects, setProjects] = useState<ProjectOption[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | TaskStatus>('all')
 
@@ -84,6 +88,7 @@ export default function Tasks() {
   const [newDue, setNewDue] = useState('')
   const [newPriority, setNewPriority] = useState<Priority>('medium')
   const [newEstimate, setNewEstimate] = useState('')
+  const [newProject, setNewProject] = useState('')
 
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [dependencyTasks, setDependencyTasks] = useState<Task[]>([])
@@ -115,7 +120,7 @@ export default function Tasks() {
     }
     setLoading(true)
     try {
-      const [tasksRes, membersRes] = await Promise.all([
+      const [tasksRes, membersRes, projectsRes] = await Promise.all([
         supabase
           .from('tasks')
           .select('*')
@@ -126,6 +131,11 @@ export default function Tasks() {
           .select('id, full_name, name, role, job_title')
           .eq('business_id', staff.business_id)
           .eq('active', true),
+        supabase
+          .from('projects')
+          .select('id, name')
+          .eq('business_id', staff.business_id)
+          .order('name'),
       ])
       if (tasksRes.error) throw tasksRes.error
       setTasks((tasksRes.data as Task[]) || [])
@@ -133,6 +143,10 @@ export default function Tasks() {
         console.warn('Could not load team members:', membersRes.error.message)
       }
       setTeamMembers((membersRes.data as Staff[]) || [])
+      if (projectsRes.error) {
+        console.warn('Could not load projects:', projectsRes.error.message)
+      }
+      setProjects((projectsRes.data as ProjectOption[]) || [])
     } catch (error) {
       console.warn('Tasks not available:', (error as any)?.message)
       setTasks([])
@@ -152,6 +166,7 @@ export default function Tasks() {
     setNewDue('')
     setNewPriority('medium')
     setNewEstimate('')
+    setNewProject('')
     setShowForm(false)
   }
 
@@ -168,6 +183,9 @@ export default function Tasks() {
       assignee_id: newAssignee || null,
       due_date: newDue || null,
       estimated_hours: est && !isNaN(est) ? est : null,
+      // tasks.project_id existed but nothing ever set it, so a task could never
+      // be attached to the project it belongs to.
+      project_id: newProject || null,
     }
     try {
       const { data, error } = await supabase.from('tasks').insert(payload).select().single()
@@ -353,6 +371,21 @@ export default function Tasks() {
                 <option value="urgent">Urgent</option>
               </select>
             </div>
+            {projects.length > 0 && (
+              <div>
+                <label className="block text-xs text-black/60 mb-1">Project</label>
+                <select
+                  value={newProject}
+                  onChange={(e) => setNewProject(e.target.value)}
+                  className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm bg-white"
+                >
+                  <option value="">No project</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div>
               <label className="block text-xs text-black/60 mb-1">Est. hours</label>
               <input
@@ -411,6 +444,9 @@ export default function Tasks() {
             {filtered.map((task) => {
               const assignee = memberName(task.assignee_id)
               const review = REVIEW_BADGE[task.review_status || 'pending']
+              const projectName = task.project_id
+                ? projects.find((p) => p.id === task.project_id)?.name
+                : null
               const isOverdue =
                 !!task.due_date &&
                 task.status !== 'done' &&
@@ -451,6 +487,11 @@ export default function Tasks() {
                         {assignee && (
                           <span className="text-xs text-black/50 flex items-center gap-0.5">
                             · <User size={10} /> {assignee}
+                          </span>
+                        )}
+                        {projectName && (
+                          <span className="text-xs text-black/50 flex items-center gap-0.5">
+                            · <FolderKanban size={10} /> {projectName}
                           </span>
                         )}
                         {task.due_date && (

@@ -181,7 +181,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 }
 
 // Leave Tab
-function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
+function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [requests, setRequests] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -224,12 +224,16 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
     const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
 
     const { error } = await supabase.from('leave_requests').insert({
+      business_id: businessId,
       staff_id: staffId,
       leave_type_id: leaveTypes.find(l => l.id === form.leave_type)?.id || '',
       start_date: form.start_date,
       end_date: form.end_date,
-      days_requested: days,
+      // total_days is the canonical NOT NULL column (039_operations_backbone).
+      // days_requested is a legacy twin; sending only that left total_days null.
+      total_days: days,
       reason: form.reason,
+      status: 'pending',
     })
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Leave request submitted!', 'success')
@@ -341,7 +345,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
 }
 
 // Attendance Tab
-function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
+function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [checkingIn, setCheckingIn] = useState(false)
@@ -371,6 +375,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
     const time = now.toTimeString().split(' ')[0]
 
     const { error } = await supabase.from('attendance_records').insert({
+      business_id: businessId,
       staff_id: staffId,
       date: today,
       check_in: time,

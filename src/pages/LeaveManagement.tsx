@@ -477,6 +477,10 @@ function LeaveRequestModal({
     setSubmitting(true)
     try {
       const { error } = await supabase.from('leave_requests').insert({
+        // business_id is NOT NULL (002_frontend_compat.sql). Omitting it made
+        // every leave request from this page fail with
+        // 'null value in column "business_id"'.
+        business_id: staff.business_id,
         staff_id: staff.id,
         leave_type_id: form.leave_type_id,
         start_date: form.start_date,

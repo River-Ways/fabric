@@ -6455,3 +6455,197 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+---
+
+## Session (2026-11-10): Blind LLM review returned — a disagreement I could not average
+
+Phase-2 of the Ads Gate security closeout. Two blind reviewer conversations
+finished (independent contexts, separate models, no access to my conclusions).
+They agreed on the core verdict and **disagreed on one finding**; the mandate
+says investigate disagreements, not average them, so I reproduced it.
+
+### The finding: `deals.owner_id` can reference another tenant's staff row
+| | Reviewer A | Reviewer B |
+|---|---|---|
+| severity | **MEDIUM — reachable** | **LOW — pre-existing** |
+
+Both were partly right, and the reproduction settled it:
+- The **schema** weakness pre-exists — `deals.owner_id` → `staff(id)` is a
+  **global** FK, so any business's staff row satisfies it (B's point).
+- But this branch's CRM change is the **first writer that produces it**: after
+  a subsidiary switch, `staff.id` is the ambient row while `bid` is the active
+  business, so `addDeal` sends `{business_id: B, owner_id: <A staff id>}`.
+  Reproduced on the migrated DB: **accepted**, and `profitability_by_segment`
+  then renders a staff name from another tenant (A's point). That made it
+  candidate-level and fixable, so it is a defect, not a pre-existing nit.
+
+**LESSON:** when two reviewers disagree on severity, reproduce it yourself
+before deciding. Here the truth was "pre-existing weakness, newly reachable" —
+neither reviewer's single framing was complete. Averaging would have buried a
+reachable cross-tenant reference.
+
+### Fixed (commit `b7728a52`)
+- `bridge_deal_owner` rejects an `owner_id` not in the deal's business and
+  falls back to the creating member; `revoke … from public, anon`.
+- New `bridge_task_project`: `tasks.project_id` had **no FK**, so a direct
+  caller could point a task at another business's project. Now cleared.
+- `CRM.tsx` resolves the staff row for the **active** business
+  (`business_id = bid AND user_id = auth uid`) instead of the ambient
+  `staff.id`; the My-deals filter uses it.
+- `Tasks.tsx` shows the attached project on the row — the journey was
+  **write-only** (reviewer finding #4: you could attach a project and never
+  see it).
+- `create_bank_account` / `ensure_default_chart_of_accounts` now declare
+  `assert_business_access` **inline** — the `zzzz` tenant-rpc closure injects
+  that call, and re-applying this file **overwrote and stripped it** (reviewer
+  F1). Declaring it in the body makes the injection a no-op and the body stable
+  under re-apply. Also `grant … to authenticated, service_role` (F2: the repo
+  convention is that cron/edge service-role callers keep EXECUTE).
+
+### Evidence
+- Regression suite 17/17; **negative control** reverting to pre-fix → **9/17
+  fail** (the new assertions are real).
+- Fresh `postgres:15`: chain **468/468**; re-apply clean; inline guard
+  **survives** re-apply (`prosrc LIKE '%assert_business_access%'` → t).
+- Real-RLS acceptance: cross-business owner **replaced** with B's member;
+  same-business owner **kept**; cross-business `project_id` **dropped**;
+  same-business **kept**; Bob→A `create_bank_account` → `NOT_AUTHORIZED`;
+  `anon` execute **f** on all four functions; `service_role` **t**.
+- tsc 0 · vitest **1418/1418** · build clean · contract manifest deterministic
+  (1208 objects) · governance **RELEASE APPROVED**.
+- `security.dependency` governance check FAILs — verified **pre-existing** by
+  running it on a clean `git stash` of HEAD.
+
+### TruffleHog 3.99.8 (Workstream 1)
+- Filesystem: **1 verified** — a GitHub token embedded in **local
+  `.git/config`** (my own push credential; **not** in the repo or its history).
+  Removed via `git remote set-url`; rescan **0 verified**.
+- Git history: **0 verified**. Candidate range `4ff679b..HEAD`: **0**.
+- 30 unverified: all `node_modules/` + one doc example (`postgresql://postgres:
+  <pw>@db.<ref>.supabase.co`) + one test fixture (`user:pass@host`) — placeholders.
+- **LESSON:** `git remote set-url origin https://${TOKEN}@github.com/...` (the
+  documented push fix) writes the token into `.git/config`, where a filesystem
+  secret scan finds it. Sanitise the remote afterwards, or push with a
+  credential helper.
+
+### Anti-cloning / IP exposure (Workstream A/B)
+- Source maps **not** built (`sourcemap: false`; 0 `.map` in `dist`) and live
+  `/assets/index-*.js.map` returns the **SPA HTML shell** (`content-type:
+  text/html`, invalid JSON) — probe the **content**, not the status: the SPA
+  soft-404 answers 200 for any path.
+- Live headers (both hosts, Cloudflare-served): HSTS `max-age=63072000;
+  includeSubDomains`, CSP with `frame-ancestors 'none'` + `object-src 'none'`,
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`.
+- `.env` gitignored; only `.env.example` tracked.
+- Cloudflare **account-level** config (WAF / rate-limit / bot) is **inaccessible**
+  (no `CLOUDFLARE_API_TOKEN`) — recorded as unverified, never asserted secure.
+
+### Landing-page trust correction (commit `5e11f62f`)
+`LandingCanonical.tsx` (`/`) presented **Acme Industries** and **₦2.4m** under
+"The business in motion — the chain of cause and effect" with **no indication
+they were illustrative**, so a visitor could read them as a real customer
+outcome. Kept the worked scenario (it demonstrates the idea well) and labelled
+it: an "Illustrative example — a sample scenario, not real customer data." note
+in the insight panel, section copy that says the example traces one such chain,
+and a contract assertion in `marketingLandingContract.test.ts` (negative
+control: removing the label fails it). Styled with `rgba` so no new hex.
+Scoped separately from the onboarding/theme work. tsc 0; vitest 1419/1419.
+
+**LESSON:** a named company + currency figure in a marketing illustration is a
+factual claim to a reader unless it is labelled. Grep the marketing components
+for named entities and naira/currency amounts when auditing for
+anti-fabrication, not just for fake testimonials and stats.
+
+## Session (2026-11-10, continued): Release-assurance freeze + River Ways as first real business
+
+### Combined candidate identity (re-captured AFTER all changes)
+The prior session captured `5815259f` as the frozen candidate; later additive
+work moved the tip. The authoritative revision for review is now:
+- **combined commit** `1be9b3b746cebf76a185da9803d023dfbd26e7dc`
+- **combined tree** `c0c21b0a7076abbc927a5004978fd8223099c959`
+- branch `fix/onboarding-theme-persistence`, base `4ff679b`, 9 commits / 17 files
+- `5815259f` (tree `e4200c28…`) **preserved and verified an ancestor** — all
+  later work is additive.
+**LESSON:** re-capture the combined SHA/tree after the last change; never
+present an earlier frozen candidate as the review revision.
+
+### `git ls-remote` prompts for a password once the remote is sanitized
+After `git remote set-url origin https://github.com/...` (no token), a
+network git command hangs on an interactive credential prompt and burns the
+command timeout. Verify remote state via the **GitHub API**
+(`/repos/{o}/{r}/branches/{b}` → `commit.sha` + `commit.commit.tree.sha`),
+which needs no on-disk credential. Same lesson as Session 51b, inverted: the
+sanitized remote is correct for secret hygiene but blocks interactive git.
+
+### River Ways as the first genuine operating business (next milestone)
+Verified: **no synthetic River Ways business exists** — "riverways" in the
+tree is only the platform-operator identity (`is_riverways_admin`,
+`RiverwaysAdmin*`, `PlatformOpsDashboard`). So this is a real production
+onboarding, not a seed/fixture, and it is **owner-gated**: it needs
+`SUPABASE_DB_URL` + a real owner auth user.
+
+Provisioning path is code-complete (`20260825200000_onboarding_chain_repair`):
+`create_business_and_owner(...)` → organization → business (with
+`organization_id`) → founder `staff` row (`member_kind='owner'`) → group_owner
+`organization_membership` → `#general` channel; identity resolved by
+`resolve_current_user_context()`.
+
+Intended sequence: onboard the real workspace through the real journey, then
+create **real records** (customers, deals, invoices, projects, tasks) so the
+intelligence/analytics layers run on genuine data instead of a showcase. This
+is the operational validation milestone, after the release-assurance gates.
+
+### Gate status: still NO-GO
+Human review (outstanding), Cloudflare account audit (outstanding), hosted CI
+runner allocation (outstanding), payment sandbox verification (last). No
+production migration, deployment, or merge was performed.
+
+## Session (2026-11-10): Release-assurance certificate — separate branch, candidate frozen
+
+Transitioned from implementation to release assurance. The deliverable was a
+**Release Assurance Certificate** recording the frozen candidate, the local
+verification re-run on that exact SHA, and the owner gates still outstanding.
+
+### Boundary discipline (the point of the session)
+The certificate is a **new commit**, so it must not land on the candidate
+branch. Created `release-assurance/c3bca7d8-certificate` **from** the frozen
+candidate and committed there. Verified afterwards that
+`fix/onboarding-theme-persistence` is still `c3bca7d8` both locally and on the
+remote. **LESSON:** a documentation deliverable that describes a frozen
+candidate belongs on its own branch; committing it to the candidate moves the
+ref and invalidates the freeze.
+
+### The freeze error, again, in miniature
+While recording the combined identity I committed a docs update and moved the
+tip from `1be9b3b7` to `c3bca7d8`. Posted an explicit CORRECTION superseding the
+earlier identity rather than leaving two competing values. Re-capture the
+SHA/tree **after** the last commit, then stop.
+
+### Verified on `c3bca7d8` (re-run, not carried over)
+tsc 0 · vitest **1419/1419** (153 files) · build 0 · governance 91.7% (22/24)
+RELEASE APPROVED · contract manifest deterministic. Only `security.dependency`
+fails — a **non-blocking P2** npm-audit check; the candidate changes no
+dependency files, so it is independent of the candidate. `edge.functions` is
+UNKNOWN locally (no `deno`).
+
+### Owner gates (all outstanding — none representable as complete)
+1. Independent human reviewer against `c3bca7d8`
+2. Cloudflare account-level audit (narrowly scoped token)
+3. Hosted CI runner allocation
+4. Payment sandbox verification (last)
+
+### River Ways — separate operational track
+Confirmed again: no synthetic River Ways business exists; "riverways" is only
+the platform-operator identity. The provisioning code is complete
+(`20260825200000_onboarding_chain_repair`) but the production business does not
+exist, so this is a real onboarding requiring owner authorization, not a seed.
+Not executed. Preconditions (owner account, production target, backup/recovery,
+explicit authorization, then verify the org/business/staff/membership/channel
+and owner sign-in) are recorded in the certificate.
+
+### Artifacts
+- `docs/operations/RELEASE_ASSURANCE_CERTIFICATE_c3bca7d8.md` — the certificate.
+- Branch `release-assurance/c3bca7d8-certificate` (commit `fc0c3a58`), draft
+  PR #702. Candidate PR #699 remains draft and unmerged.
