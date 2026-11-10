@@ -92,6 +92,20 @@ describe('Avenize app-shell brand continuity', () => {
     expect(people).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
   })
 
+  it('keeps Reach and People workflows on shared Avenize surface, text and border tokens', () => {
+    const modules = [
+      read('src/pages/Leads.tsx'),
+      read('src/pages/Organization.tsx'),
+      read('src/pages/Recruitment.tsx'),
+      read('src/pages/Appraisals.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-surface-2)')
+      expect(source).toContain('var(--av-text)')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
+    }
+  })
+
   it('keeps meeting empty states readable and gates creation only on required context', () => {
     const meetings = read('src/pages/Meetings.tsx')
     const state = read('src/components/AvenizeState.tsx')
