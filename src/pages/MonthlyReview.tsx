@@ -126,7 +126,7 @@ export default function MPRPage() {
   if (!review) {
     return (
       <div className="p-6 max-w-4xl mx-auto">
-        <div className="rounded-2xl bg-white p-10 text-center shadow-[var(--av-shadow-sm)]">
+        <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-10 text-center shadow-[var(--av-shadow-sm)]">
           <Calendar size={32} className="mx-auto text-[var(--av-text-muted)] mb-3" />
           <p className="text-sm text-[var(--av-text-secondary)]">Monthly review is temporarily unavailable. Please refresh and try again.</p>
         </div>
@@ -147,12 +147,12 @@ export default function MPRPage() {
           <p className="text-sm text-[var(--av-text-secondary)] mt-1">{MONTHS[monthIdx].label} — a board-ready snapshot of your business. <ClaimTag type="FACT" /></p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={monthIdx} onChange={e => setMonthIdx(+e.target.value)} className="px-3 py-2 rounded-xl border border-[var(--av-border)] text-sm bg-white outline-none focus:border-[var(--av-primary)]">{MONTHS.map((m, i) => <option key={i} value={i}>{m.label}</option>)}</select>
+          <select value={monthIdx} onChange={e => setMonthIdx(+e.target.value)} className="px-3 py-2 rounded-xl border border-[var(--av-border)] text-sm bg-[var(--av-surface-elevated)] outline-none focus:border-[var(--av-primary)]">{MONTHS.map((m, i) => <option key={i} value={i}>{m.label}</option>)}</select>
           <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--av-surface-3)] text-sm hover:bg-[var(--av-border)]"><Printer size={16} /> Print</button>
         </div>
       </div>
 
-      <div className="hidden print:block mb-6"><h1 className="text-xl font-bold">Monthly Performance Review — {MONTHS[monthIdx].label}</h1><p className="text-sm text-gray-500">Generated {formatDateTime(new Date(review.generated_at))}</p></div>
+      <div className="hidden print:block mb-6"><h1 className="text-xl font-bold">Monthly Performance Review — {MONTHS[monthIdx].label}</h1><p className="text-sm text-[var(--av-text-muted)]">Generated {formatDateTime(new Date(review.generated_at))}</p></div>
 
       {narrative && narrative.authorized && (
         <Section title="Business Review — the story" icon={BookOpen} collapsible>
@@ -204,7 +204,7 @@ export default function MPRPage() {
 
 function Section({ title, icon: Icon, collapsible, children }: { title: string; icon: any; collapsible?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(true)
-  return <div className="av-card-base av-visual-card av-visual-card--signal p-5 mb-4 print:shadow-none print:border print:border-gray-200"><button onClick={() => collapsible && setOpen(!open)} className="w-full flex items-center gap-1.5 mb-3 print:pointer-events-none"><Icon size={16} className="text-[var(--av-primary)]" /><h3 className="text-sm font-semibold text-[var(--av-text)] flex-1 text-left">{title}</h3></button>{open && children}</div>
+  return <div className="av-card-base av-visual-card av-visual-card--signal p-5 mb-4 print:shadow-none print:border print:border-[var(--av-border)]"><button onClick={() => collapsible && setOpen(!open)} className="w-full flex items-center gap-1.5 mb-3 print:pointer-events-none"><Icon size={16} className="text-[var(--av-primary)]" /><h3 className="text-sm font-semibold text-[var(--av-text)] flex-1 text-left">{title}</h3></button>{open && children}</div>
 }
 
 function SummaryStat({ label, value, sub, tone, icon: Icon }: { label: string; value: any; sub?: string; tone: string; icon: any }) {
