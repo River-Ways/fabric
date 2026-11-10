@@ -90,6 +90,12 @@ describe('Avenize immersive public identity contract', () => {
     expect(experience).not.toContain('Northstar Consulting')
   })
 
+  it('keeps shared app-shell CSS selectors valid under the production CSS minifier', () => {
+    expect(constitution).toContain('[class~="rounded-[2rem]"]')
+    expect(constitution).not.toContain('.rounded-[2rem]')
+    expect(constitution).not.toContain('md\\\\:hidden')
+  })
+
   it('keeps executable JavaScript external for the public-page CSP', () => {
     const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1] ?? '')
     const inlineExecutable = scripts.filter(
