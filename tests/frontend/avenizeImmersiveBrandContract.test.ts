@@ -35,6 +35,9 @@ describe('Avenize immersive public identity contract', () => {
 
   it('uses a real, low-power fragment shader with pointer response and lifecycle cleanup', () => {
     expect(shader).toContain('precision highp float')
+    expect(shader).not.toContain("from 'react'")
+    expect(liquidMark).not.toContain("from 'react'")
+    expect(entry).not.toContain("from 'react'")
     expect(shader).toContain('u_pointer')
     expect(shader).toContain('requestAnimationFrame')
     expect(shader).toContain('IntersectionObserver')
@@ -55,6 +58,7 @@ describe('Avenize immersive public identity contract', () => {
   it('loads LiquidGlassJS progressively and retains a non-WebGL visual fallback', () => {
     expect(entry).toContain("import('@surdeddd/liquidglass/element')")
     expect(entry).toContain("import('react-dom/client')")
+    expect(entry).toContain("import('react')")
     expect(entry).toContain("import('react')")
     expect(entry).not.toContain('createPortal')
     expect(entry).toContain("document.documentElement.dataset.liquidGlass = 'fallback'")

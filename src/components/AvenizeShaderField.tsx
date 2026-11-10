@@ -170,7 +170,8 @@ export function mountAvenizeShaderField(target: HTMLElement): () => void {
   }
 
   const resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(resize) : null
-  resizeObserver?.observe(canvas)
+  if (resizeObserver) resizeObserver.observe(canvas)
+  else window.addEventListener('resize', resize, { passive: true })
   const intersection = 'IntersectionObserver' in window
     ? new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting && document.visibilityState === 'visible'
@@ -190,6 +191,7 @@ export function mountAvenizeShaderField(target: HTMLElement): () => void {
     disposed = true
     window.cancelAnimationFrame(frame)
     resizeObserver?.disconnect()
+    if (!resizeObserver) window.removeEventListener('resize', resize)
     intersection?.disconnect()
     canvas.removeEventListener('pointermove', onPointerMove)
     reducedMotion.removeEventListener('change', onMotionChange)

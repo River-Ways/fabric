@@ -36,7 +36,7 @@ export function mountAvenizeLiquidMark(target: HTMLElement, size = 24): () => vo
     y: '-10%',
     width: '120%',
     height: '120%',
-    colorInterpolationFilters: 'sRGB',
+    'color-interpolation-filters': 'sRGB',
   })
   const turbulence = svgElement('feTurbulence', {
     type: 'fractalNoise',
