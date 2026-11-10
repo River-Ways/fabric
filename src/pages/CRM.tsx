@@ -147,6 +147,9 @@ export default function CRM() {
         value: parseInt(newDealForm.value) || 0,
         probability: stageInfo?.probability || 50,
         notes: newDealForm.notes || null,
+        // Record ownership so the deal is attributed to whoever created it.
+        // Without this the default "My deals" view for sales roles was empty.
+        owner_id: staff?.id ?? null,
       }).select().single()
       if (error) throw error
       setDeals(prev => [data, ...prev])
@@ -220,7 +223,10 @@ export default function CRM() {
 
   const filteredDeals = deals.filter(d =>
     (d.title?.toLowerCase().includes(searchQuery.toLowerCase()) || d.contact_name?.toLowerCase().includes(searchQuery.toLowerCase())) &&
-    (!mineOnly || d.assignee_id === staff?.id || d.owner_id === staff?.id)
+    // deals has no assignee_id column, so only owner_id can ever match. A
+    // brand-new deal previously matched neither and disappeared from the
+    // salesperson's own default view; new deals now record owner_id.
+    (!mineOnly || d.owner_id === staff?.id)
   )
 
   const filteredContacts = contacts.filter(c =>

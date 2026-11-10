@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 645,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4976,6 +4976,17 @@
     },
     {
       "kind": "function",
+      "name": "bridge_deal_owner",
+      "defined_in": "20261111090000_core_module_workflow_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "bridge_leave_request_tenant",
       "defined_in": "20261110120000_hr_workflow_defect_closure.sql",
       "repairable": false,
@@ -5808,6 +5819,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_action_id uuid, p_title text, p_assignee_id uuid, p_due_date date, p_priority text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "create_bank_account",
+      "defined_in": "20261111090000_core_module_workflow_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid, p_account_name text, p_bank_name text, p_account_number text, p_account_type text, p_balance numeric"
       ]
     },
     {
@@ -6815,6 +6837,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "ensure_default_chart_of_accounts",
+      "defined_in": "20261111090000_core_module_workflow_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
       ]
     },
     {
@@ -11762,6 +11795,9 @@
     "br_set_risk_score": [
       ""
     ],
+    "bridge_deal_owner": [
+      ""
+    ],
     "bridge_leave_request_tenant": [
       ""
     ],
@@ -11989,6 +12025,9 @@
     ],
     "create_action_task": [
       "p_action_id uuid, p_title text, p_assignee_id uuid, p_due_date date, p_priority text"
+    ],
+    "create_bank_account": [
+      "p_business_id uuid, p_account_name text, p_bank_name text, p_account_number text, p_account_type text, p_balance numeric"
     ],
     "create_business_and_owner": [
       "p_business_name text, p_industry text, p_staff_name text, p_job_title text"
@@ -12268,6 +12307,9 @@
     ],
     "ensure_business_organization": [
       ""
+    ],
+    "ensure_default_chart_of_accounts": [
+      "p_business_id uuid"
     ],
     "ensure_meeting_analytics_contract": [
       ""
@@ -13911,6 +13953,7 @@
       "cost_governor",
       "country_market_analysis",
       "create_action_task",
+      "create_bank_account",
       "create_business_and_owner",
       "create_capture",
       "create_capture_attachment",
