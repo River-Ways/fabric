@@ -27,7 +27,7 @@ export default function PersonalizationHub() {
   const suggestion = insights.suggestions[activeSuggestion]
 
   return (
-    <div className="fixed bottom-24 right-4 z-40 w-80 bg-white rounded-2xl shadow-2xl border border-black/[0.06] overflow-hidden animate-in slide-in-from-bottom">
+    <div className="fixed bottom-24 right-4 z-40 w-80 bg-[var(--av-surface-elevated)] rounded-2xl shadow-2xl border border-[var(--av-border)] overflow-hidden animate-in slide-in-from-bottom">
       {/* Header */}
       <div className="bg-[var(--av-primary)] p-4 text-white">
         <div className="flex items-center justify-between">
@@ -35,7 +35,7 @@ export default function PersonalizationHub() {
             <Lightbulb size={18} />
             <span className="font-semibold">Just for You</span>
           </div>
-          <button onClick={() => setDismissed(true)} className="hover:bg-white/20 rounded p-1">
+          <button onClick={() => setDismissed(true)} className="hover:bg-[var(--av-surface-2)] rounded p-1">
             <X size={16} />
           </button>
         </div>
@@ -49,7 +49,7 @@ export default function PersonalizationHub() {
           </div>
           <div>
             <p className="text-sm font-medium mb-1">Based on your activity</p>
-            <p className="text-sm text-black/60">{suggestion}</p>
+            <p className="text-sm text-[var(--av-text-secondary)]">{suggestion}</p>
           </div>
         </div>
 
@@ -70,7 +70,7 @@ export default function PersonalizationHub() {
               insights.recordFeedback('negative', suggestion)
               setActiveSuggestion((prev) => (prev + 1) % insights.suggestions.length)
             }}
-            className="px-4 py-2 rounded-lg border border-black/10 text-sm"
+            className="px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             Not now
           </button>
@@ -121,9 +121,9 @@ export function UserInsightsPanel() {
             <span>{progress.points} points</span>
             <span>{progress.nextLevelAt} to next</span>
           </div>
-          <div className="h-3 bg-white/20 rounded-full overflow-hidden">
+          <div className="h-3 bg-[var(--av-surface-2)] rounded-full overflow-hidden">
             <div 
-              className="h-full bg-white rounded-full transition-all"
+              className="h-full bg-[var(--av-surface-elevated)] rounded-full transition-all"
               style={{ width: `${(progress.points % 100)}%` }}
             />
           </div>
@@ -135,7 +135,7 @@ export function UserInsightsPanel() {
       </div>
 
       {/* Your Insights */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
         <h3 className="font-semibold mb-4">Your Insights</h3>
         
         <div className="space-y-4">
@@ -158,10 +158,10 @@ export function UserInsightsPanel() {
       </div>
 
       {/* Achievements */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">Achievements</h3>
-          <span className="text-xs text-black">
+          <span className="text-xs text-[var(--av-text)]">
             {achievements.filter(a => a.unlocked).length} / {achievements.length}
           </span>
         </div>
@@ -173,7 +173,7 @@ export function UserInsightsPanel() {
               className={`aspect-square rounded-xl flex items-center justify-center ${
                 achievement.unlocked 
                   ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' 
-                  : 'bg-black/10 text-black'
+                  : 'bg-black/10 text-[var(--av-text)]'
               }`}
               title={achievement.name}
             >
@@ -189,11 +189,11 @@ export function UserInsightsPanel() {
 function InsightRow({ icon, label, value }: any) {
   return (
     <div className="flex items-center gap-3">
-      <div className="w-8 h-8 rounded-lg bg-black/10 flex items-center justify-center text-black">
+      <div className="w-8 h-8 rounded-lg bg-black/10 flex items-center justify-center text-[var(--av-text)]">
         {icon}
       </div>
       <div className="flex-1">
-        <div className="text-xs text-black">{label}</div>
+        <div className="text-xs text-[var(--av-text)]">{label}</div>
         <div className="text-sm font-medium capitalize">{value}</div>
       </div>
     </div>
@@ -210,7 +210,7 @@ export function LearningLoopIndicator() {
   
 
   return (
-    <div className="flex items-center gap-2 text-xs text-black">
+    <div className="flex items-center gap-2 text-xs text-[var(--av-text)]">
       <div className="flex -space-x-1">
         <div className="w-4 h-4 rounded-full bg-blue-400 flex items-center justify-center text-white text-[8px]">L</div>
         <div className="w-4 h-4 rounded-full bg-green-400 flex items-center justify-center text-white text-[8px]">L</div>
@@ -250,14 +250,14 @@ export function FeatureDiscoveryToast({ feature, onDismiss }: { feature: string;
   return (
     <div className="fixed top-20 right-4 z-50 bg-[var(--av-success)] text-white px-4 py-3 rounded-xl shadow-lg animate-in slide-in-from-right">
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-lg bg-[var(--av-surface-2)] flex items-center justify-center">
           <Sparkles size={16} />
         </div>
         <div>
           <div className="font-semibold text-sm">New Feature Discovered!</div>
           <div className="text-xs text-white/80 capitalize">{feature.replace('_', ' ')}</div>
         </div>
-        <button onClick={onDismiss} className="ml-2 hover:bg-white/20 rounded p-1">
+        <button onClick={onDismiss} className="ml-2 hover:bg-[var(--av-surface-2)] rounded p-1">
           <X size={14} />
         </button>
       </div>
@@ -277,14 +277,14 @@ export function AchievementCelebration({ achievement, onDismiss }: { achievement
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 text-center animate-in zoom-in">
+      <div className="bg-[var(--av-surface-elevated)] rounded-3xl p-8 max-w-sm w-full mx-4 text-center animate-in zoom-in">
         <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[var(--av-warning)] flex items-center justify-center">
           <Award size={40} className="text-white" />
         </div>
         
         <div className="text-[var(--av-warning)] text-sm font-medium mb-1">Achievement Unlocked!</div>
         <h2 className="text-2xl font-bold mb-2">{achievement.name}</h2>
-        <p className="text-black/60 mb-4">{achievement.description}</p>
+        <p className="text-[var(--av-text-secondary)] mb-4">{achievement.description}</p>
         
         <div className="flex items-center justify-center gap-2 mb-6">
           <Star size={16} className="text-[var(--av-warning)] fill-amber-500" />
@@ -320,9 +320,9 @@ export function QuickStatsWidget() {
     <div className="flex items-center gap-3">
       {stats.map((stat) => (
         <div key={stat.label} className="flex items-center gap-1.5 text-xs">
-          <span className="text-black">{stat.icon}</span>
+          <span className="text-[var(--av-text)]">{stat.icon}</span>
           <span className="font-medium">{stat.value}</span>
-          <span className="text-black">{stat.label}</span>
+          <span className="text-[var(--av-text)]">{stat.label}</span>
         </div>
       ))}
     </div>
