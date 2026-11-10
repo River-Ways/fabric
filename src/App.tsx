@@ -248,7 +248,7 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => void }) {
   if (stuck) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]">
         <div className="flex flex-col items-center gap-4 text-center px-4">
           <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
           <p className="text-[var(--av-text)] font-medium">Taking a moment to load your workspace…</p>
@@ -264,7 +264,7 @@ function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => 
     )
   }
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]">
       <div className="flex flex-col items-center gap-4">
         <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
         <div className="w-8 h-8 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
@@ -312,7 +312,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   // The member record exists but was deactivated by the business.
   if (membership === 'deactivated') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]">
         <div className="flex flex-col items-center gap-4 text-center px-4 max-w-sm">
           <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
           <p className="text-[var(--av-text)] font-medium">Your access to this workspace was deactivated</p>
