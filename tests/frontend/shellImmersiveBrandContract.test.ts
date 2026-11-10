@@ -147,6 +147,30 @@ describe('Avenize app-shell brand continuity', () => {
     }
   })
 
+  it('keeps property, procurement, automation and intelligence workspaces on shared theme tokens', () => {
+    const modules = [
+      read('src/pages/Properties.tsx'),
+      read('src/pages/PropertyOwners.tsx'),
+      read('src/pages/PropertySales.tsx'),
+      read('src/pages/LeaseManagement.tsx'),
+      read('src/pages/Procurement.tsx'),
+      read('src/pages/Vendors.tsx'),
+      read('src/pages/PurchaseOrders.tsx'),
+      read('src/pages/Services.tsx'),
+      read('src/pages/ResourceBooking.tsx'),
+      read('src/pages/Automations.tsx'),
+      read('src/pages/Knowledge.tsx'),
+      read('src/pages/ExecutiveCockpit.tsx'),
+      read('src/pages/IntelligenceHub.tsx'),
+      read('src/pages/BusinessInfrastructure.tsx'),
+      read('src/pages/MaintenanceRequests.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-surface')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|bg-gray-|text-gray-|border-gray-/)
+    }
+  })
+
   it('keeps meeting empty states readable and gates creation only on required context', () => {
     const meetings = read('src/pages/Meetings.tsx')
     const state = read('src/components/AvenizeState.tsx')
