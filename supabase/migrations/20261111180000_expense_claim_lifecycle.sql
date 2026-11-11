@@ -149,7 +149,7 @@ DECLARE
   v_requires_receipt BOOLEAN := false;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
-  IF p_decision NOT IN ('approve', 'reject') THEN RAISE EXCEPTION 'Decision must be approve or reject'; END IF;
+  IF p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN RAISE EXCEPTION 'Decision must be approve or reject'; END IF;
   v_reason := NULLIF(BTRIM(COALESCE(p_reason, '')), '');
   IF p_decision = 'reject' AND v_reason IS NULL THEN RAISE EXCEPTION 'A rejection reason is required'; END IF;
 
