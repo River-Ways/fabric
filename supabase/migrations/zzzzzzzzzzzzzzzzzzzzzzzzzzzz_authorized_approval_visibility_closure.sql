@@ -277,8 +277,11 @@ DECLARE
   v_authority_reason TEXT := 'Approver is not an active member of the approval business';
   v_sod_reason TEXT := 'Approver is not an active member of the approval business';
 BEGIN
-  IF p_business_id IS NULL OR p_approver_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
-     OR NOT EXISTS (
+  IF p_business_id IS NULL OR p_approver_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL THEN
+    RAISE EXCEPTION 'Approval enforcement requires a complete business, approver and entity context'
+      USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
        SELECT 1 FROM public.staff actor
        WHERE actor.id = p_approver_id
          AND actor.business_id = p_business_id
