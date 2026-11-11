@@ -86,6 +86,12 @@ BEGIN
     TRUE
   );
 
+  -- Fail unsupported entity types before recording any approval step. A
+  -- partial approval must not strand a request that the final step cannot apply.
+  IF v_approval.entity_type NOT IN ('timesheet', 'expense', 'leave', 'purchase_order', 'general') THEN
+    RAISE EXCEPTION 'This approval type must be completed in its dedicated Finance workflow';
+  END IF;
+
   IF p_decision = 'approve' THEN
     v_next_level := LEAST(COALESCE(v_approval.current_step, 1) + 1, GREATEST(COALESCE(v_approval.total_steps, 1), 1));
     v_next_status := CASE
@@ -151,10 +157,8 @@ BEGIN
         v_approval.entity_id,
         CASE WHEN v_next_status = 'approved' THEN 'sent' ELSE 'cancelled' END
       );
-    ELSIF v_approval.entity_type IN ('invoice', 'payment') THEN
-      RAISE EXCEPTION 'This approval type must be completed in its dedicated Finance workflow';
-    ELSIF v_approval.entity_type <> 'general' THEN
-      RAISE EXCEPTION 'Unsupported approval entity type: %', v_approval.entity_type;
+    ELSIF v_approval.entity_type = 'general' THEN
+      NULL;
     END IF;
   END IF;
 
