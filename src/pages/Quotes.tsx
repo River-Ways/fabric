@@ -1,10 +1,12 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { formatCurrency as formatCurrencyLocale } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { FileText, Send, Check, X, Plus, Trash2, Download } from 'lucide-react'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
+import AvenizeState from '../components/AvenizeState'
 import { supabase } from '../lib/supabase'
 import { logUsageEvent } from '../lib/useUsageTracking'
 import { generateQuotePDF } from '../lib/PDFGenerator'
@@ -31,6 +33,14 @@ type Quote = {
 export default function Quotes() {
   const { success, error } = useToast()
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? null
+  const activeBusinessRef = useRef(businessId)
+  activeBusinessRef.current = businessId
+  const loadRequestId = useRef(0)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [quotes, setQuotes] = useState<Quote[]>([])
   const [deals, setDeals] = useState<any[]>([])
   const [showNewQuote, setShowNewQuote] = useState(false)
@@ -46,42 +56,51 @@ export default function Quotes() {
   })
 
   useEffect(() => {
-    loadData()
-  }, [])
+    const requestId = ++loadRequestId.current
+    setQuotes([]); setDeals([]); setActiveStaffId(null)
+    setShowNewQuote(false); setConvertingDeal(null); setLoadError(null)
+    if (!businessId) { setLoading(false); return }
+    void loadData(businessId, requestId)
+  }, [businessId])
 
-  const loadData = async () => {
-    if (!staff?.business_id) return
+  const loadData = async (targetBusinessId = businessId, requestId = loadRequestId.current) => {
+    if (!targetBusinessId) { setLoading(false); return }
+    setLoading(true); setLoadError(null)
     try {
-      const { data: dealsData } = await supabase
-        .from('deals')
-        .select('*')
-        .eq('business_id', staff.business_id)
-        .order('created_at', { ascending: false })
-      if (dealsData) setDeals(dealsData)
-
-      const { data: quotesData, error: qErr } = await supabase
-        .from('quotes')
-        .select('*')
-        .eq('business_id', staff.business_id)
-        .order('created_at', { ascending: false })
-      if (qErr) throw qErr
-      if (quotesData) setQuotes(quotesData as Quote[])
+      const [{ data: dealsData, error: dealsError }, { data: quotesData, error: quotesError }, { data: staffData, error: staffError }] = await Promise.all([
+        supabase.from('deals').select('*').eq('business_id', targetBusinessId).order('created_at', { ascending: false }),
+        supabase.from('quotes').select('*').eq('business_id', targetBusinessId).order('created_at', { ascending: false }),
+        supabase.from('staff').select('id, user_id').eq('business_id', targetBusinessId).eq('user_id', staff?.user_id).eq('active', true).eq('is_active', true),
+      ])
+      if (dealsError) throw dealsError
+      if (quotesError) throw quotesError
+      if (staffError) throw staffError
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) {
+        setDeals(dealsData || [])
+        setQuotes((quotesData || []) as Quote[])
+        setActiveStaffId(staffData?.[0]?.id ?? null)
+      }
     } catch (err) {
       console.error('Failed to load quotes:', err)
-      error('Could not load quotes. Please try again.')
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) {
+        setLoadError('Could not load quotes. Please try again.')
+        error('Could not load quotes. Please try again.')
+      }
+    } finally {
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setLoading(false)
     }
   }
 
-  const persistQuote = async (id: string, updates: Partial<Quote>): Promise<boolean> => {
-    if (!staff?.business_id) {
-      error('Your business workspace is unavailable. The quote was not changed.')
+  const persistQuote = async (id: string, updates: Partial<Quote>, targetBusinessId = businessId): Promise<boolean> => {
+    if (!targetBusinessId || !quotes.some(quote => quote.id === id)) {
+      error('The quote is not in the active workspace. It was not changed.')
       return false
     }
     const { data, error: updErr } = await supabase
       .from('quotes')
       .update(updates)
       .eq('id', id)
-      .eq('business_id', staff.business_id)
+      .eq('business_id', targetBusinessId)
       .select('id')
       .maybeSingle()
     if (updErr) {
@@ -97,8 +116,9 @@ export default function Quotes() {
   }
 
   const convertToInvoice = async (quote: Quote) => {
-    if (!staff?.business_id) {
-      error('Your business workspace is unavailable. The invoice was not created.')
+    const targetBusinessId = businessId
+    if (!targetBusinessId || !quotes.some(item => item.id === quote.id)) {
+      error('Choose the workspace containing this quote before converting it.')
       return
     }
     try {
@@ -110,9 +130,10 @@ export default function Quotes() {
       if (conversionError) throw conversionError
       const result = data as { invoice_number?: string } | null
       if (!result?.invoice_number) throw new Error('The conversion returned no invoice reference.')
+      if (activeBusinessRef.current !== targetBusinessId) return
       success(`Converted to invoice ${result.invoice_number}`)
-      logUsageEvent({ businessId: staff.business_id, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'converted' } })
-      await loadData()
+      if (activeStaffId) logUsageEvent({ businessId: targetBusinessId, staffId: activeStaffId, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'converted' } })
+      await loadData(targetBusinessId)
     } catch (conversionFailure) {
       console.error('Atomic quote conversion failed:', conversionFailure)
       error('The invoice could not be completed. The quote remains available for retry.')
@@ -137,8 +158,9 @@ export default function Quotes() {
       error('Please enter a quote title')
       return
     }
-    if (!staff?.business_id) {
-      error('No business context')
+    const targetBusinessId = businessId
+    if (!targetBusinessId || !activeStaffId) {
+      error('Choose a workspace with an active staff profile before creating a quote.')
       return
     }
 
@@ -169,7 +191,7 @@ export default function Quotes() {
 
     const { error: insertErr } = await supabase.from('quotes').insert({
       id: quoteId,
-      business_id: staff.business_id,
+      business_id: targetBusinessId,
       quote_number: quote.quote_number,
       deal_id: quote.deal_id || null,
       client_name: quote.client_name,
@@ -188,12 +210,10 @@ export default function Quotes() {
       error('Failed to create quote')
       return
     }
-    setQuotes([quote, ...quotes])
+    if (activeBusinessRef.current === targetBusinessId) setQuotes(current => [quote, ...current])
     success('Quote created successfully')
     // #14: a new quote marks the start of the quote workflow (draft→sent→accepted/converted).
-    if (staff?.business_id) {
-      logUsageEvent({ businessId: staff.business_id, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_start', context: { workflow: 'quote' } })
-    }
+    logUsageEvent({ businessId: targetBusinessId, staffId: activeStaffId, moduleKey: 'quotes', action: 'workflow_start', context: { workflow: 'quote' } })
     setShowNewQuote(false)
     setConvertingDeal(null)
     setNewQuote({
@@ -207,9 +227,7 @@ export default function Quotes() {
     if (!await persistQuote(quoteId, { status: 'sent' })) return
     setQuotes(current => current.map(q => q.id === quoteId ? { ...q, status: 'sent' as const } : q))
     success('Quote status recorded as sent. Delivery is not verified by this action.')
-    if (staff?.business_id) {
-      logUsageEvent({ businessId: staff.business_id, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'sent' } })
-    }
+    if (activeStaffId && businessId) logUsageEvent({ businessId, staffId: activeStaffId, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'sent' } })
   }
 
   const acceptQuote = async (quoteId: string) => {
@@ -224,12 +242,13 @@ export default function Quotes() {
   }
 
   const deleteQuote = async (quoteId: string) => {
-    const { error: delErr } = await supabase.from('quotes').delete().eq('id', quoteId)
+    if (!businessId || !quotes.some(quote => quote.id === quoteId)) return
+    const { error: delErr } = await supabase.from('quotes').delete().eq('id', quoteId).eq('business_id', businessId)
     if (delErr) {
       error('Failed to delete quote')
       return
     }
-    setQuotes(quotes.filter(q => q.id !== quoteId))
+    setQuotes(current => current.filter(q => q.id !== quoteId))
     success('Quote deleted')
   }
 
@@ -268,6 +287,10 @@ export default function Quotes() {
     draft: 'Draft', sent: 'Sent', accepted: 'Accepted',
     rejected: 'Rejected', converted: 'Converted to Invoice',
   }
+
+  if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select an active business to view and manage its quotes." />
+  if (loading) return <AvenizeState kind="loading" title="Loading quotes" description="Loading quotes and deals for the selected business." />
+  if (loadError) return <AvenizeState kind="error" title="Quotes are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} />
 
   return (
     <div>
@@ -362,7 +385,7 @@ export default function Quotes() {
                     </button>
                   )}
                   <button
-                    onClick={async () => await generateQuotePDF({ ...quote, business_id: staff?.business_id })}
+                    onClick={async () => await generateQuotePDF({ ...quote, business_id: businessId })}
                     className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-surface)] text-[var(--av-text)] rounded-lg text-xs font-medium hover:bg-[var(--av-surface)] transition"
                   >
                     <Download size={14} /> PDF
