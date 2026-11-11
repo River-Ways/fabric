@@ -5,7 +5,9 @@ BEGIN;
 
 INSERT INTO auth.users (id, email) VALUES
   ('e4600000-0000-0000-0000-000000000001', 'approval-owner@integrity.test'),
-  ('e4600000-0000-0000-0000-000000000002', 'approval-requester@integrity.test')
+  ('e4600000-0000-0000-0000-000000000002', 'approval-requester@integrity.test'),
+  ('e4600000-0000-0000-0000-000000000003', 'approval-authorized@integrity.test'),
+  ('e4600000-0000-0000-0000-000000000004', 'approval-unrelated@integrity.test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.organizations (id, name)
@@ -19,7 +21,9 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
 VALUES
   ('e4600000-0000-0000-0000-000000000001', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000001', 'Approval Owner', 'Approval Owner', 'approval-owner@integrity.test', 'owner', 'owner', TRUE, TRUE),
-  ('e4600000-0000-0000-0000-000000000002', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000002', 'Approval Requester', 'Approval Requester', 'approval-requester@integrity.test', 'staff', 'staff', TRUE, TRUE)
+  ('e4600000-0000-0000-0000-000000000002', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000002', 'Approval Requester', 'Approval Requester', 'approval-requester@integrity.test', 'staff', 'staff', TRUE, TRUE),
+  ('e4600000-0000-0000-0000-000000000003', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000003', 'Approval Authority', 'Approval Authority', 'approval-authorized@integrity.test', 'staff', 'staff', TRUE, TRUE),
+  ('e4600000-0000-0000-0000-000000000004', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000004', 'Unrelated Staff', 'Unrelated Staff', 'approval-unrelated@integrity.test', 'staff', 'staff', TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.authority_graph (
@@ -30,6 +34,13 @@ INSERT INTO public.authority_graph (
   'expense',
   'approve',
   NULL,
+  TRUE
+), (
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000003',
+  'expense',
+  'approve',
+  500,
   TRUE
 );
 
@@ -47,6 +58,46 @@ INSERT INTO public.approvals (
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+DO $authorized_queue_visibility$
+DECLARE v_approvals INTEGER; v_actions INTEGER;
+BEGIN
+  SELECT count(*) INTO v_approvals FROM public.approvals
+  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO v_actions FROM public.approval_actions
+  WHERE approval_id = 'e4603000-0000-0000-0000-000000000001';
+  IF v_approvals <> 1 OR v_actions <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: configured approver cannot see a pending approval before acting (approvals %, actions %)', v_approvals, v_actions;
+  END IF;
+  RAISE NOTICE 'PASS: configured approver can see pending approval before first action';
+END
+$authorized_queue_visibility$;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000004', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+DO $unrelated_queue_visibility$
+DECLARE v_approvals INTEGER; v_actions INTEGER;
+BEGIN
+  SELECT count(*) INTO v_approvals FROM public.approvals
+  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO v_actions FROM public.approval_actions
+  WHERE approval_id = 'e4603000-0000-0000-0000-000000000001';
+  IF v_approvals <> 0 OR v_actions <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data';
+  END IF;
+  RAISE NOTICE 'PASS: unrelated staff cannot see approval queue or audit';
+END
+$unrelated_queue_visibility$;
+
 SELECT set_config(
   'request.jwt.claims',
   json_build_object('sub', 'e4600000-0000-0000-0000-000000000002', 'role', 'authenticated')::TEXT,
