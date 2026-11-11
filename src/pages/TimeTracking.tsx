@@ -53,6 +53,29 @@ const dateKeyInTimezone = (date: Date, timeZone: string) => {
   return values.year + '-' + values.month + '-' + values.day
 }
 
+const localDateTimeToUtc = (dateKey: string, time: string, timeZone: string) => {
+  const [year, month, day] = dateKey.split('-').map(Number)
+  const [hour, minute] = time.split(':').map(Number)
+  const targetUtc = Date.UTC(year, month - 1, day, hour, minute)
+  let candidate = targetUtc
+
+  // Resolve business-local wall time without relying on the browser timezone.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(candidate))
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
+    const representedUtc = Date.UTC(
+      Number(values.year), Number(values.month) - 1, Number(values.day),
+      Number(values.hour), Number(values.minute),
+    )
+    candidate += targetUtc - representedUtc
+  }
+
+  return new Date(candidate).toISOString()
+}
+
 const getWeekStartForTimezone = (timeZone: string) => {
   const date = dateFromKey(dateKeyInTimezone(new Date(), timeZone))
   const daysSinceMonday = (date.getUTCDay() + 6) % 7
@@ -92,6 +115,7 @@ export default function TimeTracking() {
   const [entries, setEntries] = useState<TimeEntry[]>([])
   const [summaries, setSummaries] = useState<DailySummary[]>([])
   const [timezoneLoaded, setTimezoneLoaded] = useState(false)
+  const [businessTimezone, setBusinessTimezone] = useState('Africa/Lagos')
   const [weekStart, setWeekStart] = useState(getWeekStartForTimezone('Africa/Lagos'))
   const [showManualModal, setShowManualModal] = useState(false)
   const [showTimeOffModal, setShowTimeOffModal] = useState(false)
@@ -153,12 +177,15 @@ export default function TimeTracking() {
       const startDate = toDateKey(weekStart)
       const endDate = toDateKey(getWeekEnd(weekStart))
 
+      const startBoundary = localDateTimeToUtc(startDate, '00:00', businessTimezone)
+      const endBoundary = localDateTimeToUtc(toDateKey(shiftWeek(weekStart, 1)), '00:00', businessTimezone)
       const { data: entriesData, error: entriesError } = await supabase
         .from('time_entries')
         .select('*, task:tasks(title), project:projects(name)')
         .eq('staff_id', staff?.id)
-        .gte('start_time', startDate)
-        .lte('start_time', endDate)
+        .gte('start_time', startBoundary)
+        .lt('start_time', endBoundary)
+        .neq('status', 'discarded')
         .order('start_time', { ascending: false })
       if (entriesError) throw entriesError
 
@@ -226,6 +253,7 @@ export default function TimeTracking() {
         return
       }
       const timezone = data?.timezone || 'Africa/Lagos'
+      setBusinessTimezone(timezone)
       setWeekStart(getWeekStartForTimezone(timezone))
       setManualForm(current => ({ ...current, date: dateKeyInTimezone(new Date(), timezone) }))
       setTimezoneLoaded(true)
@@ -278,8 +306,13 @@ export default function TimeTracking() {
 
   async function handleAddManual() {
     setSaving(true)
-    const startTime = `${manualForm.date}T${manualForm.startTime}:00`
-    const endTime = `${manualForm.date}T${manualForm.endTime}:00`
+    const startTime = localDateTimeToUtc(manualForm.date, manualForm.startTime, businessTimezone)
+    const endTime = localDateTimeToUtc(manualForm.date, manualForm.endTime, businessTimezone)
+    if (new Date(endTime).getTime() <= new Date(startTime).getTime()) {
+      showToast('End time must be after start time', 'error')
+      setSaving(false)
+      return
+    }
 
     const { error } = await supabase.rpc('add_manual_time_entry', {
       p_description: manualForm.description,
@@ -360,7 +393,7 @@ export default function TimeTracking() {
     const date = new Date(weekStart)
     date.setUTCDate(date.getUTCDate() + i)
     const summary = summaries.find((s) => s.date === toDateKey(date))
-    return { date, summary, isToday: date.toDateString() === new Date().toDateString() }
+    return { date, summary, isToday: toDateKey(date) === dateKeyInTimezone(new Date(), businessTimezone) }
   })
 
   const weekTotal = summaries.reduce((sum, s) => sum + s.total_minutes, 0)
