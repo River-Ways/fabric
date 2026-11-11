@@ -3398,3 +3398,42 @@ button, a, input, select, textarea {
 [data-avenize-surface="public"] [class~="hover:text-black"]:hover {
   color: var(--av-design-text) !important;
 }
+
+/* Helpful loading states: show the shape of incoming content without inventing
+   progress percentages or shifting the page when data arrives. */
+.av-state-loading-preview {
+  display: grid;
+  gap: 7px;
+  width: min(100%, 248px);
+  margin-top: 22px;
+  padding: 13px 15px;
+  border: 1px solid var(--av-design-line);
+  border-radius: var(--av-design-radius-lg, 14px);
+  background: var(--av-design-bg);
+}
+.av-state-loading-line {
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--av-design-line) 0%, var(--av-design-surface) 48%, var(--av-design-line) 100%);
+  background-size: 220% 100%;
+  animation: av-state-shimmer 1.8s ease-in-out infinite;
+}
+.av-state-loading-line--wide { width: 92%; }
+.av-state-loading-line--medium { width: 70%; }
+.av-state-loading-line--short { width: 44%; }
+@keyframes av-state-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-state-loading-line {
+    animation: none;
+    background: var(--av-design-line);
+  }
+}
+@media (forced-colors: active) {
+  .av-state-loading-preview { border-color: CanvasText; background: Canvas; }
+  .av-state-loading-line { background: CanvasText; forced-color-adjust: none; }
+}
+
