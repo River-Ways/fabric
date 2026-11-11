@@ -243,8 +243,8 @@ export default function VendorInvoices() {
       {!loading && !error && invoices.length === 0 && (
         <div className="rounded-2xl border border-dashed border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-8 text-center">
           <FileCheck2 size={30} className="mx-auto text-[var(--av-primary)]" />
-          <h2 className="mt-3 font-semibold text-[var(--av-text)]">No vendor invoices recorded</h2>
-          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">Once goods arrive and a supplier sends an invoice, record it here and run the three-way match.</p>
+          <h2 className="mt-3 font-semibold text-[var(--av-text)]">{canMatch ? "No vendor invoices recorded" : "Vendor invoices are finance-restricted"}</h2>
+          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{canMatch ? "Once goods arrive and a supplier sends an invoice, record it here and run the three-way match." : "Invoice amounts, supplier references and dispute details are visible only to owners, admins and managers. Ask your finance lead to review supplier invoices."}</p>
         </div>
       )}
 
