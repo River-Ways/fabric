@@ -69,6 +69,14 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: authenticated clients cannot bypass the decision RPC';
   END;
+
+  BEGIN
+    DELETE FROM public.expense_claims
+    WHERE id = 'e5103000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: authenticated client deleted an expense claim directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: authenticated clients cannot delete expense claims directly';
+  END;
 END
 $write_guard$;
 
