@@ -182,71 +182,60 @@ export default function PurchaseOrders() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!staff?.business_id || !form.vendor_id) return
-    const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
-    if (validLines.length === 0) { alert('Add at least one line item.'); return }
+    const validLines = form.lines.filter(l => l.description.trim() && Number(l.quantity) > 0 && Number(l.unit_price) >= 0)
+    if (validLines.length === 0) { alert('Add at least one valid line item.'); return }
 
     try {
-      if (editing) {
-        // Update PO header + replace lines (simplest correct approach for an
-        // editable draft: delete old lines, insert new). Only allow on draft.
-        const { error: poErr } = await supabase
-          .from('purchase_orders')
-          .update({ vendor_id: form.vendor_id, expected_date: form.expected_date || null, notes: form.notes || null })
-          .eq('id', editing.id)
-        if (poErr) throw poErr
-        if (editing.lines) {
-          const { error: delErr } = await supabase.from('purchase_order_items').delete().eq('po_id', editing.id)
-          if (delErr) throw delErr
-        }
-        const { error: lineErr } = await supabase.from('purchase_order_items').insert(
-          validLines.map(l => ({
-            po_id: editing.id,
-            product_id: l.product_id || null,
-            description: l.description,
-            quantity: Number(l.quantity),
-            unit_price: Number(l.unit_price),
-          }))
-        )
-        if (lineErr) throw lineErr
-      } else {
-        // Insert PO, read back id, then insert lines. po_number auto-generates
-        // via the generate_po_number trigger.
-        const { data: po, error: poErr } = await supabase
-          .from('purchase_orders')
-          .insert({
-            business_id: staff.business_id,
-            vendor_id: form.vendor_id,
-            expected_date: form.expected_date || null,
-            notes: form.notes || null,
-            created_by: staff.id,
-            status: 'draft',
-          })
-          .select('id')
-          .single()
-        if (poErr) throw poErr
-        const { error: lineErr } = await supabase.from('purchase_order_items').insert(
-          validLines.map(l => ({
-            po_id: po.id,
-            product_id: l.product_id || null,
-            description: l.description,
-            quantity: Number(l.quantity),
-            unit_price: Number(l.unit_price),
-          }))
-        )
-        if (lineErr) throw lineErr
-      }
+      const { data, error } = await supabase.rpc('save_purchase_order_draft', {
+        p_po_id: editing?.id || null,
+        p_business_id: staff.business_id,
+        p_vendor_id: form.vendor_id,
+        p_expected_date: form.expected_date || null,
+        p_notes: form.notes || null,
+        p_lines: validLines.map(line => ({
+          product_id: line.product_id || null,
+          description: line.description.trim(),
+          quantity: Number(line.quantity),
+          unit_price: Number(line.unit_price),
+        })),
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.purchase_order_id) throw new Error('The purchase order was not confirmed by the server.')
       setShowModal(false)
-      fetchAll()
+      alert(editing ? 'Draft purchase order updated.' : `Draft purchase order ${result.purchase_order_number} created.`)
+      await fetchAll()
     } catch (error) {
       console.error('Error saving PO:', error)
-      alert('Could not save the purchase order. Please try again.')
+      const message = (error as { message?: string })?.message
+      alert(message || 'Could not save the purchase order. No changes were confirmed.')
     }
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id)
-    if (error) { alert('Could not update status.'); return }
-    fetchAll()
+    const promptText = newStatus === 'sent'
+      ? 'Have you already sent this purchase order to the vendor outside Avenize? This records the status only; it does not send an email or PDF.'
+      : `Close purchase order ${po.po_number}? This is only allowed after all ordered quantities have been received.`
+    if (!window.confirm(promptText)) return
+
+    try {
+      const { data, error } = await supabase.rpc('transition_purchase_order', {
+        p_po_id: po.id,
+        p_new_status: newStatus,
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.purchase_order_id || result.status !== newStatus) {
+        throw new Error('The purchase-order status change was not confirmed.')
+      }
+      alert(newStatus === 'sent'
+        ? 'Purchase order marked as sent. Avenize did not send the vendor communication.'
+        : 'Purchase order closed.')
+      await fetchAll()
+    } catch (error) {
+      const message = (error as { message?: string })?.message
+      alert(message || 'Could not update purchase-order status.')
+    }
   }
 
   function openReceive(po: PurchaseOrder) {
@@ -432,7 +421,7 @@ export default function PurchaseOrders() {
                       <div className="flex gap-2">
                         {po.status === 'draft' && (
                           <button onClick={() => advanceStatus(po, 'sent')} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] transition">
-                            <Truck size={14} /> Send to Vendor
+                            <Truck size={14} /> Record as sent
                           </button>
                         )}
                         {canReceive && (
