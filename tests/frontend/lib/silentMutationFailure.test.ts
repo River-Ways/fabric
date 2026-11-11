@@ -61,14 +61,14 @@ describe('no mutation reports success it did not verify', () => {
     const expenseAt = infrastructure.indexOf("from('recurring_expenses').insert")
     expect(expenseAt).toBeGreaterThan(-1)
     const expenseWrite = infrastructure.slice(Math.max(0, expenseAt - 60), expenseAt + 500)
-    expect(expenseWrite).toMatch(/const \\{ error \\} = await supabase/)
+    expect(expenseWrite).toContain('const { error } = await supabase')
     expect(expenseWrite.indexOf('if (error)')).toBeLessThan(expenseWrite.indexOf('setShowForm(false)'))
 
     const timeTracking = read('src/pages/TimeTracking.tsx')
     const manualAt = timeTracking.indexOf('async function handleAddManual')
     expect(manualAt).toBeGreaterThan(-1)
     const manualWrite = timeTracking.slice(manualAt, manualAt + 1500)
-    expect(manualWrite).toMatch(/const \\{ error \\} = await supabase\\.rpc\\('add_manual_time_entry'/)
+    expect(manualWrite).toContain("const { error } = await supabase.rpc('add_manual_time_entry'")
     expect(manualWrite.indexOf('if (error)')).toBeLessThan(manualWrite.indexOf("showToast('Time entry added!'"))
   })
 
@@ -114,28 +114,30 @@ describe('no mutation reports success it did not verify', () => {
       expect(start).toBeGreaterThan(-1)
       const next = src.indexOf('export async function', start + 1)
       const fn = src.slice(start, next > -1 ? next : undefined)
-      expect(fn).toMatch(/supabase\\.rpc\\('decide_approval_request'/)
-      expect(fn).toMatch(/if \\(error\\) throw error/)
-      expect(fn).toMatch(/if \\(!result\\?\\.decision_status\\)/)
+      expect(fn).toContain("supabase.rpc('decide_approval_request'")
+      expect(fn).toContain('if (error) throw error')
+      expect(fn).toContain('if (!result?.decision_status)')
     }
 
     const migration = read('supabase/migrations/20261111100000_atomic_approval_decisions.sql')
-    expect(migration).toMatch(/INSERT INTO public\\.approval_actions/)
-    expect(migration).toMatch(/UPDATE public\\.approvals/)
+    expect(migration).toContain('INSERT INTO public.approval_actions')
+    expect(migration).toContain('UPDATE public.approvals')
   })
 
   it('approvalWorkflow commits supported entity transitions inside the atomic decision RPC', () => {
     const client = read('src/lib/approvalWorkflow.ts')
-    expect(client).not.toMatch(/\\.from\\('(expense_claims|leave_requests|purchase_orders|invoices)'\\)\\s*\\.update\\(/)
+    for (const table of ['expense_claims', 'leave_requests', 'purchase_orders', 'invoices']) {
+      expect(client).not.toContain(`.from('${table}')`)
+    }
 
     const migration = read('supabase/migrations/20261111100000_atomic_approval_decisions.sql')
-    expect(migration).toMatch(/PERFORM public\\.decide_expense_claim\\(/)
-    expect(migration).toMatch(/PERFORM public\\.decide_leave_request\\(/)
-    expect(migration).toMatch(/PERFORM public\\.transition_purchase_order\\(/)
-    expect(migration).toMatch(/This approval type must be completed in its dedicated Finance workflow/)
+    expect(migration).toContain('PERFORM public.decide_expense_claim(')
+    expect(migration).toContain('PERFORM public.decide_leave_request(')
+    expect(migration).toContain('PERFORM public.transition_purchase_order(')
+    expect(migration).toContain('This approval type must be completed in its dedicated Finance workflow')
 
     const purchaseOrders = read('supabase/migrations/20261111140000_atomic_purchase_order_drafts.sql')
-    expect(purchaseOrders).toMatch(/ELSIF p_new_status = 'cancelled'/)
+    expect(purchaseOrders).toContain("ELSIF p_new_status = 'cancelled'")
   })
 
   it('crm: a lead that fails to mark converted does not report success', () => {
