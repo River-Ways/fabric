@@ -7,6 +7,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { businessDateKey } from '../lib/businessTimezone'
+import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { Avatar } from '../components/ImageComponents'
 import {
   Users, Calendar, Clock, Award, FileText, Briefcase,
@@ -437,526 +439,119 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
 
 // Attendance Tab
 function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
+  const navigate = useNavigate()
+  const timezone = useAttendanceTimezone(businessId)
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [checkingIn, setCheckingIn] = useState(false)
-  const { showToast } = useToast()
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestGeneration = useRef(0)
+  const currentWorkspace = useRef('')
+  currentWorkspace.current = businessId && staffId ? businessId + ':' + staffId : ''
 
   useEffect(() => {
-    loadRecords()
-  }, [])
+    void loadRecords()
+    return () => { requestGeneration.current += 1 }
+  }, [businessId, staffId, timezone])
 
   async function loadRecords() {
+    const requestedWorkspace = businessId && staffId ? businessId + ':' + staffId : ''
+    if (currentWorkspace.current !== requestedWorkspace) return
+    const generation = ++requestGeneration.current
+    if (!businessId || !staffId) {
+      setRecords([])
+      setLoadError('Choose an active business workspace to view attendance.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    
-    const { data } = await supabase
-      .from('attendance_records')
-      .select('*')
-      .eq('staff_id', staffId)
-      .order('date', { ascending: false })
-      .limit(30)
-    setRecords(data || [])
-    setLoading(false)
-  }
-
-  async function handleCheckIn() {
-    setCheckingIn(true)
-    const now = new Date()
-    const today = now.toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const { error } = await supabase.from('attendance_records').insert({
-      business_id: businessId,
-      staff_id: staffId,
-      date: today,
-      check_in: time,
-      status: 'present',
-    })
-    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
-    showToast('Checked in successfully!', 'success')
-    loadRecords()
-    setCheckingIn(false)
-  }
-
-  async function handleCheckOut() {
-    const now = new Date()
-    const today = new Date().toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const todayRecord = records.find(r => r.date === today)
-    if (todayRecord) {
-      const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id)
-      if (error) { showToast('Could not save: ' + error.message, 'error'); return }
-      showToast('Checked out successfully!', 'success')
-      loadRecords()
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase
+        .from('attendance_records')
+        .select('id,date,check_in_at,check_out_at,check_in,check_out,work_hours,status,verification_status')
+        .eq('business_id', businessId)
+        .eq('staff_id', staffId)
+        .order('date', { ascending: false })
+        .limit(30)
+      if (error) throw error
+      if (generation !== requestGeneration.current || currentWorkspace.current !== requestedWorkspace) return
+      setRecords(data || [])
+    } catch (error) {
+      if (generation !== requestGeneration.current || currentWorkspace.current !== requestedWorkspace) return
+      setRecords([])
+      setLoadError('Attendance could not be refreshed. Retry before relying on this history.')
+    } finally {
+      if (generation === requestGeneration.current && currentWorkspace.current === requestedWorkspace) setLoading(false)
     }
   }
 
-  const todayRecord = records[0]
-  const isCheckedIn = todayRecord?.date === new Date().toISOString().split('T')[0]
-  const isCheckedOut = isCheckedIn && todayRecord?.check_out
+  const todayKey = businessDateKey(new Date(), timezone)
+  const todayRecord = records.find(record => record.date === todayKey)
+  const checkedIn = Boolean(todayRecord?.check_in_at && !todayRecord?.check_out_at)
 
   return (
     <div>
-      {/* Quick Check In/Out */}
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
-        <div className="text-center">
-          <div className="text-4xl font-bold mb-2">{formatTime(new Date())}</div>
-          <div className="text-[var(--av-text)] mb-4">{formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-          {!isCheckedIn ? (
-            <button
-              onClick={handleCheckIn}
-              disabled={checkingIn}
-              className="px-8 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50"
-            >
-              {checkingIn ? 'Checking in...' : 'Check In'}
-            </button>
-          ) : !isCheckedOut ? (
-            <button
-              onClick={handleCheckOut}
-              className="px-8 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium"
-            >
-              Check Out
-            </button>
-          ) : (
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--av-success-soft)] text-[var(--av-success)] rounded-full">
-              <Check size={16} /> Done for today
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Today's Status */}
-      {todayRecord && (
-        <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 text-center">
-            <div className="text-sm text-[var(--av-text)]">Check In</div>
-            <div className="text-lg font-semibold">{todayRecord.check_in || '--:--'}</div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h3 className="font-semibold text-[var(--av-text)]">Today's attendance</h3>
+            <p className="text-sm text-[var(--av-text-muted)] mt-1">
+              {loading ? 'Checking your attendance record…' : loadError ? 'Attendance state is unavailable.' : !todayRecord ? 'No attendance record yet for today.' : checkedIn ? 'You are currently checked in.' : 'Your attendance record is complete for today.'}
+            </p>
+            <p className="text-xs text-[var(--av-text-muted)] mt-2">Clock actions use the dedicated Attendance workspace so location evidence, offline sync and stale-session recovery stay consistent.</p>
           </div>
-          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 text-center">
-            <div className="text-sm text-[var(--av-text)]">Check Out</div>
-            <div className="text-lg font-semibold">{todayRecord.check_out || '--:--'}</div>
-          </div>
-          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 text-center">
-            <div className="text-sm text-[var(--av-text)]">Status</div>
-            <div className={`text-lg font-semibold capitalize ${
-              todayRecord.status === 'present' ? 'text-[var(--av-success)]' :
-              todayRecord.status === 'late' ? 'text-[var(--av-warning)]' :
-              todayRecord.status === 'absent' ? 'text-[var(--av-danger)]' : 'text-[var(--av-text-muted)]'
-            }`}>{todayRecord.status}</div>
-          </div>
-        </div>
-      )}
-
-      {/* Recent Records */}
-      <h3 className="font-medium mb-3">Recent Attendance</h3>
-      {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
-      ) : (
-        <div className="space-y-2">
-          {records.slice(0, 14).map((record) => (
-            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-3 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Calendar size={16} className="text-[var(--av-text)]" />
-                <span className="text-sm font-medium">{formatDate(record.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-              </div>
-              <div className="flex items-center gap-4 text-sm text-[var(--av-text)]">
-                <span>In: {record.check_in || '--'}</span>
-                <span>Out: {record.check_out || '--'}</span>
-                <span className={`capitalize ${
-                  record.status === 'present' ? 'text-[var(--av-success)]' :
-                  record.status === 'late' ? 'text-[var(--av-warning)]' : 'text-[var(--av-danger)]'
-                }`}>{record.status}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// Performance Tab
-function PerformanceTab(_props: { businessId?: string }) {
-  const [reviews, setReviews] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    loadReviews()
-  }, [])
-
-  async function loadReviews() {
-    setLoading(true)
-    const { data } = await supabase.from('performance_reviews').select('*').order('created_at', { ascending: false })
-    setReviews(data || [])
-    setLoading(false)
-  }
-
-  return (
-    <div>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="font-medium">My Performance Reviews</h2>
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
-      ) : reviews.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
-          <Award size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
-          <p className="text-[var(--av-text)]">No performance reviews yet</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {reviews.map((review) => (
-            <div key={review.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
-              <div className="flex items-center justify-between mb-3">
-                <span className="font-medium">{review.review_period || 'Review'}</span>
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Star key={n} size={16} className={n <= (review.rating_overall || 0) ? 'text-amber-400 fill-amber-400' : 'text-white'} />
-                  ))}
-                </div>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
-                <div className="bg-[var(--av-surface-2)] rounded-lg p-2">
-                  <div className="text-xs text-[var(--av-text)]">Quality</div>
-                  <div className="font-medium">{review.rating_quality || 0}/5</div>
-                </div>
-                <div className="bg-[var(--av-surface-2)] rounded-lg p-2">
-                  <div className="text-xs text-[var(--av-text)]">Productivity</div>
-                  <div className="font-medium">{review.rating_productivity || 0}/5</div>
-                </div>
-                <div className="bg-[var(--av-surface-2)] rounded-lg p-2">
-                  <div className="text-xs text-[var(--av-text)]">Communication</div>
-                  <div className="font-medium">{review.rating_communication || 0}/5</div>
-                </div>
-                <div className="bg-[var(--av-surface-2)] rounded-lg p-2">
-                  <div className="text-xs text-[var(--av-text)]">Teamwork</div>
-                  <div className="font-medium">{review.rating_teamwork || 0}/5</div>
-                </div>
-              </div>
-              {review.strengths && (
-                <div className="mb-2">
-                  <div className="text-xs text-[var(--av-text)] mb-1">Strengths</div>
-                  <p className="text-sm text-[var(--av-text)]/70">{review.strengths}</p>
-                </div>
-              )}
-              {review.improvements && (
-                <div>
-                  <div className="text-xs text-[var(--av-text)] mb-1">Areas for Improvement</div>
-                  <p className="text-sm text-[var(--av-text)]/70">{review.improvements}</p>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// Recruitment Tab
-function RecruitmentTab({ businessId }: { businessId?: string }) {
-  const [jobs, setJobs] = useState<any[]>([])
-  const [applications, setApplications] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [showJobForm, setShowJobForm] = useState(false)
-  const { showToast } = useToast()
-
-  const [jobForm, setJobForm] = useState({
-    title: '',
-    department: '',
-    location: '',
-    employment_type: 'full_time',
-    description: '',
-    salary_range: '',
-  })
-
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  async function loadData() {
-    setLoading(true)
-    const [jobsRes, appsRes] = await Promise.all([
-      supabase.from('job_postings').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
-      supabase.from('job_applications').select('*, job_postings(title)').order('created_at', { ascending: false }),
-    ])
-    setJobs(jobsRes.data || [])
-    setApplications(appsRes.data || [])
-    setLoading(false)
-  }
-
-  async function handleCreateJob(e: React.FormEvent) {
-    e.preventDefault()
-    const { error } = await supabase.from('job_postings').insert({ ...jobForm, business_id: businessId })
-    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
-    showToast('Job posting created!', 'success')
-    setShowJobForm(false)
-    setJobForm({ title: '', department: '', location: '', employment_type: 'full_time', description: '', salary_range: '' })
-    loadData()
-  }
-
-  const statusColors: Record<string, string> = {
-    new: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
-    screening: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-    interview: 'bg-[var(--av-surface-2)] text-[var(--av-text)]',
-    offer: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    hired: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    rejected: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-  }
-
-  return (
-    <div>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="font-medium">Open Positions ({jobs.filter(j => j.status === 'open').length})</h2>
-        <button
-          onClick={() => setShowJobForm(!showJobForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #111111)] text-white text-sm"
-        >
-          <Plus size={16} /> Post Job
-        </button>
-      </div>
-
-      {showJobForm && (
-        <form onSubmit={handleCreateJob} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
-          <input
-            type="text"
-            placeholder="Job Title"
-            value={jobForm.title}
-            onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })}
-            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
-            required
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              type="text"
-              placeholder="Department"
-              value={jobForm.department}
-              onChange={(e) => setJobForm({ ...jobForm, department: e.target.value })}
-              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Location"
-              value={jobForm.location}
-              onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })}
-              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
-            />
-          </div>
-          <select
-            value={jobForm.employment_type}
-            onChange={(e) => setJobForm({ ...jobForm, employment_type: e.target.value })}
-            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
+          <button
+            type="button"
+            onClick={() => navigate('/app/attendance')}
+            disabled={!businessId || !staffId}
+            className="min-h-11 px-5 py-3 rounded-xl bg-[var(--av-primary)] text-[var(--av-on-primary)] font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <option value="full_time">Full Time</option>
-            <option value="part_time">Part Time</option>
-            <option value="contract">Contract</option>
-            <option value="internship">Internship</option>
-          </select>
-          <textarea
-            placeholder="Job Description"
-            value={jobForm.description}
-            onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })}
-            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
-            rows={3}
-          />
-          <input
-            type="text"
-            placeholder="Salary Range (e.g. ₦200,000 - ₦400,000)"
-            value={jobForm.salary_range}
-            onChange={(e) => setJobForm({ ...jobForm, salary_range: e.target.value })}
-            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
-          />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
-            Publish Job
+            Open Attendance
           </button>
-        </form>
-      )}
-
-      {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
-      ) : (
-        <div className="space-y-3">
-          {jobs.map((job) => (
-            <div key={job.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-medium">{job.title}</h3>
-                  <p className="text-sm text-[var(--av-text)]">
-                    {job.department && `${job.department} • `}{job.location}
-                  </p>
-                </div>
-                <span className={`text-xs px-3 py-1 rounded-full ${job.status === 'open' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'}`}>
-                  {job.status}
-                </span>
-              </div>
-              {job.salary_range && <p className="text-sm text-[var(--av-success)] mt-2">{job.salary_range}</p>}
-            </div>
-          ))}
-
-          {applications.length > 0 && (
-            <>
-              <h3 className="font-medium mt-6 mb-3">Recent Applications ({applications.length})</h3>
-              {applications.map((app) => (
-                <div key={app.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-medium">{app.full_name}</h4>
-                      <p className="text-sm text-[var(--av-text)]">{app.job_postings?.title || 'Position'}</p>
-                    </div>
-                    <span className={`text-xs px-3 py-1 rounded-full ${statusColors[app.status]}`}>
-                      {app.status}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-4 mt-2 text-sm text-[var(--av-text)]">
-                    {app.email && <span>{app.email}</span>}
-                    {app.phone && <span>{app.phone}</span>}
-                  </div>
-                </div>
-              ))}
-            </>
-          )}
         </div>
-      )}
-    </div>
-  )
-}
-
-// Contracts Tab
-function ContractsTab(_props: { businessId?: string }) {
-  const [contracts, setContracts] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    loadContracts()
-  }, [])
-
-  async function loadContracts() {
-    setLoading(true)
-    const { data } = await supabase.from('staff_contracts').select('*').order('created_at', { ascending: false })
-    setContracts(data || [])
-    setLoading(false)
-  }
-
-  const typeColors: Record<string, string> = {
-    permanent: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-    contract: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
-    internship: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-    casual: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
-  }
-
-  return (
-    <div>
-      <h2 className="font-medium mb-4">My Contracts</h2>
-
-      {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
-      ) : contracts.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
-          <FileText size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
-          <p className="text-[var(--av-text)]">No contracts found</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {contracts.map((contract) => (
-            <div key={contract.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${typeColors[contract.contract_type]}`}>
-                    {contract.contract_type}
-                  </span>
-                  <p className="font-medium mt-2">
-                    {formatDate(contract.start_date)} - {contract.end_date ? formatDate(contract.end_date) : 'Ongoing'}
-                  </p>
-                </div>
-                {contract.salary_amount && (
-                  <div className="text-right">
-                    <div className="text-sm text-[var(--av-text)]">Salary</div>
-                    <div className="font-semibold">{formatCurrency(contract.salary_amount)}/{contract.salary_frequency}</div>
-                  </div>
-                )}
-              </div>
-              <div className="mt-2 flex items-center gap-4 text-sm text-[var(--av-text)]">
-                <span>Probation: {contract.probation_months} months</span>
-                <span>Notice: {contract.notice_period_days} days</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// Employees Tab
-function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
-  const [employees, setEmployees] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    loadEmployees()
-  }, [])
-
-  async function loadEmployees() {
-    setLoading(true)
-    const { data } = await supabase
-      .from('staff')
-      .select('*')
-      .eq('business_id', businessId)
-      .order('created_at', { ascending: false })
-    setEmployees(data || [])
-    setLoading(false)
-  }
-
-  const departmentStats = employees.reduce((acc: any, emp) => {
-    const dept = emp.department || 'Unassigned'
-    acc[dept] = (acc[dept] || 0) + 1
-    return acc
-  }, {})
-
-  return (
-    <div>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="font-medium">All Employees ({employees.length})</h2>
       </div>
 
-      {/* Department Distribution */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        {Object.entries(departmentStats).map(([dept, count]) => (
-          <div key={dept} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-3">
-            <div className="text-xs text-[var(--av-text)]">{dept}</div>
-            <div className="text-xl font-semibold">{count as number}</div>
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+        <div className="p-5 border-b border-[var(--av-border)] flex items-center justify-between">
+          <div>
+            <h3 className="font-semibold text-[var(--av-text)]">Attendance History</h3>
+            <p className="text-xs text-[var(--av-text-muted)] mt-1">Your latest 30 attendance records.</p>
           </div>
-        ))}
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
-      ) : employees.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
-          <Users size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
-          <p className="text-[var(--av-text)]">No employees found</p>
+          <button type="button" onClick={() => void loadRecords()} disabled={loading} className="min-h-10 px-3 rounded-lg border border-[var(--av-border)] text-sm disabled:opacity-50">
+            {loading ? 'Refreshing…' : 'Refresh'}
+          </button>
         </div>
-      ) : (
-        <div className="space-y-3">
-          {employees.map((emp) => (
-            <div key={emp.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
-              <div className="flex items-center gap-3">
-                <Avatar name={emp.full_name || emp.name || 'Staff'} src={emp.avatar_url} size={48} />
-                <div className="flex-1">
-                  <div className="font-medium">{emp.full_name || emp.name}</div>
-                  <div className="text-sm text-[var(--av-text)]">{emp.department || 'No department'} • {emp.role}</div>
+        {loading ? (
+          <div className="p-8 text-center text-sm text-[var(--av-text-muted)]">Loading attendance history…</div>
+        ) : loadError ? (
+          <div className="p-8 text-center" role="alert">
+            <p className="text-sm text-[var(--av-text)]">{loadError}</p>
+            <button type="button" onClick={() => void loadRecords()} className="mt-3 min-h-10 px-4 rounded-lg border border-[var(--av-border)] text-sm">Retry</button>
+          </div>
+        ) : records.length === 0 ? (
+          <div className="p-8 text-center text-sm text-[var(--av-text-muted)]">No attendance records yet. Use Open Attendance to record your first session.</div>
+        ) : (
+          <div className="divide-y divide-[var(--av-border)]">
+            {records.map(record => (
+              <div key={record.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p className="font-medium text-[var(--av-text)]">{formatDate(new Date(`${record.date}T00:00:00`), { weekday: 'short', month: 'short', day: 'numeric' })}</p>
+                  <p className="text-xs text-[var(--av-text-muted)] mt-1">
+                    {record.check_in_at ? formatTime(new Date(record.check_in_at)) : record.check_in || '—'}
+                    {' → '}
+                    {record.check_out_at ? formatTime(new Date(record.check_out_at)) : record.check_out || 'Open'}
+                    {' · '}{Number(record.work_hours || 0).toFixed(2)}h
+                  </p>
                 </div>
-                <div className="text-right">
-                  <div className="text-sm font-medium">{emp.email}</div>
-                  {emp.phone && <div className="text-xs text-[var(--av-text)]">{emp.phone}</div>}
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="px-2 py-1 rounded-full bg-[var(--av-surface-2)] text-[var(--av-text)] capitalize">{String(record.status || 'unknown').replace('_', ' ')}</span>
+                  <span className="px-2 py-1 rounded-full bg-[var(--av-surface-2)] text-[var(--av-text-muted)] capitalize">{String(record.verification_status || 'unverified').replace('_', ' ')}</span>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
