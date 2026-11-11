@@ -98,7 +98,8 @@
     "github_actions_runner": {
       "result": "BLOCKED",
       "reason": "runner_id=0, zero steps = infrastructure BLOCKED",
-      "class": "TEST-CONFIRMED"
+      "class": "TEST-CONFIRMED",
+      "detail": "run 42977888157 job 'Capability Foundation': runner=None, steps=0 -> infrastructure BLOCKED"
     }
   },
   "idempotency": {
