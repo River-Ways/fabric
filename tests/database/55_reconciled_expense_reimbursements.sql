@@ -19,7 +19,8 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.expense_claims (id,business_id,staff_id,amount,currency,description,expense_date,status,receipt_urls) VALUES
  ('e5503000-0000-0000-0000-000000000001','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',1250.50,'NGN','Client travel','2026-11-10','approved','{}'),
  ('e5503000-0000-0000-0000-000000000002','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',900,'NGN','Team supplies','2026-11-10','pending','{}'),
- ('e5503000-0000-0000-0000-000000000003','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',1250.50,'NGN','Client mileage','2026-11-10','approved','{}')
+ ('e5503000-0000-0000-0000-000000000003','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',1250.50,'NGN','Client mileage','2026-11-10','approved','{}'),
+ ('e5503000-0000-0000-0000-000000000004','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000001',400,'NGN','Manager own claim','2026-11-10','approved','{}')
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
@@ -42,6 +43,15 @@ EXCEPTION WHEN raise_exception THEN
  RAISE NOTICE 'PASS: pending claim cannot be reimbursed';
 END
 $pending$;
+DO $self_reimbursement$
+BEGIN
+ PERFORM public.record_expense_reimbursement('e5503000-0000-0000-0000-000000000004','BANK-REF-SELF',400,'NGN','2026-11-11','https://evidence.example.test/self.pdf',NULL);
+ RAISE EXCEPTION 'TEST FAIL: manager reconciled their own claim';
+EXCEPTION WHEN raise_exception THEN
+ IF SQLERRM NOT LIKE '%cannot reconcile your own%' THEN RAISE; END IF;
+ RAISE NOTICE 'PASS: finance approver cannot reconcile their own claim';
+END
+$self_reimbursement$;
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5500000-0000-0000-0000-000000000002','role','authenticated')::TEXT,FALSE);
 DO $role_guard$
 BEGIN
