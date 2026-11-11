@@ -147,6 +147,7 @@ function BranchesTab({ businessId }: { businessId?: string }) {
   const [branches, setBranches] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [form, setForm] = useState({ name: '', address: '', phone: '', email: '', is_headquarters: false })
 
   useEffect(() => {
@@ -165,7 +166,8 @@ function BranchesTab({ businessId }: { businessId?: string }) {
     e.preventDefault()
     if (!businessId) return
     const { error } = await supabase.from('branches').insert({ ...form, business_id: businessId })
-    if (error) { alert('Failed to save branch: ' + error.message); return }
+    if (error) { console.error('Branch save failed:', error); setSaveError('We could not save this branch. Check the details and try again.'); return }
+    setSaveError(null)
     setForm({ name: '', address: '', phone: '', email: '', is_headquarters: false })
     setShowForm(false)
     loadBranches()
@@ -181,6 +183,7 @@ function BranchesTab({ businessId }: { businessId?: string }) {
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
+          {saveError && <p role="alert" className="text-sm text-[var(--av-danger)]">{saveError}</p>}
           <input type="text" placeholder="Branch Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           <input type="text" placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
           <div className="grid grid-cols-2 gap-3">
