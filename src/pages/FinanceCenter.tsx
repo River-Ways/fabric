@@ -3,7 +3,7 @@ import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import AvenizeState from '../components/AvenizeState'
 import {
@@ -14,8 +14,8 @@ import {
 type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditors'
 
 export default function FinanceCenter() {
-  const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
   
 
@@ -34,12 +34,12 @@ export default function FinanceCenter() {
 
       <AvenizeSegmentedControl label="Finance sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as FinanceTab)} className="mb-6" />
 
-      {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
-      {activeTab === 'banking' && <BankingTab businessId={businessId} />}
+      {activeTab === 'overview' && <OverviewTab key={businessId ?? 'no-business'} businessId={businessId} />}
+      {activeTab === 'banking' && <BankingTab key={businessId ?? 'no-business'} businessId={businessId} />}
       {activeTab === 'vat' && <VATTab businessId={businessId} />}
       {activeTab === 'wht' && <WHTTab businessId={businessId} />}
-      {activeTab === 'debtors' && <DebtorsTab businessId={businessId} />}
-      {activeTab === 'creditors' && <CreditorsTab businessId={businessId} />}
+      {activeTab === 'debtors' && <DebtorsTab key={businessId ?? 'no-business'} businessId={businessId} />}
+      {activeTab === 'creditors' && <CreditorsTab key={businessId ?? 'no-business'} businessId={businessId} />}
     </div>
   )
 }
