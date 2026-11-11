@@ -565,13 +565,7 @@ export default function RecruitmentPage() {
                               </button>
                               {posting.status !== 'open' && (
                                 <button
-                                  onClick={async (e) => {
-                                    e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id)
-                                    if (error) { showToast('Failed to publish posting', 'error'); return }
-                                    showToast('Posting published', 'success')
-                                    fetchPostings()
-                                  }}
+                                  onClick={(e) => { e.stopPropagation(); void transitionPosting(posting.id, 'open') }}
                                   className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-lg text-sm hover:bg-[var(--av-success)]"
                                 >
                                   <CheckCircle2 className="w-4 h-4" /> Publish
@@ -579,24 +573,20 @@ export default function RecruitmentPage() {
                               )}
                               {posting.status === 'open' && (
                                 <button
-                                  onClick={async (e) => {
-                                    e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id)
-                                    if (error) { showToast('Failed to close posting', 'error'); return }
-                                    showToast('Posting closed', 'success')
-                                    fetchPostings()
-                                  }}
+                                  onClick={(e) => { e.stopPropagation(); void transitionPosting(posting.id, 'closed') }}
                                   className="flex items-center gap-2 px-4 py-2 bg-[var(--av-warning)] text-white rounded-lg text-sm hover:bg-amber-700"
                                 >
                                   <XCircle className="w-4 h-4" /> Close
                                 </button>
                               )}
-                              <button
-                                onClick={(e) => { e.stopPropagation(); deletePosting(posting.id) }}
-                                className="flex items-center gap-2 px-4 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
-                              >
-                                <Trash2 className="w-4 h-4" /> Delete
-                              </button>
+                              {canDelete && (
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); setPostingToDelete(posting.id) }}
+                                  className="flex items-center gap-2 px-4 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
+                                >
+                                  <Trash2 className="w-4 h-4" /> Delete draft
+                                </button>
+                              )}
                             </>
                           )}
                           <a
@@ -687,7 +677,7 @@ export default function RecruitmentPage() {
                               <button
                                 key={status}
                                 onClick={() => updateApplicationStatus(app.id, status)}
-                                disabled={app.status === status}
+                                disabled={app.status === status || !APPLICATION_TRANSITIONS[app.status].includes(status)}
                                 className={`px-3 py-1.5 text-xs rounded-lg border ${
                                   app.status === status
                                     ? `${APPLICATION_STATUS_COLORS[status]} border-transparent`
@@ -708,6 +698,19 @@ export default function RecruitmentPage() {
           </div>
         )}
       </div>
+
+      {postingToDelete && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4" role="dialog" aria-modal="true" aria-labelledby="delete-posting-title">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] max-w-md w-full p-6 shadow-2xl">
+            <h2 id="delete-posting-title" className="text-lg font-semibold text-[var(--av-text)]">Delete draft posting?</h2>
+            <p className="text-sm text-[var(--av-text-muted)] mt-2">Only draft or closed postings with no applications can be deleted. Candidate records are never cascade-deleted.</p>
+            <div className="flex justify-end gap-3 mt-6">
+              <button type="button" onClick={() => setPostingToDelete(null)} disabled={deletingPosting} className="min-h-10 px-4 rounded-lg border border-[var(--av-border)] text-sm disabled:opacity-50">Cancel</button>
+              <button type="button" onClick={() => void deletePosting(postingToDelete)} disabled={deletingPosting} className="min-h-10 px-4 rounded-lg bg-[var(--av-danger)] text-white text-sm disabled:opacity-50">{deletingPosting ? 'Deleting…' : 'Delete draft'}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal */}
       {showModal && (
