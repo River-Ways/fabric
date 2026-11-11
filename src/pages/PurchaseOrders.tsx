@@ -70,6 +70,7 @@ export default function PurchaseOrders() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [savingPO, setSavingPO] = useState(false)
   const [receivingBusy, setReceivingBusy] = useState(false)
+  const [receiptIdempotencyKey, setReceiptIdempotencyKey] = useState<string | null>(null)
 
   const [form, setForm] = useState({
     vendor_id: '',
@@ -255,6 +256,7 @@ export default function PurchaseOrders() {
   }
 
   function openReceive(po: PurchaseOrder) {
+    setReceiptIdempotencyKey(crypto.randomUUID())
     setReceivingPO(po)
     setReceiveLines((po.lines || []).map(l => ({
       id: l.id!,
@@ -272,7 +274,7 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO || receivingBusy) return
+    if (!staff?.business_id || !receivingPO || receivingBusy || !receiptIdempotencyKey) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { showToast('Enter a received quantity for at least one line.', 'error'); return }
     const fractionalStockLine = lines.find(line => {
@@ -293,11 +295,13 @@ export default function PurchaseOrders() {
           quantity_received: Number(line.receiving),
         })),
         p_notes: null,
+        p_idempotency_key: receiptIdempotencyKey,
       })
       if (error) throw error
       const result = Array.isArray(data) ? data[0] : data
       if (!result?.goods_receipt_id) throw new Error('The receipt was not confirmed by the server.')
       setShowReceiveModal(false)
+      setReceiptIdempotencyKey(null)
       showToast(`Goods receipt recorded. Purchase order status: ${result.purchase_order_status}.`, 'success')
       await fetchAll()
     } catch (error) {
@@ -620,11 +624,11 @@ export default function PurchaseOrders() {
       </Modal>
 
       {/* Goods receipt modal */}
-      <Modal isOpen={showReceiveModal} onClose={() => { if (!receivingBusy) setShowReceiveModal(false) }} title={`Record Receipt — ${receivingPO?.po_number}`} size="md"
+      <Modal isOpen={showReceiveModal} onClose={() => { if (!receivingBusy) { setShowReceiveModal(false); setReceiptIdempotencyKey(null) } }} title={`Record Receipt — ${receivingPO?.po_number}`} size="md"
         footer={
           <div className="px-6 pb-5">
             <AvenizeActionFooter
-              secondary={{ label: 'Cancel', onClick: () => setShowReceiveModal(false), disabled: receivingBusy }}
+              secondary={{ label: 'Cancel', onClick: () => { setShowReceiveModal(false); setReceiptIdempotencyKey(null) }, disabled: receivingBusy }}
               primary={{ label: receivingBusy ? 'Recording…' : 'Record Receipt', type: 'submit', form: 'form-showReceiveModal', disabled: receivingBusy, loading: receivingBusy }}
             />
           </div>
