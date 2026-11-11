@@ -1,13 +1,13 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
   CheckCircle2, AlertCircle, User, GitBranch, FolderKanban,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import type { Staff } from '../lib/AuthContext'
@@ -73,7 +73,8 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 }
 
 export default function Tasks() {
-  const { staff } = useAuth()
+  const { businessId, activeStaffId, activeRole, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
+  const requestIdRef = useRef(0)
   const { showToast } = useToast()
   const [tasks, setTasks] = useState<Task[]>([])
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
@@ -96,13 +97,8 @@ export default function Tasks() {
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
   // this gate was over-restrictive and left staff users with no way to start.
-  const canCreate = !!staff
-  const canManage =
-    !!staff &&
-    (staff.role === 'owner' ||
-      staff.role === 'admin' ||
-      staff.role === 'manager' ||
-      staff.role === 'team_lead')
+  const canCreate = !!activeStaffId
+  const canManage = activeRole === 'owner' || activeRole === 'admin' || activeRole === 'manager' || activeRole === 'team_lead'
 
   const memberName = useCallback(
     (id?: string | null) =>
@@ -113,8 +109,12 @@ export default function Tasks() {
   )
 
   const loadData = useCallback(async () => {
-    if (!staff?.business_id) {
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = businessId
+    if (!targetBusinessId) {
       setTasks([])
+      setTeamMembers([])
+      setProjects([])
       setLoading(false)
       return
     }
@@ -124,19 +124,20 @@ export default function Tasks() {
         supabase
           .from('tasks')
           .select('*')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', targetBusinessId)
           .order('created_at', { ascending: false }),
         supabase
           .from('staff')
           .select('id, full_name, name, role, job_title')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', targetBusinessId)
           .eq('active', true),
         supabase
           .from('projects')
           .select('id, name')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', targetBusinessId)
           .order('name'),
       ])
+      if (requestId !== requestIdRef.current) return
       if (tasksRes.error) throw tasksRes.error
       setTasks((tasksRes.data as Task[]) || [])
       if (membersRes.error) {
@@ -148,15 +149,22 @@ export default function Tasks() {
       }
       setProjects((projectsRes.data as ProjectOption[]) || [])
     } catch (error) {
+      if (requestId !== requestIdRef.current) return
       console.warn('Tasks not available:', (error as any)?.message)
       setTasks([])
+      setTeamMembers([])
+      setProjects([])
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
-  }, [staff?.business_id])
+  }, [businessId])
 
   useEffect(() => {
-    loadData()
+    setTasks([])
+    setTeamMembers([])
+    setProjects([])
+    void loadData()
+    return () => { requestIdRef.current += 1 }
   }, [loadData])
 
   const resetForm = () => {
@@ -171,13 +179,13 @@ export default function Tasks() {
   }
 
   const addTask = async () => {
-    if (!newTitle.trim() || !staff?.business_id) return
+    if (!newTitle.trim() || !businessId || !activeStaffId) return
     const est = newEstimate.trim() ? parseFloat(newEstimate) : null
     const payload = {
       title: newTitle.trim(),
       description: newDesc.trim() || null,
-      business_id: staff.business_id,
-      created_by: staff.id,
+      business_id: businessId,
+      created_by: activeStaffId,
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
@@ -192,7 +200,7 @@ export default function Tasks() {
       if (error) throw error
       logPlatformActivity('task.created', {
         feature: 'tasks',
-        businessId: staff?.business_id,
+        businessId,
         result: 'completed',
       })
       setTasks((prev) => [data as Task, ...prev])
@@ -205,6 +213,7 @@ export default function Tasks() {
   }
 
   const updateTask = async (id: string, patch: Partial<Task>) => {
+    if (!businessId || !activeStaffId) return
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)))
     setSelectedTask((prev) => (prev && prev.id === id ? { ...prev, ...patch } : prev))
     try {
@@ -212,7 +221,7 @@ export default function Tasks() {
         .from('tasks')
         .update(patch)
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId!)
       if (error) throw error
     } catch (error) {
       console.warn('Could not update task:', (error as any)?.message)
@@ -228,6 +237,7 @@ export default function Tasks() {
   }
 
   const deleteTask = async (id: string) => {
+    if (!businessId || !activeStaffId) return
     if (!confirm('Delete this task?')) return
     setTasks((prev) => prev.filter((t) => t.id !== id))
     setSelectedTask(null)
@@ -274,6 +284,7 @@ export default function Tasks() {
 
   return (
     <div className="max-w-4xl mx-auto">
+      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. You can review tasks, but creating and updating assigned work requires a workspace employee profile.'}</p>}
       <AvenizePageHeader title="Tasks">
         {canCreate && (
           <button
@@ -544,11 +555,11 @@ export default function Tasks() {
           teamMembers={teamMembers}
           memberName={memberName}
           canManage={canManage}
-          currentUserId={staff?.id}
+          currentUserId={activeStaffId ?? undefined}
           onClose={() => setSelectedTask(null)}
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
-          businessId={staff?.business_id}
+          businessId={businessId ?? undefined}
           allTasks={tasks}
           onDependenciesChanged={loadData}
         />
