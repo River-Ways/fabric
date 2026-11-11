@@ -220,6 +220,7 @@ if [ "$WITH_DB" = "1" ]; then
         48_atomic_goods_receipts
         49_vendor_invoice_three_way_match
         50_atomic_purchase_order_drafts
+        51_atomic_expense_claim_decisions
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
