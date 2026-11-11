@@ -172,11 +172,15 @@ export default function ProjectsNigeria() {
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return
-        if (error) throw error
-        setActiveStaffId(data?.id ?? null)
+        if (error) {
+          console.error('Project staff profile lookup failed:', error)
+          setActiveStaffId(null)
+          setStaffContextError('Your employee profile could not be verified. You can still view projects, but creating a job is paused until this check succeeds.')
+        } else {
+          setActiveStaffId(data?.id ?? null)
+        }
         setStaffContextLoading(false)
-      })
-      .catch((error) => {
+      }, (error: unknown) => {
         if (cancelled) return
         console.error('Project staff profile lookup failed:', error)
         setActiveStaffId(null)
