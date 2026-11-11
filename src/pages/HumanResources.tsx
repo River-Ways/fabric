@@ -46,6 +46,13 @@ export default function HumanResources() {
         setActiveStaffId(data?.id ?? null)
         setStaffContextLoading(false)
       })
+      .catch((error) => {
+        if (cancelled) return
+        console.error('Employee profile lookup failed:', error)
+        setActiveStaffId(null)
+        setStaffContextError('We could not reach the employee directory. Check your connection and try again.')
+        setStaffContextLoading(false)
+      })
     return () => { cancelled = true }
   }, [businessId, staff?.user_id])
 
