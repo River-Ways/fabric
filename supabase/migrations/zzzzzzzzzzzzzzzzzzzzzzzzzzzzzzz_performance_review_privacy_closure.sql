@@ -60,7 +60,7 @@ BEGIN
     'teamwork', NEW.rating_teamwork
   ));
   IF NEW.goals_achieved IS NOT NULL OR NEW.goals_next_period IS NOT NULL THEN
-    NEW.goals := concat_ws(E'\\n\\n',
+    NEW.goals := concat_ws(E'\n\n',
       CASE WHEN NEW.goals_achieved IS NOT NULL THEN 'Achieved: ' || NEW.goals_achieved END,
       CASE WHEN NEW.goals_next_period IS NOT NULL THEN 'Next period: ' || NEW.goals_next_period END
     );
