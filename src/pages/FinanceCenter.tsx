@@ -36,8 +36,8 @@ export default function FinanceCenter() {
 
       {activeTab === 'overview' && <OverviewTab key={businessId ?? 'no-business'} businessId={businessId} />}
       {activeTab === 'banking' && <BankingTab key={businessId ?? 'no-business'} businessId={businessId} />}
-      {activeTab === 'vat' && <VATTab businessId={businessId} />}
-      {activeTab === 'wht' && <WHTTab businessId={businessId} />}
+      {activeTab === 'vat' && <VATTab key={businessId ?? 'no-business'} businessId={businessId} />}
+      {activeTab === 'wht' && <WHTTab key={businessId ?? 'no-business'} businessId={businessId} />}
       {activeTab === 'debtors' && <DebtorsTab key={businessId ?? 'no-business'} businessId={businessId} />}
       {activeTab === 'creditors' && <CreditorsTab key={businessId ?? 'no-business'} businessId={businessId} />}
     </div>
