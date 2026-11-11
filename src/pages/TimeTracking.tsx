@@ -1,5 +1,6 @@
 import { formatDate, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -353,29 +354,7 @@ export default function TimeTracking() {
     }
   }
 
-  // Manager-side approve/reject (the action handler in Approvals calls the
-  // decide_timesheet RPC; this UI button is a convenience for managers).
-  async function decideTimesheet(decision: 'approved' | 'rejected') {
-    if (!staff?.id || !timesheet) return
-    const reason = decision === 'rejected'
-      ? prompt('Reason for rejection?') || ''
-      : ''
-    setSubmitting(true)
-    try {
-      const { error } = await supabase.rpc('decide_timesheet', {
-        p_timesheet_id: timesheet.id, p_decision: decision,
-        p_approver_id: staff.id, p_reason: reason,
-      })
-      if (error) throw error
-      showToast(decision === 'approved' ? 'Timesheet approved' : 'Timesheet rejected', 'info')
-      loadData()
-    } catch (e) {
-      console.error('decideTimesheet failed', e)
-      showToast('Could not update timesheet', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(weekStart)
@@ -478,34 +457,37 @@ export default function TimeTracking() {
         </button>
       </div>
 
-      {/* Timesheet approval actions */}
-      <div className="flex items-center justify-end gap-2 mb-4">
+      {/* Submission is handled here; all decisions live in the audited Approvals queue. */}
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
-          <button
-            onClick={submitWeek}
-            disabled={submitting || entries.length === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
-          >
-            <Send size={16} />
-            Submit Week for Approval
-          </button>
-        ) : timesheet.status === 'submitted' ? (
           <>
+            <div>
+              {timesheet?.status === 'reopened' && (
+                <p className="text-sm text-[var(--av-warning)] mb-1">This timesheet was returned for correction. Review the decision note before resubmitting.</p>
+              )}
+              <p className="text-sm text-[var(--av-text-secondary)]">Submit your completed week for an authorized approver to review.</p>
+            </div>
             <button
-              onClick={() => decideTimesheet('approved')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
+              onClick={submitWeek}
+              disabled={submitting || entries.length === 0}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
             >
-              <CheckCircle2 size={16} /> Approve
-            </button>
-            <button
-              onClick={() => decideTimesheet('rejected')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              Reject
+              <Send size={16} />
+              {submitting ? 'Submitting…' : 'Submit Week for Approval'}
             </button>
           </>
+        ) : timesheet.status === 'submitted' ? (
+          <div className="flex items-center justify-between gap-3 flex-wrap w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--av-text)]">Week submitted for approval</p>
+              <p className="text-xs text-[var(--av-text-secondary)] mt-1">Decision actions and their audit history are managed centrally in Approvals.</p>
+            </div>
+            <Link to="/app/approvals" className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-border-strong)] px-3 py-2 text-sm font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-hover)]">
+              Open Approvals
+            </Link>
+          </div>
+        ) : timesheet.status === 'approved' ? (
+          <p role="status" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">This week’s timesheet has been approved.</p>
         ) : null}
       </div>
 
