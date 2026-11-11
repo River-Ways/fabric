@@ -289,6 +289,7 @@ export default function TimeTracking() {
   async function handleStart() {
     setSaving(true)
     const { error } = await supabase.rpc('start_time_tracking', {
+      p_business_id: staff.business_id,
       p_description: 'Working...',
     })
     if (error) {
@@ -302,7 +303,7 @@ export default function TimeTracking() {
 
   async function handleStop() {
     setSaving(true)
-    const { error } = await supabase.rpc('stop_time_tracking')
+    const { error } = await supabase.rpc('stop_time_tracking', { p_business_id: staff.business_id })
     if (error) {
       showToast('Failed to stop', 'error')
     } else {
@@ -325,6 +326,7 @@ export default function TimeTracking() {
     }
 
     const { error } = await supabase.rpc('add_manual_time_entry', {
+      p_business_id: staff.business_id,
       p_description: manualForm.description,
       p_start_time: startTime,
       p_end_time: endTime,
