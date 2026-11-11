@@ -1,3 +1,34 @@
+-- The existing PO total trigger used an unqualified po_id = po_id predicate.
+-- Qualify the line-item column and recalculate both parents on an item move.
+CREATE OR REPLACE FUNCTION public.recalc_po_total()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_new_po_id UUID;
+  v_old_po_id UUID;
+BEGIN
+  IF TG_OP <> 'DELETE' THEN
+    v_new_po_id := NEW.po_id;
+  END IF;
+  IF TG_OP <> 'INSERT' THEN
+    v_old_po_id := OLD.po_id;
+  END IF;
+
+  UPDATE public.purchase_orders po
+  SET total_amount = COALESCE((
+    SELECT SUM(poi.quantity * poi.unit_price)
+    FROM public.purchase_order_items poi
+    WHERE poi.po_id = po.id
+  ), 0)
+  WHERE po.id = v_new_po_id OR po.id = v_old_po_id;
+
+  RETURN NULL;
+END;
+$$;
+
 -- Awarding a vendor quote must produce a usable draft PO atomically.
 -- This does not send the PO or authorize payment.
 
