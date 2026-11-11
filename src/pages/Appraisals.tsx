@@ -556,10 +556,13 @@ export default function AppraisalsPage() {
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Review Period</label>
                   <input
                     type="text"
+                    required
+                    minLength={3}
+                    maxLength={100}
                     value={formData.review_period}
                     onChange={(e) => setFormData({ ...formData, review_period: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g., Q1 2024"
+                    placeholder="e.g., Q1 2026"
                   />
                 </div>
               </div>
