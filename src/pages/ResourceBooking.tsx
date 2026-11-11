@@ -177,7 +177,7 @@ export default function ResourceBookingPage() {
       {/* Date Navigation */}
       <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 mb-6">
         <div className="flex items-center justify-between">
-          <button onClick={() => navigateDate(-1)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]">
+          <button type="button" aria-label="Previous date range" title="Previous date range" onClick={() => navigateDate(-1)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]">
             <ChevronLeft size={20} />
           </button>
           <div className="text-center">
@@ -186,7 +186,7 @@ export default function ResourceBookingPage() {
             </div>
             {today && <span className="text-xs text-[var(--av-primary, #4285F4)]">Today</span>}
           </div>
-          <button onClick={() => navigateDate(1)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]">
+          <button type="button" aria-label="Next date range" title="Next date range" onClick={() => navigateDate(1)} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]">
             <ChevronRight size={20} />
           </button>
         </div>
