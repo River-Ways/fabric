@@ -65,14 +65,16 @@ SELECT set_config(
 );
 
 DO $authorized_queue_visibility$
-DECLARE v_approvals INTEGER; v_actions INTEGER;
+DECLARE v_approvals INTEGER; v_actions INTEGER; v_view INTEGER;
 BEGIN
   SELECT count(*) INTO v_approvals FROM public.approvals
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
   SELECT count(*) INTO v_actions FROM public.approval_actions
   WHERE approval_id = 'e4603000-0000-0000-0000-000000000001';
-  IF v_approvals <> 1 OR v_actions <> 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: configured approver cannot see a pending approval before acting (approvals %, actions %)', v_approvals, v_actions;
+  SELECT count(*) INTO v_view FROM public.approval_requests
+  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+  IF v_approvals <> 1 OR v_actions <> 0 OR v_view <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: configured approver cannot see pending approval before acting (approvals %, actions %, view %)', v_approvals, v_actions, v_view;
   END IF;
   RAISE NOTICE 'PASS: configured approver can see pending approval before first action';
 END
@@ -85,16 +87,18 @@ SELECT set_config(
 );
 
 DO $unrelated_queue_visibility$
-DECLARE v_approvals INTEGER; v_actions INTEGER;
+DECLARE v_approvals INTEGER; v_actions INTEGER; v_view INTEGER;
 BEGIN
   SELECT count(*) INTO v_approvals FROM public.approvals
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
   SELECT count(*) INTO v_actions FROM public.approval_actions
   WHERE approval_id = 'e4603000-0000-0000-0000-000000000001';
-  IF v_approvals <> 0 OR v_actions <> 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data';
+  SELECT count(*) INTO v_view FROM public.approval_requests
+  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+  IF v_approvals <> 0 OR v_actions <> 0 OR v_view <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data (base %, audit %, view %)', v_approvals, v_actions, v_view';
   END IF;
-  RAISE NOTICE 'PASS: unrelated staff cannot see approval queue or audit';
+  RAISE NOTICE 'PASS: unrelated staff cannot see approval queue, view or audit';
 END
 $unrelated_queue_visibility$;
 
@@ -153,6 +157,14 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: authenticated client deleted approval history';
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: direct approval deletion is denied';
+  END;
+
+  BEGIN
+    UPDATE public.approval_requests SET status = 'approved'
+    WHERE id = 'e4603000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: authenticated client bypassed the decision RPC through the compatibility view';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: approval compatibility view is read-only';
   END;
 END
 $write_guard$;
