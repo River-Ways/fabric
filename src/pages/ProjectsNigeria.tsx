@@ -273,6 +273,8 @@ export default function ProjectsNigeria() {
     if (!businessId) return
     if (staffContextLoading) return
     if (!activeStaffId) { showToast('Your account needs an employee profile in this workspace before it can create a job.', 'error'); return }
+    const targetBusinessId = businessId
+    const targetStaffId = activeStaffId
     if (!newJob.title || !newJob.client_name) {
       showToast('Please fill required fields', 'error')
       return
@@ -295,14 +297,17 @@ export default function ProjectsNigeria() {
           stage: 'enquiry',
           start_date: newJob.start_date,
           end_date: newJob.end_date,
-          staff_id: activeStaffId,
-          business_id: businessId,
+          staff_id: targetStaffId,
+          business_id: targetBusinessId,
         })
         .select()
         .single()
 
       if (error) throw error
-      if (activeBusinessRef.current !== businessId) return
+      if (activeBusinessRef.current !== targetBusinessId) {
+        showToast('The job was created in your previous workspace. Switch back to review it.', 'success')
+        return
+      }
 
       setJobs(prev => [data as Job, ...prev])
       setShowNewJob(false)
@@ -313,7 +318,7 @@ export default function ProjectsNigeria() {
       showToast('Job created!', 'success')
     } catch (err) {
       console.error('Failed to create job:', err)
-      showToast('Failed to create job', 'error')
+      if (activeBusinessRef.current === targetBusinessId) showToast('Failed to create job', 'error')
     }
   }
 
@@ -328,7 +333,10 @@ export default function ProjectsNigeria() {
         .eq('business_id', targetBusinessId)
 
       if (error) throw error
-      if (activeBusinessRef.current !== targetBusinessId) return
+      if (activeBusinessRef.current !== targetBusinessId) {
+        showToast('The project stage was updated in your previous workspace.', 'success')
+        return
+      }
 
       setJobs(prev => prev.map(j => j.id === job.id ? { ...j, stage: newStage } : j))
       if (selectedJob?.id === job.id) {
@@ -337,7 +345,7 @@ export default function ProjectsNigeria() {
       showToast(`Job moved to ${PIPELINE_STAGES.find(s => s.key === newStage)?.label}`, 'success')
     } catch (err) {
       console.error('Failed to update job:', err)
-      showToast('Failed to update job', 'error')
+      if (activeBusinessRef.current === targetBusinessId) showToast('Failed to update job', 'error')
     }
   }
 
@@ -349,14 +357,17 @@ export default function ProjectsNigeria() {
     try {
       const { error } = await supabase.from('jobs').delete().eq('id', id).eq('business_id', targetBusinessId)
       if (error) throw error
-      if (activeBusinessRef.current !== targetBusinessId) return
+      if (activeBusinessRef.current !== targetBusinessId) {
+        showToast('The project was deleted in your previous workspace.', 'success')
+        return
+      }
 
       setJobs(prev => prev.filter(j => j.id !== id))
       if (selectedJob?.id === id) setSelectedJob(null)
       showToast('Job deleted', 'success')
     } catch (err) {
       console.error('Failed to delete job:', err)
-      showToast('Failed to delete job', 'error')
+      if (activeBusinessRef.current === targetBusinessId) showToast('Failed to delete job', 'error')
     }
   }
 
