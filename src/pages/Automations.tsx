@@ -497,7 +497,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-2xl shadow-xl my-8">
             <div className="px-6 py-4 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="text-lg font-semibold">New Automation</h2>
-              <button onClick={resetBuilder} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
+              <button type="button" aria-label="Reset workflow builder" title="Reset workflow builder" onClick={resetBuilder} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
                 <X size={20} />
               </button>
             </div>
@@ -746,7 +746,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
                 <h2 className="font-semibold">Automation Runs</h2>
                 <p className="text-sm text-[var(--av-text)]">{selectedAutomation.name}</p>
               </div>
-              <button onClick={() => { setShowRuns(false); setSelectedAutomation(null) }} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
+              <button type="button" aria-label="Close automation run details" title="Close" onClick={() => { setShowRuns(false); setSelectedAutomation(null) }} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
                 <X size={20} />
               </button>
             </div>
