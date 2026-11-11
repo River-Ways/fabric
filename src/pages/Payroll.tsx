@@ -287,13 +287,15 @@ export default function PayrollPage() {
     if (!confirm('Are you sure you want to delete this payroll run?')) return
 
     try {
-      const { error } = await supabase
-        .from('payroll_runs')
-        .delete()
-        .eq('id', id)
-
+      const { data, error } = await supabase.rpc('delete_draft_payroll_run', {
+        p_run_id: id,
+      })
       if (error) throw error
-      showToast('Payroll run deleted', 'success')
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.run_id !== id || result.status !== 'deleted') {
+        throw new Error('The server did not confirm payroll draft deletion.')
+      }
+      showToast('Draft payroll run deleted', 'success')
       fetchPayrollRuns()
     } catch (error) {
       console.error('Error deleting payroll run:', error)
