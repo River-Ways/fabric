@@ -123,7 +123,13 @@ EXCEPTION WHEN raise_exception THEN
 END
 $tenant$;
 
--- A normal staff member may record an invoice but cannot approve its match.
+-- Keep the invoice identifier outside the RLS-protected table so the
+-- ordinary-staff test can exercise the RPC without granting invoice reads.
+CREATE TEMP TABLE vendor_invoice_test_ids (id UUID PRIMARY KEY);
+INSERT INTO vendor_invoice_test_ids
+SELECT id FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-003';
+
+-- A normal staff member may record an invoice but cannot read or approve it.
 SELECT set_config(
   'request.jwt.claims',
   json_build_object('sub', 'e4900000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
@@ -131,9 +137,13 @@ SELECT set_config(
 );
 
 DO $role_guard$
-DECLARE v_id UUID;
+DECLARE v_id UUID; v_visible INTEGER;
 BEGIN
-  SELECT id INTO v_id FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-003';
+  SELECT count(*) INTO v_visible FROM public.vendor_invoices;
+  IF v_visible <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff can read vendor invoices';
+  END IF;
+  SELECT id INTO v_id FROM vendor_invoice_test_ids LIMIT 1;
   PERFORM public.match_vendor_invoice(v_id);
   RAISE EXCEPTION 'TEST FAIL: staff role matched a vendor invoice';
 EXCEPTION WHEN raise_exception THEN
