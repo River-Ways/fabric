@@ -140,6 +140,13 @@ describe('no mutation reports success it did not verify', () => {
     expect(purchaseOrders).toContain("ELSIF p_new_status = 'cancelled'")
   })
 
+  it('recurring expense failures stay visible in the form', () => {
+    const src = read('src/pages/BusinessInfrastructure.tsx')
+    expect(src).toContain("setSaveError('We could not save this recurring expense.")
+    expect(src).toContain('role="alert"')
+    expect(src).not.toContain("alert('Failed to save recurring expense")
+  })
+
   it('unsupported approval types are not actionable in the generic queue', () => {
     const src = read('src/pages/Approvals.tsx')
     expect(src).toContain("if (!canDecideInQueue(request.type))")
