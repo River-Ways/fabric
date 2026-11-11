@@ -147,7 +147,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
   IF length(btrim(COALESCE(p_title, ''))) NOT BETWEEN 3 AND 160
-     OR p_employment_type NOT IN ('full_time', 'part_time', 'contract', 'internship')
+     OR p_employment_type IS NULL OR p_employment_type NOT IN ('full_time', 'part_time', 'contract', 'internship')
      OR length(COALESCE(p_department, '')) > 120
      OR length(COALESCE(p_location, '')) > 160
      OR length(COALESCE(p_description, '')) > 12000
@@ -227,7 +227,7 @@ BEGIN
     RAISE EXCEPTION 'Only an active owner, admin or manager may transition job postings'
       USING ERRCODE = '42501';
   END IF;
-  IF p_next_status NOT IN ('open', 'closed', 'filled') THEN
+  IF p_next_status IS NULL OR p_next_status NOT IN ('open', 'closed', 'filled') THEN
     RAISE EXCEPTION 'Unsupported job posting status' USING ERRCODE = '22023';
   END IF;
 
@@ -343,7 +343,7 @@ BEGIN
     RAISE EXCEPTION 'Only an active owner, admin or manager may update applicant status'
       USING ERRCODE = '42501';
   END IF;
-  IF p_next_status NOT IN ('new', 'screening', 'interview', 'offer', 'hired', 'rejected') THEN
+  IF p_next_status IS NULL OR p_next_status NOT IN ('new', 'screening', 'interview', 'offer', 'hired', 'rejected') THEN
     RAISE EXCEPTION 'Unsupported applicant status' USING ERRCODE = '22023';
   END IF;
 
