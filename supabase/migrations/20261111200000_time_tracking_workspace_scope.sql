@@ -519,6 +519,9 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.assert_time_entry_tenant() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.assert_time_off_request_tenant() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.assert_timesheet_tenant() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.recompute_timesheet_totals(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.timesheet_recompute_on_entry_change() FROM PUBLIC, anon, authenticated;
 
@@ -651,7 +654,7 @@ BEGIN
    WHERE id = ts.id AND business_id = p_business_id;
 
   UPDATE public.approvals
-     SET status = p_decision, updated_at = NOW()
+     SET status = p_decision
    WHERE id = ts.approval_id AND business_id = p_business_id;
 
   IF p_decision = 'rejected' THEN
