@@ -138,13 +138,13 @@ SELECT tests.assert_call_denied(
   'UPDATE public.time_off_requests SET status = ''approved'' WHERE staff_id = ''d3000000-0000-0000-0000-000000000001'' AND status = ''pending''',
   'employees cannot approve their own leave requests');
 
-SELECT tests.assert_call_denied(
-  'UPDATE public.timesheets SET status = ''approved'' WHERE staff_id = ''d3000000-0000-0000-0000-000000000001'' AND status = ''draft''',
-  'employees cannot approve their own draft timesheets');
-
 SELECT tests.assert_call_ok(
   'INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status) VALUES (''d5000000-0000-0000-0000-000000000001'', ''d3111111-1111-1111-1111-111111111111'', ''d3000000-0000-0000-0000-000000000001'', current_date, current_date, ''draft'')',
   'an employee can create their own draft timesheet');
+
+SELECT tests.assert_call_denied(
+  'UPDATE public.timesheets SET status = ''approved'' WHERE staff_id = ''d3000000-0000-0000-0000-000000000001'' AND status = ''draft''',
+  'employees cannot approve their own draft timesheets');
 
 SELECT tests.assert_call_ok(
   'INSERT INTO public.time_entries (business_id, staff_id, start_time, end_time, status) VALUES (''d3111111-1111-1111-1111-111111111111'', ''d3000000-0000-0000-0000-000000000001'', current_date::timestamptz, current_date::timestamptz + interval ''30 minutes'', ''stopped'')',
