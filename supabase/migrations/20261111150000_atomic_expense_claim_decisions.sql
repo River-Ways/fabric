@@ -52,7 +52,7 @@ DECLARE
   v_decided_at TIMESTAMPTZ := now();
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
-  IF p_decision NOT IN ('approve', 'reject') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
     RAISE EXCEPTION 'Decision must be approve or reject';
   END IF;
   v_reason := NULLIF(BTRIM(COALESCE(p_reason, '')), '');
