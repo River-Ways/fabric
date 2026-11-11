@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
 import { AvenizeIcon } from './ui'
 
-type StateAction = {
-  label: string
-  onClick?: () => void
-  href?: string
-}
+type StateAction =
+  | { label: string; onClick: () => void; href?: never }
+  | { label: string; href: string; onClick?: never }
 
 type StateKind =
   | 'loading'
@@ -86,7 +84,7 @@ export function AvenizeState({
     if (item.href) {
       return <a href={item.href} className={className} style={style}>{item.label}</a>
     }
-    return <button type="button" onClick={item.onClick} className={className} style={style}>{item.label}</button>
+    return <button type="button" onClick={item.onClick} className={`${className} focus-visible:ring-[var(--av-primary)]`} style={style}>{item.label}</button>
   }
 
   return (
