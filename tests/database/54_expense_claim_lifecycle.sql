@@ -24,6 +24,15 @@ ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5400000-0000-0000-0000-000000000002','role','authenticated')::TEXT,FALSE);
+DO $manager_cannot_attach$
+BEGIN
+ PERFORM public.attach_expense_claim_receipts('e5404000-0000-0000-0000-000000000001',ARRAY['https://receipts.example.test/manager.pdf']);
+ RAISE EXCEPTION 'TEST FAIL: manager attached receipt on claimant behalf';
+EXCEPTION WHEN raise_exception THEN
+ IF SQLERRM NOT LIKE '%Only the active claimant%' THEN RAISE; END IF;
+ RAISE NOTICE 'PASS: manager cannot attach claimant receipt links';
+END
+$manager_cannot_attach$;
 DO $approval_guard$
 BEGIN
  PERFORM public.decide_expense_claim('e5404000-0000-0000-0000-000000000001','approve',NULL);
@@ -62,6 +71,15 @@ $bad_url$;
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5400000-0000-0000-0000-000000000002','role','authenticated')::TEXT,FALSE);
 SELECT * FROM public.decide_expense_claim('e5404000-0000-0000-0000-000000000001','approve',NULL);
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5400000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
+DO $approved_not_cancellable$
+BEGIN
+ PERFORM public.cancel_expense_claim('e5404000-0000-0000-0000-000000000001','Trying to undo approval');
+ RAISE EXCEPTION 'TEST FAIL: approved claim was cancelled';
+EXCEPTION WHEN raise_exception THEN
+ IF SQLERRM NOT LIKE '%Only pending expense claims%' THEN RAISE; END IF;
+ RAISE NOTICE 'PASS: approved claim cannot be cancelled';
+END
+$approved_not_cancellable$;
 SELECT * FROM public.cancel_expense_claim('e5404000-0000-0000-0000-000000000002','Duplicate submission');
 DO $cancel$
 BEGIN
