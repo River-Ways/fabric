@@ -5,10 +5,10 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // quotes side-by-side, and converts the winner into a purchase order.
 
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import {
@@ -19,8 +19,9 @@ import {
 type Stage = 'requests' | 'rfqs'
 
 export default function Procurement() {
-  const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { businessId: bid, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
+  const requestIdRef = useRef(0)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const dbState = useDbState()
   const { showToast } = useToast()
   const [stage, setStage] = useState<Stage>('requests')
@@ -31,26 +32,53 @@ export default function Procurement() {
   const [showReq, setShowReq] = useState(false)
   const [compareFor, setCompareFor] = useState<string | null>(null)
 
-  useEffect(() => { if (bid) loadAll() }, [bid])
+  useEffect(() => {
+    setRequests([])
+    setRfqs([])
+    setVendors([])
+    void loadAll()
+    return () => { requestIdRef.current += 1 }
+  }, [bid])
 
   async function loadAll() {
-    if (!bid) return
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = bid
+    if (!targetBusinessId) {
+      setLoadError('Choose an active business workspace to view procurement.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const [r, q, v] = await Promise.allSettled([
-      supabase.from('purchase_requests').select('*').order('created_at', { ascending: false }),
-      supabase.from('rfqs').select('*').order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name').limit(100),
-    ])
-    const pick = (x: any) => x.status === 'fulfilled' ? (x.value.data || []) : []
-    setRequests(pick(r)); setRfqs(pick(q)); setVendors(pick(v))
-    setLoading(false)
+    setLoadError(null)
+    try {
+      const [r, q, v] = await Promise.all([
+        supabase.from('purchase_requests').select('*').eq('business_id', targetBusinessId).order('created_at', { ascending: false }),
+        supabase.from('rfqs').select('*').eq('business_id', targetBusinessId).order('created_at', { ascending: false }),
+        supabase.from('vendors').select('id, name').eq('business_id', targetBusinessId).limit(100),
+      ])
+      if (requestId !== requestIdRef.current) return
+      if (r.error) throw r.error
+      if (q.error) throw q.error
+      if (v.error) throw v.error
+      setRequests(r.data || [])
+      setRfqs(q.data || [])
+      setVendors(v.data || [])
+    } catch (error) {
+      if (requestId !== requestIdRef.current) return
+      console.error('Procurement workspace could not be loaded:', error)
+      setLoadError('Purchase requests, RFQs or vendor records could not be loaded. Existing records have been preserved.')
+    } finally {
+      if (requestId === requestIdRef.current) setLoading(false)
+    }
   }
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <DbStateBanner state={dbState} />
+      {loadError && <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-text)]">{loadError} <button onClick={() => void loadAll()} className="ml-2 underline">Retry</button></div>}
+      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. You can review procurement records, but creating requests and awarding quotes requires a workspace employee profile.'}</p>}
       <AvenizePageHeader title={<><ShoppingCart size={22} className="text-[var(--av-primary)]" /> Procurement</>} description="Request what you need, send RFQs to vendors, compare quotes, then raise a purchase order.">
-        <button onClick={() => setShowReq(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)]"><Plus size={15} /> New request</button>
+        <button onClick={() => setShowReq(true)} disabled={workspaceStaffLoading || !activeStaffId} title={workspaceStaffError ?? (!activeStaffId ? 'An employee profile in this workspace is required to create a purchase request.' : undefined)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed"><Plus size={15} /> New request</button>
       </AvenizePageHeader>
 
       {/* Pipeline stages */}
@@ -84,10 +112,10 @@ export default function Procurement() {
       ) : stage === 'requests' ? (
         <RequestList items={requests} onCompare={(id: string) => { setCompareFor(id); setStage('rfqs') }} onSendRfq={() => setStage('rfqs')} showToast={showToast} />
       ) : (
-        <RfqList rfqs={rfqs} vendors={vendors} compareFor={compareFor} onAction={loadAll} onClearFilter={() => setCompareFor(null)} showToast={showToast} bid={bid} staffId={staff?.id} />
+        <RfqList rfqs={rfqs} vendors={vendors} compareFor={compareFor} onAction={loadAll} onClearFilter={() => setCompareFor(null)} showToast={showToast} businessId={bid} activeStaffId={activeStaffId} />
       )}
 
-      {showReq && <NewRequestModal onClose={() => setShowReq(false)} onSaved={() => { setShowReq(false); loadAll() }} bid={bid} staffId={staff?.id} showToast={showToast} />}
+      {showReq && <NewRequestModal onClose={() => setShowReq(false)} onSaved={() => { setShowReq(false); loadAll() }} businessId={bid} activeStaffId={activeStaffId} showToast={showToast} />}
     </div>
   )
 }
@@ -118,7 +146,7 @@ function RequestList({ items, onCompare }: any) {
                   <Trophy size={13} /> Compare
                 </button>
               )}
-              <Link to="/app/settings" className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-[var(--av-text-secondary)]">
+              <Link to="/app/purchase-orders" className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-[var(--av-text-secondary)]">
                 <FileText size={13} /> PO
               </Link>
             </div>
@@ -129,7 +157,7 @@ function RequestList({ items, onCompare }: any) {
   )
 }
 
-function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast, bid, staffId }: any) {
+function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast, businessId, activeStaffId }: any) {
   const filtered = compareFor ? rfqs.filter((q: any) => q.request_id === compareFor) : rfqs
   if (filtered.length === 0) return <Empty label="RFQs" cta />
   return (
@@ -142,18 +170,19 @@ function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {filtered.map((q: any) => (
-          <RfqCard key={q.id} rfq={q} vendors={vendors} onAction={onAction} showToast={showToast} bid={bid} staffId={staffId} />
+          <RfqCard key={q.id} rfq={q} vendors={vendors} onAction={onAction} showToast={showToast} businessId={businessId} activeStaffId={activeStaffId} />
         ))}
       </div>
     </div>
   )
 }
 
-function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
+function RfqCard({ rfq, vendors, onAction, showToast, businessId, activeStaffId }: any) {
   const [awarding, setAwarding] = useState(false)
   async function award() {
+    if (!businessId || !activeStaffId) return
     setAwarding(true)
-    const { error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id)
+    const { error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id).eq('business_id', businessId)
     setAwarding(false)
     if (error) { showToast('Could not award', 'error'); return }
     showToast('Quote awarded — ready to raise PO', 'success'); onAction()
@@ -178,7 +207,7 @@ function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
         </button>
       )}
       {rfq.status === 'awarded' && (
-        <Link to="/app/settings" className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-xs font-medium">
+        <Link to="/app/purchase-orders" className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-xs font-medium">
           <FileText size={13} /> Raise purchase order
         </Link>
       )}
@@ -195,17 +224,17 @@ function Empty({ label, cta }: { label: string; cta?: boolean }) {
   )
 }
 
-function NewRequestModal({ onClose, onSaved, bid, staffId, showToast }: any) {
+function NewRequestModal({ onClose, onSaved, businessId, activeStaffId, showToast }: any) {
   const [form, setForm] = useState({ title: '', description: '', department: '', priority: 'normal', budget_estimate: '', needed_by: '' })
   const [saving, setSaving] = useState(false)
   async function save() {
-    if (!form.title.trim() || !bid) return
+    if (!form.title.trim() || !businessId || !activeStaffId) return
     setSaving(true)
     const { error } = await supabase.from('purchase_requests').insert({
-      business_id: bid, title: form.title.trim(), description: form.description || null,
+      business_id: businessId, title: form.title.trim(), description: form.description || null,
       department: form.department || null, priority: form.priority,
       budget_estimate: form.budget_estimate ? Number(form.budget_estimate) : null,
-      needed_by: form.needed_by || null, requested_by: staffId, status: 'open',
+      needed_by: form.needed_by || null, requested_by: activeStaffId, status: 'open',
     })
     setSaving(false)
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
@@ -232,7 +261,7 @@ function NewRequestModal({ onClose, onSaved, bid, staffId, showToast }: any) {
         </div>
         <div className="flex justify-end gap-2 mt-5">
           <button onClick={onClose} className="px-3 py-1.5 rounded-lg text-sm text-[var(--av-text-secondary)]">Cancel</button>
-          <button onClick={save} disabled={saving || !form.title.trim()} className="px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
+          <button onClick={save} disabled={saving || !form.title.trim() || !businessId || !activeStaffId} className="px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
         </div>
       </div>
     </div>
