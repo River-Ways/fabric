@@ -373,12 +373,14 @@ export default function Approvals() {
               </button>
               <button
                 onClick={() => handleReject(selectedRequest)}
+                disabled={processing}
                 className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)]"
               >
                 Reject
               </button>
               <button
                 onClick={() => handleApprove(selectedRequest)}
+                disabled={processing}
                 className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700"
               >
                 Approve
