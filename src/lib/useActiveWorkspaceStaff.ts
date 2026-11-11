@@ -39,6 +39,7 @@ export function useActiveWorkspaceStaff() {
     setLoading(true)
     supabase.from('staff').select('id, business_id')
       .eq('user_id', session.user.id)
+      .eq('is_active', true)
       .then(({ data, error: queryError }) => {
         if (cancelled) return
         if (queryError) {
