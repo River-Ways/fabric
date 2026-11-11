@@ -201,7 +201,7 @@ describe('Avenize app-shell brand continuity', () => {
       expect(source).toContain('var(--av-')
     }
     expect(modules[0]).not.toMatch(/bg-white|bg-\\[#F8F9FA\\]|border-black|border-t-blue-600/)
-    expect(modules[1]).not.toMatch(/bg-white|text-black|border-black|bg-black\\//)
+    expect(modules[1]).not.toMatch(/bg-white|text-black|border-black|bg-black[/]/)
     expect(modules[2]).toContain('border-[var(--av-border)]')
     expect(modules[3]).toContain('grid-cols-2 lg:grid-cols-4')
     expect(modules[3]).not.toMatch(/bg-white|text-black|border-black|F8F9FA|9AA0A6/)
