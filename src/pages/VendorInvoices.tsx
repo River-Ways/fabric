@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { formatCurrency, formatDate } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import Modal from '../components/Modal'
 import AvenizeState from '../components/AvenizeState'
 
 interface PurchaseOrderOption {
@@ -54,6 +55,8 @@ export default function VendorInvoices() {
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [workingId, setWorkingId] = useState<string | null>(null)
+  const [disputeTarget, setDisputeTarget] = useState<VendorInvoice | null>(null)
+  const [disputeReason, setDisputeReason] = useState('')
   const [form, setForm] = useState({
     po_id: '',
     invoice_number: '',
@@ -160,18 +163,24 @@ export default function VendorInvoices() {
     }
   }
 
-  async function disputeInvoice(invoice: VendorInvoice) {
-    const reason = window.prompt('Why does this invoice not match the purchase order and received goods?')
-    if (!reason?.trim()) return
-    setWorkingId(invoice.id)
+  async function disputeInvoice() {
+    if (!disputeTarget) return
+    const reason = disputeReason.trim()
+    if (reason.length < 8 || reason.length > 1000) {
+      showToast('Enter a dispute reason between 8 and 1,000 characters.', 'error')
+      return
+    }
+    setWorkingId(disputeTarget.id)
     try {
       const { data, error: rpcError } = await supabase.rpc('dispute_vendor_invoice', {
-        p_invoice_id: invoice.id,
-        p_reason: reason.trim(),
+        p_invoice_id: disputeTarget.id,
+        p_reason: reason,
       })
       if (rpcError) throw rpcError
-      if (!data) throw new Error('The dispute was not confirmed by the server.')
+      if (data !== disputeTarget.id) throw new Error('The dispute was not confirmed by the server.')
       showToast('Invoice disputed. The reason has been recorded.', 'success')
+      setDisputeTarget(null)
+      setDisputeReason('')
       await load()
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Could not dispute the invoice.', 'error')
@@ -275,7 +284,7 @@ export default function VendorInvoices() {
                       <button onClick={() => void matchInvoice(invoice)} disabled={workingId === invoice.id} className="inline-flex items-center gap-2 rounded-lg bg-[var(--av-primary)] px-3 py-2 text-sm font-medium text-[var(--av-on-primary)] disabled:opacity-50">
                         <Scale size={15} /> {workingId === invoice.id ? 'Checking…' : 'Run three-way match'}
                       </button>
-                      <button onClick={() => void disputeInvoice(invoice)} disabled={workingId === invoice.id} className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm text-[var(--av-text)] disabled:opacity-50">
+                      <button onClick={() => { setDisputeTarget(invoice); setDisputeReason('') }} disabled={workingId === invoice.id} className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm text-[var(--av-text)] disabled:opacity-50">
                         <AlertTriangle size={15} /> Dispute
                       </button>
                     </>
@@ -287,6 +296,24 @@ export default function VendorInvoices() {
           ))}
         </div>
       )}
+      <Modal isOpen={Boolean(disputeTarget)} onClose={() => { if (!workingId) { setDisputeTarget(null); setDisputeReason('') } }} title="Dispute vendor invoice" size="md">
+        <form onSubmit={e => { e.preventDefault(); void disputeInvoice() }} className="space-y-4 p-6">
+          <div>
+            <p className="text-sm text-[var(--av-text-secondary)]">Explain why the supplier invoice does not agree with the purchase order or recorded goods received.</p>
+            {disputeTarget && <p className="mt-2 text-sm font-medium text-[var(--av-text)]">{disputeTarget.invoice_number || 'Unnumbered invoice'} · {money(Number(disputeTarget.amount), disputeTarget.currency)}</p>}
+          </div>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium text-[var(--av-text)]">Dispute reason</span>
+            <textarea value={disputeReason} onChange={e => setDisputeReason(e.target.value)} minLength={8} maxLength={1000} required rows={4} placeholder="Describe the quantity, price or document discrepancy…" className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-[var(--av-text)]" />
+            <span className="text-xs text-[var(--av-text-muted)]">8–1,000 characters. This reason is retained with the invoice.</span>
+          </label>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => { setDisputeTarget(null); setDisputeReason('') }} disabled={Boolean(workingId)} className="rounded-lg border border-[var(--av-border)] px-4 py-2 text-sm">Cancel</button>
+            <button type="submit" disabled={Boolean(workingId) || disputeReason.trim().length < 8} className="rounded-lg bg-[var(--av-danger)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{workingId === disputeTarget?.id ? 'Recording…' : 'Record dispute'}</button>
+          </div>
+        </form>
+      </Modal>
+
     </div>
   )
 }
