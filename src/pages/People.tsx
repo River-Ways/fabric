@@ -41,7 +41,7 @@ type TeamMember = {
 }
 
 export default function People() {
-  const { staff: currentStaff, canManageStaff } = useAuth()
+  const { canManageStaff } = useAuth()
   const { activeBusinessId } = useBusiness()
   const businessId = activeBusinessId ?? null
   const activeBusinessRef = useRef(businessId)
@@ -87,6 +87,11 @@ export default function People() {
     setEditingRoles(null)
     setSelectedRoles([])
     setShowOffboard(null)
+    setSendingInvite(false)
+    setSendingBulk(false)
+    setSaving(false)
+    setOffboarding(false)
+    setReactivating(null)
     setLoading(Boolean(businessId))
     if (!businessId) {
       setLoadError('Choose a business workspace to manage people and invitations.')
@@ -108,20 +113,23 @@ export default function People() {
     setLoadError(null)
     try {
       // Load staff members
-      const { data: staffData } = await supabase
+      const { data: staffData, error: staffError } = await supabase
         .from('staff')
         .select(STAFF_DIRECTORY_COLUMNS)
         .eq('business_id', targetBusinessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
+      if (staffError) throw staffError
+
       // Load functional roles
-      const { data: rolesData } = await supabase
+      const { data: rolesData, error: rolesError } = await supabase
         .from('functional_roles')
         .select('id, name, description')
-        .eq('business_id', currentStaff?.business_id || '')
+        .eq('business_id', targetBusinessId)
         .order('name')
 
+      if (rolesError) throw rolesError
       if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       if (rolesData) {
         setFunctionalRoles(rolesData)
@@ -306,7 +314,8 @@ export default function People() {
         .delete()
         .eq('staff_id', memberId)
       if (deleteError) throw deleteError
-      if (activeBusinessRef.current !== requestBusinessId) return
+      // Once the delete succeeds, finish the replacement/rollback even if the
+      // user switches workspaces; abandoning this sequence would strip roles.
 
       // Insert new mappings
       if (selectedRoles.length > 0) {
@@ -355,7 +364,7 @@ export default function People() {
         'error',
       )
     } finally {
-      setSaving(false)
+      if (activeBusinessRef.current === requestBusinessId) setSaving(false)
     }
   }
 
