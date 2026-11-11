@@ -122,7 +122,7 @@ export default function ExpenseClaimsPage() {
     try {
       const { error } = await supabase.from('expense_claims').update({
         status: 'approved',
-      }).eq('id', claimId).eq('business_id', businessId).eq('status', 'approved').eq('business_id', businessId).eq('status', 'pending')
+      }).eq('id', claimId).eq('business_id', businessId).eq('status', 'pending')
       if (error) throw error
       loadData()
     } catch (e) {
@@ -154,7 +154,7 @@ export default function ExpenseClaimsPage() {
         status: 'reimbursed',
         reimbursed_at: new Date().toISOString(),
         reimbursed_by: activeStaffId,
-      }).eq('id', claimId)
+      }).eq('id', claimId).eq('business_id', businessId).eq('status', 'approved')
       if (error) throw error
       loadData()
     } catch (e) {
