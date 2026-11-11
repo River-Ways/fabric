@@ -237,3 +237,8 @@ $$;
 
 REVOKE ALL ON FUNCTION public.convert_accepted_quote_to_invoice(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.convert_accepted_quote_to_invoice(UUID) TO authenticated;
+
+-- This legacy SECURITY DEFINER helper is an implementation detail of the
+-- guarded leave-decision RPC. Clients must not mutate leave balances directly.
+REVOKE ALL ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT)
+  FROM PUBLIC, anon, authenticated;
