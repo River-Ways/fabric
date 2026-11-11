@@ -207,4 +207,24 @@ SELECT tests.business_integrity_assert(
   'failed conversion leaves quote accepted and creates no invoice header'
 );
 
+DO $tenant_scope$
+DECLARE
+  v_leave_definition TEXT;
+  v_quote_definition TEXT;
+BEGIN
+  SELECT pg_get_functiondef('public.decide_leave_request(uuid,text,text)'::regprocedure)
+  INTO v_leave_definition;
+  SELECT pg_get_functiondef('public.convert_accepted_quote_to_invoice(uuid)'::regprocedure)
+  INTO v_quote_definition;
+
+  IF position('business_id = v_target_business' IN lower(v_leave_definition)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: leave actor resolution is not scoped to the request business';
+  END IF;
+  IF position('business_id = v_quote.business_id' IN lower(v_quote_definition)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: quote actor resolution is not scoped to the quote business';
+  END IF;
+  RAISE NOTICE 'ok: leave and quote actor resolution is tenant-scoped';
+END
+$tenant_scope$;
+
 ROLLBACK;
