@@ -101,6 +101,158 @@ $$;
 REVOKE ALL ON FUNCTION public.decide_leave_request(UUID, TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.decide_leave_request(UUID, TEXT, TEXT) TO authenticated;
 
+-- Submit the leave request and reserve its balance in one transaction.
+-- The legacy update_leave_balance helper is only called internally by the
+-- guarded decision RPC and is not a client-facing write path.
+CREATE OR REPLACE FUNCTION public.submit_leave_request(
+  p_business_id UUID,
+  p_leave_type_id UUID,
+  p_start_date DATE,
+  p_end_date DATE,
+  p_half_day BOOLEAN DEFAULT FALSE,
+  p_half_day_period TEXT DEFAULT NULL,
+  p_reason TEXT DEFAULT NULL
+)
+RETURNS TABLE (
+  request_id UUID,
+  status TEXT,
+  total_days NUMERIC,
+  pending_days NUMERIC
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $
+DECLARE
+  v_actor_id UUID;
+  v_leave_type public.leave_types%ROWTYPE;
+  v_balance public.leave_balances%ROWTYPE;
+  v_days NUMERIC;
+  v_total_days NUMERIC;
+  v_pending_days NUMERIC;
+  v_request_id UUID;
+  v_half_day BOOLEAN := COALESCE(p_half_day, FALSE);
+  v_reason TEXT := NULLIF(BTRIM(COALESCE(p_reason, '')), '');
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF p_business_id IS NULL OR p_leave_type_id IS NULL THEN
+    RAISE EXCEPTION 'Choose a business and leave type' USING ERRCODE = '22023';
+  END IF;
+  IF p_start_date IS NULL OR p_end_date IS NULL OR p_end_date < p_start_date THEN
+    RAISE EXCEPTION 'Choose a valid leave date range' USING ERRCODE = '22023';
+  END IF;
+  IF EXTRACT(YEAR FROM p_start_date) <> EXTRACT(YEAR FROM p_end_date) THEN
+    RAISE EXCEPTION 'Split leave requests across calendar years' USING ERRCODE = '22023';
+  END IF;
+  IF v_half_day AND p_start_date <> p_end_date THEN
+    RAISE EXCEPTION 'A half-day request must cover one calendar day' USING ERRCODE = '22023';
+  END IF;
+  IF v_half_day AND (p_half_day_period IS NULL OR p_half_day_period NOT IN ('morning', 'afternoon')) THEN
+    RAISE EXCEPTION 'Choose morning or afternoon for a half-day request' USING ERRCODE = '22023';
+  END IF;
+  IF NOT v_half_day AND p_half_day_period IS NOT NULL THEN
+    RAISE EXCEPTION 'A half-day period is only valid for a half-day request' USING ERRCODE = '22023';
+  END IF;
+  IF v_reason IS NOT NULL AND LENGTH(v_reason) > 1000 THEN
+    RAISE EXCEPTION 'Leave reason cannot exceed 1000 characters' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.id INTO v_actor_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, TRUE) = TRUE
+    AND COALESCE(s.is_active, TRUE) = TRUE
+  LIMIT 1;
+  IF v_actor_id IS NULL THEN
+    RAISE EXCEPTION 'Active membership in the selected business is required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT lt.* INTO v_leave_type
+  FROM public.leave_types lt
+  WHERE lt.id = p_leave_type_id
+    AND lt.business_id = p_business_id
+    AND COALESCE(lt.is_active, TRUE) = TRUE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The selected leave type is not active in this business' USING ERRCODE = '42501';
+  END IF;
+
+  v_days := CASE WHEN v_half_day THEN 0.5 ELSE (p_end_date - p_start_date + 1)::NUMERIC END;
+  IF v_days <= 0 OR v_days > 366 THEN
+    RAISE EXCEPTION 'Leave duration must be between 0.5 and 366 days' USING ERRCODE = '22023';
+  END IF;
+
+  -- Serialize all submissions by this employee before checking overlaps and
+  -- updating the balance, including concurrent requests for different types.
+  PERFORM pg_advisory_xact_lock(hashtext(v_actor_id::TEXT), 0);
+  IF EXISTS (
+    SELECT 1 FROM public.leave_requests lr
+    WHERE lr.staff_id = v_actor_id
+      AND lr.status IN ('pending', 'approved')
+      AND daterange(lr.start_date, lr.end_date, '[]') && daterange(p_start_date, p_end_date, '[]')
+  ) THEN
+    RAISE EXCEPTION 'These dates overlap an existing pending or approved leave request' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.leave_balances (
+    staff_id, leave_type_id, year, total_days, used_days, pending_days
+  ) VALUES (
+    v_actor_id, p_leave_type_id, EXTRACT(YEAR FROM p_start_date)::INTEGER,
+    COALESCE(v_leave_type.days_per_year, 0), 0, 0
+  )
+  ON CONFLICT (staff_id, leave_type_id, year) DO NOTHING;
+
+  SELECT lb.* INTO v_balance
+  FROM public.leave_balances lb
+  WHERE lb.staff_id = v_actor_id
+    AND lb.leave_type_id = p_leave_type_id
+    AND lb.year = EXTRACT(YEAR FROM p_start_date)::INTEGER
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Leave balance could not be initialized for this leave type';
+  END IF;
+
+  v_total_days := COALESCE(NULLIF(v_balance.total_days, 0), v_leave_type.days_per_year, 0);
+  IF v_leave_type.days_per_year IS NOT NULL
+     AND v_total_days - COALESCE(v_balance.used_days, 0) - COALESCE(v_balance.pending_days, 0) < v_days THEN
+    RAISE EXCEPTION 'Insufficient available leave balance for this request' USING ERRCODE = '22023';
+  END IF;
+
+  v_pending_days := COALESCE(v_balance.pending_days, 0) + v_days;
+  UPDATE public.leave_balances
+  SET total_days = v_total_days,
+      pending_days = v_pending_days,
+      updated_at = NOW()
+  WHERE id = v_balance.id;
+
+  INSERT INTO public.leave_requests (
+    business_id, staff_id, leave_type_id, start_date, end_date,
+    total_days, half_day, half_day_period, reason, status
+  ) VALUES (
+    p_business_id, v_actor_id, p_leave_type_id, p_start_date, p_end_date,
+    v_days, v_half_day, CASE WHEN v_half_day THEN p_half_day_period ELSE NULL END,
+    v_reason, 'pending'
+  ) RETURNING id INTO v_request_id;
+
+  INSERT INTO public.leave_request_history (
+    leave_request_id, action, actor_id, comment
+  ) VALUES (v_request_id, 'submitted', v_actor_id, v_reason);
+
+  RETURN QUERY SELECT v_request_id, 'pending'::TEXT, v_days, v_pending_days;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, BOOLEAN, TEXT, TEXT)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, BOOLEAN, TEXT, TEXT)
+  TO authenticated;
+
+-- Client writes must use the atomic submission/decision workflows.
+REVOKE INSERT, UPDATE, DELETE ON public.leave_requests FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.leave_balances FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.convert_accepted_quote_to_invoice(p_quote_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
