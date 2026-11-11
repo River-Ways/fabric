@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useBusiness } from './BusinessContext'
 import { trackEntitlementGranted } from './ga4'
 
 export const FEATURES = {
@@ -199,24 +200,39 @@ export function useEntitlement(feature: FeatureKey) {
 }
 
 export function useTeamLimit() {
-  const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
   const [currentCount, setCurrentCount] = useState(0)
   const [limit, setLimit] = useState(3)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!staff?.business_id) { setLoading(false); return }
+    let cancelled = false
+    setCurrentCount(0)
+    setLimit(3)
+    if (!activeBusinessId) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
     Promise.all([
       supabase.from('business_entitlements').select('team_limit')
-        .eq('business_id', staff.business_id).maybeSingle(),
+        .eq('business_id', activeBusinessId).maybeSingle(),
       supabase.from('staff').select('*', { count: 'exact', head: true })
-        .eq('business_id', staff.business_id),
+        .eq('business_id', activeBusinessId),
     ]).then(([ent, members]) => {
+      if (cancelled) return
+      if (ent.error) throw ent.error
+      if (members.error) throw members.error
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
       setCurrentCount(members.count || 0)
       setLoading(false)
-    }).catch(() => setLoading(false))
-  }, [staff?.business_id])
+    }).catch((error) => {
+      if (cancelled) return
+      console.warn('Team limit could not be loaded for the active workspace:', error)
+      setLoading(false)
+    })
+    return () => { cancelled = true }
+  }, [activeBusinessId])
 
   return { canAddMember: currentCount < limit, currentCount, limit, loading }
 }
