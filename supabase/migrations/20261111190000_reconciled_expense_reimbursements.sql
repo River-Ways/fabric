@@ -25,14 +25,24 @@ CREATE INDEX IF NOT EXISTS expense_reimbursements_business_recorded
 
 ALTER TABLE public.expense_reimbursements ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS expense_reimbursements_select_active_member ON public.expense_reimbursements;
-CREATE POLICY expense_reimbursements_select_active_member
+-- Payment references and bank-evidence links are finance-sensitive. Expose
+-- them only to finance approvers and the employee who owns the specific claim.
+CREATE POLICY expense_reimbursements_select_authorized
   ON public.expense_reimbursements FOR SELECT
   USING (EXISTS (
-    SELECT 1 FROM public.staff s
+    SELECT 1
+    FROM public.staff s
+    JOIN public.expense_claims ec
+      ON ec.id = expense_reimbursements.claim_id
+     AND ec.business_id = expense_reimbursements.business_id
     WHERE s.user_id = auth.uid()
       AND s.business_id = expense_reimbursements.business_id
       AND COALESCE(s.active, true) = true
       AND COALESCE(s.is_active, true) = true
+      AND (
+        s.role IN ('owner', 'admin', 'manager')
+        OR ec.staff_id = s.id
+      )
   ));
 REVOKE ALL ON public.expense_reimbursements FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.expense_reimbursements TO authenticated;
