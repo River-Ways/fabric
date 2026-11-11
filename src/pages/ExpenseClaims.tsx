@@ -1,5 +1,5 @@
 import { formatCurrency, formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle, Paperclip,
   FileText, RefreshCw, CreditCard, X
@@ -52,12 +52,23 @@ export default function ExpenseClaimsPage() {
   const [reimbursementClaim, setReimbursementClaim] = useState<ExpenseClaim | null>(null)
   const [claimAction, setClaimAction] = useState<{ type: 'approve' | 'reject' | 'cancel' | 'attach-receipt'; claimId: string } | null>(null)
 
+  const requestGeneration = useRef(0)
+
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    void loadData()
+    return () => { requestGeneration.current += 1 }
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
+    const generation = ++requestGeneration.current
     if (!staff?.business_id || !staff?.id) {
+      setClaims([])
+      setCategories([])
+      setPendingApprovals([])
+      setApprovedForReimbursement([])
+      setClaimAction(null)
+      setReimbursementClaim(null)
+      setShowModal(false)
       setError('Choose a business workspace and sign in again to view expense claims.')
       setLoading(false)
       return
@@ -66,7 +77,6 @@ export default function ExpenseClaimsPage() {
     setError(null)
 
     try {
-      // Load categories
       const { data: cats, error: categoriesError } = await supabase
         .from('expense_categories')
         .select('*')
@@ -75,7 +85,6 @@ export default function ExpenseClaimsPage() {
         .order('name')
       if (categoriesError) throw categoriesError
 
-      // Load user's claims
       const { data: userClaims, error: claimsError } = await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*), reimbursement:expense_reimbursements(payment_reference,payment_date,evidence_url,recorded_at)')
@@ -89,9 +98,9 @@ export default function ExpenseClaimsPage() {
         ...c,
         category: cats?.find(cat => cat.id === c.category_id) || c.category,
       }))
-      setClaims(claimsWithCats)
 
-      // Load pending approvals (for admins)
+      let nextPendingApprovals: ExpenseClaim[] = []
+      let nextApprovedForReimbursement: ExpenseClaim[] = []
       if (canApprove) {
         const { data: pending, error: approvalsError } = await supabase
           .from('expense_claims')
@@ -101,8 +110,6 @@ export default function ExpenseClaimsPage() {
           .order('created_at', { ascending: false })
         if (approvalsError) throw approvalsError
 
-        setPendingApprovals(pending || [])
-
         const { data: approved, error: reimbursementQueueError } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
@@ -110,18 +117,24 @@ export default function ExpenseClaimsPage() {
           .eq('status', 'approved')
           .order('approved_at', { ascending: true })
         if (reimbursementQueueError) throw reimbursementQueueError
-        setApprovedForReimbursement(approved || [])
-      } else {
-        setPendingApprovals([])
-        setApprovedForReimbursement([])
+
+        nextPendingApprovals = pending || []
+        nextApprovedForReimbursement = approved || []
       }
 
+      // Commit a complete, same-workspace snapshot only if this request is still current.
+      if (generation !== requestGeneration.current) return
+      setClaims(claimsWithCats)
+      setPendingApprovals(nextPendingApprovals)
+      setApprovedForReimbursement(nextApprovedForReimbursement)
       setCategories(cats || [])
     } catch (e) {
       console.error('Failed to load expenses:', e)
-      setError('Expense data could not be loaded. Your existing claims have not been changed.')
+      if (generation === requestGeneration.current) {
+        setError('Expense data could not be loaded. Your existing claims have not been changed.')
+      }
     } finally {
-      setLoading(false)
+      if (generation === requestGeneration.current) setLoading(false)
     }
   }
 
