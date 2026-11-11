@@ -441,7 +441,10 @@ describe('Avenize app-shell brand continuity', () => {
   it('traps keyboard focus and restores page interaction in the mobile workspace drawer', () => {
     expect(shell).toContain('mobileMenuTriggerRef')
     expect(shell).toContain("event.key === 'Escape'")
-    expect(shell).toContain("event.key !== 'Tab' || !focusable?.length")
+    expect(shell).toContain("if (event.key !== 'Tab') return")
+    expect(shell).toContain('const focusable = getFocusable()')
+    expect(shell).toContain("!element.closest('[hidden]')")
+    expect(shell).toContain('element.getClientRects().length > 0')
     expect(shell).toContain('last.focus()')
     expect(shell).toContain('first.focus()')
     expect(shell).toContain("document.body.style.overflow = 'hidden'")
