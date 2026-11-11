@@ -225,6 +225,7 @@ if [ "$WITH_DB" = "1" ]; then
         53_guarded_expense_claim_submission
         54_expense_claim_lifecycle
         55_reconciled_expense_reimbursements
+        56_timesheet_atomic_workflows
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
