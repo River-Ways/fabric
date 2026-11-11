@@ -235,17 +235,22 @@ export default function PayrollPage() {
     if (!staff?.business_id) return
 
     try {
-      const { error } = await supabase
-        .from('payroll_runs')
-        .insert({
-          business_id: staff.business_id,
-          period_start: formData.period_start,
-          period_end: formData.period_end,
-          status: 'draft',
-        })
+      if (!formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
+        showToast('Choose a valid payroll period. The end date must be on or after the start date.', 'error')
+        return
+      }
+      const { data, error } = await supabase.rpc('create_payroll_run', {
+        p_business_id: staff.business_id,
+        p_period_start: formData.period_start,
+        p_period_end: formData.period_end,
+      })
 
       if (error) throw error
-      showToast('Payroll run created', 'success')
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.run_id || result.status !== 'draft') {
+        throw new Error('The server did not confirm payroll run creation.')
+      }
+      showToast('Draft payroll run created', 'success')
       setShowModal(false)
       fetchPayrollRuns()
     } catch (error) {
