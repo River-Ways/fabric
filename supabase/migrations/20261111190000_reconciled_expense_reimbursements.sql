@@ -33,9 +33,6 @@ CREATE POLICY expense_reimbursements_select_authorized
   USING (EXISTS (
     SELECT 1
     FROM public.staff s
-    JOIN public.expense_claims ec
-      ON ec.id = expense_reimbursements.claim_id
-     AND ec.business_id = expense_reimbursements.business_id
     WHERE s.user_id = auth.uid()
       AND s.business_id = expense_reimbursements.business_id
       AND COALESCE(s.active, true) = true
