@@ -3,7 +3,7 @@ import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import { useBusiness } from '../lib/BusinessContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
 import AvenizeState from '../components/AvenizeState'
 import {
@@ -14,9 +14,8 @@ import {
 type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditors'
 
 export default function FinanceCenter() {
-  const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
-  const businessId = activeBusinessId ?? undefined
-  const canAccessFinance = Boolean(businessId && accessibleBusinesses.some(item => item.business_id === businessId && ['owner', 'admin', 'manager'].includes(item.access_role)))
+  const { businessId, activeStaffId, activeRole, loading: businessLoading } = useActiveWorkspaceStaff()
+  const canAccessFinance = Boolean(businessId && activeStaffId && ['owner', 'admin', 'manager'].includes(activeRole || ''))
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
   
 
