@@ -202,7 +202,7 @@ function RfqCard({ rfq, vendors, onAction, showToast, businessId, activeStaffId 
         <div className="mt-2 text-lg font-bold text-[var(--av-text)]">{formatCurrency(Number(rfq.total_quoted))}</div>
       )}
       {rfq.status === 'responded' && (
-        <button onClick={award} disabled={awarding} className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-success)] text-white text-xs font-medium disabled:opacity-50">
+        <button onClick={award} disabled={awarding || !activeStaffId} title={!activeStaffId ? 'A workspace employee profile is required to award quotes.' : undefined} className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-success)] text-white text-xs font-medium disabled:opacity-50">
           <Trophy size={13} /> {awarding ? 'Awarding…' : 'Award quote'}
         </button>
       )}
