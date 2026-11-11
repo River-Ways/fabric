@@ -54,7 +54,7 @@ export default function ExpenseClaimsPage() {
 
   const requestGeneration = useRef(0)
   const currentWorkspace = useRef('')
-  currentWorkspace.current = staff?.business_id && staff?.id ? `${staff.business_id}:${staff.id}` : ''
+  currentWorkspace.current = staff?.business_id && staff?.id ? `${staff.business_id}:${staff.id}:${staff.role || ''}` : ''
 
   useEffect(() => {
     void loadData()
@@ -62,7 +62,7 @@ export default function ExpenseClaimsPage() {
   }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
-    const requestedWorkspace = staff?.business_id && staff?.id ? `${staff.business_id}:${staff.id}` : ''
+    const requestedWorkspace = staff?.business_id && staff?.id ? `${staff.business_id}:${staff.id}:${staff.role || ''}` : ''
     if (currentWorkspace.current !== requestedWorkspace) return
     const generation = ++requestGeneration.current
     if (!canApprove) setTab('my')
