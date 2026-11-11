@@ -117,7 +117,7 @@ revoke all on function public.sync_legacy_attendance_writer() from public, anon,
 
 drop trigger if exists trg_sync_legacy_attendance_writer on public.attendance_records;
 create trigger trg_sync_legacy_attendance_writer
-before insert or update of business_id, date, check_in, check_out, check_in_at, check_out_at
+before insert or update
 on public.attendance_records
 for each row execute function public.sync_legacy_attendance_writer();
 
