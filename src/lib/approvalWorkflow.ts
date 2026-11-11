@@ -236,178 +236,60 @@ export async function approveRequest(
   approverId: string,
   comment?: string
 ): Promise<ApprovalRequest> {
-  // Get the request
-  const { data: request, error: reqError } = await supabase
+  // Keep the legacy signature for callers, but the database resolves the
+  // acting staff identity from auth.uid(); a client-supplied ID is never trusted.
+  void approverId
+  const { data: request, error: requestError } = await supabase
     .from('approval_requests')
-    .select('*, rule:approval_rules(required_approvers)')
+    .select('*')
     .eq('id', requestId)
     .single()
+  if (requestError) throw requestError
 
-  if (reqError) throw reqError
+  const { data, error } = await supabase.rpc('decide_approval_request', {
+    p_approval_id: requestId,
+    p_decision: 'approve',
+    p_comment: comment?.trim() || null,
+  })
+  if (error) throw error
+  const result = Array.isArray(data) ? data[0] : data
+  if (!result?.decision_status) throw new Error('The approval decision was not confirmed by the server.')
 
-  const approvers: { level: number; role: string }[] = request.rule?.required_approvers || []
-  const currentLevel = request.current_level
-  const nextLevel = currentLevel + 1
-
-  // Check if there are more levels
-  const hasMoreLevels = approvers.some((a: { level: number }) => a.level === nextLevel)
-
-  if (hasMoreLevels) {
-    // Move to next level
-    const { data, error } = await supabase
-      .from('approval_requests')
-      .update({ current_level: nextLevel, updated_at: new Date().toISOString() })
-      .eq('id', requestId)
-      .select()
-      .single()
-
-    if (error) throw error
-
-    // Record decision
-    const { error: decisionError } = await supabase.from('approval_decisions').insert({
-      requisition_id: requestId,
-      approver_id: approverId,
-      level: currentLevel,
-      decision: 'approved',
-      comment,
-    })
-    // The request is already marked approved above; without the decision row the
-    // audit trail shows an approval nobody decided.
-    if (decisionError) throw decisionError
-
-    return data
-  } else {
-    // Final approval
-    const { data, error } = await supabase
-      .from('approval_requests')
-      .update({ status: 'approved', updated_at: new Date().toISOString() })
-      .eq('id', requestId)
-      .select()
-      .single()
-
-    if (error) throw error
-
-    // Record decision
-    const { error: decisionError } = await supabase.from('approval_decisions').insert({
-      requisition_id: requestId,
-      approver_id: approverId,
-      level: currentLevel,
-      decision: 'approved',
-      comment,
-    })
-    // The request is already marked approved above; without the decision row the
-    // audit trail shows an approval nobody decided.
-    if (decisionError) throw decisionError
-
-    // Update the original entity (e.g., approve expense, complete leave approval)
-    await executePostApprovalActions(request)
-
-    return data
-  }
+  return {
+    ...request,
+    status: result.decision_status,
+    current_level: result.current_level,
+  } as ApprovalRequest
 }
 
-// Reject a request
+// Reject a request through the same atomic, authority-checked decision RPC.
 export async function rejectRequest(
   requestId: string,
   approverId: string,
   comment: string
 ): Promise<ApprovalRequest> {
-  const { data: request } = await supabase
+  void approverId
+  const { data: request, error: requestError } = await supabase
     .from('approval_requests')
     .select('*')
     .eq('id', requestId)
     .single()
+  if (requestError) throw requestError
 
-  if (!request) throw new Error('Request not found')
-
-  const { data, error } = await supabase
-    .from('approval_requests')
-    .update({ status: 'rejected', updated_at: new Date().toISOString() })
-    .eq('id', requestId)
-    .select()
-    .single()
-
-  if (error) throw error
-
-  // Record decision
-  const { error: decisionError } = await supabase.from('approval_decisions').insert({
-    requisition_id: requestId,
-    approver_id: approverId,
-    level: request.current_level,
-    decision: 'rejected',
-    comment,
+  const { data, error } = await supabase.rpc('decide_approval_request', {
+    p_approval_id: requestId,
+    p_decision: 'reject',
+    p_comment: comment.trim() || null,
   })
-  if (decisionError) throw decisionError
+  if (error) throw error
+  const result = Array.isArray(data) ? data[0] : data
+  if (result?.decision_status !== 'rejected') throw new Error('The rejection was not confirmed by the server.')
 
-  // Execute post-rejection actions
-  await executePostRejectionActions(request)
-
-  return data
-}
-
-// Execute actions after approval
-async function executePostApprovalActions(request: ApprovalRequest) {
-  switch (request.type) {
-    case 'expense':
-      {
-        const { error } = await supabase
-          .from('expense_claims')
-          .update({ status: 'approved' })
-          .eq('id', request.entity_id)
-        if (error) throw error
-      }
-      break
-    case 'leave':
-      {
-        const { error } = await supabase
-          .from('leave_requests')
-          .update({ status: 'approved' })
-          .eq('id', request.entity_id)
-        if (error) throw error
-      }
-      break
-    case 'purchase_order':
-      // Approval does not send a purchase order. It remains a draft until an
-      // authorized procurement decision records the external send action.
-      break
-    case 'invoice':
-      {
-        const { error } = await supabase
-          .from('invoices')
-          .update({ status: 'approved' })
-          .eq('id', request.entity_id)
-        if (error) throw error
-      }
-      break
-  }
-}
-
-// Execute actions after rejection
-async function executePostRejectionActions(request: ApprovalRequest) {
-  switch (request.type) {
-    case 'expense':
-      {
-        const { error } = await supabase
-          .from('expense_claims')
-          .update({ status: 'rejected' })
-          .eq('id', request.entity_id)
-        if (error) throw error
-      }
-      break
-    case 'leave':
-      {
-        const { error } = await supabase
-          .from('leave_requests')
-          .update({ status: 'rejected' })
-          .eq('id', request.entity_id)
-        if (error) throw error
-      }
-      break
-    case 'purchase_order':
-      // A rejected approval leaves the PO draft; it is not silently sent or
-      // changed to a status outside the purchase_orders state contract.
-      break
-  }
+  return {
+    ...request,
+    status: result.decision_status,
+    current_level: result.current_level,
+  } as ApprovalRequest
 }
 
 // Get approval history
