@@ -56,6 +56,13 @@ BEGIN
   IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can approve payroll';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.staff creator
+    WHERE creator.id = v_run.created_by
+      AND creator.user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'A different approver must approve the payroll run you created';
+  END IF;
 
   SELECT count(*),
     COALESCE(sum(gross_salary), 0),
