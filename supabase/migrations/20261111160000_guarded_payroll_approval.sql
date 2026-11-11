@@ -146,5 +146,44 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.create_payroll_run(UUID, DATE, DATE) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_payroll_run(UUID, DATE, DATE) TO authenticated;
-REVOKE INSERT, UPDATE ON public.payroll_runs FROM PUBLIC, anon, authenticated;
+CREATE OR REPLACE FUNCTION public.delete_draft_payroll_run(p_run_id UUID)
+RETURNS TABLE (run_id UUID, status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $
+DECLARE
+  v_run public.payroll_runs%ROWTYPE;
+  v_actor_role TEXT;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  SELECT * INTO v_run FROM public.payroll_runs WHERE id = p_run_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Payroll run not found'; END IF;
+
+  SELECT s.role INTO v_actor_role
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_run.business_id
+    AND COALESCE(s.active, true) = true
+    AND COALESCE(s.is_active, true) = true
+  LIMIT 1;
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Only an owner, admin, or manager can delete a draft payroll run';
+  END IF;
+  IF v_run.status <> 'draft' THEN
+    RAISE EXCEPTION 'Only draft payroll runs can be deleted';
+  END IF;
+
+  DELETE FROM public.payroll_items WHERE payroll_run_id = v_run.id;
+  DELETE FROM public.payroll_runs WHERE id = v_run.id AND status = 'draft';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Payroll run changed before deletion'; END IF;
+
+  RETURN QUERY SELECT v_run.id, 'deleted'::TEXT;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.delete_draft_payroll_run(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.delete_draft_payroll_run(UUID) TO authenticated;
+
+REVOKE DELETE ON public.payroll_runs FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.payroll_items FROM PUBLIC, anon, authenticated;
 
