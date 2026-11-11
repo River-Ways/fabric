@@ -174,17 +174,20 @@ END
 $role$;
 
 DO $vendor_write_guard$
+DECLARE v_affected INTEGER;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.vendors WHERE id = 'e5003000-0000-0000-0000-000000000001') THEN
     RAISE EXCEPTION 'TEST FAIL: active staff cannot read vendor directory';
   END IF;
-  BEGIN
-    UPDATE public.vendors SET name = 'Tampered by staff'
-    WHERE id = 'e5003000-0000-0000-0000-000000000001';
+
+  UPDATE public.vendors SET name = 'Tampered by staff'
+  WHERE id = 'e5003000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS v_affected = ROW_COUNT;
+  IF v_affected <> 0 OR (SELECT name FROM public.vendors WHERE id = 'e5003000-0000-0000-0000-000000000001') = 'Tampered by staff' THEN
     RAISE EXCEPTION 'TEST FAIL: ordinary staff edited vendor records';
-  EXCEPTION WHEN insufficient_privilege THEN
-    RAISE NOTICE 'PASS: ordinary staff cannot edit vendor records';
-  END;
+  END IF;
+  RAISE NOTICE 'PASS: ordinary staff cannot edit vendor records';
+
   BEGIN
     INSERT INTO public.vendors (business_id, name, is_active)
     VALUES ('e5002000-0000-0000-0000-000000000001', 'Unauthorized vendor', TRUE);
@@ -192,12 +195,13 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: ordinary staff cannot create vendor records';
   END;
-  BEGIN
-    DELETE FROM public.vendors WHERE id = 'e5003000-0000-0000-0000-000000000001';
+
+  DELETE FROM public.vendors WHERE id = 'e5003000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS v_affected = ROW_COUNT;
+  IF v_affected <> 0 OR NOT EXISTS (SELECT 1 FROM public.vendors WHERE id = 'e5003000-0000-0000-0000-000000000001') THEN
     RAISE EXCEPTION 'TEST FAIL: ordinary staff deleted vendor records';
-  EXCEPTION WHEN insufficient_privilege THEN
-    RAISE NOTICE 'PASS: ordinary staff cannot delete vendor records';
-  END;
+  END IF;
+  RAISE NOTICE 'PASS: ordinary staff cannot delete vendor records';
 END
 $vendor_write_guard$;
 
