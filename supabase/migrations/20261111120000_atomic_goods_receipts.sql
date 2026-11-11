@@ -109,6 +109,14 @@ BEGIN
     RAISE EXCEPTION 'Goods receipt business does not match its purchase order';
   END IF;
 
+  IF v_product_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.products p
+    WHERE p.id = v_product_id
+      AND p.business_id = v_business_id
+  ) THEN
+    RAISE EXCEPTION 'Stock-tracked product does not belong to the goods-receipt business';
+  END IF;
+
   IF v_po_status NOT IN ('sent', 'acknowledged', 'partially_received') THEN
     RAISE EXCEPTION 'Purchase order is not open for receiving';
   END IF;
