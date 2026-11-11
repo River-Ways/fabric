@@ -114,6 +114,7 @@ export default function RecruitmentPage() {
     description: '',
     requirements: '',
     salary_range: '',
+    status: 'draft' as JobPosting['status'],
   })
 
   const canManage = Boolean(staff?.business_id && ['owner', 'admin', 'manager'].includes(staff.role || ''))
@@ -267,6 +268,7 @@ export default function RecruitmentPage() {
         description: posting.description || '',
         requirements: posting.requirements || '',
         salary_range: posting.salary_range || '',
+        status: posting.status,
       })
     } else {
       setEditingPosting(null)
@@ -278,6 +280,7 @@ export default function RecruitmentPage() {
         description: '',
         requirements: '',
         salary_range: '',
+        status: 'draft',
       })
     }
     setShowModal(true)
