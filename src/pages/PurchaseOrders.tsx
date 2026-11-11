@@ -64,6 +64,10 @@ export default function PurchaseOrders() {
   const [showReceiveModal, setShowReceiveModal] = useState(false)
   const [receivingPO, setReceivingPO] = useState<PurchaseOrder | null>(null)
   const [receiveLines, setReceiveLines] = useState<{ id: string; product_id: string; description: string; ordered: number; received: number; receiving: string }[]>([])
+  const [pendingTransition, setPendingTransition] = useState<{ po: PurchaseOrder; newStatus: string } | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<PurchaseOrder | null>(null)
+  const [statusBusy, setStatusBusy] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   const [form, setForm] = useState({
     vendor_id: '',
@@ -214,12 +218,14 @@ export default function PurchaseOrders() {
     }
   }
 
-  async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    const promptText = newStatus === 'sent'
-      ? 'Have you already sent this purchase order to the vendor outside Avenize? This records the status only; it does not send an email or PDF.'
-      : `Close purchase order ${po.po_number}? This is only allowed after all ordered quantities have been received.`
-    if (!window.confirm(promptText)) return
+  function advanceStatus(po: PurchaseOrder, newStatus: string) {
+    setPendingTransition({ po, newStatus })
+  }
 
+  async function confirmAdvanceStatus() {
+    if (!pendingTransition) return
+    const { po, newStatus } = pendingTransition
+    setStatusBusy(true)
     try {
       const { data, error } = await supabase.rpc('transition_purchase_order', {
         p_po_id: po.id,
@@ -230,6 +236,7 @@ export default function PurchaseOrders() {
       if (!result?.purchase_order_id || result.status !== newStatus) {
         throw new Error('The purchase-order status change was not confirmed.')
       }
+      setPendingTransition(null)
       showToast(newStatus === 'sent'
         ? 'Purchase order marked as sent. Avenize did not send the vendor communication.'
         : 'Purchase order closed.', 'success')
@@ -237,6 +244,8 @@ export default function PurchaseOrders() {
     } catch (error) {
       const message = (error as { message?: string })?.message
       showToast(message || 'Could not update purchase-order status.', 'error')
+    } finally {
+      setStatusBusy(false)
     }
   }
 
@@ -292,12 +301,27 @@ export default function PurchaseOrders() {
     }
   }
 
-  async function remove(po: PurchaseOrder) {
-    if (po.status !== 'draft') { showToast('Only draft purchase orders can be deleted.', 'error'); return }
-    if (!confirm(`Delete PO ${po.po_number}?`)) return
-    const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id)
-    if (error) { showToast('Could not delete the purchase order. It may be referenced or your access may have changed.', 'error'); return }
-    fetchAll()
+  function remove(po: PurchaseOrder) {
+    if (po.status !== 'draft') {
+      showToast('Only draft purchase orders can be deleted.', 'error')
+      return
+    }
+    setPendingDelete(po)
+  }
+
+  async function confirmDelete() {
+    if (!pendingDelete) return
+    setDeleteBusy(true)
+    const { error } = await supabase.from('purchase_orders').delete().eq('id', pendingDelete.id)
+    if (error) {
+      showToast('Could not delete the purchase order. It may be referenced or your access may have changed.', 'error')
+      setDeleteBusy(false)
+      return
+    }
+    setPendingDelete(null)
+    showToast('Draft purchase order deleted.', 'success')
+    setDeleteBusy(false)
+    await fetchAll()
   }
 
   const filtered = orders.filter(po =>
@@ -623,6 +647,30 @@ export default function PurchaseOrders() {
           </div>
           
         </form>
+      </Modal>
+
+      <Modal isOpen={Boolean(pendingTransition)} onClose={() => { if (!statusBusy) setPendingTransition(null) }} title={pendingTransition?.newStatus === 'sent' ? 'Confirm external sending' : 'Close purchase order'} size="md">
+        <div className="space-y-4 p-6">
+          <p className="text-sm text-[var(--av-text-secondary)]">
+            {pendingTransition?.newStatus === 'sent'
+              ? 'Have you already sent this purchase order to the vendor outside Avenize? Confirming records the status only; Avenize will not send an email or PDF.'
+              : `Close purchase order ${pendingTransition?.po.po_number || ''}? This is only allowed after all ordered quantities have been received.`}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setPendingTransition(null)} disabled={statusBusy} className="rounded-lg border border-[var(--av-border)] px-4 py-2 text-sm">Cancel</button>
+            <button type="button" onClick={() => void confirmAdvanceStatus()} disabled={statusBusy} className="rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-[var(--av-on-primary)] disabled:opacity-50">{statusBusy ? 'Saving…' : pendingTransition?.newStatus === 'sent' ? 'Record as sent' : 'Close purchase order'}</button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal isOpen={Boolean(pendingDelete)} onClose={() => { if (!deleteBusy) setPendingDelete(null) }} title="Delete draft purchase order" size="md">
+        <div className="space-y-4 p-6">
+          <p className="text-sm text-[var(--av-text-secondary)]">Delete draft {pendingDelete?.po_number || 'purchase order'}? This permanently removes the draft and its lines. Only draft orders can be deleted.</p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setPendingDelete(null)} disabled={deleteBusy} className="rounded-lg border border-[var(--av-border)] px-4 py-2 text-sm">Keep draft</button>
+            <button type="button" onClick={() => void confirmDelete()} disabled={deleteBusy} className="rounded-lg bg-[var(--av-danger)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{deleteBusy ? 'Deleting…' : 'Delete draft'}</button>
+          </div>
+        </div>
       </Modal>
     </div>
   )
