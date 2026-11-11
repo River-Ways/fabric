@@ -122,7 +122,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, auth, pg_temp
-AS $
+AS $$
 DECLARE
   v_actor_id UUID;
   v_leave_type public.leave_types%ROWTYPE;
@@ -242,7 +242,7 @@ BEGIN
 
   RETURN QUERY SELECT v_request_id, 'pending'::TEXT, v_days, v_pending_days;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, BOOLEAN, TEXT, TEXT)
   FROM PUBLIC, anon;
