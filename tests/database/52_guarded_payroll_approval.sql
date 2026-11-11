@@ -39,11 +39,19 @@ INSERT INTO public.payroll_items (id,payroll_run_id,staff_id,basic_salary,allowa
  ('e5204000-0000-0000-0000-000000000007','e5203000-0000-0000-0000-000000000007','e5200000-0000-0000-0000-000000000002',-100,0,0,0,-100,0,0,0,0,0,0,-100),
  ('e5204000-0000-0000-0000-000000000008','e5203000-0000-0000-0000-000000000008','e5200000-0000-0000-0000-000000000002',1000,0,0,0,1000,50,30,10,10,0,100,900)
 ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.payroll_records (
+ id, business_id, staff_id, pay_period, gross_pay, deductions, net_pay, status, details
+) VALUES
+ ('e5205000-0000-0000-0000-000000000001','e5202000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000002','2026-10',1000,100,900,'approved','{"basic_salary":1000}'::jsonb),
+ ('e5205000-0000-0000-0000-000000000002','e5202000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000002','2026-11',1000,100,900,'draft','{"basic_salary":1000}'::jsonb),
+ ('e5205000-0000-0000-0000-000000000003','e5202000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000001','2026-10',2000,200,1800,'paid','{"basic_salary":2000}'::jsonb),
+ ('e5205000-0000-0000-0000-000000000004','e5202000-0000-0000-0000-000000000002','e5200000-0000-0000-0000-000000000003','2026-10',500,50,450,'paid','{"basic_salary":500}'::jsonb)
+ON CONFLICT (id) DO NOTHING;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5200000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
 SELECT * FROM public.approve_payroll_run('e5203000-0000-0000-0000-000000000001');
 DO $valid$
-DECLARE v_runs INTEGER; v_items INTEGER; v_actions INTEGER;
+DECLARE v_runs INTEGER; v_items INTEGER; v_actions INTEGER; v_payslips INTEGER;
 BEGIN
  IF (SELECT status FROM public.payroll_runs WHERE id='e5203000-0000-0000-0000-000000000001') <> 'approved'
  OR (SELECT count(*) FROM public.payroll_run_actions WHERE payroll_run_id='e5203000-0000-0000-0000-000000000001') <> 1
@@ -51,8 +59,9 @@ BEGIN
  SELECT count(*) INTO v_runs FROM public.payroll_runs WHERE id='e5203000-0000-0000-0000-000000000001';
  SELECT count(*) INTO v_items FROM public.payroll_items WHERE payroll_run_id='e5203000-0000-0000-0000-000000000001';
  SELECT count(*) INTO v_actions FROM public.payroll_run_actions WHERE payroll_run_id='e5203000-0000-0000-0000-000000000001';
- IF v_runs <> 1 OR v_items <> 1 OR v_actions <> 1 THEN
-   RAISE EXCEPTION 'TEST FAIL: finance approver cannot read its payroll records';
+ SELECT count(*) INTO v_payslips FROM public.payroll_records WHERE business_id='e5202000-0000-0000-0000-000000000001';
+ IF v_runs <> 1 OR v_items <> 1 OR v_actions <> 1 OR v_payslips <> 3 THEN
+   RAISE EXCEPTION 'TEST FAIL: finance approver cannot read its payroll run, lines, audit and payslip ledger (payslips %) ', v_payslips;
  END IF;
  RAISE NOTICE 'PASS: finance approver can read payroll run, lines and audit';
 END
@@ -161,6 +170,64 @@ BEGIN
  RAISE NOTICE 'PASS: ordinary staff cannot read payroll runs, salary lines or payroll audit';
 END
 $payroll_privacy$;
+
+DO $payroll_records_own_privacy$
+DECLARE v_own INTEGER; v_draft INTEGER; v_other INTEGER;
+BEGIN
+ SELECT count(*) INTO v_own FROM public.payroll_records
+ WHERE id='e5205000-0000-0000-0000-000000000001';
+ SELECT count(*) INTO v_draft FROM public.payroll_records
+ WHERE id='e5205000-0000-0000-0000-000000000002';
+ SELECT count(*) INTO v_other FROM public.payroll_records
+ WHERE id='e5205000-0000-0000-0000-000000000003';
+ IF v_own <> 1 OR v_draft <> 0 OR v_other <> 0 THEN
+   RAISE EXCEPTION 'TEST FAIL: employee payslip visibility wrong (own %, draft %, colleague %)', v_own, v_draft, v_other;
+ END IF;
+ RAISE NOTICE 'PASS: employee sees only own approved/paid payslips, never drafts or colleague salary';
+
+ BEGIN
+   UPDATE public.payroll_records SET net_pay = 1
+   WHERE id='e5205000-0000-0000-0000-000000000001';
+   RAISE EXCEPTION 'TEST FAIL: employee edited a payslip directly';
+ EXCEPTION WHEN insufficient_privilege THEN
+   RAISE NOTICE 'PASS: direct payslip updates denied';
+ END;
+ BEGIN
+   INSERT INTO public.payroll_records (business_id, staff_id, pay_period, gross_pay, deductions, net_pay, status)
+   VALUES ('e5202000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000002','2026-12',1000,100,900,'draft');
+   RAISE EXCEPTION 'TEST FAIL: employee inserted a payslip directly';
+ EXCEPTION WHEN insufficient_privilege THEN
+   RAISE NOTICE 'PASS: direct payslip inserts denied';
+ END;
+ BEGIN
+   DELETE FROM public.payroll_records WHERE id='e5205000-0000-0000-0000-000000000001';
+   RAISE EXCEPTION 'TEST FAIL: employee deleted a payslip directly';
+ EXCEPTION WHEN insufficient_privilege THEN
+   RAISE NOTICE 'PASS: direct payslip deletes denied';
+ END;
+END
+$payroll_records_own_privacy$;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',json_build_object('sub','e5200000-0000-0000-0000-000000000003','role','authenticated')::TEXT,FALSE);
+DO $foreign_payroll_record_privacy$
+DECLARE v_own INTEGER; v_foreign_business INTEGER;
+BEGIN
+ SELECT count(*) INTO v_own FROM public.payroll_records
+ WHERE id='e5205000-0000-0000-0000-000000000004';
+ SELECT count(*) INTO v_foreign_business FROM public.payroll_records
+ WHERE business_id='e5202000-0000-0000-0000-000000000001';
+ IF v_own <> 1 OR v_foreign_business <> 0 THEN
+   RAISE EXCEPTION 'TEST FAIL: foreign employee can read another business payslip';
+ END IF;
+ RAISE NOTICE 'PASS: employee can read own paid payslip but not another tenant payroll';
+END
+$foreign_payroll_record_privacy$;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',json_build_object('sub','e5200000-0000-0000-0000-000000000002','role','authenticated')::TEXT,FALSE);
 
 DO $legacy_payroll_entries_privacy$
 BEGIN
