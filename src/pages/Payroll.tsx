@@ -75,7 +75,8 @@ export default function PayrollPage() {
   const { staff } = useAuth()
   const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId ?? undefined
-  const activeRole = accessibleBusinesses.find(item => item.business_id === businessId)?.access_role ?? ''
+  const activeRoles = accessibleBusinesses.filter(item => item.business_id === businessId).map(item => item.access_role)
+  const activeRole = activeRoles.find(role => ['owner', 'admin', 'manager'].includes(role)) ?? ''
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
@@ -97,7 +98,7 @@ export default function PayrollPage() {
     period_end: '',
   })
 
-  const canViewPayroll = ['owner', 'admin', 'manager'].includes(activeRole)
+  const canViewPayroll = activeRoles.some(role => ['owner', 'admin', 'manager'].includes(role))
   const canManage = hasPermission(activeRole || 'staff', 'payroll', 'manage')
   const canApprove = hasPermission(activeRole || 'staff', 'payroll', 'approve')
 
