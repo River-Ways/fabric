@@ -1,3 +1,34 @@
+-- Receipt records are audit evidence. Authenticated clients may read them
+-- within an active business, but all writes must go through record_goods_receipt.
+DROP POLICY IF EXISTS "gr_business_all" ON public.goods_receipts;
+DROP POLICY IF EXISTS "grl_business_all" ON public.goods_receipt_lines;
+
+CREATE POLICY "gr_business_select_active_member"
+  ON public.goods_receipts FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = goods_receipts.business_id
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ));
+
+CREATE POLICY "grl_business_select_active_member"
+  ON public.goods_receipt_lines FOR SELECT
+  USING (EXISTS (
+    SELECT 1
+    FROM public.goods_receipts gr
+    JOIN public.staff s ON s.business_id = gr.business_id
+    WHERE gr.id = goods_receipt_lines.goods_receipt_id
+      AND s.user_id = auth.uid()
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ));
+
+REVOKE INSERT, UPDATE, DELETE ON public.goods_receipts FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.goods_receipt_lines FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.goods_receipts, public.goods_receipt_lines TO authenticated;
+
 -- Goods receipts are an inventory-affecting workflow: header, lines, PO quantities,
 -- and product stock must commit together. Also reject over-receipt at the DB layer.
 
