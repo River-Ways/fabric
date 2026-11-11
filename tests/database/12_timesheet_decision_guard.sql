@@ -185,6 +185,9 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ teardown
+  DELETE FROM public.approval_actions WHERE approval_id = v_approval;
+  DELETE FROM public.approvals WHERE id = v_approval;
+  DELETE FROM public.authority_graph WHERE business_id = v_b_business AND staff_id = v_b_mgr AND entity_type = 'timesheet';
   DELETE FROM public.timesheets WHERE id = v_ts;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
