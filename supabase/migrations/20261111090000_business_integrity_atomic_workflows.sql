@@ -29,8 +29,9 @@ BEGIN
     RAISE EXCEPTION 'invalid leave decision' USING ERRCODE = '22023';
   END IF;
 
-  IF p_decision = 'reject' AND NULLIF(BTRIM(p_rejection_reason), '') IS NULL THEN
-    RAISE EXCEPTION 'a rejection reason is required' USING ERRCODE = '22023';
+  IF p_decision = 'reject'
+     AND length(BTRIM(COALESCE(p_rejection_reason, ''))) NOT BETWEEN 8 AND 1000 THEN
+    RAISE EXCEPTION 'a rejection reason must contain 8 to 1000 characters' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO v_request
