@@ -212,9 +212,12 @@ function RfqCard({ rfq, vendors, onAction, showToast, bid }: any) {
         </button>
       )}
       {rfq.status === 'awarded' && (
-        <Link to="/app/purchase-orders" className="mt-3 w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-xs font-semibold hover:bg-[var(--av-primary-hover)]">
-          <FileText size={13} /> Create purchase order
-        </Link>
+        <div className="mt-3 space-y-1.5">
+          <p className="text-xs text-[var(--av-text-secondary)]">A draft purchase order was already created for this award. Review it before recording it as sent.</p>
+          <Link to="/app/purchase-orders" className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-xs font-semibold hover:bg-[var(--av-primary-hover)]">
+            <FileText size={13} /> Open purchase orders
+          </Link>
+        </div>
       )}
     </div>
   )
