@@ -320,6 +320,7 @@ REVOKE INSERT, UPDATE, DELETE ON public.leave_balances FROM PUBLIC, anon, authen
 -- requests; only active finance/people approvers see the business-wide queue.
 DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
 DROP POLICY IF EXISTS "Staff can view own leave requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff access own leave_requests" ON public.leave_requests;
 DROP POLICY IF EXISTS "Admins can manage all leave requests" ON public.leave_requests;
 CREATE POLICY leave_requests_select_claimant_or_manager
   ON public.leave_requests FOR SELECT
