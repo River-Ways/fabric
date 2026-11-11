@@ -114,7 +114,6 @@ export default function RecruitmentPage() {
     description: '',
     requirements: '',
     salary_range: '',
-    status: 'draft' as JobPosting['status'],
   })
 
   const canManage = Boolean(staff?.business_id && ['owner', 'admin', 'manager'].includes(staff.role || ''))
@@ -268,7 +267,6 @@ export default function RecruitmentPage() {
         description: posting.description || '',
         requirements: posting.requirements || '',
         salary_range: posting.salary_range || '',
-        status: posting.status as JobPosting['status'],
       })
     } else {
       setEditingPosting(null)
@@ -280,7 +278,6 @@ export default function RecruitmentPage() {
         description: '',
         requirements: '',
         salary_range: '',
-        status: 'draft',
       })
     }
     setShowModal(true)
@@ -563,7 +560,7 @@ export default function RecruitmentPage() {
                               >
                                 <Edit2 className="w-4 h-4" /> Edit Posting
                               </button>
-                              {posting.status !== 'open' && (
+                              {['draft', 'closed'].includes(posting.status) && (
                                 <button
                                   onClick={(e) => { e.stopPropagation(); void transitionPosting(posting.id, 'open') }}
                                   className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-lg text-sm hover:bg-[var(--av-success)]"
@@ -579,7 +576,7 @@ export default function RecruitmentPage() {
                                   <XCircle className="w-4 h-4" /> Close
                                 </button>
                               )}
-                              {canDelete && (
+                              {canDelete && ['draft', 'closed'].includes(posting.status) && (
                                 <button
                                   onClick={(e) => { e.stopPropagation(); setPostingToDelete(posting.id) }}
                                   className="flex items-center gap-2 px-4 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
