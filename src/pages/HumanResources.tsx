@@ -21,8 +21,33 @@ export default function HumanResources() {
   const { staff } = useAuth()
   const { activeBusinessId } = useBusiness()
   const businessId = activeBusinessId ?? undefined
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [staffContextLoading, setStaffContextLoading] = useState(false)
+  const [staffContextError, setStaffContextError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
   
+
+  useEffect(() => {
+    let cancelled = false
+    setActiveStaffId(null)
+    setStaffContextError(null)
+    if (!businessId || !staff?.user_id) {
+      setStaffContextLoading(false)
+      return
+    }
+    setStaffContextLoading(true)
+    supabase.from('staff').select('id')
+      .eq('business_id', businessId)
+      .eq('user_id', staff.user_id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) setStaffContextError('We could not confirm your employee profile in this workspace.')
+        setActiveStaffId(data?.id ?? null)
+        setStaffContextLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -39,6 +64,11 @@ export default function HumanResources() {
 
   if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view and manage its HR operations." />
 
+  const needsPersonalProfile = ['leave', 'attendance', 'payroll', 'benefits'].includes(activeTab)
+  if (needsPersonalProfile && staffContextLoading) return <AvenizeState kind="loading" title="Checking your employee profile" description="Confirming your access in the selected business workspace." />
+  if (needsPersonalProfile && staffContextError) return <AvenizeState kind="error" title="Employee profile unavailable" description={staffContextError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
+  if (needsPersonalProfile && !activeStaffId) return <AvenizeState kind="empty" title="No employee profile in this workspace" description="Your account does not have an employee record in this subsidiary. You can still manage its HR directory and other HR operations." />
+
   return (
     <div className="pb-20" data-avenize-surface="people" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <AvenizePageHeader title="Human Resources" description="Staff management & HR operations" />
@@ -47,13 +77,13 @@ export default function HumanResources() {
 
       {activeTab === 'overview' && <OverviewTab key={businessId} businessId={businessId} />}
       {activeTab === 'employees' && <EmployeesTab key={businessId} businessId={businessId} staff={staff} />}
-      {activeTab === 'leave' && <LeaveTab key={businessId} businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'attendance' && <AttendanceTab key={businessId} businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'payroll' && <PayrollTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'leave' && <LeaveTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'attendance' && <AttendanceTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'payroll' && <PayrollTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
       {activeTab === 'performance' && <PerformanceTab key={businessId} businessId={businessId} />}
       {activeTab === 'recruitment' && <RecruitmentTab key={businessId} businessId={businessId} />}
       {activeTab === 'contracts' && <ContractsTab key={businessId} businessId={businessId} />}
-      {activeTab === 'benefits' && <BenefitsTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'benefits' && <BenefitsTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
       {activeTab === 'training' && <TrainingTab key={businessId} businessId={businessId} />}
     </div>
   )
