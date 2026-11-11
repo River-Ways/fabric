@@ -75,6 +75,10 @@ export default function ExpenseClaimsPage() {
     }
     setLoading(true)
     setError(null)
+    setClaims([])
+    setPendingApprovals([])
+    setApprovedForReimbursement([])
+    setCategories([])
 
     try {
       const { data: cats, error: categoriesError } = await supabase
@@ -329,7 +333,13 @@ export default function ExpenseClaimsPage() {
             <p className="mt-1 text-sm text-[var(--av-text-muted)]">Approval authorizes the claim; it does not move money. Record reimbursement only after matching the payment against your bank or payment-provider evidence. Avenize stores your reconciliation record but does not independently verify the transfer.</p>
           </div>
 
-          {pendingApprovals.length === 0 ? (
+          {error ? (
+            <AvenizeState kind="error" title="Approval queue unavailable" description={error}>
+              <button type="button" onClick={() => void loadData()} className="avenize-state__action">Try again</button>
+            </AvenizeState>
+          ) : loading ? (
+            <AvenizeState kind="loading" title="Loading approval queue" description="Checking pending claims and reimbursement records." />
+          ) : pendingApprovals.length === 0 ? (
             <AvenizeState kind="empty" title="All caught up" description="There are no pending expense claims waiting for approval." />
           ) : (
             <div className="divide-y divide-black/[0.06]">
