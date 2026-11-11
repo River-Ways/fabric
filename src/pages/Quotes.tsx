@@ -349,10 +349,10 @@ export default function Quotes() {
                   {quote.status === 'sent' && (
                     <>
                       <button onClick={() => acceptQuote(quote.id)} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-success)] text-white rounded-lg text-xs font-medium hover:bg-[var(--av-success)] transition">
-                        <Check size={14} /> Accept
+                        <Check size={14} /> Record acceptance
                       </button>
                       <button onClick={() => rejectQuote(quote.id)} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-danger-soft)] text-[var(--av-danger)] rounded-lg text-xs font-medium hover:bg-[var(--av-danger-soft)] transition">
-                        <X size={14} /> Reject
+                        <X size={14} /> Record rejection
                       </button>
                     </>
                   )}
