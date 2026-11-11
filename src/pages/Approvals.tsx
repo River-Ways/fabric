@@ -21,7 +21,7 @@ export default function Approvals() {
   const [selectedRequest, setSelectedRequest] = useState<ApprovalRequest | null>(null)
   const [actionComment, setActionComment] = useState('')
   const [processing, setProcessing] = useState(false)
-  const [filterStatus] = useState<'pending' | 'all'>('pending')
+  const [filterStatus, setFilterStatus] = useState<'pending' | 'all'>('pending')
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
@@ -161,6 +161,9 @@ export default function Approvals() {
   return (
     <div className="pb-20">
       <AvenizePageHeader title="Approvals" description={pending.length + " pending request" + (pending.length !== 1 ? "s" : "")}>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as 'pending' | 'all')} className="px-4 py-2 rounded-xl border border-[var(--av-border-strong)] text-sm" aria-label="Filter approval status">
+          <option value="pending">Pending only</option><option value="all">Pending and history</option>
+        </select>
         <select value={filterType} onChange={e => setFilterType(e.target.value)} className="px-4 py-2 rounded-xl border border-[var(--av-border-strong)] text-sm" aria-label="Filter approval type">
           <option value="all">All Types</option><option value="expense">Expenses</option><option value="leave">Leave</option><option value="purchase_order">Purchase Orders</option>
         </select>
@@ -210,7 +213,7 @@ export default function Approvals() {
                       </div>
                       
                       <div className="flex items-center gap-4 mt-3">
-                        {request.amount && (
+                        {request.amount != null && (
                           <span className="text-lg font-bold text-[var(--av-text)]">
                             {formatCurrency(request.amount)}
                           </span>
@@ -290,7 +293,7 @@ export default function Approvals() {
                       {request.requester || 'Unknown'}
                     </td>
                     <td className="px-4 py-3 text-sm font-medium text-[var(--av-text)]">
-                      {request.amount ? formatCurrency(request.amount) : '-'}
+                      {request.amount != null ? formatCurrency(request.amount) : '—'}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
