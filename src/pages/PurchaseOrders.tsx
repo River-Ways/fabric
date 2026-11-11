@@ -201,7 +201,7 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !form.vendor_id || savingPO) return
+    if (!businessId || !form.vendor_id || savingPO) return
     const validLines = form.lines.filter(l => l.description.trim() && Number(l.quantity) > 0 && Number(l.unit_price) >= 0)
     if (validLines.length === 0) { showToast('Add at least one valid line item before saving.', 'error'); return }
 
@@ -279,7 +279,7 @@ export default function PurchaseOrders() {
       // Fall back to an in-memory key when browser storage is unavailable.
     }
 
-    if (storedKey && staff?.business_id) {
+    if (storedKey && businessId) {
       const { data: priorReceipt, error: lookupError } = await supabase
         .from('goods_receipts')
         .select('id')
@@ -318,7 +318,7 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO || receivingBusy || !receiptIdempotencyKey) return
+    if (!businessId || !receivingPO || receivingBusy || !receiptIdempotencyKey) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { showToast('Enter a received quantity for at least one line.', 'error'); return }
     const fractionalStockLine = lines.find(line => {
