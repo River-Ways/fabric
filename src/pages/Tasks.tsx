@@ -1,5 +1,6 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import AvenizeState from '../components/AvenizeState'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
@@ -79,6 +80,7 @@ export default function Tasks() {
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
   const [projects, setProjects] = useState<ProjectOption[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | TaskStatus>('all')
 
   const [showForm, setShowForm] = useState(false)
@@ -114,11 +116,12 @@ export default function Tasks() {
 
   const loadData = useCallback(async () => {
     if (!staff?.business_id) {
-      setTasks([])
+      setLoadError('Choose a business workspace to view tasks.')
       setLoading(false)
       return
     }
     setLoading(true)
+    setLoadError(null)
     try {
       const [tasksRes, membersRes, projectsRes] = await Promise.all([
         supabase
@@ -137,19 +140,14 @@ export default function Tasks() {
           .eq('business_id', staff.business_id)
           .order('name'),
       ])
-      if (tasksRes.error) throw tasksRes.error
-      setTasks((tasksRes.data as Task[]) || [])
-      if (membersRes.error) {
-        console.warn('Could not load team members:', membersRes.error.message)
-      }
-      setTeamMembers((membersRes.data as Staff[]) || [])
-      if (projectsRes.error) {
-        console.warn('Could not load projects:', projectsRes.error.message)
-      }
-      setProjects((projectsRes.data as ProjectOption[]) || [])
-    } catch (error) {
-      console.warn('Tasks not available:', (error as any)?.message)
-      setTasks([])
+      const failed = tasksRes.error || membersRes.error || projectsRes.error
+      if (failed) throw failed
+      setTasks((tasksRes.data as Task[]) ?? [])
+      setTeamMembers((membersRes.data as Staff[]) ?? [])
+      setProjects((projectsRes.data as ProjectOption[]) ?? [])
+    } catch (failure) {
+      console.error('Tasks workspace could not be loaded:', failure)
+      setLoadError('Tasks, team members or project options could not be loaded. Existing task data has been preserved.')
     } finally {
       setLoading(false)
     }
@@ -268,6 +266,15 @@ export default function Tasks() {
             ))}
           </div>
         </div>
+      </div>
+    )
+  }
+
+  if (loadError && !loading) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <AvenizePageHeader title="Tasks" />
+        <AvenizeState kind="error" title="Tasks are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} />
       </div>
     )
   }
