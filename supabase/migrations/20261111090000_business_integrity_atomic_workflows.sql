@@ -54,7 +54,8 @@ BEGIN
   FROM public.staff
   WHERE user_id = auth.uid()
     AND business_id = v_target_business
-    AND COALESCE(is_active, active, TRUE)
+    AND COALESCE(is_active, TRUE) = TRUE
+    AND COALESCE(active, TRUE) = TRUE
   LIMIT 1;
 
   IF v_actor.id IS NULL OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager') THEN
@@ -290,7 +291,8 @@ BEGIN
   FROM public.staff
   WHERE user_id = auth.uid()
     AND business_id = v_quote.business_id
-    AND COALESCE(is_active, active, TRUE)
+    AND COALESCE(is_active, TRUE) = TRUE
+    AND COALESCE(active, TRUE) = TRUE
   LIMIT 1;
 
   IF v_actor.id IS NULL THEN
