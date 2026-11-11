@@ -316,6 +316,30 @@ GRANT EXECUTE ON FUNCTION public.submit_leave_request(UUID, UUID, DATE, DATE, BO
 REVOKE INSERT, UPDATE, DELETE ON public.leave_requests FROM PUBLIC, anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.leave_balances FROM PUBLIC, anon, authenticated;
 
+-- Leave reasons and dates are employee-sensitive. A claimant sees their own
+-- requests; only active finance/people approvers see the business-wide queue.
+DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff can view own leave requests" ON public.leave_requests;
+CREATE POLICY leave_requests_select_claimant_or_manager
+  ON public.leave_requests FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.staff claimant
+      WHERE claimant.id = leave_requests.staff_id
+        AND claimant.user_id = auth.uid()
+        AND COALESCE(claimant.active, TRUE) = TRUE
+        AND COALESCE(claimant.is_active, TRUE) = TRUE
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.staff approver
+      WHERE approver.user_id = auth.uid()
+        AND approver.business_id = leave_requests.business_id
+        AND approver.role IN ('owner', 'admin', 'manager')
+        AND COALESCE(approver.active, TRUE) = TRUE
+        AND COALESCE(approver.is_active, TRUE) = TRUE
+    )
+  );
+
 CREATE OR REPLACE FUNCTION public.convert_accepted_quote_to_invoice(p_quote_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
