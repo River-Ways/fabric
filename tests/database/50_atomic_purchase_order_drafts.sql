@@ -162,7 +162,7 @@ SELECT set_config(
 );
 
 DO $role$
-DECLARE v_po UUID;
+DECLARE v_po UUID; v_vendor_count INTEGER;
 BEGIN
   SELECT id INTO v_po FROM public.purchase_orders WHERE notes = 'Atomic draft test';
   PERFORM public.transition_purchase_order(v_po, 'closed');
@@ -172,6 +172,34 @@ EXCEPTION WHEN raise_exception THEN
   RAISE NOTICE 'PASS: staff cannot close purchase orders';
 END
 $role$;
+
+DO $vendor_write_guard$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.vendors WHERE id = 'e5003000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'TEST FAIL: active staff cannot read vendor directory';
+  END IF;
+  BEGIN
+    UPDATE public.vendors SET name = 'Tampered by staff'
+    WHERE id = 'e5003000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff edited vendor records';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: ordinary staff cannot edit vendor records';
+  END;
+  BEGIN
+    INSERT INTO public.vendors (business_id, name, is_active)
+    VALUES ('e5002000-0000-0000-0000-000000000001', 'Unauthorized vendor', TRUE);
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff created vendor records';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: ordinary staff cannot create vendor records';
+  END;
+  BEGIN
+    DELETE FROM public.vendors WHERE id = 'e5003000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff deleted vendor records';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: ordinary staff cannot delete vendor records';
+  END;
+END
+$vendor_write_guard$;
 
 RESET ROLE;
 ROLLBACK;
