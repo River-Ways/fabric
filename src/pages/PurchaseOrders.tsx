@@ -256,7 +256,17 @@ export default function PurchaseOrders() {
   }
 
   function openReceive(po: PurchaseOrder) {
-    setReceiptIdempotencyKey(crypto.randomUUID())
+    // Persist the key for this PO in the tab session so a page reload after a
+    // committed-but-unacknowledged request can safely replay the same payload.
+    const storageKey = `avenize:goods-receipt:${po.id}`
+    let requestKey: string
+    try {
+      requestKey = window.sessionStorage.getItem(storageKey) || crypto.randomUUID()
+      window.sessionStorage.setItem(storageKey, requestKey)
+    } catch {
+      requestKey = crypto.randomUUID()
+    }
+    setReceiptIdempotencyKey(requestKey)
     setReceivingPO(po)
     setReceiveLines((po.lines || []).map(l => ({
       id: l.id!,
@@ -300,6 +310,11 @@ export default function PurchaseOrders() {
       if (error) throw error
       const result = Array.isArray(data) ? data[0] : data
       if (!result?.goods_receipt_id) throw new Error('The receipt was not confirmed by the server.')
+      try {
+        window.sessionStorage.removeItem(`avenize:goods-receipt:${receivingPO.id}`)
+      } catch {
+        // The receipt is already committed; session storage is only a retry aid.
+      }
       setShowReceiveModal(false)
       setReceiptIdempotencyKey(null)
       showToast(`Goods receipt recorded. Purchase order status: ${result.purchase_order_status}.`, 'success')
