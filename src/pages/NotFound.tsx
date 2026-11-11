@@ -3,7 +3,7 @@ import { Home, ArrowLeft, Search } from 'lucide-react'
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center p-4">
       <main className="text-center max-w-md">
         {/* 404 Graphic */}
         <div className="mb-8">
