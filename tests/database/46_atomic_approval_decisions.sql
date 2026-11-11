@@ -38,6 +38,26 @@ ON CONFLICT (id) DO NOTHING;
 SET LOCAL ROLE authenticated;
 SELECT set_config(
   'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000002', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+DO $unauthorized_reject$
+BEGIN
+  PERFORM public.decide_approval_request(
+    'e4603000-0000-0000-0000-000000000001',
+    'reject',
+    'Unauthorized rejection attempt'
+  );
+  RAISE EXCEPTION 'TEST FAIL: ordinary staff rejected an approval request';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%Approval blocked:%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: ordinary staff cannot reject approval requests';
+END
+$unauthorized_reject$;
+
+SELECT set_config(
+  'request.jwt.claims',
   json_build_object('sub', 'e4600000-0000-0000-0000-000000000001', 'role', 'authenticated')::TEXT,
   FALSE
 );
