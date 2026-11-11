@@ -53,6 +53,8 @@ export default function ExpenseClaimsPage() {
   const [claimAction, setClaimAction] = useState<{ type: 'approve' | 'reject' | 'cancel' | 'attach-receipt'; claimId: string } | null>(null)
 
   const requestGeneration = useRef(0)
+  const currentWorkspace = useRef('')
+  currentWorkspace.current = staff?.business_id && staff?.id ? `${staff.business_id}:${staff.id}` : ''
 
   useEffect(() => {
     void loadData()
@@ -60,6 +62,8 @@ export default function ExpenseClaimsPage() {
   }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
+    const requestedWorkspace = staff?.business_id && staff?.id ? `${staff.business_id}:${staff.id}` : ''
+    if (currentWorkspace.current !== requestedWorkspace) return
     const generation = ++requestGeneration.current
     if (!canApprove) setTab('my')
     if (!staff?.business_id || !staff?.id) {
@@ -80,6 +84,9 @@ export default function ExpenseClaimsPage() {
     setPendingApprovals([])
     setApprovedForReimbursement([])
     setCategories([])
+    setClaimAction(null)
+    setReimbursementClaim(null)
+    setShowModal(false)
 
     try {
       const { data: cats, error: categoriesError } = await supabase
