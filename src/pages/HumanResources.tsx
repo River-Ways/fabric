@@ -41,6 +41,7 @@ export default function HumanResources() {
       .eq('business_id', businessId)
       .eq('user_id', staff.user_id)
       .eq('active', true)
+      .eq('is_active', true)
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return
@@ -81,7 +82,7 @@ export default function HumanResources() {
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
       {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={activeStaffId ?? undefined} />}
-      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={activeStaffId ?? undefined} />}
       {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={staff?.id} />}
       {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
       {activeTab === 'recruitment' && <RecruitmentTab businessId={businessId} />}
