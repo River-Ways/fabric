@@ -213,6 +213,8 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
   const [loadError, setLoadError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const requestGeneration = useRef(0)
+  const currentWorkspace = useRef('')
+  currentWorkspace.current = businessId && staffId ? businessId + ':' + staffId : ''
   const { showToast } = useToast()
 
   const [form, setForm] = useState({
@@ -223,11 +225,14 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
   })
 
   useEffect(() => {
+    setShowForm(false)
     void loadRequests()
     return () => { requestGeneration.current += 1 }
   }, [businessId, staffId])
 
   async function loadRequests() {
+    const requestedWorkspace = businessId && staffId ? businessId + ':' + staffId : ''
+    if (currentWorkspace.current !== requestedWorkspace) return
     const generation = ++requestGeneration.current
     if (!businessId || !staffId) {
       setRequests([])
