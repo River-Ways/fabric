@@ -114,51 +114,48 @@ BEGIN
       updated_at = NOW()
   WHERE id = v_approval.id;
 
-  -- Timesheet approval is a single atomic workflow across both records.
-  -- Intermediate approval steps leave the timesheet submitted; final approval
-  -- approves it, while rejection reopens it for correction and resubmission.
-  IF v_approval.entity_type = 'timesheet'
-     AND v_next_status IN ('approved', 'rejected') THEN
-    UPDATE public.timesheets
-    SET status = CASE WHEN v_next_status = 'approved' THEN 'approved' ELSE 'reopened' END,
-        approved_by = v_actor.id,
-        approved_at = CASE WHEN v_next_status = 'approved' THEN NOW() ELSE approved_at END,
-        rejection_reason = CASE WHEN v_next_status = 'rejected' THEN NULLIF(BTRIM(COALESCE(p_comment, '')), '') ELSE NULL END,
-        updated_at = NOW()
-    WHERE id = v_approval.entity_id
-      AND business_id = v_approval.business_id
-      AND approval_id = v_approval.id
-      AND status = 'submitted';
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'Linked timesheet is not submitted or does not match this approval';
-    ELSIF v_approval.entity_type = 'expense'
-        AND v_next_status IN ('approved', 'rejected') THEN
-    -- Keep the linked claim transition and both audit trails in this transaction.
-    PERFORM public.decide_expense_claim(
-      v_approval.entity_id,
-      p_decision,
-      NULLIF(BTRIM(COALESCE(p_comment, '')), '')
-    );
-  ELSIF v_approval.entity_type = 'leave'
-        AND v_next_status IN ('approved', 'rejected') THEN
-    -- The leave decision also updates balances and request history atomically.
-    PERFORM public.decide_leave_request(
-      v_approval.entity_id,
-      p_decision,
-      NULLIF(BTRIM(COALESCE(p_comment, '')), '')
-    );
-  ELSIF v_approval.entity_type = 'purchase_order'
-        AND v_next_status IN ('approved', 'rejected') THEN
-    -- Approval sends a validated draft PO; rejection cancels the draft.
-    PERFORM public.transition_purchase_order(
-      v_approval.entity_id,
-      CASE WHEN v_next_status = 'approved' THEN 'sent' ELSE 'cancelled' END
-    );
-  ELSIF v_approval.entity_type IN ('invoice', 'payment') THEN
-    RAISE EXCEPTION 'This approval type must be completed in its dedicated Finance workflow';
-  ELSIF v_approval.entity_type NOT IN ('timesheet', 'expense', 'leave', 'purchase_order', 'general') THEN
-    RAISE EXCEPTION 'Unsupported approval entity type: %', v_approval.entity_type;
-  END IF;
+  -- Linked entity changes share this transaction with the approval row and
+  -- approval_actions audit insert. Any failed entity transition rolls all of
+  -- them back, so the queue can never report a decision the entity did not get.
+  IF v_next_status IN ('approved', 'rejected') THEN
+    IF v_approval.entity_type = 'timesheet' THEN
+      -- Intermediate steps leave the timesheet submitted; final approval
+      -- approves it, while rejection reopens it for correction and resubmission.
+      UPDATE public.timesheets
+      SET status = CASE WHEN v_next_status = 'approved' THEN 'approved' ELSE 'reopened' END,
+          approved_by = v_actor.id,
+          approved_at = CASE WHEN v_next_status = 'approved' THEN NOW() ELSE approved_at END,
+          rejection_reason = CASE WHEN v_next_status = 'rejected' THEN NULLIF(BTRIM(COALESCE(p_comment, '')), '') ELSE NULL END,
+          updated_at = NOW()
+      WHERE id = v_approval.entity_id
+        AND business_id = v_approval.business_id
+        AND approval_id = v_approval.id
+        AND status = 'submitted';
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Linked timesheet is not submitted or does not match this approval';
+      END IF;
+    ELSIF v_approval.entity_type = 'expense' THEN
+      PERFORM public.decide_expense_claim(
+        v_approval.entity_id,
+        p_decision,
+        NULLIF(BTRIM(COALESCE(p_comment, '')), '')
+      );
+    ELSIF v_approval.entity_type = 'leave' THEN
+      PERFORM public.decide_leave_request(
+        v_approval.entity_id,
+        p_decision,
+        NULLIF(BTRIM(COALESCE(p_comment, '')), '')
+      );
+    ELSIF v_approval.entity_type = 'purchase_order' THEN
+      PERFORM public.transition_purchase_order(
+        v_approval.entity_id,
+        CASE WHEN v_next_status = 'approved' THEN 'sent' ELSE 'cancelled' END
+      );
+    ELSIF v_approval.entity_type IN ('invoice', 'payment') THEN
+      RAISE EXCEPTION 'This approval type must be completed in its dedicated Finance workflow';
+    ELSIF v_approval.entity_type <> 'general' THEN
+      RAISE EXCEPTION 'Unsupported approval entity type: %', v_approval.entity_type;
+    END IF;
   END IF;
 
   RETURN QUERY SELECT v_next_status, v_next_level, GREATEST(COALESCE(v_approval.total_steps, 1), 1);
