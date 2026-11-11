@@ -476,7 +476,7 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
       if (error) throw error
       if (generation !== requestGeneration.current || currentWorkspace.current !== requestedWorkspace) return
       setRecords(data || [])
-    } catch (error) {
+    } catch {
       if (generation !== requestGeneration.current || currentWorkspace.current !== requestedWorkspace) return
       setRecords([])
       setLoadError('Attendance could not be refreshed. Retry before relying on this history.')
