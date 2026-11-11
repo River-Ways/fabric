@@ -29,6 +29,11 @@ BEGIN
     RAISE EXCEPTION 'Decision must be approve or reject';
   END IF;
 
+  IF p_decision = 'reject'
+     AND length(BTRIM(COALESCE(p_comment, ''))) NOT BETWEEN 8 AND 1000 THEN
+    RAISE EXCEPTION 'A rejection reason must contain 8 to 1000 characters';
+  END IF;
+
   SELECT a.* INTO v_approval
   FROM public.approvals a
   WHERE a.id = p_approval_id
