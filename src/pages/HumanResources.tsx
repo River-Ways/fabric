@@ -42,11 +42,14 @@ export default function HumanResources() {
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return
-        if (error) setStaffContextError('We could not confirm your employee profile in this workspace.')
-        setActiveStaffId(data?.id ?? null)
+        if (error) {
+          setActiveStaffId(null)
+          setStaffContextError('We could not confirm your employee profile in this workspace.')
+        } else {
+          setActiveStaffId(data?.id ?? null)
+        }
         setStaffContextLoading(false)
-      })
-      .catch((error) => {
+      }, (error: unknown) => {
         if (cancelled) return
         console.error('Employee profile lookup failed:', error)
         setActiveStaffId(null)
