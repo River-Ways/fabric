@@ -306,12 +306,23 @@ CREATE POLICY "po_items_business_select_active_member"
   ));
 
 DROP POLICY IF EXISTS "vendors_business_all" ON public.vendors;
-CREATE POLICY "vendors_business_active_member"
+DROP POLICY IF EXISTS "vendors_business_active_member" ON public.vendors;
+CREATE POLICY "vendors_business_select_active_member"
+  ON public.vendors FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = vendors.business_id
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ));
+CREATE POLICY "vendors_business_manage_finance"
   ON public.vendors FOR ALL
   USING (EXISTS (
     SELECT 1 FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND s.business_id = vendors.business_id
+      AND s.role IN ('owner', 'admin', 'manager')
       AND COALESCE(s.active, true) = true
       AND COALESCE(s.is_active, true) = true
   ))
@@ -319,6 +330,7 @@ CREATE POLICY "vendors_business_active_member"
     SELECT 1 FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND s.business_id = vendors.business_id
+      AND s.role IN ('owner', 'admin', 'manager')
       AND COALESCE(s.active, true) = true
       AND COALESCE(s.is_active, true) = true
   ));
