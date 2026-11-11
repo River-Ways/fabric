@@ -217,6 +217,7 @@ if [ "$WITH_DB" = "1" ]; then
         45_business_integrity_atomic_workflows
         46_atomic_approval_decisions
         47_atomic_rfq_award_purchase_order
+        48_atomic_goods_receipts
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
