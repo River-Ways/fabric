@@ -125,7 +125,7 @@ export default function RecruitmentPage() {
       fetchApplications()
       fetchStages()
     }
-  }, [staff?.business_id])
+  }, [staff?.business_id, canManage])
 
   async function fetchPostings() {
     if (!staff?.business_id) {
