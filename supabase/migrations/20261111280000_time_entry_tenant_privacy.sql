@@ -11,6 +11,26 @@ DROP POLICY IF EXISTS "Business members can insert time entries" ON public.time_
 DROP POLICY IF EXISTS "Business members can update time entries" ON public.time_entries;
 DROP POLICY IF EXISTS "Business members can delete time entries" ON public.time_entries;
 
+CREATE OR REPLACE FUNCTION public.can_view_business_time_entries(p_business_id UUID)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.staff manager
+    WHERE manager.business_id = p_business_id
+      AND manager.user_id = auth.uid()
+      AND manager.role IN ('owner', 'admin', 'manager')
+      AND COALESCE(manager.active, TRUE) = TRUE
+      AND COALESCE(manager.is_active, TRUE) = TRUE
+  );
+$;
+REVOKE ALL ON FUNCTION public.can_view_business_time_entries(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_view_business_time_entries(UUID) TO authenticated;
+
 CREATE POLICY time_entries_select_own_or_authorized_manager
   ON public.time_entries FOR SELECT
   USING (
@@ -22,15 +42,7 @@ CREATE POLICY time_entries_select_own_or_authorized_manager
         AND COALESCE(claimant.active, TRUE) = TRUE
         AND COALESCE(claimant.is_active, TRUE) = TRUE
     )
-    OR EXISTS (
-      SELECT 1
-      FROM public.staff manager
-      WHERE manager.business_id = time_entries.business_id
-        AND manager.user_id = auth.uid()
-        AND manager.role IN ('owner', 'admin', 'manager')
-        AND COALESCE(manager.active, TRUE) = TRUE
-        AND COALESCE(manager.is_active, TRUE) = TRUE
-    )
+    OR public.can_view_business_time_entries(time_entries.business_id)
   );
 
 -- All supported client writes go through the caller/business-guarded functions below.
