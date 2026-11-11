@@ -38,11 +38,14 @@ BEGIN
     RAISE EXCEPTION 'Approval request not found';
   END IF;
 
-  -- Resolve the caller's membership in this approval's business. A user may
-  -- belong to multiple businesses, so never take an arbitrary staff row.
-  SELECT cs.* INTO v_actor
-  FROM public.get_current_staff() cs
-  WHERE cs.business_id = v_approval.business_id
+  -- Resolve an active caller membership in the target business. A user may
+  -- belong to multiple businesses; do not take an arbitrary staff row.
+  SELECT s.* INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_approval.business_id
+    AND COALESCE(s.active, true) = true
+    AND COALESCE(s.is_active, true) = true
   LIMIT 1;
 
   IF v_actor.id IS NULL THEN
