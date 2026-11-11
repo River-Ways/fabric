@@ -633,6 +633,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
   const [expenses, setExpenses] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [form, setForm] = useState({ name: '', category: 'rent', amount: '', frequency: 'monthly', vendor: '' })
 
   useEffect(() => {
@@ -653,7 +654,8 @@ function RecurringTab({ businessId }: { businessId?: string }) {
     // Supabase returns { error } rather than throwing, so the form closed and
     // the list reloaded as though the expense had been recorded.
     const { error } = await supabase.from('recurring_expenses').insert({ ...form, business_id: businessId, amount: parseFloat(form.amount) })
-    if (error) { alert('Failed to save recurring expense: ' + error.message); return }
+    if (error) { console.error('Recurring expense save failed:', error); setSaveError('We could not save this recurring expense. Check the details and try again.'); return }
+    setSaveError(null)
     setForm({ name: '', category: 'rent', amount: '', frequency: 'monthly', vendor: '' })
     setShowForm(false)
     loadExpenses()
@@ -676,6 +678,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
 
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
+          {saveError && <p role="alert" className="text-sm text-[var(--av-danger)]">{saveError}</p>}
           <input type="text" placeholder="Expense Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
             <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
