@@ -424,8 +424,8 @@ function ExpenseModal({
       alert('Enter an expense amount greater than zero.')
       return
     }
-    const receiptUrls = form.receipt_links.split(/\\r?\\n|,/).map(value => value.trim()).filter(Boolean)
-    if (receiptUrls.some(value => !/^https:\\/\\//i.test(value))) {
+    const receiptUrls = form.receipt_links.split(/\r?\n|,/).map(value => value.trim()).filter(Boolean)
+    if (receiptUrls.some(value => !/^https:\/\//i.test(value))) {
       alert('Receipt links must begin with https://.')
       return
     }
@@ -453,7 +453,7 @@ function ExpenseModal({
       onSuccess()
     } catch (e) {
       console.error('Failed to submit:', e)
-      alert('That claim could not be submitted — please try again.')
+      alert('That claim could not be submitted: ' + (e instanceof Error ? e.message : String(e)))
     } finally {
       setSubmitting(false)
     }
@@ -494,6 +494,8 @@ function ExpenseModal({
               
               <input
                 type="number"
+                min="0.01"
+                step="0.01"
                 value={form.amount}
                 onChange={e => setForm({ ...form, amount: e.target.value })}
                 className="w-full pl-8 pr-4 py-3 rounded-xl border border-[var(--av-border)]"
