@@ -159,7 +159,50 @@ CREATE TEMP TABLE vendor_invoice_test_ids (id UUID PRIMARY KEY);
 INSERT INTO vendor_invoice_test_ids
 SELECT id FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-003';
 
--- A normal staff member may record an invoice but cannot read or approve it.
+-- Vendor invoices are finance-controlled: ordinary staff cannot read,
+-- record, match or dispute supplier invoices.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4900000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+DO $role_guard$
+DECLARE v_id UUID; v_visible INTEGER;
+BEGIN
+  SELECT count(*) INTO v_visible FROM public.vendor_invoices;
+  IF v_visible <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff can read vendor invoices';
+  END IF;
+
+  BEGIN
+    PERFORM public.record_vendor_invoice(
+      'e4904000-0000-0000-0000-000000000001',
+      'STAFF-UNAUTHORIZED-INV', 200, 'NGN', CURRENT_DATE, NULL, NULL
+    );
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff recorded a vendor invoice';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%Only an owner, admin, or manager can record vendor invoices%' THEN RAISE; END IF;
+  END;
+
+  SELECT id INTO v_id FROM vendor_invoice_test_ids LIMIT 1;
+  BEGIN
+    PERFORM public.match_vendor_invoice(v_id);
+    RAISE EXCEPTION 'TEST FAIL: staff role matched a vendor invoice';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%Only an owner, admin, or manager%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.dispute_vendor_invoice(v_id, 'Unauthorized dispute');
+    RAISE EXCEPTION 'TEST FAIL: staff role disputed a vendor invoice';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%Only an owner, admin, or manager%' THEN RAISE; END IF;
+  END;
+
+  RAISE NOTICE 'PASS: vendor invoice access and actions require finance authority';
+END
+$role_guard$;
 SELECT set_config(
   'request.jwt.claims',
   json_build_object('sub', 'e4900000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
