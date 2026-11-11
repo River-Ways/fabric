@@ -202,9 +202,10 @@ CREATE POLICY "Time off update"
 
 -- Retire ambiguous legacy signatures. The current UI uses the business-scoped
 -- overloads below; old clients must not retain a SECURITY DEFINER bypass.
+DROP FUNCTION IF EXISTS public.get_active_time_entry();
+DROP FUNCTION IF EXISTS public.get_active_time_entry(uuid);
 REVOKE ALL ON FUNCTION public.start_time_tracking(text, uuid, uuid, text[]) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.stop_time_tracking() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.get_active_time_entry() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.add_manual_time_entry(text, timestamptz, timestamptz, boolean, text[]) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.request_time_off(text, date, date, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.approve_time_off(uuid) FROM PUBLIC, anon, authenticated;
