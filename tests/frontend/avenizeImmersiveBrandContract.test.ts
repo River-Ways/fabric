@@ -114,6 +114,15 @@ describe('Avenize immersive public identity contract', () => {
     expect(constitution).toContain('[data-avenize-surface="public"] [class*="border-black/"]')
   })
 
+  it('keeps empty and first-use state panels on a theme-aware surface', () => {
+    expect(constitution).toContain('.av-state {')
+    expect(constitution).toContain('background-color: var(--av-design-surface)')
+    expect(constitution).toContain('border: 1px solid var(--av-design-line)')
+    expect(constitution).toContain('border-radius: var(--av-design-radius-xl)')
+    expect(constitution).toContain('--av-design-surface: var(--av-surface, #ffffff)')
+    expect(constitution).toContain('--av-design-text: var(--av-text, #202124)')
+  })
+
   it('keeps executable JavaScript external for the public-page CSP', () => {
     const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1] ?? '')
     const inlineExecutable = scripts.filter(
