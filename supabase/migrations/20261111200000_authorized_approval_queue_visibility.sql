@@ -60,5 +60,5 @@ DROP POLICY IF EXISTS "Staff can view approvals they're involved in" ON public.a
 CREATE POLICY approvals_select_authorized_queue
   ON public.approvals FOR SELECT
   USING (
-    approvals.id IN (SELECT visible_id FROM public.current_visible_approval_ids() AS visible_id)
+    EXISTS (SELECT 1 FROM public.current_visible_approval_ids() AS visible(approval_id) WHERE visible.approval_id = approvals.id)
   );
