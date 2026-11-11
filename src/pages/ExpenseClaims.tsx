@@ -334,9 +334,13 @@ export default function ExpenseClaimsPage() {
                             </div>
                           </div>
                           {claim.receipt_urls && claim.receipt_urls.length > 0 && (
-                            <div className="mt-2 flex items-center gap-2 text-xs text-[var(--av-text)]">
+                            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--av-text)]">
                               <Paperclip size={12} />
-                              {claim.receipt_urls.length} attachment{claim.receipt_urls.length > 1 ? 's' : ''}
+                              {claim.receipt_urls.map((url, index) => (
+                                <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--av-primary)]">
+                                  Open receipt {index + 1}
+                                </a>
+                              ))}
                             </div>
                           )}
                           {claim.status === 'pending' && (
@@ -400,9 +404,20 @@ export default function ExpenseClaimsPage() {
                           {formatDate(claim.expense_date)}
                         </div>
                       </div>
+                      {claim.receipt_urls && claim.receipt_urls.length > 0 ? (
+                        <div className="mt-2 flex flex-wrap gap-3 text-xs text-[var(--av-text)]">
+                          {claim.receipt_urls.map((url, index) => (
+                            <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--av-primary)]">
+                              View receipt {index + 1}
+                            </a>
+                          ))}
+                        </div>
+                      ) : claim.category?.requires_receipt ? (
+                        <p className="mt-2 text-xs font-medium text-[var(--av-warning)]">Receipt link required before this claim can be approved.</p>
+                      ) : null}
                       <div className="mt-3 flex gap-2">
                         <button
-                          onClick={() => handleApprove(claim.id)}
+                          onClick={() => handleApprove(claim.id)
                           className="flex-1 py-2 rounded-lg bg-[var(--av-success-soft)] text-white text-sm font-medium"
                         >
                           Approve
