@@ -398,7 +398,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Issue Tracker</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-danger-soft)] text-white text-sm">
+        <button onClick={() => setShowForm(!showForm)} disabled={!staffId} title={!staffId ? 'An employee profile in this workspace is required to report an issue.' : undefined} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-danger-soft)] text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed">
           <Plus size={16} /> Report Issue
         </button>
       </div>
