@@ -124,4 +124,39 @@ BEGIN
 END
 $policy_inventory$;
 
+
+-- Legacy duplicate active timers must be stopped without a multi-row RETURNING failure.
+INSERT INTO public.time_entries (
+  id, business_id, staff_id, description, start_time, end_time, is_manual, billable, status
+) VALUES
+ ('77777777-0000-0000-0000-000000000203', '77777777-0000-0000-0000-000000000001',
+  '77777777-0000-0000-0000-000000000102', 'Legacy active timer A',
+  NOW() - INTERVAL '2 hours', NULL, FALSE, TRUE, 'active'),
+ ('77777777-0000-0000-0000-000000000204', '77777777-0000-0000-0000-000000000001',
+  '77777777-0000-0000-0000-000000000102', 'Legacy active timer B',
+  NOW() - INTERVAL '1 hour', NULL, FALSE, TRUE, 'active');
+
+SELECT set_config('request.jwt.claims', json_build_object('sub','77777777-7777-7777-7777-777777777702','role','authenticated')::TEXT, FALSE);
+SET LOCAL ROLE authenticated;
+DO $duplicate_active_timers$
+DECLARE
+  v_duration INTEGER;
+BEGIN
+  v_duration := public.stop_time_tracking('77777777-0000-0000-0000-000000000001');
+  IF EXISTS (
+    SELECT 1 FROM public.time_entries
+    WHERE staff_id = '77777777-0000-0000-0000-000000000102'
+      AND business_id = '77777777-0000-0000-0000-000000000001'
+      AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: duplicate active timers were not all stopped';
+  END IF;
+  IF v_duration <= 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: stop timer did not return a positive duration';
+  END IF;
+  RAISE NOTICE 'PASS: duplicate legacy active timers stop safely';
+END
+$duplicate_active_timers$;
+RESET ROLE;
+
 ROLLBACK;
