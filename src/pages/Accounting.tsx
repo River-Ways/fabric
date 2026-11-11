@@ -5,7 +5,7 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BarChart3, Plus, Wallet, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useBusiness } from '../lib/BusinessContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
 
 type Account = { id: string; code: string; name: string; type: 'asset'|'liability'|'equity'|'revenue'|'expense'; opening_balance: number | null }
@@ -18,9 +18,8 @@ const money = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximum
 
 export default function Accounting() {
   const { showToast } = useToast()
-  const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
-  const businessId = activeBusinessId ?? undefined
-  const canAccessAccounting = Boolean(businessId && accessibleBusinesses.some(item => item.business_id === businessId && ['owner', 'admin', 'manager'].includes(item.access_role)))
+  const { businessId, activeStaffId, activeRole, loading: businessLoading } = useActiveWorkspaceStaff()
+  const canAccessAccounting = Boolean(businessId && activeStaffId && ['owner', 'admin', 'manager'].includes(activeRole || ''))
   const [accounts,setAccounts]=useState<Account[]>([]); const [entries,setEntries]=useState<Entry[]>([]); const [lines,setLines]=useState<Line[]>([])
   const [loading,setLoading]=useState(true); const [error,setError]=useState<string|null>(null); const [tab,setTab]=useState<'chart'|'journal'|'reports'>('chart'); const [report,setReport]=useState<'balance'|'income'>('balance')
   const [showAccount,setShowAccount]=useState(false); const [showEntry,setShowEntry]=useState(false); const [saving,setSaving]=useState(false)
