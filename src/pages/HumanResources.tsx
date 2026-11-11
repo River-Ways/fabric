@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { businessDateKey } from '../lib/businessTimezone'
 import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
@@ -20,8 +21,35 @@ type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'pe
 
 export default function HumanResources() {
   const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [staffContextLoading, setStaffContextLoading] = useState(false)
+  const [staffContextError, setStaffContextError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
+
+  useEffect(() => {
+    let cancelled = false
+    setActiveStaffId(null)
+    setStaffContextError(null)
+    if (!businessId || !staff?.user_id) {
+      setStaffContextLoading(false)
+      return
+    }
+    setStaffContextLoading(true)
+    supabase.from('staff').select('id')
+      .eq('business_id', businessId)
+      .eq('user_id', staff.user_id)
+      .eq('active', true)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) setStaffContextError('We could not confirm your employee profile in this workspace.')
+        setActiveStaffId(data?.id ?? null)
+        setStaffContextLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
   
 
   const tabs = [
@@ -37,6 +65,13 @@ export default function HumanResources() {
     { id: 'training', label: 'Training', icon: GraduationCap },
   ]
 
+  if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view and manage its HR operations." />
+
+  const needsPersonalProfile = ['leave', 'attendance', 'payroll', 'benefits'].includes(activeTab)
+  if (needsPersonalProfile && staffContextLoading) return <AvenizeState kind="loading" title="Checking your employee profile" description="Confirming your access in the selected business workspace." />
+  if (needsPersonalProfile && staffContextError) return <AvenizeState kind="error" title="Employee profile unavailable" description={staffContextError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
+  if (needsPersonalProfile && !activeStaffId) return <AvenizeState kind="empty" title="No employee profile in this workspace" description="Your account does not have an employee record in this subsidiary. You can still manage its HR directory and other HR operations." />
+
   return (
     <div className="pb-20" data-avenize-surface="people" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <AvenizePageHeader title="Human Resources" description="Staff management & HR operations" />
@@ -45,7 +80,7 @@ export default function HumanResources() {
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
-      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={activeStaffId ?? undefined} />}
       {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={staff?.id} />}
       {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={staff?.id} />}
       {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
