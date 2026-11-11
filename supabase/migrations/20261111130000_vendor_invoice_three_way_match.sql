@@ -8,12 +8,13 @@ CREATE INDEX IF NOT EXISTS idx_vendor_invoices_business_created
   ON public.vendor_invoices(business_id, created_at DESC);
 
 DROP POLICY IF EXISTS "vi_business_all" ON public.vendor_invoices;
-CREATE POLICY "vi_business_select_active_member"
+CREATE POLICY "vi_business_select_finance_approver"
   ON public.vendor_invoices FOR SELECT
   USING (EXISTS (
     SELECT 1 FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND s.business_id = vendor_invoices.business_id
+      AND s.role IN ('owner', 'admin', 'manager')
       AND COALESCE(s.active, true) = true
       AND COALESCE(s.is_active, true) = true
   ));
