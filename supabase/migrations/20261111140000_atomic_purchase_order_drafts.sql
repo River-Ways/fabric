@@ -213,6 +213,8 @@ BEGIN
       SELECT 1 FROM public.purchase_order_items pi
       WHERE pi.po_id = v_po.id AND pi.received_quantity < pi.quantity
     ) THEN RAISE EXCEPTION 'All purchase-order quantities must be received before closing'; END IF;
+  ELSIF p_new_status = 'cancelled' THEN
+    IF v_po.status <> 'draft' THEN RAISE EXCEPTION 'Only draft purchase orders can be cancelled during approval'; END IF;
   ELSE
     RAISE EXCEPTION 'Unsupported purchase-order status transition';
   END IF;
