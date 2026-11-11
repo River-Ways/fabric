@@ -8,7 +8,9 @@ INSERT INTO auth.users (id, email) VALUES
   ('e4600000-0000-0000-0000-000000000002', 'approval-requester@integrity.test'),
   ('e4600000-0000-0000-0000-000000000003', 'approval-authorized@integrity.test'),
   ('e4600000-0000-0000-0000-000000000004', 'approval-unrelated@integrity.test'),
-  ('e4600000-0000-0000-0000-000000000005', 'approval-delegate@integrity.test')
+  ('e4600000-0000-0000-0000-000000000005', 'approval-delegate@integrity.test'),
+  ('e4600000-0000-0000-0000-000000000006', 'approval-future@integrity.test'),
+  ('e4600000-0000-0000-0000-000000000007', 'approval-scoped@integrity.test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.organizations (id, name)
@@ -29,7 +31,9 @@ VALUES
   ('e4600000-0000-0000-0000-000000000002', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000002', 'Approval Requester', 'Approval Requester', 'approval-requester@integrity.test', 'staff', 'staff', TRUE, TRUE),
   ('e4600000-0000-0000-0000-000000000003', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000003', 'Approval Authority', 'Approval Authority', 'approval-authorized@integrity.test', 'staff', 'staff', TRUE, TRUE),
   ('e4600000-0000-0000-0000-000000000004', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000004', 'Unrelated Staff', 'Unrelated Staff', 'approval-unrelated@integrity.test', 'staff', 'staff', TRUE, TRUE),
-  ('e4600000-0000-0000-0000-000000000005', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000005', 'Approval Delegate', 'Approval Delegate', 'approval-delegate@integrity.test', 'staff', 'staff', TRUE, TRUE)
+  ('e4600000-0000-0000-0000-000000000005', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000005', 'Approval Delegate', 'Approval Delegate', 'approval-delegate@integrity.test', 'staff', 'staff', TRUE, TRUE),
+  ('e4600000-0000-0000-0000-000000000006', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000006', 'Future Approver', 'Future Approver', 'approval-future@integrity.test', 'staff', 'staff', TRUE, TRUE),
+  ('e4600000-0000-0000-0000-000000000007', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000007', 'Scoped Approver', 'Scoped Approver', 'approval-scoped@integrity.test', 'staff', 'staff', TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.authority_graph (
@@ -70,6 +74,30 @@ INSERT INTO public.authority_graph (
   TRUE
 );
 
+INSERT INTO public.authority_graph (
+  business_id, staff_id, entity_type, authority_type, approval_limit, valid_from, is_active
+) VALUES (
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000006',
+  'expense',
+  'approve',
+  500,
+  NOW() + INTERVAL '1 day',
+  TRUE
+);
+INSERT INTO public.authority_graph (
+  business_id, staff_id, entity_type, authority_type, scope_type, scope_id, approval_limit, is_active
+) VALUES (
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000007',
+  'expense',
+  'approve',
+  'branch',
+  'e4605000-0000-0000-0000-000000000001',
+  500,
+  TRUE
+);
+
 INSERT INTO public.approvals (
   id, business_id, entity_type, entity_id, requester_id,
   current_step, total_steps, status, amount, description
@@ -107,6 +135,20 @@ INSERT INTO public.approvals (
   'e4600000-0000-0000-0000-000000000002',
   1, 2, 'pending', 125, 'Delegated approval visibility probe'
 )
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.approvals (
+  id, business_id, entity_type, entity_id, requester_id,
+  current_step, total_steps, status, amount, description
+) VALUES
+ ('e4603000-0000-0000-0000-000000000005',
+  'e4602000-0000-0000-0000-000000000001', 'expense',
+  'e4604000-0000-0000-0000-000000000005',
+  'e4600000-0000-0000-0000-000000000002', 1, 1, 'pending', 125, 'Future authority probe'),
+ ('e4603000-0000-0000-0000-000000000006',
+  'e4602000-0000-0000-0000-000000000001', 'expense',
+  'e4604000-0000-0000-0000-000000000006',
+  'e4600000-0000-0000-0000-000000000002', 1, 1, 'pending', 125, 'Scoped authority probe')
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
@@ -180,6 +222,56 @@ BEGIN
   RAISE NOTICE 'PASS: delegated approver can see eligible pending approval before acting';
 END
 $delegated_queue_visibility$;
+
+-- Future-dated and non-business-scoped authority must not leak into the queue
+-- or pass the server-side decision gate.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000006', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+DO $future_authority_denied$
+DECLARE v_visible INTEGER; v_actionable INTEGER;
+BEGIN
+  SELECT count(*) INTO v_visible FROM public.approvals WHERE id = 'e4603000-0000-0000-0000-000000000005';
+  SELECT count(*) INTO v_actionable FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000005';
+  IF v_visible <> 0 OR v_actionable <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: future-dated authority appeared in approval queue';
+  END IF;
+  BEGIN
+    PERFORM public.decide_approval_request('e4603000-0000-0000-0000-000000000005', 'approve', 'Future grant must not work');
+    RAISE EXCEPTION 'TEST FAIL: future-dated authority approved a request';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%Approval blocked:%' THEN RAISE; END IF;
+  END;
+  RAISE NOTICE 'PASS: future-dated authority cannot see or approve requests';
+END
+$future_authority_denied$;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000007', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+DO $scoped_authority_denied$
+DECLARE v_visible INTEGER; v_actionable INTEGER;
+BEGIN
+  SELECT count(*) INTO v_visible FROM public.approvals WHERE id = 'e4603000-0000-0000-0000-000000000006';
+  SELECT count(*) INTO v_actionable FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000006';
+  IF v_visible <> 0 OR v_actionable <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: branch-scoped authority appeared as business-wide approval';
+  END IF;
+  BEGIN
+    PERFORM public.decide_approval_request('e4603000-0000-0000-0000-000000000006', 'approve', 'Scoped grant must not work');
+    RAISE EXCEPTION 'TEST FAIL: branch-scoped authority approved a business-wide request';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%Approval blocked:%' THEN RAISE; END IF;
+  END;
+  RAISE NOTICE 'PASS: non-business-scoped authority cannot see or approve business-wide requests';
+END
+$scoped_authority_denied$;
 
 SELECT set_config(
   'request.jwt.claims',
