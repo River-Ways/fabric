@@ -123,6 +123,27 @@ EXCEPTION WHEN raise_exception THEN
 END
 $product$;
 
+DO $write_guard$
+DECLARE v_po UUID;
+BEGIN
+  SELECT id INTO v_po FROM public.purchase_orders WHERE notes = 'Atomic draft test';
+  BEGIN
+    INSERT INTO public.purchase_order_items (po_id, description, quantity, unit_price)
+    VALUES (v_po, 'Direct write attempt', 1, 1);
+    RAISE EXCEPTION 'TEST FAIL: authenticated user inserted a PO line outside the RPC';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: PO line writes are RPC-only';
+  END;
+
+  BEGIN
+    UPDATE public.purchase_orders SET status = 'cancelled' WHERE id = v_po;
+    RAISE EXCEPTION 'TEST FAIL: authenticated user changed PO status outside the RPC';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: PO header/status writes are RPC-only';
+  END;
+END
+$write_guard$;
+
 DO $status$
 DECLARE v_po UUID; v_status TEXT;
 BEGIN
