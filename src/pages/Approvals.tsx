@@ -22,6 +22,8 @@ export default function Approvals() {
   const [selectedRequest, setSelectedRequest] = useState<ApprovalRequest | null>(null)
   const [actionComment, setActionComment] = useState('')
   const [processing, setProcessing] = useState(false)
+  const [actionableApprovalIds, setActionableApprovalIds] = useState<Set<string>>(new Set())
+  const [actionabilityError, setActionabilityError] = useState<string | null>(null)
   const [filterStatus, setFilterStatus] = useState<'pending' | 'all'>('pending')
   const [filterType, setFilterType] = useState<string>('all')
 
@@ -33,6 +35,8 @@ export default function Approvals() {
     if (!staff?.business_id || !staff?.role) {
       setPending([])
       setHistory([])
+      setActionableApprovalIds(new Set())
+      setActionabilityError(null)
       setLoadError('Select an active business workspace to view approval requests.')
       setLoading(false)
       return
@@ -61,10 +65,22 @@ export default function Approvals() {
         .limit(20)
       if (historyError) throw historyError
 
+      const { data: actionableData, error: actionableError } = await supabase.rpc('current_actionable_approval_ids')
+      if (actionableError) {
+        console.error('Could not confirm approval authority:', actionableError)
+        setActionableApprovalIds(new Set())
+        setActionabilityError('Your approval authority could not be confirmed. Decisions are disabled until the queue is refreshed.')
+      } else {
+        setActionableApprovalIds(new Set((actionableData || []) as string[]))
+        setActionabilityError(null)
+      }
+
       setPending(pendingData || [])
       setHistory(historyData || [])
     } catch (error) {
       console.error('Failed to load approvals:', error)
+      setActionableApprovalIds(new Set())
+      setActionabilityError(null)
       setLoadError('Approval requests and history could not be loaded. Your existing records have not been changed.')
       showToast('Approvals could not be loaded. Retry to refresh the queue.', 'error')
     } finally {
@@ -209,6 +225,7 @@ export default function Approvals() {
           <div className="space-y-3">
             {filteredPending.map(request => {
               const TypeIcon = getTypeIcon(request.type)
+              const canAct = actionableApprovalIds.has(request.id)
               return (
                 <div
                   key={request.id}
@@ -247,6 +264,7 @@ export default function Approvals() {
                       </div>
                       
                       <div className="flex items-center gap-2 mt-4">
+                        {canAct && <>
                         <button
                           onClick={() => handleApprove(request)}
                           disabled={processing}
@@ -255,6 +273,7 @@ export default function Approvals() {
                           <Check size={18} />
                           Approve
                         </button>
+                        </>}
                         <button
                           onClick={() => { setActionComment(''); setSelectedRequest(request) }}
                           disabled={processing}
@@ -270,6 +289,14 @@ export default function Approvals() {
                           View Details
                         </button>
                       </div>
+                      </div>
+                      {!canAct && (
+                        <p role="status" className="mt-3 text-xs text-[var(--av-text-secondary)]">
+                          {request.requester_id === staff?.id
+                            ? 'You submitted this request. Another authorized approver must decide it.'
+                            : actionabilityError || 'You can review this request, but your current approval authority does not permit a decision.'}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -373,7 +400,7 @@ export default function Approvals() {
                 </div>
               )}
 
-              <div>
+              {actionableApprovalIds.has(selectedRequest.id) ? <div>
                 <label className="block text-sm font-medium text-[var(--av-text)] mb-2">
                   Decision note
                 </label>
@@ -386,7 +413,7 @@ export default function Approvals() {
                   placeholder="Add context for this decision..."
                 />
                 <p className="mt-1 text-xs text-[var(--av-text-secondary)]">A rejection requires a reason of at least 8 characters. Approval notes are optional.</p>
-              </div>
+              </div> : <p role="status" className="text-sm text-[var(--av-text-secondary)]">{selectedRequest.requester_id === staff?.id ? 'You submitted this request. Another authorized approver must decide it.' : actionabilityError || 'You can review this request, but your current approval authority does not permit a decision.'}</p>}
             </div>
 
             <div className="p-6 border-t border-[var(--av-border-strong)] flex gap-3">
@@ -396,20 +423,22 @@ export default function Approvals() {
               >
                 Cancel
               </button>
-              <button
-                onClick={() => handleReject(selectedRequest)}
-                disabled={processing || actionComment.trim().length < 8}
-                className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)]"
-              >
-                Reject
-              </button>
-              <button
-                onClick={() => handleApprove(selectedRequest)}
-                disabled={processing}
-                className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700"
-              >
-                Approve
-              </button>
+              {actionableApprovalIds.has(selectedRequest.id) && <>
+                <button
+                  onClick={() => handleReject(selectedRequest)}
+                  disabled={processing || actionComment.trim().length < 8}
+                  className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)]"
+                >
+                  Reject
+                </button>
+                <button
+                  onClick={() => handleApprove(selectedRequest)}
+                  disabled={processing}
+                  className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700"
+                >
+                  Approve
+                </button>
+              </>}
             </div>
           </div>
         </div>
