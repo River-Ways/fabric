@@ -586,12 +586,20 @@ export default function RecruitmentPage() {
                               )}
                             </>
                           )}
-                          <a
-                            href={`/app/leads?source=recruitment&job=${posting.id}`}
-                            className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary-soft)] text-[var(--av-primary)] border border-[var(--av-primary-soft)] rounded-lg text-sm hover:bg-[var(--av-primary-soft)]"
-                          >
-                            <Users className="w-4 h-4" /> View Applications
-                          </a>
+                          {canManage && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setActiveTab('applications')
+                                setStatusFilter('all')
+                                setSearchQuery(posting.title)
+                              }}
+                              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary-soft)] text-[var(--av-primary)] border border-[var(--av-primary-soft)] rounded-lg text-sm hover:bg-[var(--av-primary-soft)]"
+                            >
+                              <Users className="w-4 h-4" /> View applications
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
