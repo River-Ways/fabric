@@ -65,6 +65,7 @@ export default function VendorInvoices() {
   })
 
   const canMatch = ['owner', 'admin', 'manager'].includes(staff?.role || '')
+  const canManageInvoices = canMatch
 
   const load = useCallback(async () => {
     if (!staff?.business_id) {
@@ -186,16 +187,17 @@ export default function VendorInvoices() {
         title="Vendor invoices"
         description="Match vendor charges against the purchase order and goods actually received before releasing them to a payment workflow."
       >
-        <button
+        {canManageInvoices && <button
           onClick={() => setShowForm(value => !value)}
           disabled={purchaseOrders.length === 0}
           className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-[var(--av-primary)] px-4 py-2 font-medium text-[var(--av-on-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={17} /> Record invoice
-        </button>
+        </button>}
       </AvenizePageHeader>
+      {!canManageInvoices && <p className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">Vendor invoices contain sensitive financial details. Recording, viewing and matching invoices is limited to owners, admins and managers.</p>}
 
-      {showForm && (
+      {showForm && canManageInvoices && (
         <section className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 space-y-4">
           <div>
             <h2 className="font-semibold text-[var(--av-text)]">Record a vendor invoice</h2>
