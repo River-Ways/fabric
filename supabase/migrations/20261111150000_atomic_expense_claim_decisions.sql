@@ -109,3 +109,7 @@ REVOKE ALL ON FUNCTION public.decide_expense_claim(UUID, TEXT, TEXT)
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.decide_expense_claim(UUID, TEXT, TEXT)
   TO authenticated;
+
+-- Authenticated clients may submit and read claims, but every claim state
+-- transition must pass through a SECURITY DEFINER workflow with actor checks.
+REVOKE UPDATE ON public.expense_claims FROM PUBLIC, anon, authenticated;
