@@ -48,6 +48,18 @@ EXCEPTION WHEN raise_exception THEN
 END
 $self$;
 
+DO $write_guard$
+BEGIN
+  BEGIN
+    UPDATE public.expense_claims SET status = 'reimbursed'
+    WHERE id = 'e5103000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: authenticated client changed claim status directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: authenticated clients cannot bypass the decision RPC';
+  END;
+END
+$write_guard$;
+
 RESET ROLE;
 
 DO $audit$
