@@ -388,16 +388,26 @@ export default function PayrollPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {loading ? (
+                {payrollRuns.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center">
-                      <div className="animate-spin w-8 h-8 border-2 border-[var(--av-primary)] border-t-transparent rounded-full mx-auto"></div>
-                    </td>
-                  </tr>
-                ) : payrollRuns.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-[var(--av-text-muted)]">
-                      No payroll runs found
+                    <td colSpan={6} className="px-4 py-10">
+                      <div className="mx-auto flex max-w-lg flex-col items-center text-center">
+                        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--av-primary-soft)]">
+                          <FileText className="h-6 w-6 text-[var(--av-primary)]" />
+                        </div>
+                        <p className="font-semibold text-[var(--av-text)]">No payroll runs yet</p>
+                        <p className="mt-1 max-w-sm text-sm text-[var(--av-text-secondary)]">
+                          Create a payroll run to review employee pay, deductions and approvals in one place.
+                        </p>
+                        {canManage && (
+                          <button type="button" onClick={() => openModal()} disabled={!!staffLoadError}
+                            title={staffLoadError || 'Start your first payroll run'}
+                            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--av-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                            <Plus className="h-4 w-4" /> New payroll run
+                          </button>
+                        )}
+                        {staffLoadError && <p className="mt-2 text-xs text-[var(--av-warning)]">{staffLoadError}</p>}
+                      </div>
                     </td>
                   </tr>
                 ) : (
