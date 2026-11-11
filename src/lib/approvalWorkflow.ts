@@ -367,13 +367,8 @@ async function executePostApprovalActions(request: ApprovalRequest) {
       }
       break
     case 'purchase_order':
-      {
-        const { error } = await supabase
-          .from('purchase_orders')
-          .update({ status: 'approved' })
-          .eq('id', request.entity_id)
-        if (error) throw error
-      }
+      // Approval does not send a purchase order. It remains a draft until an
+      // authorized procurement decision records the external send action.
       break
     case 'invoice':
       {
@@ -409,13 +404,8 @@ async function executePostRejectionActions(request: ApprovalRequest) {
       }
       break
     case 'purchase_order':
-      {
-        const { error } = await supabase
-          .from('purchase_orders')
-          .update({ status: 'rejected' })
-          .eq('id', request.entity_id)
-        if (error) throw error
-      }
+      // A rejected approval leaves the PO draft; it is not silently sent or
+      // changed to a status outside the purchase_orders state contract.
       break
   }
 }
