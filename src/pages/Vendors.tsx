@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, MapPin, Building2, CreditCard } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -18,7 +18,8 @@ interface Vendor {
 }
 
 export default function Vendors() {
-  const { staff } = useAuth()
+  const { businessId } = useActiveWorkspaceStaff()
+  const requestIdRef = useRef(0)
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -35,10 +36,16 @@ export default function Vendors() {
     is_active: true,
   })
 
-  useEffect(() => { fetchVendors() }, [staff])
+  useEffect(() => {
+    setVendors([])
+    void fetchVendors()
+    return () => { requestIdRef.current += 1 }
+  }, [businessId])
 
   async function fetchVendors() {
-    if (!staff?.business_id) {
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = businessId
+    if (!targetBusinessId) {
       setLoadError('Choose a business workspace to view its vendors.')
       setLoading(false)
       return
@@ -48,8 +55,9 @@ export default function Vendors() {
     const { data, error } = await supabase
       .from('vendors')
       .select('*')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', targetBusinessId)
       .order('name')
+    if (requestId !== requestIdRef.current) return
     if (error) {
       console.error('Error loading vendors:', error)
       setLoadError('Vendor records could not be loaded. Your existing records have not been changed.')
@@ -80,9 +88,9 @@ export default function Vendors() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
     const payload = {
-      business_id: staff.business_id,
+      business_id: businessId,
       name: form.name,
       email: form.email || null,
       phone: form.phone || null,
@@ -92,7 +100,7 @@ export default function Vendors() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id)
+        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('vendors').insert(payload)
@@ -108,7 +116,7 @@ export default function Vendors() {
 
   async function remove(v: Vendor) {
     if (!confirm(`Remove ${v.name}? Existing POs keep their vendor link.`)) return
-    const { error } = await supabase.from('vendors').delete().eq('id', v.id)
+    const { error } = await supabase.from('vendors').delete().eq('id', v.id).eq('business_id', businessId)
     if (error) { alert('Could not remove the vendor — they may be referenced by purchase orders.'); return }
     fetchVendors()
   }
