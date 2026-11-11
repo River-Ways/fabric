@@ -7,7 +7,8 @@ INSERT INTO auth.users (id, email) VALUES
   ('e4600000-0000-0000-0000-000000000001', 'approval-owner@integrity.test'),
   ('e4600000-0000-0000-0000-000000000002', 'approval-requester@integrity.test'),
   ('e4600000-0000-0000-0000-000000000003', 'approval-authorized@integrity.test'),
-  ('e4600000-0000-0000-0000-000000000004', 'approval-unrelated@integrity.test')
+  ('e4600000-0000-0000-0000-000000000004', 'approval-unrelated@integrity.test'),
+  ('e4600000-0000-0000-0000-000000000005', 'approval-delegate@integrity.test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.organizations (id, name)
@@ -27,7 +28,8 @@ VALUES
   ('e4600000-0000-0000-0000-000000000001', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000001', 'Approval Owner', 'Approval Owner', 'approval-owner@integrity.test', 'owner', 'owner', TRUE, TRUE),
   ('e4600000-0000-0000-0000-000000000002', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000002', 'Approval Requester', 'Approval Requester', 'approval-requester@integrity.test', 'staff', 'staff', TRUE, TRUE),
   ('e4600000-0000-0000-0000-000000000003', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000003', 'Approval Authority', 'Approval Authority', 'approval-authorized@integrity.test', 'staff', 'staff', TRUE, TRUE),
-  ('e4600000-0000-0000-0000-000000000004', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000004', 'Unrelated Staff', 'Unrelated Staff', 'approval-unrelated@integrity.test', 'staff', 'staff', TRUE, TRUE)
+  ('e4600000-0000-0000-0000-000000000004', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000004', 'Unrelated Staff', 'Unrelated Staff', 'approval-unrelated@integrity.test', 'staff', 'staff', TRUE, TRUE),
+  ('e4600000-0000-0000-0000-000000000005', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000005', 'Approval Delegate', 'Approval Delegate', 'approval-delegate@integrity.test', 'staff', 'staff', TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.authority_graph (
@@ -54,6 +56,19 @@ INSERT INTO public.authority_graph (
   500,
   TRUE
 );
+INSERT INTO public.authority_graph (
+  business_id, staff_id, delegate_to, entity_type, authority_type,
+  approval_limit, delegation_active, is_active
+) VALUES (
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000005',
+  'expense',
+  'approve',
+  500,
+  TRUE,
+  TRUE
+);
 
 INSERT INTO public.approvals (
   id, business_id, entity_type, entity_id, requester_id,
@@ -78,6 +93,19 @@ INSERT INTO public.approvals (
   'e4604000-0000-0000-0000-000000000003',
   'e4600000-0000-0000-0000-000000000002',
   1, 2, 'pending', 125, 'Multi-step approval repeat actor probe'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.approvals (
+  id, business_id, entity_type, entity_id, requester_id,
+  current_step, total_steps, status, amount, description
+) VALUES (
+  'e4603000-0000-0000-0000-000000000004',
+  'e4602000-0000-0000-0000-000000000001',
+  'expense',
+  'e4604000-0000-0000-0000-000000000004',
+  'e4600000-0000-0000-0000-000000000002',
+  1, 2, 'pending', 125, 'Delegated approval visibility probe'
 )
 ON CONFLICT (id) DO NOTHING;
 
@@ -116,19 +144,42 @@ DO $unrelated_queue_visibility$
 DECLARE v_approvals INTEGER; v_actions INTEGER; v_view INTEGER; v_actionable INTEGER;
 BEGIN
   SELECT count(*) INTO v_approvals FROM public.approvals
-  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+  WHERE id IN ('e4603000-0000-0000-0000-000000000001','e4603000-0000-0000-0000-000000000004');
   SELECT count(*) INTO v_actions FROM public.approval_actions
-  WHERE approval_id = 'e4603000-0000-0000-0000-000000000001';
+  WHERE approval_id IN ('e4603000-0000-0000-0000-000000000001','e4603000-0000-0000-0000-000000000004');
   SELECT count(*) INTO v_actionable FROM public.current_actionable_approval_ids() AS actionable(id)
-  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+  WHERE id IN ('e4603000-0000-0000-0000-000000000001','e4603000-0000-0000-0000-000000000004');
   SELECT count(*) INTO v_view FROM public.approval_requests
-  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+  WHERE id IN ('e4603000-0000-0000-0000-000000000001','e4603000-0000-0000-0000-000000000004');
   IF v_approvals <> 0 OR v_actions <> 0 OR v_view <> 0 OR v_actionable <> 0 THEN
     RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data (base %, audit %, view %)', v_approvals, v_actions, v_view;
   END IF;
   RAISE NOTICE 'PASS: unrelated staff cannot see approval queue, view or audit';
 END
 $unrelated_queue_visibility$;
+
+-- Delegated approvers must also see a pending request before they have an
+-- approval_actions row; delegation is business-, entity- and amount-scoped.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000005', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+DO $delegated_queue_visibility$
+DECLARE v_approval INTEGER; v_view INTEGER; v_actionable INTEGER;
+BEGIN
+  SELECT count(*) INTO v_approval FROM public.approvals
+  WHERE id = 'e4603000-0000-0000-0000-000000000004';
+  SELECT count(*) INTO v_view FROM public.approval_requests
+  WHERE id = 'e4603000-0000-0000-0000-000000000004';
+  SELECT count(*) INTO v_actionable FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000004';
+  IF v_approval <> 1 OR v_view <> 1 OR v_actionable <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: delegated approver cannot see an eligible pending request (base %, view %, actionable %)', v_approval, v_view, v_actionable;
+  END IF;
+  RAISE NOTICE 'PASS: delegated approver can see eligible pending approval before acting';
+END
+$delegated_queue_visibility$;
 
 SELECT set_config(
   'request.jwt.claims',
