@@ -6,6 +6,7 @@ import AvenizeState from '../components/AvenizeState'
 
 import { useState, useEffect, useMemo } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -72,6 +73,9 @@ const STATUS_LABELS = {
 
 export default function PayrollPage() {
   const { staff } = useAuth()
+  const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
+  const activeRole = accessibleBusinesses.find(item => item.business_id === businessId)?.access_role ?? ''
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
@@ -93,15 +97,15 @@ export default function PayrollPage() {
     period_end: '',
   })
 
-  const canViewPayroll = ['owner', 'admin', 'manager'].includes(staff?.role || '')
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'payroll', 'manage') : false
-  const canApprove = staff ? hasPermission(staff.role || 'staff', 'payroll', 'approve') : false
+  const canViewPayroll = ['owner', 'admin', 'manager'].includes(activeRole)
+  const canManage = hasPermission(activeRole || 'staff', 'payroll', 'manage')
+  const canApprove = hasPermission(activeRole || 'staff', 'payroll', 'approve')
 
   useEffect(() => {
-    if (staff?.business_id && canViewPayroll) {
+    if (businessId && canViewPayroll) {
       void fetchPayrollRuns()
       if (canManage) void fetchStaff()
-    } else if (staff?.business_id) {
+    } else if (businessId) {
       setPayrollRuns([])
       setLoading(false)
       setLoadError(null)
@@ -111,10 +115,10 @@ export default function PayrollPage() {
       setLoading(false)
       setStaffLoadError('An active business workspace is required to load staff for payroll.')
     }
-  }, [staff?.business_id, staff?.role, canViewPayroll, canManage])
+  }, [businessId, activeRole, canViewPayroll, canManage])
 
   async function fetchPayrollRuns() {
-    if (!staff?.business_id || !canViewPayroll) {
+    if (!businessId || !canViewPayroll) {
       setLoadError('Choose a business workspace to view payroll records.')
       setLoading(false)
       return
@@ -129,7 +133,7 @@ export default function PayrollPage() {
           *,
           payroll_items(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -144,7 +148,7 @@ export default function PayrollPage() {
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id || !canManage) {
+    if (!businessId || !canManage) {
       setStaffLoadError('An active business workspace is required to load staff for payroll.')
       return
     }
@@ -154,7 +158,7 @@ export default function PayrollPage() {
       const { data, error } = await supabase
         .from('staff')
         .select('id, full_name, email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('full_name')
       if (error) throw error
@@ -209,7 +213,8 @@ export default function PayrollPage() {
     return { totalRuns, pendingRuns, paidRuns, totalPaid }
   }, [payrollRuns])
 
-  if (staff?.business_id && !canViewPayroll) {
+  if (businessLoading) return <AvenizeState kind="loading" title="Checking payroll access" description="Confirming the active subsidiary before loading payroll records." />
+  if (businessId && !canViewPayroll) {
     return (
       <div className="pb-20">
         <AvenizePageHeader title="Payroll" description="Restricted workforce compensation workspace." />
@@ -252,7 +257,7 @@ export default function PayrollPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       if (!formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
@@ -260,7 +265,7 @@ export default function PayrollPage() {
         return
       }
       const { data, error } = await supabase.rpc('create_payroll_run', {
-        p_business_id: staff.business_id,
+        p_business_id: businessId,
         p_period_start: formData.period_start,
         p_period_end: formData.period_end,
       })
@@ -280,7 +285,7 @@ export default function PayrollPage() {
   }
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
-    if (!staff?.business_id || newStatus !== 'approved' || run.status !== 'calculated' || !canApprove) {
+    if (!businessId || newStatus !== 'approved' || run.status !== 'calculated' || !canApprove) {
       showToast('This payroll transition is unavailable until its calculation and approval controls are verified.', 'error')
       return
     }
