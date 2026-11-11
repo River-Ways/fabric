@@ -387,8 +387,10 @@ export default function PayrollPage() {
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
-                {payrollRuns.length === 0 ? (
+              <tbody className="divide-y divide-[var(--av-border)]">
+                {loading ? (
+                  <tr><td colSpan={6} className="px-4 py-8"><AvenizeState kind="loading" title="Loading payroll runs" description="Checking the latest payroll periods and approval status." compact /></td></tr>
+                ) : payrollRuns.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-10">
                       <div className="mx-auto flex max-w-lg flex-col items-center text-center">
