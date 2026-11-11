@@ -1,0 +1,129 @@
+-- Vendor invoice three-way matching: compare invoice value with received PO value,
+-- prevent duplicate supplier references, and enforce active tenant membership.
+
+BEGIN;
+
+INSERT INTO auth.users (id, email) VALUES
+  ('e4900000-0000-0000-0000-000000000001', 'invoice-owner@integrity.test'),
+  ('e4900000-0000-0000-0000-000000000002', 'invoice-foreign@integrity.test')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.organizations (id, name) VALUES
+  ('e4901000-0000-0000-0000-000000000001', 'Invoice Org A'),
+  ('e4901000-0000-0000-0000-000000000002', 'Invoice Org B')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.businesses (id, name, organization_id) VALUES
+  ('e4902000-0000-0000-0000-000000000001', 'Invoice Business A', 'e4901000-0000-0000-0000-000000000001'),
+  ('e4902000-0000-0000-0000-000000000002', 'Invoice Business B', 'e4901000-0000-0000-0000-000000000002')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
+VALUES
+  ('e4900000-0000-0000-0000-000000000001', 'e4902000-0000-0000-0000-000000000001', 'e4900000-0000-0000-0000-000000000001', 'Invoice Owner A', 'Invoice Owner A', 'invoice-owner@integrity.test', 'owner', 'owner', TRUE, TRUE),
+  ('e4900000-0000-0000-0000-000000000002', 'e4902000-0000-0000-0000-000000000002', 'e4900000-0000-0000-0000-000000000002', 'Invoice Owner B', 'Invoice Owner B', 'invoice-foreign@integrity.test', 'owner', 'owner', TRUE, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.vendors (id, business_id, name, is_active)
+VALUES
+  ('e4903000-0000-0000-0000-000000000001', 'e4902000-0000-0000-0000-000000000001', 'Invoice Vendor A', TRUE),
+  ('e4903000-0000-0000-0000-000000000002', 'e4902000-0000-0000-0000-000000000002', 'Invoice Vendor B', TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.purchase_orders (
+  id, business_id, vendor_id, po_number, status, total_amount, currency, created_by
+) VALUES
+  ('e4904000-0000-0000-0000-000000000001', 'e4902000-0000-0000-0000-000000000001', 'e4903000-0000-0000-0000-000000000001', 'PO-INV-TEST-A', 'received', 300, 'NGN', 'e4900000-0000-0000-0000-000000000001'),
+  ('e4904000-0000-0000-0000-000000000002', 'e4902000-0000-0000-0000-000000000002', 'e4903000-0000-0000-0000-000000000002', 'PO-INV-TEST-B', 'received', 100, 'NGN', 'e4900000-0000-0000-0000-000000000002')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.purchase_order_items (id, po_id, product_id, description, quantity, unit_price, received_quantity)
+VALUES
+  ('e4905000-0000-0000-0000-000000000001', 'e4904000-0000-0000-0000-000000000001', NULL, 'Received item', 3, 100, 2),
+  ('e4905000-0000-0000-0000-000000000002', 'e4904000-0000-0000-0000-000000000002', NULL, 'Foreign item', 1, 100, 1)
+ON CONFLICT (id) DO NOTHING;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4900000-0000-0000-0000-000000000001', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+SELECT public.record_vendor_invoice(
+  'e4904000-0000-0000-0000-000000000001',
+  'SUP-INV-001', 200, 'NGN', CURRENT_DATE, CURRENT_DATE + 30, 'Two units received'
+);
+
+DO $duplicate$
+BEGIN
+  PERFORM public.record_vendor_invoice(
+    'e4904000-0000-0000-0000-000000000001',
+    'sup-inv-001', 200, 'NGN', NULL, NULL, NULL
+  );
+  RAISE EXCEPTION 'TEST FAIL: duplicate vendor invoice reference was accepted';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%already been recorded%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: duplicate vendor invoice reference rejected';
+END
+$duplicate$;
+
+SELECT public.record_vendor_invoice(
+  'e4904000-0000-0000-0000-000000000001',
+  'SUP-INV-002', 225, 'NGN', CURRENT_DATE, NULL, NULL
+);
+
+DO $mismatch$
+DECLARE v_id UUID;
+BEGIN
+  SELECT id INTO v_id FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-002';
+  PERFORM public.match_vendor_invoice(v_id);
+  RAISE EXCEPTION 'TEST FAIL: invoice with 25 NGN variance was matched';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%Three-way match failed%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: invoice amount variance rejected';
+END
+$mismatch$;
+
+DO $tenant$
+BEGIN
+  PERFORM public.record_vendor_invoice(
+    'e4904000-0000-0000-0000-000000000002',
+    'FOREIGN-INV-001', 100, 'NGN', NULL, NULL, NULL
+  );
+  RAISE EXCEPTION 'TEST FAIL: foreign-business invoice was recorded';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%not found%' AND SQLERRM NOT LIKE '%not an active member%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: cross-business invoice recording rejected';
+END
+$tenant$;
+
+DO $match$
+DECLARE
+  v_id UUID;
+  v_result RECORD;
+BEGIN
+  SELECT id INTO v_id FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-001';
+  SELECT * INTO v_result FROM public.match_vendor_invoice(v_id);
+  IF v_result.status <> 'matched' OR v_result.received_value <> 200
+     OR v_result.invoice_amount <> 200 OR v_result.variance <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: exact three-way match returned unexpected values';
+  END IF;
+  RAISE NOTICE 'PASS: exact received-value/invoice match approved';
+END
+$match$;
+
+DO $assert$
+BEGIN
+  IF (SELECT status FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-001') <> 'matched' THEN
+    RAISE EXCEPTION 'TEST FAIL: matched invoice status not persisted';
+  END IF;
+  IF (SELECT status FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-002') <> 'pending_match' THEN
+    RAISE EXCEPTION 'TEST FAIL: failed match changed invoice status';
+  END IF;
+  RAISE NOTICE 'PASS: match failure leaves invoice pending and match success is recorded';
+END
+$assert$;
+
+RESET ROLE;
+ROLLBACK;
