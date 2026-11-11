@@ -68,6 +68,8 @@ export default function PurchaseOrders() {
   const [pendingDelete, setPendingDelete] = useState<PurchaseOrder | null>(null)
   const [statusBusy, setStatusBusy] = useState(false)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [savingPO, setSavingPO] = useState(false)
+  const [receivingBusy, setReceivingBusy] = useState(false)
 
   const [form, setForm] = useState({
     vendor_id: '',
@@ -187,10 +189,11 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !form.vendor_id) return
+    if (!staff?.business_id || !form.vendor_id || savingPO) return
     const validLines = form.lines.filter(l => l.description.trim() && Number(l.quantity) > 0 && Number(l.unit_price) >= 0)
     if (validLines.length === 0) { showToast('Add at least one valid line item before saving.', 'error'); return }
 
+    setSavingPO(true)
     try {
       const { data, error } = await supabase.rpc('save_purchase_order_draft', {
         p_po_id: editing?.id || null,
@@ -215,6 +218,8 @@ export default function PurchaseOrders() {
       console.error('Error saving PO:', error)
       const message = (error as { message?: string })?.message
       showToast(message || 'Could not save the purchase order. No changes were confirmed.', 'error')
+    } finally {
+      setSavingPO(false)
     }
   }
 
@@ -267,7 +272,7 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO) return
+    if (!staff?.business_id || !receivingPO || receivingBusy) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { showToast('Enter a received quantity for at least one line.', 'error'); return }
     const fractionalStockLine = lines.find(line => {
@@ -279,6 +284,7 @@ export default function PurchaseOrders() {
       return
     }
 
+    setReceivingBusy(true)
     try {
       const { data, error } = await supabase.rpc('record_goods_receipt', {
         p_po_id: receivingPO.id,
@@ -298,6 +304,8 @@ export default function PurchaseOrders() {
       console.error('Error recording receipt:', error)
       const message = (error as { message?: string })?.message
       showToast(message || 'Could not record the goods receipt. No receipt was confirmed.', 'error')
+    } finally {
+      setReceivingBusy(false)
     }
   }
 
@@ -492,12 +500,12 @@ export default function PurchaseOrders() {
       )}
 
       {/* PO create/edit modal */}
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? `Edit ${editing.po_number}` : 'New Purchase Order'} size="lg"
+      <Modal isOpen={showModal} onClose={() => { if (!savingPO) setShowModal(false) }} title={editing ? `Edit ${editing.po_number}` : 'New Purchase Order'} size="lg"
         footer={
           <div className="px-6 pb-5">
             <AvenizeActionFooter
-              secondary={{ label: 'Cancel', onClick: () => setShowModal(false) }}
-              primary={{ label: editing ? 'Save Changes' : 'Create Draft PO', type: 'submit', form: 'form-showModal' }}
+              secondary={{ label: 'Cancel', onClick: () => setShowModal(false), disabled: savingPO }}
+              primary={{ label: savingPO ? 'Saving…' : editing ? 'Save Changes' : 'Create Draft PO', type: 'submit', form: 'form-showModal', disabled: savingPO, loading: savingPO }}
             />
           </div>
         }
@@ -612,12 +620,12 @@ export default function PurchaseOrders() {
       </Modal>
 
       {/* Goods receipt modal */}
-      <Modal isOpen={showReceiveModal} onClose={() => setShowReceiveModal(false)} title={`Record Receipt — ${receivingPO?.po_number}`} size="md"
+      <Modal isOpen={showReceiveModal} onClose={() => { if (!receivingBusy) setShowReceiveModal(false) }} title={`Record Receipt — ${receivingPO?.po_number}`} size="md"
         footer={
           <div className="px-6 pb-5">
             <AvenizeActionFooter
-              secondary={{ label: 'Cancel', onClick: () => setShowReceiveModal(false) }}
-              primary={{ label: 'Record Receipt', type: 'submit', form: 'form-showReceiveModal' }}
+              secondary={{ label: 'Cancel', onClick: () => setShowReceiveModal(false), disabled: receivingBusy }}
+              primary={{ label: receivingBusy ? 'Recording…' : 'Record Receipt', type: 'submit', form: 'form-showReceiveModal', disabled: receivingBusy, loading: receivingBusy }}
             />
           </div>
         }
