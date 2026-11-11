@@ -138,9 +138,9 @@ BEGIN
      OR v_saved.reviewee_id <> '59990000-0000-0000-0000-000000000304'
      OR v_saved.reviewer_id <> '59990000-0000-0000-0000-000000000302'
      OR v_saved.overall_rating <> 4.5
-     OR v_saved.ratings->>'teamwork' <> '5'
-     OR v_saved.areas_for_improvement <> 'Improve prioritization'
-     OR v_saved.goals NOT LIKE '%Delivered goals%' THEN
+     OR COALESCE(v_saved.ratings->>'teamwork', '') <> '5'
+     OR COALESCE(v_saved.areas_for_improvement, '') <> 'Improve prioritization'
+     OR COALESCE(v_saved.goals, '') NOT LIKE '%Delivered goals%' THEN
     RAISE EXCEPTION 'TEST FAIL: guarded review save did not bind reviewer, business and canonical ratings';
   END IF;
   PERFORM public.save_performance_review(
