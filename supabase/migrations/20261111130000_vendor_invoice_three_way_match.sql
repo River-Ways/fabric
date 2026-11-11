@@ -77,10 +77,13 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM public.purchase_order_items pi
-    WHERE pi.po_id = v_po.id AND pi.received_quantity > 0
+    SELECT 1
+    FROM public.goods_receipts gr
+    JOIN public.goods_receipt_lines grl ON grl.goods_receipt_id = gr.id
+    WHERE gr.po_id = v_po.id
+      AND gr.business_id = v_po.business_id
   ) THEN
-    RAISE EXCEPTION 'No goods have been received against this purchase order';
+    RAISE EXCEPTION 'No goods-receipt evidence exists for this purchase order';
   END IF;
 
   IF upper(COALESCE(v_po.currency, 'NGN')) <> upper(BTRIM(p_currency)) THEN
@@ -164,10 +167,31 @@ BEGIN
     RAISE EXCEPTION 'Invoice currency does not match the purchase order';
   END IF;
 
-  SELECT round(COALESCE(SUM(pi.received_quantity * pi.unit_price), 0), 2)
+  IF EXISTS (
+    SELECT 1
+    FROM public.purchase_order_items pi
+    LEFT JOIN (
+      SELECT grl.po_item_id, SUM(grl.quantity_received) AS receipt_quantity
+      FROM public.goods_receipt_lines grl
+      JOIN public.goods_receipts gr ON gr.id = grl.goods_receipt_id
+      WHERE gr.po_id = v_invoice.po_id
+        AND gr.business_id = v_invoice.business_id
+      GROUP BY grl.po_item_id
+    ) received ON received.po_item_id = pi.id
+    WHERE pi.po_id = v_invoice.po_id
+      AND COALESCE(received.receipt_quantity, 0) <> pi.received_quantity
+  ) THEN
+    RAISE EXCEPTION 'Goods-receipt evidence does not reconcile with purchase-order received quantities';
+  END IF;
+
+  SELECT round(COALESCE(SUM(grl.quantity_received * pi.unit_price), 0), 2)
   INTO v_received_value
-  FROM public.purchase_order_items pi
-  WHERE pi.po_id = v_invoice.po_id;
+  FROM public.goods_receipts gr
+  JOIN public.goods_receipt_lines grl ON grl.goods_receipt_id = gr.id
+  JOIN public.purchase_order_items pi ON pi.id = grl.po_item_id
+  WHERE gr.po_id = v_invoice.po_id
+    AND gr.business_id = v_invoice.business_id
+    AND pi.po_id = v_invoice.po_id;
 
   IF v_received_value <= 0 THEN RAISE EXCEPTION 'No received goods value is available to match'; END IF;
 
