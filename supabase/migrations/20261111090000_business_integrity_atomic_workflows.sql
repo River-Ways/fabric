@@ -67,6 +67,14 @@ BEGIN
     RAISE EXCEPTION 'leave request is outside the active business' USING ERRCODE = '42501';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.staff requester
+    WHERE requester.id = v_request.staff_id
+      AND requester.user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'You cannot decide your own leave request' USING ERRCODE = '42501';
+  END IF;
+
   -- The balance RPC performs its own actor, target-staff and balance checks.
   -- Calling it in this transaction means a balance failure rolls back the
   -- request transition and history insert as well.
@@ -94,13 +102,63 @@ BEGIN
     v_request.id,
     p_decision,
     v_actor.id,
-    CASE WHEN p_decision = 'reject' THEN BTRIM(p_rejection_reason) ELSE NULL END
+    NULLIF(BTRIM(COALESCE(p_rejection_reason, '')), '')
   );
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.decide_leave_request(UUID, TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.decide_leave_request(UUID, TEXT, TEXT) TO authenticated;
+
+-- Preserve the older approval RPC contract while routing it through the
+-- guarded, audited decision path.
+CREATE OR REPLACE FUNCTION public.approve_leave_request(
+  p_request_id UUID,
+  p_approved_by UUID,
+  p_comments TEXT DEFAULT NULL
+)
+RETURNS public.leave_requests
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $
+DECLARE
+  v_request public.leave_requests%ROWTYPE;
+  v_actor public.staff%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.leave_requests
+  WHERE id = p_request_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Leave request not found';
+  END IF;
+
+  SELECT * INTO v_actor
+  FROM public.staff
+  WHERE user_id = auth.uid()
+    AND business_id = v_request.business_id
+    AND COALESCE(active, TRUE) = TRUE
+    AND COALESCE(is_active, TRUE) = TRUE
+  LIMIT 1;
+  IF v_actor.id IS NULL
+     OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager')
+     OR p_approved_by IS DISTINCT FROM v_actor.id THEN
+    RAISE EXCEPTION 'Not authorized to approve this leave request' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM public.decide_leave_request(p_request_id, 'approve', p_comments);
+  SELECT * INTO v_request FROM public.leave_requests WHERE id = p_request_id;
+  RETURN v_request;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) TO authenticated;
 
 -- Submit the leave request and reserve its balance in one transaction.
 -- The legacy update_leave_balance helper is only called internally by the
