@@ -53,6 +53,7 @@ export interface ApprovalRequest {
   amount?: number
   status: ApprovalStatus
   current_level: number
+  total_steps?: number
   rule_id?: string
   metadata?: Record<string, any>
   created_at: string
