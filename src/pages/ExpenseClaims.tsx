@@ -467,25 +467,27 @@ function ExpenseModal({
     receipt_links: '',
   })
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    setError(null)
     if (!staff?.id || !staff?.business_id) {
-      alert('Choose an active business workspace before submitting an expense.')
+      setError('Choose an active business workspace before submitting an expense.')
       return
     }
     const amount = Number(form.amount)
     if (!Number.isFinite(amount) || amount <= 0) {
-      alert('Enter an expense amount greater than zero.')
+      setError('Enter an expense amount greater than zero.')
       return
     }
     const receiptUrls = form.receipt_links.split(/\r?\n|,/).map(value => value.trim()).filter(Boolean)
     if (receiptUrls.some(value => !/^https:\/\//i.test(value))) {
-      alert('Receipt links must begin with https://.')
+      setError('Receipt links must begin with https://.')
       return
     }
     if (!form.category_id) {
-      alert('Choose an expense category.')
+      setError('Choose an expense category.')
       return
     }
 
@@ -508,20 +510,21 @@ function ExpenseModal({
       onSuccess()
     } catch (e) {
       console.error('Failed to submit:', e)
-      alert('That claim could not be submitted: ' + (e instanceof Error ? e.message : String(e)))
+      setError(e instanceof Error ? e.message : 'That claim could not be submitted. Review the details and try again.')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-      <AvenizeOverlay open onOpenChange={(open) => { if (!open) onClose() }} kind="modal" side="center" ariaLabel="New Expense Claim">
+      <AvenizeOverlay open onOpenChange={(open) => { if (!open && !submitting) onClose() }} kind="modal" side="center" ariaLabel="New Expense Claim">
         <div className="av-modal-panel flex w-full flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-[var(--av-border)] px-6 py-4">
             <h2 className="text-lg font-semibold text-[var(--av-text)]">New Expense Claim</h2>
             <button
               type="button"
               onClick={onClose}
+              disabled={submitting}
               aria-label="Close"
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)]"
             >
@@ -597,11 +600,13 @@ function ExpenseModal({
             </p>
           </div>
 
+          {error && <div role="alert" className="rounded-lg border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-3 py-2 text-sm text-[var(--av-danger)]">{error}</div>}
+
         </form>
         <div className="px-6 pb-5">
           <AvenizeActionFooter
             secondary={{ label: 'Cancel', onClick: onClose, disabled: submitting }}
-            primary={{ label: 'Submit', type: 'submit', form: 'expense-claim-form', loading: submitting }}
+            primary={{ label: submitting ? 'Submitting…' : 'Submit claim', type: 'submit', form: 'expense-claim-form', loading: submitting, disabled: submitting }}
           />
         </div>
         </div>
