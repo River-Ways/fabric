@@ -261,22 +261,20 @@ export default function PayrollPage() {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('payroll_runs')
-        .update({ status: 'approved', approved_by: staff.id })
-        .eq('business_id', staff.business_id)
-        .eq('id', run.id)
-        .eq('status', 'calculated')
-        .select('id')
-        .maybeSingle()
+      const { data, error } = await supabase.rpc('approve_payroll_run', {
+        p_run_id: run.id,
+      })
 
       if (error) throw error
-      if (!data) throw new Error('Payroll run is no longer calculated or is outside the active workspace.')
-      showToast('Payroll run approved.', 'success')
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.run_id !== run.id || result.status !== 'approved') {
+        throw new Error('The server did not confirm payroll approval.')
+      }
+      showToast('Payroll run approved after employee-line and total reconciliation.', 'success')
       await fetchPayrollRuns()
     } catch (error) {
       console.error('Error updating payroll run:', error)
-      showToast('Payroll run was not approved. No status change was confirmed.', 'error')
+      showToast('Payroll run was not approved. Resolve the reconciliation or authorization issue and retry.', 'error')
     }
   }
 
@@ -341,7 +339,7 @@ export default function PayrollPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-[var(--av-text)]">{stats.paidRuns}</p>
-                <p className="text-sm text-[var(--av-text-muted)]">Runs marked paid</p>
+                <p className="text-sm text-[var(--av-text-muted)]">Historical paid labels · unverified</p>
               </div>
             </div>
           </div>
@@ -452,7 +450,7 @@ export default function PayrollPage() {
                             <button
                               onClick={() => updateRunStatus(run, 'approved')}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-success)] hover:bg-[var(--av-success-soft)] rounded"
-                              title="Approve"
+                              title="Approve after payroll reconciliation" aria-label="Approve after payroll reconciliation"
                             >
                               <CheckCircle2 className="w-4 h-4" />
                             </button>
