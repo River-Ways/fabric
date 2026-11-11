@@ -140,14 +140,23 @@ BEGIN
   IF v_actor.id IS NULL THEN
     RAISE EXCEPTION 'Active membership in the selected business is required' USING ERRCODE = '42501';
   END IF;
-  UPDATE public.time_entries
-  SET status = 'stopped', end_time = NOW()
-  WHERE staff_id = v_actor.id
-    AND business_id = p_business_id
-    AND status = 'active'
-  RETURNING GREATEST(0, EXTRACT(EPOCH FROM (NOW() - start_time)) / 60)::INTEGER
-  INTO v_duration;
-  RETURN COALESCE(v_duration, 0);
+
+  -- Serialize stop with start_time_tracking. Legacy data can contain more
+  -- than one active row; UPDATE ... RETURNING INTO would raise on multiple rows.
+  PERFORM pg_advisory_xact_lock(hashtext(v_actor.id::TEXT), hashtext('time_entries_active'));
+  WITH stopped AS (
+    UPDATE public.time_entries
+       SET status = 'stopped', end_time = NOW()
+     WHERE staff_id = v_actor.id
+       AND business_id = p_business_id
+       AND status = 'active'
+    RETURNING GREATEST(0, EXTRACT(EPOCH FROM (end_time - start_time)) / 60)::INTEGER AS duration_minutes
+  )
+  SELECT COALESCE(MAX(duration_minutes), 0)
+    INTO v_duration
+    FROM stopped;
+
+  RETURN v_duration;
 END;
 $$;
 
