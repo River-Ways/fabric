@@ -11,11 +11,15 @@ INSERT INTO auth.users (id, email) VALUES
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.organizations (id, name)
-VALUES ('e4601000-0000-0000-0000-000000000001', 'Approval Integrity Org')
+VALUES
+  ('e4601000-0000-0000-0000-000000000001', 'Approval Integrity Org'),
+  ('e4601000-0000-0000-0000-000000000002', 'Foreign Approval Org')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.businesses (id, name, organization_id)
-VALUES ('e4602000-0000-0000-0000-000000000001', 'Approval Integrity Business', 'e4601000-0000-0000-0000-000000000001')
+VALUES
+  ('e4602000-0000-0000-0000-000000000001', 'Approval Integrity Business', 'e4601000-0000-0000-0000-000000000001'),
+  ('e4602000-0000-0000-0000-000000000002', 'Foreign Approval Business', 'e4601000-0000-0000-0000-000000000002')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
@@ -107,6 +111,26 @@ SELECT set_config(
   json_build_object('sub', 'e4600000-0000-0000-0000-000000000002', 'role', 'authenticated')::TEXT,
   FALSE
 );
+
+DO $cross_business_insert$
+BEGIN
+  INSERT INTO public.approvals (
+    id, business_id, entity_type, entity_id, requester_id, status, amount, description
+  ) VALUES (
+    'e4603000-0000-0000-0000-000000000002',
+    'e4602000-0000-0000-0000-000000000002',
+    'expense',
+    'e4604000-0000-0000-0000-000000000002',
+    'e4600000-0000-0000-0000-000000000002',
+    'pending',
+    50,
+    'Cross-business requester attack'
+  );
+  RAISE EXCEPTION 'TEST FAIL: requester created an approval in another business';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'PASS: approval request creation is bound to requester business';
+END
+$cross_business_insert$;
 
 DO $unauthorized_reject$
 BEGIN
