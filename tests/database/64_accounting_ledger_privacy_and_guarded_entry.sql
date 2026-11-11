@@ -36,8 +36,8 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.journal_entries (
  id,business_id,entry_number,date,description,status,posted_by,posted_at,currency,created_at,updated_at
 ) VALUES
- ('64440000-0000-0000-0000-000000000501','64440000-0000-0000-0000-000000000101','JE-PRIV-A',CURRENT_DATE,'Business A opening test','posted','64440000-0000-0000-0000-000000000201',NOW(),'NGN',NOW(),NOW()),
- ('64440000-0000-0000-0000-000000000502','64440000-0000-0000-0000-000000000102','JE-PRIV-B',CURRENT_DATE,'Business B opening test','posted','64440000-0000-0000-0000-000000000204',NOW(),'NGN',NOW(),NOW())
+ ('64440000-0000-0000-0000-000000000501','64440000-0000-0000-0000-000000000101','JE-PRIV-A',CURRENT_DATE,'Business A opening test','posted','64440000-0000-0000-0000-000000000301',NOW(),'NGN',NOW(),NOW()),
+ ('64440000-0000-0000-0000-000000000502','64440000-0000-0000-0000-000000000102','JE-PRIV-B',CURRENT_DATE,'Business B opening test','posted','64440000-0000-0000-0000-000000000304',NOW(),'NGN',NOW(),NOW())
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.journal_lines (
  business_id,journal_entry_id,account_id,debit,credit,description,currency,created_at
