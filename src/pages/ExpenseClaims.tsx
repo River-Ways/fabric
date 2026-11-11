@@ -409,27 +409,47 @@ function ExpenseModal({
     description: '',
     expense_date: new Date().toISOString().split('T')[0],
     currency: 'NGN',
+    receipt_links: '',
   })
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.id) return
+    if (!staff?.id || !staff?.business_id) {
+      alert('Choose an active business workspace before submitting an expense.')
+      return
+    }
+    const amount = Number(form.amount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      alert('Enter an expense amount greater than zero.')
+      return
+    }
+    const receiptUrls = form.receipt_links.split(/\\r?\\n|,/).map(value => value.trim()).filter(Boolean)
+    if (receiptUrls.some(value => !/^https:\\/\\//i.test(value))) {
+      alert('Receipt links must begin with https://.')
+      return
+    }
+    if (!form.category_id) {
+      alert('Choose an expense category.')
+      return
+    }
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('expense_claims').insert({
-        staff_id: staff.id,
-        business_id: staff.business_id,
-        category_id: form.category_id,
-        amount: parseFloat(form.amount),
-        currency: form.currency,
-        description: form.description,
-        expense_date: form.expense_date,
-        status: 'pending',
-        receipt_urls: [],
+      const { data, error } = await supabase.rpc('submit_expense_claim', {
+        p_business_id: staff.business_id,
+        p_category_id: form.category_id,
+        p_amount: amount,
+        p_currency: form.currency,
+        p_description: form.description.trim(),
+        p_expense_date: form.expense_date,
+        p_receipt_urls: receiptUrls,
       })
-      if (error) { alert('Failed to save: ' + error.message); return }
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.claim_id || result.status !== 'pending') {
+        throw new Error('The server did not confirm expense submission.')
+      }
       onSuccess()
     } catch (e) {
       console.error('Failed to submit:', e)
@@ -506,9 +526,17 @@ function ExpenseModal({
             />
           </div>
 
-          <div className="p-4 bg-[var(--av-primary-soft)] rounded-lg">
-            <p className="text-sm text-[var(--av-primary)]">
-              <strong>Note:</strong> Upload receipts after submitting. Supported formats: JPG, PNG, PDF.
+          <div>
+            <label className="block text-sm font-medium mb-2">Receipt links</label>
+            <textarea
+              value={form.receipt_links}
+              onChange={e => setForm({ ...form, receipt_links: e.target.value })}
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
+              rows={2}
+              placeholder="https://… (one secure link per line)"
+            />
+            <p className="mt-1 text-xs text-[var(--av-text-muted)]">
+              Categories that require receipts cannot be submitted without at least one HTTPS receipt link. Avenize stores the link; it does not verify the external file or grant access to it.
             </p>
           </div>
 
