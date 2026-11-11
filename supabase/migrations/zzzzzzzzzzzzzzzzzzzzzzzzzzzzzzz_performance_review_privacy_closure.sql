@@ -76,12 +76,10 @@ BEGIN
     'communication', NEW.rating_communication,
     'teamwork', NEW.rating_teamwork
   ));
-  IF NEW.goals_achieved IS NOT NULL OR NEW.goals_next_period IS NOT NULL THEN
-    NEW.goals := concat_ws(E'\n\n',
-      CASE WHEN NEW.goals_achieved IS NOT NULL THEN 'Achieved: ' || NEW.goals_achieved END,
-      CASE WHEN NEW.goals_next_period IS NOT NULL THEN 'Next period: ' || NEW.goals_next_period END
-    );
-  END IF;
+  NEW.goals := NULLIF(concat_ws(E'\n\n',
+    CASE WHEN NEW.goals_achieved IS NOT NULL THEN 'Achieved: ' || NEW.goals_achieved END,
+    CASE WHEN NEW.goals_next_period IS NOT NULL THEN 'Next period: ' || NEW.goals_next_period END
+  ), '');
   RETURN NEW;
 END;
 $$;
@@ -271,8 +269,10 @@ BEGIN
         rating_teamwork = p_rating_teamwork,
         goals_achieved = NULLIF(btrim(p_goals_achieved), ''),
         goals_next_period = NULLIF(btrim(p_goals_next_period), ''),
+        goals = NULL,
         strengths = NULLIF(btrim(p_strengths), ''),
         improvements = NULLIF(btrim(p_improvements), ''),
+        areas_for_improvement = NULLIF(btrim(p_improvements), ''),
         updated_at = NOW()
     WHERE id = v_review.id
     RETURNING * INTO v_review;
