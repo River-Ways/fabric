@@ -56,16 +56,19 @@ BEGIN
     RAISE EXCEPTION 'Approval request is no longer pending';
   END IF;
 
+  -- Both approval and rejection are privileged decisions. Do not let an
+  -- ordinary business member reject a request outside the configured chain.
+  PERFORM 1
+  FROM public.enforce_approval(
+    v_approval.business_id,
+    v_actor.id,
+    v_approval.entity_type,
+    v_approval.entity_id,
+    COALESCE(v_approval.amount, 0),
+    TRUE
+  );
+
   IF p_decision = 'approve' THEN
-    PERFORM 1
-    FROM public.enforce_approval(
-      v_approval.business_id,
-      v_actor.id,
-      v_approval.entity_type,
-      v_approval.entity_id,
-      COALESCE(v_approval.amount, 0),
-      TRUE
-    );
     v_next_level := LEAST(COALESCE(v_approval.current_step, 1) + 1, GREATEST(COALESCE(v_approval.total_steps, 1), 1));
     v_next_status := CASE
       WHEN COALESCE(v_approval.current_step, 1) >= GREATEST(COALESCE(v_approval.total_steps, 1), 1)
