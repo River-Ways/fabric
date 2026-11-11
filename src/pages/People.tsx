@@ -446,6 +446,8 @@ export default function People() {
     <div className="max-w-6xl mx-auto">
       <AvenizePageHeader title="People" description="Team members, roles and access">
         <div className="flex flex-wrap items-center gap-2">
+          {teamLimitLoading && <span role="status" className="text-xs text-[var(--av-text-secondary)]">Checking seat availability…</span>}
+          {teamLimitError && <span role="alert" className="max-w-xs text-xs text-[var(--av-danger)]">{teamLimitError}</span>}
           {!teamLimitLoading && !teamLimitError && (
             <span className="text-xs px-2 py-1 rounded" style={{
               color: canAddTeamMember ? 'var(--av-text-muted, #5F6368)' : 'var(--av-warning, #B45309)',
