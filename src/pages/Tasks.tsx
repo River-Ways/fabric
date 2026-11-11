@@ -9,6 +9,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import type { Staff } from '../lib/AuthContext'
@@ -75,6 +76,10 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 
 export default function Tasks() {
   const { staff } = useAuth()
+  const { activeBusinessId, accessibleBusinesses } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
+  const activeRole = accessibleBusinesses.find(item => item.business_id === businessId)?.access_role ?? ''
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const [tasks, setTasks] = useState<Task[]>([])
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
@@ -100,13 +105,8 @@ export default function Tasks() {
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
   // this gate was over-restrictive and left staff users with no way to start.
-  const canCreate = !!staff
-  const canManage =
-    !!staff &&
-    (staff.role === 'owner' ||
-      staff.role === 'admin' ||
-      staff.role === 'manager' ||
-      staff.role === 'team_lead')
+  const canCreate = !!activeStaffId
+  const canManage = ['owner', 'admin', 'manager', 'team_lead'].includes(activeRole)
 
   const memberName = useCallback(
     (id?: string | null) =>
@@ -117,7 +117,7 @@ export default function Tasks() {
   )
 
   const loadData = useCallback(async () => {
-    if (!staff?.business_id) {
+    if (!businessId) {
       setLoadError('Choose a business workspace to view tasks.')
       setLoading(false)
       return
@@ -129,11 +129,11 @@ export default function Tasks() {
         supabase
           .from('tasks')
           .select('*')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('created_at', { ascending: false }),
         supabase
           .from('staff')
-          .select('id, full_name, name, role, job_title')
+          .select('id, user_id, full_name, name, role, job_title')
           .eq('business_id', staff.business_id)
           .eq('active', true),
         supabase
@@ -146,6 +146,7 @@ export default function Tasks() {
       if (failed) throw failed
       setTasks((tasksRes.data as Task[]) ?? [])
       setTeamMembers((membersRes.data as Staff[]) ?? [])
+      setActiveStaffId(membersRes.data?.find(member => member.user_id === staff?.user_id)?.id ?? null)
       setProjects((projectsRes.data as ProjectOption[]) ?? [])
     } catch (failure) {
       console.error('Tasks workspace could not be loaded:', failure)
@@ -153,10 +154,16 @@ export default function Tasks() {
     } finally {
       setLoading(false)
     }
-  }, [staff?.business_id])
+  }, [businessId, staff?.user_id])
 
   useEffect(() => {
-    loadData()
+    setTasks([])
+    setTeamMembers([])
+    setProjects([])
+    setActiveStaffId(null)
+    setSelectedTask(null)
+    setLoadError(null)
+    void loadData()
   }, [loadData])
 
   const resetForm = () => {
@@ -171,13 +178,13 @@ export default function Tasks() {
   }
 
   const addTask = async () => {
-    if (!newTitle.trim() || !staff?.business_id) return
+    if (!newTitle.trim() || !businessId || !activeStaffId) return
     const est = newEstimate.trim() ? parseFloat(newEstimate) : null
     const payload = {
       title: newTitle.trim(),
       description: newDesc.trim() || null,
-      business_id: staff.business_id,
-      created_by: staff.id,
+      business_id: businessId,
+      created_by: activeStaffId,
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
@@ -192,7 +199,7 @@ export default function Tasks() {
       if (error) throw error
       logPlatformActivity('task.created', {
         feature: 'tasks',
-        businessId: staff?.business_id,
+        businessId,
         result: 'completed',
       })
       setTasks((prev) => [data as Task, ...prev])
@@ -233,7 +240,7 @@ export default function Tasks() {
   }
 
   const confirmDeleteTask = async () => {
-    if (!deleteTarget || !staff?.business_id || deleting) return
+    if (!deleteTarget || !businessId || deleting) return
     setDeleting(true)
     try {
       const { error } = await supabase
@@ -562,11 +569,11 @@ export default function Tasks() {
           teamMembers={teamMembers}
           memberName={memberName}
           canManage={canManage}
-          currentUserId={staff?.id}
+          currentUserId={activeStaffId ?? undefined}
           onClose={() => setSelectedTask(null)}
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
-          businessId={staff?.business_id}
+          businessId={businessId}
           allTasks={tasks}
           onDependenciesChanged={loadData}
         />
