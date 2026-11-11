@@ -62,6 +62,9 @@ export default function LeaveManagementPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
+  const [rejectTarget, setRejectTarget] = useState<PendingApproval | null>(null)
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectBusy, setRejectBusy] = useState(false)
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   const requestGeneration = useRef(0)
@@ -195,14 +198,14 @@ export default function LeaveManagementPage() {
     }
   }
 
-  async function handleReject(requestId: string, reason: string) {
+  async function handleReject(requestId: string, reason: string): Promise<boolean> {
     if (!staff?.business_id || !hasPermission(staff.role as Role, 'leave', 'approve')) {
       showToast('You do not have permission to reject leave requests.', 'error')
-      return
+      return false
     }
-    if (!reason.trim()) {
-      showToast('A rejection reason is required.', 'error')
-      return
+    if (reason.trim().length < 8 || reason.trim().length > 1000) {
+      showToast('A rejection reason must contain 8 to 1,000 characters.', 'error')
+      return false
     }
     try {
       const { error } = await supabase.rpc('decide_leave_request', {
@@ -213,9 +216,22 @@ export default function LeaveManagementPage() {
       if (error) throw error
       showToast('Leave request rejected.', 'success')
       await loadData()
+      return true
     } catch (e) {
       console.error('Failed to reject leave request:', e)
       showToast('Leave request was not rejected. No balance change was committed.', 'error')
+      return false
+    }
+  }
+
+  async function confirmReject() {
+    if (!rejectTarget || rejectBusy) return
+    setRejectBusy(true)
+    const success = await handleReject(rejectTarget.id, rejectReason)
+    setRejectBusy(false)
+    if (success) {
+      setRejectTarget(null)
+      setRejectReason('')
     }
   }
 
@@ -410,10 +426,7 @@ export default function LeaveManagementPage() {
                             Approve
                           </button>
                           <button
-                            onClick={() => {
-                              const reason = prompt('Rejection reason:')
-                              if (reason) handleReject(pending.id, reason)
-                            }}
+                            onClick={() => { setRejectTarget(pending); setRejectReason('') }}
                             className="flex-1 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm font-medium flex items-center justify-center gap-2"
                           >
                             <XCircle size={16} />
@@ -427,6 +440,26 @@ export default function LeaveManagementPage() {
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !rejectBusy) setRejectTarget(null) }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="leave-reject-title" className="w-full max-w-lg rounded-2xl bg-[var(--av-surface-elevated)] p-6 shadow-xl">
+            <h2 id="leave-reject-title" className="text-lg font-semibold text-[var(--av-text)]">Reject leave request</h2>
+            <p className="mt-2 text-sm text-[var(--av-text-secondary)]">
+              {rejectTarget.requester?.name || rejectTarget.requester?.full_name || 'Employee'} · {formatDate(rejectTarget.request.start_date)} – {formatDate(rejectTarget.request.end_date)}
+            </p>
+            <label className="mt-4 block space-y-2 text-sm">
+              <span className="font-medium text-[var(--av-text)]">Rejection reason</span>
+              <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)} disabled={rejectBusy} required minLength={8} maxLength={1000} rows={4} placeholder="Explain why this request cannot be approved…" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-[var(--av-text)] disabled:opacity-60" />
+              <span className="text-xs text-[var(--av-text-muted)]">8–1,000 characters. This reason is saved with the leave decision.</span>
+            </label>
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={() => setRejectTarget(null)} disabled={rejectBusy} className="rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm font-medium disabled:opacity-50">Cancel</button>
+              <button type="button" onClick={() => void confirmReject()} disabled={rejectBusy || rejectReason.trim().length < 8} className="rounded-xl bg-[var(--av-danger)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{rejectBusy ? 'Recording…' : 'Record rejection'}</button>
+            </div>
+          </div>
         </div>
       )}
 
