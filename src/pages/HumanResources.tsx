@@ -66,38 +66,61 @@ function OverviewTab({ businessId }: { businessId?: string }) {
     activeContracts: 0,
   })
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!businessId) return
-    loadStats()
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view people and HR metrics.')
+      setLoading(false)
+      return
+    }
+    void loadStats()
   }, [businessId])
 
   async function loadStats() {
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view people and HR metrics.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
     try {
-      const [staffRes, leaveRes, recruitmentRes, contractRes] = await Promise.all([
+      const today = new Date().toISOString().slice(0, 10)
+      const [staffRes, leaveRes, onLeaveRes, recruitmentRes, contractRes] = await Promise.all([
         supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId),
-        supabase.from('leave_requests').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'pending'),
+        supabase.from('leave_requests').select('id, staff:staff!inner(business_id)', { count: 'exact' })
+          .eq('staff.business_id', businessId).eq('status', 'pending'),
+        supabase.from('leave_requests').select('id, staff:staff!inner(business_id)', { count: 'exact' })
+          .eq('staff.business_id', businessId).eq('status', 'approved')
+          .lte('start_date', today).gte('end_date', today),
         supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
         supabase.from('staff_contracts').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'active'),
       ])
+      const failed = staffRes.error || leaveRes.error || onLeaveRes.error || recruitmentRes.error || contractRes.error
+      if (failed) throw failed
       setStats({
-        totalStaff: staffRes.count || 0,
-        pendingLeave: leaveRes.count || 0,
-        openPositions: recruitmentRes.count || 0,
-        activeContracts: contractRes.count || 0,
+        totalStaff: staffRes.count ?? 0,
+        pendingLeave: leaveRes.count ?? 0,
+        onLeave: onLeaveRes.count ?? 0,
+        openPositions: recruitmentRes.count ?? 0,
+        activeContracts: contractRes.count ?? 0,
       })
     } catch (err) {
-      console.error(err)
+      console.error('People overview could not be loaded:', err)
+      setLoadError('One or more HR data sources could not be read. Counts are unavailable until the workspace data can be verified.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   if (loading) return <AvenizeState kind="loading" title="Preparing people" description="Loading your team and HR workspace." />
+  if (loadError) return <AvenizeState kind="error" title="People overview unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadStats() }} />
 
   const cards = [
     { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: '#111111', bg: 'rgba(17, 17, 17, 0.08)' },
     { label: 'Pending Leave', value: stats.pendingLeave, icon: Calendar, color: '#FBBC05', bg: 'rgba(251, 188, 5, 0.08)' },
+    { label: 'On Leave Today', value: stats.onLeave, icon: Calendar, color: '#0EA5E9', bg: 'rgba(14, 165, 233, 0.08)' },
     { label: 'Open Positions', value: stats.openPositions, icon: Briefcase, color: '#34A853', bg: 'rgba(52, 168, 83, 0.08)' },
     { label: 'Active Contracts', value: stats.activeContracts, icon: FileText, color: '#3F3F46', bg: 'rgba(63, 63, 70, 0.08)' },
   ]
@@ -105,7 +128,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         {cards.map((card) => (
           <div 
             key={card.label} 
