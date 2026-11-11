@@ -204,13 +204,16 @@ export function useTeamLimit() {
   const [currentCount, setCurrentCount] = useState(0)
   const [limit, setLimit] = useState(3)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
     setCurrentCount(0)
     setLimit(3)
+    setLoadError(null)
     if (!activeBusinessId) {
       setLoading(false)
+      setLoadError('Choose a business workspace to verify team seats.')
       return
     }
     setLoading(true)
@@ -229,12 +232,13 @@ export function useTeamLimit() {
     }).catch((error) => {
       if (cancelled) return
       console.warn('Team limit could not be loaded for the active workspace:', error)
+      setLoadError('Seat availability could not be verified. Refresh this page before inviting members.')
       setLoading(false)
     })
     return () => { cancelled = true }
   }, [activeBusinessId])
 
-  return { canAddMember: currentCount < limit, currentCount, limit, loading }
+  return { canAddMember: !loading && !loadError && currentCount < limit, currentCount, limit, loading, error: loadError }
 }
 
 export function useEntitlements() {
