@@ -84,6 +84,8 @@ export default function Tasks() {
   const [filter, setFilter] = useState<'all' | TaskStatus>('all')
 
   const [showForm, setShowForm] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newDesc, setNewDesc] = useState('')
   const [newAssignee, setNewAssignee] = useState('')
@@ -225,22 +227,31 @@ export default function Tasks() {
     updateTask(task.id, { status: next })
   }
 
-  const deleteTask = async (id: string) => {
-    if (!confirm('Delete this task?')) return
-    setTasks((prev) => prev.filter((t) => t.id !== id))
-    setSelectedTask(null)
+  const deleteTask = (id: string) => {
+    const task = tasks.find(item => item.id === id)
+    if (task) setDeleteTarget(task)
+  }
+
+  const confirmDeleteTask = async () => {
+    if (!deleteTarget || !staff?.business_id || deleting) return
+    setDeleting(true)
     try {
       const { error } = await supabase
         .from('tasks')
         .delete()
-        .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('id', deleteTarget.id)
+        .eq('business_id', staff.business_id)
       if (error) throw error
-      showToast('Task deleted', 'info')
+      setTasks(prev => prev.filter(task => task.id !== deleteTarget.id))
+      setDeleteTarget(null)
+      setSelectedTask(null)
+      showToast('Task deleted', 'success')
     } catch (error) {
       console.warn('Could not delete task:', (error as any)?.message)
-      showToast('Failed to delete task', 'error')
+      showToast('The task was not deleted. Refresh the list and check your access.', 'error')
       await loadData()
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -559,6 +570,18 @@ export default function Tasks() {
           allTasks={tasks}
           onDependenciesChanged={loadData}
         />
+      )}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !deleting) setDeleteTarget(null) }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-task-title" className="w-full max-w-md rounded-2xl bg-[var(--av-surface-elevated)] p-6 shadow-xl">
+            <h2 id="delete-task-title" className="text-lg font-semibold text-[var(--av-text)]">Delete task?</h2>
+            <p className="mt-2 text-sm text-[var(--av-text-secondary)]">Delete <strong className="text-[var(--av-text)]">{deleteTarget.title}</strong>? This removes the task from the active workspace and cannot be undone.</p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={() => setDeleteTarget(null)} disabled={deleting} className="rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm font-medium disabled:opacity-50">Keep task</button>
+              <button type="button" onClick={() => void confirmDeleteTask()} disabled={deleting} className="rounded-xl bg-[var(--av-danger)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{deleting ? 'Deleting…' : 'Delete task'}</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
