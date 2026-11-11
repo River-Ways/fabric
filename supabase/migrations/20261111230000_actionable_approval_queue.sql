@@ -8,7 +8,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public, extensions, auth, pg_temp
 AS $$
-  SELECT a.id
+  SELECT DISTINCT a.id
   FROM public.approvals a
   JOIN public.staff actor
     ON actor.user_id = auth.uid()
