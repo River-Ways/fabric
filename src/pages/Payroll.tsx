@@ -5,7 +5,6 @@ import AvenizeState from '../components/AvenizeState'
 // Payroll runs, salary calculations, and payment management
 
 import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -72,7 +71,6 @@ const STATUS_LABELS = {
 }
 
 export default function PayrollPage() {
-  const { staff } = useAuth()
   const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId ?? undefined
   const activeRoles = accessibleBusinesses.filter(item => item.business_id === businessId).map(item => item.access_role)
