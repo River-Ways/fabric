@@ -106,7 +106,7 @@ $authorized_queue_visibility$;
 
 SELECT set_config(
   'request.jwt.claims',
-  json_build_object('sub', 'e4600000-0000-0000-0000-000000000004', 'role', 'authenticated')::TEXT,
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
   FALSE
 );
 
@@ -201,6 +201,12 @@ BEGIN
   RAISE NOTICE 'PASS: one approver cannot act on multiple levels of the same request';
 END
 $repeat_approver$;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000004', 'role', 'authenticated')::TEXT,
+  FALSE
+);
 
 DO $unauthorized_reject$
 BEGIN
