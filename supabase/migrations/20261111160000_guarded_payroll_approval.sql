@@ -53,7 +53,7 @@ BEGIN
     AND COALESCE(s.is_active, true) = true
   LIMIT 1;
   IF v_actor_id IS NULL THEN RAISE EXCEPTION 'Active membership in this payroll business is required'; END IF;
-  IF v_actor_role NOT IN ('owner', 'admin', 'manager') THEN
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can approve payroll';
   END IF;
 
@@ -124,7 +124,7 @@ BEGIN
     AND COALESCE(s.is_active, true) = true
   LIMIT 1;
   IF v_actor_role IS NULL THEN RAISE EXCEPTION 'Active membership in this payroll business is required'; END IF;
-  IF v_actor_role NOT IN ('owner', 'admin', 'manager') THEN
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can create payroll runs';
   END IF;
 
