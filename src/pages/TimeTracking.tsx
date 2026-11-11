@@ -44,12 +44,16 @@ const dateFromKey = (key: string) => {
   return new Date(Date.UTC(year, month - 1, day, 12))
 }
 
-const getWeekStartForTimezone = (timeZone: string) => {
+const dateKeyInTimezone = (date: Date, timeZone: string) => {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(new Date())
+  }).formatToParts(date)
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
-  const date = dateFromKey(values.year + '-' + values.month + '-' + values.day)
+  return values.year + '-' + values.month + '-' + values.day
+}
+
+const getWeekStartForTimezone = (timeZone: string) => {
+  const date = dateFromKey(dateKeyInTimezone(new Date(), timeZone))
   const daysSinceMonday = (date.getUTCDay() + 6) % 7
   date.setUTCDate(date.getUTCDate() - daysSinceMonday)
   return date
@@ -86,7 +90,7 @@ export default function TimeTracking() {
   const [activeEntry, setActiveEntry] = useState<TimeEntry | null>(null)
   const [entries, setEntries] = useState<TimeEntry[]>([])
   const [summaries, setSummaries] = useState<DailySummary[]>([])
-  const [businessTimezone, setBusinessTimezone] = useState('Africa/Lagos')
+  const [timezoneLoaded, setTimezoneLoaded] = useState(false)
   const [weekStart, setWeekStart] = useState(getWeekStartForTimezone('Africa/Lagos'))
   const [showManualModal, setShowManualModal] = useState(false)
   const [showTimeOffModal, setShowTimeOffModal] = useState(false)
@@ -114,15 +118,6 @@ export default function TimeTracking() {
     reason: '',
   })
 
-  function getWeekStart(date: Date): Date {
-    const d = new Date(date)
-    const day = d.getDay()
-    const daysSinceMonday = (day + 6) % 7
-    d.setDate(d.getDate() - daysSinceMonday)
-    d.setHours(0, 0, 0, 0)
-    return d
-  }
-
   function formatElapsed(seconds: number): string {
     const h = Math.floor(seconds / 3600)
     const m = Math.floor((seconds % 3600) / 60)
@@ -131,7 +126,8 @@ export default function TimeTracking() {
   }
 
   async function loadData() {
-    if (!staff?.id) {
+    if (!timezoneLoaded) return
+    if (!staff?.id || !staff?.business_id) {
       setLoadError('Sign in with an active staff profile to view time records.')
       setLoading(false)
       return
@@ -203,8 +199,37 @@ export default function TimeTracking() {
   }
 
   useEffect(() => {
-    loadData()
-  }, [staff?.id, weekStart])
+    let cancelled = false
+    setTimezoneLoaded(false)
+    if (!staff?.business_id) {
+      setLoadError('Choose an active business workspace to view time tracking.')
+      setLoading(false)
+      return () => { cancelled = true }
+    }
+    void (async () => {
+      const { data, error } = await supabase
+        .from('businesses')
+        .select('timezone')
+        .eq('id', staff.business_id)
+        .maybeSingle()
+      if (cancelled) return
+      if (error) {
+        setLoadError('Business timezone could not be loaded. Time tracking submission is paused.')
+        setLoading(false)
+        return
+      }
+      const timezone = data?.timezone || 'Africa/Lagos'
+      setWeekStart(getWeekStartForTimezone(timezone))
+      setManualForm(current => ({ ...current, date: dateKeyInTimezone(new Date(), timezone) }))
+      setTimezoneLoaded(true)
+    })()
+    return () => { cancelled = true }
+  }, [staff?.business_id])
+
+  useEffect(() => {
+    if (!timezoneLoaded) return
+    void loadData()
+  }, [staff?.id, staff?.business_id, weekStart, timezoneLoaded])
 
   // Timer effect
   useEffect(() => {
