@@ -359,6 +359,16 @@ export default function PurchaseOrders() {
             </select>
           </div>
 
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-8 text-center">
+              <FileText size={28} className="mx-auto mb-3 text-[var(--av-text-muted)]" />
+              <h3 className="font-semibold text-[var(--av-text)]">No purchase orders match these filters</h3>
+              <p className="mt-1 text-sm text-[var(--av-text-secondary)]">Try another search term or show all statuses.</p>
+              <button type="button" onClick={() => { setSearchQuery(''); setStatusFilter('all') }} className="mt-4 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm font-medium text-[var(--av-primary)] hover:bg-[var(--av-surface-2)]">
+                Clear filters
+              </button>
+            </div>
+          ) : (
           <div className="space-y-3">
             {filtered.map(po => {
               const status = PO_STATUSES.find(s => s.value === po.status)
@@ -451,6 +461,7 @@ export default function PurchaseOrders() {
               )
             })}
           </div>
+          )}
         </>
       )}
 
