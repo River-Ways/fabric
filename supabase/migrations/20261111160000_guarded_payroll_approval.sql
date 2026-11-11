@@ -187,7 +187,7 @@ CREATE OR REPLACE FUNCTION public.delete_draft_payroll_run(p_run_id UUID)
 RETURNS TABLE (run_id UUID, status TEXT)
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
-AS $
+AS $$
 DECLARE
   v_run public.payroll_runs%ROWTYPE;
   v_actor_role TEXT;
@@ -216,7 +216,7 @@ BEGIN
 
   RETURN QUERY SELECT v_run.id, 'deleted'::TEXT;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.delete_draft_payroll_run(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.delete_draft_payroll_run(UUID) TO authenticated;
