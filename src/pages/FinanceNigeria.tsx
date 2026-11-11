@@ -493,7 +493,7 @@ export default function FinanceNigeria() {
                       <button
                         onClick={async (e) => {
                           e.stopPropagation()
-                          await generateInvoicePDF({ ...inv, business_id: businessId })
+                          await generateInvoicePDF({ ...inv, business_id: businessId ?? undefined })
                         }}
                         className="flex items-center gap-1 px-2 py-1 text-xs bg-white hover:bg-white rounded transition"
                       >
