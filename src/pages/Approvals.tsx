@@ -121,7 +121,11 @@ export default function Approvals() {
   const handleApprove = (request: ApprovalRequest) => submitDecision(request, 'approve')
 
   const handleReject = async (request: ApprovalRequest) => {
-    if (!confirm('Are you sure you want to reject this request?')) return
+    const reason = actionComment.trim()
+    if (reason.length < 8 || reason.length > 1000) {
+      showToast('Add a rejection reason between 8 and 1,000 characters before rejecting.', 'error')
+      return
+    }
     await submitDecision(request, 'reject')
   }
 
@@ -252,7 +256,7 @@ export default function Approvals() {
                           Approve
                         </button>
                         <button
-                          onClick={() => handleReject(request)}
+                          onClick={() => { setActionComment(''); setSelectedRequest(request) }}
                           disabled={processing}
                           className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl font-medium text-sm hover:bg-[var(--av-surface)] disabled:opacity-50"
                         >
@@ -260,7 +264,7 @@ export default function Approvals() {
                           Reject
                         </button>
                         <button
-                          onClick={() => setSelectedRequest(request)}
+                          onClick={() => { setActionComment(''); setSelectedRequest(request) }}
                           className="px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl text-sm hover:bg-[var(--av-surface)]"
                         >
                           View Details
@@ -371,15 +375,17 @@ export default function Approvals() {
 
               <div>
                 <label className="block text-sm font-medium text-[var(--av-text)] mb-2">
-                  Comment (optional)
+                  Decision note
                 </label>
                 <textarea
                   value={actionComment}
                   onChange={e => setActionComment(e.target.value)}
                   rows={3}
+                  maxLength={1000}
                   className="w-full px-4 py-3 rounded-xl border border-[var(--av-border-strong)] focus:outline-none focus:ring-2 focus:ring-[#111111]"
-                  placeholder="Add a note..."
+                  placeholder="Add context for this decision..."
                 />
+                <p className="mt-1 text-xs text-[var(--av-text-secondary)]">A rejection requires a reason of at least 8 characters. Approval notes are optional.</p>
               </div>
             </div>
 
@@ -392,7 +398,7 @@ export default function Approvals() {
               </button>
               <button
                 onClick={() => handleReject(selectedRequest)}
-                disabled={processing}
+                disabled={processing || actionComment.trim().length < 8}
                 className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)]"
               >
                 Reject
