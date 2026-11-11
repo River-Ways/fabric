@@ -105,7 +105,7 @@ BEGIN
     AND COALESCE(s.is_active, true) = true
   LIMIT 1;
   IF v_actor_id IS NULL THEN RAISE EXCEPTION 'You are not an active member of this business'; END IF;
-  IF v_actor_role NOT IN ('owner', 'admin', 'manager') THEN
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can reconcile reimbursements';
   END IF;
   IF v_claim.staff_id = v_actor_id THEN
