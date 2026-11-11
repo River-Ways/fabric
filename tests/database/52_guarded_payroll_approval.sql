@@ -43,11 +43,18 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5200000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
 SELECT * FROM public.approve_payroll_run('e5203000-0000-0000-0000-000000000001');
 DO $valid$
+DECLARE v_runs INTEGER; v_items INTEGER; v_actions INTEGER;
 BEGIN
  IF (SELECT status FROM public.payroll_runs WHERE id='e5203000-0000-0000-0000-000000000001') <> 'approved'
  OR (SELECT count(*) FROM public.payroll_run_actions WHERE payroll_run_id='e5203000-0000-0000-0000-000000000001') <> 1
  THEN RAISE EXCEPTION 'TEST FAIL: reconciled payroll approval and audit did not commit'; END IF;
- RAISE NOTICE 'PASS: reconciled payroll approval is audited';
+ SELECT count(*) INTO v_runs FROM public.payroll_runs WHERE id='e5203000-0000-0000-0000-000000000001';
+ SELECT count(*) INTO v_items FROM public.payroll_items WHERE payroll_run_id='e5203000-0000-0000-0000-000000000001';
+ SELECT count(*) INTO v_actions FROM public.payroll_run_actions WHERE payroll_run_id='e5203000-0000-0000-0000-000000000001';
+ IF v_runs <> 1 OR v_items <> 1 OR v_actions <> 1 THEN
+   RAISE EXCEPTION 'TEST FAIL: finance approver cannot read its payroll records';
+ END IF;
+ RAISE NOTICE 'PASS: finance approver can read payroll run, lines and audit';
 END
 $valid$;
 DO $empty$
@@ -142,6 +149,19 @@ $draft_deleted$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5200000-0000-0000-0000-000000000002','role','authenticated')::TEXT,FALSE);
+DO $payroll_privacy$
+DECLARE v_runs INTEGER; v_items INTEGER; v_actions INTEGER;
+BEGIN
+ SELECT count(*) INTO v_runs FROM public.payroll_runs WHERE business_id='e5202000-0000-0000-0000-000000000001';
+ SELECT count(*) INTO v_items FROM public.payroll_items;
+ SELECT count(*) INTO v_actions FROM public.payroll_run_actions;
+ IF v_runs <> 0 OR v_items <> 0 OR v_actions <> 0 THEN
+   RAISE EXCEPTION 'TEST FAIL: ordinary staff can read payroll data (runs %, lines %, actions %)', v_runs, v_items, v_actions;
+ END IF;
+ RAISE NOTICE 'PASS: ordinary staff cannot read payroll runs, salary lines or payroll audit';
+END
+$payroll_privacy$;
+
 DO $staff$
 BEGIN
  PERFORM public.approve_payroll_run('e5203000-0000-0000-0000-000000000002');
