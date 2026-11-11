@@ -131,6 +131,20 @@ EXCEPTION WHEN invalid_parameter_value THEN
 END;
 $;
 
+DO $short_leave_rejection$
+BEGIN
+  PERFORM public.decide_leave_request(
+    'e4504000-0000-0000-0000-000000000003',
+    'reject',
+    'short'
+  );
+  RAISE EXCEPTION 'TEST FAIL: short leave rejection reason was accepted';
+EXCEPTION WHEN invalid_parameter_value THEN
+  IF SQLERRM NOT LIKE '%8 to 1000 characters%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: leave rejection requires a bounded reason';
+END
+$short_leave_rejection$;
+
 DO $self_leave$
 BEGIN
   PERFORM public.approve_leave_request(
