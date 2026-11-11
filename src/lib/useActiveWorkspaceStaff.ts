@@ -9,7 +9,7 @@ const USER_ROLES: UserRole[] = ['owner', 'admin', 'manager', 'team_lead', 'staff
 export function useActiveWorkspaceStaff() {
   const { staff, session } = useAuth()
   const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
-  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [activeStaff, setActiveStaff] = useState<{ businessId: string; id: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -21,7 +21,7 @@ export function useActiveWorkspaceStaff() {
 
   useEffect(() => {
     let cancelled = false
-    setActiveStaffId(null)
+    setActiveStaff(null)
     setError(null)
 
     if (businessLoading) {
@@ -44,16 +44,16 @@ export function useActiveWorkspaceStaff() {
         if (queryError) {
           console.error('Active workspace employee lookup failed:', queryError)
           setError('Your employee profile could not be verified in this workspace.')
-          setActiveStaffId(null)
+          setActiveStaff(null)
         } else {
-          setActiveStaffId(data?.id ?? null)
+          setActiveStaff(data?.id ? { businessId: activeBusinessId, id: data.id } : null)
         }
         setLoading(false)
       }, (queryError: unknown) => {
         if (cancelled) return
         console.error('Active workspace employee lookup failed:', queryError)
         setError('Your employee profile could not be verified in this workspace.')
-        setActiveStaffId(null)
+        setActiveStaff(null)
         setLoading(false)
       })
 
@@ -62,7 +62,7 @@ export function useActiveWorkspaceStaff() {
 
   return {
     businessId: activeBusinessId ?? null,
-    activeStaffId,
+    activeStaffId: activeStaff?.businessId === activeBusinessId ? activeStaff.id : null,
     activeRole,
     loading: businessLoading || loading,
     error,
