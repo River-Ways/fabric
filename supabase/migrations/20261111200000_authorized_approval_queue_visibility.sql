@@ -34,14 +34,35 @@ AS $$
      OR EXISTS (
           SELECT 1
           FROM public.staff approver
-          CROSS JOIN LATERAL public.can_approve(
-            a.business_id, approver.id, a.entity_type, COALESCE(a.amount, 0)
-          ) authority
+          JOIN public.authority_graph authority
+            ON authority.business_id = a.business_id
+           AND authority.staff_id = approver.id
+           AND authority.entity_type = a.entity_type
+           AND authority.authority_type = 'approve'
+           AND authority.is_active = TRUE
+           AND (authority.valid_until IS NULL OR authority.valid_until > NOW())
+           AND (authority.approval_limit IS NULL OR COALESCE(a.amount, 0) <= authority.approval_limit)
           WHERE approver.user_id = auth.uid()
             AND approver.business_id = a.business_id
             AND COALESCE(approver.active, TRUE) = TRUE
             AND COALESCE(approver.is_active, TRUE) = TRUE
-            AND authority.can = TRUE
+        )
+     OR EXISTS (
+          SELECT 1
+          FROM public.staff approver
+          JOIN public.authority_graph authority
+            ON authority.business_id = a.business_id
+           AND authority.delegate_to = approver.id
+           AND authority.entity_type = a.entity_type
+           AND authority.authority_type = 'approve'
+           AND authority.delegation_active = TRUE
+           AND authority.is_active = TRUE
+           AND (authority.valid_until IS NULL OR authority.valid_until > NOW())
+           AND (authority.approval_limit IS NULL OR COALESCE(a.amount, 0) <= authority.approval_limit)
+          WHERE approver.user_id = auth.uid()
+            AND approver.business_id = a.business_id
+            AND COALESCE(approver.active, TRUE) = TRUE
+            AND COALESCE(approver.is_active, TRUE) = TRUE
         )
      OR EXISTS (
           SELECT 1 FROM public.staff admin
