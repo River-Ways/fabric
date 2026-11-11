@@ -287,9 +287,14 @@ export default function TimeTracking() {
   }, [activeEntry])
 
   async function handleStart() {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      showToast('Choose a workspace before starting a timer.', 'error')
+      return
+    }
     setSaving(true)
     const { error } = await supabase.rpc('start_time_tracking', {
-      p_business_id: staff.business_id,
+      p_business_id: businessId,
       p_description: 'Working...',
     })
     if (error) {
@@ -302,8 +307,13 @@ export default function TimeTracking() {
   }
 
   async function handleStop() {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      showToast('Choose a workspace before stopping a timer.', 'error')
+      return
+    }
     setSaving(true)
-    const { error } = await supabase.rpc('stop_time_tracking', { p_business_id: staff.business_id })
+    const { error } = await supabase.rpc('stop_time_tracking', { p_business_id: businessId })
     if (error) {
       showToast('Failed to stop', 'error')
     } else {
@@ -316,6 +326,11 @@ export default function TimeTracking() {
   }
 
   async function handleAddManual() {
+    const businessId = staff?.business_id
+    if (!businessId) {
+      showToast('Choose a workspace before adding a time entry.', 'error')
+      return
+    }
     setSaving(true)
     const startTime = localDateTimeToUtc(manualForm.date, manualForm.startTime, businessTimezone)
     const endTime = localDateTimeToUtc(manualForm.date, manualForm.endTime, businessTimezone)
@@ -326,7 +341,7 @@ export default function TimeTracking() {
     }
 
     const { error } = await supabase.rpc('add_manual_time_entry', {
-      p_business_id: staff.business_id,
+      p_business_id: businessId,
       p_description: manualForm.description,
       p_start_time: startTime,
       p_end_time: endTime,
