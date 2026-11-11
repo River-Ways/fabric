@@ -73,6 +73,7 @@ export default function Operations() {
       <AvenizeSegmentedControl label="Operations sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as OpsTab)} className="mb-6" />
       {staffContextLoading && <p role="status" className="mb-4 text-sm text-[var(--av-text-secondary)]">Checking your employee profile for publishing and reporting actions…</p>}
       {staffContextError && <p role="status" className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning)]/5 px-4 py-3 text-sm text-[var(--av-text-secondary)]">{staffContextError}</p>}
+      {!staffContextLoading && !staffContextError && !activeStaffId && ['announcements', 'issues'].includes(activeTab) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">Your employee profile is not linked to this workspace. You can still view records, but publishing and issue reporting require a workspace employee profile.</p>}
 
       {activeTab === 'overview' && <OverviewTab key={businessId} businessId={businessId} staff={staff} onNavigate={(t) => setActiveTab(t)} />}
       {activeTab === 'announcements' && <AnnouncementsTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
