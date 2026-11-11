@@ -273,6 +273,7 @@ REVOKE ALL ON FUNCTION public.decide_timesheet(UUID, TEXT, UUID, TEXT) FROM PUBL
 GRANT EXECUTE ON FUNCTION public.decide_timesheet(UUID, TEXT, UUID, TEXT) TO authenticated;
 
 -- Do not allow direct API writes to timesheet state or links.
+ALTER TABLE public.timesheets ENABLE ROW LEVEL SECURITY;
 REVOKE INSERT, UPDATE, DELETE ON public.timesheets FROM PUBLIC, anon, authenticated;
 
 DROP POLICY IF EXISTS timesheets_viewable_by_business ON public.timesheets;
@@ -314,8 +315,11 @@ DECLARE
   v_week_start_at TIMESTAMPTZ;
   v_week_end_at TIMESTAMPTZ;
 BEGIN
-  IF TG_OP = 'UPDATE' AND NEW.staff_id IS DISTINCT FROM OLD.staff_id THEN
-    RAISE EXCEPTION 'Time entry ownership cannot be changed';
+  IF TG_OP = 'UPDATE' AND (
+    NEW.staff_id IS DISTINCT FROM OLD.staff_id
+    OR NEW.business_id IS DISTINCT FROM OLD.business_id
+  ) THEN
+    RAISE EXCEPTION 'Time entry ownership and business cannot be changed';
   END IF;
 
   IF TG_OP = 'DELETE' THEN
@@ -343,8 +347,10 @@ BEGIN
     SELECT ts.* INTO v_target
     FROM public.timesheets ts
     WHERE ts.id = NEW.timesheet_id;
-    IF NOT FOUND OR v_target.staff_id IS DISTINCT FROM NEW.staff_id THEN
-      RAISE EXCEPTION 'Timesheet must belong to the same employee';
+    IF NOT FOUND
+       OR v_target.staff_id IS DISTINCT FROM NEW.staff_id
+       OR v_target.business_id IS DISTINCT FROM NEW.business_id THEN
+      RAISE EXCEPTION 'Timesheet must belong to the same employee and business';
     END IF;
     IF v_target.status IS DISTINCT FROM 'draft'
        AND v_target.status IS DISTINCT FROM 'reopened' THEN
