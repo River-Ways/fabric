@@ -416,4 +416,24 @@ describe('Avenize app-shell brand continuity', () => {
     }
   })
 
+
+  it('keeps knowledge, property-owner and not-found routes on shared surface tokens', () => {
+    const modules = [
+      read('src/pages/Knowledge.tsx'),
+      read('src/pages/PropertyOwners.tsx'),
+      read('src/pages/NotFound.tsx'),
+    ]
+    for (const source of modules) {
+      expect(source).toContain('var(--av-')
+      expect(source).not.toMatch(/bg-white|text-black|border-black|#F8F9FA/)
+    }
+  })
+
+  it('keeps meeting capture sidebar controls themed while retaining the dark video stage', () => {
+    const capture = read('src/pages/MeetingCapture.tsx')
+    expect(capture).toContain('bg-[var(--av-surface-elevated)]')
+    expect(capture).toContain('bg-[var(--av-surface-2)] shadow-sm text-[var(--av-primary)]')
+    expect(capture).toContain('bg-black col-span-2')
+  })
+
 })
