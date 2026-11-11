@@ -1,4 +1,75 @@
 -- Atomic weekly timesheet submission and approval.
+
+-- Internal totals recomputation is callable only by trusted RPCs/triggers.
+-- The original SECURITY DEFINER helper had no fixed search_path.
+CREATE OR REPLACE FUNCTION public.recompute_timesheet_totals(p_timesheet_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+DECLARE
+  v_minutes INTEGER;
+  v_billable_minutes INTEGER;
+BEGIN
+  SELECT COALESCE(SUM(
+    COALESCE(te.manual_minutes,
+      CASE WHEN te.end_time IS NOT NULL
+        THEN (EXTRACT(EPOCH FROM (te.end_time - te.start_time)) / 60)::INTEGER
+        ELSE 0
+      END)
+  ), 0)
+  INTO v_minutes
+  FROM public.time_entries te
+  WHERE te.timesheet_id = p_timesheet_id
+    AND te.status <> 'discarded';
+
+  SELECT COALESCE(SUM(
+    CASE WHEN te.billable THEN
+      COALESCE(te.manual_minutes,
+        CASE WHEN te.end_time IS NOT NULL
+          THEN (EXTRACT(EPOCH FROM (te.end_time - te.start_time)) / 60)::INTEGER
+          ELSE 0
+        END)
+    ELSE 0 END
+  ), 0)
+  INTO v_billable_minutes
+  FROM public.time_entries te
+  WHERE te.timesheet_id = p_timesheet_id
+    AND te.status <> 'discarded';
+
+  UPDATE public.timesheets
+  SET total_minutes = v_minutes,
+      billable_minutes = v_billable_minutes
+  WHERE id = p_timesheet_id;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.timesheet_recompute_on_entry_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.timesheet_id IS NOT NULL THEN
+      PERFORM public.recompute_timesheet_totals(OLD.timesheet_id);
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF NEW.timesheet_id IS NOT NULL THEN
+    PERFORM public.recompute_timesheet_totals(NEW.timesheet_id);
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.recompute_timesheet_totals(UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.timesheet_recompute_on_entry_change() FROM PUBLIC, anon, authenticated;
+
+
 -- Draft creation, entry attachment, roll-up, approval creation and submission
 -- happen in one transaction. Direct timesheet writes are not a client API.
 
