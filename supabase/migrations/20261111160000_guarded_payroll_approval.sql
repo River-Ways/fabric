@@ -98,4 +98,53 @@ REVOKE ALL ON FUNCTION public.approve_payroll_run(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.approve_payroll_run(UUID) TO authenticated;
 
 -- Status and approver fields can only be changed by guarded workflows.
-REVOKE UPDATE ON public.payroll_runs FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.create_payroll_run(
+  p_business_id UUID,
+  p_period_start DATE,
+  p_period_end DATE
+)
+RETURNS TABLE (run_id UUID, status TEXT)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $
+DECLARE
+  v_actor_role TEXT;
+  v_run_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  IF p_period_start IS NULL OR p_period_end IS NULL OR p_period_end < p_period_start THEN
+    RAISE EXCEPTION 'Payroll period end must be on or after period start';
+  END IF;
+  SELECT s.role INTO v_actor_role
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true) = true
+    AND COALESCE(s.is_active, true) = true
+  LIMIT 1;
+  IF v_actor_role IS NULL THEN RAISE EXCEPTION 'Active membership in this payroll business is required'; END IF;
+  IF v_actor_role NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Only an owner, admin, or manager can create payroll runs';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    p_business_id::TEXT || ':' || p_period_start::TEXT || ':' || p_period_end::TEXT, 0
+  ));
+  IF EXISTS (
+    SELECT 1 FROM public.payroll_runs pr
+    WHERE pr.business_id = p_business_id
+      AND pr.period_start = p_period_start
+      AND pr.period_end = p_period_end
+  ) THEN RAISE EXCEPTION 'A payroll run already exists for this exact period'; END IF;
+
+  INSERT INTO public.payroll_runs (business_id, period_start, period_end, status)
+  VALUES (p_business_id, p_period_start, p_period_end, 'draft')
+  RETURNING id INTO v_run_id;
+  RETURN QUERY SELECT v_run_id, 'draft'::TEXT;
+END;
+$;
+REVOKE ALL ON FUNCTION public.create_payroll_run(UUID, DATE, DATE) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_payroll_run(UUID, DATE, DATE) TO authenticated;
+REVOKE INSERT, UPDATE ON public.payroll_runs FROM PUBLIC, anon, authenticated;
+
