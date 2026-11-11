@@ -125,7 +125,7 @@ RETURNS public.leave_requests
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, auth, pg_temp
-AS $
+AS $$
 DECLARE
   v_request public.leave_requests%ROWTYPE;
   v_actor public.staff%ROWTYPE;
@@ -159,7 +159,7 @@ BEGIN
   SELECT * INTO v_request FROM public.leave_requests WHERE id = p_request_id;
   RETURN v_request;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) TO authenticated;
