@@ -201,6 +201,10 @@ BEGIN
 
   IF p_new_status = 'sent' THEN
     IF v_po.status <> 'draft' THEN RAISE EXCEPTION 'Only draft purchase orders can be marked sent'; END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.vendors v
+      WHERE v.id = v_po.vendor_id AND v.business_id = v_po.business_id AND v.is_active = true
+    ) THEN RAISE EXCEPTION 'The purchase-order vendor is no longer active in this business'; END IF;
     SELECT COUNT(*) INTO v_item_count FROM public.purchase_order_items pi WHERE pi.po_id = v_po.id;
     IF v_item_count = 0 THEN RAISE EXCEPTION 'A purchase order needs line items before it can be marked sent'; END IF;
   ELSIF p_new_status = 'closed' THEN
