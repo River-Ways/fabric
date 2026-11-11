@@ -131,6 +131,7 @@ export default function ProjectsNigeria() {
   const jobTypesRequestId = useRef(0)
   const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const [staffContextLoading, setStaffContextLoading] = useState(false)
+  const [staffContextError, setStaffContextError] = useState<string | null>(null)
   const { showToast } = useToast()
   
   const [jobs, setJobs] = useState<Job[]>([])
@@ -159,6 +160,7 @@ export default function ProjectsNigeria() {
   useEffect(() => {
     let cancelled = false
     setActiveStaffId(null)
+    setStaffContextError(null)
     if (!businessId || !staff?.user_id) {
       setStaffContextLoading(false)
       return
@@ -168,9 +170,17 @@ export default function ProjectsNigeria() {
       .eq('business_id', businessId)
       .eq('user_id', staff.user_id)
       .maybeSingle()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (cancelled) return
+        if (error) throw error
         setActiveStaffId(data?.id ?? null)
+        setStaffContextLoading(false)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        console.error('Project staff profile lookup failed:', error)
+        setActiveStaffId(null)
+        setStaffContextError('Your employee profile could not be verified. You can still view projects, but creating a job is paused until this check succeeds.')
         setStaffContextLoading(false)
       })
     return () => { cancelled = true }
@@ -419,13 +429,14 @@ export default function ProjectsNigeria() {
         <button
           onClick={() => setShowNewJob(true)}
           disabled={staffContextLoading || !activeStaffId}
-          title={!activeStaffId ? 'An employee profile in this workspace is required to create a job.' : undefined}
+          title={staffContextError ?? (!activeStaffId ? 'An employee profile in this workspace is required to create a job.' : undefined)}
           className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={16} />
           New Job
         </button>
       </AvenizePageHeader>
+      {staffContextError && <p role="status" className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning)]/5 px-4 py-3 text-sm text-[var(--av-text-secondary)]">{staffContextError}</p>}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
