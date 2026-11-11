@@ -1,0 +1,389 @@
+{
+  "schema": "avenize.migration-rehearsal.v1",
+  "automation": "C",
+  "run_date_utc": "2026-11-11",
+  "candidate_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
+  "verdict": "NOT CERTIFIED",
+  "claim_status": "blocked",
+  "database": {
+    "engine": "PostgreSQL 15.19 (postgres:15 docker image, digest sha256:1aac5b49cefd627f02816141ca4ad012d6cc19460dfe02a9b5168a105be3fc53)",
+    "provision": "disposable local container 'avenize-rehearsal', host port 55432, scratch db 'avenize_reh2'; NO production contact; no production credential read",
+    "production_contact": false
+  },
+  "steps": {
+    "provision_disposable_pg15": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED"
+    },
+    "shim_apply": {
+      "result": "PASS",
+      "exit": 0,
+      "file": "tests/database/ci_shim.sql",
+      "sha256": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+      "class": "TEST-CONFIRMED"
+    },
+    "fresh_apply": {
+      "result": "PASS",
+      "exit": 0,
+      "applied": "466/466",
+      "command": "python3 scripts/check_migration_apply.py",
+      "class": "TEST-CONFIRMED"
+    },
+    "fresh_apply_instrumented": {
+      "result": "PASS",
+      "exit": 0,
+      "total": 466,
+      "failures": 0,
+      "class": "TEST-CONFIRMED"
+    },
+    "idempotency_replay": {
+      "result": "FAIL",
+      "total": 466,
+      "failures": 92,
+      "category_breakdown": {
+        "relation": 11,
+        "policy": 73,
+        "type": 3,
+        "not-unique": 1,
+        "cannot-change": 3,
+        "closure-failed": 1
+      },
+      "class": "TEST-CONFIRMED"
+    },
+    "rls_grant_surface": {
+      "result": "FAIL",
+      "detail": "replay mutates the grant surface",
+      "class": "TEST-CONFIRMED"
+    },
+    "missing_object_baseline": {
+      "result": "CONFIRMED",
+      "class": "TEST-CONFIRMED"
+    },
+    "prerequisites_privileges": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED"
+    },
+    "scope_match": {
+      "result": "PASS",
+      "exit": 0,
+      "reviewed_entries": 13,
+      "order_and_hashes_match": true,
+      "class": "TEST-CONFIRMED"
+    },
+    "negative_controls": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED"
+    },
+    "convergence_guards": {
+      "result": "PASS",
+      "passed": 21,
+      "failed": 0,
+      "class": "TEST-CONFIRMED"
+    },
+    "verifier_negatives": {
+      "result": "PASS",
+      "passed": 8,
+      "failed": 0,
+      "class": "TEST-CONFIRMED"
+    },
+    "shadowed_table_definitions": {
+      "result": "PASS",
+      "class": "TEST-CONFIRMED"
+    },
+    "database_sql_suites": {
+      "result": "BLOCKED",
+      "reason": "tests/database/*.sql suites not run per environment contract",
+      "class": "BLOCKED"
+    },
+    "github_actions_runner": {
+      "result": "BLOCKED",
+      "reason": "runner_id=0, zero steps = infrastructure BLOCKED",
+      "class": "TEST-CONFIRMED"
+    }
+  },
+  "idempotency": {
+    "total": 466,
+    "clean": 374,
+    "failed": 92,
+    "categories": {
+      "policy already exists": 73,
+      "relation already exists": 11,
+      "type already exists": 3,
+      "cannot change function signature/return": 3,
+      "function not unique": 1,
+      "tenant rpc closure failed": 1
+    },
+    "failed_migrations": [
+      "001_initial_schema.sql",
+      "002_frontend_compat.sql",
+      "003_social_media.sql",
+      "004_tasks_merit_cashflow.sql",
+      "005_chat.sql",
+      "006_knowledge_base.sql",
+      "007_automations.sql",
+      "008_support_tickets.sql",
+      "009_email_campaigns.sql",
+      "010_accounting.sql",
+      "011_gamification.sql",
+      "012_custom_branding.sql",
+      "013_notifications_calendar.sql",
+      "014_sso_auth.sql",
+      "015_api_webhooks.sql",
+      "016_customer_portal.sql",
+      "017_requisitions_approvals.sql",
+      "018_time_tracking.sql",
+      "019_reports_analytics.sql",
+      "020_events.sql",
+      "021_monitoring.sql",
+      "022_business_branding.sql",
+      "023_company_home_blocks.sql",
+      "025_integrations.sql",
+      "026_job_types.sql",
+      "027_functional_roles.sql",
+      "028_business_entitlements.sql",
+      "029_beta_testing_infrastructure.sql",
+      "031_business_infrastructure.sql",
+      "032_fix_plan_pricing.sql",
+      "033_process_workflow_hr.sql",
+      "034_sales_tax_banking.sql",
+      "036_notifications_system.sql",
+      "037_analytics_events_system.sql",
+      "038_critical_infrastructure.sql",
+      "039_operations_backbone.sql",
+      "040_payments_email_whatsapp.sql",
+      "041_business_insert_policy.sql",
+      "042_push_subscriptions.sql",
+      "043_signatures_appointments_schema.sql",
+      "044_property_vertical_completion.sql",
+      "045_purchase_vendor_workflow.sql",
+      "046_missing_table_backfill.sql",
+      "053_sso_providers.sql",
+      "055_timesheets_approval_cycle.sql",
+      "057_multi_currency_and_payment_rails.sql",
+      "058_business_event_bus.sql",
+      "059_event_emitter_triggers.sql",
+      "060_context_graph_ontology_trust.sql",
+      "061_observer_exceptions_indexes.sql",
+      "062_simulation_compensation_affordability.sql",
+      "063_intelligence_domains.sql",
+      "064_org_memory_authority_multicompany.sql",
+      "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "066_control_plane_work_routing_action_protocol.sql",
+      "067_ai_guardrails_drift_config_impact.sql",
+      "068_self_audit_reconciliation_incidents_flags.sql",
+      "069_four_reality_persona_intelligence.sql",
+      "070_enforcement_gate.sql",
+      "072_rls_backfill_cross_tenant_tables.sql",
+      "074_critical_rls_fix.sql",
+      "075_leads_business_id_and_rls.sql",
+      "078_enable_rls_unprotected_tables.sql",
+      "084_task_management_enhancements.sql",
+      "086_metric_registry_and_engine.sql",
+      "094_okr_engine.sql",
+      "095_risk_register.sql",
+      "20260101000001_email_templates.sql",
+      "20260101000003_sms_tables.sql",
+      "20260101000004_gap_fill_modules.sql",
+      "20260101000005_two_flag_module_gate.sql",
+      "20260101000007_usage_telemetry.sql",
+      "20260818150000_proactive_digest_alerts.sql",
+      "20260818170000_business_approval_config.sql",
+      "20260818200000_pricing_engine.sql",
+      "20260818260000_profitability_decomposition.sql",
+      "20260903150000_production_contract_reconciliation.sql",
+      "20260909234000_thick_core_workflows.sql",
+      "20260909234500_thick_core_finance_governance.sql",
+      "20260909235000_thick_core_migration_and_localization.sql",
+      "20260909235500_thick_core_hr_payroll_compliance.sql",
+      "20260914175438_20260914190000_harden_storage_object_boundaries.sql",
+      "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
+      "20260927051301_live_chat_management_boundary.sql",
+      "20260927051326_live_chat_message_edit_boundary.sql",
+      "20261003150600_native_decision_audit_log.sql",
+      "20261007120000_twenty_structural_crm_primitives.sql",
+      "998_create_all_missing_tables.sql",
+      "zz_rpc_role_authorization_closure.sql",
+      "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql"
+    ]
+  },
+  "rls_surface_before_after": {
+    "fresh_db": "postgres (full chain, first apply)",
+    "replayed_db": "avenize_reh2 (full chain replayed)",
+    "policies": {
+      "fresh": 1124,
+      "replayed": 1124
+    },
+    "tables_rls_on": {
+      "fresh": 543,
+      "replayed": 543
+    },
+    "grants_anon": {
+      "fresh": 16,
+      "replayed": 16
+    },
+    "grants_authenticated": {
+      "fresh": 1997,
+      "replayed": 1943
+    },
+    "grants_service_role": {
+      "fresh": 1521,
+      "replayed": 2225
+    },
+    "func_grants_authenticated": {
+      "fresh": 707,
+      "replayed": 593
+    }
+  },
+  "missing_object_scenario": {
+    "description": "existing table declared with CREATE TABLE IF NOT EXISTS is a silent no-op and never adds missing columns",
+    "fixture": "demo_widgets(id,name); apply CREATE TABLE IF NOT EXISTS demo_widgets(id,name,category,created_at)",
+    "result": "columns category,created_at NOT created (silent no-op confirmed); ALTER TABLE ADD COLUMN IF NOT EXISTS repairs",
+    "live_repo_manifestation": "public.inventory_categories gains color/description/icon only on replay (fresh apply lacks them) - order-sensitive divergence",
+    "class": "TEST-CONFIRMED"
+  },
+  "scope_match": {
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit": 0,
+    "reviewed_apply_set": [
+      "20260824200000_meeting_lifecycle_compliance.sql",
+      "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "20261008200000_shadowed_schema_column_repair.sql",
+      "20261008200500_shadowed_column_repair.sql",
+      "20261010100000_email_events_processing_claim.sql",
+      "20261016120000_convergence_residual_column_repair.sql",
+      "zzzaaa_demand_capture.sql",
+      "zzzc_my_security_events.sql",
+      "zzzzzz_capture_emitter.sql",
+      "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+      "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+    ],
+    "independent_sha256_recompute": {
+      "mismatches": 0,
+      "note": "all 13 match approved snapshot"
+    }
+  },
+  "negative_controls": [
+    {
+      "id": "NC-A",
+      "mutation": "mutate approved migration hash",
+      "expected_exit": 8,
+      "actual_exit": 8,
+      "result": "PASS"
+    },
+    {
+      "id": "NC-B",
+      "mutation": "drop entry from approved set",
+      "expected_exit": 5,
+      "actual_exit": 5,
+      "result": "PASS"
+    },
+    {
+      "id": "NC-C",
+      "mutation": "reorder approved set",
+      "expected_exit": 5,
+      "actual_exit": 5,
+      "result": "PASS"
+    },
+    {
+      "id": "NC-D",
+      "mutation": "drift migration file content",
+      "expected_exit": 8,
+      "actual_exit": 8,
+      "result": "PASS"
+    },
+    {
+      "id": "NC-F",
+      "mutation": "delete a named migration file",
+      "expected_exit": 7,
+      "actual_exit": 7,
+      "result": "PASS"
+    }
+  ],
+  "blockers": [
+    {
+      "id": "B1",
+      "severity": "P0",
+      "class": "TEST-CONFIRMED",
+      "title": "chain is not idempotent: 92/466 replay failures",
+      "refs": [
+        "#636",
+        "#640"
+      ]
+    },
+    {
+      "id": "B3",
+      "severity": "P0",
+      "class": "TEST-CONFIRMED",
+      "title": "replay mutates the grant surface (authenticated 1997->1943, service_role 1521->2225, func authenticated 707->593)",
+      "refs": [
+        "#636",
+        "#640"
+      ]
+    },
+    {
+      "id": "B5",
+      "severity": "P1",
+      "class": "TEST-CONFIRMED",
+      "title": "order-sensitive missing-object divergence: public.inventory_categories gains color/description/icon only on replay",
+      "refs": [
+        "#645"
+      ]
+    },
+    {
+      "id": "B2",
+      "severity": "P0",
+      "class": "INFERRED",
+      "title": "public.user_xp anon grants broad (DELETE,INSERT,UPDATE,...) in BOTH fresh and replay - standing exposure, not replay-induced",
+      "refs": [
+        "#645"
+      ]
+    },
+    {
+      "id": "B4",
+      "severity": "P0",
+      "class": "UNRESOLVED",
+      "title": "#614 convergence-plan provenance not independently reproducible: supabase/contract/verification_report.json absent (gitignored)",
+      "refs": [
+        "#614"
+      ]
+    },
+    {
+      "id": "CI-WIRING",
+      "severity": "P1",
+      "class": "SOURCE-CONFIRMED",
+      "title": "scripts/test_convergence_guards.sh and test_verifier_negatives.sh referenced by no workflow; validate_convergence_plan.py only in paths filters of schema-drift.yml",
+      "refs": [
+        "#643",
+        "#656"
+      ]
+    }
+  ],
+  "tool_versions": {
+    "postgres": "15.19",
+    "python": "3.13.15",
+    "psql": "psql (PostgreSQL) 15.19",
+    "docker": "29.9.3"
+  },
+  "input_hashes": {
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be"
+  },
+  "reproduce": [
+    "sudo dockerd & sleep 8",
+    "sudo docker run -d --name avenize-rehearsal -e POSTGRES_PASSWORD=rehearsal_scratch -e POSTGRES_DB=avenize_reh2 -v /workspace/fabric:/workspace/fabric:ro -p 55432:5432 postgres:15",
+    "psql -v ON_ERROR_STOP=1 -q -f /workspace/fabric/tests/database/ci_shim.sql",
+    "python3 scripts/check_migration_apply.py   # 466/466 clean, exit 0",
+    "python3 /tmp/replay_runner.py avenize_reh2 pass2-idempotency   # 92/466 fail",
+    "python3 scripts/validate_convergence_plan.py   # exit 0",
+    "bash scripts/test_convergence_guards.sh   # 21 pass / 0 fail"
+  ],
+  "generated_by": "Automation C (OpenHands agent) on behalf of Avenize"
+}
