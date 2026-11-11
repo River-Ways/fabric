@@ -265,30 +265,28 @@ export default function Approvals() {
                       
                       <div className="flex items-center gap-2 mt-4">
                         {canAct && <>
-                        <button
-                          onClick={() => handleApprove(request)}
-                          disabled={processing}
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          <Check size={18} />
-                          Approve
-                        </button>
+                          <button
+                            onClick={() => handleApprove(request)}
+                            disabled={processing}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            <Check size={18} />
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => { setActionComment(''); setSelectedRequest(request) }}
+                            disabled={processing}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl font-medium text-sm hover:bg-[var(--av-surface)] disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
                         </>}
-                        <button
-                          onClick={() => { setActionComment(''); setSelectedRequest(request) }}
-                          disabled={processing}
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl font-medium text-sm hover:bg-[var(--av-surface)] disabled:opacity-50"
-                        >
-                          <X size={18} />
-                          Reject
-                        </button>
                         <button
                           onClick={() => { setActionComment(''); setSelectedRequest(request) }}
                           className="px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl text-sm hover:bg-[var(--av-surface)]"
                         >
                           View Details
                         </button>
-                      </div>
                       </div>
                       {!canAct && (
                         <p role="status" className="mt-3 text-xs text-[var(--av-text-secondary)]">
@@ -407,6 +405,7 @@ export default function Approvals() {
                 <textarea
                   value={actionComment}
                   onChange={e => setActionComment(e.target.value)}
+                  disabled={processing}
                   rows={3}
                   maxLength={1000}
                   className="w-full px-4 py-3 rounded-xl border border-[var(--av-border-strong)] focus:outline-none focus:ring-2 focus:ring-[#111111]"
@@ -419,6 +418,7 @@ export default function Approvals() {
             <div className="p-6 border-t border-[var(--av-border-strong)] flex gap-3">
               <button
                 onClick={() => setSelectedRequest(null)}
+                disabled={processing}
                 className="flex-1 px-4 py-3 border border-[var(--av-border-strong)] rounded-xl font-medium text-[var(--av-text)] hover:bg-[var(--av-surface)]"
               >
                 Cancel
