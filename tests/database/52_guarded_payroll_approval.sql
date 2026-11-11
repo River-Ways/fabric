@@ -2,26 +2,39 @@
 BEGIN;
 INSERT INTO auth.users (id,email) VALUES
  ('e5200000-0000-0000-0000-000000000001','payroll-owner@integrity.test'),
- ('e5200000-0000-0000-0000-000000000002','payroll-staff@integrity.test')
+ ('e5200000-0000-0000-0000-000000000002','payroll-staff@integrity.test'),
+ ('e5200000-0000-0000-0000-000000000003','foreign-payroll-staff@integrity.test')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.organizations (id,name) VALUES
- ('e5201000-0000-0000-0000-000000000001','Payroll Integrity Org')
+ ('e5201000-0000-0000-0000-000000000001','Payroll Integrity Org'),
+ ('e5201000-0000-0000-0000-000000000002','Foreign Payroll Org')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.businesses (id,name,organization_id) VALUES
- ('e5202000-0000-0000-0000-000000000001','Payroll Integrity Business','e5201000-0000-0000-0000-000000000001')
+ ('e5202000-0000-0000-0000-000000000001','Payroll Integrity Business','e5201000-0000-0000-0000-000000000001'),
+ ('e5202000-0000-0000-0000-000000000002','Foreign Payroll Business','e5201000-0000-0000-0000-000000000002')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (id,business_id,user_id,name,full_name,email,role,member_kind,active,is_active) VALUES
  ('e5200000-0000-0000-0000-000000000001','e5202000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000001','Payroll Owner','Payroll Owner','payroll-owner@integrity.test','owner','owner',TRUE,TRUE),
- ('e5200000-0000-0000-0000-000000000002','e5202000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000002','Payroll Staff','Payroll Staff','payroll-staff@integrity.test','staff','staff',TRUE,TRUE)
+ ('e5200000-0000-0000-0000-000000000002','e5202000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000002','Payroll Staff','Payroll Staff','payroll-staff@integrity.test','staff','staff',TRUE,TRUE),
+ ('e5200000-0000-0000-0000-000000000003','e5202000-0000-0000-0000-000000000002','e5200000-0000-0000-0000-000000000003','Foreign Payroll Staff','Foreign Payroll Staff','foreign-payroll-staff@integrity.test','staff','staff',TRUE,TRUE)
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.payroll_runs (id,business_id,period_start,period_end,status,total_gross,total_deductions,total_net) VALUES
  ('e5203000-0000-0000-0000-000000000001','e5202000-0000-0000-0000-000000000001','2026-10-01','2026-10-31','calculated',1000,100,900),
  ('e5203000-0000-0000-0000-000000000002','e5202000-0000-0000-0000-000000000001','2026-09-01','2026-09-30','calculated',1000,100,900),
- ('e5203000-0000-0000-0000-000000000003','e5202000-0000-0000-0000-000000000001','2026-08-01','2026-08-31','draft',0,0,0)
+ ('e5203000-0000-0000-0000-000000000003','e5202000-0000-0000-0000-000000000001','2026-08-01','2026-08-31','draft',0,0,0),
+ ('e5203000-0000-0000-0000-000000000004','e5202000-0000-0000-0000-000000000001','2026-07-01','2026-07-31','calculated',NULL,NULL,NULL),
+ ('e5203000-0000-0000-0000-000000000005','e5202000-0000-0000-0000-000000000001','2026-06-01','2026-06-30','calculated',1000,100,900),
+ ('e5203000-0000-0000-0000-000000000006','e5202000-0000-0000-0000-000000000001','2026-05-01','2026-05-31','calculated',2000,200,1800),
+ ('e5203000-0000-0000-0000-000000000007','e5202000-0000-0000-0000-000000000001','2026-04-01','2026-04-30','calculated',-100,0,-100)
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.payroll_items (id,payroll_run_id,staff_id,basic_salary,allowances,overtime,bonuses,gross_salary,pension,paye,nhf,nsitf,other_deductions,total_deductions,net_salary) VALUES
  ('e5204000-0000-0000-0000-000000000001','e5203000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000002',1000,0,0,0,1000,50,30,10,10,0,100,900),
- ('e5204000-0000-0000-0000-000000000002','e5203000-0000-0000-0000-000000000002','e5200000-0000-0000-0000-000000000002',1000,0,0,0,1000,50,30,10,10,0,100,900)
+ ('e5204000-0000-0000-0000-000000000002','e5203000-0000-0000-0000-000000000002','e5200000-0000-0000-0000-000000000002',1000,0,0,0,1000,50,30,10,10,0,100,900),
+ ('e5204000-0000-0000-0000-000000000003','e5203000-0000-0000-0000-000000000004','e5200000-0000-0000-0000-000000000002',1000,0,0,0,1000,50,30,10,10,0,100,900),
+ ('e5204000-0000-0000-0000-000000000004','e5203000-0000-0000-0000-000000000005','e5200000-0000-0000-0000-000000000003',1000,0,0,0,1000,50,30,10,10,0,100,900),
+ ('e5204000-0000-0000-0000-000000000005','e5203000-0000-0000-0000-000000000006','e5200000-0000-0000-0000-000000000002',1000,0,0,0,1000,50,30,10,10,0,100,900),
+ ('e5204000-0000-0000-0000-000000000006','e5203000-0000-0000-0000-000000000006','e5200000-0000-0000-0000-000000000002',1000,0,0,0,1000,50,30,10,10,0,100,900),
+ ('e5204000-0000-0000-0000-000000000007','e5203000-0000-0000-0000-000000000007','e5200000-0000-0000-0000-000000000002',-100,0,0,0,-100,0,0,0,0,0,0,-100)
 ON CONFLICT (id) DO NOTHING;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5200000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
@@ -43,6 +56,46 @@ EXCEPTION WHEN raise_exception THEN
  RAISE NOTICE 'PASS: empty payroll run rejected';
 END
 $empty$;
+DO $null_totals$
+BEGIN
+  PERFORM public.approve_payroll_run('e5203000-0000-0000-0000-000000000004');
+  RAISE EXCEPTION 'TEST FAIL: payroll run with NULL totals was approved';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%totals are missing or do not reconcile%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: NULL payroll totals are rejected';
+END
+$null_totals$;
+
+DO $cross_business_line$
+BEGIN
+  PERFORM public.approve_payroll_run('e5203000-0000-0000-0000-000000000005');
+  RAISE EXCEPTION 'TEST FAIL: cross-business payroll line was approved';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%another business%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: cross-business payroll lines are rejected';
+END
+$cross_business_line$;
+
+DO $duplicate_line$
+BEGIN
+  PERFORM public.approve_payroll_run('e5203000-0000-0000-0000-000000000006');
+  RAISE EXCEPTION 'TEST FAIL: duplicate employee payroll lines were approved';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%duplicate employee pay lines%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: duplicate employee payroll lines are rejected';
+END
+$duplicate_line$;
+
+DO $negative_line$
+BEGIN
+  PERFORM public.approve_payroll_run('e5203000-0000-0000-0000-000000000007');
+  RAISE EXCEPTION 'TEST FAIL: negative payroll values were approved';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%negative pay or deduction values%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: negative payroll values are rejected';
+END
+$negative_line$;
+
 DO $write_guard$
 BEGIN
   BEGIN
