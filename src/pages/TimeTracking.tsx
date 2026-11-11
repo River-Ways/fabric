@@ -261,34 +261,22 @@ export default function TimeTracking() {
     try {
       const ws = weekStart.toISOString().split('T')[0]
       const we = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
-      // Upsert the timesheet row (draft if first submit, reopen if rejected).
-      const { data: ts, error: tsErr } = await supabase
-        .from('timesheets')
-        .upsert({
-          business_id: staff.business_id, staff_id: staff.id,
-          week_start: ws, week_end: we, status: 'draft',
-        }, { onConflict: 'staff_id,week_start' })
-        .select('id')
-        .single()
-      if (tsErr) throw tsErr
-      // Attach this week's entries to the timesheet so totals lock.
-      const { error: attachErr } = await supabase.from('time_entries')
-        .update({ timesheet_id: ts.id })
-        .eq('staff_id', staff.id)
-        .gte('start_time', ws)
-        .lte('start_time', we + 'T23:59:59')
-      // Submitting with unattached entries would lock a timesheet whose totals
-      // are wrong, so stop rather than proceed.
-      if (attachErr) throw attachErr
-      const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
-        p_timesheet_id: ts.id, p_submitter_id: staff.id,
+      if (!staff.business_id) throw new Error('Choose an active business workspace before submitting.')
+      const { data, error } = await supabase.rpc('submit_timesheet_for_week', {
+        p_business_id: staff.business_id,
+        p_week_start: ws,
+        p_week_end: we,
       })
-      if (rpcErr) throw rpcErr
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.id || result.status !== 'submitted' || !result.approval_id) {
+        throw new Error('The server did not confirm timesheet submission and approval creation.')
+      }
       showToast('Week submitted for approval', 'success')
       loadData()
     } catch (e) {
       console.error('submitWeek failed', e)
-      showToast('Could not submit timesheet', 'error')
+      showToast(e instanceof Error ? e.message : 'Could not submit timesheet. Please retry.', 'error')
     } finally {
       setSubmitting(false)
     }
