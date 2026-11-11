@@ -86,6 +86,24 @@ EXCEPTION WHEN check_violation THEN
 END
 $cross_business_attendance_event$;
 
+DO $cross_staff_record_event$
+BEGIN
+  INSERT INTO public.attendance_events (
+    id, business_id, staff_id, attendance_record_id, event_type,
+    client_event_id, captured_at, server_received_at
+  ) VALUES (
+    '58880000-0000-0000-0000-000000000505',
+    '58880000-0000-0000-0000-000000000101',
+    '58880000-0000-0000-0000-000000000303',
+    '58880000-0000-0000-0000-000000000402',
+    'clock_in', '58880000-0000-0000-0000-000000000606', NOW(), NOW()
+  );
+  RAISE EXCEPTION 'TEST FAIL: attendance event accepted another employee record';
+EXCEPTION WHEN check_violation THEN
+  RAISE NOTICE 'PASS: attendance event cannot reference another employee record';
+END
+$cross_staff_record_event$;
+
 SELECT set_config('request.jwt.claims', json_build_object('sub','58880000-0000-0000-0000-000000000203','role','authenticated')::TEXT, FALSE);
 SET LOCAL ROLE authenticated;
 DO $employee_privacy$
