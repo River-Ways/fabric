@@ -73,6 +73,7 @@ BEGIN
   PERFORM 1
   FROM public.time_entries te
   WHERE te.staff_id = v_actor.id
+    AND te.business_id = p_business_id
     AND te.start_time >= v_start_at
     AND te.start_time < v_end_at
     AND te.status <> 'discarded'
@@ -103,6 +104,7 @@ BEGIN
   SELECT count(*) INTO v_entry_count
   FROM public.time_entries te
   WHERE te.staff_id = v_actor.id
+    AND te.business_id = p_business_id
     AND te.start_time >= v_start_at
     AND te.start_time < v_end_at
     AND te.status <> 'discarded';
@@ -113,6 +115,7 @@ BEGIN
   UPDATE public.time_entries te
   SET timesheet_id = v_timesheet.id
   WHERE te.staff_id = v_actor.id
+    AND te.business_id = p_business_id
     AND te.start_time >= v_start_at
     AND te.start_time < v_end_at
     AND te.status <> 'discarded'
