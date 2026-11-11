@@ -89,7 +89,7 @@ SELECT set_config(
 );
 
 DO $authorized_queue_visibility$
-DECLARE v_approvals INTEGER; v_actions INTEGER; v_view INTEGER;
+DECLARE v_approvals INTEGER; v_actions INTEGER; v_view INTEGER; v_actionable INTEGER;
 BEGIN
   SELECT count(*) INTO v_approvals FROM public.approvals
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
@@ -184,7 +184,7 @@ $self_actionable$;
 
 SELECT set_config(
   'request.jwt.claims',
-  json_build_object('sub', 'e4600000-0000-0000-0000-000000000004', 'role', 'authenticated')::TEXT,
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
   FALSE
 );
 
