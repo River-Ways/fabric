@@ -126,7 +126,7 @@ RETURNS public.expense_claims
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, auth, pg_temp
-AS $
+AS $$
 DECLARE
   v_claim public.expense_claims%ROWTYPE;
   v_actor_id UUID;
@@ -164,7 +164,7 @@ BEGIN
   WHERE ec.id = p_claim_id;
   RETURN v_claim;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.approve_expense_claim(UUID, UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.approve_expense_claim(UUID, UUID, TEXT) TO authenticated;
