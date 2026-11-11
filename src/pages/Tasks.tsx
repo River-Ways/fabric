@@ -733,7 +733,7 @@ function TaskDetail({
               {STATUS_LABELS[task.status]} · {task.priority}
             </p>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-[var(--av-surface-2)] rounded text-[var(--av-text-muted)]">
+          <button type="button" aria-label="Close task dialog" title="Close" onClick={onClose} className="p-1 hover:bg-[var(--av-surface-2)] rounded text-[var(--av-text-muted)]">
             <X size={18} />
           </button>
         </div>
