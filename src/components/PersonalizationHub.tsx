@@ -35,7 +35,7 @@ export default function PersonalizationHub() {
             <Lightbulb size={18} />
             <span className="font-semibold">Just for You</span>
           </div>
-          <button onClick={() => setDismissed(true)} className="hover:bg-[var(--av-surface-2)] rounded p-1">
+          <button type="button" aria-label="Dismiss personalization tip" title="Dismiss" onClick={() => setDismissed(true)} className="hover:bg-[var(--av-surface-2)] rounded p-1">
             <X size={16} />
           </button>
         </div>
@@ -257,7 +257,7 @@ export function FeatureDiscoveryToast({ feature, onDismiss }: { feature: string;
           <div className="font-semibold text-sm">New Feature Discovered!</div>
           <div className="text-xs text-white/80 capitalize">{feature.replace('_', ' ')}</div>
         </div>
-        <button onClick={onDismiss} className="ml-2 hover:bg-[var(--av-surface-2)] rounded p-1">
+        <button type="button" aria-label="Dismiss personalization panel" title="Dismiss" onClick={onDismiss} className="ml-2 hover:bg-[var(--av-surface-2)] rounded p-1">
           <X size={14} />
         </button>
       </div>
