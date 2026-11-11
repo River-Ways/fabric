@@ -175,20 +175,15 @@ function RfqCard({ rfq, vendors, onAction, showToast, bid }: any) {
     if (!bid) { showToast('Choose a business workspace before awarding this quote.', 'error'); return }
     setAwarding(true)
     try {
-      const { data, error } = await supabase.from('rfqs')
-        .update({ status: 'awarded' })
-        .eq('id', rfq.id)
-        .eq('business_id', bid)
-        .eq('status', 'responded')
-        .select('id')
-        .maybeSingle()
+      const { data, error } = await supabase.rpc('award_rfq_create_purchase_order', {
+        p_rfq_id: rfq.id,
+      })
       if (error) throw error
-      if (!data) {
-        showToast('This RFQ is no longer awaiting an award or is outside the active workspace.', 'error')
-        await onAction()
-        return
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.purchase_order_id) {
+        throw new Error('The RFQ award did not return a purchase order.')
       }
-      showToast('Quote award recorded. Create the purchase order in Purchase Orders.', 'success')
+      showToast(`Quote awarded. Draft purchase order ${result.purchase_order_number} created; review it in Purchase Orders before sending.`, 'success')
       await onAction()
     } catch (failure) {
       console.error('Could not award RFQ:', failure)
