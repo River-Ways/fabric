@@ -36,21 +36,23 @@ INSERT INTO public.job_postings (
  id, business_id, title, employment_type, description, requirements, status, created_by
 ) VALUES
  ('61110000-0000-0000-0000-000000000501','61110000-0000-0000-0000-000000000101','Business A Role','full_time','A detailed role description long enough to publish.','Relevant experience','open','61110000-0000-0000-0000-000000000301'),
- ('61110000-0000-0000-0000-000000000502','61110000-0000-0000-0000-000000000102','Business B Role','full_time','A separate business role description.','Relevant experience','open','61110000-0000-0000-0000-000000000304')
+ ('61110000-0000-0000-0000-000000000502','61110000-0000-0000-0000-000000000102','Business B Role','full_time','A separate business role description.','Relevant experience','open','61110000-0000-0000-0000-000000000304'),
+ ('61110000-0000-0000-0000-000000000503','61110000-0000-0000-0000-000000000101','Closed Role With Applicant','contract','A closed role with a retained candidate record.','Relevant experience','closed','61110000-0000-0000-0000-000000000301')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.job_applications (
  id, job_id, stage_id, full_name, email, phone, cv_url, cover_letter, status
 ) VALUES
  ('61110000-0000-0000-0000-000000000601','61110000-0000-0000-0000-000000000501','61110000-0000-0000-0000-000000000401','Candidate A','candidate-a@test.invalid','+10000000001','https://private.test/cv-a','Candidate cover letter','new'),
- ('61110000-0000-0000-0000-000000000602','61110000-0000-0000-0000-000000000502','61110000-0000-0000-0000-000000000402','Candidate B','candidate-b@test.invalid','+10000000002','https://private.test/cv-b','Foreign candidate letter','new')
+ ('61110000-0000-0000-0000-000000000602','61110000-0000-0000-0000-000000000502','61110000-0000-0000-0000-000000000402','Candidate B','candidate-b@test.invalid','+10000000002','https://private.test/cv-b','Foreign candidate letter','new'),
+ ('61110000-0000-0000-0000-000000000603','61110000-0000-0000-0000-000000000503','61110000-0000-0000-0000-000000000401','Candidate C','candidate-c@test.invalid','+10000000003','https://private.test/cv-c','Retained candidate letter','new')
 ON CONFLICT (id) DO NOTHING;
 
 SELECT set_config('request.jwt.claims', json_build_object('sub','61110000-0000-0000-0000-000000000203','role','authenticated')::TEXT, FALSE);
 SET LOCAL ROLE authenticated;
 DO $staff_recruitment_visibility$
 BEGIN
-  IF (SELECT count(*) FROM public.job_postings) <> 1
+  IF (SELECT count(*) FROM public.job_postings) <> 2
      OR (SELECT count(*) FROM public.recruitment_stages) <> 1
      OR (SELECT count(*) FROM public.job_applications) <> 0 THEN
     RAISE EXCEPTION 'TEST FAIL: ordinary staff recruitment visibility wrong';
@@ -98,8 +100,8 @@ SET LOCAL ROLE authenticated;
 DO $manager_recruitment_workflow$
 DECLARE v_posting UUID; v_delete_posting UUID; v_status TEXT;
 BEGIN
-  IF (SELECT count(*) FROM public.job_postings) <> 1
-     OR (SELECT count(*) FROM public.job_applications) <> 1 THEN
+  IF (SELECT count(*) FROM public.job_postings) <> 2
+     OR (SELECT count(*) FROM public.job_applications) <> 2 THEN
     RAISE EXCEPTION 'TEST FAIL: manager recruitment visibility wrong';
   END IF;
   BEGIN
@@ -131,7 +133,7 @@ BEGIN
   PERFORM public.transition_job_posting('61110000-0000-0000-0000-000000000101',v_posting,'open');
 
   BEGIN
-    PERFORM public.transition_job_posting('61110000-0000-0000-0000-000000000101',v_posting,'filled');
+    PERFORM public.transition_job_posting('61110000-0000-0000-0000-000000000101','61110000-0000-0000-0000-000000000501','filled');
     RAISE EXCEPTION 'TEST FAIL: posting marked filled without a hired candidate';
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: posting cannot be marked filled without a hire';
@@ -145,7 +147,7 @@ BEGIN
   END;
   PERFORM public.update_job_application_status('61110000-0000-0000-0000-000000000101','61110000-0000-0000-0000-000000000601','screening');
   PERFORM public.update_job_application_status('61110000-0000-0000-0000-000000000101','61110000-0000-0000-0000-000000000601','interview');
-  PERFORM public.update_job_application_status('61110000-0000-0000-0000-000000000601','61110000-0000-0000-0000-000000000601','offer');
+  PERFORM public.update_job_application_status('61110000-0000-0000-0000-000000000101','61110000-0000-0000-0000-000000000601','offer');
   PERFORM public.update_job_application_status('61110000-0000-0000-0000-000000000101','61110000-0000-0000-0000-000000000601','hired');
   PERFORM public.transition_job_posting('61110000-0000-0000-0000-000000000101',v_posting,'filled');
 
@@ -184,7 +186,7 @@ BEGIN
   );
   PERFORM public.delete_job_posting('61110000-0000-0000-0000-000000000101',v_delete_posting);
   BEGIN
-    PERFORM public.delete_job_posting('61110000-0000-0000-0000-000000000101','61110000-0000-0000-0000-000000000501');
+    PERFORM public.delete_job_posting('61110000-0000-0000-0000-000000000101','61110000-0000-0000-0000-000000000503');
     RAISE EXCEPTION 'TEST FAIL: posting with applications was deleted';
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: posting with applications cannot be deleted';
