@@ -135,7 +135,8 @@ export default function Tasks() {
           .from('staff')
           .select('id, user_id, full_name, name, role, job_title')
           .eq('business_id', businessId)
-          .eq('active', true),
+          .eq('active', true)
+          .eq('is_active', true),
         supabase
           .from('projects')
           .select('id, name')
