@@ -76,15 +76,56 @@ $product_scope$;
 SELECT * FROM public.record_goods_receipt(
   'e4805000-0000-0000-0000-000000000001',
   '[{"po_item_id":"e4806000-0000-0000-0000-000000000001","quantity_received":2},{"po_item_id":"e4806000-0000-0000-0000-000000000002","quantity_received":1}]'::jsonb,
-  'Initial receipt'
+  'Initial receipt',
+  'e4808000-0000-0000-0000-000000000001'
 );
+
+DO $receipt_idempotency$
+DECLARE v_original UUID; v_replayed UUID; v_count INTEGER; v_stock INTEGER; v_received NUMERIC;
+BEGIN
+  SELECT id INTO v_original FROM public.goods_receipts
+  WHERE business_id = 'e4802000-0000-0000-0000-000000000001'
+    AND idempotency_key = 'e4808000-0000-0000-0000-000000000001';
+
+  SELECT goods_receipt_id INTO v_replayed
+  FROM public.record_goods_receipt(
+    'e4805000-0000-0000-0000-000000000001',
+    '[{"po_item_id":"e4806000-0000-0000-0000-000000000001","quantity_received":2},{"po_item_id":"e4806000-0000-0000-0000-000000000002","quantity_received":1}]'::jsonb,
+    'Initial receipt',
+    'e4808000-0000-0000-0000-000000000001'
+  );
+
+  SELECT count(*) INTO v_count FROM public.goods_receipts
+  WHERE idempotency_key = 'e4808000-0000-0000-0000-000000000001';
+  SELECT stock INTO v_stock FROM public.products WHERE id = 'e4804000-0000-0000-0000-000000000001';
+  SELECT received_quantity INTO v_received FROM public.purchase_order_items WHERE id = 'e4806000-0000-0000-0000-000000000001';
+
+  IF v_original IS NULL OR v_replayed <> v_original OR v_count <> 1 OR v_stock <> 12 OR v_received <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: retry duplicated receipt or inventory movement';
+  END IF;
+
+  BEGIN
+    PERFORM public.record_goods_receipt(
+      'e4805000-0000-0000-0000-000000000001',
+      '[{"po_item_id":"e4806000-0000-0000-0000-000000000001","quantity_received":1}]'::jsonb,
+      'Changed retry payload',
+      'e4808000-0000-0000-0000-000000000001'
+    );
+    RAISE EXCEPTION 'TEST FAIL: idempotency key was reused with a different payload';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%already used with different details%' THEN RAISE; END IF;
+  END;
+  RAISE NOTICE 'PASS: goods receipt retries are idempotent and payload-bound';
+END
+$receipt_idempotency$;
 
 DO $over$
 BEGIN
   PERFORM public.record_goods_receipt(
     'e4805000-0000-0000-0000-000000000001',
     '[{"po_item_id":"e4806000-0000-0000-0000-000000000001","quantity_received":4}]'::jsonb,
-    NULL
+    NULL,
+    'e4808000-0000-0000-0000-000000000002'
   );
   RAISE EXCEPTION 'TEST FAIL: over-receipt was accepted';
 EXCEPTION WHEN raise_exception THEN
@@ -98,7 +139,8 @@ BEGIN
   PERFORM public.record_goods_receipt(
     'e4805000-0000-0000-0000-000000000001',
     '[{"po_item_id":"e4806000-0000-0000-0000-000000000001","quantity_received":0.5}]'::jsonb,
-    NULL
+    NULL,
+    'e4808000-0000-0000-0000-000000000003'
   );
   RAISE EXCEPTION 'TEST FAIL: fractional stock receipt was accepted';
 EXCEPTION WHEN raise_exception THEN
@@ -112,7 +154,8 @@ BEGIN
   PERFORM public.record_goods_receipt(
     'e4805000-0000-0000-0000-000000000002',
     '[{"po_item_id":"e4806000-0000-0000-0000-000000000001","quantity_received":1}]'::jsonb,
-    NULL
+    NULL,
+    'e4808000-0000-0000-0000-000000000004'
   );
   RAISE EXCEPTION 'TEST FAIL: foreign-business receipt was accepted';
 EXCEPTION WHEN raise_exception THEN
