@@ -1,7 +1,7 @@
 import { formatCurrency, formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
 import { useState, useEffect } from 'react'
 import {
-  Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
+  Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle, Paperclip,
   FileText, RefreshCw, CreditCard, X
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -31,6 +31,9 @@ interface ExpenseClaim {
   expense_date: string
   created_at: string
   rejection_reason?: string | null
+  reimbursed_at?: string | null
+  payment_reference?: string | null
+  reimbursement?: { payment_reference: string; payment_date: string; evidence_url: string; recorded_at: string } | null
   staff?: any
 }
 
@@ -73,7 +76,7 @@ export default function ExpenseClaimsPage() {
       // Load user's claims
       const { data: userClaims, error: claimsError } = await supabase
         .from('expense_claims')
-        .select('*, category:expense_categories(*)')
+        .select('*, category:expense_categories(*), reimbursement:expense_reimbursements(payment_reference,payment_date,evidence_url,recorded_at)')
         .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
@@ -388,6 +391,15 @@ export default function ExpenseClaimsPage() {
                               </span>
                             </div>
                           </div>
+                          {claim.status === 'reimbursed' && claim.reimbursement && (
+                            <div className="mt-3 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-2)] p-3 text-xs text-[var(--av-text)]">
+                              <div className="font-semibold">Reimbursement recorded</div>
+                              <div className="mt-1">Reference: {claim.reimbursement.payment_reference}</div>
+                              <div>Payment date: {formatDate(claim.reimbursement.payment_date)}</div>
+                              <a href={claim.reimbursement.evidence_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block underline underline-offset-2 hover:text-[var(--av-primary)]">Open reconciliation evidence</a>
+                              <p className="mt-2 text-[var(--av-text-muted)]">Recorded by finance; Avenize has not independently verified the external transfer.</p>
+                            </div>
+                          )}
                           {claim.receipt_urls && claim.receipt_urls.length > 0 && (
                             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--av-text)]">
                               <Paperclip size={12} />
