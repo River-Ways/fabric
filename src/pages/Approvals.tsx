@@ -35,136 +35,85 @@ export default function Approvals() {
     
     try {
       // Get pending approvals based on role
-      const { data: pendingData } = await supabase
+      const { data: pendingData, error: pendingError } = await supabase
         .from('approval_requests')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
-      
+      if (pendingError) throw pendingError
+
       // Get history
-      const { data: historyData } = await supabase
+      const { data: historyData, error: historyError } = await supabase
         .from('approval_requests')
         .select('*')
         .eq('business_id', staff.business_id)
         .in('status', ['approved', 'rejected'])
         .order('updated_at', { ascending: false })
         .limit(20)
+      if (historyError) throw historyError
 
       setPending(pendingData || [])
       setHistory(historyData || [])
     } catch (error) {
       console.error('Failed to load approvals:', error)
+      showToast('Approvals could not be loaded. Retry the page to refresh the queue.', 'error')
+    } finally {
+      setLoading(false)
     }
-    
-    setLoading(false)
   }
 
-  const handleApprove = async (request: ApprovalRequest) => {
+  const submitDecision = async (request: ApprovalRequest, decision: 'approve' | 'reject') => {
+    if (processing) return
     setProcessing(true)
     try {
-      // §15/§22 Enforcement gate — pre-check before mutating.
-      // The DB trigger (approvals_enforce_gate) is the backstop; this
-      // pre-check gives the user a readable reason instead of a 500.
-      const { data: verdict, error: enforceError } = await supabase.rpc(
-        'enforce_approval',
-        {
-          p_business_id: request.business_id,
-          p_approver_id: staff?.id,
-          p_entity_type: request.entity_type || request.type,
-          p_entity_id: request.entity_id,
-          p_amount: request.amount ?? null,
-          p_blocking: false,
-        }
-      )
-      if (enforceError) throw enforceError
-      if (verdict && !verdict.allowed) {
-        const reasons = (verdict.blocked_reasons || []).join('; ')
-        showToast(`Approval blocked: ${reasons}`, 'error')
-        setProcessing(false)
-        return
-      }
-
-      // Record the decision BEFORE the status update so the DB enforcement
-      // trigger (enforce_approval_on_status_change) can read approver_id
-      // from approval_actions. The pre-check above already validated; the
-      // trigger is the backstop.
-      const { error: actionError } = await supabase.from('approval_actions').insert({
-        approval_id: request.id,
-        step: request.current_level,
-        approver_id: staff?.id,
-        action: 'approve',
-        comment: actionComment,
+      const { data, error } = await supabase.rpc('decide_approval_request', {
+        p_approval_id: request.id,
+        p_decision: decision,
+        p_comment: actionComment.trim() || null,
       })
-      if (actionError) throw actionError
-
-      const { error } = await supabase
-        .from('approval_requests')
-        .update({
-          status: request.current_level >= 2 ? 'approved' : 'pending',
-          current_level: request.current_level + 1
-        })
-        .eq('id', request.id)
-
       if (error) throw error
 
-      // Start/advance the action protocol run for this approval (§12).
-      await supabase.rpc('start_approval_protocol', {
-        p_business_id: request.business_id,
-        p_approval_id: request.id,
-        p_initiator_id: staff?.id,
-      }).then(({ error }) => { if (error) console.warn('[protocol]', error.message) })
+      const result = Array.isArray(data) ? data[0] : data
+      if (decision === 'approve') {
+        const finalised = result?.decision_status === 'approved'
+        showToast(
+          finalised
+            ? 'Approval completed. The request is fully approved.'
+            : `Approval recorded. Advanced to level ${result?.current_level ?? request.current_level + 1} of ${result?.total_levels ?? 'the configured workflow'}.`,
+          'success'
+        )
+
+        // Protocol tracking is supplementary; it must never undo or obscure the
+        // already-committed approval decision.
+        void supabase.rpc('start_approval_protocol', {
+          p_business_id: request.business_id,
+          p_approval_id: request.id,
+          p_initiator_id: staff?.id,
+        }).then(({ error: protocolError }) => {
+          if (protocolError) console.warn('[approval protocol]', protocolError.message)
+        })
+      } else {
+        showToast('Request rejected and the decision was recorded.', 'success')
+      }
 
       await loadApprovals()
       setSelectedRequest(null)
       setActionComment('')
     } catch (error) {
-      console.error('Failed to approve:', error)
-      const msg = error instanceof Error ? error.message : String(error)
-      if (msg.includes('Approval blocked')) {
-        showToast(msg, 'error')
-      } else {
-        showToast('Failed to approve. Please try again.', 'error')
-      }
+      console.error(`Failed to ${decision} approval:`, error)
+      const message = error instanceof Error ? error.message : String(error)
+      showToast(message.includes('Approval blocked') ? message : 'The decision was not saved. Refresh the queue and try again.', 'error')
+    } finally {
+      setProcessing(false)
     }
-    setProcessing(false)
   }
+
+  const handleApprove = (request: ApprovalRequest) => submitDecision(request, 'approve')
 
   const handleReject = async (request: ApprovalRequest) => {
     if (!confirm('Are you sure you want to reject this request?')) return
-    
-    setProcessing(true)
-    try {
-      const { error } = await supabase
-        .from('approval_requests')
-        .update({ status: 'rejected' })
-        .eq('id', request.id)
-
-      if (error) throw error
-      
-      // Audit trail: if the status update succeeded but this insert fails,
-      // the rejection is recorded without an audit row -- surface it so the
-      // control-plane gap is visible rather than silently swallowed.
-      const { error: auditError } = await supabase.from('approval_actions').insert({
-        approval_id: request.id,
-        step: request.current_level,
-        approver_id: staff?.id,
-        action: 'reject',
-        comment: actionComment,
-      })
-      if (auditError) {
-        console.error('approval_actions audit insert failed:', auditError)
-        showToast('Request rejected, but the audit trail could not be saved. Please contact an admin.', 'error')
-      }
-
-      await loadApprovals()
-      setSelectedRequest(null)
-      setActionComment('')
-    } catch (error) {
-      console.error('Failed to reject:', error)
-      showToast('Failed to reject. Please try again.', 'error')
-    }
-    setProcessing(false)
+    await submitDecision(request, 'reject')
   }
 
   const getTypeIcon = (type: string) => {
