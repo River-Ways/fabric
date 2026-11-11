@@ -24,6 +24,7 @@ type FunctionalRole = {
 
 type TeamMember = {
   id: string
+  business_id: string
   name: string
   email: string
   phone?: string
