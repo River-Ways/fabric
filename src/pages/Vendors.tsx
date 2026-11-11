@@ -18,7 +18,7 @@ interface Vendor {
 }
 
 export default function Vendors() {
-  const { businessId } = useActiveWorkspaceStaff()
+  const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
   const requestIdRef = useRef(0)
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
@@ -88,7 +88,7 @@ export default function Vendors() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId) return
+    if (!businessId || !activeStaffId) return
     const payload = {
       business_id: businessId,
       name: form.name,
@@ -135,6 +135,7 @@ export default function Vendors() {
   return (
     <div className="p-6">
       {loadError && <AvenizeState kind="partial" compact title="Vendor list may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchVendors() }} />}
+      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. You can view suppliers, but supplier changes require a workspace employee profile.'}</p>}
       <AvenizePageHeader title="Vendors" description="Suppliers you purchase goods from">
         <button
           onClick={openCreate}
