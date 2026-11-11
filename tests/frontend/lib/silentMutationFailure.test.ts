@@ -135,6 +135,7 @@ describe('no mutation reports success it did not verify', () => {
     expect(migration).toContain('PERFORM public.decide_leave_request(')
     expect(migration).toContain('PERFORM public.transition_purchase_order(')
     expect(migration).toContain('This approval type must be completed in its dedicated Finance workflow')
+    expect(migration).toContain("IF v_approval.entity_type NOT IN ('timesheet', 'expense', 'leave', 'purchase_order', 'general')")
 
     const purchaseOrders = read('supabase/migrations/20261111140000_atomic_purchase_order_drafts.sql')
     expect(purchaseOrders).toContain("ELSIF p_new_status = 'cancelled'")
