@@ -1,0 +1,69 @@
+-- Reimbursement reconciliation records evidence and transitions approved claims atomically.
+BEGIN;
+INSERT INTO auth.users (id,email) VALUES
+ ('e5500000-0000-0000-0000-000000000001','reimbursement-manager@integrity.test'),
+ ('e5500000-0000-0000-0000-000000000002','reimbursement-staff@integrity.test')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.organizations (id,name) VALUES
+ ('e5501000-0000-0000-0000-000000000001','Reimbursement Integrity Org')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.businesses (id,name,organization_id) VALUES
+ ('e5502000-0000-0000-0000-000000000001','Reimbursement Integrity Business','e5501000-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.staff (id,business_id,user_id,name,full_name,email,role,member_kind,active,is_active) VALUES
+ ('e5500000-0000-0000-0000-000000000001','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000001','Manager','Manager','reimbursement-manager@integrity.test','manager','staff',TRUE,TRUE),
+ ('e5500000-0000-0000-0000-000000000002','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002','Staff','Staff','reimbursement-staff@integrity.test','staff','staff',TRUE,TRUE)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.expense_claims (id,business_id,staff_id,amount,currency,description,expense_date,status,receipt_urls) VALUES
+ ('e5503000-0000-0000-0000-000000000001','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',1250.50,'NGN','Client travel','2026-11-10','approved','{}'),
+ ('e5503000-0000-0000-0000-000000000002','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',900,'NGN','Team supplies','2026-11-10','pending','{}')
+ON CONFLICT (id) DO NOTHING;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',json_build_object('sub','e5500000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
+DO $amount_mismatch$
+BEGIN
+ PERFORM public.record_expense_reimbursement('e5503000-0000-0000-0000-000000000001','BANK-REF-1001',1200,'NGN','2026-11-11','https://evidence.example.test/transfer.pdf',NULL);
+ RAISE EXCEPTION 'TEST FAIL: mismatched paid amount accepted';
+EXCEPTION WHEN raise_exception THEN
+ IF SQLERRM NOT LIKE '%exactly match%' THEN RAISE; END IF;
+ RAISE NOTICE 'PASS: amount mismatch rejected';
+END
+$amount_mismatch$;
+DO $pending$
+BEGIN
+ PERFORM public.record_expense_reimbursement('e5503000-0000-0000-0000-000000000002','BANK-REF-1002',900,'NGN','2026-11-11','https://evidence.example.test/transfer.pdf',NULL);
+ RAISE EXCEPTION 'TEST FAIL: pending claim reimbursed';
+EXCEPTION WHEN raise_exception THEN
+ IF SQLERRM NOT LIKE '%Only approved claims%' THEN RAISE; END IF;
+ RAISE NOTICE 'PASS: pending claim cannot be reimbursed';
+END
+$pending$;
+DO $success$
+DECLARE v_result RECORD;
+BEGIN
+ SELECT * INTO v_result FROM public.record_expense_reimbursement(
+  'e5503000-0000-0000-0000-000000000001','BANK-REF-1001',1250.50,'NGN','2026-11-11',
+  'https://evidence.example.test/transfer.pdf','Matched to bank statement'
+ );
+ IF v_result.status <> 'reimbursed' THEN RAISE EXCEPTION 'TEST FAIL: reimbursement status not returned'; END IF;
+ IF (SELECT status FROM public.expense_claims WHERE id='e5503000-0000-0000-0000-000000000001') <> 'reimbursed' THEN
+  RAISE EXCEPTION 'TEST FAIL: claim status not updated';
+ END IF;
+ IF (SELECT count(*) FROM public.expense_reimbursements WHERE claim_id='e5503000-0000-0000-0000-000000000001') <> 1 THEN
+  RAISE EXCEPTION 'TEST FAIL: reimbursement evidence not recorded';
+ END IF;
+ RAISE NOTICE 'PASS: approved claim reimbursed with one reconciliation record';
+END
+$success$;
+DO $duplicate$
+BEGIN
+ PERFORM public.record_expense_reimbursement('e5503000-0000-0000-0000-000000000001','BANK-REF-1001',1250.50,'NGN','2026-11-11','https://evidence.example.test/transfer.pdf',NULL);
+ RAISE EXCEPTION 'TEST FAIL: duplicate payment reference accepted';
+EXCEPTION WHEN raise_exception THEN
+ IF SQLERRM NOT LIKE '%already been recorded%' THEN RAISE; END IF;
+ RAISE NOTICE 'PASS: duplicate payment reference rejected';
+END
+$duplicate$;
+RESET ROLE;
+ROLLBACK;
