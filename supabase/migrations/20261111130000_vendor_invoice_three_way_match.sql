@@ -53,7 +53,7 @@ BEGIN
   SELECT po.* INTO v_po
   FROM public.purchase_orders po
   WHERE po.id = p_po_id
-  FOR KEY SHARE;
+  FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Purchase order not found'; END IF;
 
   SELECT s.id INTO v_actor_id
@@ -164,7 +164,7 @@ BEGIN
   INTO v_po_vendor, v_po_business, v_po_currency
   FROM public.purchase_orders po
   WHERE po.id = v_invoice.po_id
-  FOR KEY SHARE;
+  FOR UPDATE;
 
   IF v_po_vendor IS DISTINCT FROM v_invoice.vendor_id
      OR v_po_business IS DISTINCT FROM v_invoice.business_id THEN
