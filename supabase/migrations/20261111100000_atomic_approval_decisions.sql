@@ -102,3 +102,9 @@ $$;
 
 REVOKE ALL ON FUNCTION public.decide_approval_request(UUID, TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.decide_approval_request(UUID, TEXT, TEXT) TO authenticated;
+
+-- The RPC is the only client decision path. Keep the audit log append-only
+-- and prevent clients from changing approval state outside its transaction.
+REVOKE UPDATE ON public.approvals FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.approval_actions FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.approval_actions TO authenticated;
