@@ -169,6 +169,20 @@ BEGIN
 END
 $write_guard$;
 
+DO $reject_reason$
+BEGIN
+  PERFORM public.decide_approval_request(
+    'e4603000-0000-0000-0000-000000000001',
+    'reject',
+    'short'
+  );
+  RAISE EXCEPTION 'TEST FAIL: short approval rejection reason was accepted';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%8 to 1000 characters%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: approval rejection requires a bounded reason';
+END
+$reject_reason$;
+
 -- A rejection and its audit action must be committed together.
 SELECT * FROM public.decide_approval_request(
   'e4603000-0000-0000-0000-000000000001',
