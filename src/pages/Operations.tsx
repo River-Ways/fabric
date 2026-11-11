@@ -19,22 +19,36 @@ export default function Operations() {
   const { activeBusinessId } = useBusiness()
   const businessId = activeBusinessId ?? undefined
   const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [staffContextLoading, setStaffContextLoading] = useState(false)
+  const [staffContextError, setStaffContextError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<OpsTab>('overview')
   
 
   useEffect(() => {
     let cancelled = false
     setActiveStaffId(null)
+    setStaffContextError(null)
     if (!businessId || !staff?.user_id) {
+      setStaffContextLoading(false)
       return
     }
+    setStaffContextLoading(true)
     supabase.from('staff').select('id')
       .eq('business_id', businessId)
       .eq('user_id', staff.user_id)
       .maybeSingle()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (cancelled) return
+        if (error) throw error
         setActiveStaffId(data?.id ?? null)
+        setStaffContextLoading(false)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        console.error('Operations staff profile lookup failed:', error)
+        setActiveStaffId(null)
+        setStaffContextError('We could not verify your employee profile. You can continue viewing operations, but publishing announcements and reporting issues are paused.')
+        setStaffContextLoading(false)
       })
     return () => { cancelled = true }
   }, [businessId, staff?.user_id])
@@ -57,6 +71,8 @@ export default function Operations() {
       <AvenizePageHeader title="Operations" description="Processes, compliance & organization" />
 
       <AvenizeSegmentedControl label="Operations sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as OpsTab)} className="mb-6" />
+      {staffContextLoading && <p role="status" className="mb-4 text-sm text-[var(--av-text-secondary)]">Checking your employee profile for publishing and reporting actions…</p>}
+      {staffContextError && <p role="status" className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning)]/5 px-4 py-3 text-sm text-[var(--av-text-secondary)]">{staffContextError}</p>}
 
       {activeTab === 'overview' && <OverviewTab key={businessId} businessId={businessId} staff={staff} onNavigate={(t) => setActiveTab(t)} />}
       {activeTab === 'announcements' && <AnnouncementsTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
