@@ -19,7 +19,6 @@ export default function Operations() {
   const { activeBusinessId } = useBusiness()
   const businessId = activeBusinessId ?? undefined
   const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
-  const [staffContextLoading, setStaffContextLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<OpsTab>('overview')
   
 
@@ -27,10 +26,8 @@ export default function Operations() {
     let cancelled = false
     setActiveStaffId(null)
     if (!businessId || !staff?.user_id) {
-      setStaffContextLoading(false)
       return
     }
-    setStaffContextLoading(true)
     supabase.from('staff').select('id')
       .eq('business_id', businessId)
       .eq('user_id', staff.user_id)
@@ -38,7 +35,6 @@ export default function Operations() {
       .then(({ data }) => {
         if (cancelled) return
         setActiveStaffId(data?.id ?? null)
-        setStaffContextLoading(false)
       })
     return () => { cancelled = true }
   }, [businessId, staff?.user_id])
@@ -263,7 +259,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
         <h2 className="font-medium">Company Announcements</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          disabled={staffContextLoading || !staffId}
+          disabled={!staffId}
           title={!staffId ? 'An employee profile in this workspace is required to publish.' : undefined}
           className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
