@@ -45,7 +45,7 @@ AS $$
       )
     )
   );
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.can_read_payroll_record(UUID, UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_read_payroll_record(UUID, UUID, TEXT) TO authenticated;
