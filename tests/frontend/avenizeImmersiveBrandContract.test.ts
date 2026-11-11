@@ -125,6 +125,9 @@ describe('Avenize immersive public identity contract', () => {
     expect(payroll).toContain('No payroll runs yet')
     expect(payroll).toContain('New payroll run')
     expect(payroll).toContain('Start your first payroll run')
+    expect(payroll).toContain('loading ? (')
+    expect(payroll).toContain('Loading payroll runs')
+    expect(payroll).toContain('divide-y divide-[var(--av-border)]')
   })
 
   it('makes empty states actionable and loading states informative without fake progress', () => {
