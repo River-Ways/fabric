@@ -29,7 +29,7 @@ INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role
 VALUES
   ('e4600000-0000-0000-0000-000000000001', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000001', 'Approval Owner', 'Approval Owner', 'approval-owner@integrity.test', 'owner', 'owner', TRUE, TRUE),
   ('e4600000-0000-0000-0000-000000000002', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000002', 'Approval Requester', 'Approval Requester', 'approval-requester@integrity.test', 'staff', 'staff', TRUE, TRUE),
-  ('e4600000-0000-0000-0000-000000000003', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000003', 'Approval Authority', 'Approval Authority', 'approval-authorized@integrity.test', 'staff', 'staff', TRUE, TRUE),
+  ('e4600000-0000-0000-0000-000000000003', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000003', 'Approval Authority', 'Approval Authority', 'approval-authorized@integrity.test', 'manager', 'staff', TRUE, TRUE),
   ('e4600000-0000-0000-0000-000000000004', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000004', 'Unrelated Staff', 'Unrelated Staff', 'approval-unrelated@integrity.test', 'staff', 'staff', TRUE, TRUE),
   ('e4600000-0000-0000-0000-000000000005', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000005', 'Approval Delegate', 'Approval Delegate', 'approval-delegate@integrity.test', 'staff', 'staff', TRUE, TRUE),
   ('e4600000-0000-0000-0000-000000000006', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000006', 'Future Approver', 'Future Approver', 'approval-future@integrity.test', 'staff', 'staff', TRUE, TRUE),
@@ -149,6 +149,27 @@ INSERT INTO public.approvals (
   'e4602000-0000-0000-0000-000000000001', 'expense',
   'e4604000-0000-0000-0000-000000000006',
   'e4600000-0000-0000-0000-000000000002', 1, 1, 'pending', 125, 'Scoped authority probe')
+ON CONFLICT (id) DO NOTHING;
+
+-- Linked expense claims let the generic approval RPC commit entity state
+-- and approval history together; intermediate steps remain pending.
+INSERT INTO public.expense_claims (
+  id, business_id, staff_id, amount, description, status, expense_date, approval_id
+) VALUES
+ (
+  'e4604000-0000-0000-0000-000000000001',
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000002',
+  125, 'Atomic approval claim fixture', 'pending', CURRENT_DATE,
+  'e4603000-0000-0000-0000-000000000001'
+ ),
+ (
+  'e4604000-0000-0000-0000-000000000003',
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000002',
+  125, 'Multi-step approval claim fixture', 'pending', CURRENT_DATE,
+  'e4603000-0000-0000-0000-000000000003'
+)
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
@@ -458,12 +479,19 @@ RESET ROLE;
 DO $assert$
 DECLARE
   v_status TEXT;
+  v_claim_status TEXT;
   v_action_count INTEGER;
+  v_claim_action_count INTEGER;
   v_step INTEGER;
 BEGIN
   SELECT status, current_step INTO v_status, v_step
   FROM public.approvals
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
+
+  SELECT status INTO v_claim_status
+  FROM public.expense_claims
+  WHERE id = 'e4604000-0000-0000-0000-000000000001'
+    AND business_id = 'e4602000-0000-0000-0000-000000000001';
 
   SELECT count(*) INTO v_action_count
   FROM public.approval_actions
@@ -472,11 +500,18 @@ BEGIN
     AND approver_id = 'e4600000-0000-0000-0000-000000000001'
     AND comment = 'Regression rejection';
 
-  IF v_status <> 'rejected' OR v_action_count <> 1 OR v_step <> 1 THEN
-    RAISE EXCEPTION 'TEST FAIL: approval status and audit action did not commit consistently (status %, actions %, step %)', v_status, v_action_count, v_step;
+  SELECT count(*) INTO v_claim_action_count
+  FROM public.expense_claim_actions
+  WHERE claim_id = 'e4604000-0000-0000-0000-000000000001'
+    AND decision = 'rejected'
+    AND actor_id = 'e4600000-0000-0000-0000-000000000001';
+
+  IF v_status <> 'rejected' OR v_claim_status <> 'rejected'
+     OR v_action_count <> 1 OR v_claim_action_count <> 1 OR v_step <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: approval, linked claim and audit actions did not commit consistently (approval %, claim %, approval actions %, claim actions %, step %)', v_status, v_claim_status, v_action_count, v_claim_action_count, v_step;
   END IF;
 
-  RAISE NOTICE 'PASS: rejection state and approver audit action committed atomically';
+  RAISE NOTICE 'PASS: approval, linked expense claim and both audit trails committed atomically';
 END
 $assert$;
 
