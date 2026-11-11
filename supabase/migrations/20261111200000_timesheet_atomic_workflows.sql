@@ -17,6 +17,9 @@ DECLARE
   v_timesheet public.timesheets%ROWTYPE;
   v_approval_id UUID;
   v_entry_count INTEGER;
+  v_timezone TEXT;
+  v_start_at TIMESTAMPTZ;
+  v_end_at TIMESTAMPTZ;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -37,6 +40,15 @@ BEGIN
   IF v_actor.id IS NULL THEN
     RAISE EXCEPTION 'Active membership in the selected business is required' USING ERRCODE = '42501';
   END IF;
+
+  SELECT COALESCE(b.timezone, 'Africa/Lagos') INTO v_timezone
+  FROM public.businesses b
+  WHERE b.id = p_business_id;
+  IF v_timezone IS NULL THEN
+    RAISE EXCEPTION 'Business timezone is not configured';
+  END IF;
+  v_start_at := p_week_start::TIMESTAMP AT TIME ZONE v_timezone;
+  v_end_at := (p_week_end + 1)::TIMESTAMP AT TIME ZONE v_timezone;
 
   PERFORM pg_advisory_xact_lock(hashtext(v_actor.id::TEXT), hashtext(p_week_start::TEXT));
 
@@ -61,16 +73,16 @@ BEGIN
   PERFORM 1
   FROM public.time_entries te
   WHERE te.staff_id = v_actor.id
-    AND te.start_time >= p_week_start::TIMESTAMPTZ
-    AND te.start_time < (p_week_end + 1)::TIMESTAMPTZ
+    AND te.start_time >= v_start_at
+    AND te.start_time < v_end_at
     AND te.status <> 'discarded'
   FOR UPDATE;
 
   IF EXISTS (
     SELECT 1 FROM public.time_entries te
     WHERE te.staff_id = v_actor.id
-      AND te.start_time >= p_week_start::TIMESTAMPTZ
-      AND te.start_time < (p_week_end + 1)::TIMESTAMPTZ
+      AND te.start_time >= v_start_at
+      AND te.start_time < v_end_at
       AND te.status = 'active'
   ) THEN
     RAISE EXCEPTION 'Stop active timers before submitting this week';
@@ -79,8 +91,8 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.time_entries te
     WHERE te.staff_id = v_actor.id
-      AND te.start_time >= p_week_start::TIMESTAMPTZ
-      AND te.start_time < (p_week_end + 1)::TIMESTAMPTZ
+      AND te.start_time >= v_start_at
+      AND te.start_time < v_end_at
       AND te.status <> 'discarded'
       AND te.timesheet_id IS NOT NULL
       AND te.timesheet_id IS DISTINCT FROM v_timesheet.id
@@ -91,8 +103,8 @@ BEGIN
   SELECT count(*) INTO v_entry_count
   FROM public.time_entries te
   WHERE te.staff_id = v_actor.id
-    AND te.start_time >= p_week_start::TIMESTAMPTZ
-    AND te.start_time < (p_week_end + 1)::TIMESTAMPTZ
+    AND te.start_time >= v_start_at
+    AND te.start_time < v_end_at
     AND te.status <> 'discarded';
   IF v_entry_count = 0 THEN
     RAISE EXCEPTION 'There are no eligible time entries to submit';
@@ -101,8 +113,8 @@ BEGIN
   UPDATE public.time_entries te
   SET timesheet_id = v_timesheet.id
   WHERE te.staff_id = v_actor.id
-    AND te.start_time >= p_week_start::TIMESTAMPTZ
-    AND te.start_time < (p_week_end + 1)::TIMESTAMPTZ
+    AND te.start_time >= v_start_at
+    AND te.start_time < v_end_at
     AND te.status <> 'discarded'
     AND te.timesheet_id IS NULL;
 
@@ -299,6 +311,10 @@ DECLARE
   v_source public.timesheets%ROWTYPE;
   v_target public.timesheets%ROWTYPE;
 BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.staff_id IS DISTINCT FROM OLD.staff_id THEN
+    RAISE EXCEPTION 'Time entry ownership cannot be changed';
+  END IF;
+
   IF TG_OP = 'DELETE' THEN
     IF OLD.timesheet_id IS NOT NULL THEN
       SELECT ts.* INTO v_source
