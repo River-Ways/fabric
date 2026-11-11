@@ -48,7 +48,7 @@ export default function People() {
   activeBusinessRef.current = businessId
   const loadRequestId = useRef(0)
   const { showToast } = useToast()
-  const { canAddMember: canAddTeamMember, currentCount: teamCount, limit: teamLimit, loading: teamLimitLoading } = useTeamLimit()
+  const { canAddMember: canAddTeamMember, currentCount: teamCount, limit: teamLimit, loading: teamLimitLoading, error: teamLimitError } = useTeamLimit()
   const [members, setMembers] = useState<TeamMember[]>([])
   const [functionalRoles, setFunctionalRoles] = useState<FunctionalRole[]>([])
   const [search, setSearch] = useState('')
@@ -446,7 +446,7 @@ export default function People() {
     <div className="max-w-6xl mx-auto">
       <AvenizePageHeader title="People" description="Team members, roles and access">
         <div className="flex flex-wrap items-center gap-2">
-          {!teamLimitLoading && (
+          {!teamLimitLoading && !teamLimitError && (
             <span className="text-xs px-2 py-1 rounded" style={{
               color: canAddTeamMember ? 'var(--av-text-muted, #5F6368)' : 'var(--av-warning, #B45309)',
               background: canAddTeamMember ? 'var(--av-surface-2, #F1F3F4)' : 'rgba(180,83,9,0.08)',
@@ -455,14 +455,18 @@ export default function People() {
             </span>
           )}
           <button
-            onClick={() => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"
+            disabled={teamLimitLoading || Boolean(teamLimitError)}
+            title={teamLimitError ?? (teamLimitLoading ? 'Checking team seat availability…' : undefined)}
+            onClick={() => teamLimitError ? showToast(teamLimitError, 'error') : canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={16} /> Invite Team
           </button>
           <button
+            disabled={teamLimitLoading || Boolean(teamLimitError) || !canAddTeamMember}
+            title={teamLimitError ?? (!canAddTeamMember ? 'Team limit reached or seat availability is unverified.' : undefined)}
             onClick={() => setShowBulk(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ borderColor: 'var(--av-border, #E8EAED)', color: 'var(--av-text, #202124)' }}
           >
             <Upload size={16} /> Bulk Invite
