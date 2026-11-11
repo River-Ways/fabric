@@ -4,8 +4,9 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 // Naira (₦), VAT, WHT, Multi-bank, Nigerian payment methods
 // ============================================
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -95,6 +96,8 @@ const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function FinanceNigeria() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? staff?.business_id ?? null
   const { showToast } = useToast()
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -130,8 +133,13 @@ export default function FinanceNigeria() {
     notes: '',
   })
 
+  const loadRequestId = useRef(0)
+
   const loadFinance = useCallback(async () => {
-    if (!staff?.business_id) {
+    const requestId = ++loadRequestId.current
+    if (!businessId) {
+      setInvoices([])
+      setPayments([])
       setLoadError('Choose a business workspace to view invoices and payments.')
       setLoading(false)
       return
@@ -142,7 +150,7 @@ export default function FinanceNigeria() {
       const { data: invData, error: invError } = await supabase
         .from('invoices')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       const { data: payData, error: payError } = await supabase
@@ -154,17 +162,19 @@ export default function FinanceNigeria() {
 
       if (invError) throw invError
       if (payError) throw payError
+      if (requestId !== loadRequestId.current) return
 
       setInvoices((invData as Invoice[]) ?? [])
       setPayments((payData as Payment[]) ?? [])
     } catch (err) {
+      if (requestId !== loadRequestId.current) return
       console.error('Failed to load finance:', err)
       setLoadError('Invoices, payments or supporting financial records could not be loaded. Existing data has been preserved.')
       showToast('Failed to load finance data', 'error')
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestId.current) setLoading(false)
     }
-  }, [staff?.business_id, showToast])
+  }, [businessId, showToast])
 
   useEffect(() => {
     loadFinance()
@@ -179,7 +189,7 @@ export default function FinanceNigeria() {
   }
 
   const createInvoice = async () => {
-    if (!staff?.business_id || !staff?.id) return
+    if (!businessId || !staff?.id) return
     if (!newInvoice.client_name || newInvoice.items.length === 0) {
       showToast('Client and items required', 'error')
       return
@@ -208,7 +218,7 @@ export default function FinanceNigeria() {
         p_notes: newInvoice.notes || null,
         p_currency: null,
         p_staff_id: staff.id,
-        p_business_id: staff.business_id,
+        p_business_id: businessId,
       })
 
       if (rpcError) throw rpcError
@@ -220,6 +230,7 @@ export default function FinanceNigeria() {
         .from('invoices')
         .select('*')
         .eq('id', result.invoice_id!)
+        .eq('business_id', businessId)
         .single()
       if (fetchErr) throw fetchErr
 
