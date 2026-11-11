@@ -176,7 +176,7 @@ CREATE POLICY timesheets_self_update
     AND status IN ('draft', 'reopened')
   )
   WITH CHECK (
-    staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid())
+    staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, true) = true)
     AND status IN ('draft', 'reopened')
   );
 
@@ -186,17 +186,17 @@ DROP POLICY IF EXISTS "Time off update" ON public.time_off_requests;
 CREATE POLICY "Time off update"
   ON public.time_off_requests FOR UPDATE
   USING (
-    (staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid()) AND status = 'pending')
+    (staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, true) = true) AND status = 'pending')
     OR business_id IN (
       SELECT cs.business_id FROM public.get_current_staff() cs
        WHERE cs.role IN ('owner', 'admin', 'manager') AND COALESCE(cs.is_active, true) = true
     )
   )
   WITH CHECK (
-    (staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid()) AND status IN ('pending', 'cancelled'))
+    (staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, true) = true) AND status IN ('pending', 'cancelled'))
     OR business_id IN (
       SELECT cs.business_id FROM public.get_current_staff() cs
-       WHERE cs.role IN ('owner', 'admin', 'manager')
+       WHERE cs.role IN ('owner', 'admin', 'manager') AND COALESCE(cs.is_active, true) = true
     )
   );
 
