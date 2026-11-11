@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
 import {
@@ -18,7 +19,8 @@ type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'pe
 
 export default function HumanResources() {
   const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
   
 
@@ -35,22 +37,24 @@ export default function HumanResources() {
     { id: 'training', label: 'Training', icon: GraduationCap },
   ]
 
+  if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view and manage its HR operations." />
+
   return (
     <div className="pb-20" data-avenize-surface="people" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <AvenizePageHeader title="Human Resources" description="Staff management & HR operations" />
 
       <AvenizeSegmentedControl label="People and HR sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as HRTab)} className="mb-6" />
 
-      {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
-      {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
-      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
-      {activeTab === 'recruitment' && <RecruitmentTab businessId={businessId} />}
-      {activeTab === 'contracts' && <ContractsTab businessId={businessId} />}
-      {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'training' && <TrainingTab businessId={businessId} />}
+      {activeTab === 'overview' && <OverviewTab key={businessId} businessId={businessId} />}
+      {activeTab === 'employees' && <EmployeesTab key={businessId} businessId={businessId} staff={staff} />}
+      {activeTab === 'leave' && <LeaveTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'attendance' && <AttendanceTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'payroll' && <PayrollTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'performance' && <PerformanceTab key={businessId} businessId={businessId} />}
+      {activeTab === 'recruitment' && <RecruitmentTab key={businessId} businessId={businessId} />}
+      {activeTab === 'contracts' && <ContractsTab key={businessId} businessId={businessId} />}
+      {activeTab === 'benefits' && <BenefitsTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'training' && <TrainingTab key={businessId} businessId={businessId} />}
     </div>
   )
 }
