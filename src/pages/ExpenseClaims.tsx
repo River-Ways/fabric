@@ -126,6 +126,48 @@ export default function ExpenseClaimsPage() {
     }
   }
 
+  async function handleAttachReceipt(claimId: string) {
+    const url = prompt('Paste a secure HTTPS receipt link:')
+    if (!url?.trim()) return
+    if (!/^https:\/\//i.test(url.trim())) {
+      alert('Receipt links must begin with https://.')
+      return
+    }
+    try {
+      const { data, error } = await supabase.rpc('attach_expense_claim_receipts', {
+        p_claim_id: claimId,
+        p_receipt_urls: [url.trim()],
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.claim_id !== claimId || typeof result.receipt_count !== 'number') {
+        throw new Error('The server did not confirm the receipt attachment.')
+      }
+      await loadData()
+    } catch (e) {
+      alert('Receipt link was not attached: ' + (e instanceof Error ? e.message : String(e)))
+    }
+  }
+
+  async function handleCancelClaim(claimId: string) {
+    const reason = prompt('Why are you cancelling this claim?')
+    if (!reason?.trim()) return
+    try {
+      const { data, error } = await supabase.rpc('cancel_expense_claim', {
+        p_claim_id: claimId,
+        p_reason: reason.trim(),
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.claim_id !== claimId || result.status !== 'cancelled') {
+        throw new Error('The server did not confirm claim cancellation.')
+      }
+      await loadData()
+    } catch (e) {
+      alert('Claim was not cancelled: ' + (e instanceof Error ? e.message : String(e)))
+    }
+  }
+
   async function handleReject(claimId: string) {
     if (!staff?.business_id || !canApprove) return
     const reason = prompt('Rejection reason:')
@@ -153,7 +195,7 @@ export default function ExpenseClaimsPage() {
     pending: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]', icon: Clock },
     approved: { bg: 'bg-green-100', text: 'text-[var(--av-success)]', icon: CheckCircle },
     rejected: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]', icon: XCircle },
-    reimbursed: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]', icon: CreditCard },
+    reimbursed: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]', icon: CreditCard },\n    cancelled: { bg: 'bg-[var(--av-surface-2)]', text: 'text-[var(--av-text-muted)]', icon: XCircle },
   }
 
   const filteredClaims = filter === 'all' 
@@ -230,7 +272,7 @@ export default function ExpenseClaimsPage() {
         <>
           {/* Filters */}
           <div className="flex gap-2 mb-4">
-            {['all', 'draft', 'pending', 'approved', 'rejected', 'reimbursed'].map(f => (
+            {['all', 'draft', 'pending', 'approved', 'rejected', 'cancelled', 'reimbursed'].map(f => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
@@ -294,6 +336,16 @@ export default function ExpenseClaimsPage() {
                             <div className="mt-2 flex items-center gap-2 text-xs text-[var(--av-text)]">
                               <Paperclip size={12} />
                               {claim.receipt_urls.length} attachment{claim.receipt_urls.length > 1 ? 's' : ''}
+                            </div>
+                          )}
+                          {claim.status === 'pending' && (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button type="button" onClick={() => handleAttachReceipt(claim.id)} className="min-h-10 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)]">
+                                Add receipt link
+                              </button>
+                              <button type="button" onClick={() => handleCancelClaim(claim.id)} className="min-h-10 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)]">
+                                Cancel claim
+                              </button>
                             </div>
                           )}
                         </div>
