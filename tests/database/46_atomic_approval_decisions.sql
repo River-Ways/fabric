@@ -46,6 +46,13 @@ INSERT INTO public.authority_graph (
   'approve',
   500,
   TRUE
+), (
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000002',
+  'expense',
+  'approve',
+  500,
+  TRUE
 );
 
 INSERT INTO public.approvals (
@@ -58,6 +65,19 @@ INSERT INTO public.approvals (
   'e4604000-0000-0000-0000-000000000001',
   'e4600000-0000-0000-0000-000000000002',
   1, 3, 'pending', 125, 'Atomic approval rejection probe'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.approvals (
+  id, business_id, entity_type, entity_id, requester_id,
+  current_step, total_steps, status, amount, description
+) VALUES (
+  'e4603000-0000-0000-0000-000000000003',
+  'e4602000-0000-0000-0000-000000000001',
+  'expense',
+  'e4604000-0000-0000-0000-000000000003',
+  'e4600000-0000-0000-0000-000000000002',
+  1, 2, 'pending', 125, 'Multi-step approval repeat actor probe'
 )
 ON CONFLICT (id) DO NOTHING;
 
@@ -131,6 +151,56 @@ EXCEPTION WHEN insufficient_privilege THEN
   RAISE NOTICE 'PASS: approval request creation is bound to requester business';
 END
 $cross_business_insert$;
+
+DO $self_approval$
+BEGIN
+  PERFORM public.decide_approval_request(
+    'e4603000-0000-0000-0000-000000000001',
+    'approve',
+    'Requester has approval authority'
+  );
+  RAISE EXCEPTION 'TEST FAIL: requester approved their own approval request';
+EXCEPTION WHEN insufficient_privilege THEN
+  IF SQLERRM NOT LIKE '%cannot approve or reject your own request%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: requester cannot self-approve even with matching authority';
+END
+$self_approval$;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000004', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+DO $repeat_approver$
+DECLARE v_result RECORD; v_actions INTEGER;
+BEGIN
+  SELECT * INTO v_result FROM public.decide_approval_request(
+    'e4603000-0000-0000-0000-000000000003',
+    'approve',
+    'First approval level'
+  );
+  IF v_result.decision_status <> 'pending' OR v_result.current_level <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: first approval did not advance to the next level';
+  END IF;
+
+  BEGIN
+    PERFORM public.decide_approval_request(
+      'e4603000-0000-0000-0000-000000000003',
+      'approve',
+      'Same approver attempted another level'
+    );
+    RAISE EXCEPTION 'TEST FAIL: same approver completed multiple approval levels';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM NOT LIKE '%already acted on this approval request%' THEN RAISE; END IF;
+  END;
+
+  SELECT count(*) INTO v_actions FROM public.approval_actions
+  WHERE approval_id = 'e4603000-0000-0000-0000-000000000003';
+  IF v_actions <> 1 THEN RAISE EXCEPTION 'TEST FAIL: repeated approver wrote a second decision'; END IF;
+  RAISE NOTICE 'PASS: one approver cannot act on multiple levels of the same request';
+END
+$repeat_approver$;
 
 DO $unauthorized_reject$
 BEGIN
