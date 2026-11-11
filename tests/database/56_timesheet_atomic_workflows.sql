@@ -1,46 +1,6 @@
 -- Timesheet integrity regression: submission, approval, visibility and entry locking.
 BEGIN;
 
-DELETE FROM public.approval_actions
-WHERE approval_id IN (SELECT id FROM public.approvals WHERE entity_id IN (
-  'dddd0000-0000-0000-0000-0000000000d1',
-  'dddd0000-0000-0000-0000-0000000000d2'
-));
-DELETE FROM public.approvals WHERE entity_id IN (
-  'dddd0000-0000-0000-0000-0000000000d1',
-  'dddd0000-0000-0000-0000-0000000000d2'
-);
-DELETE FROM public.time_entries WHERE id IN (
-  'ffff0000-0000-0000-0000-0000000000f1',
-  'ffff0000-0000-0000-0000-0000000000f2',
-  'ffff0000-0000-0000-0000-0000000000f3',
-  'ffff0000-0000-0000-0000-0000000000f4',
-  'ffff0000-0000-0000-0000-0000000000f5'
-);
-DELETE FROM public.timesheets WHERE id IN (
-  'dddd0000-0000-0000-0000-0000000000d1',
-  'dddd0000-0000-0000-0000-0000000000d2'
-);
-DELETE FROM public.authority_graph
-WHERE business_id = '11111111-1111-1111-1111-111111111111'
-  AND staff_id IN ('aaaa0000-0000-0000-0000-0000000000a1','cccc0000-0000-0000-0000-0000000000c1')
-  AND entity_type = 'timesheet';
-DELETE FROM public.staff WHERE id IN (
-  'aaaa0000-0000-0000-0000-0000000000a1',
-  'bbbb0000-0000-0000-0000-0000000000b1',
-  'cccc0000-0000-0000-0000-0000000000c1'
-);
-DELETE FROM public.businesses WHERE id IN (
-  '11111111-1111-1111-1111-111111111111',
-  '22222222-2222-2222-2222-222222222222'
-);
-DELETE FROM auth.users WHERE id IN (
-  'aaaaaaaa-0000-0000-0000-00000000000a',
-  'bbbbbbbb-0000-0000-0000-00000000000b',
-  'cccccccc-0000-0000-0000-00000000000c'
-);
-DELETE FROM public.organizations WHERE id = '33333333-3333-3333-3333-333333333333';
-
 INSERT INTO public.organizations (id, name)
 VALUES ('33333333-3333-3333-3333-333333333333', 'Timesheet Atomic Test');
 
@@ -59,7 +19,7 @@ INSERT INTO public.staff (id, business_id, user_id, email, name, role, active)
 VALUES
  ('aaaa0000-0000-0000-0000-0000000000a1', '11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-00000000000a', 'ts-owner@test.invalid', 'Timesheet Owner', 'owner', TRUE),
  ('bbbb0000-0000-0000-0000-0000000000b1', '11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-00000000000b', 'ts-employee@test.invalid', 'Timesheet Employee', 'staff', TRUE),
- ('cccc0000-0000-0000-0000-0000000000c1', '11111111-0000-0000-0000-0000000000c1', 'cccccccc-0000-0000-0000-00000000000c', 'ts-manager@test.invalid', 'Timesheet Manager', 'manager', TRUE);
+ ('cccc0000-0000-0000-0000-0000000000c1', '11111111-1111-1111-1111-111111111111', 'cccccccc-0000-0000-0000-00000000000c', 'ts-manager@test.invalid', 'Timesheet Manager', 'manager', TRUE);
 
 INSERT INTO public.authority_graph (
   business_id, staff_id, entity_type, authority_type, approval_limit, is_active
@@ -324,41 +284,5 @@ END
 $approval_sync$;
 
 RESET ROLE;
-DELETE FROM public.approval_actions
-WHERE approval_id IN (SELECT id FROM public.approvals WHERE entity_id IN (
-  SELECT id FROM public.timesheets WHERE business_id IN (
-    '11111111-1111-1111-1111-111111111111',
-    '22222222-2222-2222-2222-222222222222'
-  )
-));
-DELETE FROM public.approvals
-WHERE entity_id IN (SELECT id FROM public.timesheets WHERE business_id = '11111111-1111-1111-1111-111111111111');
-DELETE FROM public.time_entries WHERE id IN (
-  'ffff0000-0000-0000-0000-0000000000f1',
-  'ffff0000-0000-0000-0000-0000000000f2',
-  'ffff0000-0000-0000-0000-0000000000f3',
-  'ffff0000-0000-0000-0000-0000000000f4',
-  'ffff0000-0000-0000-0000-0000000000f5'
-);
-DELETE FROM public.timesheets WHERE business_id = '11111111-1111-1111-1111-111111111111';
-DELETE FROM public.authority_graph
-WHERE business_id = '11111111-1111-1111-1111-111111111111'
-  AND staff_id IN ('aaaa0000-0000-0000-0000-0000000000a1','cccc0000-0000-0000-0000-0000000000c1')
-  AND entity_type = 'timesheet';
-DELETE FROM public.staff WHERE id IN (
-  'aaaa0000-0000-0000-0000-0000000000a1',
-  'bbbb0000-0000-0000-0000-0000000000b1',
-  'cccc0000-0000-0000-0000-0000000000c1'
-);
-DELETE FROM public.businesses WHERE id IN (
-  '11111111-1111-1111-1111-111111111111',
-  '22222222-2222-2222-2222-222222222222'
-);
-DELETE FROM auth.users WHERE id IN (
-  'aaaaaaaa-0000-0000-0000-00000000000a',
-  'bbbbbbbb-0000-0000-0000-00000000000b',
-  'cccccccc-0000-0000-0000-00000000000c'
-);
-DELETE FROM public.organizations WHERE id = '33333333-3333-3333-3333-333333333333';
 
 ROLLBACK;
