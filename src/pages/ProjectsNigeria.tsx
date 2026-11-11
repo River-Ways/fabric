@@ -5,8 +5,9 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 // Based on client spec: Three-Thing Philosophy
 // ============================================
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -122,6 +123,14 @@ const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function ProjectsNigeria() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? null
+  const activeBusinessRef = useRef(businessId)
+  activeBusinessRef.current = businessId
+  const loadRequestId = useRef(0)
+  const jobTypesRequestId = useRef(0)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [staffContextLoading, setStaffContextLoading] = useState(false)
   const { showToast } = useToast()
   
   const [jobs, setJobs] = useState<Job[]>([])
@@ -147,15 +156,37 @@ export default function ProjectsNigeria() {
     end_date: '',
   })
 
+  useEffect(() => {
+    let cancelled = false
+    setActiveStaffId(null)
+    if (!businessId || !staff?.user_id) {
+      setStaffContextLoading(false)
+      return
+    }
+    setStaffContextLoading(true)
+    supabase.from('staff').select('id')
+      .eq('business_id', businessId)
+      .eq('user_id', staff.user_id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return
+        setActiveStaffId(data?.id ?? null)
+        setStaffContextLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
+
   // Load job types from database (configurable per business)
   const loadJobTypes = useCallback(async () => {
-    if (!staff?.business_id) return
+    const targetBusinessId = businessId
+    const requestId = ++jobTypesRequestId.current
+    if (!targetBusinessId) { setJobTypes([]); return }
 
     try {
       const { data, error } = await supabase
         .from('job_types')
         .select('id, label, color')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .eq('is_active', true)
         .order('sort_order', { ascending: true })
 
@@ -164,13 +195,11 @@ export default function ProjectsNigeria() {
         return
       }
 
-      if (data && data.length > 0) {
-        setJobTypes(data)
-      }
+      if (requestId === jobTypesRequestId.current && activeBusinessRef.current === targetBusinessId) setJobTypes(data ?? [])
     } catch (err) {
       console.warn('Failed to load job types:', err)
     }
-  }, [staff?.business_id])
+  }, [businessId])
 
   // Helper function to get job type label
   const getJobTypeLabel = (typeId: string): string => {
@@ -202,35 +231,48 @@ export default function ProjectsNigeria() {
   }
 
   const loadJobs = useCallback(async () => {
-    if (!staff?.business_id) return
-    
+    const targetBusinessId = businessId
+    const requestId = ++loadRequestId.current
+    if (!targetBusinessId) { setJobs([]); setLoading(false); return }
     setLoading(true)
     setError(null)
     try {
       const { data, error } = await supabase
         .from('jobs')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .order('created_at', { ascending: false })
       
       if (error) throw error
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       setJobs((data as Job[]) ?? [])
     } catch (err) {
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       console.error('Failed to load jobs:', err)
       setError('Projects could not be loaded. Your existing project data has not been changed.')
       showToast('Failed to load jobs', 'error')
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setLoading(false)
     }
-  }, [staff?.business_id, showToast])
+  }, [businessId, showToast])
 
   useEffect(() => {
-    loadJobTypes()
-    loadJobs()
-  }, [loadJobTypes, loadJobs])
+    setJobs([])
+    setJobTypes([])
+    setSelectedJob(null)
+    setShowNewJob(false)
+    setSearchQuery('')
+    setTypeFilter('all')
+    setStageFilter('all')
+    setNewJob({ title: '', client_name: '', client_phone: '', client_email: '', type: 'general', location: '', estimated_value: 0, start_date: '', end_date: '' })
+    void loadJobTypes()
+    void loadJobs()
+  }, [businessId, loadJobTypes, loadJobs])
 
   const createJob = async () => {
-    if (!staff?.business_id || !staff?.id) return
+    if (!businessId) return
+    if (staffContextLoading) return
+    if (!activeStaffId) { showToast('Your account needs an employee profile in this workspace before it can create a job.', 'error'); return }
     if (!newJob.title || !newJob.client_name) {
       showToast('Please fill required fields', 'error')
       return
@@ -253,13 +295,14 @@ export default function ProjectsNigeria() {
           stage: 'enquiry',
           start_date: newJob.start_date,
           end_date: newJob.end_date,
-          staff_id: staff.id,
-          business_id: staff.business_id,
+          staff_id: activeStaffId,
+          business_id: businessId,
         })
         .select()
         .single()
 
       if (error) throw error
+      if (activeBusinessRef.current !== businessId) return
 
       setJobs(prev => [data as Job, ...prev])
       setShowNewJob(false)
@@ -275,13 +318,17 @@ export default function ProjectsNigeria() {
   }
 
   const updateJobStage = async (job: Job, newStage: PipelineStage) => {
+    if (!businessId || job.business_id !== businessId) return
+    const targetBusinessId = businessId
     try {
       const { error } = await supabase
         .from('jobs')
         .update({ stage: newStage })
         .eq('id', job.id)
+        .eq('business_id', targetBusinessId)
 
       if (error) throw error
+      if (activeBusinessRef.current !== targetBusinessId) return
 
       setJobs(prev => prev.map(j => j.id === job.id ? { ...j, stage: newStage } : j))
       if (selectedJob?.id === job.id) {
@@ -295,11 +342,14 @@ export default function ProjectsNigeria() {
   }
 
   const deleteJob = async (id: string) => {
+    if (!businessId || !jobs.some(job => job.id === id && job.business_id === businessId)) return
+    const targetBusinessId = businessId
     if (!confirm('Delete this job?')) return
     
     try {
-      const { error } = await supabase.from('jobs').delete().eq('id', id)
+      const { error } = await supabase.from('jobs').delete().eq('id', id).eq('business_id', targetBusinessId)
       if (error) throw error
+      if (activeBusinessRef.current !== targetBusinessId) return
 
       setJobs(prev => prev.filter(j => j.id !== id))
       if (selectedJob?.id === id) setSelectedJob(null)
@@ -336,6 +386,8 @@ export default function ProjectsNigeria() {
     }).length,
   }
 
+  if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view its jobs and project pipeline." />
+
   return (
     <div className="pb-20">
       <AvenizePageHeader title="Jobs & Projects" description="Track projects, restoration, real estate, and paint production">
@@ -355,7 +407,9 @@ export default function ProjectsNigeria() {
         </Link>
         <button
           onClick={() => setShowNewJob(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
+          disabled={staffContextLoading || !activeStaffId}
+          title={!activeStaffId ? 'An employee profile in this workspace is required to create a job.' : undefined}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={16} />
           New Job
