@@ -1,7 +1,7 @@
 import { formatCurrency, formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -48,7 +48,8 @@ const PO_STATUSES = [
 const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ maximumFractionDigits: 2 })
 
 export default function PurchaseOrders() {
-  const { staff } = useAuth()
+  const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
+  const requestIdRef = useRef(0)
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -70,10 +71,18 @@ export default function PurchaseOrders() {
     lines: [{ product_id: '', description: '', quantity: '1', unit_price: '0' }] as POLine[],
   })
 
-  useEffect(() => { fetchAll() }, [staff])
+  useEffect(() => {
+    setOrders([])
+    setVendors([])
+    setProducts([])
+    void fetchAll()
+    return () => { requestIdRef.current += 1 }
+  }, [businessId])
 
   async function fetchAll() {
-    if (!staff?.business_id) {
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = businessId
+    if (!targetBusinessId) {
       setLoadError('Choose a business workspace to view purchase orders.')
       setLoading(false)
       return
@@ -88,11 +97,12 @@ export default function PurchaseOrders() {
           vendor:vendors!vendor_id (name, payment_terms),
           items:purchase_order_items (id, product_id, description, quantity, unit_price, received_quantity)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('products').select('id, name, sku, cost').eq('business_id', staff.business_id).order('name'),
+      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', targetBusinessId).eq('is_active', true).order('name'),
+      supabase.from('products').select('id, name, sku, cost').eq('business_id', targetBusinessId).order('name'),
     ])
+    if (requestId !== requestIdRef.current) return
     const sourceErrors = [
       poRes.error && 'purchase orders',
       venRes.error && 'vendors',
@@ -128,7 +138,7 @@ export default function PurchaseOrders() {
     })))
     setVendors(venRes.data || [])
     setProducts(prodRes.data || [])
-    setLoading(false)
+    if (requestId === requestIdRef.current) setLoading(false)
   }
 
   function openCreate() {
@@ -181,7 +191,7 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !form.vendor_id) return
+    if (!businessId || !activeStaffId || !form.vendor_id) return
     const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
     if (validLines.length === 0) { alert('Add at least one line item.'); return }
 
@@ -192,7 +202,7 @@ export default function PurchaseOrders() {
         const { error: poErr } = await supabase
           .from('purchase_orders')
           .update({ vendor_id: form.vendor_id, expected_date: form.expected_date || null, notes: form.notes || null })
-          .eq('id', editing.id)
+          .eq('id', editing.id).eq('business_id', businessId)
         if (poErr) throw poErr
         if (editing.lines) {
           const { error: delErr } = await supabase.from('purchase_order_items').delete().eq('po_id', editing.id)
@@ -214,11 +224,11 @@ export default function PurchaseOrders() {
         const { data: po, error: poErr } = await supabase
           .from('purchase_orders')
           .insert({
-            business_id: staff.business_id,
+            business_id: businessId,
             vendor_id: form.vendor_id,
             expected_date: form.expected_date || null,
             notes: form.notes || null,
-            created_by: staff.id,
+            created_by: activeStaffId,
             status: 'draft',
           })
           .select('id')
@@ -244,7 +254,7 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id)
+    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id).eq('business_id', businessId)
     if (error) { alert('Could not update status.'); return }
     fetchAll()
   }
@@ -266,16 +276,16 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO) return
+    if (!businessId || !activeStaffId || !receivingPO) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
     try {
       const { data: gr, error: grErr } = await supabase
         .from('goods_receipts')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           po_id: receivingPO.id,
-          received_by: staff.id,
+          received_by: activeStaffId,
           status: 'completed',
         })
         .select('id')
@@ -296,7 +306,7 @@ export default function PurchaseOrders() {
   async function remove(po: PurchaseOrder) {
     if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
-    const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id)
+    const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id).eq('business_id', businessId)
     if (error) { alert('Could not delete the PO.'); return }
     fetchAll()
   }
@@ -313,9 +323,10 @@ export default function PurchaseOrders() {
   return (
     <div className="p-6">
       {loadError && <AvenizeState kind="partial" compact title="Purchase-order data may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchAll() }} />}
+      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <AvenizeState kind="partial" compact title="Employee profile needed for purchasing actions" description={workspaceStaffError ?? 'A workspace employee profile is required to create purchase orders and record goods receipts. You can still review existing orders.'} />}
       <AvenizePageHeader title="Purchase Orders" description="Create POs, send to vendors, and record goods received">
         <button
-          onClick={openCreate}
+          onClick={openCreate} disabled={workspaceStaffLoading || !activeStaffId}
           className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={18} />
