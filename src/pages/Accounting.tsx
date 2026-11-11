@@ -20,8 +20,7 @@ export default function Accounting() {
   const { showToast } = useToast()
   const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId ?? undefined
-  const activeRole = accessibleBusinesses.find(item => item.business_id === businessId)?.access_role ?? ''
-  const canAccessAccounting = Boolean(businessId && ['owner', 'admin', 'manager'].includes(activeRole))
+  const canAccessAccounting = Boolean(businessId && accessibleBusinesses.some(item => item.business_id === businessId && ['owner', 'admin', 'manager'].includes(item.access_role)))
   const [accounts,setAccounts]=useState<Account[]>([]); const [entries,setEntries]=useState<Entry[]>([]); const [lines,setLines]=useState<Line[]>([])
   const [loading,setLoading]=useState(true); const [error,setError]=useState<string|null>(null); const [tab,setTab]=useState<'chart'|'journal'|'reports'>('chart'); const [report,setReport]=useState<'balance'|'income'>('balance')
   const [showAccount,setShowAccount]=useState(false); const [showEntry,setShowEntry]=useState(false); const [saving,setSaving]=useState(false)
