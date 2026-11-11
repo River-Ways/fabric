@@ -1,15 +1,11 @@
 {
  "issue": 626,
- "run_id": "automation-b-20261109T0631Z",
- "claimed_at": "2026-11-09T06:33:00Z",
- "status": "completed",
- "branch": "openhands/dompurify-critical-upgrade (PR #627)",
+ "run_id": "automation-b-20261111T0631Z",
+ "claimed_at": "2026-11-11T06:33:00Z",
+ "status": "in_progress",
+ "branch": "openhands/dompurify-critical-upgrade (PR #627, verify-only)",
  "base": "main",
- "mode": "DEDUP_VERIFY_WITH_MINIMAL_IN_BRANCH_FIX",
+ "mode": "DEDUP_VERIFY",
  "prs_verified": [627, 657],
- "new_pr": null,
- "note": "PR #627/#657 implement the dompurify critical-advisory fix; per dedup rule, verify not compete. Verified at current heads with real vitest 5.0.3 and npm audit: candidate f058729d exit 1 (1 critical) / 2 test failures; PR #627 head 3/3 pass exit 0; PR #657 head 4/4 pass exit 0. Found one genuine residual on #627: tracked deno.lock still recorded dompurify@3.4.14 + stale ^3.4.16 override snapshot, inconsistent with its own package.json. Fixed with a minimal commit 6f931a0 pushed to the SAME branch (deno.lock -> 3.4.17 registry-verified + regression assertion). deno.lock now byte-identical to PR #657's (sha256 ae78697b), so the two PRs converge instead of conflicting. No new branch, no new PR, no merge, no production contact.",
- "evidence_path": ".artifacts/repair-runs/automation-b-20261109T0631Z-rank1-verify-626.json",
- "completed_at": "2026-11-09T06:45:00Z",
- "outcome": "DEDUP-VERIFY honored for #626: open PR #627 (and consolidated #657) implement the fix; verified independently. One genuine residual (deno.lock inconsistency on #627) fixed with a minimal in-branch commit. Human must pick ONE canonical PR (#627 narrow vs #657 consolidated); after this run both carry an identical deno.lock. No merge."
+ "note": "Queue rank 1 (recommended_for_repair_loop). Prior claim automation-b-20261109T0631Z completed 2026-11-09; taking over per stale/closed-claim rule. PR #627 already implements #626; per dedup rule verify, do not compete."
 }
