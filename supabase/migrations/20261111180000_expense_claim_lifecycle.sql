@@ -56,9 +56,13 @@ BEGIN
   ) THEN RAISE EXCEPTION 'Receipt links must be valid-length HTTPS URLs'; END IF;
 
   v_existing := COALESCE(v_claim.receipt_urls, '{}'::TEXT[]);
-  SELECT COALESCE(array_agg(DISTINCT url), '{}'::TEXT[])
+  SELECT COALESCE(array_agg(url ORDER BY first_position), '{}'::TEXT[])
   INTO v_merged
-  FROM unnest(v_existing || v_new_urls) AS u(url);
+  FROM (
+    SELECT BTRIM(value) AS url, MIN(position) AS first_position
+    FROM unnest(v_existing || v_new_urls) WITH ORDINALITY AS item(value, position)
+    GROUP BY BTRIM(value)
+  ) AS deduplicated;
   IF cardinality(v_merged) > 10 THEN RAISE EXCEPTION 'A claim can contain no more than 10 receipt links'; END IF;
   IF v_merged = v_existing THEN RAISE EXCEPTION 'These receipt links are already attached'; END IF;
 
