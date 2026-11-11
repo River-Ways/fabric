@@ -114,6 +114,19 @@ describe('Avenize immersive public identity contract', () => {
     expect(constitution).toContain('[data-avenize-surface="public"] [class*="border-black/"]')
   })
 
+  it('renders component icons and guides empty team and payroll setup', () => {
+    const emptyState = read('src/components/EmptyState.tsx')
+    const people = read('src/pages/People.tsx')
+    const payroll = read('src/pages/Payroll.tsx')
+    expect(emptyState).toContain('isValidElement(icon)')
+    expect(people).toContain('Your team starts here')
+    expect(people).toContain('Invite your team')
+    expect(people).toContain('No team members match these filters')
+    expect(payroll).toContain('No payroll runs yet')
+    expect(payroll).toContain('New payroll run')
+    expect(payroll).toContain('Start your first payroll run')
+  })
+
   it('makes empty states actionable and loading states informative without fake progress', () => {
     const state = read('src/components/AvenizeState.tsx')
     expect(state).toContain('A clear space to begin')
