@@ -39,11 +39,15 @@ export default function Operations() {
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return
-        if (error) throw error
-        setActiveStaffId(data?.id ?? null)
+        if (error) {
+          console.error('Operations staff profile lookup failed:', error)
+          setActiveStaffId(null)
+          setStaffContextError('We could not verify your employee profile. You can continue viewing operations, but publishing announcements and reporting issues are paused.')
+        } else {
+          setActiveStaffId(data?.id ?? null)
+        }
         setStaffContextLoading(false)
-      })
-      .catch((error) => {
+      }, (error: unknown) => {
         if (cancelled) return
         console.error('Operations staff profile lookup failed:', error)
         setActiveStaffId(null)
