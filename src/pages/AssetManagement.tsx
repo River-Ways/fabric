@@ -1,9 +1,9 @@
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock, X
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { Avatar } from '../components/ImageComponents'
@@ -36,36 +36,51 @@ interface Asset {
 }
 
 export default function AssetManagementPage() {
-  const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const { businessId, activeRole } = useActiveWorkspaceStaff()
+  const isAdmin = activeRole === 'owner' || activeRole === 'admin'
   const [assets, setAssets] = useState<Asset[]>([])
   const [categories, setCategories] = useState<AssetCategory[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const requestIdRef = useRef(0)
   const [showModal, setShowModal] = useState(false)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [filterCategory, setFilterCategory] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+    setAssets([])
+    setCategories([])
+    void loadData()
+    return () => { requestIdRef.current += 1 }
+  }, [businessId])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = businessId
+    if (!targetBusinessId) {
+      setLoadError('Choose an active business workspace to view assets.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
     try {
-      const { data: cats } = await supabase
+      const { data: cats, error: catsError } = await supabase
         .from('asset_categories')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .eq('is_active', true)
+      if (catsError) throw catsError
 
-      const { data: asts } = await supabase
+      const { data: asts, error: assetsError } = await supabase
         .from('assets')
         .select('*, category:asset_categories(*), assigned_to:staff(full_name, email, avatar_url)')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .order('name')
+      if (requestId !== requestIdRef.current) return
+      if (assetsError) throw assetsError
 
       const assetsWithCats: Asset[] = (asts || []).map(a => ({
         ...a,
@@ -75,9 +90,11 @@ export default function AssetManagementPage() {
       setAssets(assetsWithCats)
       setCategories(cats || [])
     } catch (e) {
+      if (requestId !== requestIdRef.current) return
       console.error('Failed to load assets:', e)
+      setLoadError('Asset records could not be loaded. Existing data has been preserved.')
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
   }
 
@@ -191,6 +208,7 @@ export default function AssetManagementPage() {
               asset={asset}
               statusConfig={statusConfig}
               isAdmin={isAdmin}
+              businessId={businessId ?? ''}
               onUpdate={() => loadData()}
             />
           ))
@@ -201,6 +219,7 @@ export default function AssetManagementPage() {
       {showModal && (
         <AssetModal
           categories={categories}
+          businessId={businessId ?? ''}
           onClose={() => setShowModal(false)}
           onSuccess={() => { setShowModal(false); loadData() }}
         />
@@ -222,11 +241,12 @@ function StatCard({ title, value, icon, color }: any) {
 }
 
 function AssetCard({ 
-  asset, statusConfig, isAdmin, onUpdate 
+  asset, statusConfig, isAdmin, businessId, onUpdate 
 }: { 
   asset: Asset
   statusConfig: Record<string, { bg: string; text: string }>
   isAdmin: boolean
+  businessId: string
   onUpdate: () => void
 }) {
   const status = statusConfig[asset.status] || statusConfig.active
@@ -235,7 +255,7 @@ function AssetCard({
   async function handleStatusChange(newStatus: string) {
     // Dead try/catch: the builder resolves with { error } instead of throwing,
     // so a failed status change closed the menu as though it had applied.
-    const { error } = await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id)
+    const { error } = await supabase.from('assets').update({ status: newStatus }).eq('id', asset.id).eq('business_id', businessId)
     if (error) {
       console.error('Failed to update status:', error)
       alert('That status could not be saved — please try again.')
@@ -336,13 +356,13 @@ function AssetCard({
 }
 
 function AssetModal({
-  categories, onClose, onSuccess
+  categories, businessId, onClose, onSuccess
 }: {
   categories: AssetCategory[]
+  businessId: string
   onClose: () => void
   onSuccess: () => void
 }) {
-  const { staff } = useAuth()
   const [form, setForm] = useState({
     name: '',
     category_id: categories[0]?.id || '',
@@ -358,13 +378,13 @@ function AssetModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     setSubmitting(true)
     try {
       const { error } = await supabase.from('assets').insert({
         ...form,
-        business_id: staff.business_id,
+        business_id: businessId,
         purchase_cost: form.purchase_cost ? parseFloat(form.purchase_cost) : null,
         current_value: form.purchase_cost ? parseFloat(form.purchase_cost) : null,
       })
