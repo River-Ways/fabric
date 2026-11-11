@@ -45,7 +45,7 @@ const getWeekEnd = (weekStart: Date) => {
   return end
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const LEAVE_TYPES = [
   { value: 'vacation', label: 'Vacation', icon: Plane, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'sick', label: 'Sick Leave', icon: Heart, color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
@@ -91,7 +91,8 @@ export default function TimeTracking() {
   function getWeekStart(date: Date): Date {
     const d = new Date(date)
     const day = d.getDay()
-    d.setDate(d.getDate() - day)
+    const daysSinceMonday = (day + 6) % 7
+    d.setDate(d.getDate() - daysSinceMonday)
     d.setHours(0, 0, 0, 0)
     return d
   }
@@ -461,7 +462,7 @@ export default function TimeTracking() {
             }`}
           >
             <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
-              {WEEKDAYS[date.getDay()]}
+              {WEEKDAYS[(date.getDay() + 6) % 7]}
             </p>
             <p className="text-lg font-bold">{date.getDate()}</p>
             <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
