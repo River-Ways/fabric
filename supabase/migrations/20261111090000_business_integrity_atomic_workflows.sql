@@ -62,6 +62,10 @@ BEGIN
     RAISE EXCEPTION 'not authorized to decide leave requests' USING ERRCODE = '42501';
   END IF;
 
+  IF v_request.business_id IS DISTINCT FROM v_target_business THEN
+    RAISE EXCEPTION 'leave request business scope is inconsistent' USING ERRCODE = '42501';
+  END IF;
+
   IF v_target_business IS DISTINCT FROM v_actor.business_id
      OR v_leave_business IS DISTINCT FROM v_actor.business_id THEN
     RAISE EXCEPTION 'leave request is outside the active business' USING ERRCODE = '42501';
