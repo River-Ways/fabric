@@ -68,9 +68,9 @@ BEGIN
 
   UPDATE public.expense_claims SET receipt_urls = v_merged WHERE id = v_claim.id;
   INSERT INTO public.expense_claim_actions (
-    claim_id, business_id, actor_id, previous_status, decision, reason
+    claim_id, business_id, claimant_staff_id, actor_id, previous_status, decision, reason
   ) VALUES (
-    v_claim.id, v_claim.business_id, v_actor_id, v_claim.status,
+    v_claim.id, v_claim.business_id, v_claim.staff_id, v_actor_id, v_claim.status,
     'receipt_added', 'Claimant attached receipt link(s)'
   );
   RETURN QUERY SELECT v_claim.id, cardinality(v_merged);
@@ -119,9 +119,9 @@ BEGIN
 
   UPDATE public.expense_claims SET status = 'cancelled' WHERE id = v_claim.id;
   INSERT INTO public.expense_claim_actions (
-    claim_id, business_id, actor_id, previous_status, decision, reason, created_at
+    claim_id, business_id, claimant_staff_id, actor_id, previous_status, decision, reason, created_at
   ) VALUES (
-    v_claim.id, v_claim.business_id, v_actor_id, v_claim.status,
+    v_claim.id, v_claim.business_id, v_claim.staff_id, v_actor_id, v_claim.status,
     'cancelled', v_reason, v_cancelled_at
   );
   RETURN QUERY SELECT v_claim.id, 'cancelled'::TEXT, v_cancelled_at;
@@ -177,9 +177,9 @@ BEGIN
   END IF;
 
   INSERT INTO public.expense_claim_actions (
-    claim_id, business_id, actor_id, previous_status, decision, reason, created_at
+    claim_id, business_id, claimant_staff_id, actor_id, previous_status, decision, reason, created_at
   ) VALUES (
-    v_claim.id, v_claim.business_id, v_actor_id, v_claim.status,
+    v_claim.id, v_claim.business_id, v_claim.staff_id, v_actor_id, v_claim.status,
     CASE p_decision WHEN 'approve' THEN 'approved' ELSE 'rejected' END,
     v_reason, v_decided_at
   );
