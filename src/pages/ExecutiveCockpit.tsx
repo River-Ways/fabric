@@ -56,6 +56,7 @@ export default function ExecutiveCockpit() {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [degradedSources, setDegradedSources] = useState<string[]>([])
   const [governed, setGoverned] = useState<GovernedMetric[]>([])
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [recBusy, setRecBusy] = useState<string | null>(null)
@@ -79,9 +80,13 @@ export default function ExecutiveCockpit() {
   const [impactRunning, setImpactRunning] = useState(false)
 
   useEffect(() => {
-    if (!bid) return
+    if (!bid) {
+      setError('Choose a business workspace to view executive intelligence.')
+      setLoading(false)
+      return
+    }
     let active = true
-    setLoading(true); setError(null)
+    setLoading(true); setError(null); setDegradedSources([])
     ;(async () => {
       // Governed metrics + Business Health (§21): refresh metrics (best-effort,
       // non-blocking), then read the governed rows AND compute+read health.
@@ -123,27 +128,50 @@ export default function ExecutiveCockpit() {
         .catch(() => { /* migration not deployed yet — non-blocking */ })
       // Pull several real signals in parallel; tolerate missing RPCs/tables.
       const [
-        revenue, cash, pipeline, people, exceptions, forecast, capacity, process, risk,
+        revenue, cash, pipeline, people, exceptions, capacity, process, risk,
       ] = await Promise.allSettled([
         supabase.rpc('revenue_forecast', { p_business_id: bid }),
-        supabase.from('transactions').select('total, type, created_at').limit(500),
-        supabase.from('deals').select('value, stage, expected_close').limit(500),
-        supabase.from('staff').select('id, active, department').limit(500),
+        supabase.from('transactions').select('total, type, created_at').eq('business_id', bid).limit(500),
+        supabase.from('deals').select('value, stage, expected_close').eq('business_id', bid).limit(500),
+        supabase.from('staff').select('id, active, department').eq('business_id', bid).limit(500),
         supabase.rpc('early_warnings', { p_business_id: bid }),
-        supabase.rpc('revenue_forecast', { p_business_id: bid }),
         supabase.rpc('capacity_intelligence', { p_business_id: bid }),
         supabase.rpc('process_bottleneck_intelligence', { p_business_id: bid }),
         supabase.rpc('risk_anomaly_intelligence', { p_business_id: bid }),
       ])
       if (!active) return
-      const pick = (r: any) => r.status === 'fulfilled' ? r.value.data : null
+
+      const hasFailed = (result: any) =>
+        result.status !== 'fulfilled' || Boolean(result.value?.error)
+      const requiredFailures = [
+        hasFailed(cash) ? 'transactions' : null,
+        hasFailed(pipeline) ? 'deals' : null,
+        hasFailed(people) ? 'staff' : null,
+      ].filter(Boolean) as string[]
+
+      if (requiredFailures.length) {
+        setError(`Executive metrics are unavailable because these business data sources failed: ${requiredFailures.join(', ')}. A failed source is not being reported as zero.`)
+        setLoading(false)
+        return
+      }
+
+      const optionalFailures = [
+        hasFailed(revenue) ? 'revenue forecast' : null,
+        hasFailed(exceptions) ? 'early warnings' : null,
+        hasFailed(capacity) ? 'capacity intelligence' : null,
+        hasFailed(process) ? 'process intelligence' : null,
+        hasFailed(risk) ? 'risk intelligence' : null,
+      ].filter(Boolean) as string[]
+      setDegradedSources(optionalFailures)
+
+      const pick = (r: any) => r.status === 'fulfilled' && !r.value?.error ? r.value.data : null
       setData({
         revenue: pick(revenue),
         transactions: pick(cash),
         deals: pick(pipeline),
         staff: pick(people),
         early: pick(exceptions),
-        forecast: pick(forecast),
+        forecast: pick(revenue),
         capacity: pick(capacity),
         process: pick(process),
         risk: pick(risk),
@@ -197,6 +225,11 @@ export default function ExecutiveCockpit() {
         <AvenizeState kind="error" title="Executive intelligence is unavailable" description={error} />
       ) : (
         <>
+          {degradedSources.length > 0 && (
+            <div role="status" className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] px-4 py-3 text-sm text-[var(--av-text)]">
+              Some intelligence sources are unavailable: {degradedSources.join(', ')}. The corresponding cards may be incomplete; this is not evidence that those areas have zero activity.
+            </div>
+          )}
           <p className="text-xs text-[var(--av-text-muted)] mb-3">
             {LENSES.find(l => l.key === lens)?.blurb}
           </p>
