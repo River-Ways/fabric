@@ -57,6 +57,19 @@ BEGIN
     RAISE EXCEPTION 'You are not a member of this approval business';
   END IF;
 
+  IF v_approval.requester_id = v_actor.id THEN
+    RAISE EXCEPTION 'You cannot approve or reject your own request' USING ERRCODE = '42501';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.approval_actions prior_action
+    WHERE prior_action.approval_id = v_approval.id
+      AND prior_action.approver_id = v_actor.id
+      AND prior_action.action IN ('approve', 'reject')
+  ) THEN
+    RAISE EXCEPTION 'You have already acted on this approval request' USING ERRCODE = '42501';
+  END IF;
+
   IF v_approval.status <> 'pending' THEN
     RAISE EXCEPTION 'Approval request is no longer pending';
   END IF;
