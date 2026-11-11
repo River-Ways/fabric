@@ -231,6 +231,20 @@ SELECT set_config(
   FALSE
 );
 
+DO $dispute_reason_validation$
+DECLARE v_id UUID;
+BEGIN
+  SELECT id INTO v_id FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-003';
+  BEGIN
+    PERFORM public.dispute_vendor_invoice(v_id, 'short');
+    RAISE EXCEPTION 'TEST FAIL: short vendor invoice dispute reason was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%8 to 1000 characters%' THEN RAISE; END IF;
+  END;
+  RAISE NOTICE 'PASS: vendor invoice dispute reason has bounded length';
+END
+$dispute_reason_validation$;
+
 DO $dispute$
 DECLARE v_id UUID;
 BEGIN
