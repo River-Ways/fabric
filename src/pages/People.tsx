@@ -138,10 +138,11 @@ export default function People() {
       // Load staff-functional-role mappings
       let memberRoleMap: Record<string, string[]> = {}
       if (staffData && staffData.length > 0 && rolesData) {
-        const { data: roleMappings } = await supabase
+        const { data: roleMappings, error: mappingsError } = await supabase
           .from('staff_functional_roles')
           .select('staff_id, functional_role_id')
           .in('staff_id', staffData.map(s => s.id))
+        if (mappingsError) throw mappingsError
 
         if (roleMappings) {
           memberRoleMap = roleMappings.reduce((acc, mapping) => {
@@ -392,6 +393,7 @@ export default function People() {
   }
 
   const openOffboarding = (member: TeamMember) => {
+    if (!businessId || member.business_id !== businessId || !members.some(item => item.id === member.id && item.business_id === businessId)) return
     setShowOffboard(member)
     setOffboardSuccessor('')
     setOffboardReason('')
