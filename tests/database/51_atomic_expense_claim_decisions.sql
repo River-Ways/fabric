@@ -25,7 +25,8 @@ INSERT INTO public.expense_claims (
   id, business_id, staff_id, amount, currency, description, status, expense_date
 ) VALUES
   ('e5103000-0000-0000-0000-000000000001', 'e5102000-0000-0000-0000-000000000001', 'e5100000-0000-0000-0000-000000000002', 125.50, 'NGN', 'Atomic approval claim', 'pending', CURRENT_DATE),
-  ('e5103000-0000-0000-0000-000000000002', 'e5102000-0000-0000-0000-000000000001', 'e5100000-0000-0000-0000-000000000001', 50, 'NGN', 'Self approval must fail', 'pending', CURRENT_DATE)
+  ('e5103000-0000-0000-0000-000000000002', 'e5102000-0000-0000-0000-000000000001', 'e5100000-0000-0000-0000-000000000001', 50, 'NGN', 'Self approval must fail', 'pending', CURRENT_DATE),
+  ('e5103000-0000-0000-0000-000000000003', 'e5102000-0000-0000-0000-000000000001', 'e5100000-0000-0000-0000-000000000002', 75, 'NGN', 'Null decision must fail', 'pending', CURRENT_DATE)
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
@@ -47,6 +48,17 @@ EXCEPTION WHEN raise_exception THEN
   RAISE NOTICE 'PASS: self-approval rejected';
 END
 $self$;
+DO $null_decision$
+BEGIN
+  PERFORM public.decide_expense_claim(
+    'e5103000-0000-0000-0000-000000000003', NULL, NULL
+  );
+  RAISE EXCEPTION 'TEST FAIL: NULL decision was accepted as a rejection';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%Decision must be approve or reject%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: NULL decision rejected';
+END
+$null_decision$;
 
 DO $write_guard$
 BEGIN
