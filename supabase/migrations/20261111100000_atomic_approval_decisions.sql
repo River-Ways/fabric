@@ -31,8 +31,7 @@ BEGIN
 
   SELECT cs.* INTO v_actor
   FROM public.get_current_staff() cs
-  WHERE COALESCE(cs.active, true) = true
-  LIMIT 1;
+    LIMIT 1;
 
   IF v_actor.id IS NULL OR v_actor.business_id IS NULL THEN
     RAISE EXCEPTION 'Active business membership required';
