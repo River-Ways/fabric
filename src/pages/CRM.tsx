@@ -83,6 +83,8 @@ export default function CRM() {
   const [newContactForm, setNewContactForm] = useState({ full_name: '', email: '', phone: '', company: '' })
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
 
   // Deals are scoped to the active business, but `staff` is the ambient
   // identity. After a subsidiary switch those disagree, so resolve the staff
@@ -109,6 +111,12 @@ export default function CRM() {
   }, [bid, staff?.id, staff?.user_id, staff?.business_id])
 
   useEffect(() => {
+    setDeals([])
+    setContacts([])
+    setEditingDeal(null)
+    setShowAddDeal(false)
+    setShowAddContact(false)
+    setSearchQuery('')
     if (bid) {
       void loadData()
     } else if (!businessLoading) {
@@ -176,6 +184,7 @@ export default function CRM() {
         owner_id: ownerStaffId,
       }).select().single()
       if (error) throw error
+      if (activeBusinessRef.current !== bid) return
       setDeals(prev => [data, ...prev])
       setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
       setShowAddDeal(false)
@@ -196,8 +205,9 @@ export default function CRM() {
         stage: deal.stage,
         value: deal.value,
         notes: deal.notes,
-      }).eq('id', deal.id)
+      }).eq('id', deal.id).eq('business_id', bid)
       if (error) throw error
+      if (activeBusinessRef.current !== bid) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
@@ -210,8 +220,9 @@ export default function CRM() {
   const deleteDeal = async (id: string) => {
     if (!confirm('Delete this deal?')) return
     try {
-      const { error } = await supabase.from('deals').delete().eq('id', id)
+      const { error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid)
       if (error) throw error
+      if (activeBusinessRef.current !== bid) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
@@ -235,6 +246,7 @@ export default function CRM() {
         company: newContactForm.company || null,
       }).select().single()
       if (error) throw error
+      if (activeBusinessRef.current !== bid) return
       setContacts(prev => [data, ...prev])
       setNewContactForm({ full_name: '', email: '', phone: '', company: '' })
       setShowAddContact(false)

@@ -5,6 +5,7 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { convertLeadToContact, getLeadStats, LEAD_SOURCES, PRODUCT_INTERESTS } from '../lib/crm'
@@ -87,6 +88,12 @@ function parseCsv(text: string) {
 
 export default function LeadsPage() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? null
+  const activeBusinessRef = useRef(businessId)
+  activeBusinessRef.current = businessId
+  const loadRequestId = useRef(0)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const importInputRef = useRef<HTMLInputElement>(null)
   
@@ -105,40 +112,59 @@ export default function LeadsPage() {
   const [stats, setStats] = useState({ total: 0, new: 0, contacted: 0, qualified: 0, converted: 0, lost: 0 })
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchLeads()
-      fetchStaff()
-      fetchStats()
-      fetchDemandFunnel(staff.business_id).then((f) => {
-        if (f && f.authorized !== false) setFunnel(f)
-      })
-    }
-  }, [staff?.business_id])
+    const requestId = ++loadRequestId.current
+    setLeads([]); setStaffMembers([]); setActiveStaffId(null)
+    setStats({ total: 0, new: 0, contacted: 0, qualified: 0, converted: 0, lost: 0 })
+    setFunnel(null); setExpandedLeads(new Set()); setLoadError(null)
+    if (!businessId) { setLoading(false); return }
+    setLoading(true)
+    void fetchLeads(businessId, requestId)
+    void fetchStaff(businessId, requestId)
+    void fetchStats(businessId, requestId)
+    fetchDemandFunnel(businessId).then(f => {
+      if (requestId === loadRequestId.current && activeBusinessRef.current === businessId) setFunnel(f && f.authorized !== false ? f : null)
+    }).catch(err => console.error('Failed to load lead funnel:', err))
+  }, [businessId])
 
-  async function fetchLeads() {
-    if (!staff?.business_id) return
+  async function fetchLeads(targetBusinessId = businessId, requestId = loadRequestId.current) {
+    if (!targetBusinessId) return
     try {
-      setLoading(true)
-      setLoadError(null)
-      const { data, error } = await supabase.from('leads').select('*').eq('business_id', staff.business_id).order('created_at', { ascending: false })
+      setLoading(true); setLoadError(null)
+      const { data, error } = await supabase.from('leads').select('*').eq('business_id', targetBusinessId).order('created_at', { ascending: false })
       if (error) throw error
-      setLeads(data || [])
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setLeads(data || [])
     } catch (error) {
       console.error('Error fetching leads:', error)
-      setLoadError(error instanceof Error ? error.message : 'We could not load your leads.')
-      showToast('Failed to load leads', 'error')
-    } finally { setLoading(false) }
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) {
+        setLoadError(error instanceof Error ? error.message : 'We could not load your leads.')
+        showToast('Failed to load leads', 'error')
+      }
+    } finally {
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setLoading(false)
+    }
   }
 
-  async function fetchStaff() {
-    if (!staff?.business_id) return
-    const { data } = await supabase.from('staff').select('id, full_name').eq('business_id', staff.business_id).eq('active', true)
-    setStaffMembers(data || [])
+  async function fetchStaff(targetBusinessId = businessId, requestId = loadRequestId.current) {
+    if (!targetBusinessId) return
+    try {
+      const { data, error } = await supabase.from('staff').select('id, full_name, user_id').eq('business_id', targetBusinessId).eq('active', true)
+      if (error) throw error
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) {
+        setStaffMembers((data || []).map(({ id, full_name }) => ({ id, full_name })))
+        setActiveStaffId(data?.find(member => member.user_id === staff?.user_id)?.id ?? null)
+      }
+    } catch (err) {
+      console.error('Failed to load lead assignment options:', err)
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) { setStaffMembers([]); setActiveStaffId(null) }
+    }
   }
 
-  async function fetchStats() {
-    if (!staff?.business_id) return
-    setStats(await getLeadStats(staff.business_id))
+  async function fetchStats(targetBusinessId = businessId, requestId = loadRequestId.current) {
+    if (!targetBusinessId) return
+    try {
+      const nextStats = await getLeadStats(targetBusinessId)
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setStats(nextStats)
+    } catch (err) { console.error('Failed to load lead statistics:', err) }
   }
 
   const filteredLeads = useMemo(() => leads.filter(lead => {
@@ -159,38 +185,48 @@ export default function LeadsPage() {
   }
 
   async function updateStatus(leadId: string, newStatus: string) {
+    const targetBusinessId = businessId
+    if (!targetBusinessId || !leads.some(lead => lead.id === leadId)) return
     try {
-      const { error } = await supabase.from('leads').update({ status: newStatus, contacted_at: newStatus === 'contacted' ? new Date().toISOString() : undefined }).eq('id', leadId)
+      const { error } = await supabase.from('leads').update({ status: newStatus, contacted_at: newStatus === 'contacted' ? new Date().toISOString() : undefined }).eq('id', leadId).eq('business_id', targetBusinessId)
       if (error) throw error
+      if (activeBusinessRef.current !== targetBusinessId) return
       setLeads(prev => prev.map(lead => lead.id === leadId ? { ...lead, status: newStatus as Lead['status'] } : lead))
-      fetchStats(); showToast('Status updated', 'success')
-    } catch (error) { console.error('Error updating status:', error); showToast('Failed to update status', 'error') }
+      void fetchStats(targetBusinessId); showToast('Status updated', 'success')
+    } catch (error) { console.error('Error updating status:', error); if (activeBusinessRef.current === targetBusinessId) showToast('Failed to update status', 'error') }
   }
 
   async function assignLead(leadId: string, staffId: string | null) {
+    const targetBusinessId = businessId
+    if (!targetBusinessId || !leads.some(lead => lead.id === leadId)) return
+    if (staffId && !staffMembers.some(member => member.id === staffId)) return
     try {
-      const { error } = await supabase.from('leads').update({ assigned_to: staffId }).eq('id', leadId)
+      const { error } = await supabase.from('leads').update({ assigned_to: staffId }).eq('id', leadId).eq('business_id', targetBusinessId)
       if (error) throw error
+      if (activeBusinessRef.current !== targetBusinessId) return
       setLeads(prev => prev.map(lead => lead.id === leadId ? { ...lead, assigned_to: staffId || undefined } : lead))
       showToast('Lead assigned', 'success')
-    } catch (error) { console.error('Error assigning lead:', error); showToast('Failed to assign lead', 'error') }
+    } catch (error) { console.error('Error assigning lead:', error); if (activeBusinessRef.current === targetBusinessId) showToast('Failed to assign lead', 'error') }
   }
 
   async function handleConvert(lead: Lead) {
-    if (!staff?.business_id) return
+    const targetBusinessId = businessId
+    const targetStaffId = activeStaffId
+    if (!targetBusinessId || !targetStaffId || !leads.some(item => item.id === lead.id)) {
+      showToast('Select a workspace with an active staff profile before converting this lead.', 'error')
+      return
+    }
     setConvertingLead(lead.id)
     try {
-      const result = await convertLeadToContact(lead, staff.business_id, staff.id)
+      const result = await convertLeadToContact(lead, targetBusinessId, targetStaffId)
       if (result.success) {
-        logPlatformActivity('lead.converted', {
-          feature: 'crm',
-          businessId: staff.business_id,
-          result: 'completed',
-        })
-        setLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: 'converted' as const } : l))
-        fetchStats(); showToast('Lead converted to contact!', 'success')
-      } else showToast(result.error || 'Failed to convert lead', 'error')
-    } catch (error) { console.error('Error converting lead:', error); showToast('Failed to convert lead', 'error') }
+        logPlatformActivity('lead.converted', { feature: 'crm', businessId: targetBusinessId, result: 'completed' })
+        if (activeBusinessRef.current === targetBusinessId) {
+          setLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: 'converted' as const } : l))
+          void fetchStats(targetBusinessId); showToast('Lead converted to contact!', 'success')
+        } else showToast('Lead conversion completed in your previous workspace.', 'success')
+      } else if (activeBusinessRef.current === targetBusinessId) showToast(result.error || 'Failed to convert lead', 'error')
+    } catch (error) { console.error('Error converting lead:', error); if (activeBusinessRef.current === targetBusinessId) showToast('Failed to convert lead', 'error') }
     finally { setConvertingLead(null) }
   }
 
@@ -208,14 +244,16 @@ export default function LeadsPage() {
   }
 
   async function importLeads(file: File) {
-    if (!staff?.business_id) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId) return
     setImporting(true)
     try {
       const rows = parseCsv(await file.text())
+      if (activeBusinessRef.current !== targetBusinessId) throw new Error('Workspace changed. Reopen the import in your current workspace.')
       if (!rows.length) throw new Error('The CSV file is empty')
       const validStatuses = new Set(['new', 'contacted', 'qualified', 'converted', 'lost'])
       const payload = rows.map((row, _index) => ({
-        business_id: staff.business_id,
+        business_id: targetBusinessId,
         full_name: row.full_name?.trim(),
         email: row.email?.trim(),
         phone: row.phone?.trim() || null,
@@ -229,13 +267,8 @@ export default function LeadsPage() {
       if (invalid >= 0) throw new Error(`Row ${invalid + 2} must include full_name and email`)
       const { error } = await supabase.from('leads').insert(payload)
       if (error) throw error
-      logPlatformActivity('lead.imported', {
-        feature: 'crm',
-        businessId: staff?.business_id,
-        result: 'completed',
-        payload: { count: payload.length },
-      })
-      await Promise.all([fetchLeads(), fetchStats()])
+      logPlatformActivity('lead.imported', { feature: 'crm', businessId: targetBusinessId, result: 'completed', payload: { count: payload.length } })
+      if (activeBusinessRef.current === targetBusinessId) await Promise.all([fetchLeads(targetBusinessId), fetchStats(targetBusinessId)])
       showToast(`${payload.length} lead${payload.length === 1 ? '' : 's'} imported successfully`, 'success')
     } catch (error) {
       console.error('Error importing leads:', error)

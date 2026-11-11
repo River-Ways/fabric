@@ -5,6 +5,7 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import {
   Building2, FileText, GitBranch, AlertTriangle, CheckCircle2, Plus, Loader2, Pin, Users, Briefcase, Shield, ScrollText, TrendingUp,
@@ -15,9 +16,46 @@ type OpsTab = 'overview' | 'announcements' | 'issues' | 'sops' | 'workflows' | '
 
 export default function Operations() {
   const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [staffContextLoading, setStaffContextLoading] = useState(false)
+  const [staffContextError, setStaffContextError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<OpsTab>('overview')
   
+
+  useEffect(() => {
+    let cancelled = false
+    setActiveStaffId(null)
+    setStaffContextError(null)
+    if (!businessId || !staff?.user_id) {
+      setStaffContextLoading(false)
+      return
+    }
+    setStaffContextLoading(true)
+    supabase.from('staff').select('id')
+      .eq('business_id', businessId)
+      .eq('user_id', staff.user_id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) {
+          console.error('Operations staff profile lookup failed:', error)
+          setActiveStaffId(null)
+          setStaffContextError('We could not verify your employee profile. You can continue viewing operations, but publishing announcements and reporting issues are paused.')
+        } else {
+          setActiveStaffId(data?.id ?? null)
+        }
+        setStaffContextLoading(false)
+      }, (error: unknown) => {
+        if (cancelled) return
+        console.error('Operations staff profile lookup failed:', error)
+        setActiveStaffId(null)
+        setStaffContextError('We could not verify your employee profile. You can continue viewing operations, but publishing announcements and reporting issues are paused.')
+        setStaffContextLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -30,20 +68,25 @@ export default function Operations() {
     { id: 'departments', label: 'Departments', icon: Building2 },
   ]
 
+  if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view and manage its operating work." />
+
   return (
     <div className="pb-20">
       <AvenizePageHeader title="Operations" description="Processes, compliance & organization" />
 
       <AvenizeSegmentedControl label="Operations sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as OpsTab)} className="mb-6" />
+      {staffContextLoading && <p role="status" className="mb-4 text-sm text-[var(--av-text-secondary)]">Checking your employee profile for publishing and reporting actions…</p>}
+      {staffContextError && <p role="status" className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning)]/5 px-4 py-3 text-sm text-[var(--av-text-secondary)]">{staffContextError}</p>}
+      {!staffContextLoading && !staffContextError && !activeStaffId && ['announcements', 'issues'].includes(activeTab) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">Your employee profile is not linked to this workspace. You can still view records, but publishing and issue reporting require a workspace employee profile.</p>}
 
-      {activeTab === 'overview' && <OverviewTab businessId={businessId} staff={staff} onNavigate={(t) => setActiveTab(t)} />}
-      {activeTab === 'announcements' && <AnnouncementsTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'issues' && <IssuesTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'sops' && <SOPsTab businessId={businessId} />}
-      {activeTab === 'workflows' && <WorkflowsTab businessId={businessId} />}
-      {activeTab === 'compliance' && <ComplianceTab businessId={businessId} />}
-      {activeTab === 'documents' && <DocumentsTab businessId={businessId} />}
-      {activeTab === 'departments' && <DepartmentsTab businessId={businessId} />}
+      {activeTab === 'overview' && <OverviewTab key={businessId} businessId={businessId} staff={staff} onNavigate={(t) => setActiveTab(t)} />}
+      {activeTab === 'announcements' && <AnnouncementsTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'issues' && <IssuesTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'sops' && <SOPsTab key={businessId} businessId={businessId} />}
+      {activeTab === 'workflows' && <WorkflowsTab key={businessId} businessId={businessId} />}
+      {activeTab === 'compliance' && <ComplianceTab key={businessId} businessId={businessId} />}
+      {activeTab === 'documents' && <DocumentsTab key={businessId} businessId={businessId} />}
+      {activeTab === 'departments' && <DepartmentsTab key={businessId} businessId={businessId} />}
     </div>
   )
 }
@@ -211,6 +254,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId || !staffId) { showToast('Your account needs an employee profile in this workspace to publish announcements.', 'error'); return }
     const { error } = await supabase.from('announcements').insert({
       ...form,
       business_id: businessId,
@@ -236,7 +280,9 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
         <h2 className="font-medium">Company Announcements</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm"
+          disabled={!staffId}
+          title={!staffId ? 'An employee profile in this workspace is required to publish.' : undefined}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={16} /> New Announcement
         </button>
@@ -345,6 +391,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId || !staffId) { showToast('Your account needs an employee profile in this workspace to report an issue.', 'error'); return }
     const { error } = await supabase.from('issues').insert({ ...form, business_id: businessId, reported_by: staffId })
     if (error) { showToast('Could not report the issue. Please try again.', 'error'); return }
     showToast('Issue reported!', 'success')
@@ -372,7 +419,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Issue Tracker</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-danger-soft)] text-white text-sm">
+        <button onClick={() => setShowForm(!showForm)} disabled={!staffId} title={!staffId ? 'An employee profile in this workspace is required to report an issue.' : undefined} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-danger-soft)] text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed">
           <Plus size={16} /> Report Issue
         </button>
       </div>

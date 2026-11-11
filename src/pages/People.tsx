@@ -1,15 +1,17 @@
 import { formatDate } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus, Users, Search, Mail, UserCog, UserMinus, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { STAFF_DIRECTORY_COLUMNS } from '../lib/staffColumns'
 import { useAuth, MEMBER_KIND_CONFIG, memberKindLabel, type MemberKind } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { useTeamLimit } from '../lib/useEntitlement'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { createInvite, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
 import AvenizeState from '../components/AvenizeState'
+import EmptyState from '../components/EmptyState'
 import { Avatar } from '../components/ImageComponents'
 
 const INVITABLE_KINDS: MemberKind[] = ['staff', 'consultant', 'vendor', 'expert', 'partner']
@@ -22,6 +24,7 @@ type FunctionalRole = {
 
 type TeamMember = {
   id: string
+  business_id: string
   name: string
   email: string
   phone?: string
@@ -38,9 +41,14 @@ type TeamMember = {
 }
 
 export default function People() {
-  const { staff: currentStaff, canManageStaff } = useAuth()
+  const { canManageStaff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? null
+  const activeBusinessRef = useRef(businessId)
+  activeBusinessRef.current = businessId
+  const loadRequestId = useRef(0)
   const { showToast } = useToast()
-  const { canAddMember: canAddTeamMember, currentCount: teamCount, limit: teamLimit, loading: teamLimitLoading } = useTeamLimit()
+  const { canAddMember: canAddTeamMember, currentCount: teamCount, limit: teamLimit, loading: teamLimitLoading, error: teamLimitError } = useTeamLimit()
   const [members, setMembers] = useState<TeamMember[]>([])
   const [functionalRoles, setFunctionalRoles] = useState<FunctionalRole[]>([])
   const [search, setSearch] = useState('')
@@ -69,35 +77,60 @@ export default function People() {
   const [reactivating, setReactivating] = useState<string | null>(null)
 
   useEffect(() => {
-    loadData()
-    loadPendingInvites()
-  }, [])
+    setMembers([])
+    setFunctionalRoles([])
+    setPendingInvites([])
+    setSearch('')
+    setShowInvite(false)
+    setShowBulk(false)
+    setLastInviteUrl(null)
+    setEditingRoles(null)
+    setSelectedRoles([])
+    setShowOffboard(null)
+    setSendingInvite(false)
+    setSendingBulk(false)
+    setSaving(false)
+    setOffboarding(false)
+    setReactivating(null)
+    setLoading(Boolean(businessId))
+    if (!businessId) {
+      setLoadError('Choose a business workspace to manage people and invitations.')
+      return
+    }
+    setLoadError(null)
+    void loadData(businessId)
+    void loadPendingInvites(businessId)
+  }, [businessId])
 
-  const loadPendingInvites = async () => {
-    if (!currentStaff?.business_id) return
-    const invites = await fetchPendingInvites(currentStaff.business_id)
-    setPendingInvites(invites)
+  const loadPendingInvites = async (targetBusinessId: string) => {
+    const invites = await fetchPendingInvites(targetBusinessId)
+    if (activeBusinessRef.current === targetBusinessId) setPendingInvites(invites)
   }
 
-  const loadData = async () => {
+  const loadData = async (targetBusinessId: string) => {
+    const requestId = ++loadRequestId.current
     setLoading(true)
     setLoadError(null)
     try {
       // Load staff members
-      const { data: staffData } = await supabase
+      const { data: staffData, error: staffError } = await supabase
         .from('staff')
         .select(STAFF_DIRECTORY_COLUMNS)
-        .eq('business_id', currentStaff?.business_id || '')
+        .eq('business_id', targetBusinessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
+      if (staffError) throw staffError
+
       // Load functional roles
-      const { data: rolesData } = await supabase
+      const { data: rolesData, error: rolesError } = await supabase
         .from('functional_roles')
         .select('id, name, description')
-        .eq('business_id', currentStaff?.business_id || '')
+        .eq('business_id', targetBusinessId)
         .order('name')
 
+      if (rolesError) throw rolesError
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       if (rolesData) {
         setFunctionalRoles(rolesData)
       }
@@ -105,10 +138,11 @@ export default function People() {
       // Load staff-functional-role mappings
       let memberRoleMap: Record<string, string[]> = {}
       if (staffData && staffData.length > 0 && rolesData) {
-        const { data: roleMappings } = await supabase
+        const { data: roleMappings, error: mappingsError } = await supabase
           .from('staff_functional_roles')
           .select('staff_id, functional_role_id')
           .in('staff_id', staffData.map(s => s.id))
+        if (mappingsError) throw mappingsError
 
         if (roleMappings) {
           memberRoleMap = roleMappings.reduce((acc, mapping) => {
@@ -119,6 +153,7 @@ export default function People() {
         }
       }
 
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       if (staffData && staffData.length > 0) {
         setMembers(staffData.map(s => ({
           ...s,
@@ -128,11 +163,12 @@ export default function People() {
         setMembers([])
       }
     } catch (err) {
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       console.error('Failed to load people:', err)
       setLoadError(err instanceof Error ? err.message : 'We could not load your people directory.')
       setMembers([])
     }
-    setLoading(false)
+    if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setLoading(false)
   }
 
   const filteredMembers = members.filter(m => {
@@ -151,11 +187,12 @@ export default function People() {
   if (loadError) return <AvenizeState kind="error" title="Your people directory is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
 
   const sendInvite = async () => {
-    if (!inviteEmail) return
+    if (!businessId || !inviteEmail) return
     setSendingInvite(true)
     setLastInviteUrl(null)
     try {
-      const result = await createInvite(inviteEmail, inviteRole, currentStaff?.business_id, inviteKind)
+      const result = await createInvite(inviteEmail, inviteRole, businessId, inviteKind)
+      if (activeBusinessRef.current !== businessId) return
       if (!result) {
         showToast('Could not send invite. Check the email and try again.', 'error')
         return
@@ -168,7 +205,7 @@ export default function People() {
       setLastInviteUrl(fullUrl)
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
       showToast(`Invite link ready — copied to clipboard. Send it to ${inviteEmail}.`, 'success')
-      await loadPendingInvites()
+      await loadPendingInvites(businessId)
       setInviteEmail('')
       setInviteRole('staff')
       setInviteKind('staff')
@@ -181,10 +218,13 @@ export default function People() {
   }
 
   const handleRevokeInvite = async (inviteId: string) => {
+    if (!businessId || !pendingInvites.some(invite => invite.id === inviteId)) return
+    const requestBusinessId = businessId
     const ok = await revokeInvite(inviteId)
+    if (activeBusinessRef.current !== requestBusinessId) return
     if (ok) {
       showToast('Invite revoked.', 'success')
-      await loadPendingInvites()
+      await loadPendingInvites(requestBusinessId)
     } else {
       showToast('Could not revoke invite.', 'error')
     }
@@ -195,15 +235,18 @@ export default function People() {
       .split(/[\n,;]+/)
       .map(e => e.trim())
       .filter(e => e.length > 0 && /\S+@\S+\.\S+/.test(e))
+    if (!businessId) return
     if (emails.length === 0) {
       showToast('Enter at least one valid email (one per line, or comma-separated).', 'error')
       return
     }
+    const requestBusinessId = businessId
     setSendingBulk(true)
     setBulkResults([])
     const results: { email: string; ok: boolean; url?: string }[] = []
     for (const email of emails) {
-      const result = await createInvite(email, bulkRole, currentStaff?.business_id)
+      const result = await createInvite(email, bulkRole, requestBusinessId)
+      if (activeBusinessRef.current !== requestBusinessId) return
       if (result && result.seatAvailable && result.joinUrl) {
         results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
       } else {
@@ -218,8 +261,8 @@ export default function People() {
     } else {
       showToast('No invites created — seat limit reached or all emails already have pending invites.', 'error')
     }
-    await loadPendingInvites()
-    setSendingBulk(false)
+    await loadPendingInvites(requestBusinessId)
+    if (activeBusinessRef.current === requestBusinessId) setSendingBulk(false)
   }
 
   const copyInviteUrl = async (token: string) => {
@@ -247,6 +290,13 @@ export default function People() {
   }
 
   const saveRoles = async (memberId: string) => {
+    if (!businessId) return
+    const requestBusinessId = businessId
+    const targetMember = members.find(member => member.id === memberId && member.business_id === requestBusinessId)
+    if (!targetMember || selectedRoles.some(roleId => !functionalRoles.some(role => role.id === roleId))) {
+      showToast('The selected person or role no longer belongs to this workspace. Refresh and try again.', 'error')
+      return
+    }
     setSaving(true)
     try {
       // Supabase returns { error } rather than throwing, so an unchecked
@@ -257,6 +307,7 @@ export default function People() {
         .select('functional_role_id')
         .eq('staff_id', memberId)
       if (readError) throw readError
+      if (activeBusinessRef.current !== requestBusinessId) return
       const previousRoleIds = (existing ?? []).map((row: { functional_role_id: string }) => row.functional_role_id)
 
       const { error: deleteError } = await supabase
@@ -264,6 +315,8 @@ export default function People() {
         .delete()
         .eq('staff_id', memberId)
       if (deleteError) throw deleteError
+      // Once the delete succeeds, finish the replacement/rollback even if the
+      // user switches workspaces; abandoning this sequence would strip roles.
 
       // Insert new mappings
       if (selectedRoles.length > 0) {
@@ -293,6 +346,7 @@ export default function People() {
         }
       }
 
+      if (activeBusinessRef.current !== requestBusinessId) return
       // Update local state
       setMembers(prev => prev.map(m => 
         m.id === memberId ? { ...m, functional_roles: selectedRoles } : m
@@ -311,7 +365,7 @@ export default function People() {
         'error',
       )
     } finally {
-      setSaving(false)
+      if (activeBusinessRef.current === requestBusinessId) setSaving(false)
     }
   }
 
@@ -321,21 +375,25 @@ export default function People() {
   const activeMembers = members.filter(m => m.is_active !== false && m.id !== showOffboard?.id)
 
   const reactivateMember = async (member: TeamMember) => {
+    if (!businessId || member.business_id !== businessId || !members.some(item => item.id === member.id && item.business_id === businessId)) return
+    const requestBusinessId = businessId
     setReactivating(member.id)
     try {
       const { error } = await supabase.rpc('reactivate_staff', { p_staff_id: member.id })
       if (error) throw error
+      if (activeBusinessRef.current !== requestBusinessId) return
       showToast(`${member.name} is active again. Previous responsibilities remain with the successor until reassigned.`, 'success')
-      await loadData()
+      await loadData(requestBusinessId)
     } catch (err) {
       console.error('Failed to reactivate staff:', err)
       showToast((err as any)?.message || 'Could not reactivate this staff member.', 'error')
     } finally {
-      setReactivating(null)
+      if (activeBusinessRef.current === requestBusinessId) setReactivating(null)
     }
   }
 
   const openOffboarding = (member: TeamMember) => {
+    if (!businessId || member.business_id !== businessId || !members.some(item => item.id === member.id && item.business_id === businessId)) return
     setShowOffboard(member)
     setOffboardSuccessor('')
     setOffboardReason('')
@@ -349,10 +407,11 @@ export default function People() {
   }
 
   const confirmOffboarding = async () => {
-    if (!showOffboard || !offboardSuccessor) {
+    if (!businessId || !showOffboard || showOffboard.business_id !== businessId || !members.some(member => member.id === showOffboard.id && member.business_id === businessId) || !offboardSuccessor || !members.some(member => member.id === offboardSuccessor && member.business_id === businessId)) {
       showToast('Choose the person who will take over this staff member’s active responsibilities.', 'error')
       return
     }
+    const requestBusinessId = businessId
     setOffboarding(true)
     try {
       const { data, error } = await supabase.rpc('offboard_staff', {
@@ -362,16 +421,17 @@ export default function People() {
         p_effective_at: new Date().toISOString(),
       })
       if (error) throw error
-      const successor = members.find(m => m.id === offboardSuccessor)
+      if (activeBusinessRef.current !== requestBusinessId) return
+      const successor = members.find(m => m.id === offboardSuccessor && m.business_id === requestBusinessId)
       showToast(`${showOffboard.name} has been offboarded. Historical records were preserved and active responsibilities transferred to ${successor?.name || 'the successor'}.`, 'success')
       console.info('Staff offboarding completed', data)
       closeOffboarding()
-      await loadData()
+      await loadData(requestBusinessId)
     } catch (err) {
       console.error('Failed to offboard staff:', err)
       showToast((err as any)?.message || 'Could not complete staff offboarding.', 'error')
     } finally {
-      setOffboarding(false)
+      if (activeBusinessRef.current === requestBusinessId) setOffboarding(false)
     }
   }
 
@@ -386,7 +446,9 @@ export default function People() {
     <div className="max-w-6xl mx-auto">
       <AvenizePageHeader title="People" description="Team members, roles and access">
         <div className="flex flex-wrap items-center gap-2">
-          {!teamLimitLoading && (
+          {teamLimitLoading && <span role="status" className="text-xs text-[var(--av-text-secondary)]">Checking seat availability…</span>}
+          {teamLimitError && <span role="alert" className="max-w-xs text-xs text-[var(--av-danger)]">{teamLimitError}</span>}
+          {!teamLimitLoading && !teamLimitError && (
             <span className="text-xs px-2 py-1 rounded" style={{
               color: canAddTeamMember ? 'var(--av-text-muted, #5F6368)' : 'var(--av-warning, #B45309)',
               background: canAddTeamMember ? 'var(--av-surface-2, #F1F3F4)' : 'rgba(180,83,9,0.08)',
@@ -395,14 +457,18 @@ export default function People() {
             </span>
           )}
           <button
-            onClick={() => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"
+            disabled={teamLimitLoading || Boolean(teamLimitError)}
+            title={teamLimitError ?? (teamLimitLoading ? 'Checking team seat availability…' : undefined)}
+            onClick={() => teamLimitError ? showToast(teamLimitError, 'error') : canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={16} /> Invite Team
           </button>
           <button
+            disabled={teamLimitLoading || Boolean(teamLimitError) || !canAddTeamMember}
+            title={teamLimitError ?? (!canAddTeamMember ? 'Team limit reached or seat availability is unverified.' : undefined)}
             onClick={() => setShowBulk(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ borderColor: 'var(--av-border, #E8EAED)', color: 'var(--av-text, #202124)' }}
           >
             <Upload size={16} /> Bulk Invite
@@ -459,6 +525,7 @@ export default function People() {
 
       {/* Team List */}
       <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
+        {filteredMembers.length > 0 ? (
         <table className="w-full">
           <thead className="bg-[var(--av-surface-2)]">
             <tr>
@@ -494,10 +561,14 @@ export default function People() {
                       <select
                         value={member.member_kind || 'staff'}
                         onChange={async (e) => {
-                          const ok = await setMemberKind(member.id, e.target.value)
+                          const targetBusinessId = businessId
+                          if (!targetBusinessId || member.business_id !== targetBusinessId) return
+                          const nextKind = e.target.value
+                          const ok = await setMemberKind(member.id, nextKind)
+                          if (activeBusinessRef.current !== targetBusinessId) return
                           if (ok) {
-                            setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, member_kind: e.target.value } : m)))
-                            showToast(`${member.name} reclassified as ${memberKindLabel(e.target.value)}.`, 'success')
+                            setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, member_kind: nextKind } : m)))
+                            showToast(`${member.name} reclassified as ${memberKindLabel(nextKind)}.`, 'success')
                           } else {
                             showToast('Could not change member kind.', 'error')
                           }
@@ -582,11 +653,24 @@ export default function People() {
             ))}
           </tbody>
         </table>
-        {filteredMembers.length === 0 && (
-          <div className="p-8 text-center text-[var(--av-text)]">
-            <Users size={32} className="mx-auto mb-2 opacity-50" />
-            <p>No team members found</p>
-          </div>
+        ) : members.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="Your team starts here"
+            description="Invite the people who move work forward. Once they join, you can assign roles, share responsibilities and see your team take shape."
+            action={{ label: 'Invite your team', onClick: () => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error') }}
+            gamified
+            milestone="Build your first team"
+            hint="Start with the people responsible for your most important work."
+            tip="You can invite staff, consultants, vendors, experts and partners."
+          />
+        ) : (
+          <AvenizeState
+            kind="no-results"
+            title="No team members match these filters"
+            description="Try another name, email or member type, or clear the filters to see the full team."
+            action={{ label: 'Clear filters', onClick: () => { setSearch(''); setKindFilter('all') } }}
+          />
         )}
       </div>
 

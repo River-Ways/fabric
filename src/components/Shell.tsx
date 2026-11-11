@@ -179,6 +179,8 @@ export default function Shell() {
   const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>('left')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [isMobileViewport, setIsMobileViewport] = useState(false)
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const desktopBrandMarkRef = useRef<HTMLSpanElement | null>(null)
   const mobileBrandMarkRef = useRef<HTMLSpanElement | null>(null)
 
@@ -202,7 +204,7 @@ export default function Shell() {
 
   useEffect(() => {
     const viewport = window.matchMedia('(max-width: 767px)')
-    const syncViewport = () => { if (viewport.matches) setSidebarCollapsed(false) }
+    const syncViewport = () => { setIsMobileViewport(viewport.matches); if (viewport.matches) setSidebarCollapsed(false); else setMobileSidebarOpen(false) }
     syncViewport()
     viewport.addEventListener('change', syncViewport)
     return () => viewport.removeEventListener('change', syncViewport)
@@ -212,6 +214,43 @@ export default function Shell() {
     setMobileSidebarOpen(false)
     setUserMenuOpen(false)
   }, [location.pathname])
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return
+    const sidebar = document.getElementById('avenize-workspace-sidebar')
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    const getFocusable = () => Array.from(sidebar?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []).filter((element) => !element.closest('[hidden]') && element.getClientRects().length > 0)
+    getFocusable()[0]?.focus()
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMobileSidebarOpen(false)
+        mobileMenuTriggerRef.current?.focus()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const focusable = getFocusable()
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+      if (sidebar?.contains(document.activeElement)) mobileMenuTriggerRef.current?.focus()
+      else previousFocus?.focus()
+    }
+  }, [mobileSidebarOpen])
 
   const toggleSidebarPosition = () => {
     setSidebarPosition((current) => {
@@ -257,7 +296,7 @@ export default function Shell() {
     <div className="min-h-screen av-backdrop av-app-shell" data-avenize-surface="app" data-avenize-shell="true">
       <a href="#avenize-main-content" className="av-skip-link">Skip to main content</a>
       {mobileSidebarOpen && <button type="button" aria-label="Close workspace navigation" className="fixed inset-0 z-30 bg-black/55 backdrop-blur-[2px] md:hidden" onClick={() => setMobileSidebarOpen(false)} />}
-      <aside id="avenize-workspace-sidebar" aria-label="Workspace navigation" className={`av-shell-sidebar ${sidebarCollapsed ? 'w-72 md:w-16' : 'w-72 md:w-60'} shrink-0 border flex flex-col fixed inset-y-0 z-40 transition-transform duration-300 ease-out ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 ${sidebarPosition === 'right' ? 'left-0 md:left-auto md:right-0 border-r-0 md:border-l md:border-r-0' : 'left-0 right-auto border-r border-l-0'}`}>
+      <aside id="avenize-workspace-sidebar" aria-label="Workspace navigation" inert={isMobileViewport && !mobileSidebarOpen} className={`av-shell-sidebar ${sidebarCollapsed ? 'w-72 md:w-16' : 'w-72 md:w-60'} shrink-0 border flex flex-col fixed inset-y-0 z-30 transition-transform duration-300 ease-out ${mobileSidebarOpen ? 'translate-x-0' : sidebarPosition === 'right' ? 'translate-x-full' : '-translate-x-full'} md:translate-x-0 ${sidebarPosition === 'right' ? 'right-0 border-l border-r-0' : 'left-0 border-r border-l-0'}`}>
         <div className={`${sidebarCollapsed ? 'px-2 justify-center' : 'px-4'} py-4 flex items-center gap-2 border-b border-[var(--av-border)]`}>
           {sidebarCollapsed ? null : <>{branding.logo_url ? <img src={branding.logo_url} alt="Company logo" className="h-7 w-auto object-contain rounded-lg" style={{ maxHeight: '28px' }} /> : <span ref={desktopBrandMarkRef} className="av-shell-brand-mark shrink-0" style={{ width: 28, height: 28 }} role="img" aria-label="Avenize" />}<div className="min-w-0 flex-1"><p className="text-sm font-semibold tracking-tight truncate text-[var(--av-text)]">{companyName}</p><p className="text-[11px] text-[var(--av-text-muted)] truncate capitalize">{staff?.role || 'workspace'}</p></div></>}
         </div>
@@ -278,7 +317,7 @@ export default function Shell() {
         </div>
       </aside>
       <header className={`av-shell-header hidden md:flex items-center gap-3 fixed top-0 h-14 px-6 border-b z-20 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'left-0 right-16' : 'left-16 right-0') : (sidebarPosition === 'right' ? 'left-0 right-60' : 'left-60 right-0')}`}><button onClick={handleSearch} className="av-shell-search flex items-center gap-2 flex-1 max-w-xl rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text-muted)] hover:border-[var(--av-border-strong)] transition"><Search size={16} /><span>{shellLabel('Search or jump to…')}</span><kbd className="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--av-surface-3)] text-[var(--av-text-muted)]">⌘K</kbd></button><div className="ml-auto flex items-center gap-1">{pulseEvents.length > 0 && <a href="/app/activity" title={pulseLive ? 'Live — business is active' : 'Recent activity'} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] transition"><span className={`inline-block h-2 w-2 rounded-full ${pulseLive ? 'bg-[var(--av-success)] animate-pulse' : 'bg-[var(--av-text-disabled)]'}`} />{pulseEvents.length}</a>}<SubsidiarySwitcher /><button onClick={() => navigate('/app/ask')} className="hidden sm:inline-flex items-center gap-1.5 av-ask-button rounded-xl px-4 min-h-10 text-sm font-semibold text-white transition hover:shadow-md"><Sparkles size={14} />Ask Avenize</button><NotificationBell /></div></header>
-      <header className="av-shell-header md:hidden flex min-h-14 items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-20"><div className="min-w-0 flex-1 flex items-center gap-2"><button type="button" onClick={() => setMobileSidebarOpen(true)} aria-label="Open workspace navigation" aria-controls="avenize-workspace-sidebar" aria-expanded={mobileSidebarOpen} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl text-[var(--av-text)] hover:bg-[var(--av-surface-2)]"><Menu size={20}/></button>{branding.logo_url ? <img src={branding.logo_url} alt="Company logo" className="h-5 w-auto object-contain" /> : <span ref={mobileBrandMarkRef} className="av-shell-brand-mark shrink-0" style={{ width: 20, height: 20 }} role="img" aria-label="Avenize" />}<span className="text-sm font-semibold tracking-tight truncate text-[var(--av-text)]">{companyName}</span></div><div className="shrink-0 flex items-center gap-0.5"><button type="button" onClick={handleSearch} aria-label={shellLabel("Search or jump to…")} title={shellLabel("Search or jump to…")} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]"><Search size={18}/></button><SubsidiarySwitcher /><NotificationBell /><button onClick={() => navigate('/app/ask')} title={shellLabel('Ask Avenize')} aria-label={shellLabel('Ask Avenize')} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full px-2 text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)]"><Sparkles size={17} strokeWidth={2} /><span className="sr-only">Ask</span></button></div></header>
+      <header className="av-shell-header md:hidden flex min-h-14 items-center justify-between gap-2 px-3 py-2 border-b sticky top-0 z-20"><div className="min-w-0 flex-1 flex items-center gap-2"><button ref={mobileMenuTriggerRef} type="button" onClick={() => setMobileSidebarOpen(true)} aria-label="Open workspace navigation" aria-controls="avenize-workspace-sidebar" aria-expanded={mobileSidebarOpen} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl text-[var(--av-text)] hover:bg-[var(--av-surface-2)]"><Menu size={20}/></button>{branding.logo_url ? <img src={branding.logo_url} alt="Company logo" className="h-5 w-auto object-contain" /> : <span ref={mobileBrandMarkRef} className="av-shell-brand-mark shrink-0" style={{ width: 20, height: 20 }} role="img" aria-label="Avenize" />}<span className="text-sm font-semibold tracking-tight truncate text-[var(--av-text)]">{companyName}</span></div><div className="shrink-0 flex items-center gap-0.5"><button type="button" onClick={handleSearch} aria-label={shellLabel("Search or jump to…")} title={shellLabel("Search or jump to…")} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]"><Search size={18}/></button><SubsidiarySwitcher /><NotificationBell /><button onClick={() => navigate('/app/ask')} title={shellLabel('Ask Avenize')} aria-label={shellLabel('Ask Avenize')} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full px-2 text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)]"><Sparkles size={17} strokeWidth={2} /><span className="sr-only">Ask</span></button></div></header>
       <main id="avenize-main-content" tabIndex={-1} data-avenize-surface="workspace" data-avenize-perspective="see-understand-decide-act-learn-improve" className={`md:mt-14 p-4 md:p-6 pb-28 md:pb-8 ${sidebarCollapsed ? (sidebarPosition === 'right' ? 'md:ml-0 md:mr-16' : 'md:ml-16 md:mr-0') : (sidebarPosition === 'right' ? 'md:ml-0 md:mr-60' : 'md:ml-60 md:mr-0')}`}><Outlet /></main>
       <ToolOnboardingPopup toolKey={TOOL_KEY_MAP[location.pathname] || ''} />
       <nav aria-label="Mobile navigation" className="av-shell-nav md:hidden fixed bottom-0 left-0 right-0 border-t px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] z-20"><div className="flex items-center justify-around">{MOBILE_NAV_ITEMS.map((item) => { const Icon = item.icon; return (<NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `av-direct-manipulation av-mobile-nav-item flex min-h-11 min-w-16 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl transition ${isActive ? 'text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`}><Icon size={20} strokeWidth={2} /><span className="text-[10px] font-medium">{shellLabel(item.label)}</span></NavLink>) })}</div></nav>

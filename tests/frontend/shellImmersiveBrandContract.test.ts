@@ -64,6 +64,7 @@ describe('Avenize app-shell brand continuity', () => {
     const shell = read('src/components/Shell.tsx')
     expect(shell).toContain('mobileSidebarOpen')
     expect(shell).toContain('-translate-x-full')
+    expect(shell).toContain("mobileSidebarOpen ? 'translate-x-0' : sidebarPosition === 'right' ? 'translate-x-full' : '-translate-x-full'")
     expect(shell).toContain('md:translate-x-0')
     expect(shell).toContain('md:w-60')
     expect(shell).toContain('md:w-16')
@@ -77,7 +78,7 @@ describe('Avenize app-shell brand continuity', () => {
     expect(shell).toContain('hidden md:inline-flex shrink-0 rounded-lg p-2 mr-1')
     expect(shell).toContain('hidden md:inline-flex mr-2 shrink-0 rounded-lg p-2')
     expect(shell).toContain('md:ml-60 md:mr-0')
-    expect(shell).not.toContain('hidden md:flex')
+    expect(shell).not.toMatch(/<aside[^>]*av-shell-sidebar[^>]*hidden md:flex/)
     expect(styles).not.toContain('[data-avenize-surface="app"] .av-shell-sidebar {\n  width: 15rem;')
     expect(styles).not.toContain('[data-avenize-surface="app"] .av-shell-sidebar { width: auto; }')
   })
@@ -434,6 +435,21 @@ describe('Avenize app-shell brand continuity', () => {
     expect(capture).toContain('bg-[var(--av-surface-elevated)]')
     expect(capture).toContain('bg-[var(--av-surface-2)] shadow-sm text-[var(--av-primary)]')
     expect(capture).toContain('bg-black col-span-2')
+  })
+
+
+  it('traps keyboard focus and restores page interaction in the mobile workspace drawer', () => {
+    expect(shell).toContain('mobileMenuTriggerRef')
+    expect(shell).toContain("event.key === 'Escape'")
+    expect(shell).toContain("if (event.key !== 'Tab') return")
+    expect(shell).toContain('const focusable = getFocusable()')
+    expect(shell).toContain("!element.closest('[hidden]')")
+    expect(shell).toContain('element.getClientRects().length > 0')
+    expect(shell).toContain('last.focus()')
+    expect(shell).toContain('first.focus()')
+    expect(shell).toContain("document.body.style.overflow = 'hidden'")
+    expect(shell).toContain('document.body.style.overflow = previousOverflow')
+    expect(shell).toContain('mobileMenuTriggerRef.current?.focus()')
   })
 
 })

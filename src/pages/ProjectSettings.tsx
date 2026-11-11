@@ -1,6 +1,6 @@
 import { AvenizeState } from '../components/AvenizeState'
-import { useState, useEffect } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useRef } from 'react'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import {
@@ -28,7 +28,11 @@ const COLORS = [
 ]
 
 export default function ProjectSettings() {
-  const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? null
+  const activeBusinessRef = useRef(businessId)
+  activeBusinessRef.current = businessId
+  const loadRequestId = useRef(0)
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -39,39 +43,44 @@ export default function ProjectSettings() {
   const [showNewForm, setShowNewForm] = useState(false)
 
   useEffect(() => {
-    loadJobTypes()
-  }, [])
+    setJobTypes([])
+    setEditingId(null)
+    setNewLabel('')
+    setShowNewForm(false)
+    if (!businessId) { setLoading(false); return }
+    void loadJobTypes(businessId)
+  }, [businessId])
 
-  const loadJobTypes = async () => {
-    if (!staff?.business_id) return
-
+  const loadJobTypes = async (targetBusinessId: string) => {
+    const requestId = ++loadRequestId.current
     setLoading(true)
     try {
       const { data, error } = await supabase
         .from('job_types')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .order('sort_order', { ascending: true })
 
       if (error) throw error
-      setJobTypes((data as JobType[]) ?? [])
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setJobTypes((data as JobType[]) ?? [])
     } catch (err) {
       console.error('Failed to load job types:', err)
-      showToast('Failed to load job types', 'error')
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) showToast('Failed to load job types', 'error')
     } finally {
-      setLoading(false)
+      if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setLoading(false)
     }
   }
 
   const addJobType = async () => {
-    if (!staff?.business_id || !newLabel.trim()) return
+    if (!businessId || !newLabel.trim()) return
+    const targetBusinessId = businessId
 
     setSaving(true)
     try {
       const { error } = await supabase
         .from('job_types')
         .insert({
-          business_id: staff.business_id,
+          business_id: targetBusinessId,
           label: newLabel.trim(),
           color: newColor,
           sort_order: jobTypes.length,
@@ -80,21 +89,24 @@ export default function ProjectSettings() {
 
       if (error) throw error
 
-      await loadJobTypes()
+      if (activeBusinessRef.current !== targetBusinessId) { showToast('Job type added in your previous workspace.', 'success'); return }
+      await loadJobTypes(targetBusinessId)
       setNewLabel('')
       setNewColor('#111111')
       setShowNewForm(false)
       showToast('Job type added', 'success')
     } catch (err) {
       console.error('Failed to add job type:', err)
-      showToast('Failed to add job type', 'error')
+      if (activeBusinessRef.current === targetBusinessId) showToast('Failed to add job type', 'error')
     } finally {
       setSaving(false)
     }
   }
 
   const updateJobType = async (id: string, label: string, color: string) => {
-    if (!staff?.business_id || !label.trim()) return
+    if (!businessId || !jobTypes.some(item => item.id === id)) return
+    if (!label.trim()) return
+    const targetBusinessId = businessId
 
     setSaving(true)
     try {
@@ -102,23 +114,25 @@ export default function ProjectSettings() {
         .from('job_types')
         .update({ label: label.trim(), color })
         .eq('id', id)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
 
       if (error) throw error
 
-      await loadJobTypes()
+      if (activeBusinessRef.current !== targetBusinessId) { showToast('Job type updated in your previous workspace.', 'success'); return }
+      await loadJobTypes(targetBusinessId)
       setEditingId(null)
       showToast('Job type updated', 'success')
     } catch (err) {
       console.error('Failed to update job type:', err)
-      showToast('Failed to update job type', 'error')
+      if (activeBusinessRef.current === targetBusinessId) showToast('Failed to update job type', 'error')
     } finally {
       setSaving(false)
     }
   }
 
   const deleteJobType = async (id: string) => {
-    if (!staff?.business_id) return
+    if (!businessId || !jobTypes.some(item => item.id === id)) return
+    const targetBusinessId = businessId
     if (!confirm('Are you sure you want to delete this job type?')) return
 
     setSaving(true)
@@ -127,22 +141,24 @@ export default function ProjectSettings() {
         .from('job_types')
         .delete()
         .eq('id', id)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
 
       if (error) throw error
 
-      await loadJobTypes()
+      if (activeBusinessRef.current !== targetBusinessId) { showToast('Job type deleted in your previous workspace.', 'success'); return }
+      await loadJobTypes(targetBusinessId)
       showToast('Job type deleted', 'success')
     } catch (err) {
       console.error('Failed to delete job type:', err)
-      showToast('Failed to delete job type', 'error')
+      if (activeBusinessRef.current === targetBusinessId) showToast('Failed to delete job type', 'error')
     } finally {
       setSaving(false)
     }
   }
 
   const toggleActive = async (jobType: JobType) => {
-    if (!staff?.business_id) return
+    if (!businessId || !jobTypes.some(item => item.id === jobType.id)) return
+    const targetBusinessId = businessId
 
     setSaving(true)
     try {
@@ -150,19 +166,22 @@ export default function ProjectSettings() {
         .from('job_types')
         .update({ is_active: !jobType.is_active })
         .eq('id', jobType.id)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
 
       if (error) throw error
 
-      await loadJobTypes()
+      if (activeBusinessRef.current !== targetBusinessId) { showToast('Job type changed in your previous workspace.', 'success'); return }
+      await loadJobTypes(targetBusinessId)
       showToast(jobType.is_active ? 'Job type disabled' : 'Job type enabled', 'success')
     } catch (err) {
       console.error('Failed to toggle job type:', err)
-      showToast('Failed to update job type', 'error')
+      if (activeBusinessRef.current === targetBusinessId) showToast('Failed to update job type', 'error')
     } finally {
       setSaving(false)
     }
   }
+
+  if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to manage its project categories." />
 
   return (
     <div className="pb-20">

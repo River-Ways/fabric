@@ -1,4 +1,4 @@
-import { ReactNode, ComponentType } from 'react'
+import { ReactNode, ComponentType, isValidElement } from 'react'
 import { Plus, Sparkles, ArrowRight } from 'lucide-react'
 
 interface EmptyStateProps {
@@ -55,16 +55,17 @@ export default function EmptyState({
 
   const renderIcon = () => {
     if (!icon) return null
-    if (typeof icon === 'function' || (typeof icon === 'object' && icon !== null)) {
+    if (typeof icon === 'function') {
       const IconComponent = icon as ComponentType<{ size?: number; className?: string }>
       return <IconComponent size={28} className="text-[var(--av-primary)]" />
     }
-    return icon
+    if (isValidElement(icon)) return icon
+    return null
   }
 
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
+      <div aria-hidden="true" className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
         style={{ backgroundColor: 'var(--av-primary-soft)' }}>
         {icon ? (
           renderIcon()
@@ -106,8 +107,9 @@ export default function EmptyState({
       <div className="flex flex-col sm:flex-row gap-3">
         {action && (
           <button
+            type="button"
             onClick={action.onClick}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white transition"
+            className="inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
             style={{ backgroundColor: 'var(--av-primary)' }}
           >
             <Plus size={18} />
@@ -116,8 +118,9 @@ export default function EmptyState({
         )}
         {secondary && (
           <button
+            type="button"
             onClick={secondary.onClick}
-            className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-medium transition"
+            className="inline-flex min-h-11 items-center justify-center px-4 py-2.5 rounded-lg font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
             style={{ backgroundColor: 'var(--av-surface-2)', color: 'var(--av-text)' }}
           >
             {secondary.label}
