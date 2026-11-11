@@ -96,6 +96,13 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: finance create RPCs require finance role';
   END;
+  BEGIN
+    UPDATE public.tax_configurations SET rate_percentage=99
+    WHERE id='63330000-0000-0000-0000-000000000741';
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff changed tax configuration';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: tax configuration mutation is finance-only';
+  END;
 END
 $finance_staff_denied$;
 RESET ROLE;
@@ -128,7 +135,8 @@ BEGIN
      OR (SELECT count(*) FROM public.debtors) <> 1
      OR (SELECT count(*) FROM public.creditors) <> 1
      OR (SELECT count(*) FROM public.vat_records) <> 1
-     OR (SELECT count(*) FROM public.wht_records) <> 1 THEN
+     OR (SELECT count(*) FROM public.wht_records) <> 1
+     OR (SELECT count(*) FROM public.tax_configurations) <> 1 THEN
     RAISE EXCEPTION 'TEST FAIL: finance manager cannot see business A finance data';
   END IF;
 
