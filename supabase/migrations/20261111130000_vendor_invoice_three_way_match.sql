@@ -238,8 +238,8 @@ DECLARE
   v_actor_id UUID;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
-  IF NULLIF(BTRIM(COALESCE(p_reason, '')), '') IS NULL THEN
-    RAISE EXCEPTION 'A dispute reason is required';
+  IF length(BTRIM(COALESCE(p_reason, ''))) NOT BETWEEN 8 AND 1000 THEN
+    RAISE EXCEPTION 'A dispute reason must contain 8 to 1000 characters';
   END IF;
 
   SELECT vi.* INTO v_invoice
