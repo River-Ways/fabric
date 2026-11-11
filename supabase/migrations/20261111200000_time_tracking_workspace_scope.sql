@@ -49,6 +49,7 @@ BEGIN
     SELECT 1 FROM public.staff s
      WHERE s.id = NEW.staff_id
        AND s.business_id = NEW.business_id
+       AND COALESCE(s.is_active, true) = true
   ) THEN
     RAISE EXCEPTION 'Time entry employee and business must match.'
       USING ERRCODE = '42501';
@@ -147,7 +148,7 @@ CREATE POLICY timesheets_manageable_by_business
   USING (
     business_id IN (
       SELECT cs.business_id FROM public.get_current_staff() cs
-       WHERE cs.role IN ('owner', 'admin', 'manager')
+       WHERE cs.role IN ('owner', 'admin', 'manager') AND COALESCE(cs.is_active, true) = true
     )
   )
   WITH CHECK (
@@ -161,7 +162,7 @@ DROP POLICY IF EXISTS timesheets_self_insert ON public.timesheets;
 CREATE POLICY timesheets_self_insert
   ON public.timesheets FOR INSERT
   WITH CHECK (
-    staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid())
+    staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, true) = true)
     AND status IN ('draft', 'reopened')
   );
 
@@ -388,9 +389,11 @@ SET search_path = ''
 AS $$
 DECLARE
   v_actor_id uuid;
+  v_actor_role text;
 BEGIN
   v_actor_id := public.require_active_staff_in_business(p_business_id);
-  IF NOT public.has_business_role(p_business_id, ARRAY['owner', 'admin', 'manager']) THEN
+  SELECT s.role INTO v_actor_role FROM public.staff s WHERE s.id = v_actor_id;
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only a workspace manager can approve time off.' USING ERRCODE = '42501';
   END IF;
 
@@ -610,6 +613,7 @@ SET search_path = ''
 AS $$
 DECLARE
   v_actor_id uuid;
+  v_actor_role text;
   ts public.timesheets;
 BEGIN
   v_actor_id := public.require_active_staff_in_business(p_business_id);
@@ -617,7 +621,8 @@ BEGIN
     RAISE EXCEPTION 'Timesheet approver must be the current workspace employee.'
       USING ERRCODE = '42501';
   END IF;
-  IF NOT public.has_business_role(p_business_id, ARRAY['owner', 'admin', 'manager']) THEN
+  SELECT s.role INTO v_actor_role FROM public.staff s WHERE s.id = v_actor_id;
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only a workspace manager can decide a timesheet.'
       USING ERRCODE = '42501';
   END IF;
