@@ -62,6 +62,32 @@ SELECT set_config(
   FALSE
 );
 
+-- Direct table writes must not bypass the atomic decision RPC or forge history.
+DO $write_guard$
+BEGIN
+  BEGIN
+    UPDATE public.approvals SET status = 'approved'
+    WHERE id = 'e4603000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: authenticated client updated approval state directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct approval state updates are denied';
+  END;
+
+  BEGIN
+    INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
+    VALUES (
+      'e4603000-0000-0000-0000-000000000001',
+      1,
+      'e4600000-0000-0000-0000-000000000001',
+      'approve'
+    );
+    RAISE EXCEPTION 'TEST FAIL: authenticated client forged approval history';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct approval audit writes are denied';
+  END;
+END
+$write_guard$;
+
 -- A rejection and its audit action must be committed together.
 SELECT * FROM public.decide_approval_request(
   'e4603000-0000-0000-0000-000000000001',
