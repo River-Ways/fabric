@@ -229,6 +229,7 @@ if [ "$WITH_DB" = "1" ]; then
         57_time_entry_tenant_privacy
         58_attendance_write_privacy
         59_performance_review_privacy
+        60_staff_hr_record_privacy
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
