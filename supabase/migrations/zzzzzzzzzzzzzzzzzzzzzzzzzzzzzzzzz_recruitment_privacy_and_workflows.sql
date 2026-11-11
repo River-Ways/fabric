@@ -331,7 +331,6 @@ DECLARE
   v_actor public.staff%ROWTYPE;
   v_application public.job_applications%ROWTYPE;
   v_before JSONB;
-  v_current_business UUID;
   v_allowed BOOLEAN := FALSE;
 BEGIN
   SELECT s.* INTO v_actor
@@ -348,7 +347,7 @@ BEGIN
     RAISE EXCEPTION 'Unsupported applicant status' USING ERRCODE = '22023';
   END IF;
 
-  SELECT a.*, p.business_id INTO v_application, v_current_business
+  SELECT a.* INTO v_application
   FROM public.job_applications a
   JOIN public.job_postings p ON p.id = a.job_id
   WHERE a.id = p_application_id AND p.business_id = p_business_id
