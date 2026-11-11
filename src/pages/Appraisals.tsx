@@ -50,6 +50,8 @@ export default function AppraisalsPage() {
   const [showModal, setShowModal] = useState(false)
   const [editingReview, setEditingReview] = useState<PerformanceReview | null>(null)
   const [expandedReview, setExpandedReview] = useState<string | null>(null)
+  const [reviewToDelete, setReviewToDelete] = useState<string | null>(null)
+  const [deletingReview, setDeletingReview] = useState(false)
 
   const canManage = Boolean(staff?.business_id && ['owner', 'admin', 'manager'].includes(staff.role || ''))
   const canDelete = Boolean(staff?.business_id && ['owner', 'admin'].includes(staff.role || ''))
@@ -245,12 +247,8 @@ export default function AppraisalsPage() {
   }
 
   async function deleteReview(id: string) {
-    if (!canDelete || !staff?.business_id) {
-      showToast('Only a business owner or admin can delete a draft review', 'error')
-      return
-    }
-    if (!confirm('Delete this draft performance review? Completed reviews are retained.')) return
-
+    if (!canDelete || !staff?.business_id || deletingReview) return
+    setDeletingReview(true)
     try {
       const { error } = await supabase.rpc('delete_performance_review', {
         p_business_id: staff.business_id,
@@ -258,10 +256,13 @@ export default function AppraisalsPage() {
       })
       if (error) throw error
       showToast('Review deleted and audit history retained', 'success')
+      setReviewToDelete(null)
       await fetchReviews()
     } catch (error) {
       console.error('Error deleting review:', error)
       showToast(error instanceof Error ? error.message : 'Failed to delete review', 'error')
+    } finally {
+      setDeletingReview(false)
     }
   }
 
@@ -513,7 +514,7 @@ export default function AppraisalsPage() {
                         </button>
                         {canDelete && (
                           <button
-                            onClick={() => deleteReview(review.id)}
+                            onClick={() => setReviewToDelete(review.id)}
                             className="flex items-center gap-2 px-3 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
                           >
                             <Trash2 className="w-4 h-4" /> Delete draft
@@ -528,6 +529,19 @@ export default function AppraisalsPage() {
           )}
         </div>
       </div>
+
+      {reviewToDelete && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4" role="dialog" aria-modal="true" aria-labelledby="delete-review-title">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] max-w-md w-full p-6 shadow-2xl">
+            <h2 id="delete-review-title" className="text-lg font-semibold text-[var(--av-text)]">Delete draft review?</h2>
+            <p className="text-sm text-[var(--av-text-muted)] mt-2">This removes the draft from the appraisal workspace. The before-state remains in the private audit history. Completed or acknowledged reviews cannot be deleted.</p>
+            <div className="flex justify-end gap-3 mt-6">
+              <button type="button" onClick={() => setReviewToDelete(null)} disabled={deletingReview} className="min-h-10 px-4 rounded-lg border border-[var(--av-border)] text-sm disabled:opacity-50">Cancel</button>
+              <button type="button" onClick={() => void deleteReview(reviewToDelete)} disabled={deletingReview} className="min-h-10 px-4 rounded-lg bg-[var(--av-danger)] text-white text-sm disabled:opacity-50">{deletingReview ? 'Deleting…' : 'Delete draft'}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal */}
       {showModal && (
