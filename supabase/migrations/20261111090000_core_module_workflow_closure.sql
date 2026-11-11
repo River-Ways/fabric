@@ -236,7 +236,7 @@ $$;
 
 drop trigger if exists bridge_task_project_trg on public.tasks;
 create trigger bridge_task_project_trg
-  before insert or update of project_id, business_id on public.tasks
+  before insert or update on public.tasks
   for each row
   execute function public.bridge_task_project();
 
