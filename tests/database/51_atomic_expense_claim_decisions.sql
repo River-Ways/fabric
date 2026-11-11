@@ -63,17 +63,18 @@ $write_guard$;
 RESET ROLE;
 
 DO $audit$
-DECLARE v_status TEXT; v_approver UUID; v_action_count INTEGER;
+DECLARE v_status TEXT; v_approver UUID; v_action_count INTEGER; v_claimant UUID;
 BEGIN
   SELECT status, approved_by INTO v_status, v_approver
   FROM public.expense_claims
   WHERE id = 'e5103000-0000-0000-0000-000000000001';
-  SELECT count(*) INTO v_action_count
+  SELECT count(*), max(claimant_staff_id) INTO v_action_count, v_claimant
   FROM public.expense_claim_actions
   WHERE claim_id = 'e5103000-0000-0000-0000-000000000001'
     AND decision = 'approved'
     AND actor_id = 'e5100000-0000-0000-0000-000000000001';
-  IF v_status <> 'approved' OR v_approver <> 'e5100000-0000-0000-0000-000000000001' OR v_action_count <> 1 THEN
+  IF v_status <> 'approved' OR v_approver <> 'e5100000-0000-0000-0000-000000000001'
+     OR v_action_count <> 1 OR v_claimant <> 'e5100000-0000-0000-0000-000000000002' THEN
     RAISE EXCEPTION 'TEST FAIL: expense approval state and audit did not commit together';
   END IF;
   RAISE NOTICE 'PASS: expense approval state, actor and audit record agree';
@@ -94,6 +95,32 @@ EXCEPTION WHEN raise_exception THEN
   RAISE NOTICE 'PASS: ordinary staff cannot decide expense claims';
 END
 $role$;
+DO $audit_visibility$
+DECLARE v_count INTEGER;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.expense_claim_actions
+  WHERE claim_id = 'e5103000-0000-0000-0000-000000000001';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: unrelated staff can read another employee claim audit';
+  END IF;
+  RAISE NOTICE 'PASS: unrelated staff cannot read another employee claim audit';
+END
+$audit_visibility$;
+
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub', 'e5100000-0000-0000-0000-000000000002', 'role', 'authenticated')::TEXT, FALSE);
+DO $claimant_visibility$
+DECLARE v_count INTEGER;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.expense_claim_actions
+  WHERE claim_id = 'e5103000-0000-0000-0000-000000000001';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: claimant cannot read their own claim audit';
+  END IF;
+  RAISE NOTICE 'PASS: claimant can read their own claim audit';
+END
+$claimant_visibility$;
+
 RESET ROLE;
 
 ROLLBACK;
