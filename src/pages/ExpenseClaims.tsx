@@ -417,8 +417,10 @@ export default function ExpenseClaimsPage() {
                       ) : null}
                       <div className="mt-3 flex gap-2">
                         <button
-                          onClick={() => handleApprove(claim.id)
-                          className="flex-1 py-2 rounded-lg bg-[var(--av-success-soft)] text-white text-sm font-medium"
+                          onClick={() => handleApprove(claim.id)}
+                          disabled={!!claim.category?.requires_receipt && !(claim.receipt_urls?.length)}
+                          title={claim.category?.requires_receipt && !(claim.receipt_urls?.length) ? 'A receipt link is required before approval.' : undefined}
+                          className="flex-1 py-2 rounded-lg bg-[var(--av-success-soft)] text-white text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Approve
                         </button>
