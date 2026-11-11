@@ -112,6 +112,20 @@ BEGIN
   IF v_count <> 3 THEN
     RAISE EXCEPTION 'TEST FAIL: manager cannot see all and only business A reviews (count %)', v_count;
   END IF;
+  BEGIN
+    UPDATE public.performance_reviews SET rating_overall = 1
+    WHERE id='59990000-0000-0000-0000-000000000401';
+    RAISE EXCEPTION 'TEST FAIL: manager edited review directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: manager direct review updates denied';
+  END;
+  BEGIN
+    DELETE FROM public.performance_reviews
+    WHERE id='59990000-0000-0000-0000-000000000401';
+    RAISE EXCEPTION 'TEST FAIL: manager deleted review directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: manager direct review deletes denied';
+  END;
 
   v_review_id := public.save_performance_review(
     '59990000-0000-0000-0000-000000000101', NULL,
@@ -124,7 +138,9 @@ BEGIN
      OR v_saved.reviewee_id <> '59990000-0000-0000-0000-000000000304'
      OR v_saved.reviewer_id <> '59990000-0000-0000-0000-000000000302'
      OR v_saved.overall_rating <> 4.5
-     OR v_saved.ratings->>'teamwork' <> '5' THEN
+     OR v_saved.ratings->>'teamwork' <> '5'
+     OR v_saved.areas_for_improvement <> 'Improve prioritization'
+     OR v_saved.goals NOT LIKE '%Delivered goals%' THEN
     RAISE EXCEPTION 'TEST FAIL: guarded review save did not bind reviewer, business and canonical ratings';
   END IF;
   PERFORM public.save_performance_review(
