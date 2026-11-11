@@ -4,6 +4,7 @@ import {
   Package, Plus, Wrench, MapPin, User, RefreshCw, Search, ChevronDown, CheckCircle, Clock, X
 } from 'lucide-react'
 import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
+import { AvenizeState } from '../components/AvenizeState'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { Avatar } from '../components/ImageComponents'
@@ -122,8 +123,11 @@ export default function AssetManagementPage() {
   const inMaintenance = assets.filter(a => a.status === 'in_maintenance').length
   const totalValue = assets.reduce((sum, a) => sum + (a.current_value || a.purchase_cost || 0), 0)
 
+  if (loadError && assets.length === 0) return <div className="max-w-6xl mx-auto p-6"><AvenizeState kind="error" title="Assets are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} /></div>
+
   return (
     <div className="max-w-6xl mx-auto pb-20">
+      {loadError && <AvenizeState kind="partial" compact title="Asset data may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void loadData() }} />}
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
