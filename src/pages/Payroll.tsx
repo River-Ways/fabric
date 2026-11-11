@@ -255,28 +255,28 @@ export default function PayrollPage() {
   }
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
+    if (!staff?.business_id || newStatus !== 'approved' || run.status !== 'calculated' || !canApprove) {
+      showToast('This payroll transition is unavailable until its calculation and approval controls are verified.', 'error')
+      return
+    }
+
     try {
-      const updateData: any = { status: newStatus }
-
-      if (newStatus === 'approved') {
-        updateData.approved_by = staff?.id
-      }
-
-      if (newStatus === 'paid') {
-        updateData.paid_at = new Date().toISOString()
-      }
-
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('payroll_runs')
-        .update(updateData)
+        .update({ status: 'approved', approved_by: staff.id })
+        .eq('business_id', staff.business_id)
         .eq('id', run.id)
+        .eq('status', 'calculated')
+        .select('id')
+        .maybeSingle()
 
       if (error) throw error
-      showToast(`Payroll ${newStatus}`, 'success')
-      fetchPayrollRuns()
+      if (!data) throw new Error('Payroll run is no longer calculated or is outside the active workspace.')
+      showToast('Payroll run approved.', 'success')
+      await fetchPayrollRuns()
     } catch (error) {
       console.error('Error updating payroll run:', error)
-      showToast('Failed to update payroll run', 'error')
+      showToast('Payroll run was not approved. No status change was confirmed.', 'error')
     }
   }
 
@@ -352,10 +352,14 @@ export default function PayrollPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-[var(--av-text)]">{formatCurrency(stats.totalPaid)}</p>
-                <p className="text-sm text-[var(--av-text-muted)]">Total Paid</p>
+                <p className="text-sm text-[var(--av-text-muted)]">Net on runs marked paid · unverified</p>
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] px-4 py-3 text-sm text-[var(--av-text)]">
+          Payroll calculation and payment execution are not connected in this workflow. Draft runs cannot be marked calculated, and approved runs cannot be marked paid without verified payment evidence. Existing Paid statuses are historical labels, not proof of settlement.
         </div>
 
         {/* Payroll Runs List */}
@@ -440,13 +444,9 @@ export default function PayrollPage() {
                             <Eye className="w-4 h-4" />
                           </button>
                           {run.status === 'draft' && canManage && (
-                            <button
-                              onClick={() => updateRunStatus(run, 'calculated')}
-                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)] rounded"
-                              title="Calculate"
-                            >
-                              <FileText className="w-4 h-4" />
-                            </button>
+                            <span className="px-2 py-1 text-xs text-[var(--av-text-muted)]" title="Payroll calculation is not implemented in this workflow.">
+                              Calculation unavailable
+                            </span>
                           )}
                           {run.status === 'calculated' && canApprove && (
                             <button
@@ -458,13 +458,9 @@ export default function PayrollPage() {
                             </button>
                           )}
                           {run.status === 'approved' && canManage && (
-                            <button
-                              onClick={() => updateRunStatus(run, 'paid')}
-                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-text)] hover:bg-[var(--av-primary-subtle)] rounded"
-                              title="Mark as Paid"
-                            >
-                              <Wallet className="w-4 h-4" />
-                            </button>
+                            <span className="px-2 py-1 text-xs text-[var(--av-text-muted)]" title="A verified payment event is required before a run can be marked paid.">
+                              Awaiting verified payment
+                            </span>
                           )}
                           {run.status === 'draft' && canManage && (
                             <button
