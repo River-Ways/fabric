@@ -32,18 +32,43 @@ type DailySummary = {
   goal_met: boolean
 }
 
-const toLocalDateString = (date: Date) => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
+const toDateKey = (date: Date) => {
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
   return year + '-' + month + '-' + day
+}
+
+const dateFromKey = (key: string) => {
+  const [year, month, day] = key.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day, 12))
+}
+
+const getWeekStartForTimezone = (timeZone: string) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date())
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
+  const date = dateFromKey(values.year + '-' + values.month + '-' + values.day)
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7
+  date.setUTCDate(date.getUTCDate() - daysSinceMonday)
+  return date
 }
 
 const getWeekEnd = (weekStart: Date) => {
   const end = new Date(weekStart)
-  end.setDate(end.getDate() + 6)
+  end.setUTCDate(end.getUTCDate() + 6)
   return end
 }
+
+const shiftWeek = (weekStart: Date, offset: number) => {
+  const next = new Date(weekStart)
+  next.setUTCDate(next.getUTCDate() + offset * 7)
+  return next
+}
+
+const formatBusinessDate = (date: Date, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(date)
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const LEAVE_TYPES = [
@@ -61,7 +86,8 @@ export default function TimeTracking() {
   const [activeEntry, setActiveEntry] = useState<TimeEntry | null>(null)
   const [entries, setEntries] = useState<TimeEntry[]>([])
   const [summaries, setSummaries] = useState<DailySummary[]>([])
-  const [weekStart, setWeekStart] = useState(getWeekStart(new Date()))
+  const [businessTimezone, setBusinessTimezone] = useState('Africa/Lagos')
+  const [weekStart, setWeekStart] = useState(getWeekStartForTimezone('Africa/Lagos'))
   const [showManualModal, setShowManualModal] = useState(false)
   const [showTimeOffModal, setShowTimeOffModal] = useState(false)
   const [elapsed, setElapsed] = useState(0)
@@ -74,7 +100,7 @@ export default function TimeTracking() {
   // Manual entry form
   const [manualForm, setManualForm] = useState({
     description: '',
-    date: toLocalDateString(new Date()),
+    date: toDateKey(new Date()),
     startTime: '09:00',
     endTime: '17:00',
     billable: true,
@@ -127,8 +153,8 @@ export default function TimeTracking() {
       }
 
       // Load entries for the week
-      const startDate = toLocalDateString(weekStart)
-      const endDate = toLocalDateString(getWeekEnd(weekStart))
+      const startDate = toDateKey(weekStart)
+      const endDate = toDateKey(getWeekEnd(weekStart))
 
       const { data: entriesData, error: entriesError } = await supabase
         .from('time_entries')
@@ -159,7 +185,7 @@ export default function TimeTracking() {
 
       // Load the week's timesheet (if any) so we can show its approval
       // status and gate editing once submitted/approved.
-      const ws = toLocalDateString(weekStart)
+      const ws = toDateKey(weekStart)
       const { data: ts, error: timesheetError } = await supabase
         .from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
@@ -273,8 +299,8 @@ export default function TimeTracking() {
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
     try {
-      const ws = toLocalDateString(weekStart)
-      const we = toLocalDateString(getWeekEnd(weekStart))
+      const ws = toDateKey(weekStart)
+      const we = toDateKey(getWeekEnd(weekStart))
       if (!staff.business_id) throw new Error('Choose an active business workspace before submitting.')
       const { data, error } = await supabase.rpc('submit_timesheet_for_week', {
         p_business_id: staff.business_id,
@@ -321,8 +347,9 @@ export default function TimeTracking() {
   }
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000)
-    const summary = summaries.find((s) => s.date === toLocalDateString(date))
+    const date = new Date(weekStart)
+    date.setUTCDate(date.getUTCDate() + i)
+    const summary = summaries.find((s) => s.date === toDateKey(date))
     return { date, summary, isToday: date.toDateString() === new Date().toDateString() }
   })
 
@@ -391,15 +418,15 @@ export default function TimeTracking() {
       {/* Week Navigation */}
       <div className="flex items-center justify-between mb-4">
         <button
-          onClick={() => setWeekStart(new Date(weekStart.getTime() - 7 * 24 * 60 * 60 * 1000))}
+          onClick={() => setWeekStart(shiftWeek(weekStart, -1))}
           className="p-2 rounded-lg hover:bg-black/[0.05]"
         >
           <ChevronLeft size={20} />
         </button>
         <div className="flex items-center gap-3">
           <h2 className="font-medium">
-            {formatDate(weekStart, { month: 'long', day: 'numeric' })} -{' '}
-            {formatDate(new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000), { month: 'long', day: 'numeric', year: 'numeric' })}
+            {formatBusinessDate(weekStart, { month: 'long', day: 'numeric' })} -{' '}
+            {formatBusinessDate(getWeekEnd(weekStart), { month: 'long', day: 'numeric', year: 'numeric' })}
           </h2>
           {timesheet && (
             <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -413,7 +440,7 @@ export default function TimeTracking() {
           )}
         </div>
         <button
-          onClick={() => setWeekStart(new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000))}
+          onClick={() => setWeekStart(shiftWeek(weekStart, 1))}
           className="p-2 rounded-lg hover:bg-black/[0.05]"
         >
           <ChevronRight size={20} />
@@ -462,7 +489,7 @@ export default function TimeTracking() {
             }`}
           >
             <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
-              {WEEKDAYS[(date.getDay() + 6) % 7]}
+              {WEEKDAYS[(date.getUTCDay() + 6) % 7]}
             </p>
             <p className="text-lg font-bold">{date.getDate()}</p>
             <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
