@@ -242,6 +242,123 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 }
 
 // Leave Tab
+// Dedicated workspaces own these workflows. Keep clear, safe hand-offs here
+// rather than reviving legacy inline components that bypass their guarded RPCs.
+function EmployeesTab(_props: { businessId?: string; staff?: any }) {
+  return (
+    <AvenizeState
+      kind="partial"
+      title="Employee directory is managed in People"
+      description="Manage employee profiles, workspace roles, invitations and offboarding in the dedicated People workspace."
+      action={{ label: 'Open People', href: '/app/people' }}
+    />
+  )
+}
+
+function PerformanceTab(_props: { businessId?: string }) {
+  return (
+    <AvenizeState
+      kind="partial"
+      title="Performance reviews are managed in Appraisals"
+      description="Create, review and acknowledge appraisals through the audited appraisal workflow."
+      action={{ label: 'Open Appraisals', href: '/app/appraisals' }}
+    />
+  )
+}
+
+function RecruitmentTab(_props: { businessId?: string }) {
+  return (
+    <AvenizeState
+      kind="partial"
+      title="Recruitment has its own workspace"
+      description="Manage job postings, candidate privacy and applicant progression in the dedicated Recruitment workspace."
+      action={{ label: 'Open Recruitment', href: '/app/recruitment' }}
+    />
+  )
+}
+
+function ContractsTab({ businessId }: { businessId?: string }) {
+  const [contracts, setContracts] = useState<any[]>([])
+  const [loading, setLoading] = useState(Boolean(businessId))
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  async function loadContracts() {
+    if (!businessId) {
+      setContracts([])
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setLoadError(null)
+    const { data, error } = await supabase
+      .from('staff_contracts')
+      .select('id, business_id, staff_id, contract_type, start_date, end_date, salary_amount, salary_frequency, probation_months, notice_period_days')
+      .eq('business_id', businessId)
+      .order('created_at', { ascending: false })
+    if (error) {
+      console.error('Contract records could not be loaded:', error)
+      setLoadError('We could not load contract records for this workspace. Try again.')
+      setLoading(false)
+      return
+    }
+    setContracts(data ?? [])
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    void loadContracts()
+  }, [businessId])
+
+  if (!businessId) {
+    return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view its contract records." />
+  }
+  if (loading) {
+    return <AvenizeState kind="loading" title="Loading contract records" description="Checking the contracts available in this workspace." />
+  }
+  if (loadError) {
+    return <AvenizeState kind="error" title="Contracts are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadContracts() }} />
+  }
+  if (contracts.length === 0) {
+    return <AvenizeState kind="empty" title="No contract records yet" description="Contracts recorded for this workspace will appear here. Access is limited by your workspace permissions." />
+  }
+
+  const typeColors: Record<string, string> = {
+    permanent: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
+    contract: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
+    internship: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
+    casual: 'bg-[var(--av-surface-2)] text-[var(--av-text-secondary)]',
+  }
+
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="font-medium text-[var(--av-text)]">Contract records</h2>
+        <p className="text-sm text-[var(--av-text-secondary)]">Read-only records visible to you under this workspace's HR permissions.</p>
+      </div>
+      {contracts.map((contract) => (
+        <article key={contract.id} className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className={`rounded-full px-2 py-1 text-xs font-medium ${typeColors[contract.contract_type] ?? 'bg-[var(--av-surface-2)] text-[var(--av-text-secondary)]'}`}>
+              {contract.contract_type || 'Employment'}
+            </span>
+            <span className="text-xs text-[var(--av-text-secondary)]">
+              {formatDate(contract.start_date)} – {contract.end_date ? formatDate(contract.end_date) : 'Ongoing'}
+            </span>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span className="text-[var(--av-text-secondary)]">Probation: {contract.probation_months ?? '—'} months · Notice: {contract.notice_period_days ?? '—'} days</span>
+            {contract.salary_amount != null && (
+              <span className="font-semibold text-[var(--av-text)]">
+                {formatCurrency(contract.salary_amount)}{contract.salary_frequency ? ` / ${contract.salary_frequency}` : ''}
+              </span>
+            )}
+          </div>
+        </article>
+      ))}
+    </section>
+  )
+}
+
 function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   type LeaveTypeOption = { id: string; name: string; days_per_year: number | null }
   const [requests, setRequests] = useState<any[]>([])
