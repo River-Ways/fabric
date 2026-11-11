@@ -2211,6 +2211,11 @@ button, a, input, select, textarea {
 .av-state {
   width: 100%;
   color: var(--av-design-text);
+  /* State panels are self-contained surfaces: never inherit a dark parent
+     background while retaining a light-theme foreground (or vice versa). */
+  background-color: var(--av-design-surface);
+  border: 1px solid var(--av-design-line);
+  border-radius: var(--av-design-radius-xl);
 }
 .av-state-loading,
 .av-state-refreshing,
