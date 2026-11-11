@@ -141,6 +141,9 @@ BEGIN
     AND COALESCE(s.is_active, true) = true
   LIMIT 1;
   IF v_actor_id IS NULL THEN RAISE EXCEPTION 'You are not an active member of this invoice business'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.id = v_actor_id AND s.role IN ('owner', 'admin', 'manager')) THEN
+    RAISE EXCEPTION 'Only an owner, admin, or manager can match vendor invoices';
+  END IF;
 
   IF v_invoice.status <> 'pending_match' THEN
     RAISE EXCEPTION 'Only pending invoices can be matched';
@@ -217,6 +220,9 @@ BEGIN
     AND COALESCE(s.is_active, true) = true
   LIMIT 1;
   IF v_actor_id IS NULL THEN RAISE EXCEPTION 'You are not an active member of this invoice business'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.id = v_actor_id AND s.role IN ('owner', 'admin', 'manager')) THEN
+    RAISE EXCEPTION 'Only an owner, admin, or manager can dispute vendor invoices';
+  END IF;
   IF v_invoice.status <> 'pending_match' THEN
     RAISE EXCEPTION 'Only pending invoices can be disputed';
   END IF;
