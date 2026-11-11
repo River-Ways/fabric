@@ -662,7 +662,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
         status: selectedPayslip.status,
         paid_at: selectedPayslip.paid_at,
         details: selectedPayslip.details,
-        business_id: businessId ?? staff?.business_id,
+        business_id: businessId,
       })
     } catch (error) {
       console.error('Payslip PDF generation failed:', error)
