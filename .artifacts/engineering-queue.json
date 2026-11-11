@@ -1,291 +1,529 @@
 {
-  "artifact": "engineering-queue",
-  "stage": "Automation A - Daily engineering queue",
-  "generated_at": "2026-11-10T06:05:00Z",
-  "repository": "akinsify00511-cpu/fabric",
-  "candidate_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
-  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git /workspace/fabric; git rev-parse HEAD (branch main)",
-  "candidate_commit_subject": "Revert accidental direct-main payroll privacy test placement",
-  "default_branch": "main",
-  "authority": "read + investigate only. No code branch, no code push, no PR from this stage. Only .artifacts/ is written, to the durable automation/state branch.",
-  "run_started_epoch": 1794290486,
-  "run_elapsed_seconds_at_write": 190,
-  "tool_versions": {
-    "git": "2.47.3",
-    "node": "v24.22.1",
-    "npm": "11.21.0",
-    "python3": "3.13.15"
+ "artifact": "engineering-queue",
+ "stage": "Automation A - Daily engineering queue",
+ "generated_at": "2026-11-11T06:14:40Z",
+ "repository": "akinsify00511-cpu/fabric",
+ "candidate_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
+ "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git /workspace/fabric; git rev-parse HEAD",
+ "candidate_commit_subject": "Revert accidental direct-main payroll privacy test placement",
+ "default_branch": "main",
+ "authority": "read + investigate only. No code branch, no code push, no PR. Only .artifacts/ is written, to the durable automation/state branch.",
+ "run_started_epoch": 1794376935,
+ "run_elapsed_seconds_at_write": 745,
+ "tool_versions": {
+  "git": "2.47.3",
+  "node": "v24.22.1",
+  "npm": "11.21.0",
+  "python3": "3.13.15"
+ },
+ "evidence_legend": {
+  "SOURCE-CONFIRMED": "read directly from repository files at the candidate SHA or from the GitHub API",
+  "TEST-CONFIRMED": "a command was executed in this sandbox and its exit code / observed output recorded",
+  "BROWSER-CONFIRMED": "observed in a browser",
+  "SECURITY-CONFIRMED": "a security control's presence/absence verified from source or an executed check",
+  "INFERRED": "reasoned from other evidence, not directly observed",
+  "UNRESOLVED": "could not be determined in this run"
+ },
+ "prior_stage_outputs_consumed": [
+  ".artifacts/engineering-queue-20261110.json (previous queue; used for dedup continuity)",
+  ".artifacts/blockers.json (issue #636 DB replay gap; systemic replay hazard)",
+  ".artifacts/launch-gate.json (NO-GO verdicts)",
+  ".artifacts/verification-614.json / verification-596.json / verification-622.json (dedup-verify records)"
+ ],
+ "infrastructure_truth": {
+  "method": "GET /repos/akinsify00511-cpu/fabric/actions/runs?per_page=40 and ?branch=main&per_page=30, then GET /actions/runs/{id}/jobs for every inspected run; inspect runner_id, runner_name, steps[]",
+  "runs_on_main_last_30": {
+   "failure": 24,
+   "success": 4,
+   "cancelled": 2
   },
-  "evidence_legend": {
-    "SOURCE-CONFIRMED": "read directly from repository files at the candidate SHA or from the GitHub API",
-    "TEST-CONFIRMED": "a command was executed in this sandbox and its exit code / observed output recorded",
-    "BROWSER-CONFIRMED": "observed in a browser",
-    "SECURITY-CONFIRMED": "a security control's presence/absence verified from source or an executed check",
-    "INFERRED": "reasoned from other evidence, not directly observed",
-    "UNRESOLVED": "could not be determined in this run"
-  },
-  "prior_stage_outputs_consumed": {
-    "engineering-queue.json": "prior Automation A run (state branch, candidate_sha f058729d - SAME candidate SHA as today). Read as the previous queue and refreshed against today's API state.",
-    "blockers.json": "issue-636 DB-replay verification BLOCKED (no database in sandbox) - still holds; no-CI-step-replays-the-migration-chain P0 PARTIAL_FIX_IN_PR #643.",
-    "claims/*.json": "per-issue claims from the repair loop (596, 614, 622, 626, 636, 640, 651).",
-    "repair-runs/*.json": "repair-loop verification records; most recent 2026-11-09 rank1 verify-626."
-  },
-  "infrastructure_truth": {
-    "method": "GET /repos/{repo}/actions/runs?per_page=100 then GET /actions/runs/{id}/jobs for ALL 100 returned runs; inspect runner_id, runner_name, steps[]",
-    "runs_fetched": 100,
-    "run_conclusions": {
-      "failure": 100
-    },
-    "failed_runs_on_main": 0,
-    "runs_classified": 100,
-    "runs_INFRA_BLOCKED_runner_id_0_zero_steps": 100,
-    "runs_EXECUTED": 0,
-    "finding": "GitHub Actions cannot allocate runners on this account. Every one of the 100 most recent failed runs carries the runner-never-allocated signature: every job reports runner_id=0, runner_name='', steps=[] (zero steps). These are NOT code failures and are NOT passes. Per the charter an unexecuted check is never reported as a pass.",
-    "consequence": "No failed workflow run this cycle can be classified as a code defect from its own CI result. All code-defect / security classifications below come from SOURCE-CONFIRMED repository state and TEST-CONFIRMED local (no-DB) execution only.",
-    "note_vs_prior_run": "The prior run reported 4 EXECUTED Dependabot updater jobs on dependabot/* branches. Today's 100-run page contains none; all 100 are infra-blocked."
-  },
-  "local_check_results": {
-    "convergence_guards": {
-      "cmd": "bash scripts/test_convergence_guards.sh",
-      "worktree": "candidate main @ f058729d",
-      "exit": 0,
-      "result": "guards passed: 21 | failed: 0",
-      "evidence": "TEST-CONFIRMED",
-      "note": "No database and no network required; finished in seconds."
-    },
-    "npm_audit_production_tree": {
-      "cmd": "npm audit --omit=dev",
-      "worktree": "candidate main @ f058729d",
-      "exit": 1,
-      "result": "1 critical severity vulnerability: dompurify <=3.4.16 (GHSA-cg2g-xh64-v4q7 plus GHSA-mrv2-3pqr-j5jr and GHSA-c6gr-qvv4-5v3f)",
-      "evidence": "TEST-CONFIRMED",
-      "note": "package.json overrides dompurify ^3.4.16 (line 76); lockfile resolves 3.4.16. dompurify is reached on a live path via jspdf."
-    },
-    "npm_audit_pr627_head": {
-      "cmd": "git fetch refs/pull/627/head (6f931a0058dc6713a43e55b4d554c4df390e4d9f); npm audit --omit=dev",
-      "exit": 0,
-      "result": "found 0 vulnerabilities",
-      "evidence": "TEST-CONFIRMED",
-      "note": "PR #627 head raises the override to ^3.4.17 and the lockfile to 3.4.17, and adds tests/security/dependency-dompurify-advisory.test.ts. Positive control: exit 1 (candidate) -> exit 0 (PR head). Head advanced from bc7c66a3 (prior run) to 6f931a00 (2 commits, 4 files)."
-    },
-    "convergence_guards_ci_wiring": {
-      "cmd": "grep -rn 'test_convergence_guards|validate_convergence_plan' .github/ (candidate main @ f058729d)",
-      "result": "scripts/validate_convergence_plan.py appears ONLY in .github/workflows/schema-drift.yml paths: filters (lines 35, 66), never in a job step that runs it. scripts/test_convergence_guards.sh is referenced by NO workflow. The schema-drift pull_request trigger is branches: [main] only.",
-      "evidence": "SOURCE-CONFIRMED",
-      "note": "Confirms issue #622: the convergence gate is green by absence and does not run on release/pre-ads-* or reconcile/pre-ads-* branches."
-    },
-    "database_probe": {
-      "cmd": "not attempted per charter (no database in sandbox; do not install)",
-      "result": "BLOCKED (no database in sandbox)",
-      "evidence": "UNRESOLVED"
-    }
-  },
-  "deduplication": {
-    "open_prs_total": 127,
-    "open_issues_total": 21,
-    "method": "GET /pulls?state=open and /issues?state=open paginated; matched issue numbers against PR titles, bodies and branch names",
-    "rule_applied": "For every issue that already has an open PR, no competing fix is drafted here; the queue records a DEDUP_VERIFY / VERIFY-ONLY action against the existing PR. This stage makes no code changes.",
-    "issue_to_open_pr_map": {
-      "681": [],
-      "674": [],
-      "662": [],
-      "651": [652],
-      "645": [673, 661, 658, 653],
-      "640": [673, 661, 658, 653, 644, 642, 641],
-      "636": [673, 661, 658, 653, 650, 644, 643, 642, 641, 638],
-      "635": [],
-      "626": [627, 657],
-      "622": [656, 630, 617, 643],
-      "618": [619],
-      "614": [673, 661, 658, 619, 617, 610],
-      "596": [599],
-      "580": [586, 583],
-      "546": [547],
-      "544": [],
-      "493": [],
-      "462": [],
-      "437": [],
-      "436": [],
-      "432": []
-    },
-    "key_pr_heads_this_run": {
-      "627": "head 6f931a00 base main draft mergeable, 2 commits 4 files",
-      "657": "head d56d2bf1 base main draft mergeable, 223 commits 119 files",
-      "656": "head a5380aec base main non-draft mergeable, 3 commits 3 files",
-      "619": "head efa3f881 base reconcile/pre-ads-final-certification draft mergeable",
-      "641": "head 7778822e base main draft mergeable, 2 commits 4 files",
-      "617": "head d0a7bc04 base release/pre-ads-combined draft mergeable",
-      "652": "head 64c384c8 base main draft mergeable, 1 commit 2 files",
-      "599": "head 9fc9a46f base reconcile/pre-ads-final-certification draft mergeable=FALSE (dirty)"
-    },
-    "new_prs_without_issues": [663, 664, 665, 666, 667, 668, 669, 670, 672, 675, 676]
-  },
-  "queue": [
-    {
-      "rank": 1,
-      "id": "626 / PR 627 (narrow) or PR 657 (consolidated)",
-      "kind": "issue+prs",
-      "title": "P0 critical dompurify XSS advisory (GHSA-cg2g-xh64-v4q7) is live on the candidate; open PRs #627/#657 fix it",
-      "severity": "P0",
-      "class": "security",
-      "why_it_matters": "A critical, production-reachable XSS advisory is present on the release candidate. It is credential-free and database-free, so it is the cheapest possible hand-off and a hard release blocker for the ads gate.",
-      "evidence": "TEST-CONFIRMED this run: npm audit --omit=dev exit 1, 1 critical (dompurify <=3.4.16) on candidate f058729d; exit 0 at PR #627 head 6f931a00. SOURCE-CONFIRMED: package.json override ^3.4.16, lockfile 3.4.16; jspdf -> dompurify on the PDF path.",
-      "open_pr": [627, 657],
-      "next_permitted_action": "DEDUP_VERIFY (do NOT write a competing fix). Both PRs are open drafts, mergeable=true. This run already re-confirmed the fix (exit 1 -> 0). A human should pick ONE canonical PR (#627 narrow: 2 commits, 4 files, adds tests/security/dependency-dompurify-advisory.test.ts; #657 consolidated: 223 commits, 119 files) to avoid a lockfile conflict. Report TEST-CONFIRMED/UNRESOLVED; never a pass derived from a plan."
-    },
-    {
-      "rank": 2,
-      "id": "622 / PR 656 (also 643, 630, 617)",
-      "kind": "issue+prs",
-      "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches - the gate is green by absence",
-      "severity": "P0",
-      "class": "code-defect",
-      "why_it_matters": "A check that never runs cannot fail, so it certifies nothing. The release integrates through release/pre-ads-combined and reconcile/pre-ads-final-certification, where the gate never executes.",
-      "evidence": "SOURCE-CONFIRMED this run: .github/workflows/schema-drift.yml pull_request trigger is branches: [main]; validate_convergence_plan.py appears only in paths: filters; no job step runs test_convergence_guards.sh or validate_convergence_plan.py at the candidate. TEST-CONFIRMED locally: the harness itself is green (21/0).",
-      "open_pr": [656, 643, 630, 617],
-      "next_permitted_action": "DEDUP_VERIFY open PR #656 (non-draft, base main, head a5380aec, mergeable). A prior repair run already verified the wiring and pushed a minimal regression test to the SAME branch; confirm the trigger now covers the release branches and that a negative control fails. Do NOT open a competing PR."
-    },
-    {
-      "rank": 3,
-      "id": "645 (also 662, 674, 681)",
-      "kind": "issue",
-      "title": "P0 (security): first migration replay mutates the RLS surface and re-opens public.user_xp to anon",
-      "severity": "P0",
-      "class": "security",
-      "why_it_matters": "A replay of the migration chain changes object counts and CREATES a permissive policy on user_xp that a clean apply does not - a replay silently re-opens a table to anonymous reads. Strongest anon-exposure class in the open set; blocks migration reproducibility for the ads gate.",
-      "evidence": "SOURCE-CONFIRMED (issue text + Automation C rehearsal reports in PRs #661/#658/#653/#673 and issue #681); the DB-backed verification itself is BLOCKED (no database in sandbox).",
-      "open_pr": null,
-      "next_permitted_action": "NO competing fix is authorized unattended: any repair edits the reviewed migration/RLS surface - a SCOPE DECISION for a human. Permitted no-DB work: land the static replay guard scanner (.artifacts/proposed/check_migration_replay_guards.py, carried on PR #641) with a regression test and wire it into blocking CI. The DB-backed proof (apply the chain twice on disposable postgres:15, assert a replay-neutral RLS surface) is BLOCKED here and must be recorded as a verification gap, never a pass."
-    },
-    {
-      "rank": 4,
-      "id": "618 / PR 619",
-      "kind": "issue+pr",
-      "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED plan and fails open on an empty set",
-      "severity": "P1",
-      "class": "code-defect",
-      "why_it_matters": "A coverage check that inspects the unapproved set certifies the wrong artifact - a gate-integrity defect, not merely a failing test.",
-      "evidence": "SOURCE-CONFIRMED (issue #618 text). Open draft PR #619 (base reconcile/pre-ads-final-certification, head efa3f881, mergeable=true, 6 commits 9 files).",
-      "open_pr": [619],
-      "next_permitted_action": "DEDUP_VERIFY open draft PR #619. Note its base is NOT main, so any check it wires would be gated the same way as #622; verify the fix inspects the APPROVED set and fails closed on an empty set. No competing PR."
-    },
-    {
-      "rank": 5,
-      "id": "640 / PR 641",
-      "kind": "issue+pr",
-      "title": "P1 (security): systemic replay hazard - last definition of tenant SECURITY DEFINER RPCs is unguarded (follow-up to #636)",
-      "severity": "P1",
-      "class": "security",
-      "why_it_matters": "Six tenant RPCs (country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary) have their LAST definition in apply order unguarded, so a replay leaves them fail-open. No scanner in the repo checks the shape.",
-      "evidence": "SOURCE-CONFIRMED (issue #640; scanner .artifacts/proposed/check_migration_replay_guards.py output at .artifacts/repair-runs/issue-636-scanner-output.json). Open draft PR #641 (head 7778822e, base main, 2 commits 4 files, mergeable).",
-      "open_pr": [641],
-      "next_permitted_action": "DEDUP_VERIFY open draft PR #641 (a prior run already pushed a fail-open tightening to this same branch - no competing PR). Confirm the no-DB static scanner + regression test + blocking-CI ratchet are present and that a negative control fails. Requires a human scope decision to wire into blocking CI."
-    },
-    {
-      "rank": 6,
-      "id": "614 / PR 617",
-      "kind": "issue+pr",
-      "title": "P0 ads gate: make convergence-plan provenance independently reproducible (plan -> report -> plan defect)",
-      "severity": "P0",
-      "class": "scope-change",
-      "why_it_matters": "The convergence plan's provenance must be reproducible from the committed tree; the candidate-binding repair touches the approved-plan/provenance contract.",
-      "evidence": "SOURCE-CONFIRMED (issue #614; verification-614.json). Open draft PR #617 (head d0a7bc04, base release/pre-ads-combined, 29 commits 34 files, mergeable).",
-      "open_pr": [617],
-      "next_permitted_action": "VERIFY-ONLY against PR #617. Prior runs verified it and reproduced GAP-C (tracked as #635). Do NOT write a competing fix; any candidate-binding repair is a human scope decision."
-    },
-    {
-      "rank": 7,
-      "id": "635",
-      "kind": "issue",
-      "title": "P0 ads gate: convergence provenance candidate binding breaks under the repo's squash-merge convention (PR #617 GAP-C)",
-      "severity": "P0",
-      "class": "scope-change",
-      "why_it_matters": "Provenance that binds to a candidate SHA breaks when the repo squash-merges, so a released plan can never re-verify. Blocks the provenance gate.",
-      "evidence": "SOURCE-CONFIRMED (issue #635 text, labelled bug/P0). No open PR references it.",
-      "open_pr": null,
-      "next_permitted_action": "NO code change: every candidate repair touches the approved-plan/provenance contract - a human scope decision. Permitted work is documentation/analysis only: confirm the squash-merge convention still holds at the candidate."
-    },
-    {
-      "rank": 8,
-      "id": "636 (PRs 638, 641, 643, 644, 650)",
-      "kind": "issue+prs",
-      "title": "P0: migration chain is not idempotent - tenant RPC authorization closure does not hold on replay (intelligence_capacity left unguarded)",
-      "severity": "P0",
-      "class": "security",
-      "why_it_matters": "The P0 tenant-isolation launch-gate row is marked verified but does not hold on a migration replay, so the scorecard's own claim is not reproducible from the committed tree.",
-      "evidence": "SOURCE-CONFIRMED (issue #636 text). The DB-backed replay proof is BLOCKED (no database in sandbox).",
-      "open_pr": [638, 641, 643, 644, 650],
-      "next_permitted_action": "VERIFY-ONLY. Five open PRs reference #636; #638 is evidence-only (reproduces the defect, no source fix) and the rest are the guard/rehearsal lineage. Do NOT write a sixth. The DB-backed proof is BLOCKED; record as a verification gap."
-    },
-    {
-      "rank": 9,
-      "id": "596 / PR 599",
-      "kind": "issue+pr",
-      "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production convergence",
-      "severity": "P0",
-      "class": "security",
-      "why_it_matters": "security_audit_log is the canonical security-event store; a convergence that omits it silently drops security events.",
-      "evidence": "SOURCE-CONFIRMED (issue #596; verification-596.json found the base branch already landed a strictly more robust implementation). Open draft PR #599 is mergeable=false/dirty against its base.",
-      "open_pr": [599],
-      "next_permitted_action": "DEDUP_VERIFY open draft PR #599, but note it is dirty against reconcile/pre-ads-final-certification and its base already contains a competing, more robust fix (supabase/migrations/zzzb_security_audit_log_bootstrap.sql). Likely resolution is to close #599 as superseded rather than rebase; a human should decide. Confirm the narrow forward migration creates the table idempotently without a second competing object."
-    },
-    {
-      "rank": 10,
-      "id": "651 / PR 652",
-      "kind": "issue+pr",
-      "title": "P0 (CI): MobSFscan StrandHogg findings are a false positive - AndroidManifest.xml omits <uses-sdk> (real target 36, scanner assumes 26)",
-      "severity": "P0",
-      "class": "code-defect",
-      "why_it_matters": "A CI gate fails on a false positive, and the fix must be a real manifest declaration, not a suppression - the charter forbids making a check pass by weakening it.",
-      "evidence": "SOURCE-CONFIRMED (issue #651 text). Open draft PR #652 (base main, 1 commit 2 files, mergeable).",
-      "open_pr": [652],
-      "next_permitted_action": "DEDUP_VERIFY open draft PR #652: confirm it declares targetSdk in the manifest so mobsfscan reads 36, and that it does NOT suppress or delete the check. Bounded, credential-free, DB-free. No competing PR."
-    },
-    {
-      "rank": 11,
-      "id": "663, 664, 665, 666, 667, 668, 669, 670, 672 (+ 675, 676)",
-      "kind": "prs",
-      "title": "Eleven new draft PRs opened 2026-11-07/08 with no tracking issue (payroll/HR/receipt privacy, staff privacy, MFA fail-closed, fiscal-period close, guarded RPC grants, portal token/alert authz, Cloudflare worker, redesign closeout)",
-      "severity": "P0",
-      "class": "security",
-      "why_it_matters": "These carry P0 security fixes for real defects but have no issue, no reviewer assignment and no verification record - they can rot and conflict. Several assert production observations that cannot be independently reproduced here.",
-      "evidence": "SOURCE-CONFIRMED via GitHub API: all open, draft=true, mergeable=true, base main, none referenced by an open issue.",
-      "open_pr": [663, 664, 665, 666, 667, 668, 669, 670, 672, 675, 676],
-      "next_permitted_action": "DEDUP_VERIFY is NOT possible from this stage (their evidence is read-only production inspection and none is referenced by an issue). Permitted safe work for the repair loop: (a) source-verify each PR's SQL against the migrations tree; (b) open ONE tracking issue per PR (or a grouped issue) so they have an owner; (c) run the no-DB convergence guards against each head. Do not merge."
-    },
-    {
-      "rank": 12,
-      "id": "662, 674, 681",
-      "kind": "issues",
-      "title": "Automation C: migration-safety rehearsal 2026-11-07 / 2026-11-08 / 2026-11-09 - NOT CERTIFIED (DB half BLOCKED)",
-      "severity": "P0",
-      "class": "external-evidence-required",
-      "why_it_matters": "Records that the migration-safety gate is NOT CERTIFIED on the current candidate. It is a verification gap, not a pass.",
-      "evidence": "SOURCE-CONFIRMED (issue #662, #674 and #681 text; rehearsal docs carried on PRs #661/#658/#653/#673).",
-      "open_pr": null,
-      "next_permitted_action": "NO code change. Record as a verification gap. The independently-actionable no-DB part (static replay guard + regression test + blocking CI) is already handled under #645/#640. The DB-backed proof requires a disposable postgres:15 and is BLOCKED here."
-    },
-    {
-      "rank": 13,
-      "id": "679, 678, 677, 629",
-      "kind": "prs",
-      "title": "Dependabot dependency PRs (development-dependencies group; production-dependencies group x13; actions/setup-java 5.6.0->6.2.0; actions/setup-python 5.6.0->7.1.0)",
-      "severity": "P2",
-      "class": "code-defect",
-      "why_it_matters": "Dependency currency; several are GitHub Action major bumps that could change CI behaviour. Low release risk relative to ranks 1-12.",
-      "evidence": "SOURCE-CONFIRMED via GitHub API (labelled dependencies).",
-      "open_pr": [679, 678, 677, 629],
-      "next_permitted_action": "Review and verify in a normal PR flow (build/typecheck locally - no runner, no DB needed). Do not merge automatically. Lower priority than ranks 1-12."
-    }
+  "total_run_count_reported_by_api": 40000,
+  "runs_inspected_this_run": [
+   42928192018,
+   42928191781,
+   42928191750,
+   42928191721,
+   42928191675,
+   42817980465,
+   42806458778,
+   42776763565,
+   42776578352,
+   42775922648
   ],
-  "recommended_for_repair_loop": {
-    "rank": 1,
-    "id": "626 / PR 627",
-    "task": "DEDUP_VERIFY PR #627 (head 6f931a00): confirm the dompurify override is ^3.4.17 in package.json and the lockfile, that tests/security/dependency-dompurify-advisory.test.ts passes, and that npm audit --omit=dev exits 0. Push nothing competing; if a gap is found, push a minimal commit to the same branch. A human picks the canonical PR (#627 vs #657)."
+  "finding": "Every FAILED job in every run inspected this cycle reports runner_id=0, runner_name='', steps=[] (zero steps) - the runner-never-allocated signature. This holds for main gate workflows (Platform Ops Cron, Avenize Control Plane, Standalone Feature Completeness Gate, Contract Sentinel, Runner Probe) and for the PR-branch runs of redesign/immersive-integrated-20261110 (CI, Brand Constitution, Cloudflare PR Preview, Acquisition Readiness Evidence, Launch Performance).",
+  "repo_workflow_jobs_executed_on_failed_runs": 0,
+  "infrastructure_blocked_run_count": "ALL failed runs inspected (100% of inspected failed runs)",
+  "runs_EXECUTED": 0,
+  "verdict": "INFRASTRUCTURE_BLOCKED",
+  "statement": "GitHub Actions cannot allocate runners on this account. Every failed run is a runner-allocation failure, NOT a code defect, and is NEVER a pass. No workflow is reported as PASS anywhere in this queue.",
+  "no_pass_claimed": true,
+  "consequence": "No CI result can confirm or refute any code change this cycle. All code-defect / security classifications rest on SOURCE-CONFIRMED repository state or TEST-CONFIRMED local (no-DB) execution only."
+ },
+ "local_check_results": [
+  {
+   "check": "npm audit --omit=dev  (ON main @ f058729d)",
+   "result": "FAIL",
+   "detail": "1 critical: dompurify <=3.4.16 (GHSA-cg2g-xh64-v4q7). Reached in the PRODUCTION tree via jspdf ^4.2.1 -> dompurify. package.json overrides.dompurify=^3.4.16; lockfile node_modules/dompurify=3.4.16.",
+   "evidence": "TEST-CONFIRMED",
+   "exit_code": 1,
+   "needs_database": false
   },
-  "residual_verification_gaps": [
-    "No failed workflow run can be attributed to a code defect: 100/100 recent failures are infrastructure-blocked (runner_id=0, zero steps). Any claim that a CI gate is green or red is UNRESOLVED.",
-    "DB-backed migration replay proof for #636/#640/#645 is BLOCKED (no database in sandbox).",
-    "LAUNCH_GATE.md: controlled beta NO-GO for certification; paid acquisition NO-GO. Live auth/payment/browser certification requires the production delivery layer, which is external evidence and out of scope for this stage."
-  ]
+  {
+   "check": "npm audit --omit=dev  (ON PR #627 head 6f931a00)",
+   "result": "PASS",
+   "detail": "found 0 vulnerabilities. overrides.dompurify=^3.4.17; lockfile node_modules/dompurify=3.4.17. Confirms the #626 fix on the PR branch.",
+   "evidence": "TEST-CONFIRMED",
+   "exit_code": 0,
+   "needs_database": false
+  },
+  {
+   "check": "npm audit (full)",
+   "result": "44 advisories (2 critical, 28 high, 14 moderate, 0 low)",
+   "detail": "Includes the production-tree dompurify critical plus dev/tooling advisories.",
+   "evidence": "TEST-CONFIRMED",
+   "exit_code": 1,
+   "needs_database": false
+  },
+  {
+   "check": "bash scripts/test_convergence_guards.sh (main @ f058729d)",
+   "result": "PASS",
+   "detail": "guards passed: 21 | failed: 0",
+   "evidence": "TEST-CONFIRMED",
+   "exit_code": 0,
+   "needs_database": false
+  },
+  {
+   "check": "bash scripts/test_convergence_guards.sh (PR #627 head 6f931a00)",
+   "result": "PASS",
+   "detail": "guards passed: 21 | failed: 0",
+   "evidence": "TEST-CONFIRMED",
+   "exit_code": 0,
+   "needs_database": false
+  },
+  {
+   "check": "python3 -m unittest tests.test_schema_drift_convergence_wiring (PR #656 head a5380aec)",
+   "result": "PASS",
+   "detail": "Ran 4 tests OK (harness exists; job runs harness; job runs approved-snapshot validator; job is blocking).",
+   "evidence": "TEST-CONFIRMED",
+   "exit_code": 0,
+   "needs_database": false
+  },
+  {
+   "check": "replicate tests/security/dependency-dompurify-advisory.test.ts assertions (PR #627 head)",
+   "result": "PASS",
+   "detail": "override=^3.4.17; locked=3.4.17; deno override=^3.4.17; deno has 3.4.17 and NOT 3.4.14; jspdf requires ^3.3.1 (admits vulnerable, so the root override is what lifts it); src/lib/PDFGenerator.ts imports jspdf. node_modules not installed so vitest could not run; assertions replicated in python instead.",
+   "evidence": "TEST-CONFIRMED",
+   "exit_code": 0,
+   "needs_database": false
+  },
+  {
+   "check": "pg_isready / psql -c 'select 1'",
+   "result": "BLOCKED (no database in sandbox)",
+   "detail": "Neither pg_isready nor psql is installed. docker CLI present but the daemon is not running (no /var/run/docker.sock). Per the charter no database was installed. No database-dependent suite was run.",
+   "evidence": "TEST-CONFIRMED",
+   "exit_code": null,
+   "needs_database": true
+  },
+  {
+   "check": "migration-chain second-apply replay (#636/#640/#645)",
+   "result": "BLOCKED (no database in sandbox)",
+   "detail": "Requires a disposable PostgreSQL. This is a verification gap to report, never a pass.",
+   "evidence": "UNRESOLVED",
+   "exit_code": null,
+   "needs_database": true
+  }
+ ],
+ "deduplication": {
+  "open_prs_total": 139,
+  "open_issues_total": 26,
+  "open_issue_numbers": [
+   695,
+   694,
+   693,
+   691,
+   689,
+   681,
+   674,
+   662,
+   651,
+   645,
+   640,
+   636,
+   635,
+   626,
+   622,
+   618,
+   614,
+   596,
+   580,
+   546,
+   544,
+   493,
+   462,
+   437,
+   436,
+   432
+  ],
+  "method": "GET /pulls?state=open (2 pages) and /issues?state=open (2 pages); matched issue numbers against PR titles, bodies and branch names",
+  "rule_applied": "For every issue that already has an open PR, no competing fix is drafted here; the queue records a DEDUP_VERIFY / VERIFY-ONLY action against the existing PR. This stage makes no code changes.",
+  "prs_created_since_prior_queue_2026_11_10T0605Z": [
+   690,
+   692,
+   696,
+   697,
+   698,
+   699,
+   700,
+   701,
+   702,
+   703,
+   704,
+   705
+  ],
+  "issue_to_open_pr_map": {
+   "695": [],
+   "694": [],
+   "693": [],
+   "691": [],
+   "689": [],
+   "681": [],
+   "674": [],
+   "662": [],
+   "651": [
+    652
+   ],
+   "645": [
+    673,
+    661,
+    658,
+    653
+   ],
+   "640": [
+    673,
+    661,
+    658,
+    653,
+    644,
+    642,
+    641
+   ],
+   "636": [
+    673,
+    661,
+    658,
+    653,
+    650,
+    644,
+    643,
+    642,
+    641,
+    638
+   ],
+   "635": [],
+   "626": [
+    627,
+    657
+   ],
+   "622": [
+    656,
+    630,
+    617,
+    643
+   ],
+   "618": [
+    619
+   ],
+   "614": [
+    673,
+    661,
+    658,
+    619,
+    617,
+    610
+   ],
+   "596": [
+    599
+   ]
+  },
+  "new_prs_without_tracking_issue": [
+   663,
+   664,
+   665,
+   666,
+   667,
+   668,
+   669,
+   670,
+   672,
+   675,
+   676,
+   697,
+   692
+  ],
+  "note_697": "PR #697 (fix: close anonymous cross-tenant invite acceptance) has NO tracking issue and its base is closeout/ads-gate-execution-20261109 (NOT main). No open PR targets main for these three defects. A fix targeting main would edit the reviewed migration/RLS surface."
+ },
+ "queue": [
+  {
+   "rank": 1,
+   "id": "626 / PR 627 (narrow) or PR 657 (consolidated)",
+   "kind": "issue+prs",
+   "title": "P0 critical dompurify XSS advisory (GHSA-cg2g-xh64-v4q7) is live on the candidate; open PRs #627/#657 fix it",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "A critical, production-reachable XSS advisory is present on the release candidate. It is credential-free and database-free, so it is the cheapest possible hand-off and a hard release blocker for the ads gate.",
+   "evidence": "TEST-CONFIRMED this run ON main @ f058729d: npm audit --omit=dev exit 1, 1 critical (dompurify <=3.4.16). TEST-CONFIRMED on PR #627 head 6f931a00: exit 0. SOURCE-CONFIRMED: package.json override ^3.4.16, lockfile 3.4.16; jspdf -> dompurify on the PDF path (src/lib/PDFGenerator.ts).",
+   "open_pr": [
+    627,
+    657
+   ],
+   "next_permitted_action": "DEDUP_VERIFY (do NOT write a competing fix). #627 is an open, non-draft, mergeable PR (head 6f931a00, base main, 2 commits, 4 files) adding tests/security/dependency-dompurify-advisory.test.ts; #657 is the consolidated draft (223 commits, 119 files). Re-confirmed this run (exit 1 -> 0). A human should pick ONE canonical PR to avoid a lockfile conflict. Never a pass derived from a plan."
+  },
+  {
+   "rank": 2,
+   "id": "PR 697 (no tracking issue)",
+   "kind": "pr-no-issue",
+   "title": "P0 (security) NEW: anonymous cross-tenant invite acceptance + cross-tenant invite-token read + roleless-claims fail-open, all present on main",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "Account-takeover surface: an unauthenticated caller with any pending invite token can join a tenant at an arbitrary role and overwrite an existing account's password; any authenticated user can read every tenant's live invite token; a roleless claim set is treated as server-side. These are Ads-Gate release blockers.",
+   "evidence": "SECURITY-CONFIRMED on main @ f058729d from source: (F1) 001_initial_schema.sql:276 defines SECURITY DEFINER accept_invite(TEXT,UUID,TEXT,TEXT,TEXT) whose body INSERTs into auth.users ON CONFLICT (email) DO UPDATE SET encrypted_password=EXCLUDED...; the DROP statements in 20260101000002_auth_functions.sql:46-47 and 20260818330000:301-302 use the type order (TEXT,TEXT,UUID,...) and therefore do NOT drop this overload, and no REVOKE names it, so its PUBLIC/anon EXECUTE grant survives. (F2) 001_initial_schema.sql:184-189 CREATE POLICY 'Invites viewable by token or business' ... USING (used=FALSE AND expires_at>NOW() AND (business_id IN (...) OR TRUE)); never dropped or replaced by any later migration. (F3) zz_rpc_role_authorization_closure.sql:12 is_business_member returns TRUE when the JWT sub claim is NULL, i.e. a roleless claim set is treated as server-side.",
+   "open_pr": [
+    697
+   ],
+   "pr_697_base": "closeout/ads-gate-execution-20261109",
+   "next_permitted_action": "DEDUP_VERIFY PR #697 on its own base branch (do NOT write a competing fix on main). The F1/F2/F3 exploit reproductions need a disposable PostgreSQL (BLOCKED here). A fix targeting main would edit the reviewed migration/RLS surface -> requires explicit review. Record SOURCE-CONFIRMED; never PASS."
+  },
+  {
+   "rank": 3,
+   "id": "622 / PR 656 (also 643, 630, 617)",
+   "kind": "issue+pr",
+   "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches",
+   "severity": "P0",
+   "class": "code-defect",
+   "why_it_matters": "The fail-closed convergence guard suite and the approved-snapshot validator were not referenced by any workflow on the certification branches, so the ads-gate convergence path could regress while CI stayed green.",
+   "evidence": "SOURCE-CONFIRMED: PR #656 (base main, non-draft, mergeable, head a5380aec) wires scripts/test_convergence_guards.sh + scripts/validate_convergence_plan.py into .github/workflows/schema-drift.yml and scripts/verify-local-ci.sh. TEST-CONFIRMED this run at PR #656 head: python3 -m unittest tests.test_schema_drift_convergence_wiring -> Ran 4 tests OK; bash scripts/test_convergence_guards.sh -> 21/0.",
+   "open_pr": [
+    656,
+    643,
+    630,
+    617
+   ],
+   "next_permitted_action": "DEDUP_VERIFY open PR #656. Its own wiring test passes locally (TEST-CONFIRMED). If a gap is found, push a minimal commit to the SAME branch. Do not open a second PR for #622."
+  },
+  {
+   "rank": 4,
+   "id": "636 (PRs 638, 641, 643, 644, 650)",
+   "kind": "issue+prs",
+   "title": "P0: migration chain is not idempotent - tenant RPC authorization closure does not hold on replay (intelligence_capacity left unguarded)",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "On a second apply of the chain the guarded zz_ definition loses to an earlier unguarded one, re-opening a tenant SECURITY DEFINER RPC. The single-apply CI cannot see it.",
+   "evidence": "SOURCE-CONFIRMED in .artifacts/blockers.json (issue #636 names public.intelligence_capacity(uuid); ci.yml applies once; schema-drift.yml audits final state after that single apply; no workflow replays the chain). DB replay proof BLOCKED (no database in sandbox).",
+   "open_pr": [
+    638,
+    641,
+    643,
+    644,
+    650
+   ],
+   "next_permitted_action": "VERIFY-ONLY. #638 is evidence-only; the rest are the guard/rehearsal lineage. Do NOT write a competing fix; the DB-backed second-apply replay remains a human scope decision and a verification gap here."
+  },
+  {
+   "rank": 5,
+   "id": "645 (also 662, 674, 681)",
+   "kind": "issue+prs",
+   "title": "P0 (security): first migration replay mutates the RLS surface and re-opens public.user_xp to anon",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "A replay of the chain re-opens an anon-reachable RLS surface on user_xp. Release blocker.",
+   "evidence": "SOURCE-CONFIRMED via the Automation C rehearsal issue lineage (662/674/681) and .artifacts/blockers.json. DB replay proof BLOCKED here.",
+   "open_pr": [
+    673,
+    661,
+    658,
+    653
+   ],
+   "next_permitted_action": "NO competing fix is authorized unattended: any repair edits the reviewed migration/RLS surface - a SCOPE DECISION for a human. Permitted no-DB work is already handled by the guard lineage."
+  },
+  {
+   "rank": 6,
+   "id": "640 / PR 641",
+   "kind": "issue+pr",
+   "title": "P1 (security): systemic replay hazard - last definition of 6 tenant SECURITY DEFINER RPCs is unguarded (follow-up to #636)",
+   "severity": "P1",
+   "class": "security",
+   "why_it_matters": "Six RPCs (country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary) have their LAST definition in apply order unguarded. No scanner checks the multiplicity of definitions.",
+   "evidence": "SOURCE-CONFIRMED in .artifacts/blockers.json. PR #641 adds a no-DB static scanner + regression test; a prior run already pushed a fail-open tightening to this same branch.",
+   "open_pr": [
+    641
+   ],
+   "next_permitted_action": "DEDUP_VERIFY open PR #641 (do NOT write a competing PR). Confirm the no-DB static scanner + regression test still reproduce the defect class."
+  },
+  {
+   "rank": 7,
+   "id": "618 / PR 619",
+   "kind": "issue+pr",
+   "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED plan and fails open on an empty set",
+   "severity": "P1",
+   "class": "code-defect",
+   "why_it_matters": "A coverage checker that defaults to the unapproved plan and passes on an empty set is a fail-open gate - exactly the class of defect the charter prohibits.",
+   "evidence": "SOURCE-CONFIRMED (issue #618 text). PR #619 (base reconcile/pre-ads-final-certification, draft, mergeable) fixes it.",
+   "open_pr": [
+    619
+   ],
+   "next_permitted_action": "DEDUP_VERIFY open draft PR #619. Its base is NOT main, so any check it wires is gated like #622; verify the fix inspects the APPROVED set and fails closed on empty."
+  },
+  {
+   "rank": 8,
+   "id": "614 / PR 617",
+   "kind": "issue+pr",
+   "title": "P0 ads gate: make convergence-plan provenance independently reproducible (plan -> report -> plan defect)",
+   "severity": "P0",
+   "class": "scope-change",
+   "why_it_matters": "Without independent provenance the certification report could be reconstructed from the plan it validates (charter prohibition 5).",
+   "evidence": "SOURCE-CONFIRMED (issue #614; .artifacts/verification-614.json). PR #617 head d0a7bc04, base release/pre-ads-combined.",
+   "open_pr": [
+    617
+   ],
+   "next_permitted_action": "VERIFY-ONLY against PR #617. Prior runs verified it and filed GAP-C (#635) and GAP-D (#689). Do NOT write a competing fix; candidate-binding repairs are human scope decisions."
+  },
+  {
+   "rank": 9,
+   "id": "635",
+   "kind": "issue",
+   "title": "P0 ads gate: convergence provenance candidate binding breaks under the repo's squash-merge convention (PR #617 GAP-C)",
+   "severity": "P0",
+   "class": "scope-change",
+   "why_it_matters": "After a squash-merge of #617 the recorded candidate SHA becomes unreachable, so the provenance check raises EXIT_ARTIFACT_STALE and the certification cannot bind to its candidate.",
+   "evidence": "SOURCE-CONFIRMED (.artifacts/verification-614.json GAP-C; last three merges are all squash: head NOT an ancestor of merge commit).",
+   "open_pr": [],
+   "next_permitted_action": "NO code change: every candidate repair touches the approved-plan/provenance contract - a human scope decision. Permitted work is documentation/analysis only."
+  },
+  {
+   "rank": 10,
+   "id": "689",
+   "kind": "issue",
+   "title": "P1 (convergence): verify_convergence_reproducible.py fails on a shallow checkout and misreports it as a provenance failure (PR #617 GAP-D)",
+   "severity": "P1",
+   "class": "code-defect",
+   "why_it_matters": "A verification tool that reports a shallow checkout as a provenance failure can send the certification down a false trail - it undermines the evidence standard itself.",
+   "evidence": "SOURCE-CONFIRMED (issue #689 text). Filed 2026-11-10 as a NEW distinct gap; no competing PR was created.",
+   "open_pr": [],
+   "next_permitted_action": "The issue itself classifies any repair as touching the provenance contract / a fail-closed control -> human scope decision. Record as a verification gap; do not write an unattended fix."
+  },
+  {
+   "rank": 11,
+   "id": "651 / PR 652",
+   "kind": "issue+pr",
+   "title": "P0 (CI): MobSFscan StrandHogg findings are a false positive - AndroidManifest.xml omits <uses-sdk> (real target 36)",
+   "severity": "P0",
+   "class": "code-defect",
+   "why_it_matters": "A scanner false positive reported as a security finding pollutes the release evidence; the fix must declare the real target, not suppress the check.",
+   "evidence": "SOURCE-CONFIRMED (issue #651). PR #652 (base main, draft, mergeable, head 64c384c8) adds 7 lines to android/app/src/main/AndroidManifest.xml + a 32-line test.",
+   "open_pr": [
+    652
+   ],
+   "next_permitted_action": "DEDUP_VERIFY open draft PR #652: confirm it declares targetSdk in the manifest so mobsfscan reads 36, and that it does NOT suppress or delete the check. Bounded, no DB."
+  },
+  {
+   "rank": 12,
+   "id": "596 / PR 599",
+   "kind": "issue+pr",
+   "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production convergence",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "The canonical security-event store must exist before the convergence RPCs that write to it.",
+   "evidence": "SOURCE-CONFIRMED (.artifacts/verification-596.json: security_audit_log IS canonical; base already landed zzzb_security_audit_log_bootstrap.sql).",
+   "open_pr": [
+    599
+   ],
+   "next_permitted_action": "DEDUP_VERIFY open draft PR #599, but note it is DIRTY against reconcile/pre-ads-final-certification and its base already contains a competing, more robust fix. Prefer the base fix; do not write a second implementation."
+  },
+  {
+   "rank": 13,
+   "id": "663, 664, 665, 666, 667, 668, 669, 670, 672, 675, 676, 697",
+   "kind": "prs-no-issue",
+   "title": "P0: twelve draft PRs opened 2026-11-07..10 with no tracking issue (payroll/HR/receipt privacy, staff privacy, MFA, fiscal-period close, portal/alert authz, Cloudflare, ads-gate invite closure)",
+   "severity": "P0",
+   "class": "security",
+   "why_it_matters": "A large body of unreviewed security work with no issue trail; some (e.g. #697) close genuine cross-tenant/account-takeover surfaces.",
+   "evidence": "SOURCE-CONFIRMED (GitHub API: no issue references in titles/bodies/branches).",
+   "open_pr": [
+    663,
+    664,
+    665,
+    666,
+    667,
+    668,
+    669,
+    670,
+    672,
+    675,
+    676,
+    697
+   ],
+   "next_permitted_action": "DEDUP_VERIFY is limited from this stage (their evidence is read-only production inspection and none is referenced by an issue). Permitted safe work: file one tracking issue per PR that closes a real surface, so the repair/review loop can bind to it. No code change here."
+  },
+  {
+   "rank": 14,
+   "id": "695, 694, 693",
+   "kind": "issues",
+   "title": "P0/P1 Owner decisions: release authorization for the security branch, independent human review, Cloudflare account assurance",
+   "severity": "P0",
+   "class": "external-evidence-required",
+   "why_it_matters": "These gates cannot be satisfied by AI work: #695 needs an explicit owner release-authorization decision; #694 needs a human reviewer (a blind LLM review is explicitly not a substitute); #693 needs read-only Cloudflare account access.",
+   "evidence": "SOURCE-CONFIRMED (issues #695 P0, #694 P1, #693 P1; labelled production,security).",
+   "open_pr": [],
+   "next_permitted_action": "NO code change. Record as external evidence gaps. Do not use SUPABASE_DB_URL or any production credential, and do not declare any certification."
+  },
+  {
+   "rank": 15,
+   "id": "662, 674, 681, 691",
+   "kind": "issues",
+   "title": "P0 external-evidence-required: Automation C migration-safety rehearsals 2026-11-07..10 - NOT CERTIFIED",
+   "severity": "P0",
+   "class": "external-evidence-required",
+   "why_it_matters": "The rehearsals cannot certify the chain: the chain is not idempotent and the RLS surface mutates on replay (#691, 2026-11-10).",
+   "evidence": "SOURCE-CONFIRMED (issues #662/#674/#681/#691; #691 records a postgres:15 rehearsal in a DIFFERENT run and verdict NOT CERTIFIED).",
+   "open_pr": [],
+   "next_permitted_action": "NO code change. Record as a verification gap. The independently-actionable no-DB part (static replay guard + regression test) is already handled under #636/#640."
+  },
+  {
+   "rank": 16,
+   "id": "679, 678, 677, 629",
+   "kind": "prs",
+   "title": "P2 Dependabot dependency PRs (development-dependencies group; production-dependencies group; actions/setup-java 6.2.0; actions/setup-python 7.1.0)",
+   "severity": "P2",
+   "class": "code-defect",
+   "why_it_matters": "Routine dependency maintenance; #678 bumps the production tree but does NOT touch dompurify (it stays ^3.4.16 there), so it is not a substitute for #627.",
+   "evidence": "SOURCE-CONFIRMED: PR #678 patch shows overrides.dompurify unchanged at ^3.4.16. #679/#678/#677 mergeable=unstable; #629 mergeable unknown.",
+   "open_pr": [
+    679,
+    678,
+    677,
+    629
+   ],
+   "next_permitted_action": "Review in a normal PR flow (local build/typecheck - no runner, no DB needed). Do not merge automatically. Lower priority than ranks 1-15."
+  }
+ ],
+ "recommended_for_repair_loop": {
+  "rank": 1,
+  "id": "626 / PR 627",
+  "task": "DEDUP_VERIFY PR #627 (head 6f931a00, base main, non-draft, mergeable): confirm the dompurify override is ^3.4.17 in package.json, package-lock.json and deno.lock, that tests/security/dependency-dompurify-advisory.test.ts passes, and that npm audit --omit=dev exits 0. Push nothing competing; if a gap is found, push a minimal commit to the SAME branch. A human picks the canonical PR (#627 narrow vs #657 consolidated).",
+  "rationale": "P0, hard release blocker, fully local (no DB, no production credentials), cheapest hand-off, and re-confirmed this run (audit exit 1 on main -> exit 0 on the PR head).",
+  "runner_up": {
+   "id": "PR 656 / #622",
+   "task": "DEDUP_VERIFY PR #656: its wiring regression test passes locally (4/4) and it makes the fail-closed convergence guards blocking on the certification path."
+  },
+  "top_new_finding_for_human": {
+   "id": "PR 697",
+   "note": "Highest-value NEW finding this cycle (SOURCE-CONFIRMED account-takeover surface on main), but its repair edits the reviewed migration/RLS surface and its verification needs a database -> human scope decision, not an unattended repair."
+  }
+ },
+ "residual_verification_gaps": [
+  "No failed workflow run can be attributed to a code defect: every inspected failure is infrastructure-blocked (runner_id=0, zero steps). Any claim that a CI gate is green or red is UNRESOLVED.",
+  "DB-backed migration replay proof for #636/#640/#645 is BLOCKED (no database in sandbox; docker daemon not running).",
+  "The three #697 defects (anon cross-tenant invite acceptance, cross-tenant invite-token read, roleless-claims fail-open) are SOURCE-CONFIRMED on main but their exploit reproduction needs a disposable PostgreSQL; UNRESOLVED here.",
+  "LAUNCH_GATE.md: controlled beta NO-GO for certification; paid acquisition NO-GO. Live auth/payment/browser certification requires the production delivery layer (external evidence) and is out of scope for this stage."
+ ]
 }
