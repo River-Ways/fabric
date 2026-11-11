@@ -156,7 +156,7 @@ export default function FinanceNigeria() {
       const { data: payData, error: payError } = await supabase
         .from('payments')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
@@ -177,8 +177,11 @@ export default function FinanceNigeria() {
   }, [businessId, showToast])
 
   useEffect(() => {
-    loadFinance()
-  }, [loadFinance])
+    setSelectedInvoice(null)
+    setShowRecordPayment(false)
+    setShowNewInvoice(false)
+    void loadFinance()
+  }, [businessId, loadFinance])
 
   const calculateTotals = (items: InvoiceItem[], vatRate: number, applyWht: boolean) => {
     const subtotal = items.reduce((sum, item) => sum + item.total, 0)
@@ -249,7 +252,7 @@ export default function FinanceNigeria() {
   }
 
   const recordPayment = async () => {
-    if (!staff?.business_id || !staff?.id || !selectedInvoice) return
+    if (!businessId || !staff?.id || !selectedInvoice || selectedInvoice.business_id !== businessId) return
     if (newPayment.amount <= 0) {
       showToast('Enter valid amount', 'error')
       return
@@ -265,7 +268,7 @@ export default function FinanceNigeria() {
         p_amount: newPayment.amount,
         p_payment_method: newPayment.method,
         p_reference: newPayment.reference,
-        p_business_id: staff.business_id,
+        p_business_id: businessId,
       })
 
       if (payError) throw payError
@@ -490,7 +493,7 @@ export default function FinanceNigeria() {
                       <button
                         onClick={async (e) => {
                           e.stopPropagation()
-                          await generateInvoicePDF({ ...inv, business_id: staff?.business_id })
+                          await generateInvoicePDF({ ...inv, business_id: businessId })
                         }}
                         className="flex items-center gap-1 px-2 py-1 text-xs bg-white hover:bg-white rounded transition"
                       >
