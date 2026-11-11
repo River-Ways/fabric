@@ -115,6 +115,60 @@ REVOKE ALL ON FUNCTION public.decide_expense_claim(UUID, TEXT, TEXT)
 GRANT EXECUTE ON FUNCTION public.decide_expense_claim(UUID, TEXT, TEXT)
   TO authenticated;
 
+-- Preserve the legacy RPC contract without preserving its weaker write path.
+-- Older clients are routed through the same pending/self-approval/audit guards.
+CREATE OR REPLACE FUNCTION public.approve_expense_claim(
+  p_claim_id UUID,
+  p_approved_by UUID,
+  p_comments TEXT DEFAULT NULL
+)
+RETURNS public.expense_claims
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $
+DECLARE
+  v_claim public.expense_claims%ROWTYPE;
+  v_actor_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT ec.* INTO v_claim
+  FROM public.expense_claims ec
+  WHERE ec.id = p_claim_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Expense claim not found';
+  END IF;
+
+  SELECT s.id INTO v_actor_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_claim.business_id
+    AND COALESCE(s.active, TRUE) = TRUE
+    AND COALESCE(s.is_active, TRUE) = TRUE
+  LIMIT 1;
+  IF v_actor_id IS NULL OR p_approved_by IS DISTINCT FROM v_actor_id THEN
+    RAISE EXCEPTION 'Not authorized to approve this expense claim' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM public.decide_expense_claim(p_claim_id, 'approve', p_comments);
+  UPDATE public.expense_claims
+  SET approver_comments = NULLIF(BTRIM(COALESCE(p_comments, '')), '')
+  WHERE id = p_claim_id;
+
+  SELECT ec.* INTO v_claim
+  FROM public.expense_claims ec
+  WHERE ec.id = p_claim_id;
+  RETURN v_claim;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.approve_expense_claim(UUID, UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_expense_claim(UUID, UUID, TEXT) TO authenticated;
+
 -- Authenticated clients may submit and read claims, but every claim state
 -- transition must pass through a SECURITY DEFINER workflow with actor checks.
 REVOKE INSERT, UPDATE, DELETE ON public.expense_claims FROM PUBLIC, anon, authenticated;
