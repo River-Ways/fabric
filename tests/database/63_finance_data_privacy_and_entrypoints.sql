@@ -64,6 +64,11 @@ VALUES
  ('63330000-0000-0000-0000-000000000731','63330000-0000-0000-0000-000000000101','withheld','Supplier A','Consulting',10000,5,500,'pending'),
  ('63330000-0000-0000-0000-000000000732','63330000-0000-0000-0000-000000000102','withheld','Supplier B','Consulting',20000,5,1000,'pending')
 ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.tax_configurations (id,business_id,tax_type,name,rate_percentage,is_active)
+VALUES
+ ('63330000-0000-0000-0000-000000000741','63330000-0000-0000-0000-000000000101','vat','Business A VAT',7.5,TRUE),
+ ('63330000-0000-0000-0000-000000000742','63330000-0000-0000-0000-000000000102','vat','Business B VAT',7.5,TRUE)
+ON CONFLICT (id) DO NOTHING;
 
 SELECT set_config('request.jwt.claims', json_build_object('sub','63330000-0000-0000-0000-000000000203','role','authenticated')::TEXT, FALSE);
 SET LOCAL ROLE authenticated;
@@ -74,7 +79,8 @@ BEGIN
      OR (SELECT count(*) FROM public.debtors) <> 0
      OR (SELECT count(*) FROM public.creditors) <> 0
      OR (SELECT count(*) FROM public.vat_records) <> 0
-     OR (SELECT count(*) FROM public.wht_records) <> 0 THEN
+     OR (SELECT count(*) FROM public.wht_records) <> 0
+     OR (SELECT count(*) FROM public.tax_configurations) <> 0 THEN
     RAISE EXCEPTION 'TEST FAIL: ordinary staff can read finance-sensitive records';
   END IF;
   BEGIN
@@ -103,7 +109,8 @@ BEGIN
      OR (SELECT count(*) FROM public.debtors) <> 1
      OR (SELECT count(*) FROM public.creditors) <> 1
      OR (SELECT count(*) FROM public.vat_records) <> 1
-     OR (SELECT count(*) FROM public.wht_records) <> 1 THEN
+     OR (SELECT count(*) FROM public.wht_records) <> 1
+     OR (SELECT count(*) FROM public.tax_configurations) <> 1 THEN
     RAISE EXCEPTION 'TEST FAIL: finance manager cross-business isolation failed';
   END IF;
   RAISE NOTICE 'PASS: finance manager sees only own business records';
