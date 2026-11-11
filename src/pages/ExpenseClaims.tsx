@@ -108,22 +108,17 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleApprove(claimId: string) {
-    if (!staff?.business_id || !isAdmin) return
+    if (!staff?.business_id || !canApprove) return
     try {
-      const { data, error } = await supabase.from('expense_claims').update({
-        status: 'approved',
-        approved_by: staff.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', claimId)
-        .eq('business_id', staff.business_id)
-        .eq('status', 'pending')
-        .select('id')
-        .maybeSingle()
+      const { data, error } = await supabase.rpc('decide_expense_claim', {
+        p_claim_id: claimId,
+        p_decision: 'approve',
+        p_reason: null,
+      })
       if (error) throw error
-      if (!data) {
-        alert('This claim is no longer pending or is outside your business workspace.')
-        await loadData()
-        return
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.claim_id !== claimId || result.status !== 'approved') {
+        throw new Error('The approval decision was not confirmed by the server.')
       }
       await loadData()
     } catch (e) {
@@ -132,7 +127,7 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleReject(claimId: string) {
-    if (!staff?.business_id || !isAdmin) return
+    if (!staff?.business_id || !canApprove) return
     const reason = prompt('Rejection reason:')
     if (!reason?.trim()) return
 
@@ -313,7 +308,7 @@ export default function ExpenseClaimsPage() {
       )}
 
       {/* Approvals Tab */}
-      {tab === 'approvals' && isAdmin && (
+      {tab === 'approvals' && canApprove && (
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
           <div className="p-4 border-b border-[var(--av-border)]">
             <h2 className="font-semibold">Pending Approvals</h2>
