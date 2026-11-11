@@ -79,6 +79,30 @@ EXCEPTION WHEN raise_exception THEN
  RAISE NOTICE 'PASS: duplicate payment reference rejected';
 END
 $duplicate$;
+-- The claimant and finance approver may read the reconciliation evidence.
+DO $finance_read$
+BEGIN
+ IF NOT EXISTS (
+   SELECT 1 FROM public.expense_reimbursements
+   WHERE claim_id='e5503000-0000-0000-0000-000000000001'
+ ) THEN
+   RAISE EXCEPTION 'TEST FAIL: finance approver cannot read reimbursement evidence';
+ END IF;
+ RAISE NOTICE 'PASS: finance approver can read reimbursement evidence';
+END
+$finance_read$;
+SELECT set_config('request.jwt.claims',json_build_object('sub','e5500000-0000-0000-0000-000000000002','role','authenticated')::TEXT,FALSE);
+DO $claimant_read$
+BEGIN
+ IF NOT EXISTS (
+   SELECT 1 FROM public.expense_reimbursements
+   WHERE claim_id='e5503000-0000-0000-0000-000000000001'
+ ) THEN
+   RAISE EXCEPTION 'TEST FAIL: claimant cannot read their reimbursement evidence';
+ END IF;
+ RAISE NOTICE 'PASS: claimant can read their reimbursement evidence';
+END
+$claimant_read$;
 -- A different employee in the same business must not see another employee's
 -- bank reference or evidence URL through the reimbursement ledger.
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5500000-0000-0000-0000-000000000003','role','authenticated')::TEXT,FALSE);
