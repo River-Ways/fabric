@@ -37,8 +37,8 @@ interface Asset {
 }
 
 export default function AssetManagementPage() {
-  const { businessId, activeRole } = useActiveWorkspaceStaff()
-  const isAdmin = activeRole === 'owner' || activeRole === 'admin'
+  const { businessId, activeStaffId, activeRole } = useActiveWorkspaceStaff()
+  const isAdmin = Boolean(activeStaffId) && (activeRole === 'owner' || activeRole === 'admin')
   const [assets, setAssets] = useState<Asset[]>([])
   const [categories, setCategories] = useState<AssetCategory[]>([])
   const [loading, setLoading] = useState(true)
@@ -224,6 +224,7 @@ export default function AssetManagementPage() {
         <AssetModal
           categories={categories}
           businessId={businessId ?? ''}
+          activeStaffId={activeStaffId ?? ''}
           onClose={() => setShowModal(false)}
           onSuccess={() => { setShowModal(false); loadData() }}
         />
@@ -360,10 +361,11 @@ function AssetCard({
 }
 
 function AssetModal({
-  categories, businessId, onClose, onSuccess
+  categories, businessId, activeStaffId, onClose, onSuccess
 }: {
   categories: AssetCategory[]
   businessId: string
+  activeStaffId: string
   onClose: () => void
   onSuccess: () => void
 }) {
@@ -382,7 +384,7 @@ function AssetModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId) return
+    if (!businessId || !activeStaffId) return
 
     setSubmitting(true)
     try {
