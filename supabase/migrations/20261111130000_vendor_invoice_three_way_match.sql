@@ -90,6 +90,13 @@ BEGIN
     RAISE EXCEPTION 'Invoice currency must match the purchase order currency';
   END IF;
 
+  -- Serialize supplier-reference checks so concurrent submissions cannot
+  -- create the same invoice number twice for one business/vendor pair.
+  PERFORM pg_advisory_xact_lock(
+    hashtext(v_po.business_id::TEXT),
+    hashtext(v_po.vendor_id::TEXT)
+  );
+
   IF EXISTS (
     SELECT 1 FROM public.vendor_invoices vi
     WHERE vi.business_id = v_po.business_id
