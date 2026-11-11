@@ -5,7 +5,7 @@ import AvenizeState from '../components/AvenizeState'
 // Payroll runs, salary calculations, and payment management
 
 import { useState, useEffect, useMemo } from 'react'
-import { useBusiness } from '../lib/BusinessContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -71,10 +71,7 @@ const STATUS_LABELS = {
 }
 
 export default function PayrollPage() {
-  const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
-  const businessId = activeBusinessId ?? undefined
-  const activeRoles = accessibleBusinesses.filter(item => item.business_id === businessId).map(item => item.access_role)
-  const activeRole = activeRoles.find(role => ['owner', 'admin', 'manager'].includes(role)) ?? ''
+  const { businessId, activeStaffId, activeRole, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
@@ -96,11 +93,19 @@ export default function PayrollPage() {
     period_end: '',
   })
 
-  const canViewPayroll = activeRoles.some(role => ['owner', 'admin', 'manager'].includes(role))
+  const canViewPayroll = ['owner', 'admin', 'manager'].includes(activeRole || '')
   const canManage = hasPermission(activeRole || 'staff', 'payroll', 'manage')
   const canApprove = hasPermission(activeRole || 'staff', 'payroll', 'approve')
 
   useEffect(() => {
+    setPayrollRuns([])
+    setAllStaff([])
+    setSelectedRun(null)
+    setSelectedItems([])
+    if (workspaceStaffLoading) {
+      setLoading(true)
+      return
+    }
     if (businessId && canViewPayroll) {
       void fetchPayrollRuns()
       if (canManage) void fetchStaff()
@@ -114,7 +119,7 @@ export default function PayrollPage() {
       setLoading(false)
       setStaffLoadError('An active business workspace is required to load staff for payroll.')
     }
-  }, [businessId, activeRole, canViewPayroll, canManage])
+  }, [businessId, activeRole, canViewPayroll, canManage, workspaceStaffLoading])
 
   async function fetchPayrollRuns() {
     if (!businessId || !canViewPayroll) {
@@ -212,7 +217,7 @@ export default function PayrollPage() {
     return { totalRuns, pendingRuns, paidRuns, totalPaid }
   }, [payrollRuns])
 
-  if (businessLoading) return <AvenizeState kind="loading" title="Checking payroll access" description="Confirming the active subsidiary before loading payroll records." />
+  if (workspaceStaffLoading) return <AvenizeState kind="loading" title="Checking payroll access" description="Confirming your employee profile in the active subsidiary." />
   if (businessId && !canViewPayroll) {
     return (
       <div className="pb-20">
@@ -284,7 +289,7 @@ export default function PayrollPage() {
   }
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
-    if (!businessId || newStatus !== 'approved' || run.status !== 'calculated' || !canApprove) {
+    if (!businessId || !activeStaffId || newStatus !== 'approved' || run.status !== 'calculated' || !canApprove) {
       showToast('This payroll transition is unavailable until its calculation and approval controls are verified.', 'error')
       return
     }
@@ -308,6 +313,7 @@ export default function PayrollPage() {
   }
 
   async function deleteRun(id: string) {
+    if (!businessId || !activeStaffId) return
     if (!confirm('Are you sure you want to delete this payroll run?')) return
 
     try {
@@ -331,10 +337,11 @@ export default function PayrollPage() {
 
   return (
     <div className="min-h-screen bg-[var(--av-surface-2)]">
+      {(workspaceStaffError || !activeStaffId) && <p role="status" className="mx-6 mt-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. Payroll can be reviewed, but payroll actions are paused until an authorised employee profile is available.'}</p>}
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <AvenizePageHeader className="av-page-header--flush" title="Payroll" description="Manage payroll runs and salary payments">
-          {canManage && <button disabled={!!staffLoadError} title={staffLoadError || undefined} onClick={() => openModal()} className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"><Plus className="w-4 h-4" />New Payroll Run</button>}
+          {canManage && <button disabled={!!staffLoadError || !!workspaceStaffError || !activeStaffId} title={staffLoadError || workspaceStaffError || (!activeStaffId ? 'An employee profile in this workspace is required to create payroll.' : undefined)} onClick={() => openModal()} className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"><Plus className="w-4 h-4" />New Payroll Run</button>}
         </AvenizePageHeader>
       </div>
 
@@ -435,8 +442,8 @@ export default function PayrollPage() {
                           Create a payroll run to review employee pay, deductions and approvals in one place.
                         </p>
                         {canManage && (
-                          <button type="button" onClick={() => openModal()} disabled={!!staffLoadError}
-                            title={staffLoadError || 'Start your first payroll run'}
+                          <button type="button" onClick={() => openModal()} disabled={!!staffLoadError || !!workspaceStaffError || !activeStaffId}
+                            title={staffLoadError || workspaceStaffError || (!activeStaffId ? 'An employee profile in this workspace is required to create payroll.' : 'Start your first payroll run')}
                             className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--av-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
                             <Plus className="h-4 w-4" /> New payroll run
                           </button>
