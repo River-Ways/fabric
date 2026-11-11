@@ -109,7 +109,8 @@ export default function TimeTracking() {
     setLoadError(null)
     try {
       const { data: active, error: activeError } = await supabase.from('time_entries').select('*')
-        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId).eq('status', 'active').maybeSingle()
+        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId).eq('status', 'active')
+        .order('start_time', { ascending: false }).limit(1).maybeSingle()
       if (activeError) throw activeError
       if (requestId !== requestIdRef.current) return
       if (active) {
