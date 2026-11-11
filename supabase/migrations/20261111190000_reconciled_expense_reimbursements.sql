@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS public.expense_reimbursements (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   claim_id UUID NOT NULL UNIQUE REFERENCES public.expense_claims(id) ON DELETE RESTRICT,
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
+  claimant_staff_id UUID NOT NULL REFERENCES public.staff(id) ON DELETE RESTRICT,
   recorded_by UUID NOT NULL REFERENCES public.staff(id) ON DELETE RESTRICT,
   payment_reference TEXT NOT NULL,
   paid_amount NUMERIC(15,2) NOT NULL CHECK (paid_amount > 0),
@@ -41,7 +42,7 @@ CREATE POLICY expense_reimbursements_select_authorized
       AND COALESCE(s.is_active, true) = true
       AND (
         s.role IN ('owner', 'admin', 'manager')
-        OR ec.staff_id = s.id
+        OR expense_reimbursements.claimant_staff_id = s.id
       )
   ));
 REVOKE ALL ON public.expense_reimbursements FROM PUBLIC, anon, authenticated;
@@ -122,10 +123,10 @@ BEGIN
   END IF;
 
   INSERT INTO public.expense_reimbursements (
-    claim_id, business_id, recorded_by, payment_reference,
+    claim_id, business_id, claimant_staff_id, recorded_by, payment_reference,
     paid_amount, currency, payment_date, evidence_url, reconciliation_note, recorded_at
   ) VALUES (
-    v_claim.id, v_claim.business_id, v_actor_id, v_reference,
+    v_claim.id, v_claim.business_id, v_claim.staff_id, v_actor_id, v_reference,
     round(p_paid_amount, 2), v_currency, p_payment_date, v_evidence, v_note, v_recorded_at
   ) RETURNING id INTO v_reimbursement_id;
 
