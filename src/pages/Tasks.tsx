@@ -134,12 +134,12 @@ export default function Tasks() {
         supabase
           .from('staff')
           .select('id, user_id, full_name, name, role, job_title')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .eq('active', true),
         supabase
           .from('projects')
           .select('id, name')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('name'),
       ])
       const failed = tasksRes.error || membersRes.error || projectsRes.error
@@ -247,7 +247,7 @@ export default function Tasks() {
         .from('tasks')
         .delete()
         .eq('id', deleteTarget.id)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
       if (error) throw error
       setTasks(prev => prev.filter(task => task.id !== deleteTarget.id))
       setDeleteTarget(null)
