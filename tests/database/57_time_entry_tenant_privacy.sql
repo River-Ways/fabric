@@ -43,6 +43,9 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.time_entries WHERE id = '77777777-0000-0000-0000-000000000201') THEN
     RAISE EXCEPTION 'TEST FAIL: employee time-entry visibility is not claimant-only';
   END IF;
+  IF (SELECT count(*) FROM public.get_time_entries_range(CURRENT_DATE - 1, CURRENT_DATE + 1)) <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy range RPC did not remain claimant-scoped';
+  END IF;
   BEGIN
     INSERT INTO public.time_entries (business_id, staff_id, description, start_time, end_time, is_manual, status)
     VALUES ('77777777-0000-0000-0000-000000000001',
