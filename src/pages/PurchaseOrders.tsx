@@ -322,6 +322,12 @@ export default function PurchaseOrders() {
     <div className="p-6">
       {loadError && <AvenizeState kind="partial" compact title="Purchase-order data may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchAll() }} />}
       <AvenizePageHeader title="Purchase Orders" description="Create POs, send to vendors, and record goods received">
+        <a
+          href="/app/vendor-invoices"
+          className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)] transition"
+        >
+          <FileText size={17} /> Vendor invoices
+        </a>
         <button
           onClick={openCreate}
           className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
