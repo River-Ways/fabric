@@ -50,6 +50,7 @@ export default function ExpenseClaimsPage() {
   const [tab, setTab] = useState<'my' | 'approvals'>('my')
   const [filter, setFilter] = useState<string>('all')
   const [reimbursementClaim, setReimbursementClaim] = useState<ExpenseClaim | null>(null)
+  const [claimAction, setClaimAction] = useState<{ type: 'approve' | 'reject' | 'cancel' | 'attach-receipt'; claimId: string } | null>(null)
 
   useEffect(() => {
     loadData()
@@ -121,90 +122,6 @@ export default function ExpenseClaimsPage() {
       setError('Expense data could not be loaded. Your existing claims have not been changed.')
     } finally {
       setLoading(false)
-    }
-  }
-
-  async function handleApprove(claimId: string) {
-    if (!staff?.business_id || !canApprove) return
-    try {
-      const { data, error } = await supabase.rpc('decide_expense_claim', {
-        p_claim_id: claimId,
-        p_decision: 'approve',
-        p_reason: null,
-      })
-      if (error) throw error
-      const result = Array.isArray(data) ? data[0] : data
-      if (result?.claim_id !== claimId || result.status !== 'approved') {
-        throw new Error('The approval decision was not confirmed by the server.')
-      }
-      await loadData()
-    } catch (e) {
-      alert('The claim was not approved: ' + (e instanceof Error ? e.message : String(e)))
-    }
-  }
-
-
-  async function handleAttachReceipt(claimId: string) {
-    const url = prompt('Paste a secure HTTPS receipt link:')
-    if (!url?.trim()) return
-    if (!/^https:\/\//i.test(url.trim())) {
-      alert('Receipt links must begin with https://.')
-      return
-    }
-    try {
-      const { data, error } = await supabase.rpc('attach_expense_claim_receipts', {
-        p_claim_id: claimId,
-        p_receipt_urls: [url.trim()],
-      })
-      if (error) throw error
-      const result = Array.isArray(data) ? data[0] : data
-      if (result?.claim_id !== claimId || typeof result.receipt_count !== 'number') {
-        throw new Error('The server did not confirm the receipt attachment.')
-      }
-      await loadData()
-    } catch (e) {
-      alert('Receipt link was not attached: ' + (e instanceof Error ? e.message : String(e)))
-    }
-  }
-
-  async function handleCancelClaim(claimId: string) {
-    const reason = prompt('Why are you cancelling this claim?')
-    if (!reason?.trim()) return
-    try {
-      const { data, error } = await supabase.rpc('cancel_expense_claim', {
-        p_claim_id: claimId,
-        p_reason: reason.trim(),
-      })
-      if (error) throw error
-      const result = Array.isArray(data) ? data[0] : data
-      if (result?.claim_id !== claimId || result.status !== 'cancelled') {
-        throw new Error('The server did not confirm claim cancellation.')
-      }
-      await loadData()
-    } catch (e) {
-      alert('Claim was not cancelled: ' + (e instanceof Error ? e.message : String(e)))
-    }
-  }
-
-  async function handleReject(claimId: string) {
-    if (!staff?.business_id || !canApprove) return
-    const reason = prompt('Rejection reason:')
-    if (!reason?.trim()) return
-
-    try {
-      const { data, error } = await supabase.rpc('decide_expense_claim', {
-        p_claim_id: claimId,
-        p_decision: 'reject',
-        p_reason: reason.trim(),
-      })
-      if (error) throw error
-      const result = Array.isArray(data) ? data[0] : data
-      if (result?.claim_id !== claimId || result.status !== 'rejected') {
-        throw new Error('The rejection decision was not confirmed by the server.')
-      }
-      await loadData()
-    } catch (e) {
-      alert('The claim was not rejected: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -372,10 +289,10 @@ export default function ExpenseClaimsPage() {
                           )}
                           {claim.status === 'pending' && (
                             <div className="mt-3 flex flex-wrap gap-2">
-                              <button type="button" onClick={() => handleAttachReceipt(claim.id)} className="min-h-10 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)]">
+                              <button type="button" onClick={() => setClaimAction({ type: 'attach-receipt', claimId: claim.id })} className="min-h-10 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)]">
                                 Add receipt link
                               </button>
-                              <button type="button" onClick={() => handleCancelClaim(claim.id)} className="min-h-10 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)]">
+                              <button type="button" onClick={() => setClaimAction({ type: 'cancel', claimId: claim.id })} className="min-h-10 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-danger)] hover:bg-[var(--av-danger-soft)]">
                                 Cancel claim
                               </button>
                             </div>
@@ -444,7 +361,7 @@ export default function ExpenseClaimsPage() {
                       ) : null}
                       <div className="mt-3 flex gap-2">
                         <button
-                          onClick={() => handleApprove(claim.id)}
+                          onClick={() => setClaimAction({ type: 'approve', claimId: claim.id })}
                           disabled={!!claim.category?.requires_receipt && !(claim.receipt_urls?.length)}
                           title={claim.category?.requires_receipt && !(claim.receipt_urls?.length) ? 'A receipt link is required before approval.' : undefined}
                           className="flex-1 py-2 rounded-lg bg-[var(--av-success-soft)] text-white text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40"
@@ -452,7 +369,7 @@ export default function ExpenseClaimsPage() {
                           Approve
                         </button>
                         <button
-                          onClick={() => handleReject(claim.id)}
+                          onClick={() => setClaimAction({ type: 'reject', claimId: claim.id })}
                           className="flex-1 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm font-medium"
                         >
                           Reject
@@ -491,6 +408,14 @@ export default function ExpenseClaimsPage() {
             )}
           </div>
         </div>
+      )}
+
+      {claimAction && (
+        <ExpenseClaimActionModal
+          action={claimAction}
+          onClose={() => setClaimAction(null)}
+          onSuccess={() => { setClaimAction(null); void loadData() }}
+        />
       )}
 
       {reimbursementClaim && (
@@ -811,6 +736,122 @@ function ReimbursementModal({
           <AvenizeActionFooter
             secondary={{ label: 'Cancel', onClick: onClose, disabled: submitting }}
             primary={{ label: submitting ? 'Recording…' : 'Record reimbursement', type: 'submit', form: 'expense-reimbursement-form', loading: submitting, disabled: submitting }}
+          />
+        </div>
+      </div>
+    </AvenizeOverlay>
+  )
+}
+
+function ExpenseClaimActionModal({
+  action, onClose, onSuccess,
+}: {
+  action: { type: 'approve' | 'reject' | 'cancel' | 'attach-receipt'; claimId: string }
+  onClose: () => void
+  onSuccess: () => void
+}) {
+  const [value, setValue] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const config = {
+    approve: { title: 'Approve expense claim', description: 'Approve this claim for reimbursement review. This does not transfer money.', label: 'Confirm approval', field: 'none' },
+    reject: { title: 'Reject expense claim', description: 'Give the employee a clear reason so they know what needs to change.', label: 'Reject claim', field: 'reason' },
+    cancel: { title: 'Cancel expense claim', description: 'This withdraws your pending claim. Add a reason for the audit history.', label: 'Cancel claim', field: 'reason' },
+    'attach-receipt': { title: 'Attach receipt link', description: 'Add a secure link to a receipt for this pending claim.', label: 'Attach receipt', field: 'url' },
+  }[action.type]
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (config.field !== 'none' && !value.trim()) {
+      setError(config.field === 'url' ? 'Enter the secure receipt link.' : 'A reason is required to continue.')
+      return
+    }
+    if (config.field === 'url' && !/^https:\/\//i.test(value.trim())) {
+      setError('Receipt links must begin with https://.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      let data: any
+      let rpcError: any
+      if (action.type === 'approve' || action.type === 'reject') {
+        const result = await supabase.rpc('decide_expense_claim', {
+          p_claim_id: action.claimId,
+          p_decision: action.type,
+          p_reason: action.type === 'reject' ? value.trim() : null,
+        })
+        data = result.data
+        rpcError = result.error
+      } else if (action.type === 'cancel') {
+        const result = await supabase.rpc('cancel_expense_claim', {
+          p_claim_id: action.claimId,
+          p_reason: value.trim(),
+        })
+        data = result.data
+        rpcError = result.error
+      } else {
+        const result = await supabase.rpc('attach_expense_claim_receipts', {
+          p_claim_id: action.claimId,
+          p_receipt_urls: [value.trim()],
+        })
+        data = result.data
+        rpcError = result.error
+      }
+      if (rpcError) throw rpcError
+      const result = Array.isArray(data) ? data[0] : data
+      if (action.type === 'approve' && (result?.claim_id !== action.claimId || result.status !== 'approved')) {
+        throw new Error('The server did not confirm approval.')
+      }
+      if (action.type === 'reject' && (result?.claim_id !== action.claimId || result.status !== 'rejected')) {
+        throw new Error('The server did not confirm rejection.')
+      }
+      if (action.type === 'cancel' && (result?.claim_id !== action.claimId || result.status !== 'cancelled')) {
+        throw new Error('The server did not confirm cancellation.')
+      }
+      if (action.type === 'attach-receipt' && (result?.claim_id !== action.claimId || typeof result.receipt_count !== 'number')) {
+        throw new Error('The server did not confirm the receipt attachment.')
+      }
+      onSuccess()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The action could not be completed. Review the details and try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <AvenizeOverlay open onOpenChange={(open) => { if (!open && !submitting) onClose() }} kind="modal" side="center" ariaLabel={config.title}>
+      <div className="av-modal-panel flex w-full flex-col">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--av-border)] px-6 py-4">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--av-text)]">{config.title}</h2>
+            <p className="mt-1 text-sm text-[var(--av-text-muted)]">{config.description}</p>
+          </div>
+          <button type="button" onClick={onClose} disabled={submitting} aria-label="Close" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--av-radius-sm)] text-[var(--av-text-secondary)] transition-colors hover:bg-[var(--av-surface-2)] disabled:opacity-40">
+            <X size={18} />
+          </button>
+        </div>
+        <form id="expense-claim-action-form" onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
+          {config.field === 'reason' && (
+            <div>
+              <label htmlFor="expense-claim-action-value" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">{action.type === 'reject' ? 'Rejection reason' : 'Cancellation reason'}</label>
+              <textarea id="expense-claim-action-value" value={value} onChange={e => setValue(e.target.value)} minLength={3} maxLength={1000} rows={4} required className="w-full resize-y rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-4 py-3 text-[var(--av-text)]" placeholder="Write a clear reason…" />
+            </div>
+          )}
+          {config.field === 'url' && (
+            <div>
+              <label htmlFor="expense-claim-action-value" className="mb-1.5 block text-sm font-medium text-[var(--av-text)]">HTTPS receipt link</label>
+              <input id="expense-claim-action-value" type="url" inputMode="url" value={value} onChange={e => setValue(e.target.value)} required className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-4 py-3 text-[var(--av-text)]" placeholder="https://…" />
+              <p className="mt-1 text-xs text-[var(--av-text-muted)]">Avenize stores this link but does not verify the external file or its access permissions.</p>
+            </div>
+          )}
+          {error && <div role="alert" className="rounded-lg border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-3 py-2 text-sm text-[var(--av-danger)]">{error}</div>}
+        </form>
+        <div className="px-6 pb-5">
+          <AvenizeActionFooter
+            secondary={{ label: 'Back', onClick: onClose, disabled: submitting }}
+            primary={{ label: submitting ? 'Saving…' : config.label, type: 'submit', form: 'expense-claim-action-form', loading: submitting, disabled: submitting }}
           />
         </div>
       </div>
