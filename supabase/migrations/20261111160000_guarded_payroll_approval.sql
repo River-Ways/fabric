@@ -41,7 +41,7 @@ BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
   SELECT * INTO v_run FROM public.payroll_runs WHERE id = p_run_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Payroll run not found'; END IF;
-  IF v_run.status <> 'calculated' THEN
+  IF v_run.status IS DISTINCT FROM 'calculated' THEN
     RAISE EXCEPTION 'Only a calculated payroll run can be approved';
   END IF;
 
@@ -67,6 +67,40 @@ BEGIN
   IF v_count = 0 THEN RAISE EXCEPTION 'Payroll run has no employee pay lines'; END IF;
 
   IF EXISTS (
+    SELECT 1
+    FROM public.payroll_items pi
+    JOIN public.staff s ON s.id = pi.staff_id
+    WHERE pi.payroll_run_id = v_run.id
+      AND s.business_id IS DISTINCT FROM v_run.business_id
+  ) THEN
+    RAISE EXCEPTION 'Payroll run contains employee lines from another business';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.payroll_items pi
+    WHERE pi.payroll_run_id = v_run.id
+    GROUP BY pi.staff_id
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Payroll run contains duplicate employee pay lines';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.payroll_items pi
+    WHERE pi.payroll_run_id = v_run.id
+      AND (
+        pi.basic_salary < 0 OR COALESCE(pi.allowances, 0) < 0
+        OR COALESCE(pi.overtime, 0) < 0 OR COALESCE(pi.bonuses, 0) < 0
+        OR pi.gross_salary < 0 OR COALESCE(pi.pension, 0) < 0
+        OR COALESCE(pi.paye, 0) < 0 OR COALESCE(pi.nhf, 0) < 0
+        OR COALESCE(pi.nsitf, 0) < 0 OR COALESCE(pi.other_deductions, 0) < 0
+        OR pi.total_deductions < 0 OR pi.net_salary < 0
+      )
+  ) THEN
+    RAISE EXCEPTION 'Payroll lines cannot contain negative pay or deduction values';
+  END IF;
+
+  IF EXISTS (
     SELECT 1 FROM public.payroll_items pi
     WHERE pi.payroll_run_id = v_run.id
       AND (
@@ -77,10 +111,13 @@ BEGIN
       )
   ) THEN RAISE EXCEPTION 'One or more payroll lines do not reconcile'; END IF;
 
-  IF abs(v_run.total_gross - v_gross) > 0.01
+  IF v_run.total_gross IS NULL
+    OR v_run.total_deductions IS NULL
+    OR v_run.total_net IS NULL
+    OR abs(v_run.total_gross - v_gross) > 0.01
     OR abs(v_run.total_deductions - v_deductions) > 0.01
     OR abs(v_run.total_net - v_net) > 0.01 THEN
-    RAISE EXCEPTION 'Payroll run totals do not reconcile to employee pay lines';
+    RAISE EXCEPTION 'Payroll run totals are missing or do not reconcile to employee pay lines';
   END IF;
 
   INSERT INTO public.payroll_run_actions
@@ -169,7 +206,7 @@ BEGIN
   IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can delete a draft payroll run';
   END IF;
-  IF v_run.status <> 'draft' THEN
+  IF v_run.status IS DISTINCT FROM 'draft' THEN
     RAISE EXCEPTION 'Only draft payroll runs can be deleted';
   END IF;
 
