@@ -140,6 +140,13 @@ describe('no mutation reports success it did not verify', () => {
     expect(purchaseOrders).toContain("ELSIF p_new_status = 'cancelled'")
   })
 
+  it('unsupported approval types are not actionable in the generic queue', () => {
+    const src = read('src/pages/Approvals.tsx')
+    expect(src).toContain("if (!canDecideInQueue(request.type))")
+    expect(src).toContain('No decision can be recorded from this queue.')
+    expect(src).toContain("['expense', 'leave', 'purchase_order', 'timesheet', 'general'].includes(type)")
+  })
+
   it('crm: a lead that fails to mark converted does not report success', () => {
     const src = read('src/lib/crm.ts')
     expect(src).toMatch(/const \{ error: leadError \} = await supabase[\s\S]{0,160}from\('leads'\)/)
