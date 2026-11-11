@@ -232,6 +232,7 @@ if [ "$WITH_DB" = "1" ]; then
         60_staff_hr_record_privacy
         61_recruitment_privacy_and_workflows
         62_staff_column_write_privacy
+        63_finance_data_privacy_and_entrypoints
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
