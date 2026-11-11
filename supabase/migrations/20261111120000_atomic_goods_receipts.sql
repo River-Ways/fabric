@@ -1,3 +1,40 @@
+-- Purchase-order item references must stay inside the PO's business. Without
+-- this, a receipt trigger could increment another tenant's products.stock.
+CREATE OR REPLACE FUNCTION public.validate_purchase_order_item_business()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_business_id UUID;
+BEGIN
+  SELECT po.business_id INTO v_business_id
+  FROM public.purchase_orders po
+  WHERE po.id = NEW.po_id
+  FOR KEY SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Purchase order not found';
+  END IF;
+
+  IF NEW.product_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.products p
+    WHERE p.id = NEW.product_id
+      AND p.business_id = v_business_id
+  ) THEN
+    RAISE EXCEPTION 'Purchase-order product does not belong to the purchase-order business';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS po_item_business_guard ON public.purchase_order_items;
+CREATE TRIGGER po_item_business_guard
+  BEFORE INSERT OR UPDATE OF po_id, product_id ON public.purchase_order_items
+  FOR EACH ROW EXECUTE FUNCTION public.validate_purchase_order_item_business();
+
 -- Receipt records are audit evidence. Authenticated clients may read them
 -- within an active business, but all writes must go through record_goods_receipt.
 DROP POLICY IF EXISTS "gr_business_all" ON public.goods_receipts;
