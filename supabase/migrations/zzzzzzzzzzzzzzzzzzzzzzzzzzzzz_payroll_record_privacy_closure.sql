@@ -43,7 +43,8 @@ AS $$
           AND payslip_owner.business_id = p_business_id
           AND payslip_owner.user_id = auth.uid()
       )
-    );
+    )
+  );
 $;
 
 REVOKE ALL ON FUNCTION public.can_read_payroll_record(UUID, UUID, TEXT) FROM PUBLIC, anon;
