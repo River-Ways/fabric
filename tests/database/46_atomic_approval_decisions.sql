@@ -96,6 +96,13 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: direct approval audit writes are denied';
   END;
+
+  BEGIN
+    DELETE FROM public.approvals WHERE id = 'e4603000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: authenticated client deleted approval history';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct approval deletion is denied';
+  END;
 END
 $write_guard$;
 
