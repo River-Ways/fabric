@@ -165,7 +165,8 @@ BEGIN
     v_quantity := NULLIF(v_item->>'quantity', '')::NUMERIC;
     v_unit_price := NULLIF(v_item->>'unit_price', '')::NUMERIC;
 
-    IF v_quantity IS NULL OR v_quantity <= 0 OR v_unit_price IS NULL OR v_unit_price < 0 THEN
+    IF v_quantity IS NULL OR v_quantity <= 0 OR v_quantity <> trunc(v_quantity)
+       OR v_unit_price IS NULL OR v_unit_price < 0 THEN
       RAISE EXCEPTION 'quote contains an invalid line item' USING ERRCODE = '22023';
     END IF;
 
