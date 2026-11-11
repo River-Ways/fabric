@@ -130,6 +130,140 @@ EXCEPTION WHEN invalid_parameter_value THEN
 END;
 $$;
 
+-- Leave submission atomically creates the request, reserves the balance and writes history.
+SELECT tests.business_integrity_set_user('e4500000-0000-0000-0000-000000000002');
+
+DO $leave_submission$
+DECLARE v_result RECORD;
+BEGIN
+  SELECT * INTO v_result FROM public.submit_leave_request(
+    'e4502000-0000-0000-0000-000000000001',
+    'e4503000-0000-0000-0000-000000000001',
+    CURRENT_DATE + 14,
+    CURRENT_DATE + 15,
+    FALSE,
+    NULL,
+    'Family commitment'
+  );
+  IF v_result.status <> 'pending' OR v_result.total_days <> 2 OR v_result.pending_days <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: leave submission did not reserve the expected balance';
+  END IF;
+  RAISE NOTICE 'ok: leave request and pending balance reserved atomically';
+END
+$leave_submission$;
+
+DO $overlap$
+BEGIN
+  PERFORM public.submit_leave_request(
+    'e4502000-0000-0000-0000-000000000001',
+    'e4503000-0000-0000-0000-000000000001',
+    CURRENT_DATE + 14,
+    CURRENT_DATE + 15,
+    FALSE,
+    NULL,
+    'Duplicate dates'
+  );
+  RAISE EXCEPTION 'TEST FAIL: overlapping leave request was accepted';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE 'ok: overlapping leave request rejected';
+END
+$overlap$;
+
+DO $over_limit$
+BEGIN
+  PERFORM public.submit_leave_request(
+    'e4502000-0000-0000-0000-000000000001',
+    'e4503000-0000-0000-0000-000000000001',
+    CURRENT_DATE + 30,
+    CURRENT_DATE + 36,
+    FALSE,
+    NULL,
+    'Over balance'
+  );
+  RAISE EXCEPTION 'TEST FAIL: leave request exceeded available balance';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE 'ok: leave request exceeding available balance rejected';
+END
+$over_limit$;
+
+DO $half_day_range$
+BEGIN
+  PERFORM public.submit_leave_request(
+    'e4502000-0000-0000-0000-000000000001',
+    'e4503000-0000-0000-0000-000000000001',
+    CURRENT_DATE + 40,
+    CURRENT_DATE + 41,
+    TRUE,
+    'morning',
+    'Invalid half day range'
+  );
+  RAISE EXCEPTION 'TEST FAIL: multi-day half-day request was accepted';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE 'ok: half-day request must cover one day';
+END
+$half_day_range$;
+
+DO $cross_business_submission$
+BEGIN
+  PERFORM public.submit_leave_request(
+    'e4502000-0000-0000-0000-000000000002',
+    'e4503000-0000-0000-0000-000000000002',
+    CURRENT_DATE + 45,
+    CURRENT_DATE + 45,
+    FALSE,
+    NULL,
+    'Foreign business'
+  );
+  RAISE EXCEPTION 'TEST FAIL: leave request submitted to another business';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok: cross-business leave submission rejected';
+END
+$cross_business_submission$;
+
+DO $cross_type_submission$
+BEGIN
+  PERFORM public.submit_leave_request(
+    'e4502000-0000-0000-0000-000000000001',
+    'e4503000-0000-0000-0000-000000000002',
+    CURRENT_DATE + 46,
+    CURRENT_DATE + 46,
+    FALSE,
+    NULL,
+    'Foreign leave type'
+  );
+  RAISE EXCEPTION 'TEST FAIL: cross-business leave type accepted';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok: cross-business leave type rejected';
+END
+$cross_type_submission$;
+
+DO $direct_leave_writes$
+BEGIN
+  BEGIN
+    INSERT INTO public.leave_requests (
+      business_id, staff_id, leave_type_id, start_date, end_date, total_days, status
+    ) VALUES (
+      'e4502000-0000-0000-0000-000000000001',
+      'e4500000-0000-0000-0000-000000000002',
+      'e4503000-0000-0000-0000-000000000001',
+      CURRENT_DATE + 50, CURRENT_DATE + 50, 1, 'pending'
+    );
+    RAISE EXCEPTION 'TEST FAIL: direct leave request insert was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'ok: direct leave request writes denied';
+  END;
+
+  BEGIN
+    UPDATE public.leave_balances SET pending_days = 999
+    WHERE staff_id = 'e4500000-0000-0000-0000-000000000002'
+      AND leave_type_id = 'e4503000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: direct leave balance update was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'ok: direct leave balance writes denied';
+  END;
+END
+$direct_leave_writes$;
+
 -- Quote conversion: success and a repeat attempt must not create duplicates.
 SELECT public.convert_accepted_quote_to_invoice('e4505000-0000-0000-0000-000000000001');
 
@@ -163,6 +297,15 @@ END;
 $$;
 
 RESET ROLE;
+
+SELECT tests.business_integrity_assert(
+  (SELECT pending_days FROM public.leave_balances WHERE staff_id = 'e4500000-0000-0000-0000-000000000002' AND leave_type_id = 'e4503000-0000-0000-0000-000000000001' AND year = EXTRACT(YEAR FROM NOW())::INT) = 2,
+  'leave submission reserves pending days exactly once'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT count(*) FROM public.leave_request_history WHERE action = 'submitted' AND actor_id = 'e4500000-0000-0000-0000-000000000002') = 1,
+  'leave submission writes one history record'
+);
 
 SELECT tests.business_integrity_assert(
   (SELECT status FROM public.leave_requests WHERE id = 'e4504000-0000-0000-0000-000000000001') = 'approved',
