@@ -142,6 +142,7 @@ export default function PurchaseOrders() {
   }
 
   function openCreate() {
+    if (!businessId || !activeStaffId) return
     setEditing(null)
     setForm({
       vendor_id: '',
@@ -153,6 +154,7 @@ export default function PurchaseOrders() {
   }
 
   function openEdit(po: PurchaseOrder) {
+    if (!businessId || !activeStaffId) return
     setEditing(po)
     setForm({
       vendor_id: po.vendor_id,
@@ -254,12 +256,14 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
+    if (!businessId || !activeStaffId) return
     const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id).eq('business_id', businessId)
     if (error) { alert('Could not update status.'); return }
     fetchAll()
   }
 
   function openReceive(po: PurchaseOrder) {
+    if (!businessId || !activeStaffId) return
     setReceivingPO(po)
     setReceiveLines((po.lines || []).map(l => ({
       id: l.id!,
@@ -304,6 +308,7 @@ export default function PurchaseOrders() {
   }
 
   async function remove(po: PurchaseOrder) {
+    if (!businessId || !activeStaffId) return
     if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
     const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id).eq('business_id', businessId)
@@ -327,7 +332,8 @@ export default function PurchaseOrders() {
       <AvenizePageHeader title="Purchase Orders" description="Create POs, send to vendors, and record goods received">
         <button
           onClick={openCreate} disabled={workspaceStaffLoading || !activeStaffId}
-          className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
+          title={workspaceStaffError ?? (!activeStaffId ? 'An employee profile in this workspace is required for purchasing actions.' : undefined)}
+          className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} />
           New PO
@@ -339,7 +345,7 @@ export default function PurchaseOrders() {
           icon={FileText}
           title="No purchase orders yet"
           description="Create a PO to order goods from a vendor — status and stock update automatically"
-          action={{ label: 'New PO', onClick: openCreate }}
+          action={activeStaffId ? { label: 'New PO', onClick: openCreate } : undefined}
           gamified
           hint="A purchase order is how you control what you buy. Your first PO kick-starts the receive → stock → pay loop."
           tip="Pick a vendor, add line items from your product catalog, and Avenize tracks the rest."
