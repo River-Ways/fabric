@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 649
+    "functions": 653
   },
   "functions": [
     {
@@ -67,7 +67,7 @@
       "signature": ""
     },
     {
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": true,
       "name": "add_manual_time_entry",
       "security_sensitive": true,
@@ -144,7 +144,7 @@
       "signature": ""
     },
     {
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": false,
       "name": "approve_time_off",
       "security_sensitive": true,
@@ -161,6 +161,27 @@
       "defined_in": "20260909115925_operational_hardening_20260909120000.sql",
       "frontend_referenced": false,
       "name": "assert_posted_journal_entry_balanced",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
+      "frontend_referenced": false,
+      "name": "assert_time_entry_tenant",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
+      "frontend_referenced": false,
+      "name": "assert_time_off_request_tenant",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
+      "frontend_referenced": false,
+      "name": "assert_timesheet_tenant",
       "security_sensitive": true,
       "signature": ""
     },
@@ -1187,7 +1208,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008212000_timesheet_decision_guard_and_repair.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": true,
       "name": "decide_timesheet",
       "security_sensitive": true,
@@ -1257,7 +1278,7 @@
       "signature": ""
     },
     {
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": false,
       "name": "deny_time_off",
       "security_sensitive": true,
@@ -1761,8 +1782,8 @@
       "signature": ""
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
+      "frontend_referenced": false,
       "name": "get_active_time_entry",
       "security_sensitive": true,
       "signature": ""
@@ -3021,7 +3042,7 @@
       "signature": ""
     },
     {
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": false,
       "name": "recompute_timesheet_totals",
       "security_sensitive": true,
@@ -3280,9 +3301,16 @@
       "signature": ""
     },
     {
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": true,
       "name": "request_time_off",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
+      "frontend_referenced": false,
+      "name": "require_active_staff_in_business",
       "security_sensitive": true,
       "signature": ""
     },
@@ -4029,7 +4057,7 @@
       "signature": ""
     },
     {
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": true,
       "name": "start_time_tracking",
       "security_sensitive": true,
@@ -4043,7 +4071,7 @@
       "signature": ""
     },
     {
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": true,
       "name": "stop_time_tracking",
       "security_sensitive": true,
@@ -4064,7 +4092,7 @@
       "signature": ""
     },
     {
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": true,
       "name": "submit_timesheet",
       "security_sensitive": true,
@@ -4155,7 +4183,7 @@
       "signature": ""
     },
     {
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "20261111200000_time_tracking_workspace_scope.sql",
       "frontend_referenced": false,
       "name": "timesheet_recompute_on_entry_change",
       "security_sensitive": true,
