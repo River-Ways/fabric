@@ -40,6 +40,7 @@ export default function ExpenseClaimsPage() {
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
+  const [approvedForReimbursement, setApprovedForReimbursement] = useState<ExpenseClaim[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
@@ -96,6 +97,18 @@ export default function ExpenseClaimsPage() {
         if (approvalsError) throw approvalsError
 
         setPendingApprovals(pending || [])
+
+        const { data: approved, error: reimbursementQueueError } = await supabase
+          .from('expense_claims')
+          .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', staff.business_id)
+          .eq('status', 'approved')
+          .order('approved_at', { ascending: true })
+        if (reimbursementQueueError) throw reimbursementQueueError
+        setApprovedForReimbursement(approved || [])
+      } else {
+        setPendingApprovals([])
+        setApprovedForReimbursement([])
       }
 
       setCategories(cats || [])
@@ -123,6 +136,48 @@ export default function ExpenseClaimsPage() {
       await loadData()
     } catch (e) {
       alert('The claim was not approved: ' + (e instanceof Error ? e.message : String(e)))
+    }
+  }
+
+  async function handleRecordReimbursement(claim: ExpenseClaim) {
+    const paymentReference = prompt('Enter the bank/payment transaction reference:')
+    if (!paymentReference?.trim()) return
+    const paidAmountText = prompt(`Confirm the amount actually paid (claim amount: ${claim.currency} ${formatNumber(claim.amount)}):`, String(claim.amount))
+    if (paidAmountText === null) return
+    const paidAmount = Number(paidAmountText)
+    if (!Number.isFinite(paidAmount) || paidAmount <= 0) {
+      alert('Enter a valid positive paid amount.')
+      return
+    }
+    const currency = prompt('Confirm the payment currency:', claim.currency)
+    if (!currency?.trim()) return
+    const paymentDate = prompt('Enter the payment date (YYYY-MM-DD):', new Date().toISOString().slice(0, 10))
+    if (!paymentDate?.trim()) return
+    const evidenceUrl = prompt('Paste the HTTPS bank statement or transfer evidence link:')
+    if (!evidenceUrl?.trim()) return
+    if (!/^https:\/\//i.test(evidenceUrl.trim())) {
+      alert('Payment evidence must be an HTTPS link.')
+      return
+    }
+    const note = prompt('Optional reconciliation note (for example, statement line checked):') || null
+    try {
+      const { data, error } = await supabase.rpc('record_expense_reimbursement', {
+        p_claim_id: claim.id,
+        p_payment_reference: paymentReference.trim(),
+        p_paid_amount: paidAmount,
+        p_currency: currency.trim().toUpperCase(),
+        p_payment_date: paymentDate.trim(),
+        p_evidence_url: evidenceUrl.trim(),
+        p_reconciliation_note: note?.trim() || null,
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.claim_id !== claim.id || result.status !== 'reimbursed' || !result.reimbursement_id) {
+        throw new Error('The server did not confirm reimbursement reconciliation.')
+      }
+      await loadData()
+    } catch (e) {
+      alert('Reimbursement was not recorded: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -369,7 +424,7 @@ export default function ExpenseClaimsPage() {
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
           <div className="p-4 border-b border-[var(--av-border)]">
             <h2 className="font-semibold">Pending Approvals</h2>
-            <p className="mt-1 text-sm text-[var(--av-text-muted)]">Approval records the decision only. Reimbursement is not marked complete until a payment is verified and reconciled.</p>
+            <p className="mt-1 text-sm text-[var(--av-text-muted)]">Approval authorizes the claim; it does not move money. Record reimbursement only after matching the payment against your bank or payment-provider evidence. Avenize stores your reconciliation record but does not independently verify the transfer.</p>
           </div>
 
           {pendingApprovals.length === 0 ? (
@@ -438,6 +493,31 @@ export default function ExpenseClaimsPage() {
               ))}
             </div>
           )}
+
+          <div className="border-t border-[var(--av-border)] p-4">
+            <div className="mb-3">
+              <h3 className="font-semibold">Approved · Awaiting reimbursement</h3>
+              <p className="mt-1 text-sm text-[var(--av-text-muted)]">These claims are approved but have no reimbursement record yet. Reconcile against external payment evidence before recording.</p>
+            </div>
+            {approvedForReimbursement.length === 0 ? (
+              <AvenizeState kind="empty" title="No approved claims awaiting reimbursement" description="Approved claims will appear here until finance records their reimbursement." />
+            ) : (
+              <div className="divide-y divide-[var(--av-border)]">
+                {approvedForReimbursement.map(claim => (
+                  <div key={claim.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <div className="min-w-0">
+                      <div className="font-medium">{claim.staff?.full_name || 'Staff'} · {claim.description}</div>
+                      <div className="text-sm text-[var(--av-text-muted)]">{claim.category?.name || 'Uncategorised'} · {formatDate(claim.expense_date)}</div>
+                      <div className="mt-1 font-semibold">{claim.currency} {formatNumber(claim.amount)}</div>
+                    </div>
+                    <button type="button" onClick={() => handleRecordReimbursement(claim)} className="min-h-10 rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-[var(--av-on-primary)]">
+                      Record reimbursement
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
