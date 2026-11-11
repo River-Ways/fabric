@@ -106,7 +106,7 @@ RESET ROLE;
 SELECT set_config('request.jwt.claims', json_build_object('sub','59990000-0000-0000-0000-000000000202','role','authenticated')::TEXT, FALSE);
 SET LOCAL ROLE authenticated;
 DO $manager_review_workflow$
-DECLARE v_count INTEGER; v_review_id UUID; v_saved public.performance_reviews%ROWTYPE; v_history INTEGER;
+DECLARE v_count INTEGER; v_review_id UUID; v_saved public.performance_reviews%ROWTYPE;
 BEGIN
   SELECT count(*) INTO v_count FROM public.performance_reviews;
   IF v_count <> 3 THEN
@@ -127,23 +127,11 @@ BEGIN
      OR v_saved.ratings->>'teamwork' <> '5' THEN
     RAISE EXCEPTION 'TEST FAIL: guarded review save did not bind reviewer, business and canonical ratings';
   END IF;
-  SELECT count(*) INTO v_history FROM public.performance_review_history
-  WHERE review_id = v_review_id AND action = 'created';
-  IF v_history <> 1 THEN
-    RAISE EXCEPTION 'TEST FAIL: review create audit was not written';
-  END IF;
-
   PERFORM public.save_performance_review(
     '59990000-0000-0000-0000-000000000101', v_review_id,
     '59990000-0000-0000-0000-000000000304', '2026 Q4',
     4,4,4,4,4,'Goals','Next goals','Strengths','Improvements'
   );
-  SELECT count(*) INTO v_history FROM public.performance_review_history
-  WHERE review_id = v_review_id AND action IN ('created','updated');
-  IF v_history <> 2 THEN
-    RAISE EXCEPTION 'TEST FAIL: review update audit was not written';
-  END IF;
-
   BEGIN
     PERFORM public.save_performance_review(
       '59990000-0000-0000-0000-000000000101', NULL,
@@ -174,6 +162,19 @@ END
 $manager_review_workflow$;
 RESET ROLE;
 
+SELECT set_config('request.jwt.claims', json_build_object('sub','59990000-0000-0000-0000-000000000205','role','authenticated')::TEXT, FALSE);
+SET LOCAL ROLE authenticated;
+DO $foreign_review_privacy$
+BEGIN
+  IF (SELECT count(*) FROM public.performance_reviews) <> 1
+     OR EXISTS (SELECT 1 FROM public.performance_reviews WHERE business_id='59990000-0000-0000-0000-000000000101') THEN
+    RAISE EXCEPTION 'TEST FAIL: foreign employee can read another business performance review';
+  END IF;
+  RAISE NOTICE 'PASS: foreign employee sees only own business review';
+END
+$foreign_review_privacy$;
+RESET ROLE;
+
 SELECT set_config('request.jwt.claims', json_build_object('sub','59990000-0000-0000-0000-000000000201','role','authenticated')::TEXT, FALSE);
 SET LOCAL ROLE authenticated;
 DO $owner_review_delete$
@@ -188,12 +189,20 @@ $owner_review_delete$;
 RESET ROLE;
 
 DO $history_survives_delete$
+DECLARE v_saved_review UUID; v_change_events INTEGER;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.performance_review_history
     WHERE review_id='59990000-0000-0000-0000-000000000402' AND action='deleted'
   ) THEN
     RAISE EXCEPTION 'TEST FAIL: deleted review audit snapshot was lost';
+  END IF;
+  SELECT id INTO v_saved_review FROM public.performance_reviews
+  WHERE staff_id='59990000-0000-0000-0000-000000000304' AND review_period='2026 Q4';
+  SELECT count(*) INTO v_change_events FROM public.performance_review_history
+  WHERE review_id=v_saved_review AND action IN ('created','updated');
+  IF v_change_events <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: create/update audit snapshots missing (count %)', v_change_events;
   END IF;
   IF has_table_privilege('authenticated', 'public.performance_review_history', 'SELECT') THEN
     RAISE EXCEPTION 'TEST FAIL: clients can read internal performance history table directly';
