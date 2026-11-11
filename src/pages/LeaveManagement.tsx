@@ -444,23 +444,49 @@ export default function LeaveManagementPage() {
       )}
 
       {rejectTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !rejectBusy) setRejectTarget(null) }}>
-          <div role="dialog" aria-modal="true" aria-labelledby="leave-reject-title" className="w-full max-w-lg rounded-2xl bg-[var(--av-surface-elevated)] p-6 shadow-xl">
-            <h2 id="leave-reject-title" className="text-lg font-semibold text-[var(--av-text)]">Reject leave request</h2>
-            <p className="mt-2 text-sm text-[var(--av-text-secondary)]">
-              {rejectTarget.requester?.name || rejectTarget.requester?.full_name || 'Employee'} · {formatDate(rejectTarget.request.start_date)} – {formatDate(rejectTarget.request.end_date)}
-            </p>
-            <label className="mt-4 block space-y-2 text-sm">
-              <span className="font-medium text-[var(--av-text)]">Rejection reason</span>
-              <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)} disabled={rejectBusy} required minLength={8} maxLength={1000} rows={4} placeholder="Explain why this request cannot be approved…" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-[var(--av-text)] disabled:opacity-60" />
-              <span className="text-xs text-[var(--av-text-muted)]">8–1,000 characters. This reason is saved with the leave decision.</span>
-            </label>
-            <div className="mt-5 flex justify-end gap-3">
-              <button type="button" onClick={() => setRejectTarget(null)} disabled={rejectBusy} className="rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm font-medium disabled:opacity-50">Cancel</button>
-              <button type="button" onClick={() => void confirmReject()} disabled={rejectBusy || rejectReason.trim().length < 8} className="rounded-xl bg-[var(--av-danger)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{rejectBusy ? 'Recording…' : 'Record rejection'}</button>
+        <AvenizeOverlay
+          open
+          onOpenChange={(open) => { if (!open && !rejectBusy) setRejectTarget(null) }}
+          kind="modal"
+          side="center"
+          ariaLabel="Reject leave request"
+        >
+          <div className="av-modal-panel flex w-full max-w-lg flex-col">
+            <div className="border-b border-[var(--av-border)] px-6 py-5">
+              <h2 id="leave-reject-title" className="text-lg font-semibold text-[var(--av-text)]">Reject leave request</h2>
+              <p className="mt-2 text-sm text-[var(--av-text-secondary)]">
+                {rejectTarget.requester?.name || rejectTarget.requester?.full_name || 'Employee'} · {formatDate(rejectTarget.request.start_date)} – {formatDate(rejectTarget.request.end_date)}
+              </p>
+            </div>
+            <form
+              id="leave-reject-form"
+              onSubmit={(event) => { event.preventDefault(); void confirmReject() }}
+              className="space-y-4 p-6"
+            >
+              <label className="block space-y-2 text-sm">
+                <span className="font-medium text-[var(--av-text)]">Rejection reason</span>
+                <textarea
+                  value={rejectReason}
+                  onChange={event => setRejectReason(event.target.value)}
+                  disabled={rejectBusy}
+                  required
+                  minLength={8}
+                  maxLength={1000}
+                  rows={4}
+                  placeholder="Explain why this request cannot be approved…"
+                  className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-[var(--av-text)] disabled:opacity-60"
+                />
+                <span className="text-xs text-[var(--av-text-muted)]">8–1,000 characters. This reason is saved with the leave decision.</span>
+              </label>
+            </form>
+            <div className="px-6 pb-5">
+              <AvenizeActionFooter
+                secondary={{ label: 'Cancel', onClick: () => setRejectTarget(null), disabled: rejectBusy }}
+                primary={{ label: rejectBusy ? 'Recording…' : 'Record rejection', type: 'submit', form: 'leave-reject-form', loading: rejectBusy, disabled: rejectBusy || rejectReason.trim().length < 8 }}
+              />
             </div>
           </div>
-        </div>
+        </AvenizeOverlay>
       )}
 
       {/* Request Leave Modal */}
