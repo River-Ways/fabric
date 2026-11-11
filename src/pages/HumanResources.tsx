@@ -487,7 +487,7 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
 
   const todayKey = businessDateKey(new Date(), timezone)
   const todayRecord = records.find(record => record.date === todayKey)
-  const checkedIn = Boolean(todayRecord?.check_in_at && !todayRecord?.check_out_at)
+  const checkedIn = Boolean((todayRecord?.check_in_at || todayRecord?.check_in) && !(todayRecord?.check_out_at || todayRecord?.check_out))
 
   return (
     <div>
