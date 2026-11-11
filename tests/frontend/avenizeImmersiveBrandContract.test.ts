@@ -114,6 +114,19 @@ describe('Avenize immersive public identity contract', () => {
     expect(constitution).toContain('[data-avenize-surface="public"] [class*="border-black/"]')
   })
 
+  it('makes empty states actionable and loading states informative without fake progress', () => {
+    const state = read('src/components/AvenizeState.tsx')
+    expect(state).toContain('A clear space to begin')
+    expect(state).toContain('Start with one useful action')
+    expect(state).toContain('We’re bringing the latest information into view')
+    expect(state).toContain('av-state-loading-preview')
+    expect(state).toContain('aria-hidden="true"')
+    expect(state).not.toMatch(/\b(progress|percent|percentage)\s*[:=]/i)
+    expect(constitution).toContain('.av-state-loading-line')
+    expect(constitution).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(constitution).toContain('@media (forced-colors: active)')
+  })
+
   it('keeps empty and first-use state panels on a theme-aware surface', () => {
     expect(constitution).toContain('.av-state {')
     expect(constitution).toContain('background-color: var(--av-design-surface)')
