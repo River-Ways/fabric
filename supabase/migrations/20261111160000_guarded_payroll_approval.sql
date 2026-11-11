@@ -12,13 +12,43 @@ CREATE INDEX IF NOT EXISTS idx_payroll_run_actions_business_created
   ON public.payroll_run_actions(business_id, created_at DESC);
 ALTER TABLE public.payroll_run_actions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS payroll_run_actions_select_active_member ON public.payroll_run_actions;
-CREATE POLICY payroll_run_actions_select_active_member ON public.payroll_run_actions
+CREATE POLICY payroll_run_actions_select_finance ON public.payroll_run_actions
   FOR SELECT USING (EXISTS (
     SELECT 1 FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND s.business_id = payroll_run_actions.business_id
+      AND s.role IN ('owner', 'admin', 'manager')
       AND COALESCE(s.active, true) = true
       AND COALESCE(s.is_active, true) = true
+  ));
+
+-- Salary amounts and payroll run totals are finance-only, not business-wide data.
+DROP POLICY IF EXISTS "Payroll viewable by owners" ON public.payroll_runs;
+CREATE POLICY payroll_runs_select_finance
+  ON public.payroll_runs FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = payroll_runs.business_id
+      AND s.role IN ('owner', 'admin', 'manager')
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ));
+
+DROP POLICY IF EXISTS "payroll_items business read" ON public.payroll_items;
+DROP POLICY IF EXISTS "payroll_items business write" ON public.payroll_items;
+CREATE POLICY payroll_items_select_finance
+  ON public.payroll_items FOR SELECT
+  USING (EXISTS (
+    SELECT 1
+    FROM public.payroll_runs pr
+    JOIN public.staff s
+      ON s.user_id = auth.uid()
+     AND s.business_id = pr.business_id
+     AND s.role IN ('owner', 'admin', 'manager')
+     AND COALESCE(s.active, true) = true
+     AND COALESCE(s.is_active, true) = true
+    WHERE pr.id = payroll_items.payroll_run_id
   ));
 REVOKE ALL ON public.payroll_run_actions FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.payroll_run_actions TO authenticated;
