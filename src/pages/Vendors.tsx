@@ -152,11 +152,11 @@ export default function Vendors() {
         <EmptyState
           icon={Building2}
           title="No vendors yet"
-          description="Add a supplier so you can create purchase orders against them"
+          description={canManageVendors ? "Add a supplier so you can create purchase orders against them." : "No suppliers have been added to this workspace yet. Ask an owner, admin or manager to add the first vendor."}
           action={canManageVendors ? { label: 'New Vendor', onClick: openCreate } : undefined}
           gamified
-          hint="Every order you receive starts with a vendor. Add your first supplier and the rest of your procurement flow unlocks."
-          tip="Add the vendor's name, contact, and payment terms — you can fill the rest later."
+          hint={canManageVendors ? "Every order you receive starts with a vendor. Add your first supplier and the rest of your procurement flow unlocks." : "Once a vendor is added, it will appear here and in the purchase-order workspace."}
+          tip={canManageVendors ? "Add the vendor's name, contact, and payment terms — you can fill the rest later." : "Vendor records are managed by owners, admins and managers."}
         />
       ) : (
         <>
