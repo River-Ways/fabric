@@ -39,6 +39,7 @@ AS $$
 DECLARE
   v_po public.purchase_orders%ROWTYPE;
   v_actor_id UUID;
+  v_actor_role TEXT;
   v_vendor_business UUID;
   v_invoice_id UUID;
 BEGIN
@@ -57,7 +58,7 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Purchase order not found'; END IF;
 
-  SELECT s.id INTO v_actor_id
+  SELECT s.id, s.role INTO v_actor_id, v_actor_role
   FROM public.staff s
   WHERE s.user_id = auth.uid()
     AND s.business_id = v_po.business_id
@@ -65,6 +66,9 @@ BEGIN
     AND COALESCE(s.is_active, true) = true
   LIMIT 1;
   IF v_actor_id IS NULL THEN RAISE EXCEPTION 'You are not an active member of this purchase-order business'; END IF;
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Only an owner, admin, or manager can record vendor invoices';
+  END IF;
 
   SELECT v.business_id INTO v_vendor_business
   FROM public.vendors v
