@@ -162,6 +162,42 @@ BEGIN
 END
 $payroll_privacy$;
 
+DO $legacy_payroll_entries_privacy$
+BEGIN
+  PERFORM 1 FROM public.payroll_entries LIMIT 1;
+  RAISE EXCEPTION 'TEST FAIL: ordinary staff can read the legacy payroll entries table';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'PASS: legacy payroll entries are not exposed to ordinary staff';
+END
+$legacy_payroll_entries_privacy$;
+
+DO $payroll_write_guards$
+BEGIN
+  BEGIN
+    UPDATE public.payroll_runs SET total_net = 1
+    WHERE id = 'e5203000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff updated payroll totals directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct payroll run updates are denied';
+  END;
+
+  BEGIN
+    INSERT INTO public.payroll_runs (business_id, period_start, period_end, status)
+    VALUES ('e5202000-0000-0000-0000-000000000001', '2026-05-01', '2026-05-31', 'draft');
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff inserted payroll runs directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct payroll run inserts are denied';
+  END;
+
+  BEGIN
+    DELETE FROM public.payroll_runs WHERE id = 'e5203000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff deleted payroll runs directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct payroll run deletes are denied';
+  END;
+END
+$payroll_write_guards$;
+
 DO $staff$
 BEGIN
  PERFORM public.approve_payroll_run('e5203000-0000-0000-0000-000000000002');
