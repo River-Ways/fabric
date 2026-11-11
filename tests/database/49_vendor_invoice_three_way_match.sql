@@ -71,6 +71,36 @@ SELECT set_config(
   FALSE
 );
 
+DO $input_validation$
+BEGIN
+  BEGIN
+    PERFORM public.record_vendor_invoice('e4904000-0000-0000-0000-000000000001','AB',200,'NGN',NULL,NULL,NULL);
+    RAISE EXCEPTION 'TEST FAIL: short invoice number was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%3 to 120 characters%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.record_vendor_invoice('e4904000-0000-0000-0000-000000000001','SUP-INV-BAD-CURRENCY',200,'USDX',NULL,NULL,NULL);
+    RAISE EXCEPTION 'TEST FAIL: invalid currency code was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%three-letter ISO currency code%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.record_vendor_invoice('e4904000-0000-0000-0000-000000000001','SUP-INV-ROUNDING',0.001,'NGN',NULL,NULL,NULL);
+    RAISE EXCEPTION 'TEST FAIL: amount rounded to zero was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%after currency rounding%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.record_vendor_invoice('e4904000-0000-0000-0000-000000000001','SUP-INV-DATES',200,'NGN',CURRENT_DATE,CURRENT_DATE - 1,NULL);
+    RAISE EXCEPTION 'TEST FAIL: due date before invoice date was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%earlier than its invoice date%' THEN RAISE; END IF;
+  END;
+  RAISE NOTICE 'PASS: vendor invoice reference, currency, rounded amount and date validations';
+END
+$input_validation$;
+
 SELECT public.record_vendor_invoice(
   'e4904000-0000-0000-0000-000000000001',
   'SUP-INV-001', 200, 'NGN', CURRENT_DATE, CURRENT_DATE + 30, 'Two units received'
