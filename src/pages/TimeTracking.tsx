@@ -1,5 +1,5 @@
 import { formatDate, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -125,6 +125,7 @@ export default function TimeTracking() {
     id: string; status: string; total_minutes: number; billable_minutes: number;
   } | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const loadSequence = useRef(0)
 
   // Manual entry form
   const [manualForm, setManualForm] = useState({
@@ -152,7 +153,12 @@ export default function TimeTracking() {
 
   async function loadData() {
     if (!timezoneLoaded) return
+    const requestId = ++loadSequence.current
     if (!staff?.id || !staff?.business_id) {
+      setEntries([])
+      setSummaries([])
+      setTimesheet(null)
+      setActiveEntry(null)
       setLoadError('Sign in with an active staff profile to view time records.')
       setLoading(false)
       return
@@ -164,6 +170,7 @@ export default function TimeTracking() {
       // Check for active entry
       const { data: active, error: activeError } = await supabase.rpc('get_active_time_entry')
       if (activeError) throw activeError
+      if (requestId !== loadSequence.current) return
       if (active && active.length > 0) {
         setActiveEntry(active[0] as TimeEntry)
         const start = new Date(active[0].start_time).getTime()
@@ -189,6 +196,7 @@ export default function TimeTracking() {
         .order('start_time', { ascending: false })
       if (entriesError) throw entriesError
 
+      if (requestId !== loadSequence.current) return
       // Replace the week slice even when it is empty; otherwise changing
       // weeks can leave the previous week's entries visible as current data.
       setEntries((entriesData ?? []) as any[])
@@ -203,9 +211,8 @@ export default function TimeTracking() {
         .order('date')
       if (summaryError) throw summaryError
 
-      if (summaryData) {
-        setSummaries(summaryData as DailySummary[])
-      }
+      if (requestId !== loadSequence.current) return
+      setSummaries((summaryData ?? []) as DailySummary[])
 
       // Load the week's timesheet (if any) so we can show its approval
       // status and gate editing once submitted/approved.
@@ -217,12 +224,14 @@ export default function TimeTracking() {
         .eq('week_start', ws)
         .maybeSingle()
       if (timesheetError) throw timesheetError
+      if (requestId !== loadSequence.current) return
       setTimesheet(ts as any)
     } catch (error) {
+      if (requestId !== loadSequence.current) return
       console.error('Time tracking data could not be loaded:', error)
       setLoadError('Time entries, daily summaries or timesheet status could not be loaded. Existing records have been preserved.')
     } finally {
-      setLoading(false)
+      if (requestId === loadSequence.current) setLoading(false)
     }
   }
 
@@ -264,6 +273,7 @@ export default function TimeTracking() {
   useEffect(() => {
     if (!timezoneLoaded) return
     void loadData()
+    return () => { loadSequence.current += 1 }
   }, [staff?.id, staff?.business_id, weekStart, timezoneLoaded])
 
   // Timer effect
