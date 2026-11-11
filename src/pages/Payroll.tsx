@@ -93,22 +93,28 @@ export default function PayrollPage() {
     period_end: '',
   })
 
+  const canViewPayroll = ['owner', 'admin', 'manager'].includes(staff?.role || '')
   const canManage = staff ? hasPermission(staff.role || 'staff', 'payroll', 'manage') : false
   const canApprove = staff ? hasPermission(staff.role || 'staff', 'payroll', 'approve') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
+    if (staff?.business_id && canViewPayroll) {
       void fetchPayrollRuns()
-      void fetchStaff()
+      if (canManage) void fetchStaff()
+    } else if (staff?.business_id) {
+      setPayrollRuns([])
+      setLoading(false)
+      setLoadError(null)
+      setStaffLoadError(null)
     } else {
       setLoadError('Choose a business workspace to view payroll records.')
       setLoading(false)
       setStaffLoadError('An active business workspace is required to load staff for payroll.')
     }
-  }, [staff?.business_id])
+  }, [staff?.business_id, staff?.role, canViewPayroll, canManage])
 
   async function fetchPayrollRuns() {
-    if (!staff?.business_id) {
+    if (!staff?.business_id || !canViewPayroll) {
       setLoadError('Choose a business workspace to view payroll records.')
       setLoading(false)
       return
@@ -138,7 +144,7 @@ export default function PayrollPage() {
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) {
+    if (!staff?.business_id || !canManage) {
       setStaffLoadError('An active business workspace is required to load staff for payroll.')
       return
     }
@@ -161,6 +167,7 @@ export default function PayrollPage() {
   }
 
   async function fetchPayrollItems(runId: string) {
+    if (!canViewPayroll) return
     setItemsLoading(true)
     setItemsError(null)
     setSelectedItems([])
@@ -201,6 +208,19 @@ export default function PayrollPage() {
 
     return { totalRuns, pendingRuns, paidRuns, totalPaid }
   }, [payrollRuns])
+
+  if (staff?.business_id && !canViewPayroll) {
+    return (
+      <div className="pb-20">
+        <AvenizePageHeader title="Payroll" description="Restricted workforce compensation workspace." />
+        <AvenizeState
+          kind="empty"
+          title="Payroll access is restricted"
+          description="Payroll runs contain salary totals, employee pay lines and bank details. Only owners, admins and managers can view this workspace. Ask an authorized business administrator if you need payroll access."
+        />
+      </div>
+    )
+  }
 
   if (loading) return <div className="pb-20"><AvenizePageHeader title="Payroll" description="Run payroll, review employee pay and track approvals." /><AvenizeState kind="loading" title="Loading payroll" description="Checking payroll runs and active staff records." /></div>
   if (loadError) return <div className="pb-20"><AvenizePageHeader title="Payroll" description="Run payroll, review employee pay and track approvals." /><AvenizeState kind="error" title="Payroll records are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void fetchPayrollRuns() }} /></div>
