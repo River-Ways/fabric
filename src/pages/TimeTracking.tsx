@@ -1,7 +1,8 @@
 import { formatDate, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
@@ -42,6 +43,9 @@ const LEAVE_TYPES = [
 
 export default function TimeTracking() {
   const { staff } = useAuth()
+  const { businessId, activeStaffId, staffMembershipCount, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
+  const legacyRpcSafe = Boolean(businessId && activeStaffId && staff?.id === activeStaffId && staff?.business_id === businessId && staffMembershipCount === 1)
+  const requestIdRef = useRef(0)
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -91,81 +95,64 @@ export default function TimeTracking() {
   }
 
   async function loadData() {
-    if (!staff?.id) {
-      setLoadError('Sign in with an active staff profile to view time records.')
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = businessId
+    const targetStaffId = activeStaffId
+    if (!targetBusinessId || !targetStaffId) {
+      setActiveEntry(null)
+      setEntries([])
+      setSummaries([])
+      setTimesheet(null)
+      setLoadError(workspaceStaffError ?? 'Choose a workspace with a linked employee profile to view time records.')
       setLoading(false)
       return
     }
     setLoading(true)
     setLoadError(null)
-
     try {
-      // Check for active entry
-      const { data: active, error: activeError } = await supabase.rpc('get_active_time_entry')
+      const { data: active, error: activeError } = await supabase.from('time_entries').select('*')
+        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId).eq('status', 'active').maybeSingle()
       if (activeError) throw activeError
-      if (active && active.length > 0) {
-        setActiveEntry(active[0] as TimeEntry)
-        const start = new Date(active[0].start_time).getTime()
-        setElapsed(Math.floor((Date.now() - start) / 1000))
+      if (requestId !== requestIdRef.current) return
+      if (active) {
+        setActiveEntry(active as TimeEntry)
+        setElapsed(Math.floor((Date.now() - new Date(active.start_time).getTime()) / 1000))
       } else {
         setActiveEntry(null)
         setElapsed(0)
       }
-
-      // Load entries for the week
       const startDate = weekStart.toISOString().split('T')[0]
-      const endDate = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-
-      const { data: entriesData, error: entriesError } = await supabase
-        .from('time_entries')
+      const endDate = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
+      const endExclusive = new Date(weekStart.getTime() + 7 * 86400000).toISOString()
+      const { data: entriesData, error: entriesError } = await supabase.from('time_entries')
         .select('*, task:tasks(title), project:projects(name)')
-        .eq('staff_id', staff?.id)
-        .gte('start_time', startDate)
-        .lte('start_time', endDate)
+        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId)
+        .gte('start_time', startDate).lt('start_time', endExclusive)
         .order('start_time', { ascending: false })
       if (entriesError) throw entriesError
-
-      // Replace the week slice even when it is empty; otherwise changing
-      // weeks can leave the previous week's entries visible as current data.
+      if (requestId !== requestIdRef.current) return
       setEntries((entriesData ?? []) as any[])
-
-      // Load daily summaries
-      const { data: summaryData, error: summaryError } = await supabase
-        .from('daily_time_summaries')
-        .select('*')
-        .eq('staff_id', staff?.id)
-        .gte('date', startDate)
-        .lte('date', endDate)
-        .order('date')
+      const { data: summaryData, error: summaryError } = await supabase.from('daily_time_summaries')
+        .select('*').eq('business_id', targetBusinessId).eq('staff_id', targetStaffId)
+        .gte('date', startDate).lte('date', endDate).order('date')
       if (summaryError) throw summaryError
-
-      if (summaryData) {
-        setSummaries(summaryData as DailySummary[])
-      }
-
-      // Load the week's timesheet (if any) so we can show its approval
-      // status and gate editing once submitted/approved.
+      if (requestId !== requestIdRef.current) return
+      setSummaries((summaryData ?? []) as DailySummary[])
       const ws = weekStart.toISOString().split('T')[0]
-      const { data: ts, error: timesheetError } = await supabase
-        .from('timesheets')
+      const { data: ts, error: timesheetError } = await supabase.from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
-        .eq('staff_id', staff?.id)
-        .eq('week_start', ws)
-        .maybeSingle()
+        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId).eq('week_start', ws).maybeSingle()
       if (timesheetError) throw timesheetError
+      if (requestId !== requestIdRef.current) return
       setTimesheet(ts as any)
     } catch (error) {
+      if (requestId !== requestIdRef.current) return
       console.error('Time tracking data could not be loaded:', error)
       setLoadError('Time entries, daily summaries or timesheet status could not be loaded. Existing records have been preserved.')
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
   }
-
-  useEffect(() => {
-    loadData()
-  }, [staff?.id, weekStart])
-
   // Timer effect
   useEffect(() => {
     if (!activeEntry) return
@@ -177,6 +164,7 @@ export default function TimeTracking() {
   }, [activeEntry])
 
   async function handleStart() {
+    if (!legacyRpcSafe) { showToast('Timer actions are paused here because the current server timer is tied to your primary employee membership. Use that workspace until the workspace-safe timer update is released.', 'error'); return }
     setSaving(true)
     const { error } = await supabase.rpc('start_time_tracking', {
       p_description: 'Working...',
@@ -191,6 +179,7 @@ export default function TimeTracking() {
   }
 
   async function handleStop() {
+    if (!legacyRpcSafe) { showToast('Timer actions are paused here because the current server timer is tied to your primary employee membership.', 'error'); return }
     setSaving(true)
     const { error } = await supabase.rpc('stop_time_tracking')
     if (error) {
@@ -205,6 +194,7 @@ export default function TimeTracking() {
   }
 
   async function handleAddManual() {
+    if (!legacyRpcSafe) { showToast('Manual time entry is paused until this workspace has a workspace-safe time-tracking action.', 'error'); return }
     setSaving(true)
     const startTime = `${manualForm.date}T${manualForm.startTime}:00`
     const endTime = `${manualForm.date}T${manualForm.endTime}:00`
@@ -227,6 +217,7 @@ export default function TimeTracking() {
   }
 
   async function handleRequestTimeOff() {
+    if (!legacyRpcSafe) { showToast('Time-off requests are paused until the workspace-safe HR action is available.', 'error'); return }
     if (!timeOffForm.startDate || !timeOffForm.endDate) {
       showToast('Select dates', 'error')
       return
@@ -254,7 +245,7 @@ export default function TimeTracking() {
   // Uses the submit_timesheet RPC which flips status, recomputes totals,
   // links entries, and creates an approvals-engine request.
   async function submitWeek() {
-    if (!staff?.id) return
+    if (!legacyRpcSafe || !businessId || !activeStaffId) { showToast('Timesheet submission is paused until workspace-safe approval actions are available.', 'error'); return }
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
@@ -265,7 +256,7 @@ export default function TimeTracking() {
       const { data: ts, error: tsErr } = await supabase
         .from('timesheets')
         .upsert({
-          business_id: staff.business_id, staff_id: staff.id,
+          business_id: businessId, staff_id: activeStaffId,
           week_start: ws, week_end: we, status: 'draft',
         }, { onConflict: 'staff_id,week_start' })
         .select('id')
@@ -274,14 +265,15 @@ export default function TimeTracking() {
       // Attach this week's entries to the timesheet so totals lock.
       const { error: attachErr } = await supabase.from('time_entries')
         .update({ timesheet_id: ts.id })
-        .eq('staff_id', staff.id)
+        .eq('business_id', businessId)
+        .eq('staff_id', activeStaffId)
         .gte('start_time', ws)
         .lte('start_time', we + 'T23:59:59')
       // Submitting with unattached entries would lock a timesheet whose totals
       // are wrong, so stop rather than proceed.
       if (attachErr) throw attachErr
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
-        p_timesheet_id: ts.id, p_submitter_id: staff.id,
+        p_timesheet_id: ts.id, p_submitter_id: activeStaffId,
       })
       if (rpcErr) throw rpcErr
       showToast('Week submitted for approval', 'success')
@@ -297,7 +289,7 @@ export default function TimeTracking() {
   // Manager-side approve/reject (the action handler in Approvals calls the
   // decide_timesheet RPC; this UI button is a convenience for managers).
   async function decideTimesheet(decision: 'approved' | 'rejected') {
-    if (!staff?.id || !timesheet) return
+    if (!legacyRpcSafe || !activeStaffId || !timesheet) { showToast('Timesheet decisions are paused until workspace-safe approval actions are available.', 'error'); return }
     const reason = decision === 'rejected'
       ? prompt('Reason for rejection?') || ''
       : ''
@@ -305,7 +297,7 @@ export default function TimeTracking() {
     try {
       const { error } = await supabase.rpc('decide_timesheet', {
         p_timesheet_id: timesheet.id, p_decision: decision,
-        p_approver_id: staff.id, p_reason: reason,
+        p_approver_id: activeStaffId, p_reason: reason,
       })
       if (error) throw error
       showToast(decision === 'approved' ? 'Timesheet approved' : 'Timesheet rejected', 'info')
@@ -332,17 +324,19 @@ export default function TimeTracking() {
   return (
     <EntitlementGate feature="time_tracking" modal={true}>
     <div className="pb-20">
+      {!workspaceStaffLoading && (!activeStaffId || workspaceStaffError) && <AvenizeState kind="partial" compact title="Employee profile needed" description={workspaceStaffError ?? 'Link your employee profile to this workspace to view your time records.'} />}
+      {!workspaceStaffLoading && activeStaffId && !legacyRpcSafe && <AvenizeState kind="partial" compact title="Some time actions are temporarily limited" description="Time records are scoped to this workspace. The current timer, manual-entry, leave and timesheet RPCs still resolve your primary employee membership, so those actions are paused in this workspace until the server-side workspace upgrade is completed." />}
       <AvenizePageHeader title="Time Tracking" description="Track your work hours and request time off">
         <div className="flex gap-2">
           <button
-            onClick={() => setShowManualModal(true)}
+            onClick={() => setShowManualModal(true)} disabled={!legacyRpcSafe}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <Plus size={14} />
             Manual
           </button>
           <button
-            onClick={() => setShowTimeOffModal(true)}
+            onClick={() => setShowTimeOffModal(true)} disabled={!legacyRpcSafe}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <Calendar size={14} />
@@ -360,7 +354,7 @@ export default function TimeTracking() {
           <div className="flex justify-center gap-3">
             {activeEntry ? (
               <button
-                onClick={handleStop}
+                onClick={handleStop} disabled={saving || !legacyRpcSafe}
                 disabled={saving}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium disabled:opacity-50"
               >
@@ -369,7 +363,7 @@ export default function TimeTracking() {
               </button>
             ) : (
               <button
-                onClick={handleStart}
+                onClick={handleStart} disabled={saving || !legacyRpcSafe}
                 disabled={saving}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium disabled:opacity-50"
               >
@@ -422,7 +416,7 @@ export default function TimeTracking() {
       <div className="flex items-center justify-end gap-2 mb-4">
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
           <button
-            onClick={submitWeek}
+            onClick={submitWeek} disabled={submitting || !legacyRpcSafe}
             disabled={submitting || entries.length === 0}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
           >
@@ -432,14 +426,14 @@ export default function TimeTracking() {
         ) : timesheet.status === 'submitted' ? (
           <>
             <button
-              onClick={() => decideTimesheet('approved')}
+              onClick={() => decideTimesheet('approved')} disabled={submitting || !legacyRpcSafe}
               disabled={submitting}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> Approve
             </button>
             <button
-              onClick={() => decideTimesheet('rejected')}
+              onClick={() => decideTimesheet('rejected')} disabled={submitting || !legacyRpcSafe}
               disabled={submitting}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
             >
