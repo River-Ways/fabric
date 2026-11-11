@@ -5,6 +5,7 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import {
   Building2, FileText, GitBranch, AlertTriangle, CheckCircle2, Plus, Loader2, Pin, Users, Briefcase, Shield, ScrollText, TrendingUp,
@@ -15,7 +16,8 @@ type OpsTab = 'overview' | 'announcements' | 'issues' | 'sops' | 'workflows' | '
 
 export default function Operations() {
   const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
   const [activeTab, setActiveTab] = useState<OpsTab>('overview')
   
 
@@ -30,20 +32,22 @@ export default function Operations() {
     { id: 'departments', label: 'Departments', icon: Building2 },
   ]
 
+  if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view and manage its operating work." />
+
   return (
     <div className="pb-20">
       <AvenizePageHeader title="Operations" description="Processes, compliance & organization" />
 
       <AvenizeSegmentedControl label="Operations sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as OpsTab)} className="mb-6" />
 
-      {activeTab === 'overview' && <OverviewTab businessId={businessId} staff={staff} onNavigate={(t) => setActiveTab(t)} />}
-      {activeTab === 'announcements' && <AnnouncementsTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'issues' && <IssuesTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'sops' && <SOPsTab businessId={businessId} />}
-      {activeTab === 'workflows' && <WorkflowsTab businessId={businessId} />}
-      {activeTab === 'compliance' && <ComplianceTab businessId={businessId} />}
-      {activeTab === 'documents' && <DocumentsTab businessId={businessId} />}
-      {activeTab === 'departments' && <DepartmentsTab businessId={businessId} />}
+      {activeTab === 'overview' && <OverviewTab key={businessId} businessId={businessId} staff={staff} onNavigate={(t) => setActiveTab(t)} />}
+      {activeTab === 'announcements' && <AnnouncementsTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'issues' && <IssuesTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'sops' && <SOPsTab key={businessId} businessId={businessId} />}
+      {activeTab === 'workflows' && <WorkflowsTab key={businessId} businessId={businessId} />}
+      {activeTab === 'compliance' && <ComplianceTab key={businessId} businessId={businessId} />}
+      {activeTab === 'documents' && <DocumentsTab key={businessId} businessId={businessId} />}
+      {activeTab === 'departments' && <DepartmentsTab key={businessId} businessId={businessId} />}
     </div>
   )
 }
