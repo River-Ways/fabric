@@ -47,6 +47,21 @@ INSERT INTO public.payroll_records (
  ('e5205000-0000-0000-0000-000000000003','e5202000-0000-0000-0000-000000000001','e5200000-0000-0000-0000-000000000001','2026-10',2000,200,1800,'paid','{"basic_salary":2000}'::jsonb),
  ('e5205000-0000-0000-0000-000000000004','e5202000-0000-0000-0000-000000000002','e5200000-0000-0000-0000-000000000003','2026-10',500,50,450,'paid','{"basic_salary":500}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
+DO $cross_business_payroll_record$
+BEGIN
+  INSERT INTO public.payroll_records (
+    id, business_id, staff_id, pay_period, gross_pay, deductions, net_pay, status
+  ) VALUES (
+    'e5205000-0000-0000-0000-000000000005',
+    'e5202000-0000-0000-0000-000000000001',
+    'e5200000-0000-0000-0000-000000000003',
+    '2026-12', 500, 50, 450, 'paid'
+  );
+  RAISE EXCEPTION 'TEST FAIL: payroll record accepted a staff member from another business';
+EXCEPTION WHEN check_violation THEN
+  RAISE NOTICE 'PASS: payroll record staff/business mismatch is rejected';
+END
+$cross_business_payroll_record$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',json_build_object('sub','e5200000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
 SELECT * FROM public.approve_payroll_run('e5203000-0000-0000-0000-000000000001');
