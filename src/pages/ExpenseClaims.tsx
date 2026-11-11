@@ -30,6 +30,7 @@ interface ExpenseClaim {
   status: string
   expense_date: string
   created_at: string
+  rejection_reason?: string | null
   staff?: any
 }
 
@@ -107,43 +108,54 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleApprove(claimId: string) {
+    if (!staff?.business_id || !isAdmin) return
     try {
-      const { error } = await supabase.from('expense_claims').update({
+      const { data, error } = await supabase.from('expense_claims').update({
         status: 'approved',
+        approved_by: staff.id,
+        approved_at: new Date().toISOString(),
       }).eq('id', claimId)
+        .eq('business_id', staff.business_id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
       if (error) throw error
-      loadData()
+      if (!data) {
+        alert('This claim is no longer pending or is outside your business workspace.')
+        await loadData()
+        return
+      }
+      await loadData()
     } catch (e) {
       alert('Failed to approve: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
   async function handleReject(claimId: string) {
+    if (!staff?.business_id || !isAdmin) return
     const reason = prompt('Rejection reason:')
-    if (!reason) return
+    if (!reason?.trim()) return
 
     try {
-      const { error } = await supabase.from('expense_claims').update({
+      const { data, error } = await supabase.from('expense_claims').update({
         status: 'rejected',
+        rejection_reason: reason.trim(),
+        approved_by: staff.id,
+        approved_at: new Date().toISOString(),
       }).eq('id', claimId)
+        .eq('business_id', staff.business_id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
       if (error) throw error
-      loadData()
+      if (!data) {
+        alert('This claim is no longer pending or is outside your business workspace.')
+        await loadData()
+        return
+      }
+      await loadData()
     } catch (e) {
       alert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
-    }
-  }
-
-  async function handleMarkReimbursed(claimId: string) {
-    try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'reimbursed',
-        reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
-      }).eq('id', claimId)
-      if (error) throw error
-      loadData()
-    } catch (e) {
-      alert('Failed to mark reimbursed: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -311,6 +323,7 @@ export default function ExpenseClaimsPage() {
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
           <div className="p-4 border-b border-[var(--av-border)]">
             <h2 className="font-semibold">Pending Approvals</h2>
+            <p className="mt-1 text-sm text-[var(--av-text-muted)]">Approval records the decision only. Reimbursement is not marked complete until a payment is verified and reconciled.</p>
           </div>
 
           {pendingApprovals.length === 0 ? (
@@ -358,12 +371,7 @@ export default function ExpenseClaimsPage() {
                         >
                           Reject
                         </button>
-                        <button
-                          onClick={() => handleMarkReimbursed(claim.id)}
-                          className="px-4 py-2 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] text-sm font-medium"
-                        >
-                          Mark Paid
-                        </button>
+
                       </div>
                     </div>
                   </div>
