@@ -56,16 +56,20 @@ describe('no mutation reports success it did not verify', () => {
     expect(fn.indexOf('if (error)')).toBeLessThan(fn.indexOf('setEditing(null)'))
   })
 
-  it('BusinessInfrastructure: does not close a form whose write failed', () => {
-    const src = read('src/pages/BusinessInfrastructure.tsx')
-    for (const table of ['recurring_expenses', 'time_entries']) {
-      const at = src.indexOf(`from('${table}').insert`)
-      expect(at, `${table} insert must exist`).toBeGreaterThan(-1)
-      // The destructure sits on the same line, just before `from(`.
-      const fn = src.slice(Math.max(0, at - 60), at + 400)
-      expect(fn).toMatch(/const \{ error \} = await supabase/)
-      expect(fn.indexOf('if (error)')).toBeLessThan(fn.indexOf('setShowForm(false)'))
-    }
+  it('BusinessInfrastructure and TimeTracking keep forms open when writes fail', () => {
+    const infrastructure = read('src/pages/BusinessInfrastructure.tsx')
+    const expenseAt = infrastructure.indexOf("from('recurring_expenses').insert")
+    expect(expenseAt).toBeGreaterThan(-1)
+    const expenseWrite = infrastructure.slice(Math.max(0, expenseAt - 60), expenseAt + 500)
+    expect(expenseWrite).toMatch(/const \\{ error \\} = await supabase/)
+    expect(expenseWrite.indexOf('if (error)')).toBeLessThan(expenseWrite.indexOf('setShowForm(false)'))
+
+    const timeTracking = read('src/pages/TimeTracking.tsx')
+    const manualAt = timeTracking.indexOf('async function handleAddManual')
+    expect(manualAt).toBeGreaterThan(-1)
+    const manualWrite = timeTracking.slice(manualAt, manualAt + 1500)
+    expect(manualWrite).toMatch(/const \\{ error \\} = await supabase\\.rpc\\('add_manual_time_entry'/)
+    expect(manualWrite.indexOf('if (error)')).toBeLessThan(manualWrite.indexOf("showToast('Time entry added!'"))
   })
 
   it('ControlAuditHub: does not clear the incident input on a failed insert', () => {
@@ -103,24 +107,35 @@ describe('no mutation reports success it did not verify', () => {
     expect(fn).toMatch(/if \(error\) throw error/)
   })
 
-  it('approvalWorkflow: a failed decision row is not left as an unexplained approval', () => {
+  it('approvalWorkflow surfaces failed atomic decisions and records them server-side', () => {
     const src = read('src/lib/approvalWorkflow.ts')
-    // The request row is marked approved/rejected BEFORE the decision row is
-    // written, so a discarded insert leaves the ledger disagreeing with itself.
-    const inserts = src.match(/const \{ error: decisionError \} = await supabase\.from\('approval_decisions'\)\.insert/g) ?? []
-    expect(inserts.length).toBe(3)
-    expect(src.match(/if \(decisionError\) throw decisionError/g)?.length).toBe(3)
+    for (const name of ['approveRequest', 'rejectRequest']) {
+      const start = src.indexOf(`export async function ${name}`)
+      expect(start).toBeGreaterThan(-1)
+      const next = src.indexOf('export async function', start + 1)
+      const fn = src.slice(start, next > -1 ? next : undefined)
+      expect(fn).toMatch(/supabase\\.rpc\\('decide_approval_request'/)
+      expect(fn).toMatch(/if \\(error\\) throw error/)
+      expect(fn).toMatch(/if \\(!result\\?\\.decision_status\\)/)
+    }
+
+    const migration = read('supabase/migrations/20261111100000_atomic_approval_decisions.sql')
+    expect(migration).toMatch(/INSERT INTO public\\.approval_actions/)
+    expect(migration).toMatch(/UPDATE public\\.approvals/)
   })
 
-  it('approvalWorkflow: the post-approval entity flip propagates its error', () => {
-    const src = read('src/lib/approvalWorkflow.ts')
-    // Each of the 7 entity updates must be checked; a silent failure leaves the
-    // approval saying approved while the expense/PO/invoice stays pending.
-    for (const table of ['expense_claims', 'leave_requests', 'purchase_orders', 'invoices']) {
-      expect(src, `${table} must be checked`).toMatch(
-        new RegExp(`from\\('${table}'\\)[\\s\\S]{0,120}if \\(error\\) throw error`),
-      )
-    }
+  it('approvalWorkflow commits supported entity transitions inside the atomic decision RPC', () => {
+    const client = read('src/lib/approvalWorkflow.ts')
+    expect(client).not.toMatch(/\\.from\\('(expense_claims|leave_requests|purchase_orders|invoices)'\\)\\s*\\.update\\(/)
+
+    const migration = read('supabase/migrations/20261111100000_atomic_approval_decisions.sql')
+    expect(migration).toMatch(/PERFORM public\\.decide_expense_claim\\(/)
+    expect(migration).toMatch(/PERFORM public\\.decide_leave_request\\(/)
+    expect(migration).toMatch(/PERFORM public\\.transition_purchase_order\\(/)
+    expect(migration).toMatch(/This approval type must be completed in its dedicated Finance workflow/)
+
+    const purchaseOrders = read('supabase/migrations/20261111140000_atomic_purchase_order_drafts.sql')
+    expect(purchaseOrders).toMatch(/ELSIF p_new_status = 'cancelled'/)
   })
 
   it('crm: a lead that fails to mark converted does not report success', () => {
