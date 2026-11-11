@@ -107,7 +107,7 @@ CREATE OR REPLACE FUNCTION public.create_payroll_run(
 RETURNS TABLE (run_id UUID, status TEXT)
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
-AS $
+AS $$
 DECLARE
   v_actor_role TEXT;
   v_run_id UUID;
@@ -143,7 +143,7 @@ BEGIN
   RETURNING id INTO v_run_id;
   RETURN QUERY SELECT v_run_id, 'draft'::TEXT;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.create_payroll_run(UUID, DATE, DATE) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_payroll_run(UUID, DATE, DATE) TO authenticated;
 REVOKE INSERT, UPDATE ON public.payroll_runs FROM PUBLIC, anon, authenticated;
