@@ -195,7 +195,7 @@ BEGIN
     AND COALESCE(s.is_active, true) = true
   LIMIT 1;
   IF v_actor.id IS NULL THEN RAISE EXCEPTION 'You are not an active member of this purchase-order business'; END IF;
-  IF v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
+  IF COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can change purchase-order status';
   END IF;
 
