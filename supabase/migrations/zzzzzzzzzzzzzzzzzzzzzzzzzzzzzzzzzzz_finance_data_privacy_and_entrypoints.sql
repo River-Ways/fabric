@@ -66,6 +66,56 @@ GRANT SELECT ON public.creditors TO authenticated;
 GRANT SELECT ON public.vat_records TO authenticated;
 GRANT SELECT ON public.wht_records TO authenticated;
 
+-- The UI's bank-account creation contract requires a real chart-of-accounts
+-- parent. Repair legacy bank rows before making that relationship mandatory.
+ALTER TABLE public.bank_accounts
+  ADD COLUMN IF NOT EXISTS account_id UUID;
+DO $bank_account_gl_backfill$
+DECLARE
+  v_bank public.bank_accounts%ROWTYPE;
+  v_gl_account_id UUID;
+  v_code TEXT;
+BEGIN
+  FOR v_bank IN SELECT * FROM public.bank_accounts WHERE account_id IS NULL LOOP
+    SELECT a.id INTO v_gl_account_id
+    FROM public.accounts a
+    WHERE a.business_id = v_bank.business_id
+      AND a.bank_account_id IN (v_bank.id::TEXT, v_bank.account_number)
+    ORDER BY CASE WHEN a.bank_account_id = v_bank.id::TEXT THEN 0 ELSE 1 END
+    LIMIT 1;
+    IF v_gl_account_id IS NULL THEN
+      v_code := 'BANK-' || upper(substr(replace(v_bank.id::TEXT, '-', ''), 1, 12));
+      INSERT INTO public.accounts (
+        business_id, code, name, type, description, is_active, is_cash,
+        bank_account_id, opening_balance, opening_balance_date
+      ) VALUES (
+        v_bank.business_id, v_code, COALESCE(NULLIF(v_bank.account_name,''), v_bank.bank_name),
+        'asset', 'Bank ledger account for ' || v_bank.bank_name,
+        COALESCE(v_bank.is_active, TRUE), TRUE, v_bank.id::TEXT,
+        COALESCE(v_bank.balance, 0), COALESCE(v_bank.created_at::DATE, CURRENT_DATE)
+      ) RETURNING id INTO v_gl_account_id;
+    END IF;
+    UPDATE public.bank_accounts SET account_id = v_gl_account_id WHERE id = v_bank.id;
+  END LOOP;
+END
+$bank_account_gl_backfill$;
+DO $bank_account_gl_fk$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.bank_accounts'::regclass
+      AND conname='bank_accounts_account_id_fkey'
+  ) THEN
+    ALTER TABLE public.bank_accounts
+      ADD CONSTRAINT bank_accounts_account_id_fkey
+      FOREIGN KEY (account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+  END IF;
+END
+$bank_account_gl_fk$;
+ALTER TABLE public.bank_accounts ALTER COLUMN account_id SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS bank_accounts_account_id_uidx
+  ON public.bank_accounts(account_id);
+
 CREATE TABLE IF NOT EXISTS public.finance_record_actions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
@@ -95,6 +145,7 @@ AS $$
 DECLARE
   v_actor public.staff%ROWTYPE;
   v_bank public.bank_accounts%ROWTYPE;
+  v_bank_id UUID := gen_random_uuid();
   v_gl_account_id UUID;
   v_normalized_number TEXT;
   v_account_code TEXT;
@@ -127,23 +178,23 @@ BEGIN
       USING ERRCODE = '23505';
   END IF;
 
-  INSERT INTO public.bank_accounts (
-    business_id, bank_name, account_name, account_number, account_type,
-    currency, balance, is_active
-  ) VALUES (
-    p_business_id, btrim(p_bank_name), btrim(p_account_name), btrim(p_account_number),
-    p_account_type, 'NGN', p_balance, TRUE
-  ) RETURNING * INTO v_bank;
-
-  v_account_code := 'BANK-' || upper(substr(replace(v_bank.id::TEXT, '-', ''), 1, 12));
+  v_account_code := 'BANK-' || upper(substr(replace(v_bank_id::TEXT, '-', ''), 1, 12));
   INSERT INTO public.accounts (
     business_id, code, name, type, description, is_active, is_cash,
     bank_account_id, opening_balance, opening_balance_date
   ) VALUES (
     p_business_id, v_account_code, btrim(p_account_name), 'asset',
     'Bank ledger account for ' || btrim(p_bank_name), TRUE, TRUE,
-    v_bank.id::TEXT, p_balance, CURRENT_DATE
+    v_bank_id::TEXT, p_balance, CURRENT_DATE
   ) RETURNING id INTO v_gl_account_id;
+
+  INSERT INTO public.bank_accounts (
+    id, business_id, account_id, bank_name, account_name, account_number, account_type,
+    currency, balance, is_active
+  ) VALUES (
+    v_bank_id, p_business_id, v_gl_account_id, btrim(p_bank_name), btrim(p_account_name),
+    btrim(p_account_number), p_account_type, 'NGN', p_balance, TRUE
+  ) RETURNING * INTO v_bank;
 
   INSERT INTO public.finance_record_actions (
     business_id, actor_id, record_type, record_id, action, after_state
@@ -179,7 +230,7 @@ BEGIN
     AND COALESCE(s.active, TRUE) = TRUE AND COALESCE(s.is_active, TRUE) = TRUE
   LIMIT 1;
   IF v_actor.id IS NULL THEN RAISE EXCEPTION 'Finance access is required to create VAT records' USING ERRCODE = '42501'; END IF;
-  IF p_record_type NOT IN ('sales','purchase')
+  IF p_record_type IS NULL OR p_record_type NOT IN ('sales','purchase')
      OR length(btrim(COALESCE(p_invoice_number,''))) NOT BETWEEN 1 AND 120
      OR length(btrim(COALESCE(p_client_name,''))) NOT BETWEEN 2 AND 160
      OR p_invoice_date IS NULL OR p_invoice_date > CURRENT_DATE
@@ -229,7 +280,7 @@ BEGIN
     AND COALESCE(s.active, TRUE) = TRUE AND COALESCE(s.is_active, TRUE) = TRUE
   LIMIT 1;
   IF v_actor.id IS NULL THEN RAISE EXCEPTION 'Finance access is required to create WHT records' USING ERRCODE = '42501'; END IF;
-  IF p_record_type NOT IN ('withheld','received')
+  IF p_record_type IS NULL OR p_record_type NOT IN ('withheld','received')
      OR length(btrim(COALESCE(p_beneficiary_name,''))) NOT BETWEEN 2 AND 160
      OR length(btrim(COALESCE(p_service_type,''))) NOT BETWEEN 2 AND 120
      OR p_gross_amount IS NULL OR p_gross_amount <= 0 OR p_gross_amount > 1000000000000
