@@ -123,12 +123,29 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: employee can read a colleague timesheet';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'timesheets'
+      AND policyname IN ('timesheets_viewable_by_business', 'timesheets_manageable_by_business')
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: broad business-wide timesheet policies remain active';
+  END IF;
+
   BEGIN
     UPDATE public.timesheets SET status = 'approved'
     WHERE staff_id = 'bbbb0000-0000-0000-0000-0000000000b1';
     RAISE EXCEPTION 'TEST FAIL: employee updated timesheet state directly';
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: direct timesheet writes denied';
+  END;
+
+  BEGIN
+    DELETE FROM public.timesheets
+    WHERE id = 'dddd0000-0000-0000-0000-0000000000d1';
+    RAISE EXCEPTION 'TEST FAIL: employee deleted a colleague timesheet directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct timesheet deletes are denied';
   END;
 
   BEGIN
