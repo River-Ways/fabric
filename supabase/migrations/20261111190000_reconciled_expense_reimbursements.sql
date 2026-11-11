@@ -108,7 +108,10 @@ BEGIN
   IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can reconcile reimbursements';
   END IF;
-  IF v_claim.staff_id = v_actor_id THEN
+  IF EXISTS (
+    SELECT 1 FROM public.staff claimant
+    WHERE claimant.id = v_claim.staff_id AND claimant.user_id = auth.uid()
+  ) THEN
     RAISE EXCEPTION 'You cannot reconcile your own expense claim';
   END IF;
 
