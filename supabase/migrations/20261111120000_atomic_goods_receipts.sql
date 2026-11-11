@@ -152,9 +152,19 @@ BEGIN
        OR x.quantity_received IS NULL
        OR x.quantity_received <= 0
        OR x.quantity_received > (pi.quantity - pi.received_quantity)
-       OR (pi.product_id IS NOT NULL AND x.quantity_received <> TRUNC(x.quantity_received))
   ) THEN
     RAISE EXCEPTION 'One or more receipt quantities are invalid, out of scope, or exceed the outstanding quantity';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_to_recordset(p_lines) AS x(po_item_id UUID, quantity_received NUMERIC)
+    JOIN public.purchase_order_items pi ON pi.id = x.po_item_id
+    WHERE pi.po_id = v_po.id
+      AND pi.product_id IS NOT NULL
+      AND x.quantity_received <> TRUNC(x.quantity_received)
+  ) THEN
+    RAISE EXCEPTION 'Stock-tracked product receipts must use whole units';
   END IF;
 
   INSERT INTO public.goods_receipts (po_id, business_id, received_by, notes)
