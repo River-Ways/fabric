@@ -35,7 +35,7 @@ BEGIN
     RAISE EXCEPTION 'not authorized to decide leave requests' USING ERRCODE = '42501';
   END IF;
 
-  IF p_decision NOT IN ('approve', 'reject') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
     RAISE EXCEPTION 'invalid leave decision' USING ERRCODE = '22023';
   END IF;
 
@@ -143,8 +143,21 @@ BEGIN
     RAISE EXCEPTION 'only an accepted quote can be converted' USING ERRCODE = '22023';
   END IF;
 
-  IF jsonb_typeof(v_quote.items) <> 'array' OR jsonb_array_length(v_quote.items) = 0 THEN
+  IF v_quote.items IS NULL
+     OR jsonb_typeof(v_quote.items) IS DISTINCT FROM 'array'
+     OR jsonb_array_length(v_quote.items) = 0 THEN
     RAISE EXCEPTION 'quote must contain at least one line item' USING ERRCODE = '22023';
+  END IF;
+
+  IF COALESCE(v_quote.vat_amount, 0) < 0 THEN
+    RAISE EXCEPTION 'quote tax cannot be negative' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_quote.deal_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.deals d
+    WHERE d.id = v_quote.deal_id AND d.business_id = v_actor.business_id
+  ) THEN
+    RAISE EXCEPTION 'quote deal reference is outside the active business' USING ERRCODE = '42501';
   END IF;
 
   v_invoice_number := 'INV-' || to_char(NOW(), 'YYYYMMDD') || '-' ||
