@@ -6,7 +6,6 @@ import { useState, useEffect, useMemo } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { hasPermission } from '../lib/permissions'
 import {
   Award, Plus, Search, Star, TrendingUp, Calendar, FileText, Edit2, Trash2,
   ChevronRight
@@ -50,7 +49,8 @@ export default function AppraisalsPage() {
   const [editingReview, setEditingReview] = useState<PerformanceReview | null>(null)
   const [expandedReview, setExpandedReview] = useState<string | null>(null)
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+  const canManage = Boolean(staff?.business_id && ['owner', 'admin', 'manager'].includes(staff.role || ''))
+  const canDelete = Boolean(staff?.business_id && ['owner', 'admin'].includes(staff.role || ''))
 
   // Form state
   const [formData, setFormData] = useState({
@@ -207,62 +207,56 @@ export default function AppraisalsPage() {
     e.preventDefault()
     if (!staff?.business_id) return
 
+    if (!canManage) {
+      showToast('You do not have permission to manage performance reviews', 'error')
+      return
+    }
+
     try {
-      const reviewData = {
-        staff_id: formData.staff_id,
-        reviewer_id: formData.reviewer_id || null,
-        review_period: formData.review_period || null,
-        rating_overall: formData.rating_overall,
-        rating_quality: formData.rating_quality,
-        rating_productivity: formData.rating_productivity,
-        rating_communication: formData.rating_communication,
-        rating_teamwork: formData.rating_teamwork,
-        goals_achieved: formData.goals_achieved || null,
-        goals_next_period: formData.goals_next_period || null,
-        strengths: formData.strengths || null,
-        improvements: formData.improvements || null,
-      }
+      const { error } = await supabase.rpc('save_performance_review', {
+        p_business_id: staff.business_id,
+        p_review_id: editingReview?.id || null,
+        p_staff_id: formData.staff_id,
+        p_review_period: formData.review_period,
+        p_rating_overall: formData.rating_overall,
+        p_rating_quality: formData.rating_quality,
+        p_rating_productivity: formData.rating_productivity,
+        p_rating_communication: formData.rating_communication,
+        p_rating_teamwork: formData.rating_teamwork,
+        p_goals_achieved: formData.goals_achieved,
+        p_goals_next_period: formData.goals_next_period,
+        p_strengths: formData.strengths,
+        p_improvements: formData.improvements,
+      })
 
-      if (editingReview) {
-        const { error } = await supabase
-          .from('performance_reviews')
-          .update(reviewData)
-          .eq('id', editingReview.id)
-
-        if (error) throw error
-        showToast('Review updated', 'success')
-      } else {
-        const { error } = await supabase
-          .from('performance_reviews')
-          .insert(reviewData)
-
-        if (error) throw error
-        showToast('Review created', 'success')
-      }
-
+      if (error) throw error
+      showToast(editingReview ? 'Review updated' : 'Review created', 'success')
       setShowModal(false)
-      fetchReviews()
+      await fetchReviews()
     } catch (error) {
       console.error('Error saving review:', error)
-      showToast('Failed to save review', 'error')
+      showToast(error instanceof Error ? error.message : 'Failed to save review', 'error')
     }
   }
 
   async function deleteReview(id: string) {
-    if (!confirm('Are you sure you want to delete this review?')) return
+    if (!canDelete || !staff?.business_id) {
+      showToast('Only a business owner or admin can delete a draft review', 'error')
+      return
+    }
+    if (!confirm('Delete this draft performance review? Completed reviews are retained.')) return
 
     try {
-      const { error } = await supabase
-        .from('performance_reviews')
-        .delete()
-        .eq('id', id)
-
+      const { error } = await supabase.rpc('delete_performance_review', {
+        p_business_id: staff.business_id,
+        p_review_id: id,
+      })
       if (error) throw error
-      showToast('Review deleted', 'success')
-      fetchReviews()
+      showToast('Review deleted and audit history retained', 'success')
+      await fetchReviews()
     } catch (error) {
       console.error('Error deleting review:', error)
-      showToast('Failed to delete review', 'error')
+      showToast(error instanceof Error ? error.message : 'Failed to delete review', 'error')
     }
   }
 
@@ -512,12 +506,14 @@ export default function AppraisalsPage() {
                         >
                           <Edit2 className="w-4 h-4" /> Edit
                         </button>
-                        <button
-                          onClick={() => deleteReview(review.id)}
-                          className="flex items-center gap-2 px-3 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
-                        >
-                          <Trash2 className="w-4 h-4" /> Delete
-                        </button>
+                        {canDelete && (
+                          <button
+                            onClick={() => deleteReview(review.id)}
+                            className="flex items-center gap-2 px-3 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
+                          >
+                            <Trash2 className="w-4 h-4" /> Delete draft
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -565,18 +561,10 @@ export default function AppraisalsPage() {
                 </div>
               </div>
 
-              <div>
+              <div className="rounded-lg bg-[var(--av-surface-2)] border border-[var(--av-border)] p-3">
                 <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Reviewer</label>
-                <select
-                  value={formData.reviewer_id}
-                  onChange={(e) => setFormData({ ...formData, reviewer_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select reviewer</option>
-                  {allStaff.map(s => (
-                    <option key={s.id} value={s.id}>{s.full_name}</option>
-                  ))}
-                </select>
+                <p className="text-sm text-[var(--av-text)]">{staff?.full_name || 'Signed-in reviewer'}</p>
+                <p className="text-xs text-[var(--av-text-muted)] mt-1">The server records the signed-in manager as the reviewer.</p>
               </div>
 
               <div className="border-t border-[var(--av-border)] pt-4">
