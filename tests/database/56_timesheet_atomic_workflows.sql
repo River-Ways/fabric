@@ -179,10 +179,9 @@ BEGIN
   BEGIN
     UPDATE public.time_entries SET description = 'tampered after submit'
     WHERE id = 'ffff0000-0000-0000-0000-0000000000f1';
-    RAISE EXCEPTION 'TEST FAIL: submitted time entry was editable';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM NOT LIKE '%submitted or approved timesheets are locked%' THEN RAISE; END IF;
-    RAISE NOTICE 'PASS: submitted time entries are immutable';
+    RAISE EXCEPTION 'TEST FAIL: authenticated client updated a time entry directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct time-entry updates are denied at the privilege boundary';
   END;
 
   BEGIN
@@ -197,20 +196,18 @@ BEGIN
       ((date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE::TIMESTAMP + TIME '11:00') AT TIME ZONE 'Africa/Lagos'),
       15, TRUE, FALSE, 'stopped'
     );
-    RAISE EXCEPTION 'TEST FAIL: new entry was added to a submitted week';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM NOT LIKE '%already submitted or approved%' THEN RAISE; END IF;
-    RAISE NOTICE 'PASS: new time entries are blocked for closed weeks';
+    RAISE EXCEPTION 'TEST FAIL: authenticated client inserted a time entry directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct time-entry inserts are denied at the privilege boundary';
   END;
 
   BEGIN
     UPDATE public.time_entries
     SET timesheet_id = 'dddd0000-0000-0000-0000-0000000000d1'
     WHERE id = 'ffff0000-0000-0000-0000-0000000000f3';
-    RAISE EXCEPTION 'TEST FAIL: employee attached their time entry to a colleague timesheet';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM NOT LIKE '%same employee%' THEN RAISE; END IF;
-    RAISE NOTICE 'PASS: cross-employee timesheet linking denied';
+    RAISE EXCEPTION 'TEST FAIL: authenticated client linked an entry directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: direct timesheet linking is denied; the atomic submission RPC owns linkage';
   END;
 END
 $privacy_and_write_guard$;
