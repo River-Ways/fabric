@@ -18,6 +18,7 @@ export default function Approvals() {
   const [pending, setPending] = useState<ApprovalRequest[]>([])
   const [history, setHistory] = useState<ApprovalRequest[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedRequest, setSelectedRequest] = useState<ApprovalRequest | null>(null)
   const [actionComment, setActionComment] = useState('')
   const [processing, setProcessing] = useState(false)
@@ -29,9 +30,16 @@ export default function Approvals() {
   }, [staff?.business_id, staff?.role])
 
   const loadApprovals = async () => {
-    if (!staff?.business_id || !staff?.role) return
-    
+    if (!staff?.business_id || !staff?.role) {
+      setPending([])
+      setHistory([])
+      setLoadError('Select an active business workspace to view approval requests.')
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
+    setLoadError(null)
     
     try {
       // Get pending approvals based on role
@@ -57,7 +65,8 @@ export default function Approvals() {
       setHistory(historyData || [])
     } catch (error) {
       console.error('Failed to load approvals:', error)
-      showToast('Approvals could not be loaded. Retry the page to refresh the queue.', 'error')
+      setLoadError('Approval requests and history could not be loaded. Your existing records have not been changed.')
+      showToast('Approvals could not be loaded. Retry to refresh the queue.', 'error')
     } finally {
       setLoading(false)
     }
@@ -168,6 +177,13 @@ export default function Approvals() {
           <option value="all">All Types</option><option value="expense">Expenses</option><option value="leave">Leave</option><option value="purchase_order">Purchase Orders</option>
         </select>
       </AvenizePageHeader>
+
+      {loadError && (
+        <div role="alert" className="mx-6 mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-4 text-sm text-[var(--av-text)]">
+          <p>{loadError}</p>
+          {staff?.business_id && <button type="button" onClick={() => void loadApprovals()} className="mt-2 font-semibold text-[var(--av-primary)]">Retry loading approvals</button>}
+        </div>
+      )}
 
       {/* Pending Requests */}
       <div className="space-y-4 mb-8">
@@ -346,7 +362,7 @@ export default function Approvals() {
                 </div>
               </div>
 
-              {selectedRequest.amount && (
+              {selectedRequest.amount != null && (
                 <div className="bg-[#111111]/5 rounded-xl p-4">
                   <p className="text-xs text-[#111111] mb-1">Amount</p>
                   <p className="text-2xl font-bold text-[#111111]">{formatCurrency(selectedRequest.amount)}</p>
