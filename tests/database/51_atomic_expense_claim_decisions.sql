@@ -68,11 +68,17 @@ BEGIN
   SELECT status, approved_by INTO v_status, v_approver
   FROM public.expense_claims
   WHERE id = 'e5103000-0000-0000-0000-000000000001';
-  SELECT count(*), max(claimant_staff_id) INTO v_action_count, v_claimant
+  SELECT count(*) INTO v_action_count
   FROM public.expense_claim_actions
   WHERE claim_id = 'e5103000-0000-0000-0000-000000000001'
     AND decision = 'approved'
     AND actor_id = 'e5100000-0000-0000-0000-000000000001';
+  SELECT claimant_staff_id INTO v_claimant
+  FROM public.expense_claim_actions
+  WHERE claim_id = 'e5103000-0000-0000-0000-000000000001'
+    AND decision = 'approved'
+    AND actor_id = 'e5100000-0000-0000-0000-000000000001'
+  LIMIT 1;
   IF v_status <> 'approved' OR v_approver <> 'e5100000-0000-0000-0000-000000000001'
      OR v_action_count <> 1 OR v_claimant <> 'e5100000-0000-0000-0000-000000000002' THEN
     RAISE EXCEPTION 'TEST FAIL: expense approval state and audit did not commit together';
