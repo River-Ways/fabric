@@ -14,7 +14,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (id,business_id,user_id,name,full_name,email,role,member_kind,active,is_active) VALUES
  ('e5500000-0000-0000-0000-000000000001','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000001','Manager','Manager','reimbursement-manager@integrity.test','manager','staff',TRUE,TRUE),
  ('e5500000-0000-0000-0000-000000000002','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002','Staff','Staff','reimbursement-staff@integrity.test','staff','staff',TRUE,TRUE),
- ('e5500000-0000-0000-0000-000000000003','e5502000-0000-0000-0000-000000000003','Observer','Observer','reimbursement-observer@integrity.test','staff','staff',TRUE,TRUE)
+ ('e5500000-0000-0000-0000-000000000003','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000003','Observer','Observer','reimbursement-observer@integrity.test','staff','staff',TRUE,TRUE)
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.expense_claims (id,business_id,staff_id,amount,currency,description,expense_date,status,receipt_urls) VALUES
  ('e5503000-0000-0000-0000-000000000001','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',1250.50,'NGN','Client travel','2026-11-10','approved','{}'),
