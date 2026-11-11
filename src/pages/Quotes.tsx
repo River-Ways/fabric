@@ -343,7 +343,7 @@ export default function Quotes() {
                 <div className="flex items-center gap-2 mt-4 pt-4 border-t border-[var(--av-surface)]">
                   {quote.status === 'draft' && (
                     <button onClick={() => sendQuote(quote.id)} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary-soft)] text-white rounded-lg text-xs font-medium hover:bg-[var(--av-primary)] transition">
-                      <Send size={14} /> Send
+                      <Send size={14} /> Record sent
                     </button>
                   )}
                   {quote.status === 'sent' && (
