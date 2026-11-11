@@ -3,7 +3,7 @@ import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import AvenizeState from '../components/AvenizeState'
 import {
@@ -14,9 +14,10 @@ import {
 type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditors'
 
 export default function FinanceCenter() {
-  const { staff } = useAuth()
-  const businessId = staff?.business_id
-  const canAccessFinance = Boolean(businessId && ['owner', 'admin', 'manager'].includes(staff?.role || ''))
+  const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
+  const activeRole = accessibleBusinesses.find(item => item.business_id === businessId)?.access_role ?? ''
+  const canAccessFinance = Boolean(businessId && ['owner', 'admin', 'manager'].includes(activeRole))
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
   
 
@@ -29,6 +30,9 @@ export default function FinanceCenter() {
     { id: 'creditors', label: 'Creditors', icon: ArrowRight },
   ]
 
+  if (businessLoading) {
+    return <AvenizeState kind="loading" title="Checking business access" description="Confirming the active subsidiary before loading finance records." />
+  }
   if (!businessId) {
     return <AvenizeState kind="empty" title="Choose a business workspace" description="Select an active business to view its finance records." />
   }
