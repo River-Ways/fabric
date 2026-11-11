@@ -1,0 +1,98 @@
+-- Regression coverage for atomic approval decisions.
+-- Run after the complete migration chain in the disposable verification DB.
+
+BEGIN;
+
+INSERT INTO auth.users (id, email) VALUES
+  ('e4600000-0000-0000-0000-000000000001', 'approval-owner@integrity.test'),
+  ('e4600000-0000-0000-0000-000000000002', 'approval-requester@integrity.test')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.organizations (id, name)
+VALUES ('e4601000-0000-0000-0000-000000000001', 'Approval Integrity Org')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.businesses (id, name, organization_id)
+VALUES ('e4602000-0000-0000-0000-000000000001', 'Approval Integrity Business', 'e4601000-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
+VALUES
+  ('e4600000-0000-0000-0000-000000000001', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000001', 'Approval Owner', 'Approval Owner', 'approval-owner@integrity.test', 'owner', 'owner', TRUE, TRUE),
+  ('e4600000-0000-0000-0000-000000000002', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000002', 'Approval Requester', 'Approval Requester', 'approval-requester@integrity.test', 'staff', 'staff', TRUE, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.approvals (
+  id, business_id, entity_type, entity_id, requester_id,
+  current_step, total_steps, status, amount, description
+) VALUES (
+  'e4603000-0000-0000-0000-000000000001',
+  'e4602000-0000-0000-0000-000000000001',
+  'expense',
+  'e4604000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000002',
+  1, 3, 'pending', 125, 'Atomic approval rejection probe'
+)
+ON CONFLICT (id) DO NOTHING;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000001', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+-- A rejection and its audit action must be committed together.
+SELECT * FROM public.decide_approval_request(
+  'e4603000-0000-0000-0000-000000000001',
+  'reject',
+  'Regression rejection'
+);
+
+RESET ROLE;
+
+DO $assert$
+DECLARE
+  v_status TEXT;
+  v_action_count INTEGER;
+  v_step INTEGER;
+BEGIN
+  SELECT status, current_step INTO v_status, v_step
+  FROM public.approvals
+  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+
+  SELECT count(*) INTO v_action_count
+  FROM public.approval_actions
+  WHERE approval_id = 'e4603000-0000-0000-0000-000000000001'
+    AND action = 'reject'
+    AND approver_id = 'e4600000-0000-0000-0000-000000000001'
+    AND comment = 'Regression rejection';
+
+  IF v_status <> 'rejected' OR v_action_count <> 1 OR v_step <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: approval status and audit action did not commit consistently (status %, actions %, step %)', v_status, v_action_count, v_step;
+  END IF;
+
+  RAISE NOTICE 'PASS: rejection state and approver audit action committed atomically';
+END
+$assert$;
+
+-- Contract guard: approval progression must use configured total_steps rather
+-- than the former hard-coded two-step assumption.
+DO $contract$
+DECLARE
+  v_definition TEXT;
+BEGIN
+  SELECT pg_get_functiondef('public.decide_approval_request(uuid,text,text)'::regprocedure)
+  INTO v_definition;
+
+  IF position('total_steps' IN lower(v_definition)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: decision function does not respect configured total_steps';
+  END IF;
+  IF position('approval_actions' IN lower(v_definition)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: decision function does not write the audit action';
+  END IF;
+  RAISE NOTICE 'PASS: approval function is configured-step aware and records audit actions';
+END
+$contract$;
+
+ROLLBACK;
