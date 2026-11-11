@@ -95,9 +95,11 @@ BEGIN
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
   SELECT count(*) INTO v_actions FROM public.approval_actions
   WHERE approval_id = 'e4603000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO v_actionable FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id IN ('e4603000-0000-0000-0000-000000000001', 'e4603000-0000-0000-0000-000000000003');
   SELECT count(*) INTO v_view FROM public.approval_requests
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
-  IF v_approvals <> 1 OR v_actions <> 0 OR v_view <> 1 THEN
+  IF v_approvals <> 1 OR v_actions <> 0 OR v_view <> 1 OR v_actionable <> 2 THEN
     RAISE EXCEPTION 'TEST FAIL: configured approver cannot see pending approval before acting (approvals %, actions %, view %)', v_approvals, v_actions, v_view;
   END IF;
   RAISE NOTICE 'PASS: configured approver can see pending approval before first action';
@@ -111,15 +113,17 @@ SELECT set_config(
 );
 
 DO $unrelated_queue_visibility$
-DECLARE v_approvals INTEGER; v_actions INTEGER; v_view INTEGER;
+DECLARE v_approvals INTEGER; v_actions INTEGER; v_view INTEGER; v_actionable INTEGER;
 BEGIN
   SELECT count(*) INTO v_approvals FROM public.approvals
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
   SELECT count(*) INTO v_actions FROM public.approval_actions
   WHERE approval_id = 'e4603000-0000-0000-0000-000000000001';
+  SELECT count(*) INTO v_actionable FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000001';
   SELECT count(*) INTO v_view FROM public.approval_requests
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
-  IF v_approvals <> 0 OR v_actions <> 0 OR v_view <> 0 THEN
+  IF v_approvals <> 0 OR v_actions <> 0 OR v_view <> 0 OR v_actionable <> 0 THEN
     RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data (base %, audit %, view %)', v_approvals, v_actions, v_view;
   END IF;
   RAISE NOTICE 'PASS: unrelated staff cannot see approval queue, view or audit';
@@ -165,6 +169,18 @@ EXCEPTION WHEN insufficient_privilege THEN
   RAISE NOTICE 'PASS: requester cannot self-approve even with matching authority';
 END
 $self_approval$;
+DO $self_actionable$
+DECLARE v_actionable INTEGER;
+BEGIN
+  SELECT count(*) INTO v_actionable FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000001';
+  IF v_actionable <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: requester sees their own request as actionable';
+  END IF;
+  RAISE NOTICE 'PASS: requester does not receive actionable approval IDs';
+END
+$self_actionable$;
+
 
 SELECT set_config(
   'request.jwt.claims',
@@ -198,6 +214,10 @@ BEGIN
   SELECT count(*) INTO v_actions FROM public.approval_actions
   WHERE approval_id = 'e4603000-0000-0000-0000-000000000003';
   IF v_actions <> 1 THEN RAISE EXCEPTION 'TEST FAIL: repeated approver wrote a second decision'; END IF;
+
+  SELECT count(*) INTO v_actions FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000003';
+  IF v_actions <> 0 THEN RAISE EXCEPTION 'TEST FAIL: prior approver still appears actionable at the next level'; END IF;
   RAISE NOTICE 'PASS: one approver cannot act on multiple levels of the same request';
 END
 $repeat_approver$;
