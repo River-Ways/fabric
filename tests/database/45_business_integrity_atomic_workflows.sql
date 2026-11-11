@@ -1,0 +1,178 @@
+-- AVX-001/002/027/028: critical business status transitions.
+-- Proves leave decisions target the requester and commit with balance/history,
+-- and quote conversion creates header + lines + status in one transaction.
+-- Run after the complete migration chain:
+--   psql -v ON_ERROR_STOP=1 -f tests/database/45_business_integrity_atomic_workflows.sql
+
+BEGIN;
+CREATE SCHEMA IF NOT EXISTS tests;
+
+CREATE OR REPLACE FUNCTION tests.business_integrity_set_user(p_user UUID)
+RETURNS VOID LANGUAGE SQL AS $$
+  SELECT set_config(
+    'request.jwt.claims',
+    json_build_object('sub', p_user::TEXT, 'role', 'authenticated')::TEXT,
+    FALSE
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION tests.business_integrity_assert(p_condition BOOLEAN, p_message TEXT)
+RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_condition IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: % -- got %', p_message, p_condition;
+  END IF;
+  RAISE NOTICE 'ok: %', p_message;
+END;
+$$;
+
+GRANT USAGE ON SCHEMA tests TO authenticated;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
+
+-- Stable isolated fixtures; all writes roll back at the end of this test.
+INSERT INTO auth.users (id, email) VALUES
+  ('e4500000-0000-0000-0000-000000000001', 'owner@integrity.test'),
+  ('e4500000-0000-0000-0000-000000000002', 'employee@integrity.test'),
+  ('e4500000-0000-0000-0000-000000000003', 'foreign-owner@integrity.test'),
+  ('e4500000-0000-0000-0000-000000000004', 'foreign-employee@integrity.test')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.organizations (id, name) VALUES
+  ('e4501000-0000-0000-0000-000000000001', 'Integrity Org A'),
+  ('e4501000-0000-0000-0000-000000000002', 'Integrity Org B')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.businesses (id, name, organization_id) VALUES
+  ('e4502000-0000-0000-0000-000000000001', 'Integrity Business A', 'e4501000-0000-0000-0000-000000000001'),
+  ('e4502000-0000-0000-0000-000000000002', 'Integrity Business B', 'e4501000-0000-0000-0000-000000000002')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind, is_active, active) VALUES
+  ('e4500000-0000-0000-0000-000000000001', 'e4502000-0000-0000-0000-000000000001', 'e4500000-0000-0000-0000-000000000001', 'Integrity Owner', 'owner@integrity.test', 'owner', 'owner', TRUE, TRUE),
+  ('e4500000-0000-0000-0000-000000000002', 'e4502000-0000-0000-0000-000000000001', 'e4500000-0000-0000-0000-000000000002', 'Integrity Employee', 'employee@integrity.test', 'staff', 'staff', TRUE, TRUE),
+  ('e4500000-0000-0000-0000-000000000003', 'e4502000-0000-0000-0000-000000000002', 'e4500000-0000-0000-0000-000000000003', 'Foreign Owner', 'foreign-owner@integrity.test', 'owner', 'owner', TRUE, TRUE),
+  ('e4500000-0000-0000-0000-000000000004', 'e4502000-0000-0000-0000-000000000002', 'e4500000-0000-0000-0000-000000000004', 'Foreign Employee', 'foreign-employee@integrity.test', 'staff', 'staff', TRUE, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.leave_types (id, business_id, name, code, days_per_year, is_active) VALUES
+  ('e4503000-0000-0000-0000-000000000001', 'e4502000-0000-0000-0000-000000000001', 'Annual Leave A', 'INT-A', 10, TRUE),
+  ('e4503000-0000-0000-0000-000000000002', 'e4502000-0000-0000-0000-000000000002', 'Annual Leave B', 'INT-B', 10, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.leave_balances (staff_id, leave_type_id, year, total_days, used_days, pending_days)
+VALUES
+  ('e4500000-0000-0000-0000-000000000002', 'e4503000-0000-0000-0000-000000000001', EXTRACT(YEAR FROM NOW())::INT, 10, 0, 2),
+  ('e4500000-0000-0000-0000-000000000001', 'e4503000-0000-0000-0000-000000000001', EXTRACT(YEAR FROM NOW())::INT, 10, 0, 0),
+  ('e4500000-0000-0000-0000-000000000004', 'e4503000-0000-0000-0000-000000000002', EXTRACT(YEAR FROM NOW())::INT, 10, 0, 1)
+ON CONFLICT (staff_id, leave_type_id, year) DO NOTHING;
+
+INSERT INTO public.leave_requests (id, staff_id, leave_type_id, start_date, end_date, total_days, reason, status)
+VALUES
+  ('e4504000-0000-0000-0000-000000000001', 'e4500000-0000-0000-0000-000000000002', 'e4503000-0000-0000-0000-000000000001', CURRENT_DATE + 7, CURRENT_DATE + 8, 2, 'Annual leave', 'pending'),
+  ('e4504000-0000-0000-0000-000000000002', 'e4500000-0000-0000-0000-000000000004', 'e4503000-0000-0000-0000-000000000002', CURRENT_DATE + 7, CURRENT_DATE + 7, 1, 'Foreign leave', 'pending')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.quotes (
+  id, business_id, quote_number, client_name, title, items, subtotal, vat_amount, total, valid_until, status
+) VALUES
+  ('e4505000-0000-0000-0000-000000000001', 'e4502000-0000-0000-0000-000000000001', 'QT-INT-OK', 'Integrity Customer', 'Valid conversion',
+   '[{"description":"Service A","quantity":2,"unit_price":100},{"description":"Service B","quantity":1,"unit_price":50}]'::JSONB,
+   250, 18.75, 268.75, CURRENT_DATE + 30, 'accepted'),
+  ('e4505000-0000-0000-0000-000000000002', 'e4502000-0000-0000-0000-000000000001', 'QT-INT-BAD', 'Integrity Invalid Customer', 'Invalid conversion',
+   '[{"description":"Invalid","quantity":0,"unit_price":100}]'::JSONB,
+   0, 0, 0, CURRENT_DATE + 30, 'accepted'),
+  ('e4505000-0000-0000-0000-000000000003', 'e4502000-0000-0000-0000-000000000002', 'QT-INT-FOREIGN', 'Foreign Customer', 'Foreign conversion',
+   '[{"description":"Foreign","quantity":1,"unit_price":100}]'::JSONB,
+   100, 0, 100, CURRENT_DATE + 30, 'accepted')
+ON CONFLICT (id) DO NOTHING;
+
+SET LOCAL ROLE authenticated;
+SELECT tests.business_integrity_set_user('e4500000-0000-0000-0000-000000000001');
+
+-- Leave: approver and requester are different staff identities.
+SELECT public.decide_leave_request('e4504000-0000-0000-0000-000000000001', 'approve', NULL);
+
+-- Cross-business leave decision must be rejected.
+DO $$
+BEGIN
+  PERFORM public.decide_leave_request('e4504000-0000-0000-0000-000000000002', 'approve', NULL);
+  RAISE EXCEPTION 'TEST FAIL: cross-business leave approval was accepted';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok: cross-business leave approval rejected';
+END;
+$$;
+
+-- Quote conversion: success and a repeat attempt must not create duplicates.
+SELECT public.convert_accepted_quote_to_invoice('e4505000-0000-0000-0000-000000000001');
+
+DO $$
+BEGIN
+  PERFORM public.convert_accepted_quote_to_invoice('e4505000-0000-0000-0000-000000000001');
+  RAISE EXCEPTION 'TEST FAIL: already-converted quote was converted twice';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE 'ok: repeated quote conversion rejected';
+END;
+$$;
+
+-- A malformed item must abort the entire conversion transaction.
+DO $$
+BEGIN
+  PERFORM public.convert_accepted_quote_to_invoice('e4505000-0000-0000-0000-000000000002');
+  RAISE EXCEPTION 'TEST FAIL: malformed quote line was accepted';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE 'ok: malformed quote line rejected';
+END;
+$$;
+
+-- A user cannot convert a quote from another business.
+DO $$
+BEGIN
+  PERFORM public.convert_accepted_quote_to_invoice('e4505000-0000-0000-0000-000000000003');
+  RAISE EXCEPTION 'TEST FAIL: cross-business quote conversion was accepted';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok: cross-business quote conversion rejected';
+END;
+$$;
+
+RESET ROLE;
+
+SELECT tests.business_integrity_assert(
+  (SELECT status FROM public.leave_requests WHERE id = 'e4504000-0000-0000-0000-000000000001') = 'approved',
+  'leave request status is approved'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT used_days FROM public.leave_balances WHERE staff_id = 'e4500000-0000-0000-0000-000000000002' AND leave_type_id = 'e4503000-0000-0000-0000-000000000001' AND year = EXTRACT(YEAR FROM NOW())::INT) = 2,
+  'requester balance is incremented'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT used_days FROM public.leave_balances WHERE staff_id = 'e4500000-0000-0000-0000-000000000001' AND leave_type_id = 'e4503000-0000-0000-0000-000000000001' AND year = EXTRACT(YEAR FROM NOW())::INT) = 0,
+  'approver balance is unchanged'
+);
+SELECT tests.business_integrity_assert(
+  EXISTS (SELECT 1 FROM public.leave_request_history WHERE leave_request_id = 'e4504000-0000-0000-0000-000000000001' AND action = 'approve' AND actor_id = 'e4500000-0000-0000-0000-000000000001'),
+  'leave decision history records the approver'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT status FROM public.quotes WHERE id = 'e4505000-0000-0000-0000-000000000001') = 'converted',
+  'quote status is converted after successful invoice creation'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT count(*) FROM public.invoices WHERE business_id = 'e4502000-0000-0000-0000-000000000001' AND client_name = 'Integrity Customer') = 1,
+  'one invoice header exists for the converted quote'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT count(*) FROM public.invoice_items ii JOIN public.invoices i ON i.id = ii.invoice_id WHERE i.client_name = 'Integrity Customer') = 2,
+  'all quote lines are present on the invoice'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT subtotal FROM public.invoices WHERE client_name = 'Integrity Customer') = 250
+  AND (SELECT total FROM public.invoices WHERE client_name = 'Integrity Customer') = 268.75,
+  'invoice totals are derived from persisted line items plus quote tax'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT status FROM public.quotes WHERE id = 'e4505000-0000-0000-0000-000000000002') = 'accepted'
+  AND (SELECT count(*) FROM public.invoices WHERE client_name = 'Integrity Invalid Customer') = 0,
+  'failed conversion leaves quote accepted and creates no invoice header'
+);
+
+ROLLBACK;
