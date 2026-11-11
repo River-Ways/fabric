@@ -25,16 +25,6 @@ BEGIN
     RAISE EXCEPTION 'authentication required' USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO v_actor
-  FROM public.staff
-  WHERE user_id = auth.uid()
-    AND COALESCE(is_active, active, TRUE)
-  LIMIT 1;
-
-  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
-    RAISE EXCEPTION 'not authorized to decide leave requests' USING ERRCODE = '42501';
-  END IF;
-
   IF p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
     RAISE EXCEPTION 'invalid leave decision' USING ERRCODE = '22023';
   END IF;
@@ -57,6 +47,19 @@ BEGIN
 
   SELECT business_id INTO v_leave_business
   FROM public.leave_types WHERE id = v_request.leave_type_id;
+
+  -- Resolve the actor against the request's business, not an arbitrary
+  -- membership row: users may be active in several businesses.
+  SELECT * INTO v_actor
+  FROM public.staff
+  WHERE user_id = auth.uid()
+    AND business_id = v_target_business
+    AND COALESCE(is_active, active, TRUE)
+  LIMIT 1;
+
+  IF v_actor.id IS NULL OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'not authorized to decide leave requests' USING ERRCODE = '42501';
+  END IF;
 
   IF v_target_business IS DISTINCT FROM v_actor.business_id
      OR v_leave_business IS DISTINCT FROM v_actor.business_id THEN
@@ -120,22 +123,29 @@ BEGIN
     RAISE EXCEPTION 'authentication required' USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO v_actor
-  FROM public.staff
-  WHERE user_id = auth.uid()
-    AND COALESCE(is_active, active, TRUE)
-  LIMIT 1;
-
-  IF v_actor.id IS NULL THEN
-    RAISE EXCEPTION 'active staff membership required' USING ERRCODE = '42501';
-  END IF;
-
   SELECT * INTO v_quote
   FROM public.quotes
   WHERE id = p_quote_id
   FOR UPDATE;
 
-  IF v_quote.id IS NULL OR v_quote.business_id IS DISTINCT FROM v_actor.business_id THEN
+  IF v_quote.id IS NULL THEN
+    RAISE EXCEPTION 'quote not found in active business' USING ERRCODE = '42501';
+  END IF;
+
+  -- Resolve the caller in the quote's tenant; a user's first membership row
+  -- may belong to a different business.
+  SELECT * INTO v_actor
+  FROM public.staff
+  WHERE user_id = auth.uid()
+    AND business_id = v_quote.business_id
+    AND COALESCE(is_active, active, TRUE)
+  LIMIT 1;
+
+  IF v_actor.id IS NULL THEN
+    RAISE EXCEPTION 'active staff membership required in the quote business' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_quote.business_id IS DISTINCT FROM v_actor.business_id THEN
     RAISE EXCEPTION 'quote not found in active business' USING ERRCODE = '42501';
   END IF;
 
