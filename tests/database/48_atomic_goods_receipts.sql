@@ -31,7 +31,9 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.products (id, business_id, name, sku, price, cost, stock, low_stock_threshold)
-VALUES ('e4804000-0000-0000-0000-000000000001', 'e4802000-0000-0000-0000-000000000001', 'Receipt Product', 'RCV-001', 10, 5, 10, 2)
+VALUES
+  ('e4804000-0000-0000-0000-000000000001', 'e4802000-0000-0000-0000-000000000001', 'Receipt Product A', 'RCV-001', 10, 5, 10, 2),
+  ('e4804000-0000-0000-0000-000000000002', 'e4802000-0000-0000-0000-000000000002', 'Receipt Product B', 'RCV-002', 10, 5, 10, 2)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.purchase_orders (
@@ -53,6 +55,23 @@ SELECT set_config(
   json_build_object('sub', 'e4800000-0000-0000-0000-000000000001', 'role', 'authenticated')::TEXT,
   FALSE
 );
+
+DO $product_scope$
+BEGIN
+  INSERT INTO public.purchase_order_items (
+    id, po_id, product_id, description, quantity, unit_price
+  ) VALUES (
+    'e4806000-0000-0000-0000-000000000003',
+    'e4805000-0000-0000-0000-000000000001',
+    'e4804000-0000-0000-0000-000000000002',
+    'Foreign tenant product', 1, 1
+  );
+  RAISE EXCEPTION 'TEST FAIL: cross-business product was attached to a PO';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%does not belong to the purchase-order business%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: cross-business product cannot be attached to a PO';
+END
+$product_scope$;
 
 SELECT * FROM public.record_goods_receipt(
   'e4805000-0000-0000-0000-000000000001',
