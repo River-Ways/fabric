@@ -169,6 +169,19 @@ $$;
 REVOKE ALL ON FUNCTION public.approve_expense_claim(UUID, UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.approve_expense_claim(UUID, UUID, TEXT) TO authenticated;
 
+-- Keep claim visibility limited to the claimant and active finance approvers.
+DROP POLICY IF EXISTS "Admins can manage all expenses" ON public.expense_claims;
+CREATE POLICY expense_claims_select_finance_approvers
+  ON public.expense_claims FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.staff approver
+    WHERE approver.user_id = auth.uid()
+      AND approver.business_id = expense_claims.business_id
+      AND approver.role IN ('owner', 'admin', 'manager')
+      AND COALESCE(approver.active, TRUE) = TRUE
+      AND COALESCE(approver.is_active, TRUE) = TRUE
+  ));
+
 -- Authenticated clients may submit and read claims, but every claim state
 -- transition must pass through a SECURITY DEFINER workflow with actor checks.
 REVOKE INSERT, UPDATE, DELETE ON public.expense_claims FROM PUBLIC, anon, authenticated;
