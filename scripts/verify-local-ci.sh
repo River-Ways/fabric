@@ -223,6 +223,7 @@ if [ "$WITH_DB" = "1" ]; then
         51_atomic_expense_claim_decisions
         52_guarded_payroll_approval
         53_guarded_expense_claim_submission
+        54_expense_claim_lifecycle
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
