@@ -163,14 +163,14 @@ export default function PropertyOwners() {
                 placeholder="Search owners by name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
           </div>
 
           <div className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm overflow-hidden">
             <table className="w-full">
-              <thead className="bg-[#F8F9FA]">
+              <thead className="bg-[var(--av-surface-2)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Owner</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Contact</th>
@@ -181,7 +181,7 @@ export default function PropertyOwners() {
               </thead>
               <tbody className="divide-y divide-black/5">
                 {filtered.map(o => (
-                  <tr key={o.id} className="hover:bg-[#F8F9FA]/50 transition">
+                  <tr key={o.id} className="hover:bg-[var(--av-surface-2)]/50 transition">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-[var(--av-primary)]/10 flex items-center justify-center text-xs font-medium text-[var(--av-primary)]">
