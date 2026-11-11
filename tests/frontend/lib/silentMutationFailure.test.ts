@@ -116,7 +116,11 @@ describe('no mutation reports success it did not verify', () => {
       const fn = src.slice(start, next > -1 ? next : undefined)
       expect(fn).toContain("supabase.rpc('decide_approval_request'")
       expect(fn).toContain('if (error) throw error')
-      expect(fn).toContain('if (!result?.decision_status)')
+      if (name === 'approveRequest') {
+        expect(fn).toContain('if (!result?.decision_status)')
+      } else {
+        expect(fn).toContain("if (result?.decision_status !== 'rejected')")
+      }
     }
 
     const migration = read('supabase/migrations/20261111100000_atomic_approval_decisions.sql')
