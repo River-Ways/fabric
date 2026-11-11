@@ -106,7 +106,8 @@ REVOKE ALL ON public.performance_review_history FROM PUBLIC, anon, authenticated
 
 CREATE OR REPLACE FUNCTION public.can_read_performance_review(
   p_business_id UUID,
-  p_staff_id UUID
+  p_staff_id UUID,
+  p_reviewer_id UUID
 )
 RETURNS BOOLEAN
 LANGUAGE SQL
@@ -123,6 +124,13 @@ AS $$
         subject.user_id = auth.uid()
         OR EXISTS (
           SELECT 1
+          FROM public.staff reviewer
+          WHERE reviewer.id = p_reviewer_id
+            AND reviewer.business_id = p_business_id
+            AND reviewer.user_id = auth.uid()
+        )
+        OR EXISTS (
+          SELECT 1
           FROM public.staff manager
           WHERE manager.business_id = p_business_id
             AND manager.user_id = auth.uid()
@@ -133,14 +141,15 @@ AS $$
       )
   );
 $$;
-REVOKE ALL ON FUNCTION public.can_read_performance_review(UUID, UUID) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.can_read_performance_review(UUID, UUID) TO authenticated;
+REVOKE ALL ON FUNCTION public.can_read_performance_review(UUID, UUID, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_read_performance_review(UUID, UUID, UUID) TO authenticated;
 
 DROP POLICY IF EXISTS "Staff access own performance" ON public.performance_reviews;
 DROP POLICY IF EXISTS "Reviews manage" ON public.performance_reviews;
+DROP POLICY IF EXISTS "Reviews view" ON public.performance_reviews;
 CREATE POLICY performance_reviews_select_self_or_manager
   ON public.performance_reviews FOR SELECT
-  USING (public.can_read_performance_review(business_id, staff_id));
+  USING (public.can_read_performance_review(business_id, staff_id, reviewer_id));
 
 REVOKE INSERT, UPDATE, DELETE ON public.performance_reviews FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.performance_reviews TO authenticated;
