@@ -72,52 +72,51 @@ export default function Quotes() {
     }
   }
 
-  const persistQuote = async (id: string, updates: Partial<Quote>) => {
-    const { error: updErr } = await supabase.from('quotes').update(updates).eq('id', id)
-    if (updErr) console.error('Failed to update quote:', updErr)
+  const persistQuote = async (id: string, updates: Partial<Quote>): Promise<boolean> => {
+    if (!staff?.business_id) {
+      error('Your business workspace is unavailable. The quote was not changed.')
+      return false
+    }
+    const { data, error: updErr } = await supabase
+      .from('quotes')
+      .update(updates)
+      .eq('id', id)
+      .eq('business_id', staff.business_id)
+      .select('id')
+      .maybeSingle()
+    if (updErr) {
+      console.error('Failed to update quote:', updErr)
+      error('The quote could not be updated. Its previous status has been preserved.')
+      return false
+    }
+    if (!data) {
+      error('The quote was not found in the active workspace or its status has changed.')
+      return false
+    }
+    return true
   }
 
   const convertToInvoice = async (quote: Quote) => {
-    if (!staff?.business_id) return
-    const invoiceNumber = `INV-${Date.now().toString().slice(-6)}`
-    const { data: invoice, error: invErr } = await supabase
-      .from('invoices')
-      .insert({
-        business_id: staff.business_id,
-        invoice_number: invoiceNumber,
-        client_name: quote.client_name,
-        client_email: quote.client_email,
-        subtotal: quote.subtotal,
-        tax: quote.vat_amount,
-        total: quote.total,
-        status: 'draft',
-        due_date: quote.valid_until ? new Date(quote.valid_until).toISOString().split('T')[0] : null,
-        deal_id: quote.deal_id || null,
-      })
-      .select()
-      .single()
-    if (invErr || !invoice) {
-      error('Could not create the invoice.')
+    if (!staff?.business_id) {
+      error('Your business workspace is unavailable. The invoice was not created.')
       return
     }
-    if (quote.items && quote.items.length > 0) {
-      const items = quote.items.map((it) => ({
-        invoice_id: invoice.id,
-        description: it.description,
-        quantity: it.quantity,
-        unit_price: it.unit_price,
-        total: it.total,
-      }))
-      const { error: itemsErr } = await supabase.from('invoice_items').insert(items)
-      if (itemsErr) console.error('Failed to insert invoice items:', itemsErr)
-    }
-    await persistQuote(quote.id, { status: 'converted' })
-    success(`Converted to invoice ${invoiceNumber}`)
-    // #14: conversion is the terminal milestone of the quote workflow.
-    if (staff?.business_id) {
+    try {
+      // Header, line items and quote status are committed by one database
+      // transaction. A failed line insert cannot leave a converted quote.
+      const { data, error: conversionError } = await supabase.rpc('convert_accepted_quote_to_invoice', {
+        p_quote_id: quote.id,
+      })
+      if (conversionError) throw conversionError
+      const result = data as { invoice_number?: string } | null
+      if (!result?.invoice_number) throw new Error('The conversion returned no invoice reference.')
+      success(`Converted to invoice ${result.invoice_number}`)
       logUsageEvent({ businessId: staff.business_id, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'converted' } })
+      await loadData()
+    } catch (conversionFailure) {
+      console.error('Atomic quote conversion failed:', conversionFailure)
+      error('The invoice could not be completed. The quote remains available for retry.')
     }
-    loadData()
   }
 
   const convertDealToQuote = (deal: any) => {
@@ -205,23 +204,23 @@ export default function Quotes() {
   }
 
   const sendQuote = async (quoteId: string) => {
-    await persistQuote(quoteId, { status: 'sent' })
-    setQuotes(quotes.map(q => q.id === quoteId ? { ...q, status: 'sent' as const } : q))
-    success('Quote sent to client')
+    if (!await persistQuote(quoteId, { status: 'sent' })) return
+    setQuotes(current => current.map(q => q.id === quoteId ? { ...q, status: 'sent' as const } : q))
+    success('Quote status recorded as sent. Delivery is not verified by this action.')
     if (staff?.business_id) {
       logUsageEvent({ businessId: staff.business_id, staffId: staff.id, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'sent' } })
     }
   }
 
   const acceptQuote = async (quoteId: string) => {
-    await persistQuote(quoteId, { status: 'accepted' })
-    setQuotes(quotes.map(q => q.id === quoteId ? { ...q, status: 'accepted' as const } : q))
-    success('Quote accepted!')
+    if (!await persistQuote(quoteId, { status: 'accepted' })) return
+    setQuotes(current => current.map(q => q.id === quoteId ? { ...q, status: 'accepted' as const } : q))
+    success('Quote acceptance status recorded.')
   }
 
   const rejectQuote = async (quoteId: string) => {
-    await persistQuote(quoteId, { status: 'rejected' })
-    setQuotes(quotes.map(q => q.id === quoteId ? { ...q, status: 'rejected' as const } : q))
+    if (!await persistQuote(quoteId, { status: 'rejected' })) return
+    setQuotes(current => current.map(q => q.id === quoteId ? { ...q, status: 'rejected' as const } : q))
   }
 
   const deleteQuote = async (quoteId: string) => {
