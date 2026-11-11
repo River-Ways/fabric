@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
+import { useToast } from '../components/Toast'
 import {
   fetchCurrentMetrics, refreshBusinessMetrics, type GovernedMetric,
   fetchOpenRecommendations, decideRecommendation, acknowledgeRecommendation, fetchRecommendationEffectiveness, markRecommendationActed, recordRecommendationOutcome, fetchAlertActions, type Recommendation, type AlertAction,
@@ -50,6 +51,7 @@ function naira(n: number) {
 
 export default function ExecutiveCockpit() {
   const { staff } = useAuth()
+  const { showToast } = useToast()
   const bid = staff?.business_id
   const dbState = useDbState()
   const [lens, setLens] = useState<Lens>('ceo')
@@ -60,6 +62,8 @@ export default function ExecutiveCockpit() {
   const [governed, setGoverned] = useState<GovernedMetric[]>([])
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [recBusy, setRecBusy] = useState<string | null>(null)
+  const [outcomeTarget, setOutcomeTarget] = useState<string | null>(null)
+  const [outcomeNote, setOutcomeNote] = useState('')
   const [health, setHealth] = useState<BusinessHealth | null>(null)
   const [effectiveness, setEffectiveness] = useState<any[]>([])
   const [ebitda, setEbitda] = useState<EbitdaResult | null>(null)
@@ -206,6 +210,29 @@ export default function ExecutiveCockpit() {
     setImpactRunning(false)
   }, [bid, graph, impactDelta])
 
+  async function confirmRecommendationOutcome() {
+    if (!outcomeTarget || recBusy) return
+    const note = outcomeNote.trim()
+    if (note.length < 5 || note.length > 2000) {
+      showToast('Describe the actual outcome in 5 to 2,000 characters.', 'error')
+      return
+    }
+    setRecBusy(outcomeTarget)
+    try {
+      await recordRecommendationOutcome(outcomeTarget, { note, recorded_at: new Date().toISOString() })
+      setRecommendations(prev =>
+        prev.map(rec => rec.id === outcomeTarget ? { ...rec, status: 'completed' as any } : rec)
+      )
+      setOutcomeTarget(null)
+      setOutcomeNote('')
+      showToast('Recommendation outcome recorded.', 'success')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'The recommendation outcome could not be recorded.', 'error')
+    } finally {
+      setRecBusy(null)
+    }
+  }
+
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <DbStateBanner state={dbState} />
@@ -328,19 +355,10 @@ export default function ExecutiveCockpit() {
               setRecBusy(null)
             }}
             onRecordOutcome={async (r) => {
-              // §16 outcome loop — record what actually happened so the
-              // effectiveness card + recommendation engine can learn. The owner
-              // describes the real result in plain language (never fabricated).
-              const note = window.prompt('What actually happened? (e.g. "Customer paid the overdue invoice", "No change")')
-              if (!note?.trim()) return
-              setRecBusy(r.id)
-              try {
-                await recordRecommendationOutcome(r.id, { note: note.trim(), recorded_at: new Date().toISOString() })
-                setRecommendations(prev =>
-                  prev.map(rec => rec.id === r.id ? { ...rec, status: 'completed' as any } : rec)
-                )
-              } catch { /* non-blocking */ }
-              setRecBusy(null)
+              // Capture the real outcome in an accessible dialog rather than
+              // asking for a browser prompt that can be lost or blocked.
+              setOutcomeTarget(r.id)
+              setOutcomeNote('')
             }}
           />
 
@@ -355,6 +373,24 @@ export default function ExecutiveCockpit() {
 
           <GoalsRow lens={lens} />
         </>
+      )}
+
+      {outcomeTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && recBusy !== outcomeTarget) setOutcomeTarget(null) }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="recommendation-outcome-title" className="w-full max-w-lg rounded-2xl bg-[var(--av-surface-elevated)] p-6 shadow-xl">
+            <h2 id="recommendation-outcome-title" className="text-lg font-semibold text-[var(--av-text)]">Record the actual outcome</h2>
+            <p className="mt-2 text-sm text-[var(--av-text-secondary)]">Describe what happened after this recommendation. Record observed results only; do not estimate or invent an outcome.</p>
+            <label className="mt-4 block space-y-2 text-sm">
+              <span className="font-medium text-[var(--av-text)]">Outcome</span>
+              <textarea value={outcomeNote} onChange={e => setOutcomeNote(e.target.value)} disabled={recBusy === outcomeTarget} required minLength={5} maxLength={2000} rows={4} placeholder="What changed? What evidence confirms it?" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-[var(--av-text)] disabled:opacity-60" />
+              <span className="text-xs text-[var(--av-text-muted)]">5–2,000 characters. The note becomes part of the recommendation effectiveness record.</span>
+            </label>
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={() => setOutcomeTarget(null)} disabled={recBusy === outcomeTarget} className="rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm font-medium disabled:opacity-50">Cancel</button>
+              <button type="button" onClick={() => void confirmRecommendationOutcome()} disabled={recBusy === outcomeTarget || outcomeNote.trim().length < 5} className="rounded-xl bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{recBusy === outcomeTarget ? 'Recording…' : 'Record outcome'}</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
