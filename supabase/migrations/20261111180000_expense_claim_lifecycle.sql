@@ -163,7 +163,7 @@ BEGIN
     AND COALESCE(s.active, true) = true AND COALESCE(s.is_active, true) = true
   LIMIT 1;
   IF v_actor_id IS NULL THEN RAISE EXCEPTION 'You are not an active member of this expense-claim business'; END IF;
-  IF v_actor_role NOT IN ('owner', 'admin', 'manager') THEN
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can decide expense claims';
   END IF;
   IF v_claim.staff_id = v_actor_id THEN RAISE EXCEPTION 'You cannot approve or reject your own expense claim'; END IF;
