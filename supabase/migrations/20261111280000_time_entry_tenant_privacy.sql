@@ -17,7 +17,7 @@ LANGUAGE SQL
 STABLE
 SECURITY DEFINER
 SET search_path = public, auth, pg_temp
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.staff manager
@@ -27,7 +27,7 @@ AS $
       AND COALESCE(manager.active, TRUE) = TRUE
       AND COALESCE(manager.is_active, TRUE) = TRUE
   );
-$;
+$$;
 REVOKE ALL ON FUNCTION public.can_view_business_time_entries(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_view_business_time_entries(UUID) TO authenticated;
 
