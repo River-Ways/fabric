@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS public.expense_claim_actions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   claim_id UUID NOT NULL REFERENCES public.expense_claims(id) ON DELETE CASCADE,
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  claimant_staff_id UUID NOT NULL REFERENCES public.staff(id) ON DELETE RESTRICT,
   actor_id UUID NOT NULL REFERENCES public.staff(id) ON DELETE RESTRICT,
   previous_status TEXT NOT NULL,
   decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected')),
@@ -20,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_expense_claim_actions_claim_created
 ALTER TABLE public.expense_claim_actions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS expense_claim_actions_select_active_member
   ON public.expense_claim_actions;
-CREATE POLICY expense_claim_actions_select_active_member
+CREATE POLICY expense_claim_actions_select_authorized
   ON public.expense_claim_actions FOR SELECT
   USING (EXISTS (
     SELECT 1 FROM public.staff s
@@ -28,6 +29,7 @@ CREATE POLICY expense_claim_actions_select_active_member
       AND s.business_id = expense_claim_actions.business_id
       AND COALESCE(s.active, true) = true
       AND COALESCE(s.is_active, true) = true
+      AND (s.role IN ('owner', 'admin', 'manager') OR expense_claim_actions.claimant_staff_id = s.id)
   ));
 REVOKE ALL ON public.expense_claim_actions FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.expense_claim_actions TO authenticated;
