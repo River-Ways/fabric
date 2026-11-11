@@ -8,6 +8,7 @@ import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import { useToast } from '../components/Toast'
 
 interface Vendor { id: string; name: string; payment_terms: string | null }
 interface Product { id: string; name: string; sku: string | null; cost: number }
@@ -49,6 +50,7 @@ const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ ma
 
 export default function PurchaseOrders() {
   const { staff } = useAuth()
+  const { showToast } = useToast()
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -183,7 +185,7 @@ export default function PurchaseOrders() {
     e.preventDefault()
     if (!staff?.business_id || !form.vendor_id) return
     const validLines = form.lines.filter(l => l.description.trim() && Number(l.quantity) > 0 && Number(l.unit_price) >= 0)
-    if (validLines.length === 0) { alert('Add at least one valid line item.'); return }
+    if (validLines.length === 0) { showToast('Add at least one valid line item before saving.', 'error'); return }
 
     try {
       const { data, error } = await supabase.rpc('save_purchase_order_draft', {
@@ -203,12 +205,12 @@ export default function PurchaseOrders() {
       const result = Array.isArray(data) ? data[0] : data
       if (!result?.purchase_order_id) throw new Error('The purchase order was not confirmed by the server.')
       setShowModal(false)
-      alert(editing ? 'Draft purchase order updated.' : `Draft purchase order ${result.purchase_order_number} created.`)
+      showToast(editing ? 'Draft purchase order updated.' : `Draft purchase order ${result.purchase_order_number} created.`, 'success')
       await fetchAll()
     } catch (error) {
       console.error('Error saving PO:', error)
       const message = (error as { message?: string })?.message
-      alert(message || 'Could not save the purchase order. No changes were confirmed.')
+      showToast(message || 'Could not save the purchase order. No changes were confirmed.', 'error')
     }
   }
 
@@ -228,13 +230,13 @@ export default function PurchaseOrders() {
       if (!result?.purchase_order_id || result.status !== newStatus) {
         throw new Error('The purchase-order status change was not confirmed.')
       }
-      alert(newStatus === 'sent'
+      showToast(newStatus === 'sent'
         ? 'Purchase order marked as sent. Avenize did not send the vendor communication.'
-        : 'Purchase order closed.')
+        : 'Purchase order closed.', 'success')
       await fetchAll()
     } catch (error) {
       const message = (error as { message?: string })?.message
-      alert(message || 'Could not update purchase-order status.')
+      showToast(message || 'Could not update purchase-order status.', 'error')
     }
   }
 
@@ -258,13 +260,13 @@ export default function PurchaseOrders() {
     e.preventDefault()
     if (!staff?.business_id || !receivingPO) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
-    if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
+    if (lines.length === 0) { showToast('Enter a received quantity for at least one line.', 'error'); return }
     const fractionalStockLine = lines.find(line => {
       const poLine = receivingPO.lines?.find(item => item.id === line.id)
       return Boolean(poLine?.product_id) && !Number.isInteger(Number(line.receiving))
     })
     if (fractionalStockLine) {
-      alert('Stock-tracked products use whole units. Enter a whole-number quantity for this item.')
+      showToast('Stock-tracked products use whole units. Enter a whole-number quantity for this item.', 'error')
       return
     }
 
@@ -281,20 +283,20 @@ export default function PurchaseOrders() {
       const result = Array.isArray(data) ? data[0] : data
       if (!result?.goods_receipt_id) throw new Error('The receipt was not confirmed by the server.')
       setShowReceiveModal(false)
-      alert(`Goods receipt recorded. Purchase order status: ${result.purchase_order_status}.`)
+      showToast(`Goods receipt recorded. Purchase order status: ${result.purchase_order_status}.`, 'success')
       await fetchAll()
     } catch (error) {
       console.error('Error recording receipt:', error)
       const message = (error as { message?: string })?.message
-      alert(message || 'Could not record the goods receipt. No receipt was confirmed.')
+      showToast(message || 'Could not record the goods receipt. No receipt was confirmed.', 'error')
     }
   }
 
   async function remove(po: PurchaseOrder) {
-    if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
+    if (po.status !== 'draft') { showToast('Only draft purchase orders can be deleted.', 'error'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
     const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id)
-    if (error) { alert('Could not delete the PO.'); return }
+    if (error) { showToast('Could not delete the purchase order. It may be referenced or your access may have changed.', 'error'); return }
     fetchAll()
   }
 
