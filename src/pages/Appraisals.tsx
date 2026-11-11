@@ -26,6 +26,8 @@ interface PerformanceReview {
   strengths?: string
   improvements?: string
   created_at: string
+  status?: string
+  reviewee_acknowledged?: boolean
   staff_name?: string
   reviewer_name?: string
 }
@@ -87,6 +89,7 @@ export default function AppraisalsPage() {
           staff:staff_id(full_name),
           reviewer:reviewer_id(full_name)
         `)
+        .eq('business_id', staff.business_id)
         .in('staff_id', await getStaffIds())
         .order('created_at', { ascending: false })
 
@@ -498,7 +501,7 @@ export default function AppraisalsPage() {
                       </div>
                     </div>
 
-                    {canManage && (
+                    {canManage && review.status !== 'completed' && !review.reviewee_acknowledged && (
                       <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--av-border)]">
                         <button
                           onClick={() => openModal(review)}
