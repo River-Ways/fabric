@@ -477,3 +477,4 @@ DROP TRIGGER IF EXISTS time_entries_guard_timesheet_state ON public.time_entries
 CREATE TRIGGER time_entries_guard_timesheet_state
   BEFORE INSERT OR UPDATE OR DELETE ON public.time_entries
   FOR EACH ROW EXECUTE FUNCTION public.guard_time_entry_timesheet_state();
+REVOKE ALL ON FUNCTION public.guard_time_entry_timesheet_state() FROM PUBLIC, anon, authenticated;
