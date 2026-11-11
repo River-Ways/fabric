@@ -274,6 +274,8 @@ DECLARE
   v_auth_ok BOOLEAN := FALSE;
   v_sod_ok BOOLEAN := FALSE;
   v_approval_id UUID;
+  v_authority_reason TEXT := 'Approver is not an active member of the approval business';
+  v_sod_reason TEXT := 'Approver is not an active member of the approval business';
 BEGIN
   IF p_business_id IS NULL OR p_approver_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
      OR NOT EXISTS (
@@ -289,16 +291,20 @@ BEGIN
     FROM public.can_approve(p_business_id, p_approver_id, p_entity_type, COALESCE(p_amount, 0));
     IF FOUND AND COALESCE(v_auth.can, FALSE) THEN
       v_auth_ok := TRUE;
+      v_authority_reason := COALESCE(v_auth.reason, 'Approval authority verified');
     ELSE
-      v_reasons := array_append(v_reasons, COALESCE(v_auth.reason, 'Approval authority could not be verified'));
+      v_authority_reason := COALESCE(v_auth.reason, 'Approval authority could not be verified');
+      v_reasons := array_append(v_reasons, v_authority_reason);
     END IF;
 
     SELECT * INTO v_sod
     FROM public.check_separation_of_duties(p_business_id, p_approver_id, p_entity_type, p_entity_id, 'approve');
     IF FOUND AND COALESCE(v_sod.allowed, FALSE) THEN
       v_sod_ok := TRUE;
+      v_sod_reason := COALESCE(v_sod.violated_rule, 'Separation of duties verified');
     ELSE
-      v_reasons := array_append(v_reasons, COALESCE(v_sod.violated_rule, 'Separation-of-duties context could not be verified'));
+      v_sod_reason := COALESCE(v_sod.violated_rule, 'Separation-of-duties context could not be verified');
+      v_reasons := array_append(v_reasons, v_sod_reason);
     END IF;
   END IF;
 
@@ -317,7 +323,7 @@ BEGIN
     allowed, blocked_reasons
   ) VALUES (
     p_business_id, v_approval_id, p_approver_id, p_entity_type, p_entity_id, p_amount,
-    v_auth_ok, v_auth.reason, v_sod_ok, v_sod.violated_rule,
+    v_auth_ok, v_authority_reason, v_sod_ok, v_sod_reason,
     (v_auth_ok AND v_sod_ok), v_reasons
   );
 
@@ -325,7 +331,7 @@ BEGIN
     RAISE EXCEPTION 'Approval blocked: %', array_to_string(v_reasons, '; ');
   END IF;
 
-  RETURN QUERY SELECT (v_auth_ok AND v_sod_ok), v_reasons, v_auth.reason, v_sod.violated_rule;
+  RETURN QUERY SELECT (v_auth_ok AND v_sod_ok), v_reasons, v_authority_reason, v_sod_reason;
 END;
 $$;
 
