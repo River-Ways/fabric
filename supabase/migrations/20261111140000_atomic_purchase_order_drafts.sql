@@ -230,3 +230,39 @@ REVOKE ALL ON FUNCTION public.save_purchase_order_draft(UUID, UUID, UUID, DATE, 
 REVOKE ALL ON FUNCTION public.transition_purchase_order(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_purchase_order_draft(UUID, UUID, UUID, DATE, TEXT, JSONB) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.transition_purchase_order(UUID, TEXT) TO authenticated;
+-- Keep purchase-order and line-item writes behind the atomic, validated RPCs.
+-- The authenticated UI may read records and delete a draft header; FK cascades
+-- remove its lines. All creates/edits/status transitions use the functions above.
+REVOKE INSERT, UPDATE ON public.purchase_orders FROM PUBLIC, anon, authenticated;
+GRANT SELECT, DELETE ON public.purchase_orders TO authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.purchase_order_items FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.purchase_order_items TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.guard_purchase_order_delete()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $$
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = OLD.business_id
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ) THEN
+    RAISE EXCEPTION 'You are not an active member of this purchase-order business';
+  END IF;
+  IF OLD.status <> 'draft' THEN
+    RAISE EXCEPTION 'Only draft purchase orders can be deleted';
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS po_delete_draft_only ON public.purchase_orders;
+CREATE TRIGGER po_delete_draft_only
+  BEFORE DELETE ON public.purchase_orders
+  FOR EACH ROW EXECUTE FUNCTION public.guard_purchase_order_delete();
+
