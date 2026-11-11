@@ -29,6 +29,7 @@ DROP POLICY IF EXISTS "Staff access debtors" ON public.debtors;
 DROP POLICY IF EXISTS "Staff access creditors" ON public.creditors;
 DROP POLICY IF EXISTS "Staff access vat_records" ON public.vat_records;
 DROP POLICY IF EXISTS "Staff access wht_records" ON public.wht_records;
+DROP POLICY IF EXISTS "Staff access tax_configurations" ON public.tax_configurations;
 
 CREATE POLICY bank_accounts_select_finance_team
   ON public.bank_accounts FOR SELECT
@@ -52,6 +53,9 @@ CREATE POLICY vat_records_select_finance_team
 CREATE POLICY wht_records_select_finance_team
   ON public.wht_records FOR SELECT
   USING (public.can_access_finance(business_id));
+CREATE POLICY tax_configurations_select_finance_team
+  ON public.tax_configurations FOR SELECT
+  USING (public.can_access_finance(business_id));
 
 REVOKE INSERT, UPDATE, DELETE ON public.bank_accounts FROM PUBLIC, anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.bank_transactions FROM PUBLIC, anon, authenticated;
@@ -59,12 +63,14 @@ REVOKE INSERT, UPDATE, DELETE ON public.debtors FROM PUBLIC, anon, authenticated
 REVOKE INSERT, UPDATE, DELETE ON public.creditors FROM PUBLIC, anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.vat_records FROM PUBLIC, anon, authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.wht_records FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.tax_configurations FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.bank_accounts TO authenticated;
 GRANT SELECT ON public.bank_transactions TO authenticated;
 GRANT SELECT ON public.debtors TO authenticated;
 GRANT SELECT ON public.creditors TO authenticated;
 GRANT SELECT ON public.vat_records TO authenticated;
 GRANT SELECT ON public.wht_records TO authenticated;
+GRANT SELECT ON public.tax_configurations TO authenticated;
 
 -- The UI's bank-account creation contract requires a real chart-of-accounts
 -- parent. Repair legacy bank rows before making that relationship mandatory.
