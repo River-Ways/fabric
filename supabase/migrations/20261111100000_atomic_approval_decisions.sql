@@ -96,6 +96,26 @@ BEGIN
       updated_at = NOW()
   WHERE id = v_approval.id;
 
+  -- Timesheet approval is a single atomic workflow across both records.
+  -- Intermediate approval steps leave the timesheet submitted; final approval
+  -- approves it, while rejection reopens it for correction and resubmission.
+  IF v_approval.entity_type = 'timesheet'
+     AND v_next_status IN ('approved', 'rejected') THEN
+    UPDATE public.timesheets
+    SET status = CASE WHEN v_next_status = 'approved' THEN 'approved' ELSE 'reopened' END,
+        approved_by = v_actor.id,
+        approved_at = CASE WHEN v_next_status = 'approved' THEN NOW() ELSE approved_at END,
+        rejection_reason = CASE WHEN v_next_status = 'rejected' THEN NULLIF(BTRIM(COALESCE(p_comment, '')), '') ELSE NULL END,
+        updated_at = NOW()
+    WHERE id = v_approval.entity_id
+      AND business_id = v_approval.business_id
+      AND approval_id = v_approval.id
+      AND status = 'submitted';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Linked timesheet is not submitted or does not match this approval';
+    END IF;
+  END IF;
+
   RETURN QUERY SELECT v_next_status, v_next_level, GREATEST(COALESCE(v_approval.total_steps, 1), 1);
 END;
 $$;
