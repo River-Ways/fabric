@@ -166,6 +166,24 @@ BEGIN
 END
 $leave_submission$;
 
+DO $leave_visibility$
+DECLARE
+  v_own_count INTEGER;
+  v_other_count INTEGER;
+BEGIN
+  SELECT count(*) INTO v_own_count
+  FROM public.leave_requests
+  WHERE staff_id = 'e4500000-0000-0000-0000-000000000002';
+  SELECT count(*) INTO v_other_count
+  FROM public.leave_requests
+  WHERE staff_id = 'e4500000-0000-0000-0000-000000000001';
+  IF v_own_count < 3 OR v_other_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: employee leave visibility is not claimant-scoped (own %, other %)', v_own_count, v_other_count;
+  END IF;
+  RAISE NOTICE 'PASS: employee sees own leave requests but not colleagues requests';
+END
+$leave_visibility$;
+
 DO $overlap$
 BEGIN
   PERFORM public.submit_leave_request(
