@@ -317,6 +317,8 @@ DECLARE
   v_timezone TEXT;
   v_week_start_at TIMESTAMPTZ;
   v_week_end_at TIMESTAMPTZ;
+  v_entry_week_start DATE;
+  v_existing_status TEXT;
 BEGIN
   IF TG_OP = 'UPDATE' AND (
     NEW.staff_id IS DISTINCT FROM OLD.staff_id
@@ -332,6 +334,18 @@ BEGIN
       WHERE ts.id = OLD.timesheet_id;
       IF v_source.status IN ('submitted', 'approved') THEN
         RAISE EXCEPTION 'Time entries on submitted or approved timesheets are locked';
+      END IF;
+    ELSE
+      SELECT COALESCE(b.timezone, 'Africa/Lagos') INTO v_timezone
+      FROM public.businesses b WHERE b.id = OLD.business_id;
+      v_entry_week_start := date_trunc('week', OLD.start_time AT TIME ZONE v_timezone)::DATE;
+      SELECT ts.status INTO v_existing_status
+      FROM public.timesheets ts
+      WHERE ts.staff_id = OLD.staff_id
+        AND ts.business_id = OLD.business_id
+        AND ts.week_start = v_entry_week_start;
+      IF v_existing_status IN ('submitted', 'approved') THEN
+        RAISE EXCEPTION 'This week is already submitted or approved; ask an approver to reopen it';
       END IF;
     END IF;
     RETURN OLD;
@@ -370,9 +384,23 @@ BEGIN
     END IF;
   END IF;
 
+  IF NEW.timesheet_id IS NULL THEN
+    SELECT COALESCE(b.timezone, 'Africa/Lagos') INTO v_timezone
+    FROM public.businesses b WHERE b.id = NEW.business_id;
+    v_entry_week_start := date_trunc('week', NEW.start_time AT TIME ZONE v_timezone)::DATE;
+    SELECT ts.status INTO v_existing_status
+    FROM public.timesheets ts
+    WHERE ts.staff_id = NEW.staff_id
+      AND ts.business_id = NEW.business_id
+      AND ts.week_start = v_entry_week_start;
+    IF v_existing_status IN ('submitted', 'approved') THEN
+      RAISE EXCEPTION 'This week is already submitted or approved; ask an approver to reopen it';
+    END IF;
+  END IF;
+
   RETURN NEW;
 END;
-$$;
+$;
 
 DROP TRIGGER IF EXISTS time_entries_guard_timesheet_state ON public.time_entries;
 CREATE TRIGGER time_entries_guard_timesheet_state
