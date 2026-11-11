@@ -96,7 +96,7 @@ BEGIN
   SELECT count(*) INTO v_view FROM public.approval_requests
   WHERE id = 'e4603000-0000-0000-0000-000000000001';
   IF v_approvals <> 0 OR v_actions <> 0 OR v_view <> 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data (base %, audit %, view %)', v_approvals, v_actions, v_view';
+    RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data (base %, audit %, view %)', v_approvals, v_actions, v_view;
   END IF;
   RAISE NOTICE 'PASS: unrelated staff cannot see approval queue, view or audit';
 END
