@@ -36,7 +36,7 @@ interface ExpenseClaim {
 
 export default function ExpenseClaimsPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const canApprove = ['owner', 'admin', 'manager'].includes(staff?.role || '')
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
@@ -86,7 +86,7 @@ export default function ExpenseClaimsPage() {
       setClaims(claimsWithCats)
 
       // Load pending approvals (for admins)
-      if (isAdmin) {
+      if (canApprove) {
         const { data: pending, error: approvalsError } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
@@ -127,7 +127,7 @@ export default function ExpenseClaimsPage() {
       }
       await loadData()
     } catch (e) {
-      alert('Failed to approve: ' + (e instanceof Error ? e.message : String(e)))
+      alert('The claim was not approved: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -137,25 +137,19 @@ export default function ExpenseClaimsPage() {
     if (!reason?.trim()) return
 
     try {
-      const { data, error } = await supabase.from('expense_claims').update({
-        status: 'rejected',
-        rejection_reason: reason.trim(),
-        approved_by: staff.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', claimId)
-        .eq('business_id', staff.business_id)
-        .eq('status', 'pending')
-        .select('id')
-        .maybeSingle()
+      const { data, error } = await supabase.rpc('decide_expense_claim', {
+        p_claim_id: claimId,
+        p_decision: 'reject',
+        p_reason: reason.trim(),
+      })
       if (error) throw error
-      if (!data) {
-        alert('This claim is no longer pending or is outside your business workspace.')
-        await loadData()
-        return
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.claim_id !== claimId || result.status !== 'rejected') {
+        throw new Error('The rejection decision was not confirmed by the server.')
       }
       await loadData()
     } catch (e) {
-      alert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
+      alert('The claim was not rejected: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -215,7 +209,7 @@ export default function ExpenseClaimsPage() {
       </div>
 
       {/* Tabs */}
-      {isAdmin && (
+      {canApprove && (
         <div className="flex gap-2 mb-6">
           <button
             onClick={() => setTab('my')}
