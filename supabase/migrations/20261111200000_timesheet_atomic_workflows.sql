@@ -310,6 +310,9 @@ AS $$
 DECLARE
   v_source public.timesheets%ROWTYPE;
   v_target public.timesheets%ROWTYPE;
+  v_timezone TEXT;
+  v_week_start_at TIMESTAMPTZ;
+  v_week_end_at TIMESTAMPTZ;
 BEGIN
   IF TG_OP = 'UPDATE' AND NEW.staff_id IS DISTINCT FROM OLD.staff_id THEN
     RAISE EXCEPTION 'Time entry ownership cannot be changed';
@@ -346,6 +349,15 @@ BEGIN
     IF v_target.status IS DISTINCT FROM 'draft'
        AND v_target.status IS DISTINCT FROM 'reopened' THEN
       RAISE EXCEPTION 'Time entries can only be attached to draft or reopened timesheets';
+    END IF;
+
+    SELECT COALESCE(b.timezone, 'Africa/Lagos') INTO v_timezone
+    FROM public.businesses b
+    WHERE b.id = v_target.business_id;
+    v_week_start_at := v_target.week_start::TIMESTAMP AT TIME ZONE v_timezone;
+    v_week_end_at := (v_target.week_end + 1)::TIMESTAMP AT TIME ZONE v_timezone;
+    IF NEW.start_time < v_week_start_at OR NEW.start_time >= v_week_end_at THEN
+      RAISE EXCEPTION 'Time entry must fall within the timesheet week';
     END IF;
   END IF;
 
