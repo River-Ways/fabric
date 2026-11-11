@@ -67,7 +67,7 @@ const STATUS_LABELS = {
   draft: 'Draft',
   calculated: 'Calculated',
   approved: 'Approved',
-  paid: 'Paid',
+  paid: 'Paid · unverified',
 }
 
 export default function PayrollPage() {
@@ -341,7 +341,7 @@ export default function PayrollPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-[var(--av-text)]">{stats.paidRuns}</p>
-                <p className="text-sm text-[var(--av-text-muted)]">Paid</p>
+                <p className="text-sm text-[var(--av-text-muted)]">Runs marked paid</p>
               </div>
             </div>
           </div>
