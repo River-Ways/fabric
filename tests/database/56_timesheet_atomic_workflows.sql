@@ -13,13 +13,15 @@ INSERT INTO auth.users (id, email)
 VALUES
  ('aaaaaaaa-0000-0000-0000-00000000000a', 'ts-owner@test.invalid'),
  ('bbbbbbbb-0000-0000-0000-00000000000b', 'ts-employee@test.invalid'),
- ('cccccccc-0000-0000-0000-00000000000c', 'ts-manager@test.invalid');
+ ('cccccccc-0000-0000-0000-00000000000c', 'ts-manager@test.invalid'),
+ ('dddddddd-0000-0000-0000-00000000000d', 'ts-other@test.invalid');
 
 INSERT INTO public.staff (id, business_id, user_id, email, name, role, active)
 VALUES
  ('aaaa0000-0000-0000-0000-0000000000a1', '11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-00000000000a', 'ts-owner@test.invalid', 'Timesheet Owner', 'owner', TRUE),
  ('bbbb0000-0000-0000-0000-0000000000b1', '11111111-1111-1111-1111-111111111111', 'bbbbbbbb-0000-0000-0000-00000000000b', 'ts-employee@test.invalid', 'Timesheet Employee', 'staff', TRUE),
- ('cccc0000-0000-0000-0000-0000000000c1', '11111111-1111-1111-1111-111111111111', 'cccccccc-0000-0000-0000-00000000000c', 'ts-manager@test.invalid', 'Timesheet Manager', 'manager', TRUE);
+ ('cccc0000-0000-0000-0000-0000000000c1', '11111111-1111-1111-1111-111111111111', 'cccccccc-0000-0000-0000-00000000000c', 'ts-manager@test.invalid', 'Timesheet Manager', 'manager', TRUE),
+ ('dddd0000-0000-0000-0000-0000000000d2', '11111111-1111-1111-1111-111111111111', 'dddddddd-0000-0000-0000-00000000000d', 'ts-other@test.invalid', 'Other Employee', 'staff', TRUE);
 
 INSERT INTO public.authority_graph (
   business_id, staff_id, entity_type, authority_type, approval_limit, is_active
@@ -33,6 +35,18 @@ VALUES (
   'dddd0000-0000-0000-0000-0000000000d1',
   '11111111-1111-1111-1111-111111111111',
   'cccc0000-0000-0000-0000-0000000000c1',
+  date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE,
+  date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE + 6,
+  'draft'
+);
+
+-- A second employee's unsubmitted draft must not be visible to managers merely
+-- because they share a business; only pending approval visibility is shared.
+INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status)
+VALUES (
+  'eeee0000-0000-0000-0000-0000000000e1',
+  '11111111-1111-1111-1111-111111111111',
+  'dddd0000-0000-0000-0000-0000000000d2',
   date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE,
   date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE + 6,
   'draft'
@@ -261,6 +275,10 @@ BEGIN
       WHERE staff_id = 'bbbb0000-0000-0000-0000-0000000000b1'
         AND week_start = date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE) <> 1 THEN
     RAISE EXCEPTION 'TEST FAIL: manager cannot read the business timesheet queue';
+  END IF;
+  IF (SELECT count(*) FROM public.timesheets
+      WHERE id = 'eeee0000-0000-0000-0000-0000000000e1') <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: manager can read an unrelated employee draft timesheet';
   END IF;
   BEGIN
     PERFORM public.decide_timesheet(v_manager_ts, 'approved', 'cccc0000-0000-0000-0000-0000000000c1', '');
