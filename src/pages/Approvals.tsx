@@ -205,7 +205,7 @@ export default function Approvals() {
                           </p>
                         </div>
                         <span className={`px-3 py-1 rounded-full text-xs font-medium bg-[var(--av-warning-soft)] text-[var(--av-warning)]`}>
-                          Level {request.current_level}
+                          Level {request.current_level} of {request.total_steps || '—'}
                         </span>
                       </div>
                       
