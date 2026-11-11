@@ -45,12 +45,12 @@ export default function FinanceCenter() {
 
       <AvenizeSegmentedControl label="Finance sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as FinanceTab)} className="mb-6" />
 
-      {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
-      {activeTab === 'banking' && <BankingTab businessId={businessId} />}
-      {activeTab === 'vat' && <VATTab businessId={businessId} />}
-      {activeTab === 'wht' && <WHTTab businessId={businessId} />}
-      {activeTab === 'debtors' && <DebtorsTab businessId={businessId} />}
-      {activeTab === 'creditors' && <CreditorsTab businessId={businessId} />}
+      {activeTab === 'overview' && <OverviewTab key={businessId ?? 'no-business'} businessId={businessId} />}
+      {activeTab === 'banking' && <BankingTab key={businessId ?? 'no-business'} businessId={businessId} />}
+      {activeTab === 'vat' && <VATTab key={businessId ?? 'no-business'} businessId={businessId} />}
+      {activeTab === 'wht' && <WHTTab key={businessId ?? 'no-business'} businessId={businessId} />}
+      {activeTab === 'debtors' && <DebtorsTab key={businessId ?? 'no-business'} businessId={businessId} />}
+      {activeTab === 'creditors' && <CreditorsTab key={businessId ?? 'no-business'} businessId={businessId} />}
     </div>
   )
 }
