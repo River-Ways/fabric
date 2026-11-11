@@ -69,7 +69,8 @@ ON CONFLICT (staff_id, leave_type_id, year) DO NOTHING;
 INSERT INTO public.leave_requests (id, staff_id, leave_type_id, start_date, end_date, total_days, reason, status)
 VALUES
   ('e4504000-0000-0000-0000-000000000001', 'e4500000-0000-0000-0000-000000000002', 'e4503000-0000-0000-0000-000000000001', CURRENT_DATE + 7, CURRENT_DATE + 8, 2, 'Annual leave', 'pending'),
-  ('e4504000-0000-0000-0000-000000000002', 'e4500000-0000-0000-0000-000000000004', 'e4503000-0000-0000-0000-000000000002', CURRENT_DATE + 7, CURRENT_DATE + 7, 1, 'Foreign leave', 'pending')
+  ('e4504000-0000-0000-0000-000000000002', 'e4500000-0000-0000-0000-000000000004', 'e4503000-0000-0000-0000-000000000002', CURRENT_DATE + 7, CURRENT_DATE + 7, 1, 'Foreign leave', 'pending'),
+  ('e4504000-0000-0000-0000-000000000003', 'e4500000-0000-0000-0000-000000000002', 'e4503000-0000-0000-0000-000000000001', CURRENT_DATE + 9, CURRENT_DATE + 9, 1, 'Null decision negative control', 'pending')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.quotes (
@@ -93,14 +94,23 @@ SELECT tests.business_integrity_set_user('e4500000-0000-0000-0000-000000000001')
 SELECT public.decide_leave_request('e4504000-0000-0000-0000-000000000001', 'approve', NULL);
 
 -- Cross-business leave decision must be rejected.
-DO $$
+DO $
 BEGIN
   PERFORM public.decide_leave_request('e4504000-0000-0000-0000-000000000002', 'approve', NULL);
   RAISE EXCEPTION 'TEST FAIL: cross-business leave approval was accepted';
 EXCEPTION WHEN insufficient_privilege THEN
   RAISE NOTICE 'ok: cross-business leave approval rejected';
 END;
-$$;
+$;
+
+DO $
+BEGIN
+  PERFORM public.decide_leave_request('e4504000-0000-0000-0000-000000000003', NULL, NULL);
+  RAISE EXCEPTION 'TEST FAIL: NULL leave decision was accepted';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE 'ok: NULL leave decision rejected';
+END;
+$;
 
 -- Quote conversion: success and a repeat attempt must not create duplicates.
 SELECT public.convert_accepted_quote_to_invoice('e4505000-0000-0000-0000-000000000001');
@@ -139,6 +149,10 @@ RESET ROLE;
 SELECT tests.business_integrity_assert(
   (SELECT status FROM public.leave_requests WHERE id = 'e4504000-0000-0000-0000-000000000001') = 'approved',
   'leave request status is approved'
+);
+SELECT tests.business_integrity_assert(
+  (SELECT status FROM public.leave_requests WHERE id = 'e4504000-0000-0000-0000-000000000003') = 'pending',
+  'invalid NULL decision leaves the request unchanged'
 );
 SELECT tests.business_integrity_assert(
   (SELECT used_days FROM public.leave_balances WHERE staff_id = 'e4500000-0000-0000-0000-000000000002' AND leave_type_id = 'e4503000-0000-0000-0000-000000000001' AND year = EXTRACT(YEAR FROM NOW())::INT) = 2,
