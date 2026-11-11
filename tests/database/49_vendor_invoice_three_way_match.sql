@@ -5,7 +5,8 @@ BEGIN;
 
 INSERT INTO auth.users (id, email) VALUES
   ('e4900000-0000-0000-0000-000000000001', 'invoice-owner@integrity.test'),
-  ('e4900000-0000-0000-0000-000000000002', 'invoice-foreign@integrity.test')
+  ('e4900000-0000-0000-0000-000000000002', 'invoice-foreign@integrity.test'),
+  ('e4900000-0000-0000-0000-000000000003', 'invoice-staff@integrity.test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.organizations (id, name) VALUES
@@ -21,7 +22,8 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
 VALUES
   ('e4900000-0000-0000-0000-000000000001', 'e4902000-0000-0000-0000-000000000001', 'e4900000-0000-0000-0000-000000000001', 'Invoice Owner A', 'Invoice Owner A', 'invoice-owner@integrity.test', 'owner', 'owner', TRUE, TRUE),
-  ('e4900000-0000-0000-0000-000000000002', 'e4902000-0000-0000-0000-000000000002', 'e4900000-0000-0000-0000-000000000002', 'Invoice Owner B', 'Invoice Owner B', 'invoice-foreign@integrity.test', 'owner', 'owner', TRUE, TRUE)
+  ('e4900000-0000-0000-0000-000000000002', 'e4902000-0000-0000-0000-000000000002', 'e4900000-0000-0000-0000-000000000002', 'Invoice Owner B', 'Invoice Owner B', 'invoice-foreign@integrity.test', 'owner', 'owner', TRUE, TRUE),
+  ('e4900000-0000-0000-0000-000000000003', 'e4902000-0000-0000-0000-000000000001', 'e4900000-0000-0000-0000-000000000003', 'Invoice Staff A', 'Invoice Staff A', 'invoice-staff@integrity.test', 'staff', 'staff', TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.vendors (id, business_id, name, is_active)
@@ -91,6 +93,10 @@ SELECT public.record_vendor_invoice(
   'e4904000-0000-0000-0000-000000000001',
   'SUP-INV-002', 225, 'NGN', CURRENT_DATE, NULL, NULL
 );
+SELECT public.record_vendor_invoice(
+  'e4904000-0000-0000-0000-000000000001',
+  'SUP-INV-003', 200, 'NGN', CURRENT_DATE, NULL, NULL
+);
 
 DO $mismatch$
 DECLARE v_id UUID;
@@ -116,6 +122,47 @@ EXCEPTION WHEN raise_exception THEN
   RAISE NOTICE 'PASS: cross-business invoice recording rejected';
 END
 $tenant$;
+
+-- A normal staff member may record an invoice but cannot approve its match.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4900000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+DO $role_guard$
+DECLARE v_id UUID;
+BEGIN
+  SELECT id INTO v_id FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-003';
+  PERFORM public.match_vendor_invoice(v_id);
+  RAISE EXCEPTION 'TEST FAIL: staff role matched a vendor invoice';
+EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%Only an owner, admin, or manager%' THEN RAISE; END IF;
+  RAISE NOTICE 'PASS: invoice match requires owner/admin/manager authority';
+END
+$role_guard$;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4900000-0000-0000-0000-000000000001', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+
+DO $dispute$
+DECLARE v_id UUID;
+BEGIN
+  SELECT id INTO v_id FROM public.vendor_invoices WHERE invoice_number = 'SUP-INV-003';
+  PERFORM public.dispute_vendor_invoice(v_id, 'Supplier quantity differs from receiving record');
+  IF (SELECT status FROM public.vendor_invoices WHERE id = v_id) <> 'disputed' THEN
+    RAISE EXCEPTION 'TEST FAIL: dispute status not persisted';
+  END IF;
+  IF (SELECT dispute_reason FROM public.vendor_invoices WHERE id = v_id)
+    <> 'Supplier quantity differs from receiving record' THEN
+    RAISE EXCEPTION 'TEST FAIL: dispute reason not persisted';
+  END IF;
+  RAISE NOTICE 'PASS: dispute reason and state are persisted';
+END
+$dispute$;
 
 DO $match$
 DECLARE
