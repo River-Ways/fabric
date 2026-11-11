@@ -32,6 +32,19 @@ type DailySummary = {
   goal_met: boolean
 }
 
+const toLocalDateString = (date: Date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return year + '-' + month + '-' + day
+}
+
+const getWeekEnd = (weekStart: Date) => {
+  const end = new Date(weekStart)
+  end.setDate(end.getDate() + 6)
+  return end
+}
+
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const LEAVE_TYPES = [
   { value: 'vacation', label: 'Vacation', icon: Plane, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
@@ -61,7 +74,7 @@ export default function TimeTracking() {
   // Manual entry form
   const [manualForm, setManualForm] = useState({
     description: '',
-    date: new Date().toISOString().split('T')[0],
+    date: toLocalDateString(new Date()),
     startTime: '09:00',
     endTime: '17:00',
     billable: true,
@@ -113,8 +126,8 @@ export default function TimeTracking() {
       }
 
       // Load entries for the week
-      const startDate = weekStart.toISOString().split('T')[0]
-      const endDate = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      const startDate = toLocalDateString(weekStart)
+      const endDate = toLocalDateString(getWeekEnd(weekStart))
 
       const { data: entriesData, error: entriesError } = await supabase
         .from('time_entries')
@@ -145,7 +158,7 @@ export default function TimeTracking() {
 
       // Load the week's timesheet (if any) so we can show its approval
       // status and gate editing once submitted/approved.
-      const ws = weekStart.toISOString().split('T')[0]
+      const ws = toLocalDateString(weekStart)
       const { data: ts, error: timesheetError } = await supabase
         .from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
@@ -259,8 +272,8 @@ export default function TimeTracking() {
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
     try {
-      const ws = weekStart.toISOString().split('T')[0]
-      const we = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
+      const ws = toLocalDateString(weekStart)
+      const we = toLocalDateString(getWeekEnd(weekStart))
       if (!staff.business_id) throw new Error('Choose an active business workspace before submitting.')
       const { data, error } = await supabase.rpc('submit_timesheet_for_week', {
         p_business_id: staff.business_id,
@@ -308,7 +321,7 @@ export default function TimeTracking() {
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000)
-    const summary = summaries.find((s) => s.date === date.toISOString().split('T')[0])
+    const summary = summaries.find((s) => s.date === toLocalDateString(date))
     return { date, summary, isToday: date.toDateString() === new Date().toDateString() }
   })
 
