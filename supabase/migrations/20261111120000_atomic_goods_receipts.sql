@@ -141,10 +141,22 @@ CREATE TRIGGER gr_validate_line
   BEFORE INSERT ON public.goods_receipt_lines
   FOR EACH ROW EXECUTE FUNCTION public.validate_goods_receipt_line();
 
+-- A receipt submission must be safe to retry after a network timeout.
+ALTER TABLE public.goods_receipts
+  ADD COLUMN IF NOT EXISTS idempotency_key UUID,
+  ADD COLUMN IF NOT EXISTS request_fingerprint TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_goods_receipts_business_idempotency
+  ON public.goods_receipts(business_id, idempotency_key)
+  WHERE idempotency_key IS NOT NULL;
+
+DROP FUNCTION IF EXISTS public.record_goods_receipt(UUID, JSONB, TEXT);
+
 CREATE OR REPLACE FUNCTION public.record_goods_receipt(
   p_po_id UUID,
   p_lines JSONB,
-  p_notes TEXT DEFAULT NULL
+  p_notes TEXT,
+  p_idempotency_key UUID
 )
 RETURNS TABLE (goods_receipt_id UUID, purchase_order_status TEXT)
 LANGUAGE plpgsql
@@ -155,6 +167,9 @@ DECLARE
   v_po public.purchase_orders%ROWTYPE;
   v_actor RECORD;
   v_receipt_id UUID;
+  v_existing_receipt_id UUID;
+  v_existing_fingerprint TEXT;
+  v_request_fingerprint TEXT;
   v_line_count INTEGER;
 BEGIN
   IF auth.uid() IS NULL THEN
@@ -187,6 +202,36 @@ BEGIN
 
   IF v_actor.id IS NULL THEN
     RAISE EXCEPTION 'You are not an active member of this purchase-order business';
+  END IF;
+
+  IF p_idempotency_key IS NULL THEN
+    RAISE EXCEPTION 'A receipt request key is required';
+  END IF;
+
+  v_request_fingerprint := md5(jsonb_build_object(
+    'po_id', v_po.id,
+    'lines', p_lines,
+    'notes', NULLIF(BTRIM(COALESCE(p_notes, '')), '')
+  )::TEXT);
+
+  PERFORM pg_advisory_xact_lock(
+    hashtext(v_po.business_id::TEXT),
+    hashtext(p_idempotency_key::TEXT)
+  );
+
+  SELECT gr.id, gr.request_fingerprint
+  INTO v_existing_receipt_id, v_existing_fingerprint
+  FROM public.goods_receipts gr
+  WHERE gr.business_id = v_po.business_id
+    AND gr.idempotency_key = p_idempotency_key
+  FOR UPDATE;
+
+  IF v_existing_receipt_id IS NOT NULL THEN
+    IF v_existing_fingerprint IS DISTINCT FROM v_request_fingerprint THEN
+      RAISE EXCEPTION 'This receipt request key was already used with different details; refresh and start a new receipt';
+    END IF;
+    RETURN QUERY SELECT v_existing_receipt_id, v_po.status;
+    RETURN;
   END IF;
 
   IF v_po.status NOT IN ('sent', 'acknowledged', 'partially_received') THEN
@@ -243,8 +288,14 @@ BEGIN
     RAISE EXCEPTION 'Stock-tracked product receipts must use whole units';
   END IF;
 
-  INSERT INTO public.goods_receipts (po_id, business_id, received_by, notes)
-  VALUES (v_po.id, v_po.business_id, v_actor.id, NULLIF(BTRIM(COALESCE(p_notes, '')), ''))
+  INSERT INTO public.goods_receipts (
+    po_id, business_id, received_by, notes, idempotency_key, request_fingerprint
+  )
+  VALUES (
+    v_po.id, v_po.business_id, v_actor.id,
+    NULLIF(BTRIM(COALESCE(p_notes, '')), ''),
+    p_idempotency_key, v_request_fingerprint
+  )
   RETURNING id INTO v_receipt_id;
 
   INSERT INTO public.goods_receipt_lines (goods_receipt_id, po_item_id, quantity_received)
@@ -259,5 +310,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.record_goods_receipt(UUID, JSONB, TEXT) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.record_goods_receipt(UUID, JSONB, TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.record_goods_receipt(UUID, JSONB, TEXT, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.record_goods_receipt(UUID, JSONB, TEXT, UUID) TO authenticated;
