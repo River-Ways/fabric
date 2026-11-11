@@ -128,7 +128,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
         {cards.map((card) => (
           <div 
             key={card.label} 
