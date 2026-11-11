@@ -136,7 +136,7 @@ $authorized_queue_visibility$;
 
 SELECT set_config(
   'request.jwt.claims',
-  json_build_object('sub', 'e4600000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000004', 'role', 'authenticated')::TEXT,
   FALSE
 );
 
@@ -152,7 +152,7 @@ BEGIN
   SELECT count(*) INTO v_view FROM public.approval_requests
   WHERE id IN ('e4603000-0000-0000-0000-000000000001','e4603000-0000-0000-0000-000000000004');
   IF v_approvals <> 0 OR v_actions <> 0 OR v_view <> 0 OR v_actionable <> 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data (base %, audit %, view %)', v_approvals, v_actions, v_view;
+    RAISE EXCEPTION 'TEST FAIL: unrelated staff can see approval queue data (base %, audit %, view %, actionable %)', v_approvals, v_actions, v_view;
   END IF;
   RAISE NOTICE 'PASS: unrelated staff cannot see approval queue, view or audit';
 END
