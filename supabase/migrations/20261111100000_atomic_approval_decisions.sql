@@ -29,30 +29,28 @@ BEGIN
     RAISE EXCEPTION 'Decision must be approve or reject';
   END IF;
 
-  SELECT cs.* INTO v_actor
-  FROM public.get_current_staff() cs
-    LIMIT 1;
-
-  IF v_actor.id IS NULL OR v_actor.business_id IS NULL THEN
-    RAISE EXCEPTION 'Active business membership required';
-  END IF;
-
   SELECT a.* INTO v_approval
   FROM public.approvals a
   WHERE a.id = p_approval_id
-    AND a.business_id = v_actor.business_id
   FOR UPDATE;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Approval request not found in your business';
+    RAISE EXCEPTION 'Approval request not found';
+  END IF;
+
+  -- Resolve the caller's membership in this approval's business. A user may
+  -- belong to multiple businesses, so never take an arbitrary staff row.
+  SELECT cs.* INTO v_actor
+  FROM public.get_current_staff() cs
+  WHERE cs.business_id = v_approval.business_id
+  LIMIT 1;
+
+  IF v_actor.id IS NULL THEN
+    RAISE EXCEPTION 'You are not a member of this approval business';
   END IF;
 
   IF v_approval.status <> 'pending' THEN
     RAISE EXCEPTION 'Approval request is no longer pending';
-  END IF;
-
-  IF NOT public.can_act_on_approval(v_approval.id, v_actor.id) THEN
-    RAISE EXCEPTION 'You are not authorized to act on this approval';
   END IF;
 
   IF p_decision = 'approve' THEN
