@@ -1,7 +1,7 @@
 import { formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -49,7 +49,7 @@ const PO_STATUSES = [
 const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ maximumFractionDigits: 2 })
 
 export default function PurchaseOrders() {
-  const { staff } = useAuth()
+  const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
   const { showToast } = useToast()
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
@@ -79,10 +79,19 @@ export default function PurchaseOrders() {
     lines: [{ product_id: '', description: '', quantity: '1', unit_price: '0' }] as POLine[],
   })
 
-  useEffect(() => { fetchAll() }, [staff])
+  useEffect(() => {
+    setOrders([]); setVendors([]); setProducts([])
+    setPendingTransition(null); setPendingDelete(null); setReceivingPO(null)
+    if (workspaceStaffLoading) { setLoading(true); return }
+    if (businessId) void fetchAll()
+    else {
+      setLoadError('Choose a business workspace to view purchase orders.')
+      setLoading(false)
+    }
+  }, [businessId, workspaceStaffLoading])
 
   async function fetchAll() {
-    if (!staff?.business_id) {
+    if (!businessId) {
       setLoadError('Choose a business workspace to view purchase orders.')
       setLoading(false)
       return
@@ -97,10 +106,10 @@ export default function PurchaseOrders() {
           vendor:vendors!vendor_id (name, payment_terms),
           items:purchase_order_items (id, product_id, description, quantity, unit_price, received_quantity)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('products').select('id, name, sku, cost').eq('business_id', staff.business_id).order('name'),
+      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', businessId).eq('is_active', true).order('name'),
+      supabase.from('products').select('id, name, sku, cost').eq('business_id', businessId).order('name'),
     ])
     const sourceErrors = [
       poRes.error && 'purchase orders',
@@ -141,6 +150,7 @@ export default function PurchaseOrders() {
   }
 
   function openCreate() {
+    if (!businessId || !activeStaffId) return
     setEditing(null)
     setForm({
       vendor_id: '',
@@ -152,6 +162,7 @@ export default function PurchaseOrders() {
   }
 
   function openEdit(po: PurchaseOrder) {
+    if (!businessId || !activeStaffId) return
     setEditing(po)
     setForm({
       vendor_id: po.vendor_id,
@@ -198,7 +209,7 @@ export default function PurchaseOrders() {
     try {
       const { data, error } = await supabase.rpc('save_purchase_order_draft', {
         p_po_id: editing?.id || null,
-        p_business_id: staff.business_id,
+        p_business_id: businessId,
         p_vendor_id: form.vendor_id,
         p_expected_date: form.expected_date || null,
         p_notes: form.notes || null,
@@ -225,11 +236,12 @@ export default function PurchaseOrders() {
   }
 
   function advanceStatus(po: PurchaseOrder, newStatus: string) {
+    if (!businessId || !activeStaffId) return
     setPendingTransition({ po, newStatus })
   }
 
   async function confirmAdvanceStatus() {
-    if (!pendingTransition) return
+    if (!businessId || !activeStaffId || !pendingTransition) return
     const { po, newStatus } = pendingTransition
     setStatusBusy(true)
     try {
@@ -256,6 +268,7 @@ export default function PurchaseOrders() {
   }
 
   async function openReceive(po: PurchaseOrder) {
+    if (!businessId || !activeStaffId) return
     // Persist the key for this PO in the tab session so a page reload after a
     // committed-but-unacknowledged request can safely replay the same payload.
     const storageKey = `avenize:goods-receipt:${po.id}`
@@ -270,7 +283,7 @@ export default function PurchaseOrders() {
       const { data: priorReceipt, error: lookupError } = await supabase
         .from('goods_receipts')
         .select('id')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('idempotency_key', storedKey)
         .maybeSingle()
       if (!lookupError && priorReceipt) {
@@ -350,6 +363,7 @@ export default function PurchaseOrders() {
   }
 
   function remove(po: PurchaseOrder) {
+    if (!businessId || !activeStaffId) return
     if (po.status !== 'draft') {
       showToast('Only draft purchase orders can be deleted.', 'error')
       return
@@ -358,9 +372,9 @@ export default function PurchaseOrders() {
   }
 
   async function confirmDelete() {
-    if (!pendingDelete) return
+    if (!businessId || !activeStaffId || !pendingDelete) return
     setDeleteBusy(true)
-    const { error } = await supabase.from('purchase_orders').delete().eq('id', pendingDelete.id)
+    const { error } = await supabase.from('purchase_orders').delete().eq('id', pendingDelete.id).eq('business_id', businessId)
     if (error) {
       showToast('Could not delete the purchase order. It may be referenced or your access may have changed.', 'error')
       setDeleteBusy(false)
@@ -384,6 +398,7 @@ export default function PurchaseOrders() {
   return (
     <div className="p-6">
       {loadError && <AvenizeState kind="partial" compact title="Purchase-order data may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchAll() }} />}
+      {workspaceStaffError && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError}</p>}
       <AvenizePageHeader title="Purchase Orders" description="Prepare purchase orders, record when they are sent externally, and track goods received.">
         <a
           href="/app/vendor-invoices"
@@ -392,8 +407,8 @@ export default function PurchaseOrders() {
           <FileText size={17} /> Vendor invoices
         </a>
         <button
-          onClick={openCreate}
-          className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
+          onClick={openCreate} disabled={workspaceStaffLoading || !activeStaffId}
+          className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} />
           New PO
@@ -405,7 +420,7 @@ export default function PurchaseOrders() {
           icon={FileText}
           title="No purchase orders yet"
           description="Create a PO to order goods from a vendor — status and stock update automatically"
-          action={{ label: 'New PO', onClick: openCreate }}
+          action={activeStaffId ? { label: 'New PO', onClick: openCreate } : undefined}
           gamified
           hint="A purchase order is how you control what you buy. Your first PO kick-starts the receive → stock → pay loop."
           tip="Pick a vendor, add line items from your product catalog, and Avenize tracks the rest."
