@@ -444,7 +444,6 @@ function LeaveRequestModal({
   })
   const [submitting, setSubmitting] = useState(false)
 
-  const selectedBalance = balances.find(b => b.leave_type_id === form.leave_type_id)
   const totalDays = form.start_date && form.end_date 
     ? Math.ceil((new Date(form.end_date).getTime() - new Date(form.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1
     : 0
@@ -455,34 +454,24 @@ function LeaveRequestModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('leave_requests').insert({
-        // business_id is NOT NULL (002_frontend_compat.sql). Omitting it made
-        // every leave request from this page fail with
-        // 'null value in column "business_id"'.
-        business_id: staff.business_id,
-        staff_id: staff.id,
-        leave_type_id: form.leave_type_id,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
-        half_day: form.half_day,
-        half_day_period: form.half_day ? form.half_day_period : null,
-        reason: form.reason,
-        status: 'pending',
+      if (form.half_day && !['morning', 'afternoon'].includes(form.half_day_period)) {
+        showToast('Choose morning or afternoon for a half-day request.', 'error')
+        return
+      }
+      const { data, error } = await supabase.rpc('submit_leave_request', {
+        p_business_id: staff.business_id,
+        p_leave_type_id: form.leave_type_id,
+        p_start_date: form.start_date,
+        p_end_date: form.end_date,
+        p_half_day: form.half_day,
+        p_half_day_period: form.half_day ? form.half_day_period : null,
+        p_reason: form.reason.trim() || null,
       })
-      if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-
-      // Update pending balance
-      if (selectedBalance) {
-        const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
-          leave_type_id: form.leave_type_id,
-          year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
-        }, {
-          onConflict: 'staff_id,leave_type_id,year',
-        })
-        if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      const expectedDays = form.half_day ? 0.5 : totalDays
+      if (!result?.request_id || result.status !== 'pending' || Number(result.total_days) !== expectedDays) {
+        throw new Error('The server did not confirm the leave request and balance reservation.')
       }
 
       onSuccess()
