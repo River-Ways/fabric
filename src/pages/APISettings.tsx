@@ -561,7 +561,7 @@ export default function APISettings() {
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="font-semibold">Create Webhook</h2>
-              <button onClick={() => setShowNewWebhookModal(false)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
+              <button type="button" aria-label="Close new webhook dialog" title="Close" onClick={() => setShowNewWebhookModal(false)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg">
                 <X size={20} />
               </button>
             </div>
