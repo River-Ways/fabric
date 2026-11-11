@@ -39,8 +39,27 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.purchase_order_items (id, po_id, product_id, description, quantity, unit_price, received_quantity)
 VALUES
-  ('e4905000-0000-0000-0000-000000000001', 'e4904000-0000-0000-0000-000000000001', NULL, 'Received item', 3, 100, 2),
+  ('e4905000-0000-0000-0000-000000000001', 'e4904000-0000-0000-0000-000000000001', NULL, 'Received item', 3, 100, 0),
   ('e4905000-0000-0000-0000-000000000002', 'e4904000-0000-0000-0000-000000000002', NULL, 'Foreign item', 1, 100, 1)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.goods_receipts (id, po_id, business_id, received_by, notes)
+VALUES (
+  'e4906000-0000-0000-0000-000000000001',
+  'e4904000-0000-0000-0000-000000000001',
+  'e4902000-0000-0000-0000-000000000001',
+  'e4900000-0000-0000-0000-000000000001',
+  'Test receipt evidence'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.goods_receipt_lines (id, goods_receipt_id, po_item_id, quantity_received)
+VALUES (
+  'e4907000-0000-0000-0000-000000000001',
+  'e4906000-0000-0000-0000-000000000001',
+  'e4905000-0000-0000-0000-000000000001',
+  2
+)
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
