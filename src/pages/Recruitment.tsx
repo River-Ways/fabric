@@ -6,7 +6,6 @@ import { useState, useEffect, useMemo } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { hasPermission } from '../lib/permissions'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { AvenizeState } from '../components/AvenizeState'
 import {
@@ -67,6 +66,15 @@ const STATUS_COLORS = {
   filled: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
 }
 
+const APPLICATION_TRANSITIONS: Record<JobApplication['status'], JobApplication['status'][]> = {
+  new: ['screening', 'rejected'],
+  screening: ['interview', 'rejected'],
+  interview: ['offer', 'rejected'],
+  offer: ['hired', 'rejected'],
+  hired: [],
+  rejected: [],
+}
+
 const APPLICATION_STATUS_COLORS = {
   new: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
   screening: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
@@ -94,6 +102,8 @@ export default function RecruitmentPage() {
   const [editingPosting, setEditingPosting] = useState<JobPosting | null>(null)
   const [expandedPosting, setExpandedPosting] = useState<string | null>(null)
   const [expandedApplication, setExpandedApplication] = useState<string | null>(null)
+  const [postingToDelete, setPostingToDelete] = useState<string | null>(null)
+  const [deletingPosting, setDeletingPosting] = useState(false)
 
   // Form state
   const [formData, setFormData] = useState({
@@ -107,7 +117,8 @@ export default function RecruitmentPage() {
     status: 'draft' as JobPosting['status'],
   })
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+  const canManage = Boolean(staff?.business_id && ['owner', 'admin', 'manager'].includes(staff.role || ''))
+  const canDelete = Boolean(staff?.business_id && ['owner', 'admin'].includes(staff.role || ''))
 
   useEffect(() => {
     if (staff?.business_id) {
@@ -158,6 +169,12 @@ export default function RecruitmentPage() {
       setApplicationsLoading(false)
       return
     }
+    if (!canManage) {
+      setApplications([])
+      setApplicationsError('Candidate contact details and CVs are restricted to owners, admins and recruitment managers.')
+      setApplicationsLoading(false)
+      return
+    }
     setApplicationsLoading(true)
     setApplicationsError(null)
     try {
@@ -169,14 +186,11 @@ export default function RecruitmentPage() {
         `)
         .eq('job_postings.business_id', staff.business_id)
         .order('created_at', { ascending: false })
-
       if (error) throw error
-
       const appsWithJobTitle = (data || []).map(app => ({
         ...app,
         job_title: app.job_postings?.title,
       }))
-
       setApplications(appsWithJobTitle)
     } catch (error) {
       console.error('Error fetching applications:', error)
@@ -274,69 +288,83 @@ export default function RecruitmentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
-
+    if (!staff?.business_id || !canManage) {
+      showToast('Only an owner, admin or manager can manage job postings', 'error')
+      return
+    }
     try {
-      if (editingPosting) {
-        const { error } = await supabase
-          .from('job_postings')
-          .update(formData)
-          .eq('id', editingPosting.id)
-
-        if (error) throw error
-        showToast('Job posting updated', 'success')
-      } else {
-        const { error } = await supabase
-          .from('job_postings')
-          .insert({
-            ...formData,
-            business_id: staff.business_id,
-            created_by: staff.id,
-          })
-
-        if (error) throw error
-        showToast('Job posting created', 'success')
-      }
-
+      const { error } = await supabase.rpc('save_job_posting', {
+        p_business_id: staff.business_id,
+        p_posting_id: editingPosting?.id || null,
+        p_title: formData.title,
+        p_department: formData.department,
+        p_location: formData.location,
+        p_employment_type: formData.employment_type,
+        p_description: formData.description,
+        p_requirements: formData.requirements,
+        p_salary_range: formData.salary_range,
+      })
+      if (error) throw error
+      showToast(editingPosting ? 'Job posting updated' : 'Draft job posting created', 'success')
       setShowModal(false)
-      fetchPostings()
+      await fetchPostings()
     } catch (error) {
       console.error('Error saving posting:', error)
-      showToast('Failed to save job posting', 'error')
+      showToast(error instanceof Error ? error.message : 'Failed to save job posting', 'error')
     }
   }
 
   async function deletePosting(id: string) {
-    if (!confirm('Are you sure you want to delete this job posting?')) return
-
+    if (!canDelete || !staff?.business_id || deletingPosting) return
+    setDeletingPosting(true)
     try {
-      const { error } = await supabase
-        .from('job_postings')
-        .delete()
-        .eq('id', id)
-
+      const { error } = await supabase.rpc('delete_job_posting', {
+        p_business_id: staff.business_id,
+        p_posting_id: id,
+      })
       if (error) throw error
-      showToast('Job posting deleted', 'success')
-      fetchPostings()
+      showToast('Draft posting deleted; audit history retained', 'success')
+      setPostingToDelete(null)
+      await fetchPostings()
     } catch (error) {
       console.error('Error deleting posting:', error)
-      showToast('Failed to delete posting', 'error')
+      showToast(error instanceof Error ? error.message : 'Posting could not be deleted', 'error')
+    } finally {
+      setDeletingPosting(false)
     }
   }
 
-  async function updateApplicationStatus(id: string, status: string) {
+  async function transitionPosting(id: string, nextStatus: 'open' | 'closed' | 'filled') {
+    if (!canManage || !staff?.business_id) return
     try {
-      const { error } = await supabase
-        .from('job_applications')
-        .update({ status })
-        .eq('id', id)
-
+      const { error } = await supabase.rpc('transition_job_posting', {
+        p_business_id: staff.business_id,
+        p_posting_id: id,
+        p_next_status: nextStatus,
+      })
       if (error) throw error
-      showToast('Status updated', 'success')
-      fetchApplications()
+      showToast(nextStatus === 'open' ? 'Posting published' : nextStatus === 'closed' ? 'Posting closed' : 'Posting marked filled', 'success')
+      await fetchPostings()
+    } catch (error) {
+      console.error('Error transitioning posting:', error)
+      showToast(error instanceof Error ? error.message : 'Posting status could not be changed', 'error')
+    }
+  }
+
+  async function updateApplicationStatus(id: string, status: JobApplication['status']) {
+    if (!canManage || !staff?.business_id) return
+    try {
+      const { error } = await supabase.rpc('update_job_application_status', {
+        p_business_id: staff.business_id,
+        p_application_id: id,
+        p_next_status: status,
+      })
+      if (error) throw error
+      showToast('Applicant moved to ' + status, 'success')
+      await fetchApplications()
     } catch (error) {
       console.error('Error updating application:', error)
-      showToast('Failed to update status', 'error')
+      showToast(error instanceof Error ? error.message : 'Applicant status could not be changed', 'error')
     }
   }
 
