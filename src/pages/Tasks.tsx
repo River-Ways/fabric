@@ -78,7 +78,7 @@ export default function Tasks() {
   const { staff } = useAuth()
   const { activeBusinessId, accessibleBusinesses } = useBusiness()
   const businessId = activeBusinessId ?? undefined
-  const activeRole = accessibleBusinesses.find(item => item.business_id === businessId)?.access_role ?? ''
+  const activeRoles = accessibleBusinesses.filter(item => item.business_id === businessId).map(item => item.access_role)
   const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const [tasks, setTasks] = useState<Task[]>([])
@@ -106,7 +106,7 @@ export default function Tasks() {
   // assignment actions elsewhere use canManage. RLS is the real boundary —
   // this gate was over-restrictive and left staff users with no way to start.
   const canCreate = !!activeStaffId
-  const canManage = ['owner', 'admin', 'manager', 'team_lead'].includes(activeRole)
+  const canManage = activeRoles.some(role => ['owner', 'admin', 'manager', 'team_lead'].includes(role))
 
   const memberName = useCallback(
     (id?: string | null) =>
