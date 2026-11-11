@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays, X
 } from 'lucide-react'
@@ -64,23 +64,39 @@ export default function LeaveManagementPage() {
   const [showModal, setShowModal] = useState(false)
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
+  const requestGeneration = useRef(0)
+  const currentWorkspace = useRef('')
+  currentWorkspace.current = staff?.business_id && staff?.id
+    ? staff.business_id + ':' + staff.id + ':' + (staff.role || '')
+    : ''
+
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    void loadData()
+    return () => { requestGeneration.current += 1 }
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
+    const requestedWorkspace = staff?.business_id && staff?.id
+      ? staff.business_id + ':' + staff.id + ':' + (staff.role || '')
+      : ''
+    if (currentWorkspace.current !== requestedWorkspace) return
+    const generation = ++requestGeneration.current
     if (!staff?.business_id || !staff?.id) {
+      setBalances([])
+      setRequests([])
+      setPendingApprovals([])
       setLoadError('Choose a business workspace and sign in again to view leave records.')
       setLoading(false)
       return
     }
     setLoading(true)
     setLoadError(null)
+    setBalances([])
+    setRequests([])
+    setPendingApprovals([])
 
     try {
       const currentYear = new Date().getFullYear()
-
-      // Load leave types
       const { data: types, error: typesError } = await supabase
         .from('leave_types')
         .select('*')
@@ -89,7 +105,6 @@ export default function LeaveManagementPage() {
         .order('sort_order')
       if (typesError) throw typesError
 
-      // Load user's balances
       const { data: userBalances, error: balancesError } = await supabase
         .from('leave_balances')
         .select('*')
@@ -97,24 +112,23 @@ export default function LeaveManagementPage() {
         .eq('year', currentYear)
       if (balancesError) throw balancesError
 
-      // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
         const bal = userBalances?.find(b => b.leave_type_id === type.id)
+        const totalDays = bal?.total_days || type.days_per_year || 0
         return {
           leave_type_id: type.id,
           leave_type: type,
-          total_days: bal?.total_days || type.days_per_year || 0,
+          total_days: totalDays,
           used_days: bal?.used_days || 0,
           pending_days: bal?.pending_days || 0,
-          available_days: (bal?.total_days || type.days_per_year || 0) - (bal?.used_days || 0) - (bal?.pending_days || 0),
+          available_days: totalDays - (bal?.used_days || 0) - (bal?.pending_days || 0),
         }
       })
-      setBalances(balancesWithTypes)
 
-      // Load user's requests
       const { data: userRequests, error: requestsError } = await supabase
         .from('leave_requests')
         .select('*')
+        .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(20)
@@ -124,9 +138,8 @@ export default function LeaveManagementPage() {
         ...req,
         leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
       }))
-      setRequests(requestsWithTypes)
 
-      // Load pending approvals (for managers/admins)
+      let pending: PendingApproval[] = []
       if (isAdmin) {
         const { data: allRequests, error: approvalsError } = await supabase
           .from('leave_requests')
@@ -136,7 +149,7 @@ export default function LeaveManagementPage() {
           .order('created_at', { ascending: false })
         if (approvalsError) throw approvalsError
 
-        const pending: PendingApproval[] = (allRequests || []).map(req => ({
+        pending = (allRequests || []).map(req => ({
           id: req.id,
           request: {
             ...req,
@@ -144,13 +157,19 @@ export default function LeaveManagementPage() {
           },
           requester: req.staff,
         }))
-        setPendingApprovals(pending)
       }
+
+      if (generation !== requestGeneration.current) return
+      setBalances(balancesWithTypes)
+      setRequests(requestsWithTypes)
+      setPendingApprovals(pending)
     } catch (e) {
       console.error('Failed to load leave data:', e)
-      setLoadError('Leave balances, requests, or approvals could not be loaded. The page will not treat missing data as an empty leave record.')
+      if (generation === requestGeneration.current) {
+        setLoadError('Leave balances, requests, or approvals could not be loaded. The page will not treat missing data as an empty leave record.')
+      }
     } finally {
-      setLoading(false)
+      if (generation === requestGeneration.current) setLoading(false)
     }
   }
 
