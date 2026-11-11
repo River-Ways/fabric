@@ -3,8 +3,8 @@
 // Budget vs Actual tracking for departments/cost centers
 // ============================================
 
-import { useState, useEffect } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useRef } from 'react'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { AvenizeState } from '../components/AvenizeState'
@@ -45,7 +45,8 @@ interface CostCenter {
 }
 
 export default function Budgets() {
-  const { staff } = useAuth()
+  const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
+  const requestIdRef = useRef(0)
   const { showToast } = useToast()
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
@@ -69,13 +70,17 @@ export default function Budgets() {
   })
 
   useEffect(() => {
-    if (staff?.business_id) {
-      loadData()
-    }
-  }, [staff?.business_id])
+    setBudgets([])
+    setDepartments([])
+    setCostCenters([])
+    void loadData()
+    return () => { requestIdRef.current += 1 }
+  }, [businessId])
 
   async function loadData() {
-    if (!staff?.business_id) {
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = businessId
+    if (!targetBusinessId) {
       setLoadError('Choose a business workspace to view budgets.')
       setLoading(false)
       return
@@ -92,8 +97,9 @@ export default function Budgets() {
           departments:department_id (name),
           cost_centers:cost_center_id (name)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .order('fiscal_year', { ascending: false })
+      if (requestId !== requestIdRef.current) return
       if (budgetError) throw budgetError
 
       if (budgetData) {
@@ -113,8 +119,9 @@ export default function Budgets() {
       const { data: deptData, error: deptError } = await supabase
         .from('departments')
         .select('id, name')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .eq('is_active', true)
+      if (requestId !== requestIdRef.current) return
       if (deptError) throw deptError
       if (deptData) setDepartments(deptData)
 
@@ -122,17 +129,19 @@ export default function Budgets() {
       const { data: ccData, error: ccError } = await supabase
         .from('cost_centers')
         .select('id, name, code')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .eq('is_active', true)
+      if (requestId !== requestIdRef.current) return
       if (ccError) throw ccError
       if (ccData) setCostCenters(ccData)
 
     } catch (error) {
+      if (requestId !== requestIdRef.current) return
       console.error('Error loading budget data:', error)
       setLoadError('Budgets, departments or cost centres could not be loaded. The page will not present missing financial data as zero.')
       showToast('Failed to load budget data', 'error')
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
   }
 
@@ -195,7 +204,7 @@ export default function Budgets() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const budgetData = {
@@ -210,15 +219,15 @@ export default function Budgets() {
         cost_center_id: form.cost_center_id || null,
         start_date: form.start_date || null,
         end_date: form.end_date || null,
-        business_id: staff.business_id,
-        created_by: staff.id,
+        business_id: businessId,
+        created_by: activeStaffId,
       }
 
       if (editingBudget) {
         const { error } = await supabase
           .from('budgets')
           .update(budgetData)
-          .eq('id', editingBudget.id)
+          .eq('id', editingBudget.id).eq('business_id', businessId)
         
         if (error) throw error
         showToast('Budget updated successfully', 'success')
@@ -246,7 +255,7 @@ export default function Budgets() {
       const { error } = await supabase
         .from('budgets')
         .update({ status: newStatus })
-        .eq('id', budget.id)
+        .eq('id', budget.id).eq('business_id', businessId)
       
       if (error) throw error
       showToast(`Budget ${newStatus === 'active' ? 'activated' : 'closed'}`, 'success')
@@ -263,7 +272,7 @@ export default function Budgets() {
       const { error } = await supabase
         .from('budgets')
         .delete()
-        .eq('id', budget.id)
+        .eq('id', budget.id).eq('business_id', businessId)
       
       if (error) throw error
       showToast('Budget deleted', 'success')
@@ -302,9 +311,10 @@ export default function Budgets() {
 
   return (
     <div className="p-6">
+      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'A workspace employee profile is required to create and manage budgets. You can still review existing budget data.'}</p>}
       <AvenizePageHeader title="Budget Management" description="Track and manage departmental budgets">
         <button
-          onClick={openCreateModal}
+          onClick={openCreateModal} disabled={workspaceStaffLoading || !activeStaffId}
           className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-lg hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={20} />
