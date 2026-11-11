@@ -93,24 +93,42 @@ SELECT tests.business_integrity_set_user('e4500000-0000-0000-0000-000000000001')
 -- Leave: approver and requester are different staff identities.
 SELECT public.decide_leave_request('e4504000-0000-0000-0000-000000000001', 'approve', NULL);
 
+-- The guarded decision RPC above must remain able to update the balance,
+-- but authenticated callers cannot invoke the legacy SECURITY DEFINER helper.
+DO $direct_balance$
+BEGIN
+  BEGIN
+    PERFORM public.update_leave_balance(
+      'e4500000-0000-0000-0000-000000000002',
+      'e4503000-0000-0000-0000-000000000001',
+      1,
+      'approve'
+    );
+    RAISE EXCEPTION 'TEST FAIL: authenticated caller changed a leave balance directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'ok: direct leave-balance RPC execution is denied';
+  END;
+END
+$direct_balance$;
+
 -- Cross-business leave decision must be rejected.
-DO $
+DO $$
 BEGIN
   PERFORM public.decide_leave_request('e4504000-0000-0000-0000-000000000002', 'approve', NULL);
   RAISE EXCEPTION 'TEST FAIL: cross-business leave approval was accepted';
 EXCEPTION WHEN insufficient_privilege THEN
   RAISE NOTICE 'ok: cross-business leave approval rejected';
 END;
-$;
+$$;
 
-DO $
+DO $$
 BEGIN
   PERFORM public.decide_leave_request('e4504000-0000-0000-0000-000000000003', NULL, NULL);
   RAISE EXCEPTION 'TEST FAIL: NULL leave decision was accepted';
 EXCEPTION WHEN invalid_parameter_value THEN
   RAISE NOTICE 'ok: NULL leave decision rejected';
 END;
-$;
+$$;
 
 -- Quote conversion: success and a repeat attempt must not create duplicates.
 SELECT public.convert_accepted_quote_to_invoice('e4505000-0000-0000-0000-000000000001');
