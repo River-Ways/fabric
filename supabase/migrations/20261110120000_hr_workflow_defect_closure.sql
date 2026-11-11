@@ -187,7 +187,7 @@ revoke all on function public.bridge_leave_request_tenant() from public, anon, a
 
 drop trigger if exists trg_bridge_leave_request_tenant on public.leave_requests;
 create trigger trg_bridge_leave_request_tenant
-before insert or update of staff_id, business_id, leave_type_id on public.leave_requests
+before insert or update on public.leave_requests
 for each row execute function public.bridge_leave_request_tenant();
 
 notify pgrst, 'reload schema';
