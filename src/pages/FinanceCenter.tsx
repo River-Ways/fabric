@@ -16,8 +16,7 @@ type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditor
 export default function FinanceCenter() {
   const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId ?? undefined
-  const activeRole = accessibleBusinesses.find(item => item.business_id === businessId)?.access_role ?? ''
-  const canAccessFinance = Boolean(businessId && ['owner', 'admin', 'manager'].includes(activeRole))
+  const canAccessFinance = Boolean(businessId && accessibleBusinesses.some(item => item.business_id === businessId && ['owner', 'admin', 'manager'].includes(item.access_role)))
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
   
 
