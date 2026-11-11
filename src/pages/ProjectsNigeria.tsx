@@ -437,6 +437,7 @@ export default function ProjectsNigeria() {
         </button>
       </AvenizePageHeader>
       {staffContextError && <p role="status" className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning)]/5 px-4 py-3 text-sm text-[var(--av-text-secondary)]">{staffContextError}</p>}
+      {!staffContextLoading && !staffContextError && !activeStaffId && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">Your employee profile is not linked to this workspace. You can view projects, but a workspace admin must add your profile before you can create a job.</p>}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
