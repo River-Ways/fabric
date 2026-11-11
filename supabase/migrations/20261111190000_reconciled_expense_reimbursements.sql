@@ -108,6 +108,9 @@ BEGIN
   IF v_actor_role NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Only an owner, admin, or manager can reconcile reimbursements';
   END IF;
+  IF v_claim.staff_id = v_actor_id THEN
+    RAISE EXCEPTION 'You cannot reconcile your own expense claim';
+  END IF;
 
   -- Serialize reuse of the same external reference within this business.
   PERFORM pg_advisory_xact_lock(hashtext(v_claim.business_id::TEXT), hashtext(lower(v_reference)));
