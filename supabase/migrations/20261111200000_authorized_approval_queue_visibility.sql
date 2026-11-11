@@ -60,5 +60,5 @@ DROP POLICY IF EXISTS "Staff can view approvals they're involved in" ON public.a
 CREATE POLICY approvals_select_authorized_queue
   ON public.approvals FOR SELECT
   USING (
-    public.current_visible_approval_ids() @> ARRAY[approvals.id]::UUID[]
+    approvals.id IN (SELECT visible_id FROM public.current_visible_approval_ids() AS visible_id)
   );
