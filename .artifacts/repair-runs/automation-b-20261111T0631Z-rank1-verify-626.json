@@ -1,0 +1,49 @@
+{
+  "artifact": "repair-run",
+  "stage": "Automation B - Autonomous repair loop",
+  "timestamp": "2026-11-11T06:36:00Z",
+  "run_id": "automation-b-20261111T0631Z",
+  "mode": "DEDUP_VERIFY",
+  "issue": 626,
+  "issue_title": "P0 (security): upgrade transitive dompurify - critical XSS advisory (GHSA-cg2g-xh64-v4q7)",
+  "queue_rank": 1,
+  "queue_source": ".artifacts/engineering-queue.json (2026-11-11T06:14:40Z) recommended_for_repair_loop.rank=1",
+  "candidate_sha": "f058729da6e6ea8b010dc10d445b887e123dc591",
+  "candidate_sha_source": "git clone --depth 1 .../fabric.git /workspace/fabric; git rev-parse HEAD",
+  "token_note": "Charter SETUP names lowercase github_token; it is NOT injected in this sandbox. GITHUB_TOKEN (200 on repo API) was used for clone + API. OH_GIT_CREDENTIAL_ACCESS_TOKEN_GITHUB returns 401.",
+  "prs_verified": [627, 657],
+  "pr_627_head": "6f931a0058dc6713a43e55b4d554c4df390e4d9f",
+  "pr_627_base": "main",
+  "pr_627_draft": true,
+  "pr_657_head": "d56d2bf1b959ae7d332c10af2c1670946a5075e3",
+  "competing_fix_written": false,
+  "new_branch_created": false,
+  "new_pr_created": false,
+  "merge_performed": false,
+  "production_contact": false,
+  "tool_versions": {"node": "v24.22.1", "npm": "11.21.0", "python3": "3.13.15", "vitest": "5.0.3", "git": "2.47.3"},
+  "commands": [
+    {"cmd": "npm audit --omit=dev   # with main @ f058729d vulnerable files", "exit_code": 1, "result": "1 critical: dompurify <=3.4.16 (GHSA-cg2g-xh64-v4q7)"},
+    {"cmd": "npm audit --omit=dev   # on PR #627 head 6f931a00", "exit_code": 0, "result": "found 0 vulnerabilities"},
+    {"cmd": "npx vitest run tests/security/dependency-dompurify-advisory.test.ts   # on PR #627 head", "exit_code": 0, "result": "4 passed (4)"},
+    {"cmd": "npx vitest run tests/security/dependency-dompurify-advisory.test.ts   # with main's vulnerable package.json/lock/deno.lock", "exit_code": 1, "result": "3 failed | 1 passed (4) - proves the test is a real regression control"},
+    {"cmd": "npx vitest run tests/security/   # on PR #627 head", "exit_code": 0, "result": "8 files, 33 tests passed"},
+    {"cmd": "npx vitest list tests/security/dependency-dompurify-advisory.test.ts", "exit_code": 0, "result": "4 tests collected; include pattern tests/**/*.{test,spec}.{ts,tsx} matches"},
+    {"cmd": "curl registry.npmjs.org/dompurify/3.4.17", "exit_code": 0, "result": "integrity sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w== == lockfile integrity (genuine published tarball)"},
+    {"cmd": "sha256sum deno.lock  (PR #627 head)", "exit_code": 0, "result": "ae78697b705fd14d403936e62cab7a434372f396a30cef2afe75a2fb2cf37dd5 (== PR #657's deno.lock)"},
+    {"cmd": "npm audit  (full tree, PR #627 head)", "exit_code": 1, "result": "remaining critical is tar <=7.5.20, dev-tree only; NOT reached via --omit=dev"}
+  ],
+  "findings": {
+    "fix_correct_and_complete": "SOURCE-CONFIRMED + TEST-CONFIRMED. package.json overrides.dompurify=^3.4.17, package-lock node_modules/dompurify=3.4.17, deno.lock dompurify@3.4.17 with no 3.4.14/3.4.16 entry. Minimal 4-file change; no control weakened, no test deleted, no assertion shrunk.",
+    "reachability_confirmed": "SOURCE-CONFIRMED: jspdf 4.2.1 optionalDependencies.dompurify=^3.3.1 (admits the vulnerable release, so the root override is what lifts it); jspdf dynamically imported on the production PDF path at src/lib/PDFGenerator.ts:96,196,366.",
+    "ci_wiring": "SOURCE-CONFIRMED: npm run test:unit runs the regression test (vitest.config.ts include tests/**/*.{test,spec}.{ts,tsx}); npm audit --omit=dev --audit-level=high is a step in security-launch.yml:37, security-battery.yml:92, free-security-certification.yml:159, asal5-security.yml:44. CI execution itself is INFRASTRUCTURE_BLOCKED (runner_id=0, zero steps) - never PASS.",
+    "queue_correction": "CORRECTION: engineering-queue.json describes PR #627 as 'non-draft'; the GitHub API reports draft=true (state=open, mergeable=true). Non-blocking factual error."
+  },
+  "evidence_class": {
+    "SOURCE-CONFIRMED": ["override/lock/deno pins", "jspdf requirer + production import sites", "CI wiring of test:unit and npm audit", "registry integrity match", "PR #627 draft status"],
+    "TEST-CONFIRMED": ["npm audit --omit=dev 1->0", "regression test 3fail->4pass", "tests/security 33/33", "deno.lock sha256 == PR #657"],
+    "UNRESOLVED": ["CI green/red for this PR (infra-blocked, runner_id=0)", "no disposable Postgres in sandbox (not needed for this issue)"]
+  },
+  "verdict": "PR_627_VERIFIED_COMPLETE_FOR_ISSUE_626__NO_GAP__NO_COMPETING_FIX__NO_MERGE",
+  "human_decision_required": "Pick ONE canonical PR (#627 narrow, 4 files, draft) vs (#657 consolidated, draft). Both now carry a byte-identical deno.lock (sha256 ae78697b). A human must merge; the automation never merges."
+}

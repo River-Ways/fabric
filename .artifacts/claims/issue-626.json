@@ -2,10 +2,14 @@
  "issue": 626,
  "run_id": "automation-b-20261111T0631Z",
  "claimed_at": "2026-11-11T06:33:00Z",
- "status": "in_progress",
+ "completed_at": "2026-11-11T06:38:00Z",
+ "status": "completed",
  "branch": "openhands/dompurify-critical-upgrade (PR #627, verify-only)",
  "base": "main",
  "mode": "DEDUP_VERIFY",
  "prs_verified": [627, 657],
- "note": "Queue rank 1 (recommended_for_repair_loop). Prior claim automation-b-20261109T0631Z completed 2026-11-09; taking over per stale/closed-claim rule. PR #627 already implements #626; per dedup rule verify, do not compete."
+ "new_pr": null,
+ "note": "Queue rank 1. PR #627 already implements #626; per dedup rule verified not competed. TEST-CONFIRMED at head 6f931a00: npm audit --omit=dev exit 1 (critical dompurify) with main's files -> exit 0 on the PR head; regression test 3 failed/1 passed before -> 4/4 pass after (real regression control); tests/security 33/33; deno.lock sha256 ae78697b byte-identical to PR #657 so the two converge. SOURCE-CONFIRMED reachability (jspdf 4.2.1 -> dompurify ^3.3.1, imported at src/lib/PDFGenerator.ts:96/196/366), registry integrity match, and CI wiring (test:unit + npm audit --omit=dev --audit-level=high). No gap found; no competing fix, no new branch, no new PR, no merge, no production contact. Queue correction: PR #627 is draft=true (queue said non-draft). Human must pick ONE canonical PR (#627 narrow vs #657 consolidated).",
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261111T0631Z-rank1-verify-626.json",
+ "verdict": "PR_627_VERIFIED_COMPLETE_FOR_ISSUE_626__NO_GAP__NO_COMPETING_FIX__NO_MERGE"
 }
