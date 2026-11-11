@@ -61,6 +61,7 @@ export default function ExpenseClaimsPage() {
 
   async function loadData() {
     const generation = ++requestGeneration.current
+    if (!canApprove) setTab('my')
     if (!staff?.business_id || !staff?.id) {
       setClaims([])
       setCategories([])
@@ -111,6 +112,7 @@ export default function ExpenseClaimsPage() {
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
           .eq('business_id', staff.business_id)
           .eq('status', 'pending')
+          .neq('staff_id', staff.id)
           .order('created_at', { ascending: false })
         if (approvalsError) throw approvalsError
 
@@ -119,6 +121,7 @@ export default function ExpenseClaimsPage() {
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
           .eq('business_id', staff.business_id)
           .eq('status', 'approved')
+          .neq('staff_id', staff.id)
           .order('approved_at', { ascending: true })
         if (reimbursementQueueError) throw reimbursementQueueError
 
@@ -163,7 +166,9 @@ export default function ExpenseClaimsPage() {
       >
         <button
           onClick={() => setShowModal(true)}
-          className="min-h-11 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm"
+          disabled={!staff?.business_id || !staff?.id}
+          title={!staff?.business_id || !staff?.id ? 'Choose an active business workspace first.' : undefined}
+          className="min-h-11 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={16} />
           New Expense
