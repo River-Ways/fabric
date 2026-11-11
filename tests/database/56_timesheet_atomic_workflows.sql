@@ -155,6 +155,24 @@ BEGIN
   END;
 
   BEGIN
+    INSERT INTO public.time_entries (
+      id, business_id, staff_id, description, start_time, manual_minutes,
+      is_manual, billable, status
+    ) VALUES (
+      'ffff0000-0000-0000-0000-0000000000f6',
+      '11111111-1111-1111-1111-111111111111',
+      'bbbb0000-0000-0000-0000-0000000000b1',
+      'Late entry after submission',
+      ((date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE::TIMESTAMP + TIME '11:00') AT TIME ZONE 'Africa/Lagos'),
+      15, TRUE, FALSE, 'stopped'
+    );
+    RAISE EXCEPTION 'TEST FAIL: new entry was added to a submitted week';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%already submitted or approved%' THEN RAISE; END IF;
+    RAISE NOTICE 'PASS: new time entries are blocked for closed weeks';
+  END;
+
+  BEGIN
     UPDATE public.time_entries
     SET timesheet_id = 'dddd0000-0000-0000-0000-0000000000d1'
     WHERE id = 'ffff0000-0000-0000-0000-0000000000f3';
