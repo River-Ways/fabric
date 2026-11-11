@@ -72,7 +72,8 @@
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "predev": "node scripts/copy-public-hanken-font.mjs",
     "prebuild": "node scripts/copy-public-hanken-font.mjs",
-    "typecheck:immersive": "tsc -p tsconfig.immersive.json --noEmit"
+    "typecheck:immersive": "tsc -p tsconfig.immersive.json --noEmit",
+    "test:ci": "npm run lint && npm run test:unit && npm run test:ui-contract && npm run test:ui-legacy"
   },
   "homepage": "https://avenize.com",
   "overrides": {
