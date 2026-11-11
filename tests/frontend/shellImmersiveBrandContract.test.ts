@@ -64,6 +64,7 @@ describe('Avenize app-shell brand continuity', () => {
     const shell = read('src/components/Shell.tsx')
     expect(shell).toContain('mobileSidebarOpen')
     expect(shell).toContain('-translate-x-full')
+    expect(shell).toContain("mobileSidebarOpen ? 'translate-x-0' : sidebarPosition === 'right' ? 'translate-x-full' : '-translate-x-full'")
     expect(shell).toContain('md:translate-x-0')
     expect(shell).toContain('md:w-60')
     expect(shell).toContain('md:w-16')
