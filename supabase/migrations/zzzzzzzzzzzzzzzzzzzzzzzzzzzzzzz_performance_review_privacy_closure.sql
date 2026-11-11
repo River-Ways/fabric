@@ -40,6 +40,31 @@ BEGIN
     RAISE EXCEPTION 'Performance review staff and reviewer must belong to the same business'
       USING ERRCODE = '23514';
   END IF;
+
+  -- Keep the legacy appraisal screen and canonical review model in sync.
+  IF NEW.rating_overall IS NOT NULL THEN
+    NEW.overall_rating := NEW.rating_overall;
+  ELSIF NEW.overall_rating IS NOT NULL THEN
+    NEW.rating_overall := NEW.overall_rating;
+  END IF;
+  IF NEW.improvements IS NOT NULL THEN
+    NEW.areas_for_improvement := NEW.improvements;
+  ELSIF NEW.areas_for_improvement IS NOT NULL THEN
+    NEW.improvements := NEW.areas_for_improvement;
+  END IF;
+  NEW.ratings := COALESCE(NEW.ratings, '{}'::JSONB) || jsonb_strip_nulls(jsonb_build_object(
+    'overall', NEW.rating_overall,
+    'quality', NEW.rating_quality,
+    'productivity', NEW.rating_productivity,
+    'communication', NEW.rating_communication,
+    'teamwork', NEW.rating_teamwork
+  ));
+  IF NEW.goals_achieved IS NOT NULL OR NEW.goals_next_period IS NOT NULL THEN
+    NEW.goals := concat_ws(E'\\n\\n',
+      CASE WHEN NEW.goals_achieved IS NOT NULL THEN 'Achieved: ' || NEW.goals_achieved END,
+      CASE WHEN NEW.goals_next_period IS NOT NULL THEN 'Next period: ' || NEW.goals_next_period END
+    );
+  END IF;
   RETURN NEW;
 END;
 $$;
