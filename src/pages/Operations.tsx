@@ -18,8 +18,30 @@ export default function Operations() {
   const { staff } = useAuth()
   const { activeBusinessId } = useBusiness()
   const businessId = activeBusinessId ?? undefined
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [staffContextLoading, setStaffContextLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<OpsTab>('overview')
   
+
+  useEffect(() => {
+    let cancelled = false
+    setActiveStaffId(null)
+    if (!businessId || !staff?.user_id) {
+      setStaffContextLoading(false)
+      return
+    }
+    setStaffContextLoading(true)
+    supabase.from('staff').select('id')
+      .eq('business_id', businessId)
+      .eq('user_id', staff.user_id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return
+        setActiveStaffId(data?.id ?? null)
+        setStaffContextLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -41,8 +63,8 @@ export default function Operations() {
       <AvenizeSegmentedControl label="Operations sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as OpsTab)} className="mb-6" />
 
       {activeTab === 'overview' && <OverviewTab key={businessId} businessId={businessId} staff={staff} onNavigate={(t) => setActiveTab(t)} />}
-      {activeTab === 'announcements' && <AnnouncementsTab key={businessId} businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'issues' && <IssuesTab key={businessId} businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'announcements' && <AnnouncementsTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'issues' && <IssuesTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
       {activeTab === 'sops' && <SOPsTab key={businessId} businessId={businessId} />}
       {activeTab === 'workflows' && <WorkflowsTab key={businessId} businessId={businessId} />}
       {activeTab === 'compliance' && <ComplianceTab key={businessId} businessId={businessId} />}
@@ -215,6 +237,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId || !staffId) { showToast('Your account needs an employee profile in this workspace to publish announcements.', 'error'); return }
     const { error } = await supabase.from('announcements').insert({
       ...form,
       business_id: businessId,
@@ -240,7 +263,9 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
         <h2 className="font-medium">Company Announcements</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm"
+          disabled={staffContextLoading || !staffId}
+          title={!staffId ? 'An employee profile in this workspace is required to publish.' : undefined}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={16} /> New Announcement
         </button>
@@ -349,6 +374,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId || !staffId) { showToast('Your account needs an employee profile in this workspace to report an issue.', 'error'); return }
     const { error } = await supabase.from('issues').insert({ ...form, business_id: businessId, reported_by: staffId })
     if (error) { showToast('Could not report the issue. Please try again.', 'error'); return }
     showToast('Issue reported!', 'success')
