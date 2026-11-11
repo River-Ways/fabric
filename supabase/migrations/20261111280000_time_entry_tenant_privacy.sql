@@ -1,0 +1,197 @@
+-- Close the legacy time-entry tenant boundary and make timer writes business-explicit.
+-- Older policies in 018, 031 and 998 were permissive OR policies: a single broad
+-- business policy defeated the claimant-only policy. Client writes now use guarded RPCs.
+
+DROP POLICY IF EXISTS "Time entries view own" ON public.time_entries;
+DROP POLICY IF EXISTS "Time entries view business" ON public.time_entries;
+DROP POLICY IF EXISTS "Time entries manage" ON public.time_entries;
+DROP POLICY IF EXISTS "Staff can access time entries" ON public.time_entries;
+DROP POLICY IF EXISTS "Business members can view time entries" ON public.time_entries;
+DROP POLICY IF EXISTS "Business members can insert time entries" ON public.time_entries;
+DROP POLICY IF EXISTS "Business members can update time entries" ON public.time_entries;
+DROP POLICY IF EXISTS "Business members can delete time entries" ON public.time_entries;
+
+CREATE POLICY time_entries_select_own_or_authorized_manager
+  ON public.time_entries FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff claimant
+      WHERE claimant.id = time_entries.staff_id
+        AND claimant.user_id = auth.uid()
+        AND COALESCE(claimant.active, TRUE) = TRUE
+        AND COALESCE(claimant.is_active, TRUE) = TRUE
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.staff manager
+      WHERE manager.business_id = time_entries.business_id
+        AND manager.user_id = auth.uid()
+        AND manager.role IN ('owner', 'admin', 'manager')
+        AND COALESCE(manager.active, TRUE) = TRUE
+        AND COALESCE(manager.is_active, TRUE) = TRUE
+    )
+  );
+
+-- All supported client writes go through the caller/business-guarded functions below.
+REVOKE INSERT, UPDATE, DELETE ON public.time_entries FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.time_entries TO authenticated;
+
+-- Replace ambiguous legacy signatures. Business is explicit so multi-business
+-- users cannot accidentally create or stop a timer in an arbitrary workspace.
+DROP FUNCTION IF EXISTS public.start_time_tracking(TEXT, UUID, UUID, TEXT[]);
+DROP FUNCTION IF EXISTS public.stop_time_tracking();
+DROP FUNCTION IF EXISTS public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]);
+
+CREATE OR REPLACE FUNCTION public.start_time_tracking(
+  p_business_id UUID,
+  p_description TEXT DEFAULT NULL,
+  p_task_id UUID DEFAULT NULL,
+  p_project_id UUID DEFAULT NULL,
+  p_tags TEXT[] DEFAULT '{}'
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $$
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_entry_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.* INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, TRUE) = TRUE
+    AND COALESCE(s.is_active, TRUE) = TRUE
+  LIMIT 1;
+  IF v_actor.id IS NULL THEN
+    RAISE EXCEPTION 'Active membership in the selected business is required' USING ERRCODE = '42501';
+  END IF;
+  IF p_business_id IS NULL
+     OR length(btrim(COALESCE(p_description, ''))) > 2000
+     OR COALESCE(cardinality(p_tags), 0) > 20
+     OR EXISTS (SELECT 1 FROM unnest(COALESCE(p_tags, '{}'::TEXT[])) tag WHERE length(tag) > 64) THEN
+    RAISE EXCEPTION 'Invalid time-entry details' USING ERRCODE = '22023';
+  END IF;
+  IF p_task_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.tasks t WHERE t.id = p_task_id AND t.business_id = p_business_id
+  ) THEN
+    RAISE EXCEPTION 'Task must belong to the selected business' USING ERRCODE = '42501';
+  END IF;
+  IF p_project_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.projects p WHERE p.id = p_project_id AND p.business_id = p_business_id
+  ) THEN
+    RAISE EXCEPTION 'Project must belong to the selected business' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext(v_actor.id::TEXT), hashtext('time_entries_active'));
+  UPDATE public.time_entries
+  SET status = 'stopped', end_time = NOW()
+  WHERE staff_id = v_actor.id
+    AND business_id = p_business_id
+    AND status = 'active';
+  INSERT INTO public.time_entries (
+    business_id, staff_id, task_id, project_id, description, tags, status
+  ) VALUES (
+    p_business_id, v_actor.id, p_task_id, p_project_id,
+    NULLIF(btrim(p_description), ''), COALESCE(p_tags, '{}'::TEXT[]), 'active'
+  ) RETURNING id INTO v_entry_id;
+  RETURN v_entry_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.stop_time_tracking(p_business_id UUID)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $$
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_duration INTEGER;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.* INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, TRUE) = TRUE
+    AND COALESCE(s.is_active, TRUE) = TRUE
+  LIMIT 1;
+  IF v_actor.id IS NULL THEN
+    RAISE EXCEPTION 'Active membership in the selected business is required' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.time_entries
+  SET status = 'stopped', end_time = NOW()
+  WHERE staff_id = v_actor.id
+    AND business_id = p_business_id
+    AND status = 'active'
+  RETURNING GREATEST(0, EXTRACT(EPOCH FROM (NOW() - start_time)) / 60)::INTEGER
+  INTO v_duration;
+  RETURN COALESCE(v_duration, 0);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.add_manual_time_entry(
+  p_business_id UUID,
+  p_description TEXT,
+  p_start_time TIMESTAMPTZ,
+  p_end_time TIMESTAMPTZ,
+  p_billable BOOLEAN DEFAULT TRUE,
+  p_tags TEXT[] DEFAULT '{}'
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $$
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_entry_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.* INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, TRUE) = TRUE
+    AND COALESCE(s.is_active, TRUE) = TRUE
+  LIMIT 1;
+  IF v_actor.id IS NULL THEN
+    RAISE EXCEPTION 'Active membership in the selected business is required' USING ERRCODE = '42501';
+  END IF;
+  IF p_start_time IS NULL OR p_end_time IS NULL OR p_end_time <= p_start_time
+     OR p_end_time - p_start_time > INTERVAL '24 hours'
+     OR p_end_time > NOW() + INTERVAL '5 minutes'
+     OR length(btrim(COALESCE(p_description, ''))) > 2000
+     OR COALESCE(cardinality(p_tags), 0) > 20
+     OR EXISTS (SELECT 1 FROM unnest(COALESCE(p_tags, '{}'::TEXT[])) tag WHERE length(tag) > 64) THEN
+    RAISE EXCEPTION 'Invalid manual time-entry details or time range' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.time_entries (
+    business_id, staff_id, description, start_time, end_time,
+    is_manual, billable, tags, status
+  ) VALUES (
+    p_business_id, v_actor.id, NULLIF(btrim(p_description), ''),
+    p_start_time, p_end_time, TRUE, COALESCE(p_billable, TRUE),
+    COALESCE(p_tags, '{}'::TEXT[]), 'stopped'
+  ) RETURNING id INTO v_entry_id;
+  RETURN v_entry_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.start_time_tracking(UUID, TEXT, UUID, UUID, TEXT[]) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.stop_time_tracking(UUID) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.add_manual_time_entry(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.start_time_tracking(UUID, TEXT, UUID, UUID, TEXT[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.stop_time_tracking(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.add_manual_time_entry(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]) TO authenticated;
