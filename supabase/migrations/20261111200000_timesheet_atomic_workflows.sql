@@ -7,7 +7,7 @@ RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 DECLARE
   v_minutes INTEGER;
   v_billable_minutes INTEGER;
@@ -43,14 +43,14 @@ BEGIN
       billable_minutes = v_billable_minutes
   WHERE id = p_timesheet_id;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.timesheet_recompute_on_entry_change()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     IF OLD.timesheet_id IS NOT NULL THEN
@@ -64,7 +64,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.recompute_timesheet_totals(UUID) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.timesheet_recompute_on_entry_change() FROM PUBLIC, anon, authenticated;
@@ -471,7 +471,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS time_entries_guard_timesheet_state ON public.time_entries;
 CREATE TRIGGER time_entries_guard_timesheet_state
