@@ -70,7 +70,8 @@ INSERT INTO public.leave_requests (id, staff_id, leave_type_id, start_date, end_
 VALUES
   ('e4504000-0000-0000-0000-000000000001', 'e4500000-0000-0000-0000-000000000002', 'e4503000-0000-0000-0000-000000000001', CURRENT_DATE + 7, CURRENT_DATE + 8, 2, 'Annual leave', 'pending'),
   ('e4504000-0000-0000-0000-000000000002', 'e4500000-0000-0000-0000-000000000004', 'e4503000-0000-0000-0000-000000000002', CURRENT_DATE + 7, CURRENT_DATE + 7, 1, 'Foreign leave', 'pending'),
-  ('e4504000-0000-0000-0000-000000000003', 'e4500000-0000-0000-0000-000000000002', 'e4503000-0000-0000-0000-000000000001', CURRENT_DATE + 9, CURRENT_DATE + 9, 1, 'Null decision negative control', 'pending')
+  ('e4504000-0000-0000-0000-000000000003', 'e4500000-0000-0000-0000-000000000002', 'e4503000-0000-0000-0000-000000000001', CURRENT_DATE + 9, CURRENT_DATE + 9, 1, 'Null decision negative control', 'pending'),
+  ('e4504000-0000-0000-0000-000000000004', 'e4500000-0000-0000-0000-000000000001', 'e4503000-0000-0000-0000-000000000001', CURRENT_DATE + 20, CURRENT_DATE + 20, 1, 'Self approval negative control', 'pending')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.quotes (
@@ -121,14 +122,27 @@ EXCEPTION WHEN insufficient_privilege THEN
 END;
 $$;
 
-DO $$
+DO $
 BEGIN
   PERFORM public.decide_leave_request('e4504000-0000-0000-0000-000000000003', NULL, NULL);
   RAISE EXCEPTION 'TEST FAIL: NULL leave decision was accepted';
 EXCEPTION WHEN invalid_parameter_value THEN
   RAISE NOTICE 'ok: NULL leave decision rejected';
 END;
-$$;
+$;
+
+DO $self_leave$
+BEGIN
+  PERFORM public.approve_leave_request(
+    'e4504000-0000-0000-0000-000000000004',
+    'e4500000-0000-0000-0000-000000000001',
+    'Self approval attempt'
+  );
+  RAISE EXCEPTION 'TEST FAIL: owner approved their own leave request';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok: self-approval through the legacy leave RPC rejected';
+END
+$self_leave$;
 
 -- Leave submission atomically creates the request, reserves the balance and writes history.
 SELECT tests.business_integrity_set_user('e4500000-0000-0000-0000-000000000002');
