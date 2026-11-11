@@ -26,6 +26,7 @@ CREATE TRIGGER po_vendor_business_guard
 
 CREATE OR REPLACE FUNCTION public.save_purchase_order_draft(
   p_po_id UUID,
+  p_business_id UUID,
   p_vendor_id UUID,
   p_expected_date DATE,
   p_notes TEXT,
@@ -48,13 +49,13 @@ BEGIN
   SELECT s.* INTO v_actor
   FROM public.staff s
   WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
     AND COALESCE(s.active, true) = true
     AND COALESCE(s.is_active, true) = true
-  ORDER BY s.created_at
   LIMIT 1;
 
-  IF v_actor.id IS NULL THEN RAISE EXCEPTION 'An active business membership is required'; END IF;
-  v_business_id := v_actor.business_id;
+  IF v_actor.id IS NULL THEN RAISE EXCEPTION 'An active membership in the selected business is required'; END IF;
+  v_business_id := p_business_id;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.vendors v
@@ -106,6 +107,17 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM public.products p WHERE p.id = x.product_id AND p.business_id = v_business_id)
   ) THEN
     RAISE EXCEPTION 'One or more selected products are unavailable in the current business';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_to_recordset(p_lines) AS x(
+      product_id UUID, description TEXT, quantity NUMERIC, unit_price NUMERIC
+    )
+    WHERE x.product_id IS NOT NULL
+      AND x.quantity <> TRUNC(x.quantity)
+  ) THEN
+    RAISE EXCEPTION 'Stock-tracked product order quantities must use whole units';
   END IF;
 
   IF p_po_id IS NULL THEN
@@ -210,7 +222,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.save_purchase_order_draft(UUID, UUID, DATE, TEXT, JSONB) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.save_purchase_order_draft(UUID, UUID, UUID, DATE, TEXT, JSONB) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.transition_purchase_order(UUID, TEXT) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.save_purchase_order_draft(UUID, UUID, DATE, TEXT, JSONB) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.save_purchase_order_draft(UUID, UUID, UUID, DATE, TEXT, JSONB) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.transition_purchase_order(UUID, TEXT) TO authenticated;
