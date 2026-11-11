@@ -174,7 +174,7 @@ function BranchesTab({ businessId }: { businessId?: string }) {
   return (
     <div>
       <div className="flex justify-end mb-4">
-        <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
+        <button onClick={() => { setSaveError(''); setShowForm(!showForm) }} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Branch
         </button>
       </div>
@@ -725,33 +725,92 @@ function RecurringTab({ businessId }: { businessId?: string }) {
 function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [entries, setEntries] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [saveError, setSaveError] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ date: new Date().toISOString().split('T')[0], hours: '', description: '', billable: true })
 
   useEffect(() => {
-    if (!businessId) return
-    loadEntries()
-  }, [businessId])
+    if (!businessId || !staffId) {
+      setEntries([])
+      setLoading(false)
+      return
+    }
+    void loadEntries()
+  }, [businessId, staffId])
 
   async function loadEntries() {
+    if (!businessId || !staffId) return
     setLoading(true)
-    const { data } = await supabase.from('time_entries').select('*').eq('business_id', businessId).order('date', { ascending: false }).limit(20)
-    setEntries(data || [])
+    setLoadError('')
+    const { data, error } = await supabase
+      .from('time_entries')
+      .select('id, staff_id, start_time, end_time, duration, description, billable, status')
+      .eq('business_id', businessId)
+      .eq('staff_id', staffId)
+      .order('start_time', { ascending: false })
+      .limit(20)
+    if (error) {
+      setLoadError('Time entries could not be loaded. Please retry.')
+    } else {
+      setEntries(data || [])
+    }
     setLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId || !staffId) return
-    const { error } = await supabase.from('time_entries').insert({ ...form, business_id: businessId, staff_id: staffId, hours: parseFloat(form.hours) })
-    if (error) { alert('Failed to save time entry: ' + error.message); return }
+    if (!businessId || !staffId) {
+      setSaveError('Select an active business and staff profile before logging time.')
+      return
+    }
+    const hours = Number(form.hours)
+    if (!Number.isFinite(hours) || hours <= 0 || hours > 24) {
+      setSaveError('Enter a duration greater than 0 and no more than 24 hours.')
+      return
+    }
+    if (form.description.trim().length > 2000) {
+      setSaveError('Description must be 2,000 characters or fewer.')
+      return
+    }
+
+    const start = new Date(`${form.date}T09:00:00`)
+    const end = new Date(start.getTime() + hours * 60 * 60 * 1000)
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
+      setSaveError('Enter a valid work date and duration.')
+      return
+    }
+
+    setSaving(true)
+    setSaveError('')
+    const { error } = await supabase.rpc('add_manual_time_entry', {
+      p_description: form.description.trim() || null,
+      p_start_time: start.toISOString(),
+      p_end_time: end.toISOString(),
+      p_billable: form.billable,
+      p_tags: [],
+    })
+    if (error) {
+      setSaveError(error.message || 'Time entry could not be saved.')
+      setSaving(false)
+      return
+    }
     setForm({ date: new Date().toISOString().split('T')[0], hours: '', description: '', billable: true })
     setShowForm(false)
-    loadEntries()
+    setSaving(false)
+    await loadEntries()
   }
 
-  const totalHours = entries.reduce((sum, e) => sum + e.hours, 0)
-  const billableHours = entries.filter(e => e.billable).reduce((sum, e) => sum + e.hours, 0)
+  const entryHours = (entry: any) => {
+    if (typeof entry.duration === 'number' && entry.duration > 0) return entry.duration / 60
+    if (entry.end_time && entry.start_time) {
+      return Math.max(0, (new Date(entry.end_time).getTime() - new Date(entry.start_time).getTime()) / 3600000)
+    }
+    return 0
+  }
+  const totalHours = entries.reduce((sum, entry) => sum + entryHours(entry), 0)
+  const billableHours = entries.filter(entry => entry.billable).reduce((sum, entry) => sum + entryHours(entry), 0)
 
   return (
     <div>
@@ -781,11 +840,13 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
             <input type="checkbox" checked={form.billable} onChange={(e) => setForm({ ...form, billable: e.target.checked })} className="rounded" />
             Billable time
           </label>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm">Log Time</button>
+          {saveError && <p role="alert" className="text-sm text-[var(--av-danger)]">{saveError}</p>}
+          <button type="submit" disabled={saving} className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50">{saving ? 'Saving…' : 'Log Time'}</button>
         </form>
       )}
 
       {loading ? <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
+       : loadError ? <div className="text-center py-6 text-sm text-[var(--av-danger)]" role="alert">{loadError}<button onClick={() => void loadEntries()} className="ml-2 underline">Retry</button></div>
        : entries.length === 0 ? (
         <div className="text-center py-8 text-[var(--av-text)]"><Clock size={40} className="mx-auto mb-2 opacity-30" /><p>No time entries yet</p></div>
       ) : (
@@ -793,12 +854,12 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
           {entries.map((entry) => (
             <div key={entry.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 flex items-center justify-between">
               <div>
-                <div className="flex items-center gap-2"><span className="font-medium">{entry.hours}h</span>
+                <div className="flex items-center gap-2"><span className="font-medium">{entryHours(entry).toFixed(2)}h</span>
                   {entry.billable && <span className="text-xs bg-[var(--av-success-soft)] text-[var(--av-success)] px-2 py-0.5 rounded">Billable</span>}
                 </div>
                 <p className="text-sm text-[var(--av-text)]">{entry.description || 'No description'}</p>
               </div>
-              <div className="text-sm text-[var(--av-text)]">{formatDate(new Date(entry.date))}</div>
+              <div className="text-sm text-[var(--av-text)]">{formatDate(new Date(entry.start_time))}</div>
             </div>
           ))}
         </div>
