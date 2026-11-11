@@ -785,6 +785,7 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
     setSaving(true)
     setSaveError('')
     const { error } = await supabase.rpc('add_manual_time_entry', {
+      p_business_id: businessId,
       p_description: form.description.trim() || null,
       p_start_time: start.toISOString(),
       p_end_time: end.toISOString(),
