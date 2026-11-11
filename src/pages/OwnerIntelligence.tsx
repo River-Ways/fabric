@@ -169,7 +169,7 @@ export default function OwnerIntelligence() {
 
       {/* Onboarding completion */}
       {oc && (
-        <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[var(--av-success)]" />
             Onboarding Completion
@@ -192,7 +192,7 @@ export default function OwnerIntelligence() {
       )}
 
       {/* Feature activation + reuse */}
-      <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
           <Activity className="w-4 h-4 text-[var(--av-primary)]" />
           Feature Adoption & Reuse
@@ -224,7 +224,7 @@ export default function OwnerIntelligence() {
       </section>
 
       {/* Quick turnoff — modules switched off quickly */}
-      <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
           <TrendingDown className="w-4 h-4 text-[var(--av-warning)]" />
           Modules Switched Off Quickly
@@ -248,7 +248,7 @@ export default function OwnerIntelligence() {
       </section>
 
       {/* Ignored automations */}
-      <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
           <Zap className="w-4 h-4 text-[var(--av-text)]" />
           Ignored Automations
@@ -282,7 +282,7 @@ export default function OwnerIntelligence() {
 
       {/* #20 Automation health — success/failure rates + recent runs */}
       {health && health.authorized && (
-        <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
             <Activity className="w-4 h-4 text-[var(--av-primary)]" />
             Automation Health
@@ -341,7 +341,7 @@ export default function OwnerIntelligence() {
 
       {/* §N Dead-letter queue — failed automation runs after exhausting retries */}
       {dlq && dlq.authorized && dlq.summary.dead_lettered_count > 0 && (
-        <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
             <Inbox className="w-4 h-4 text-[var(--av-danger)]" />
             Dead-Letter Queue
@@ -467,7 +467,7 @@ export default function OwnerIntelligence() {
       )}
 
       {/* Workflow funnel */}
-      <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-[var(--av-text)] mb-3 flex items-center gap-2">
           <BarChart3 className="w-4 h-4 text-[var(--av-primary)]" />
           Workflow Completion
@@ -505,7 +505,7 @@ export default function OwnerIntelligence() {
       </section>
 
       {/* Sector benchmark — how this business compares to its sector (#16) */}
-      <section className="rounded-xl border border-[var(--av-border)] bg-white p-5 shadow-sm">
+      <section className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 shadow-sm">
         <h2 className="text-sm font-semibold text-[var(--av-text)] mb-1 flex items-center gap-2">
           <Globe className="w-4 h-4 text-[var(--av-primary)]600" />
           Sector Benchmark
