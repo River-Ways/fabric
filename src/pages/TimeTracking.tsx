@@ -201,6 +201,12 @@ export default function TimeTracking() {
   useEffect(() => {
     let cancelled = false
     setTimezoneLoaded(false)
+    setLoading(true)
+    setLoadError(null)
+    setEntries([])
+    setSummaries([])
+    setTimesheet(null)
+    setActiveEntry(null)
     if (!staff?.business_id) {
       setLoadError('Choose an active business workspace to view time tracking.')
       setLoading(false)
