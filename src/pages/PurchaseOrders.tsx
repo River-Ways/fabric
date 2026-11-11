@@ -255,16 +255,37 @@ export default function PurchaseOrders() {
     }
   }
 
-  function openReceive(po: PurchaseOrder) {
+  async function openReceive(po: PurchaseOrder) {
     // Persist the key for this PO in the tab session so a page reload after a
     // committed-but-unacknowledged request can safely replay the same payload.
     const storageKey = `avenize:goods-receipt:${po.id}`
-    let requestKey: string
+    let storedKey: string | null = null
     try {
-      requestKey = window.sessionStorage.getItem(storageKey) || crypto.randomUUID()
+      storedKey = window.sessionStorage.getItem(storageKey)
+    } catch {
+      // Fall back to an in-memory key when browser storage is unavailable.
+    }
+
+    if (storedKey && staff?.business_id) {
+      const { data: priorReceipt, error: lookupError } = await supabase
+        .from('goods_receipts')
+        .select('id')
+        .eq('business_id', staff.business_id)
+        .eq('idempotency_key', storedKey)
+        .maybeSingle()
+      if (!lookupError && priorReceipt) {
+        try { window.sessionStorage.removeItem(storageKey) } catch { /* optional retry storage */ }
+        await fetchAll()
+        showToast('Your previous receipt was saved. Purchase-order quantities have been refreshed; open Receive again for another delivery.', 'success')
+        return
+      }
+    }
+
+    let requestKey = storedKey || crypto.randomUUID()
+    try {
       window.sessionStorage.setItem(storageKey, requestKey)
     } catch {
-      requestKey = crypto.randomUUID()
+      // The database still enforces idempotency for this in-memory request.
     }
     setReceiptIdempotencyKey(requestKey)
     setReceivingPO(po)
