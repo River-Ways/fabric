@@ -40,7 +40,7 @@ const statusLabel: Record<string, string> = {
   pending_match: 'Awaiting match',
   matched: 'Matched · awaiting payment workflow',
   disputed: 'Disputed',
-  paid: 'Paid · recorded',
+  paid: 'Marked paid · unverified',
   voided: 'Voided',
 }
 
