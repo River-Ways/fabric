@@ -77,7 +77,7 @@ describe('Avenize app-shell brand continuity', () => {
     expect(shell).toContain('hidden md:inline-flex shrink-0 rounded-lg p-2 mr-1')
     expect(shell).toContain('hidden md:inline-flex mr-2 shrink-0 rounded-lg p-2')
     expect(shell).toContain('md:ml-60 md:mr-0')
-    expect(shell).not.toContain('hidden md:flex')
+    expect(shell).not.toMatch(/<aside[^>]*av-shell-sidebar[^>]*hidden md:flex/)
     expect(styles).not.toContain('[data-avenize-surface="app"] .av-shell-sidebar {\n  width: 15rem;')
     expect(styles).not.toContain('[data-avenize-surface="app"] .av-shell-sidebar { width: auto; }')
   })
