@@ -28,22 +28,37 @@ export default function Procurement() {
   const [rfqs, setRfqs] = useState<any[]>([])
   const [vendors, setVendors] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showReq, setShowReq] = useState(false)
   const [compareFor, setCompareFor] = useState<string | null>(null)
 
   useEffect(() => { if (bid) loadAll() }, [bid])
 
   async function loadAll() {
-    if (!bid) return
+    if (!bid) {
+      setLoadError('Choose a business workspace to view procurement records.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const [r, q, v] = await Promise.allSettled([
-      supabase.from('purchase_requests').select('*').order('created_at', { ascending: false }),
-      supabase.from('rfqs').select('*').order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name').limit(100),
-    ])
-    const pick = (x: any) => x.status === 'fulfilled' ? (x.value.data || []) : []
-    setRequests(pick(r)); setRfqs(pick(q)); setVendors(pick(v))
-    setLoading(false)
+    setLoadError(null)
+    try {
+      const [r, q, v] = await Promise.all([
+        supabase.from('purchase_requests').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
+        supabase.from('rfqs').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
+        supabase.from('vendors').select('id, name').eq('business_id', bid).limit(100),
+      ])
+      const failed = r.error || q.error || v.error
+      if (failed) throw failed
+      setRequests(r.data ?? [])
+      setRfqs(q.data ?? [])
+      setVendors(v.data ?? [])
+    } catch (failure) {
+      console.error('Procurement data could not be loaded:', failure)
+      setLoadError('Requests, RFQs or vendors could not be loaded. Existing records are preserved; this is not an empty procurement workspace.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -79,7 +94,12 @@ export default function Procurement() {
         ))}
       </div>
 
-      {loading ? (
+      {loadError ? (
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-4 text-sm text-[var(--av-text)]">
+          <p>{loadError}</p>
+          <button type="button" onClick={() => void loadAll()} className="mt-3 rounded-lg bg-[var(--av-primary)] px-3 py-2 font-medium text-white">Retry loading procurement</button>
+        </div>
+      ) : loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : stage === 'requests' ? (
         <RequestList items={requests} onCompare={(id: string) => { setCompareFor(id); setStage('rfqs') }} onSendRfq={() => setStage('rfqs')} showToast={showToast} />
@@ -118,8 +138,8 @@ function RequestList({ items, onCompare }: any) {
                   <Trophy size={13} /> Compare
                 </button>
               )}
-              <Link to="/app/settings" className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-[var(--av-text-secondary)]">
-                <FileText size={13} /> PO
+              <Link to="/app/purchase-orders" className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--av-border)] text-xs font-medium text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)]">
+                <FileText size={13} /> Purchase Orders
               </Link>
             </div>
           </div>
@@ -149,14 +169,33 @@ function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast
   )
 }
 
-function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
+function RfqCard({ rfq, vendors, onAction, showToast, bid }: any) {
   const [awarding, setAwarding] = useState(false)
   async function award() {
+    if (!bid) { showToast('Choose a business workspace before awarding this quote.', 'error'); return }
     setAwarding(true)
-    const { error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id)
-    setAwarding(false)
-    if (error) { showToast('Could not award', 'error'); return }
-    showToast('Quote awarded — ready to raise PO', 'success'); onAction()
+    try {
+      const { data, error } = await supabase.from('rfqs')
+        .update({ status: 'awarded' })
+        .eq('id', rfq.id)
+        .eq('business_id', bid)
+        .eq('status', 'responded')
+        .select('id')
+        .maybeSingle()
+      if (error) throw error
+      if (!data) {
+        showToast('This RFQ is no longer awaiting an award or is outside the active workspace.', 'error')
+        await onAction()
+        return
+      }
+      showToast('Quote award recorded. Create the purchase order in Purchase Orders.', 'success')
+      await onAction()
+    } catch (failure) {
+      console.error('Could not award RFQ:', failure)
+      showToast('The quote was not awarded. No status change was confirmed.', 'error')
+    } finally {
+      setAwarding(false)
+    }
   }
   return (
     <div className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
@@ -178,8 +217,8 @@ function RfqCard({ rfq, vendors, onAction, showToast, _bid }: any) {
         </button>
       )}
       {rfq.status === 'awarded' && (
-        <Link to="/app/settings" className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-xs font-medium">
-          <FileText size={13} /> Raise purchase order
+        <Link to="/app/purchase-orders" className="mt-3 w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-xs font-semibold hover:bg-[var(--av-primary-hover)]">
+          <FileText size={13} /> Create purchase order
         </Link>
       )}
     </div>
