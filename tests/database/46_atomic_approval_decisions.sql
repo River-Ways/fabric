@@ -22,6 +22,17 @@ VALUES
   ('e4600000-0000-0000-0000-000000000002', 'e4602000-0000-0000-0000-000000000001', 'e4600000-0000-0000-0000-000000000002', 'Approval Requester', 'Approval Requester', 'approval-requester@integrity.test', 'staff', 'staff', TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO public.authority_graph (
+  business_id, staff_id, entity_type, authority_type, approval_limit, is_active
+) VALUES (
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000001',
+  'expense',
+  'approve',
+  NULL,
+  TRUE
+);
+
 INSERT INTO public.approvals (
   id, business_id, entity_type, entity_id, requester_id,
   current_step, total_steps, status, amount, description
