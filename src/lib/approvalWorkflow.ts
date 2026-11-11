@@ -171,59 +171,49 @@ export async function createApprovalRequest(
   amount?: number,
   metadata?: Record<string, any>
 ): Promise<ApprovalRequest> {
-  // Get applicable rule
-  const rule = await getApprovalRule(businessId, type, amount)
-  
-  const { data, error } = await supabase
-    .from('approval_requests')
+  // The canonical approvals table is the write model. The compatibility view
+  // is read-only and deliberately cannot create or mutate requests.
+  void type
+  void metadata
+  const { data: created, error: createError } = await supabase
+    .from('approvals')
     .insert({
       business_id: businessId,
-      type,
-      requester_id: requesterId,
       entity_type: entityType,
       entity_id: entityId,
-      entity_name: entityName,
-      amount,
+      requester_id: requesterId,
+      current_step: 1,
+      total_steps: 1,
       status: 'pending',
-      current_level: 1,
-      rule_id: rule?.id,
-      metadata,
+      amount: amount ?? null,
+      description: entityName,
     })
-    .select('*, requester:staff(name, email)')
+    .select('id')
     .single()
 
+  if (createError) throw createError
+
+  const { data, error } = await supabase
+    .from('approval_requests')
+    .select('*, requester:staff(name, email)')
+    .eq('id', created.id)
+    .single()
   if (error) throw error
-  return data
+  return data as ApprovalRequest
 }
 
-// Get pending approvals for a user
+// Get pending approvals visible to the current user. Database RLS resolves
+// requester, configured approver authority, and owner/admin visibility.
 export async function getPendingApprovals(
   businessId: string,
-  userRole: string,
+  _userRole: string,
   _userId: string
 ): Promise<ApprovalRequest[]> {
-  // Get rules where this user/role is an approver
-  const { data: rules } = await supabase
-    .from('approval_rules')
-    .select('*, required_approvers')
-    .eq('business_id', businessId)
-    .eq('active', true)
-
-  const applicableRules = (rules || []).filter(rule => {
-    const approvers: { role: string }[] = rule.required_approvers || []
-    return approvers.some((a: { role: string }) => a.role === userRole)
-  })
-
-  if (applicableRules.length === 0) return []
-
-  const ruleIds = applicableRules.map(r => r.id)
-  
   const { data, error } = await supabase
     .from('approval_requests')
     .select('*, requester:staff(name, email)')
     .eq('business_id', businessId)
     .eq('status', 'pending')
-    .in('rule_id', ruleIds)
     .order('created_at', { ascending: true })
 
   if (error) throw error
@@ -299,7 +289,7 @@ export async function getApprovalHistory(
 ): Promise<ApprovalRequest[]> {
   const { data, error } = await supabase
     .from('approval_requests')
-    .select('*, requester:staff(name), decisions:approval_decisions(*, approver:staff(name))')
+    .select('*, requester:staff(name), actions:approval_actions(*, approver:staff(name))')
     .eq('business_id', businessId)
     .in('status', ['approved', 'rejected'])
     .order('updated_at', { ascending: false })
