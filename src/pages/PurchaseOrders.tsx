@@ -408,6 +408,7 @@ export default function PurchaseOrders() {
         </a>
         <button
           onClick={openCreate} disabled={workspaceStaffLoading || !activeStaffId}
+          title={workspaceStaffError ?? (!activeStaffId ? 'An employee profile in this workspace is required for purchasing actions.' : undefined)}
           className="min-h-11 flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus size={18} />
