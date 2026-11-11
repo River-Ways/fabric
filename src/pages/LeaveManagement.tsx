@@ -10,6 +10,7 @@ import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import { hasPermission, type Role } from '../lib/permissions'
 
 interface LeaveType {
   id: string
@@ -53,7 +54,7 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const isAdmin = staff ? hasPermission(staff.role as Role, 'leave', 'approve') : false
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -129,7 +130,8 @@ export default function LeaveManagementPage() {
       if (isAdmin) {
         const { data: allRequests, error: approvalsError } = await supabase
           .from('leave_requests')
-          .select('*, staff:staff(full_name, email, avatar_url)')
+          .select('*, staff:staff!inner(full_name, email, avatar_url, business_id)')
+          .eq('staff.business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
         if (approvalsError) throw approvalsError
@@ -153,71 +155,48 @@ export default function LeaveManagementPage() {
   }
 
   async function handleApprove(requestId: string) {
+    if (!staff?.business_id || !hasPermission(staff.role as Role, 'leave', 'approve')) {
+      showToast('You do not have permission to approve leave requests.', 'error')
+      return
+    }
     try {
-      const req = requests.find(r => r.id === requestId)
-      // Guard the transition: only a pending request can be approved. This
-      // prevents re-approving an already-approved/rejected request, which
-      // would double-decrement the leave balance.
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be approved.', 'error')
-        return
-      }
-
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
-        return
-      }
-
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
+      // The server loads and locks the request, verifies the tenant and actor,
+      // updates the request and balance, and writes history in one transaction.
+      const { error } = await supabase.rpc('decide_leave_request', {
+        p_request_id: requestId,
+        p_decision: 'approve',
+        p_rejection_reason: null,
       })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
-
-      loadData()
+      if (error) throw error
+      showToast('Leave request approved and balance updated.', 'success')
+      await loadData()
     } catch (e) {
-      console.error('Failed to approve:', e)
-      showToast('Failed to approve request. Please try again.', 'error')
+      console.error('Failed to approve leave request:', e)
+      showToast('Leave request was not approved. No balance change was committed.', 'error')
     }
   }
 
   async function handleReject(requestId: string, reason: string) {
+    if (!staff?.business_id || !hasPermission(staff.role as Role, 'leave', 'approve')) {
+      showToast('You do not have permission to reject leave requests.', 'error')
+      return
+    }
+    if (!reason.trim()) {
+      showToast('A rejection reason is required.', 'error')
+      return
+    }
     try {
-      const req = requests.find(r => r.id === requestId)
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be rejected.', 'error')
-        return
-      }
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
-        return
-      }
-      showToast('Leave request rejected', 'success')
-      loadData()
+      const { error } = await supabase.rpc('decide_leave_request', {
+        p_request_id: requestId,
+        p_decision: 'reject',
+        p_rejection_reason: reason.trim(),
+      })
+      if (error) throw error
+      showToast('Leave request rejected.', 'success')
+      await loadData()
     } catch (e) {
-      console.error('Failed to reject:', e)
-      showToast('Failed to reject request. Please try again.', 'error')
+      console.error('Failed to reject leave request:', e)
+      showToast('Leave request was not rejected. No balance change was committed.', 'error')
     }
   }
 
