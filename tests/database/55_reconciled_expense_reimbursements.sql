@@ -16,7 +16,7 @@ INSERT INTO public.staff (id,business_id,user_id,name,full_name,email,role,membe
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.expense_claims (id,business_id,staff_id,amount,currency,description,expense_date,status,receipt_urls) VALUES
  ('e5503000-0000-0000-0000-000000000001','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',1250.50,'NGN','Client travel','2026-11-10','approved','{}'),
- ('e5503000-0000-0000-0000-000000000002','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',900,'NGN','Team supplies','2026-11-10','pending','{}')
+ ('e5503000-0000-0000-0000-000000000002','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',900,'NGN','Team supplies','2026-11-10','pending','{}'),\n ('e5503000-0000-0000-0000-000000000003','e5502000-0000-0000-0000-000000000001','e5500000-0000-0000-0000-000000000002',1250.50,'NGN','Client mileage','2026-11-10','approved','{}')
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
@@ -39,6 +39,17 @@ EXCEPTION WHEN raise_exception THEN
  RAISE NOTICE 'PASS: pending claim cannot be reimbursed';
 END
 $pending$;
+SELECT set_config('request.jwt.claims',json_build_object('sub','e5500000-0000-0000-0000-000000000002','role','authenticated')::TEXT,FALSE);
+DO $role_guard$
+BEGIN
+ PERFORM public.record_expense_reimbursement('e5503000-0000-0000-0000-000000000003','BANK-REF-STAFF',1250.50,'NGN','2026-11-11','https://evidence.example.test/transfer.pdf',NULL);
+ RAISE EXCEPTION 'TEST FAIL: staff member reconciled reimbursement';
+EXCEPTION WHEN raise_exception THEN
+ IF SQLERRM NOT LIKE '%Only an owner, admin, or manager%' THEN RAISE; END IF;
+ RAISE NOTICE 'PASS: non-manager cannot reconcile reimbursement';
+END
+$role_guard$;
+SELECT set_config('request.jwt.claims',json_build_object('sub','e5500000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
 DO $success$
 DECLARE v_result RECORD;
 BEGIN
@@ -58,7 +69,7 @@ END
 $success$;
 DO $duplicate$
 BEGIN
- PERFORM public.record_expense_reimbursement('e5503000-0000-0000-0000-000000000001','BANK-REF-1001',1250.50,'NGN','2026-11-11','https://evidence.example.test/transfer.pdf',NULL);
+ PERFORM public.record_expense_reimbursement('e5503000-0000-0000-0000-000000000003','BANK-REF-1001',1250.50,'NGN','2026-11-11','https://evidence.example.test/transfer.pdf',NULL);
  RAISE EXCEPTION 'TEST FAIL: duplicate payment reference accepted';
 EXCEPTION WHEN raise_exception THEN
  IF SQLERRM NOT LIKE '%already been recorded%' THEN RAISE; END IF;
