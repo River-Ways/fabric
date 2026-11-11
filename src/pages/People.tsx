@@ -10,6 +10,7 @@ import { useTeamLimit } from '../lib/useEntitlement'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { createInvite, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
 import AvenizeState from '../components/AvenizeState'
+import EmptyState from '../components/EmptyState'
 import { Avatar } from '../components/ImageComponents'
 
 const INVITABLE_KINDS: MemberKind[] = ['staff', 'consultant', 'vendor', 'expert', 'partner']
@@ -459,6 +460,7 @@ export default function People() {
 
       {/* Team List */}
       <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
+        {filteredMembers.length > 0 ? (
         <table className="w-full">
           <thead className="bg-[var(--av-surface-2)]">
             <tr>
@@ -582,11 +584,24 @@ export default function People() {
             ))}
           </tbody>
         </table>
-        {filteredMembers.length === 0 && (
-          <div className="p-8 text-center text-[var(--av-text)]">
-            <Users size={32} className="mx-auto mb-2 opacity-50" />
-            <p>No team members found</p>
-          </div>
+        ) : members.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="Your team starts here"
+            description="Invite the people who move work forward. Once they join, you can assign roles, share responsibilities and see your team take shape."
+            action={{ label: 'Invite your team', onClick: () => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error') }}
+            gamified
+            milestone="Build your first team"
+            hint="Start with the people responsible for your most important work."
+            tip="You can invite staff, consultants, vendors, experts and partners."
+          />
+        ) : (
+          <AvenizeState
+            kind="no-results"
+            title="No team members match these filters"
+            description="Try another name, email or member type, or clear the filters to see the full team."
+            action={{ label: 'Clear filters', onClick: () => { setSearch(''); setKindFilter('all') } }}
+          />
         )}
       </div>
 
