@@ -266,3 +266,60 @@ CREATE TRIGGER po_delete_draft_only
   BEFORE DELETE ON public.purchase_orders
   FOR EACH ROW EXECUTE FUNCTION public.guard_purchase_order_delete();
 
+
+-- Replace scalar get_current_staff() RLS checks with explicit active membership
+-- predicates. A user may be a member of multiple businesses.
+DROP POLICY IF EXISTS "po_business_all" ON public.purchase_orders;
+CREATE POLICY "po_business_select_active_member"
+  ON public.purchase_orders FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = purchase_orders.business_id
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ));
+CREATE POLICY "po_business_delete_draft_member"
+  ON public.purchase_orders FOR DELETE
+  USING (
+    purchase_orders.status = 'draft'
+    AND EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.user_id = auth.uid()
+        AND s.business_id = purchase_orders.business_id
+        AND COALESCE(s.active, true) = true
+        AND COALESCE(s.is_active, true) = true
+    )
+  );
+
+DROP POLICY IF EXISTS "po_items_business_all" ON public.purchase_order_items;
+CREATE POLICY "po_items_business_select_active_member"
+  ON public.purchase_order_items FOR SELECT
+  USING (EXISTS (
+    SELECT 1
+    FROM public.purchase_orders po
+    JOIN public.staff s ON s.business_id = po.business_id
+    WHERE po.id = purchase_order_items.po_id
+      AND s.user_id = auth.uid()
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ));
+
+DROP POLICY IF EXISTS "vendors_business_all" ON public.vendors;
+CREATE POLICY "vendors_business_active_member"
+  ON public.vendors FOR ALL
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = vendors.business_id
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = vendors.business_id
+      AND COALESCE(s.active, true) = true
+      AND COALESCE(s.is_active, true) = true
+  ));
+
