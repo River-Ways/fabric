@@ -129,6 +129,8 @@ export default function AppraisalsPage() {
         .from('staff')
         .select('id, full_name, email')
         .eq('business_id', staff.business_id)
+        .eq('active', true)
+        .eq('is_active', true)
         .order('full_name')
 
       if (data) setAllStaff(data)
