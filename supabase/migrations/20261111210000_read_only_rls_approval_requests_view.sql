@@ -26,5 +26,5 @@ LEFT JOIN public.staff s ON s.id = a.requester_id;
 DROP TRIGGER IF EXISTS approval_requests_update ON public.approval_requests;
 DROP FUNCTION IF EXISTS public.approval_requests_update();
 
-REVOKE INSERT, UPDATE, DELETE ON public.approval_requests FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.approval_requests FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.approval_requests TO authenticated;
