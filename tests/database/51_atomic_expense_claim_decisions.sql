@@ -122,14 +122,16 @@ EXCEPTION WHEN raise_exception THEN
 END
 $role$;
 DO $audit_visibility$
-DECLARE v_count INTEGER;
+DECLARE v_count INTEGER; v_claim_count INTEGER;
 BEGIN
   SELECT count(*) INTO v_count FROM public.expense_claim_actions
   WHERE claim_id = 'e5103000-0000-0000-0000-000000000001';
-  IF v_count <> 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: unrelated staff can read another employee claim audit';
+  SELECT count(*) INTO v_claim_count FROM public.expense_claims
+  WHERE id = 'e5103000-0000-0000-0000-000000000001';
+  IF v_count <> 0 OR v_claim_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: unrelated staff can read another employee claim or audit';
   END IF;
-  RAISE NOTICE 'PASS: unrelated staff cannot read another employee claim audit';
+  RAISE NOTICE 'PASS: unrelated staff cannot read another employee claim or audit';
 END
 $audit_visibility$;
 
