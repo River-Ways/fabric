@@ -400,7 +400,7 @@ export default function Quotes() {
                     </button>
                   )}
                   <button
-                    onClick={async () => await generateQuotePDF({ ...quote, business_id: businessId })}
+                    onClick={async () => await generateQuotePDF({ ...quote, business_id: businessId ?? undefined })}
                     className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-surface)] text-[var(--av-text)] rounded-lg text-xs font-medium hover:bg-[var(--av-surface)] transition"
                   >
                     <Download size={14} /> PDF
