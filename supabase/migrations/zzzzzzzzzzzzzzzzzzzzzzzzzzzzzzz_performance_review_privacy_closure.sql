@@ -9,6 +9,23 @@ UPDATE public.performance_reviews
 SET staff_id = reviewee_id
 WHERE staff_id IS NULL AND reviewee_id IS NOT NULL;
 
+ALTER TABLE public.performance_reviews
+  ALTER COLUMN staff_id SET NOT NULL;
+DO $performance_review_staff_fk$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.performance_reviews'::regclass
+      AND conname = 'performance_reviews_staff_id_fkey'
+  ) THEN
+    ALTER TABLE public.performance_reviews
+      ADD CONSTRAINT performance_reviews_staff_id_fkey
+      FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
+  END IF;
+END
+$performance_review_staff_fk$;
+ALTER TABLE public.performance_reviews ENABLE ROW LEVEL SECURITY;
+
 CREATE OR REPLACE FUNCTION public.enforce_performance_review_tenant()
 RETURNS TRIGGER
 LANGUAGE plpgsql
