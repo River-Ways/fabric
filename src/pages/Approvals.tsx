@@ -89,6 +89,10 @@ export default function Approvals() {
   }
 
   const submitDecision = async (request: ApprovalRequest, decision: 'approve' | 'reject') => {
+    if (!canDecideInQueue(request.type)) {
+      showToast('This approval type must be completed in its dedicated Finance workflow.', 'error')
+      return
+    }
     if (processing) return
     setProcessing(true)
     try {
@@ -144,6 +148,8 @@ export default function Approvals() {
     }
     await submitDecision(request, 'reject')
   }
+
+  const canDecideInQueue = (type: string) => ['expense', 'leave', 'purchase_order', 'timesheet', 'general'].includes(type)
 
   const getTypeIcon = (type: string) => {
     switch (type) {
@@ -225,7 +231,7 @@ export default function Approvals() {
           <div className="space-y-3">
             {filteredPending.map(request => {
               const TypeIcon = getTypeIcon(request.type)
-              const canAct = actionableApprovalIds.has(request.id)
+              const canAct = actionableApprovalIds.has(request.id) && canDecideInQueue(request.type)
               return (
                 <div
                   key={request.id}
@@ -415,6 +421,11 @@ export default function Approvals() {
               </div> : <p role="status" className="text-sm text-[var(--av-text-secondary)]">{selectedRequest.requester_id === staff?.id ? 'You submitted this request. Another authorized approver must decide it.' : actionabilityError || 'You can review this request, but your current approval authority does not permit a decision.'}</p>}
             </div>
 
+            {!canDecideInQueue(selectedRequest.type) && (
+              <p role="status" className="px-6 pt-4 text-sm text-[var(--av-text-secondary)]">
+                This request is handled in its dedicated Finance workflow. No decision can be recorded from this queue.
+              </p>
+            )}
             <div className="p-6 border-t border-[var(--av-border-strong)] flex gap-3">
               <button
                 onClick={() => setSelectedRequest(null)}
@@ -423,7 +434,7 @@ export default function Approvals() {
               >
                 Cancel
               </button>
-              {actionableApprovalIds.has(selectedRequest.id) && <>
+              {actionableApprovalIds.has(selectedRequest.id) && canDecideInQueue(selectedRequest.type) && <>
                 <button
                   onClick={() => handleReject(selectedRequest)}
                   disabled={processing || actionComment.trim().length < 8}
