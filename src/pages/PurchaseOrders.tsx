@@ -61,7 +61,7 @@ export default function PurchaseOrders() {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [showReceiveModal, setShowReceiveModal] = useState(false)
   const [receivingPO, setReceivingPO] = useState<PurchaseOrder | null>(null)
-  const [receiveLines, setReceiveLines] = useState<{ id: string; description: string; ordered: number; received: number; receiving: string }[]>([])
+  const [receiveLines, setReceiveLines] = useState<{ id: string; product_id: string; description: string; ordered: number; received: number; receiving: string }[]>([])
 
   const [form, setForm] = useState({
     vendor_id: '',
@@ -253,6 +253,7 @@ export default function PurchaseOrders() {
     setReceivingPO(po)
     setReceiveLines((po.lines || []).map(l => ({
       id: l.id!,
+      product_id: l.product_id,
       description: l.description,
       ordered: Number(l.quantity),
       received: Number(l.received_quantity) || 0,
@@ -269,27 +270,34 @@ export default function PurchaseOrders() {
     if (!staff?.business_id || !receivingPO) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
+    const fractionalStockLine = lines.find(line => {
+      const poLine = receivingPO.lines?.find(item => item.id === line.id)
+      return Boolean(poLine?.product_id) && !Number.isInteger(Number(line.receiving))
+    })
+    if (fractionalStockLine) {
+      alert('Stock-tracked products use whole units. Enter a whole-number quantity for this item.')
+      return
+    }
+
     try {
-      const { data: gr, error: grErr } = await supabase
-        .from('goods_receipts')
-        .insert({
-          business_id: staff.business_id,
-          po_id: receivingPO.id,
-          received_by: staff.id,
-          status: 'completed',
-        })
-        .select('id')
-        .single()
-      if (grErr) throw grErr
-      const { error: lineErr } = await supabase.from('goods_receipt_lines').insert(
-        lines.map(l => ({ goods_receipt_id: gr.id, po_item_id: l.id, quantity_received: Number(l.receiving) }))
-      )
-      if (lineErr) throw lineErr
+      const { data, error } = await supabase.rpc('record_goods_receipt', {
+        p_po_id: receivingPO.id,
+        p_lines: lines.map(line => ({
+          po_item_id: line.id,
+          quantity_received: Number(line.receiving),
+        })),
+        p_notes: null,
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.goods_receipt_id) throw new Error('The receipt was not confirmed by the server.')
       setShowReceiveModal(false)
-      fetchAll()
+      alert(`Goods receipt recorded. Purchase order status: ${result.purchase_order_status}.`)
+      await fetchAll()
     } catch (error) {
       console.error('Error recording receipt:', error)
-      alert('Could not record the goods receipt. Please try again.')
+      const message = (error as { message?: string })?.message
+      alert(message || 'Could not record the goods receipt. No receipt was confirmed.')
     }
   }
 
