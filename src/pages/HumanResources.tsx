@@ -2,7 +2,7 @@ import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/for
 import AvenizeState from '../components/AvenizeState'
 import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -282,7 +282,7 @@ function ContractsTab({ businessId }: { businessId?: string }) {
   const [loading, setLoading] = useState(Boolean(businessId))
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  async function loadContracts() {
+  const loadContracts = useCallback(async () => {
     if (!businessId) {
       setContracts([])
       setLoading(false)
@@ -303,11 +303,11 @@ function ContractsTab({ businessId }: { businessId?: string }) {
     }
     setContracts(data ?? [])
     setLoading(false)
-  }
+  }, [businessId])
 
   useEffect(() => {
     void loadContracts()
-  }, [businessId])
+  }, [loadContracts])
 
   if (!businessId) {
     return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view its contract records." />
