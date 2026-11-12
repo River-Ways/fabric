@@ -29,8 +29,11 @@ BEGIN
 
   -- The actor must have an active membership in that exact business.
   SELECT * INTO v_staff
-  FROM public.get_current_staff() cs
-  WHERE cs.business_id = v_action.business_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_action.business_id
+    AND COALESCE(s.is_active, s.active, true) = true
+    AND COALESCE(s.active, s.is_active, true) = true
   LIMIT 1;
 
   IF v_staff.id IS NULL THEN
