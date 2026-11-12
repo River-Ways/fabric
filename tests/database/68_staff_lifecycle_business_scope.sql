@@ -31,7 +31,9 @@ BEGIN
   END IF;
 
   IF position('FROM public.get_current_staff()' IN v_deactivate) > 0
-     OR position('FROM public.get_current_staff()' IN v_reactivate) > 0 THEN
+     OR position('FROM public.get_current_staff()' IN v_reactivate) > 0
+     OR position('COALESCE(s.' IN v_deactivate) > 0
+     OR position('COALESCE(s.' IN v_reactivate) > 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: staff lifecycle RPC retains arbitrary caller membership selection';
   END IF;
