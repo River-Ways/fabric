@@ -2,6 +2,7 @@
 -- The health computation retains its trusted scheduler-context bypass.
 CREATE OR REPLACE FUNCTION public.business_relationships(p_business_id UUID, p_start_type TEXT, p_start_id UUID, p_max_depth INTEGER DEFAULT 3)
 RETURNS TABLE(entity_type TEXT, entity_id UUID, depth INTEGER, path TEXT[])
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -16,6 +17,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.capacity_intelligence(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -52,6 +54,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.cashflow_forecast_intelligence(p_business_id UUID, p_days INT DEFAULT 30)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -111,6 +114,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.continuity_status(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -142,6 +146,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.convenience_index(p_business_id UUID)
 RETURNS TABLE(workflow TEXT, runs INTEGER, avg_ms INTEGER, abandonment NUMERIC, automation_rate NUMERIC)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -165,6 +170,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.current_business_health(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -188,6 +194,7 @@ RETURNS TABLE (
   sample_size INTEGER, confidence TEXT, insufficient_note TEXT,
   period TEXT, last_calculated_at TIMESTAMPTZ
 )
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -212,6 +219,7 @@ RETURNS TABLE(
   id UUID, category TEXT, severity TEXT, title TEXT, detail TEXT,
   entity_type TEXT, entity_id UUID, suggested_remediation TEXT, resolved BOOLEAN, created_at TIMESTAMPTZ
 )
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -230,6 +238,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.early_warnings(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -262,6 +271,7 @@ CREATE OR REPLACE FUNCTION public.enforce_approval(p_business_id UUID,
   p_amount NUMERIC DEFAULT NULL,
   p_blocking BOOLEAN DEFAULT FALSE)
 RETURNS TABLE(allowed BOOLEAN, blocked_reasons TEXT[], authority_reason TEXT, sod_reason TEXT)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -312,6 +322,7 @@ $guard$ LANGUAGE plpgsql SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.financial_health_index(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -357,6 +368,7 @@ RETURNS TABLE(
   status TEXT,
   organizer_name TEXT
 )
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -389,6 +401,7 @@ $guard$ LANGUAGE plpgsql SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.intelligence_indexes(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -413,6 +426,7 @@ CREATE OR REPLACE FUNCTION public.monthly_review(p_business_id UUID,
   p_period_start DATE DEFAULT date_trunc('month', NOW())::DATE,
   p_period_end DATE DEFAULT (date_trunc('month', NOW()) + INTERVAL '1 month - 1 day')::DATE)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -526,6 +540,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.observer_snapshot(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -597,6 +612,7 @@ RETURNS TABLE(
   expected_impact JSONB, status TEXT, owner_id UUID, action_type TEXT,
   linked_action_id UUID, created_at TIMESTAMPTZ, subject_type TEXT, subject_id UUID
 )
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -619,6 +635,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.process_bottleneck_intelligence(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -663,6 +680,7 @@ RETURNS TABLE(
   rule_id TEXT, issued BIGINT, accepted BIGINT, rejected BIGINT, acted BIGINT,
   outcome_recorded BIGINT, success_count BIGINT, avg_actual NUMERIC, avg_expected NUMERIC
 )
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -691,6 +709,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.revenue_forecast(p_business_id UUID, p_horizon_months INTEGER DEFAULT 3)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -723,6 +742,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.risk_anomaly_intelligence(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -771,6 +791,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.risk_summary(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 BEGIN
@@ -805,6 +826,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.run_business_health_audit(p_business_id UUID)
 RETURNS INTEGER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -837,6 +859,7 @@ $guard$ LANGUAGE plpgsql SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.run_reconciliation(p_business_id UUID, p_check_name TEXT)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -874,6 +897,7 @@ $guard$ LANGUAGE plpgsql SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.run_simulation(p_business_id UUID, p_scenario TEXT, p_inputs JSONB)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -996,6 +1020,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.run_system_health_audit(p_business_id UUID)
 RETURNS INTEGER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -1033,6 +1058,7 @@ $guard$ LANGUAGE plpgsql SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.sales_performance_intelligence(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -1086,6 +1112,7 @@ $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.start_approval_protocol(p_business_id UUID, p_approval_id UUID, p_initiator_id UUID)
 RETURNS UUID
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
@@ -1116,6 +1143,7 @@ $guard$ LANGUAGE plpgsql SECURITY DEFINER;
 
 CREATE OR REPLACE FUNCTION public.trust_health(p_business_id UUID)
 RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
 AS $guard$
 
 DECLARE
