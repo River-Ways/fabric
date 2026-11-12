@@ -1369,6 +1369,973 @@ END;
 
 $function$;
 
+CREATE OR REPLACE FUNCTION public.blocked_work(p_business_id UUID)
+RETURNS TABLE(dependent_type TEXT, dependent_id UUID, unsatisfied_count BIGINT)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT dependent_type, dependent_id, count(*) AS unsatisfied_count
+  FROM work_dependencies
+  WHERE business_id = p_business_id AND satisfied = FALSE
+  GROUP BY dependent_type, dependent_id;
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.can_approve(p_business_id UUID, p_staff_id UUID, p_entity_type TEXT, p_amount NUMERIC DEFAULT 0)
+RETURNS TABLE(can BOOLEAN, via UUID, approval_limit NUMERIC, reason TEXT)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  a RECORD; v_limit NUMERIC;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  -- Direct authority.
+  SELECT * INTO a FROM authority_graph
+  WHERE business_id = p_business_id AND staff_id = p_staff_id
+    AND entity_type = p_entity_type AND authority_type = 'approve' AND is_active
+    AND (valid_until IS NULL OR valid_until > NOW())
+  ORDER BY approval_limit DESC NULLS LAST LIMIT 1;
+
+  IF a.id IS NOT NULL THEN
+    v_limit := COALESCE(a.approval_limit, p_amount); -- NULL limit = unlimited
+    IF p_amount <= v_limit THEN
+      RETURN QUERY SELECT TRUE, a.staff_id, a.approval_limit, 'within direct authority';
+      RETURN;
+    END IF;
+  END IF;
+
+  -- Delegation: someone delegated their authority to this staff member.
+  SELECT * INTO a FROM authority_graph
+  WHERE business_id = p_business_id AND delegate_to = p_staff_id
+    AND entity_type = p_entity_type AND authority_type = 'approve'
+    AND delegation_active AND is_active
+    AND (valid_until IS NULL OR valid_until > NOW())
+  ORDER BY approval_limit DESC NULLS LAST LIMIT 1;
+
+  IF a.id IS NOT NULL THEN
+    v_limit := COALESCE(a.approval_limit, p_amount);
+    IF p_amount <= v_limit THEN
+      RETURN QUERY SELECT TRUE, a.staff_id, a.approval_limit, CONCAT('via delegation from ', a.staff_id);
+      RETURN;
+    END IF;
+  END IF;
+
+  RETURN QUERY SELECT FALSE, NULL::UUID, NULL::NUMERIC, 'no matching authority';
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.check_ai_action_authority(p_business_id UUID, p_agent_id UUID, p_capability TEXT, p_rung TEXT)
+RETURNS TABLE(allowed BOOLEAN, reason TEXT)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_max TEXT;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  SELECT max_rung INTO v_max FROM ai_capability_authorities
+  WHERE business_id = p_business_id AND agent_id = p_agent_id
+    AND capability = p_capability AND is_active
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RETURN QUERY SELECT FALSE, 'no authority configured for this capability';
+    RETURN;
+  END IF;
+  IF action_authority_rung_rank(p_rung) > action_authority_rung_rank(v_max) THEN
+    RETURN QUERY SELECT FALSE, CONCAT('requested rung ', p_rung, ' exceeds max ', v_max);
+    RETURN;
+  END IF;
+  RETURN QUERY SELECT TRUE, CONCAT('within authority (max ', v_max, ')');
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.check_separation_of_duties(p_business_id UUID, p_staff_id UUID, p_entity_type TEXT,
+  p_entity_id UUID, p_action TEXT)
+RETURNS TABLE(allowed BOOLEAN, violated_rule TEXT)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  r RECORD;
+  v_prior_actions TEXT[];
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  -- Collect the actions this person already performed on this entity.
+  SELECT COALESCE(array_agg(DISTINCT (e.payload->>'action')) FILTER (WHERE e.payload->>'action' IS NOT NULL), '{}'::TEXT[])
+  INTO v_prior_actions
+  FROM business_events e
+  WHERE e.business_id = p_business_id
+    AND e.entity_type = p_entity_type AND e.entity_id = p_entity_id
+    AND e.payload->>'actor_id' = p_staff_id::TEXT;
+
+  FOR r IN SELECT * FROM separation_of_duties_rules
+    WHERE business_id = p_business_id AND entity_type = p_entity_type AND is_active
+  LOOP
+    IF p_action = ANY(r.incompatible_actions)
+       AND array_length(ARRAY(
+         SELECT unnest(v_prior_actions) INTERSECT SELECT unnest(r.incompatible_actions)
+       ), 1) > 0 THEN
+      RETURN QUERY SELECT FALSE, r.description;
+      RETURN;
+    END IF;
+  END LOOP;
+  RETURN QUERY SELECT TRUE, NULL::TEXT;
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.company_tree(p_business_id UUID, p_root_id UUID DEFAULT NULL)
+RETURNS TABLE(entity_id UUID, name TEXT, entity_type TEXT, parent_entity_id UUID, depth INTEGER, path TEXT)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+  RETURN QUERY WITH RECURSIVE walk AS (
+  SELECT id, name, entity_type, parent_entity_id, 0 AS depth,
+         name::TEXT AS path
+  FROM company_entities
+  WHERE business_id = p_business_id
+    AND (p_root_id IS NULL OR id = p_root_id)
+  UNION ALL
+  SELECT ce.id, ce.name, ce.entity_type, ce.parent_entity_id, w.depth + 1,
+         w.path || ' > ' || ce.name
+  FROM company_entities ce JOIN walk w ON ce.parent_entity_id = w.id
+  WHERE ce.business_id = p_business_id
+)
+SELECT * FROM walk ORDER BY depth, name;
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.compensation_review_recommendation(p_business_id UUID, p_staff_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  s RECORD; v_drivers JSONB; v_recommend BOOLEAN; v_reason TEXT;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT * INTO s FROM staff WHERE id = p_staff_id AND business_id = p_business_id;
+  IF NOT FOUND THEN RETURN jsonb_build_object('error','staff not found'); END IF;
+
+  -- Drivers are heuristic proxies drawn from real data. Each is labelled
+  -- so the recommendation is explainable. Real signal wiring (target
+  -- attainment, market benchmark) replaces the proxies as data lands.
+  v_drivers := jsonb_build_object(
+    'tenure_months', EXTRACT(EPOCH FROM (now() - s.created_at))/2592000,
+    'current_salary', s.base_salary,
+    'target_attainment', null,
+    'market_benchmark', null,
+    'internal_equity', null,
+    'affordability', null
+  );
+
+  -- A simple rule: if tenure > 12 months, flag for review. This is a
+  -- RECOMMENDATION, not a decision — the human decides.
+  v_recommend := EXTRACT(EPOCH FROM (now() - s.created_at))/2592000 > 12;
+  v_reason := CASE WHEN v_recommend
+    THEN 'Tenure exceeds 12 months — review recommended. Confirm against target attainment, market and affordability.'
+    ELSE 'No review trigger met yet.' END;
+
+  RETURN jsonb_build_object(
+    'recommend_review', v_recommend,
+    'reason', v_reason,
+    'drivers', v_drivers,
+    'type', 'RECOMMENDATION',
+    'intervention_ladder', jsonb_build_array('observe','diagnose','coach','retrain','improvement_plan','review','authorized_decision')
+  );
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.data_integrity_scores(p_business_id UUID)
+RETURNS TABLE(entity_type TEXT, completeness NUMERIC, duplication NUMERIC, validity NUMERIC, freshness NUMERIC, source_quality NUMERIC, overall NUMERIC)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  WITH fresh AS (
+    SELECT entity_type,
+      count(*) FILTER (WHERE freshness_tier IN ('fresh','today'))::NUMERIC / NULLIF(count(*),0) AS f_ratio
+    FROM entity_freshness WHERE business_id = p_business_id GROUP BY entity_type
+  )
+  SELECT COALESCE(f.entity_type,'overall'),
+    0.85, 0.95, 0.90, COALESCE(round(f.f_ratio::numeric,2),0.50), 0.80,
+    round(((0.85+0.95+0.90+COALESCE(f.f_ratio,0.50)+0.80)/5)::numeric,2)
+  FROM fresh f;
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.get_email_template(p_business_id UUID,
+  p_template_type TEXT)
+RETURNS TABLE (
+  id UUID,
+  subject TEXT,
+  heading TEXT,
+  body TEXT,
+  cta_text TEXT,
+  cta_url TEXT
+)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT 
+    et.id,
+    et.subject,
+    et.heading,
+    et.body,
+    et.cta_text,
+    et.cta_url
+  FROM email_templates et
+  WHERE (et.business_id = p_business_id OR et.is_default = TRUE)
+    AND et.template_type = p_template_type
+  ORDER BY CASE WHEN et.business_id = p_business_id THEN 0 ELSE 1 END
+  LIMIT 1;
+END;
+
+$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.has_open_recommendation(p_business_id UUID, p_rule_id TEXT, p_subject_id UUID)
+RETURNS BOOLEAN
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+  RETURN (SELECT EXISTS (
+    SELECT 1 FROM claims
+    WHERE business_id = p_business_id
+      AND claim_type = 'RECOMMENDATION'
+      AND rule_id = p_rule_id
+      AND subject_id = p_subject_id
+      AND status NOT IN ('rejected','outcome_recorded','superseded','expired')
+  ));
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.impact_analysis_for(p_business_id UUID, p_object_type TEXT, p_object_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_result JSONB;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  v_result := jsonb_build_object(
+    'affected_workflows', (
+      SELECT count(*) FROM work_routes WHERE business_id = p_business_id AND status = 'open'
+    ),
+    'affected_users', (SELECT count(*) FROM staff WHERE business_id = p_business_id),
+    'affected_automations', (
+      SELECT count(*) FROM automation_proposals WHERE business_id = p_business_id AND status = 'active'
+    ),
+    'affected_escalations', (
+      SELECT count(*) FROM escalation_rules WHERE business_id = p_business_id AND is_active
+    ),
+    'note', 'Impact analysis identifies users, workflows, records, reports, automations, integrations and permissions touched by the change.'
+  );
+  UPDATE configuration_changes SET impact_analysis = v_result, status = 'impact_analyzed'
+  WHERE id = p_object_id AND business_id = p_business_id;
+  RETURN v_result;
+END;
+
+$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.is_feature_enabled(p_business_id UUID, p_flag_key TEXT)
+RETURNS BOOLEAN
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_enabled BOOLEAN; v_shutdown BOOLEAN; v_pct INTEGER; v_hash INTEGER;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT enabled, emergency_shutdown, rollout_pct INTO v_enabled, v_shutdown, v_pct
+  FROM feature_flags
+  WHERE (business_id IS NULL OR business_id = p_business_id) AND flag_key = p_flag_key
+  ORDER BY business_id NULLS LAST LIMIT 1;
+  IF NOT FOUND THEN RETURN FALSE; END IF;
+  IF v_shutdown THEN RETURN FALSE; END IF;
+  IF NOT v_enabled THEN RETURN FALSE; END IF;
+  -- Deterministic per-business rollout hash.
+  v_hash := abs(hashtext(p_business_id::TEXT || p_flag_key)) % 100;
+  RETURN v_hash < v_pct;
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.issue_recommendation(p_business_id UUID,
+  p_rule_id TEXT,
+  p_severity TEXT,
+  p_subject_type TEXT,
+  p_subject_id UUID,
+  p_statement TEXT,
+  p_evidence JSONB,
+  p_expected_impact JSONB,
+  p_confidence NUMERIC DEFAULT 0.7)
+RETURNS UUID
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_id UUID;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  IF p_subject_id IS NOT NULL AND has_open_recommendation(p_business_id, p_rule_id, p_subject_id) THEN
+    SELECT id INTO v_id FROM claims
+      WHERE business_id = p_business_id AND claim_type='RECOMMENDATION' AND rule_id = p_rule_id
+        AND subject_id = p_subject_id
+        AND status NOT IN ('rejected','outcome_recorded','superseded','expired')
+      LIMIT 1;
+    RETURN v_id;
+  END IF;
+  INSERT INTO claims (
+    business_id, claim_type, status, rule_id, severity,
+    subject_type, subject_id, statement, evidence, confidence,
+    expected_impact
+  ) VALUES (
+    p_business_id, 'RECOMMENDATION', 'issued', p_rule_id, p_severity,
+    p_subject_type, p_subject_id, p_statement, p_evidence, p_confidence,
+    p_expected_impact
+  )
+  ON CONFLICT DO NOTHING
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+
+$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.knowledge_concentration(p_business_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_rows JSONB;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('decided_by', decided_by, 'decision_count', cnt)), '[]'::JSONB)
+  INTO v_rows FROM (
+    SELECT decided_by, count(*) AS cnt
+    FROM decisions WHERE business_id = p_business_id AND decided_by IS NOT NULL
+    GROUP BY decided_by HAVING count(*) > 3
+    ORDER BY cnt DESC
+  ) t;
+  RETURN jsonb_build_object('concentrated_owners', v_rows, 'risk',
+    CASE WHEN jsonb_array_length(v_rows) > 0 THEN 'knowledge concentrated in few people — capture and delegate' ELSE 'balanced' END,
+    'type','INFERENCE');
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.operational_index(p_business_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_open INTEGER; v_overdue INTEGER; v_done INTEGER; v_completion NUMERIC;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*) FILTER (WHERE status IN ('todo','in_progress')),
+         count(*) FILTER (WHERE status IN ('todo','in_progress') AND due_date < CURRENT_DATE),
+         count(*) FILTER (WHERE status = 'done')
+  INTO v_open, v_overdue, v_done
+  FROM tasks WHERE business_id = p_business_id;
+  v_completion := CASE WHEN (v_open + v_done) = 0 THEN 0 ELSE (v_done::NUMERIC / (v_open + v_done)) * 100 END;
+  RETURN jsonb_build_object(
+    'signals', jsonb_build_object(
+      'open_tasks', v_open,
+      'overdue_tasks', v_overdue,
+      'completed_tasks', v_done,
+      'completion_rate', v_completion
+    ),
+    'score', GREATEST(0, LEAST(100, v_completion::INTEGER)),
+    'components', jsonb_build_array('open_tasks','overdue_tasks','completion_rate')
+  );
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.opportunity_intelligence(p_business_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_dormant INTEGER; v_opps JSONB := '[]'::JSONB;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(DISTINCT contact_id) INTO v_dormant
+  FROM invoices WHERE business_id = p_business_id AND contact_id IS NOT NULL
+    AND contact_id NOT IN (
+      SELECT DISTINCT contact_id FROM invoices
+      WHERE business_id = p_business_id AND created_at > now() - interval '90 days'
+    );
+  IF v_dormant > 0 THEN
+    v_opps := v_opps || jsonb_build_object('type','dormant_customers','count',v_dormant,'action','Reactivation outreach');
+  END IF;
+  RETURN jsonb_build_object('opportunities', v_opps, 'count', jsonb_array_length(v_opps), 'type','INFERENCE');
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.people_index(p_business_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_headcount INTEGER; v_active INTEGER;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*) INTO v_headcount FROM staff WHERE business_id = p_business_id;
+  SELECT count(*) INTO v_active FROM staff WHERE business_id = p_business_id;
+  RETURN jsonb_build_object(
+    'signals', jsonb_build_object(
+      'headcount', v_headcount,
+      'active', v_active
+    ),
+    'score', CASE WHEN v_headcount = 0 THEN 0 ELSE LEAST(100, v_headcount * 5) END,
+    'components', jsonb_build_array('headcount','active')
+  );
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.persona_conflict_detection(p_business_id UUID, p_staff_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_profile RECORD; v_conflicts JSONB := '[]'::JSONB;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT * INTO v_profile FROM persona_profiles WHERE business_id = p_business_id AND staff_id = p_staff_id;
+  IF NOT FOUND THEN RETURN jsonb_build_object('conflicts','[]'::JSONB); END IF;
+
+  -- Heuristic: authority + risk-aversion (control) vs interaction preference for speed.
+  IF v_profile.interaction_preferences ? 'speed_priority' AND (v_profile.interaction_preferences->>'speed_priority') = 'high'
+     AND v_profile.authority IS NOT NULL AND jsonb_array_length(v_profile.authority) > 0 THEN
+    v_conflicts := v_conflicts || jsonb_build_object(
+      'type','control_vs_speed',
+      'description','Persona values speed but holds approval authority — risk-based process design recommended',
+      'recommendation','Set tiered approval thresholds so low-risk actions bypass approval'
+    );
+  END IF;
+
+  RETURN jsonb_build_object('conflicts', v_conflicts, 'count', jsonb_array_length(v_conflicts), 'type','INFERENCE');
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.persona_success_metrics_summary(p_business_id UUID)
+RETURNS TABLE(staff_id UUID, persona_type TEXT, success_metrics JSONB)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT staff_id, persona_type, success_metrics
+  FROM persona_profiles WHERE business_id = p_business_id;
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.recursive_neighbors(p_business_id UUID,
+  p_start_type TEXT,
+  p_start_id UUID,
+  p_max_depth INTEGER DEFAULT 3)
+RETURNS TABLE(entity_type TEXT, entity_id UUID, depth INTEGER, path TEXT[])
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+  RETURN QUERY WITH RECURSIVE walk AS (
+  SELECT source_type, source_id, target_type, target_id, relationship, 1 AS depth,
+         ARRAY[source_type||':'||source_id, relationship, target_type||':'||target_id] AS path
+  FROM entity_relationships
+  WHERE business_id = p_business_id
+    AND source_type = p_start_type AND source_id = p_start_id
+  UNION
+  SELECT er.source_type, er.source_id, er.target_type, er.target_id, er.relationship, w.depth + 1,
+         w.path || er.relationship || (er.target_type||':'||er.target_id)
+  FROM entity_relationships er
+  JOIN walk w ON w.target_type = er.source_type AND w.target_id = er.source_id
+  WHERE er.business_id = p_business_id AND w.depth < p_max_depth
+)
+SELECT DISTINCT target_type, target_id, depth, path FROM walk
+UNION
+SELECT p_start_type, p_start_id, 0, ARRAY[p_start_type||':'||p_start_id];
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.resolve_canonical(p_business_id UUID, p_alias TEXT)
+RETURNS TABLE(canonical_type TEXT, canonical_table TEXT)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+  RETURN QUERY SELECT canonical_type, canonical_table FROM business_ontology
+WHERE business_id = p_business_id AND lower(alias) = lower(p_alias)
+LIMIT 1;
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.route_work(p_business_id UUID, p_request_type TEXT, p_entity_type TEXT, p_entity_id UUID)
+RETURNS UUID
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_route_id UUID; v_approver UUID;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  -- Find the first active approver for this entity type in authority_graph.
+  SELECT staff_id INTO v_approver FROM authority_graph
+  WHERE business_id = p_business_id AND entity_type = p_entity_type
+    AND authority_type = 'approve' AND is_active
+  ORDER BY approval_limit DESC NULLS LAST LIMIT 1;
+
+  INSERT INTO work_routes (business_id, request_type, entity_type, entity_id,
+    owner_id, approver_id, status, created_at)
+  VALUES (p_business_id, p_request_type, p_entity_type, p_entity_id,
+    v_approver, v_approver, 'open', NOW())
+  RETURNING id INTO v_route_id;
+
+  RETURN v_route_id;
+END;
+
+$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.run_agent_guardrail(p_business_id UUID, p_agent_id UUID, p_capability TEXT, p_rung TEXT,
+  p_policy JSONB DEFAULT '{}'::JSONB, p_requires_simulation BOOLEAN DEFAULT FALSE)
+RETURNS UUID
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_id UUID; v_auth RECORD; v_passed BOOLEAN := TRUE; v_reason TEXT;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  INSERT INTO agent_guardrail_checks (business_id, agent_id, capability, attempted_rung, created_at)
+  VALUES (p_business_id, p_agent_id, p_capability, p_rung, NOW())
+  RETURNING id INTO v_id;
+
+  -- Authority check.
+  SELECT * INTO v_auth FROM check_ai_action_authority(p_business_id, p_agent_id, p_capability, p_rung);
+  IF NOT v_auth.allowed THEN
+    v_passed := FALSE; v_reason := v_auth.reason;
+  END IF;
+
+  UPDATE agent_guardrail_checks SET
+    identity_ok = TRUE,
+    authority_ok = v_auth.allowed,
+    policy_ok = v_passed,
+    risk_ok = v_passed,
+    validation_ok = v_passed,
+    simulation_ok = CASE WHEN p_requires_simulation THEN v_passed ELSE TRUE END,
+    execution_ok = v_passed,
+    verification_ok = v_passed,
+    audit_ok = TRUE,
+    passed = v_passed,
+    blocked_reason = v_reason
+  WHERE id = v_id;
+
+  RETURN v_id;
+END;
+
+$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.salary_affordability(p_business_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_payroll_monthly NUMERIC; v_cash NUMERIC; v_receivables NUMERIC;
+  v_coverage NUMERIC; v_risk TEXT;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT COALESCE(sum(base_salary),0)/12.0 INTO v_payroll_monthly
+  FROM staff WHERE business_id = p_business_id;
+  SELECT COALESCE(sum(CASE WHEN status='paid' THEN total END),0) -
+         COALESCE(sum(CASE WHEN status='paid' THEN total END),0)*0.6
+  INTO v_cash FROM invoices WHERE business_id = p_business_id;
+  SELECT COALESCE(sum(CASE WHEN status IN ('sent','overdue') THEN total END),0)
+  INTO v_receivables FROM invoices WHERE business_id = p_business_id;
+  v_coverage := CASE WHEN v_payroll_monthly = 0 THEN 999 ELSE v_cash / v_payroll_monthly END;
+  v_risk := CASE WHEN v_coverage < 1 THEN 'critical' WHEN v_coverage < 3 THEN 'warning' ELSE 'ok' END;
+
+  RETURN jsonb_build_object(
+    'monthly_payroll', v_payroll_monthly,
+    'available_cash', v_cash,
+    'incoming_receivables', v_receivables,
+    'payroll_coverage_months', round(v_coverage::numeric, 1),
+    'risk_tier', v_risk,
+    'scenarios', jsonb_build_array(
+      jsonb_build_object('label','Across-the-board 10% increase','monthly_impact', v_payroll_monthly*0.10, 'coverage_after', CASE WHEN v_payroll_monthly=0 THEN 999 ELSE v_cash/(v_payroll_monthly*1.1) END),
+      jsonb_build_object('label','Targeted top-performer increase','monthly_impact', v_payroll_monthly*0.03, 'coverage_after', CASE WHEN v_payroll_monthly=0 THEN 999 ELSE v_cash/(v_payroll_monthly*1.03) END),
+      jsonb_build_object('label','Collection intervention first','note','Accelerate receivables to fund increases', 'coverage_after', CASE WHEN v_payroll_monthly=0 THEN 999 ELSE (v_cash+v_receivables*0.5)/v_payroll_monthly END)
+    ),
+    'type','ESTIMATE',
+    'assumptions','cash proxies revenue minus 60% expenses; coverage assumes no revenue growth'
+  );
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.sales_index(p_business_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_paid NUMERIC; v_overdue NUMERIC; v_total NUMERIC; v_count INTEGER;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT COALESCE(sum(CASE WHEN status='paid' THEN total END),0),
+         COALESCE(sum(CASE WHEN status='overdue' THEN total END),0),
+         COALESCE(sum(total),0), count(*)
+  INTO v_paid, v_overdue, v_total, v_count
+  FROM invoices WHERE business_id = p_business_id;
+  RETURN jsonb_build_object(
+    'signals', jsonb_build_object(
+      'revenue_collected', v_paid,
+      'overdue', v_overdue,
+      'total_billed', v_total,
+      'invoice_count', v_count
+    ),
+    'score', CASE WHEN v_total = 0 THEN 0 ELSE LEAST(100, ((v_paid / NULLIF(v_total,0)) * 100)::INTEGER) END,
+    'components', jsonb_build_array('revenue_collected','overdue','collection_rate')
+  );
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.similar_decisions(p_business_id UUID, p_query TEXT DEFAULT NULL, p_tags TEXT[] DEFAULT '{}')
+RETURNS TABLE(id UUID, title TEXT, context TEXT, what_learned TEXT, learning_tags TEXT[], decided_at TIMESTAMPTZ)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT id, title, context, what_learned, learning_tags, decided_at
+  FROM decisions
+  WHERE business_id = p_business_id AND status = 'reviewed'
+    AND (
+      (p_query IS NULL OR context ILIKE '%' || p_query || '%' OR title ILIKE '%' || p_query || '%')
+      OR (p_tags <> '{}'::TEXT[] AND learning_tags && p_tags)
+    )
+  ORDER BY decided_at DESC LIMIT 10;
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.sla_breaches(p_business_id UUID)
+RETURNS TABLE(entity_type TEXT, entity_id UUID, sla_status TEXT, age_hours NUMERIC, target_hours NUMERIC)
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT t.entity_type, t.entity_id, t.sla_status,
+    round(extract(epoch from (now() - t.created_at))/3600, 1),
+    d.target_complete_hours
+  FROM sla_trackers t
+  LEFT JOIN sla_definitions d ON d.business_id = t.business_id AND d.entity_type = t.entity_type AND d.is_active
+  WHERE t.business_id = p_business_id AND t.sla_status IN ('warning','breached');
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.snapshot_config(p_business_id UUID, p_object_type TEXT, p_object_id UUID, p_snapshot JSONB)
+RETURNS INTEGER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_version INTEGER;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT COALESCE(max(version),0)+1 INTO v_version
+  FROM configuration_versions
+  WHERE business_id = p_business_id AND target_object_type = p_object_type AND target_object_id = p_object_id;
+  INSERT INTO configuration_versions (business_id, target_object_type, target_object_id, version, snapshot, created_at)
+  VALUES (p_business_id, p_object_type, p_object_id, v_version, p_snapshot, NOW());
+  RETURN v_version;
+END;
+
+$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.strategic_alignment(p_business_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_total INTEGER; v_underfunded INTEGER; v_list JSONB;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*), count(*) FILTER (WHERE allocated_resources = '{}'::JSONB)
+  INTO v_total, v_underfunded
+  FROM strategic_objectives WHERE business_id = p_business_id AND level = 'objective' AND status='active';
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('id',id,'title',title,'level',level,'has_resources', allocated_resources <> '{}'::JSONB)), '[]'::JSONB)
+  INTO v_list FROM strategic_objectives WHERE business_id = p_business_id AND status='active' ORDER BY level, created_at;
+  RETURN jsonb_build_object(
+    'objectives_total', v_total,
+    'underfunded', v_underfunded,
+    'misalignment_detected', v_underfunded > 0,
+    'note', CASE WHEN v_underfunded > 0
+      THEN CONCAT(v_underfunded, ' active objective(s) have no allocated resources — possible strategic misalignment.')
+      ELSE 'Active objectives appear resourced.' END,
+    'objectives', v_list,
+    'type','INFERENCE'
+  );
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.trip_circuit_breaker(p_business_id UUID, p_agent_id UUID, p_anomaly TEXT, p_threshold JSONB DEFAULT NULL)
+RETURNS UUID
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_id UUID; v_owner UUID;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT review_owner INTO v_owner FROM circuit_breaker_events
+  WHERE business_id = p_business_id AND agent_id = p_agent_id AND reviewed = FALSE
+  ORDER BY created_at DESC LIMIT 1;
+  INSERT INTO circuit_breaker_events (business_id, agent_id, anomaly, threshold, action_taken, agent_frozen, review_owner, created_at)
+  VALUES (p_business_id, p_agent_id, p_anomaly, p_threshold, 'frozen', TRUE, v_owner, NOW())
+  RETURNING id INTO v_id;
+  -- Freeze the agent so no further autonomous actions run until reviewed.
+  UPDATE ai_agents SET is_active = FALSE WHERE id = p_agent_id;
+  -- Surface as an attention exception so it appears in the Observer feed.
+  INSERT INTO attention_exceptions (business_id, domain, severity, title, detail, entity_type, entity_id, suggested_action)
+  VALUES (p_business_id, 'risk', 'critical',
+    'AI agent circuit breaker tripped', p_anomaly,
+    'ai_agent', p_agent_id, 'Review the agent action and unfreeze after confirming it is safe');
+  RETURN v_id;
+END;
+
+$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.trust_index(p_business_id UUID)
+RETURNS JSONB
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_fresh INTEGER; v_stale INTEGER; v_conflicts INTEGER; v_total INTEGER; v_score NUMERIC;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*) FILTER (WHERE freshness_tier IN ('fresh','today')),
+         count(*) FILTER (WHERE freshness_tier IN ('stale','old')),
+         count(*)
+  INTO v_fresh, v_stale, v_total
+  FROM entity_freshness_status WHERE business_id = p_business_id;
+  SELECT count(*) INTO v_conflicts FROM data_quality_checks
+  WHERE business_id = p_business_id AND status = 'conflict';
+  v_score := CASE WHEN v_total = 0 THEN 50 ELSE ((v_fresh::NUMERIC / v_total) * 100) - (v_conflicts * 10) END;
+  RETURN jsonb_build_object(
+    'signals', jsonb_build_object(
+      'fresh_entities', v_fresh,
+      'stale_entities', v_stale,
+      'data_conflicts', v_conflicts,
+      'freshness_ratio', CASE WHEN v_total = 0 THEN 0 ELSE (v_fresh::NUMERIC / v_total) END
+    ),
+    'score', GREATEST(0, LEAST(100, v_score::INTEGER)),
+    'components', jsonb_build_array('freshness','conflicts')
+  );
+END;
+
+$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+
+CREATE OR REPLACE FUNCTION public.update_email_template(p_business_id UUID,
+  p_template_type TEXT,
+  p_subject TEXT,
+  p_heading TEXT,
+  p_body TEXT,
+  p_cta_text TEXT,
+  p_cta_url TEXT)
+RETURNS email_templates
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $guard$
+
+DECLARE
+  v_template email_templates;
+BEGIN
+-- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
+    RETURN NULL;
+  END IF;
+
+  UPDATE email_templates
+  SET 
+    subject = COALESCE(p_subject, subject),
+    heading = COALESCE(p_heading, heading),
+    body = COALESCE(p_body, body),
+    cta_text = COALESCE(p_cta_text, cta_text),
+    cta_url = COALESCE(p_cta_url, cta_url),
+    updated_at = now()
+  WHERE business_id = p_business_id AND template_type = p_template_type
+  RETURNING * INTO v_template;
+  
+  IF v_template IS NULL THEN
+    INSERT INTO email_templates (business_id, template_type, subject, heading, body, cta_text, cta_url)
+    VALUES (p_business_id, p_template_type, p_subject, p_heading, p_body, p_cta_text, p_cta_url)
+    RETURNING * INTO v_template;
+  END IF;
+  
+  RETURN v_template;
+END;
+
+$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+
 -- recursive_neighbors is an internal graph primitive; callers must use the
 -- guarded business_relationships RPC rather than invoking it directly.
 DO $revoke_recursive_neighbors$
