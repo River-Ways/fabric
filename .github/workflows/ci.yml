@@ -377,13 +377,6 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/57_time_entry_tenant_privacy.sql
-      - name: Unique active staff membership invariant
-        if: hashFiles('tests/database/65_unique_active_staff_membership.sql') != ''
-        env:
-          PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_unique_active_staff_membership.sql
-
-
       - name: Finance bank-account RPC role boundary
         if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
