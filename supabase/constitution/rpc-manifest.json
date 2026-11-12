@@ -2664,11 +2664,11 @@
       "signature": ""
     },
     {
-      "defined_in": "20260821143000_schedule_integrity_auto_repair.sql",
+      "defined_in": "20261112300000_meeting_analytics_workspace_scope.sql",
       "frontend_referenced": true,
       "name": "meeting_analytics",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "p_business_id uuid, p_period_days integer DEFAULT 30 (plus unique-membership compatibility overloads)"
     },
     {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
