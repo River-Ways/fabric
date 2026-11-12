@@ -751,4 +751,32 @@ BEGIN
 END
 $snapshot_preserved$;
 
+
+-- Unconfigured approvals cannot be client-created in a pre-approved or
+-- arbitrarily multi-step state.
+INSERT INTO public.approvals (
+  id, business_id, entity_type, entity_id, requester_id,
+  current_step, total_steps, status, amount, description
+) VALUES (
+  'e4603000-0000-0000-0000-000000000009',
+  'e4602000-0000-0000-0000-000000000001',
+  'general',
+  'e4604000-0000-0000-0000-000000000009',
+  'e4600000-0000-0000-0000-000000000002',
+  9, 99, 'approved', 9000, 'Safe initial approval state regression'
+);
+DO $initial_state$
+BEGIN
+  IF (SELECT status FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000009') <> 'pending'
+     OR (SELECT current_step FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000009') <> 1
+     OR (SELECT total_steps FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000009') <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: client-controlled approval initial state was accepted';
+  END IF;
+  RAISE NOTICE 'PASS: new approvals are forced to pending step one';
+END
+$initial_state$;
+
 ROLLBACK;
