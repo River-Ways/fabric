@@ -18,12 +18,14 @@ BEGIN
      OR position('FROM public.staff s' IN v_deactivate) = 0
      OR position('s.business_id = v_target.business_id' IN v_deactivate) = 0
      OR position('s.user_id = auth.uid()' IN v_deactivate) = 0
-     OR position('COALESCE(s.is_active, s.active, true)' IN v_deactivate) = 0
+     OR position('s.is_active IS TRUE
+       OR s.active IS TRUE' IN v_deactivate) = 0
      OR position('WHERE id = p_staff_id' IN v_reactivate) = 0
      OR position('FROM public.staff s' IN v_reactivate) = 0
      OR position('s.business_id = v_target.business_id' IN v_reactivate) = 0
      OR position('s.user_id = auth.uid()' IN v_reactivate) = 0
-     OR position('COALESCE(s.is_active, s.active, true)' IN v_reactivate) = 0 THEN
+     OR position('s.is_active IS TRUE
+       OR s.active IS TRUE' IN v_reactivate) = 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: staff lifecycle actor lookup is not scoped to the target business';
   END IF;
