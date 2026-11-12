@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays, X
 } from 'lucide-react'
@@ -10,6 +10,7 @@ import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import { hasPermission, type Role } from '../lib/permissions'
 
 interface LeaveType {
   id: string
@@ -53,7 +54,7 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const isAdmin = staff ? hasPermission(staff.role as Role, 'leave', 'approve') : false
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -61,25 +62,44 @@ export default function LeaveManagementPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
+  const [rejectTarget, setRejectTarget] = useState<PendingApproval | null>(null)
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectBusy, setRejectBusy] = useState(false)
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
+  const requestGeneration = useRef(0)
+  const currentWorkspace = useRef('')
+  currentWorkspace.current = staff?.business_id && staff?.id
+    ? staff.business_id + ':' + staff.id + ':' + (staff.role || '')
+    : ''
+
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    void loadData()
+    return () => { requestGeneration.current += 1 }
+  }, [staff?.business_id, staff?.id, staff?.role])
 
   async function loadData() {
+    const requestedWorkspace = staff?.business_id && staff?.id
+      ? staff.business_id + ':' + staff.id + ':' + (staff.role || '')
+      : ''
+    if (currentWorkspace.current !== requestedWorkspace) return
+    const generation = ++requestGeneration.current
     if (!staff?.business_id || !staff?.id) {
+      setBalances([])
+      setRequests([])
+      setPendingApprovals([])
       setLoadError('Choose a business workspace and sign in again to view leave records.')
       setLoading(false)
       return
     }
     setLoading(true)
     setLoadError(null)
+    setBalances([])
+    setRequests([])
+    setPendingApprovals([])
 
     try {
       const currentYear = new Date().getFullYear()
-
-      // Load leave types
       const { data: types, error: typesError } = await supabase
         .from('leave_types')
         .select('*')
@@ -88,7 +108,6 @@ export default function LeaveManagementPage() {
         .order('sort_order')
       if (typesError) throw typesError
 
-      // Load user's balances
       const { data: userBalances, error: balancesError } = await supabase
         .from('leave_balances')
         .select('*')
@@ -96,24 +115,23 @@ export default function LeaveManagementPage() {
         .eq('year', currentYear)
       if (balancesError) throw balancesError
 
-      // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
         const bal = userBalances?.find(b => b.leave_type_id === type.id)
+        const totalDays = bal?.total_days || type.days_per_year || 0
         return {
           leave_type_id: type.id,
           leave_type: type,
-          total_days: bal?.total_days || type.days_per_year || 0,
+          total_days: totalDays,
           used_days: bal?.used_days || 0,
           pending_days: bal?.pending_days || 0,
-          available_days: (bal?.total_days || type.days_per_year || 0) - (bal?.used_days || 0) - (bal?.pending_days || 0),
+          available_days: totalDays - (bal?.used_days || 0) - (bal?.pending_days || 0),
         }
       })
-      setBalances(balancesWithTypes)
 
-      // Load user's requests
       const { data: userRequests, error: requestsError } = await supabase
         .from('leave_requests')
         .select('*')
+        .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(20)
@@ -123,18 +141,18 @@ export default function LeaveManagementPage() {
         ...req,
         leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
       }))
-      setRequests(requestsWithTypes)
 
-      // Load pending approvals (for managers/admins)
+      let pending: PendingApproval[] = []
       if (isAdmin) {
         const { data: allRequests, error: approvalsError } = await supabase
           .from('leave_requests')
-          .select('*, staff:staff(full_name, email, avatar_url)')
+          .select('*, staff:staff!inner(full_name, email, avatar_url, business_id)')
+          .eq('staff.business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
         if (approvalsError) throw approvalsError
 
-        const pending: PendingApproval[] = (allRequests || []).map(req => ({
+        pending = (allRequests || []).map(req => ({
           id: req.id,
           request: {
             ...req,
@@ -142,82 +160,78 @@ export default function LeaveManagementPage() {
           },
           requester: req.staff,
         }))
-        setPendingApprovals(pending)
       }
+
+      if (generation !== requestGeneration.current) return
+      setBalances(balancesWithTypes)
+      setRequests(requestsWithTypes)
+      setPendingApprovals(pending)
     } catch (e) {
       console.error('Failed to load leave data:', e)
-      setLoadError('Leave balances, requests, or approvals could not be loaded. The page will not treat missing data as an empty leave record.')
+      if (generation === requestGeneration.current) {
+        setLoadError('Leave balances, requests, or approvals could not be loaded. The page will not treat missing data as an empty leave record.')
+      }
     } finally {
-      setLoading(false)
+      if (generation === requestGeneration.current) setLoading(false)
     }
   }
 
   async function handleApprove(requestId: string) {
+    if (!staff?.business_id || !hasPermission(staff.role as Role, 'leave', 'approve')) {
+      showToast('You do not have permission to approve leave requests.', 'error')
+      return
+    }
     try {
-      const req = requests.find(r => r.id === requestId)
-      // Guard the transition: only a pending request can be approved. This
-      // prevents re-approving an already-approved/rejected request, which
-      // would double-decrement the leave balance.
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be approved.', 'error')
-        return
-      }
-
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
-        return
-      }
-
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
+      // The server loads and locks the request, verifies the tenant and actor,
+      // updates the request and balance, and writes history in one transaction.
+      const { error } = await supabase.rpc('decide_leave_request', {
+        p_request_id: requestId,
+        p_decision: 'approve',
+        p_rejection_reason: null,
       })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
-
-      loadData()
+      if (error) throw error
+      showToast('Leave request approved and balance updated.', 'success')
+      await loadData()
     } catch (e) {
-      console.error('Failed to approve:', e)
-      showToast('Failed to approve request. Please try again.', 'error')
+      console.error('Failed to approve leave request:', e)
+      showToast('Leave request was not approved. No balance change was committed.', 'error')
     }
   }
 
-  async function handleReject(requestId: string, reason: string) {
+  async function handleReject(requestId: string, reason: string): Promise<boolean> {
+    if (!staff?.business_id || !hasPermission(staff.role as Role, 'leave', 'approve')) {
+      showToast('You do not have permission to reject leave requests.', 'error')
+      return false
+    }
+    if (reason.trim().length < 8 || reason.trim().length > 1000) {
+      showToast('A rejection reason must contain 8 to 1,000 characters.', 'error')
+      return false
+    }
     try {
-      const req = requests.find(r => r.id === requestId)
-      if (!req || req.status !== 'pending') {
-        showToast('This request can no longer be rejected.', 'error')
-        return
-      }
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
-        return
-      }
-      showToast('Leave request rejected', 'success')
-      loadData()
+      const { error } = await supabase.rpc('decide_leave_request', {
+        p_request_id: requestId,
+        p_decision: 'reject',
+        p_rejection_reason: reason.trim(),
+      })
+      if (error) throw error
+      showToast('Leave request rejected.', 'success')
+      await loadData()
+      return true
     } catch (e) {
-      console.error('Failed to reject:', e)
-      showToast('Failed to reject request. Please try again.', 'error')
+      console.error('Failed to reject leave request:', e)
+      showToast('Leave request was not rejected. No balance change was committed.', 'error')
+      return false
+    }
+  }
+
+  async function confirmReject() {
+    if (!rejectTarget || rejectBusy) return
+    setRejectBusy(true)
+    const success = await handleReject(rejectTarget.id, rejectReason)
+    setRejectBusy(false)
+    if (success) {
+      setRejectTarget(null)
+      setRejectReason('')
     }
   }
 
@@ -412,10 +426,7 @@ export default function LeaveManagementPage() {
                             Approve
                           </button>
                           <button
-                            onClick={() => {
-                              const reason = prompt('Rejection reason:')
-                              if (reason) handleReject(pending.id, reason)
-                            }}
+                            onClick={() => { setRejectTarget(pending); setRejectReason('') }}
                             className="flex-1 py-2 rounded-lg bg-[var(--av-danger-soft)] text-[var(--av-danger)] text-sm font-medium flex items-center justify-center gap-2"
                           >
                             <XCircle size={16} />
@@ -430,6 +441,52 @@ export default function LeaveManagementPage() {
             </div>
           )}
         </div>
+      )}
+
+      {rejectTarget && (
+        <AvenizeOverlay
+          open
+          onOpenChange={(open) => { if (!open && !rejectBusy) setRejectTarget(null) }}
+          kind="modal"
+          side="center"
+          ariaLabel="Reject leave request"
+        >
+          <div className="av-modal-panel flex w-full max-w-lg flex-col">
+            <div className="border-b border-[var(--av-border)] px-6 py-5">
+              <h2 id="leave-reject-title" className="text-lg font-semibold text-[var(--av-text)]">Reject leave request</h2>
+              <p className="mt-2 text-sm text-[var(--av-text-secondary)]">
+                {rejectTarget.requester?.name || rejectTarget.requester?.full_name || 'Employee'} · {formatDate(rejectTarget.request.start_date)} – {formatDate(rejectTarget.request.end_date)}
+              </p>
+            </div>
+            <form
+              id="leave-reject-form"
+              onSubmit={(event) => { event.preventDefault(); void confirmReject() }}
+              className="space-y-4 p-6"
+            >
+              <label className="block space-y-2 text-sm">
+                <span className="font-medium text-[var(--av-text)]">Rejection reason</span>
+                <textarea
+                  value={rejectReason}
+                  onChange={event => setRejectReason(event.target.value)}
+                  disabled={rejectBusy}
+                  required
+                  minLength={8}
+                  maxLength={1000}
+                  rows={4}
+                  placeholder="Explain why this request cannot be approved…"
+                  className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-[var(--av-text)] disabled:opacity-60"
+                />
+                <span className="text-xs text-[var(--av-text-muted)]">8–1,000 characters. This reason is saved with the leave decision.</span>
+              </label>
+            </form>
+            <div className="px-6 pb-5">
+              <AvenizeActionFooter
+                secondary={{ label: 'Cancel', onClick: () => setRejectTarget(null), disabled: rejectBusy }}
+                primary={{ label: rejectBusy ? 'Recording…' : 'Record rejection', type: 'submit', form: 'leave-reject-form', loading: rejectBusy, disabled: rejectBusy || rejectReason.trim().length < 8 }}
+              />
+            </div>
+          </div>
+        </AvenizeOverlay>
       )}
 
       {/* Request Leave Modal */}
@@ -465,7 +522,6 @@ function LeaveRequestModal({
   })
   const [submitting, setSubmitting] = useState(false)
 
-  const selectedBalance = balances.find(b => b.leave_type_id === form.leave_type_id)
   const totalDays = form.start_date && form.end_date 
     ? Math.ceil((new Date(form.end_date).getTime() - new Date(form.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1
     : 0
@@ -476,34 +532,24 @@ function LeaveRequestModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('leave_requests').insert({
-        // business_id is NOT NULL (002_frontend_compat.sql). Omitting it made
-        // every leave request from this page fail with
-        // 'null value in column "business_id"'.
-        business_id: staff.business_id,
-        staff_id: staff.id,
-        leave_type_id: form.leave_type_id,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
-        half_day: form.half_day,
-        half_day_period: form.half_day ? form.half_day_period : null,
-        reason: form.reason,
-        status: 'pending',
+      if (form.half_day && !['morning', 'afternoon'].includes(form.half_day_period)) {
+        showToast('Choose morning or afternoon for a half-day request.', 'error')
+        return
+      }
+      const { data, error } = await supabase.rpc('submit_leave_request', {
+        p_business_id: staff.business_id,
+        p_leave_type_id: form.leave_type_id,
+        p_start_date: form.start_date,
+        p_end_date: form.end_date,
+        p_half_day: form.half_day,
+        p_half_day_period: form.half_day ? form.half_day_period : null,
+        p_reason: form.reason.trim() || null,
       })
-      if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-
-      // Update pending balance
-      if (selectedBalance) {
-        const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
-          leave_type_id: form.leave_type_id,
-          year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
-        }, {
-          onConflict: 'staff_id,leave_type_id,year',
-        })
-        if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      const expectedDays = form.half_day ? 0.5 : totalDays
+      if (!result?.request_id || result.status !== 'pending' || Number(result.total_days) !== expectedDays) {
+        throw new Error('The server did not confirm the leave request and balance reservation.')
       }
 
       onSuccess()

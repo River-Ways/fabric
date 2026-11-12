@@ -21,7 +21,6 @@ type Stage = 'requests' | 'rfqs'
 export default function Procurement() {
   const { businessId: bid, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
   const requestIdRef = useRef(0)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const dbState = useDbState()
   const { showToast } = useToast()
   const [stage, setStage] = useState<Stage>('requests')
@@ -29,6 +28,7 @@ export default function Procurement() {
   const [rfqs, setRfqs] = useState<any[]>([])
   const [vendors, setVendors] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showReq, setShowReq] = useState(false)
   const [compareFor, setCompareFor] = useState<string | null>(null)
 
@@ -36,13 +36,17 @@ export default function Procurement() {
     setRequests([])
     setRfqs([])
     setVendors([])
+    setShowReq(false)
+    setCompareFor(null)
+    if (workspaceStaffLoading) { setLoading(true); return }
     void loadAll()
     return () => { requestIdRef.current += 1 }
-  }, [bid])
+  }, [bid, workspaceStaffLoading])
 
   async function loadAll() {
     const requestId = ++requestIdRef.current
     const targetBusinessId = bid
+    if (workspaceStaffLoading) { setLoading(true); return }
     if (!targetBusinessId) {
       setLoadError('Choose an active business workspace to view procurement.')
       setLoading(false)
@@ -60,13 +64,13 @@ export default function Procurement() {
       if (r.error) throw r.error
       if (q.error) throw q.error
       if (v.error) throw v.error
-      setRequests(r.data || [])
-      setRfqs(q.data || [])
-      setVendors(v.data || [])
-    } catch (error) {
+      setRequests(r.data ?? [])
+      setRfqs(q.data ?? [])
+      setVendors(v.data ?? [])
+    } catch (failure) {
       if (requestId !== requestIdRef.current) return
-      console.error('Procurement workspace could not be loaded:', error)
-      setLoadError('Purchase requests, RFQs or vendor records could not be loaded. Existing records have been preserved.')
+      console.error('Procurement data could not be loaded:', failure)
+      setLoadError('Requests, RFQs or vendors could not be loaded. Existing records are preserved; this is not an empty procurement workspace.')
     } finally {
       if (requestId === requestIdRef.current) setLoading(false)
     }
@@ -75,10 +79,9 @@ export default function Procurement() {
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <DbStateBanner state={dbState} />
-      {loadError && <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-text)]">{loadError} <button onClick={() => void loadAll()} className="ml-2 underline">Retry</button></div>}
       {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. You can review procurement records, but creating requests and awarding quotes requires a workspace employee profile.'}</p>}
       <AvenizePageHeader title={<><ShoppingCart size={22} className="text-[var(--av-primary)]" /> Procurement</>} description="Request what you need, send RFQs to vendors, compare quotes, then raise a purchase order.">
-        <button onClick={() => setShowReq(true)} disabled={workspaceStaffLoading || !activeStaffId} title={workspaceStaffError ?? (!activeStaffId ? 'An employee profile in this workspace is required to create a purchase request.' : undefined)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed"><Plus size={15} /> New request</button>
+        <button onClick={() => setShowReq(true)} disabled={workspaceStaffLoading || !activeStaffId} title={workspaceStaffError ?? (!activeStaffId ? "An employee profile in this workspace is required to create a purchase request." : undefined)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed"><Plus size={15} /> New request</button>
       </AvenizePageHeader>
 
       {/* Pipeline stages */}
@@ -107,7 +110,12 @@ export default function Procurement() {
         ))}
       </div>
 
-      {loading ? (
+      {loadError ? (
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-4 text-sm text-[var(--av-text)]">
+          <p>{loadError}</p>
+          <button type="button" onClick={() => void loadAll()} className="mt-3 rounded-lg bg-[var(--av-primary)] px-3 py-2 font-medium text-white">Retry loading procurement</button>
+        </div>
+      ) : loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : stage === 'requests' ? (
         <RequestList items={requests} onCompare={(id: string) => { setCompareFor(id); setStage('rfqs') }} onSendRfq={() => setStage('rfqs')} showToast={showToast} />
@@ -146,8 +154,8 @@ function RequestList({ items, onCompare }: any) {
                   <Trophy size={13} /> Compare
                 </button>
               )}
-              <Link to="/app/purchase-orders" className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-[var(--av-text-secondary)]">
-                <FileText size={13} /> PO
+              <Link to="/app/purchase-orders" className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--av-border)] text-xs font-medium text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)]">
+                <FileText size={13} /> Purchase Orders
               </Link>
             </div>
           </div>
@@ -180,12 +188,25 @@ function RfqList({ rfqs, vendors, compareFor, onAction, onClearFilter, showToast
 function RfqCard({ rfq, vendors, onAction, showToast, businessId, activeStaffId }: any) {
   const [awarding, setAwarding] = useState(false)
   async function award() {
-    if (!businessId || !activeStaffId) return
+    if (!businessId || !activeStaffId) { showToast('An active employee profile in this workspace is required to award this quote.', 'error'); return }
     setAwarding(true)
-    const { error } = await supabase.from('rfqs').update({ status: 'awarded' }).eq('id', rfq.id).eq('business_id', businessId)
-    setAwarding(false)
-    if (error) { showToast('Could not award', 'error'); return }
-    showToast('Quote awarded — ready to raise PO', 'success'); onAction()
+    try {
+      const { data, error } = await supabase.rpc('award_rfq_create_purchase_order', {
+        p_rfq_id: rfq.id,
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.purchase_order_id) {
+        throw new Error('The RFQ award did not return a purchase order.')
+      }
+      showToast(`Quote awarded. Draft purchase order ${result.purchase_order_number} created; review it in Purchase Orders before sending.`, 'success')
+      await onAction()
+    } catch (failure) {
+      console.error('Could not award RFQ:', failure)
+      showToast('The quote was not awarded. No status change was confirmed.', 'error')
+    } finally {
+      setAwarding(false)
+    }
   }
   return (
     <div className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
@@ -202,14 +223,17 @@ function RfqCard({ rfq, vendors, onAction, showToast, businessId, activeStaffId 
         <div className="mt-2 text-lg font-bold text-[var(--av-text)]">{formatCurrency(Number(rfq.total_quoted))}</div>
       )}
       {rfq.status === 'responded' && (
-        <button onClick={award} disabled={awarding || !activeStaffId} title={!activeStaffId ? 'A workspace employee profile is required to award quotes.' : undefined} className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-success)] text-white text-xs font-medium disabled:opacity-50">
+        <button onClick={award} disabled={awarding} className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-success)] text-white text-xs font-medium disabled:opacity-50">
           <Trophy size={13} /> {awarding ? 'Awarding…' : 'Award quote'}
         </button>
       )}
       {rfq.status === 'awarded' && (
-        <Link to="/app/purchase-orders" className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-xs font-medium">
-          <FileText size={13} /> Raise purchase order
-        </Link>
+        <div className="mt-3 space-y-1.5">
+          <p className="text-xs text-[var(--av-text-secondary)]">A draft purchase order was already created for this award. Review it before recording it as sent.</p>
+          <Link to="/app/purchase-orders" className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-xs font-semibold hover:bg-[var(--av-primary-hover)]">
+            <FileText size={13} /> Open purchase orders
+          </Link>
+        </div>
       )}
     </div>
   )

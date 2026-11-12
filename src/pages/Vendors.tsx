@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, MapPin, Building2, CreditCard } from 'lucide-react'
-import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
+import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -18,11 +18,12 @@ interface Vendor {
 }
 
 export default function Vendors() {
-  const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
-  const requestIdRef = useRef(0)
+  const { staff } = useAuth()
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const canManageVendors = ['owner', 'admin', 'manager'].includes(staff?.role || '')
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Vendor | null>(null)
@@ -36,16 +37,10 @@ export default function Vendors() {
     is_active: true,
   })
 
-  useEffect(() => {
-    setVendors([])
-    void fetchVendors()
-    return () => { requestIdRef.current += 1 }
-  }, [businessId])
+  useEffect(() => { fetchVendors() }, [staff])
 
   async function fetchVendors() {
-    const requestId = ++requestIdRef.current
-    const targetBusinessId = businessId
-    if (!targetBusinessId) {
+    if (!staff?.business_id) {
       setLoadError('Choose a business workspace to view its vendors.')
       setLoading(false)
       return
@@ -55,9 +50,8 @@ export default function Vendors() {
     const { data, error } = await supabase
       .from('vendors')
       .select('*')
-      .eq('business_id', targetBusinessId)
+      .eq('business_id', staff.business_id)
       .order('name')
-    if (requestId !== requestIdRef.current) return
     if (error) {
       console.error('Error loading vendors:', error)
       setLoadError('Vendor records could not be loaded. Your existing records have not been changed.')
@@ -68,12 +62,16 @@ export default function Vendors() {
   }
 
   function openCreate() {
+    if (!canManageVendors) return
+    setActionError(null)
     setEditing(null)
     setForm({ name: '', email: '', phone: '', address: '', payment_terms: 'Net 30', is_active: true })
     setShowModal(true)
   }
 
   function openEdit(v: Vendor) {
+    if (!canManageVendors) return
+    setActionError(null)
     setEditing(v)
     setForm({
       name: v.name,
@@ -88,9 +86,10 @@ export default function Vendors() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId || !activeStaffId) return
+    if (!staff?.business_id || !canManageVendors) return
+    setActionError(null)
     const payload = {
-      business_id: businessId,
+      business_id: staff.business_id,
       name: form.name,
       email: form.email || null,
       phone: form.phone || null,
@@ -100,25 +99,27 @@ export default function Vendors() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id).eq('business_id', businessId)
+        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id)
         if (error) throw error
       } else {
         const { error } = await supabase.from('vendors').insert(payload)
         if (error) throw error
       }
       setShowModal(false)
-      fetchVendors()
+      void fetchVendors()
     } catch (error) {
       console.error('Error saving vendor:', error)
-      alert('Could not save the vendor. Please try again.')
+      setActionError('The vendor could not be saved. Your existing supplier record has not been changed. Check your access and try again.')
     }
   }
 
   async function remove(v: Vendor) {
+    if (!canManageVendors) return
+    setActionError(null)
     if (!confirm(`Remove ${v.name}? Existing POs keep their vendor link.`)) return
-    const { error } = await supabase.from('vendors').delete().eq('id', v.id).eq('business_id', businessId)
-    if (error) { alert('Could not remove the vendor — they may be referenced by purchase orders.'); return }
-    fetchVendors()
+    const { error } = await supabase.from('vendors').delete().eq('id', v.id)
+    if (error) { setActionError('The vendor could not be removed. It may be referenced by a purchase order, or your role may not allow vendor changes.'); return }
+    void fetchVendors()
   }
 
   const filtered = vendors.filter(v =>
@@ -135,26 +136,27 @@ export default function Vendors() {
   return (
     <div className="p-6">
       {loadError && <AvenizeState kind="partial" compact title="Vendor list may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchVendors() }} />}
-      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. You can view suppliers, but supplier changes require a workspace employee profile.'}</p>}
       <AvenizePageHeader title="Vendors" description="Suppliers you purchase goods from">
-        <button
+        {canManageVendors && <button
           onClick={openCreate}
           className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-[var(--av-on-primary)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
         >
           <Plus size={18} />
           New Vendor
-        </button>
+        </button>}
       </AvenizePageHeader>
+      {!canManageVendors && <p className="mb-4 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">You can view supplier details. Vendor creation, edits and removal are limited to owners, admins and managers.</p>}
+      {actionError && <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] px-4 py-3 text-sm text-[var(--av-text)]">{actionError}</div>}
 
       {vendors.length === 0 ? (
         <EmptyState
           icon={Building2}
           title="No vendors yet"
-          description="Add a supplier so you can create purchase orders against them"
-          action={{ label: 'New Vendor', onClick: openCreate }}
+          description={canManageVendors ? "Add a supplier so you can create purchase orders against them." : "No suppliers have been added to this workspace yet. Ask an owner, admin or manager to add the first vendor."}
+          action={canManageVendors ? { label: 'New Vendor', onClick: openCreate } : undefined}
           gamified
-          hint="Every order you receive starts with a vendor. Add your first supplier and the rest of your procurement flow unlocks."
-          tip="Add the vendor's name, contact, and payment terms — you can fill the rest later."
+          hint={canManageVendors ? "Every order you receive starts with a vendor. Add your first supplier and the rest of your procurement flow unlocks." : "Once a vendor is added, it will appear here and in the purchase-order workspace."}
+          tip={canManageVendors ? "Add the vendor's name, contact, and payment terms — you can fill the rest later." : "Vendor records are managed by owners, admins and managers."}
         />
       ) : (
         <>
@@ -181,14 +183,14 @@ export default function Vendors() {
                   <div className="w-10 h-10 rounded-lg bg-[var(--av-primary)]/10 flex items-center justify-center">
                     <Building2 size={20} className="text-[var(--av-primary)]" />
                   </div>
-                  <div className="flex gap-1">
+                  {canManageVendors && <div className="flex gap-1">
                     <button onClick={() => openEdit(v)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition" title="Edit">
                       <Edit size={16} className="text-[var(--av-text-secondary)]" />
                     </button>
                     <button onClick={() => remove(v)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Remove">
                       <Trash2 size={16} className="text-[var(--av-danger)]" />
                     </button>
-                  </div>
+                  </div>}
                 </div>
                 <h3 className="font-semibold text-[var(--av-text)] mb-2">{v.name}</h3>
                 <div className="space-y-1 text-sm text-[var(--av-text-secondary)]">
@@ -209,7 +211,7 @@ export default function Vendors() {
         </>
       )}
 
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? 'Edit Vendor' : 'New Vendor'} size="md">
+      <Modal isOpen={showModal && canManageVendors} onClose={() => setShowModal(false)} title={editing ? 'Edit Vendor' : 'New Vendor'} size="md">
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">Vendor Name *</label>
@@ -242,6 +244,7 @@ export default function Vendors() {
             <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="rounded" />
             Active vendor
           </label>
+          {actionError && <p role="alert" className="text-sm text-[var(--av-danger)]">{actionError}</p>}
           <div className="flex gap-3 pt-4">
             <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border border-[var(--av-border)] rounded-xl font-medium hover:bg-[var(--av-surface-2)] transition">Cancel</button>
             <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">{editing ? 'Save Changes' : 'Create Vendor'}</button>

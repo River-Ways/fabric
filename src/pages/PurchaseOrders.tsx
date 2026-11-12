@@ -1,5 +1,5 @@
 import { formatCurrency, formatDate } from '../lib/format'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
 import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { supabase } from '../lib/supabase'
@@ -8,6 +8,7 @@ import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
+import { useToast } from '../components/Toast'
 
 interface Vendor { id: string; name: string; payment_terms: string | null }
 interface Product { id: string; name: string; sku: string | null; cost: number }
@@ -49,7 +50,7 @@ const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ ma
 
 export default function PurchaseOrders() {
   const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
-  const requestIdRef = useRef(0)
+  const { showToast } = useToast()
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -62,7 +63,14 @@ export default function PurchaseOrders() {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [showReceiveModal, setShowReceiveModal] = useState(false)
   const [receivingPO, setReceivingPO] = useState<PurchaseOrder | null>(null)
-  const [receiveLines, setReceiveLines] = useState<{ id: string; description: string; ordered: number; received: number; receiving: string }[]>([])
+  const [receiveLines, setReceiveLines] = useState<{ id: string; product_id: string; description: string; ordered: number; received: number; receiving: string }[]>([])
+  const [pendingTransition, setPendingTransition] = useState<{ po: PurchaseOrder; newStatus: string } | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<PurchaseOrder | null>(null)
+  const [statusBusy, setStatusBusy] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [savingPO, setSavingPO] = useState(false)
+  const [receivingBusy, setReceivingBusy] = useState(false)
+  const [receiptIdempotencyKey, setReceiptIdempotencyKey] = useState<string | null>(null)
 
   const [form, setForm] = useState({
     vendor_id: '',
@@ -72,17 +80,18 @@ export default function PurchaseOrders() {
   })
 
   useEffect(() => {
-    setOrders([])
-    setVendors([])
-    setProducts([])
-    void fetchAll()
-    return () => { requestIdRef.current += 1 }
-  }, [businessId])
+    setOrders([]); setVendors([]); setProducts([])
+    setPendingTransition(null); setPendingDelete(null); setReceivingPO(null)
+    if (workspaceStaffLoading) { setLoading(true); return }
+    if (businessId) void fetchAll()
+    else {
+      setLoadError('Choose a business workspace to view purchase orders.')
+      setLoading(false)
+    }
+  }, [businessId, workspaceStaffLoading])
 
   async function fetchAll() {
-    const requestId = ++requestIdRef.current
-    const targetBusinessId = businessId
-    if (!targetBusinessId) {
+    if (!businessId) {
       setLoadError('Choose a business workspace to view purchase orders.')
       setLoading(false)
       return
@@ -97,12 +106,11 @@ export default function PurchaseOrders() {
           vendor:vendors!vendor_id (name, payment_terms),
           items:purchase_order_items (id, product_id, description, quantity, unit_price, received_quantity)
         `)
-        .eq('business_id', targetBusinessId)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', targetBusinessId).eq('is_active', true).order('name'),
-      supabase.from('products').select('id, name, sku, cost').eq('business_id', targetBusinessId).order('name'),
+      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', businessId).eq('is_active', true).order('name'),
+      supabase.from('products').select('id, name, sku, cost').eq('business_id', businessId).order('name'),
     ])
-    if (requestId !== requestIdRef.current) return
     const sourceErrors = [
       poRes.error && 'purchase orders',
       venRes.error && 'vendors',
@@ -138,7 +146,7 @@ export default function PurchaseOrders() {
     })))
     setVendors(venRes.data || [])
     setProducts(prodRes.data || [])
-    if (requestId === requestIdRef.current) setLoading(false)
+    setLoading(false)
   }
 
   function openCreate() {
@@ -193,80 +201,110 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId || !activeStaffId || !form.vendor_id) return
-    const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
-    if (validLines.length === 0) { alert('Add at least one line item.'); return }
+    if (!businessId || !form.vendor_id || savingPO) return
+    const validLines = form.lines.filter(l => l.description.trim() && Number(l.quantity) > 0 && Number(l.unit_price) >= 0)
+    if (validLines.length === 0) { showToast('Add at least one valid line item before saving.', 'error'); return }
 
+    setSavingPO(true)
     try {
-      if (editing) {
-        // Update PO header + replace lines (simplest correct approach for an
-        // editable draft: delete old lines, insert new). Only allow on draft.
-        const { error: poErr } = await supabase
-          .from('purchase_orders')
-          .update({ vendor_id: form.vendor_id, expected_date: form.expected_date || null, notes: form.notes || null })
-          .eq('id', editing.id).eq('business_id', businessId)
-        if (poErr) throw poErr
-        if (editing.lines) {
-          const { error: delErr } = await supabase.from('purchase_order_items').delete().eq('po_id', editing.id)
-          if (delErr) throw delErr
-        }
-        const { error: lineErr } = await supabase.from('purchase_order_items').insert(
-          validLines.map(l => ({
-            po_id: editing.id,
-            product_id: l.product_id || null,
-            description: l.description,
-            quantity: Number(l.quantity),
-            unit_price: Number(l.unit_price),
-          }))
-        )
-        if (lineErr) throw lineErr
-      } else {
-        // Insert PO, read back id, then insert lines. po_number auto-generates
-        // via the generate_po_number trigger.
-        const { data: po, error: poErr } = await supabase
-          .from('purchase_orders')
-          .insert({
-            business_id: businessId,
-            vendor_id: form.vendor_id,
-            expected_date: form.expected_date || null,
-            notes: form.notes || null,
-            created_by: activeStaffId,
-            status: 'draft',
-          })
-          .select('id')
-          .single()
-        if (poErr) throw poErr
-        const { error: lineErr } = await supabase.from('purchase_order_items').insert(
-          validLines.map(l => ({
-            po_id: po.id,
-            product_id: l.product_id || null,
-            description: l.description,
-            quantity: Number(l.quantity),
-            unit_price: Number(l.unit_price),
-          }))
-        )
-        if (lineErr) throw lineErr
-      }
+      const { data, error } = await supabase.rpc('save_purchase_order_draft', {
+        p_po_id: editing?.id || null,
+        p_business_id: businessId,
+        p_vendor_id: form.vendor_id,
+        p_expected_date: form.expected_date || null,
+        p_notes: form.notes || null,
+        p_lines: validLines.map(line => ({
+          product_id: line.product_id || null,
+          description: line.description.trim(),
+          quantity: Number(line.quantity),
+          unit_price: Number(line.unit_price),
+        })),
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.purchase_order_id) throw new Error('The purchase order was not confirmed by the server.')
       setShowModal(false)
-      fetchAll()
+      showToast(editing ? 'Draft purchase order updated.' : `Draft purchase order ${result.purchase_order_number} created.`, 'success')
+      await fetchAll()
     } catch (error) {
       console.error('Error saving PO:', error)
-      alert('Could not save the purchase order. Please try again.')
+      const message = (error as { message?: string })?.message
+      showToast(message || 'Could not save the purchase order. No changes were confirmed.', 'error')
+    } finally {
+      setSavingPO(false)
     }
   }
 
-  async function advanceStatus(po: PurchaseOrder, newStatus: string) {
+  function advanceStatus(po: PurchaseOrder, newStatus: string) {
     if (!businessId || !activeStaffId) return
-    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id).eq('business_id', businessId)
-    if (error) { alert('Could not update status.'); return }
-    fetchAll()
+    setPendingTransition({ po, newStatus })
   }
 
-  function openReceive(po: PurchaseOrder) {
+  async function confirmAdvanceStatus() {
+    if (!businessId || !activeStaffId || !pendingTransition) return
+    const { po, newStatus } = pendingTransition
+    setStatusBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('transition_purchase_order', {
+        p_po_id: po.id,
+        p_new_status: newStatus,
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.purchase_order_id || result.status !== newStatus) {
+        throw new Error('The purchase-order status change was not confirmed.')
+      }
+      setPendingTransition(null)
+      showToast(newStatus === 'sent'
+        ? 'Purchase order marked as sent. Avenize did not send the vendor communication.'
+        : 'Purchase order closed.', 'success')
+      await fetchAll()
+    } catch (error) {
+      const message = (error as { message?: string })?.message
+      showToast(message || 'Could not update purchase-order status.', 'error')
+    } finally {
+      setStatusBusy(false)
+    }
+  }
+
+  async function openReceive(po: PurchaseOrder) {
     if (!businessId || !activeStaffId) return
+    // Persist the key for this PO in the tab session so a page reload after a
+    // committed-but-unacknowledged request can safely replay the same payload.
+    const storageKey = `avenize:goods-receipt:${po.id}`
+    let storedKey: string | null = null
+    try {
+      storedKey = window.sessionStorage.getItem(storageKey)
+    } catch {
+      // Fall back to an in-memory key when browser storage is unavailable.
+    }
+
+    if (storedKey && businessId) {
+      const { data: priorReceipt, error: lookupError } = await supabase
+        .from('goods_receipts')
+        .select('id')
+        .eq('business_id', businessId)
+        .eq('idempotency_key', storedKey)
+        .maybeSingle()
+      if (!lookupError && priorReceipt) {
+        try { window.sessionStorage.removeItem(storageKey) } catch { /* optional retry storage */ }
+        await fetchAll()
+        showToast('Your previous receipt was saved. Purchase-order quantities have been refreshed; open Receive again for another delivery.', 'success')
+        return
+      }
+    }
+
+    let requestKey = storedKey || crypto.randomUUID()
+    try {
+      window.sessionStorage.setItem(storageKey, requestKey)
+    } catch {
+      // The database still enforces idempotency for this in-memory request.
+    }
+    setReceiptIdempotencyKey(requestKey)
     setReceivingPO(po)
     setReceiveLines((po.lines || []).map(l => ({
       id: l.id!,
+      product_id: l.product_id,
       description: l.description,
       ordered: Number(l.quantity),
       received: Number(l.received_quantity) || 0,
@@ -280,40 +318,72 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId || !activeStaffId || !receivingPO) return
+    if (!businessId || !receivingPO || receivingBusy || !receiptIdempotencyKey) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
-    if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
+    if (lines.length === 0) { showToast('Enter a received quantity for at least one line.', 'error'); return }
+    const fractionalStockLine = lines.find(line => {
+      const poLine = receivingPO.lines?.find(item => item.id === line.id)
+      return Boolean(poLine?.product_id) && !Number.isInteger(Number(line.receiving))
+    })
+    if (fractionalStockLine) {
+      showToast('Stock-tracked products use whole units. Enter a whole-number quantity for this item.', 'error')
+      return
+    }
+
+    setReceivingBusy(true)
     try {
-      const { data: gr, error: grErr } = await supabase
-        .from('goods_receipts')
-        .insert({
-          business_id: businessId,
-          po_id: receivingPO.id,
-          received_by: activeStaffId,
-          status: 'completed',
-        })
-        .select('id')
-        .single()
-      if (grErr) throw grErr
-      const { error: lineErr } = await supabase.from('goods_receipt_lines').insert(
-        lines.map(l => ({ goods_receipt_id: gr.id, po_item_id: l.id, quantity_received: Number(l.receiving) }))
-      )
-      if (lineErr) throw lineErr
+      const { data, error } = await supabase.rpc('record_goods_receipt', {
+        p_po_id: receivingPO.id,
+        p_lines: lines.map(line => ({
+          po_item_id: line.id,
+          quantity_received: Number(line.receiving),
+        })),
+        p_notes: null,
+        p_idempotency_key: receiptIdempotencyKey,
+      })
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.goods_receipt_id) throw new Error('The receipt was not confirmed by the server.')
+      try {
+        window.sessionStorage.removeItem(`avenize:goods-receipt:${receivingPO.id}`)
+      } catch {
+        // The receipt is already committed; session storage is only a retry aid.
+      }
       setShowReceiveModal(false)
-      fetchAll()
+      setReceiptIdempotencyKey(null)
+      showToast(`Goods receipt recorded. Purchase order status: ${result.purchase_order_status}.`, 'success')
+      await fetchAll()
     } catch (error) {
       console.error('Error recording receipt:', error)
-      alert('Could not record the goods receipt. Please try again.')
+      const message = (error as { message?: string })?.message
+      showToast(message || 'Could not record the goods receipt. No receipt was confirmed.', 'error')
+    } finally {
+      setReceivingBusy(false)
     }
   }
 
-  async function remove(po: PurchaseOrder) {
+  function remove(po: PurchaseOrder) {
     if (!businessId || !activeStaffId) return
-    if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
-    if (!confirm(`Delete PO ${po.po_number}?`)) return
-    const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id).eq('business_id', businessId)
-    if (error) { alert('Could not delete the PO.'); return }
-    fetchAll()
+    if (po.status !== 'draft') {
+      showToast('Only draft purchase orders can be deleted.', 'error')
+      return
+    }
+    setPendingDelete(po)
+  }
+
+  async function confirmDelete() {
+    if (!businessId || !activeStaffId || !pendingDelete) return
+    setDeleteBusy(true)
+    const { error } = await supabase.from('purchase_orders').delete().eq('id', pendingDelete.id).eq('business_id', businessId)
+    if (error) {
+      showToast('Could not delete the purchase order. It may be referenced or your access may have changed.', 'error')
+      setDeleteBusy(false)
+      return
+    }
+    setPendingDelete(null)
+    showToast('Draft purchase order deleted.', 'success')
+    setDeleteBusy(false)
+    await fetchAll()
   }
 
   const filtered = orders.filter(po =>
@@ -328,8 +398,14 @@ export default function PurchaseOrders() {
   return (
     <div className="p-6">
       {loadError && <AvenizeState kind="partial" compact title="Purchase-order data may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchAll() }} />}
-      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <AvenizeState kind="partial" compact title="Employee profile needed for purchasing actions" description={workspaceStaffError ?? 'A workspace employee profile is required to create purchase orders and record goods receipts. You can still review existing orders.'} />}
-      <AvenizePageHeader title="Purchase Orders" description="Create POs, send to vendors, and record goods received">
+      {workspaceStaffError && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError}</p>}
+      <AvenizePageHeader title="Purchase Orders" description="Prepare purchase orders, record when they are sent externally, and track goods received.">
+        <a
+          href="/app/vendor-invoices"
+          className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)] transition"
+        >
+          <FileText size={17} /> Vendor invoices
+        </a>
         <button
           onClick={openCreate} disabled={workspaceStaffLoading || !activeStaffId}
           title={workspaceStaffError ?? (!activeStaffId ? 'An employee profile in this workspace is required for purchasing actions.' : undefined)}
@@ -373,6 +449,16 @@ export default function PurchaseOrders() {
             </select>
           </div>
 
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-8 text-center">
+              <FileText size={28} className="mx-auto mb-3 text-[var(--av-text-muted)]" />
+              <h3 className="font-semibold text-[var(--av-text)]">No purchase orders match these filters</h3>
+              <p className="mt-1 text-sm text-[var(--av-text-secondary)]">Try another search term or show all statuses.</p>
+              <button type="button" onClick={() => { setSearchQuery(''); setStatusFilter('all') }} className="mt-4 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm font-medium text-[var(--av-primary)] hover:bg-[var(--av-surface-2)]">
+                Clear filters
+              </button>
+            </div>
+          ) : (
           <div className="space-y-3">
             {filtered.map(po => {
               const status = PO_STATUSES.find(s => s.value === po.status)
@@ -435,7 +521,7 @@ export default function PurchaseOrders() {
                       <div className="flex gap-2">
                         {po.status === 'draft' && (
                           <button onClick={() => advanceStatus(po, 'sent')} className="flex items-center gap-1 px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] transition">
-                            <Truck size={14} /> Send to Vendor
+                            <Truck size={14} /> Record as sent
                           </button>
                         )}
                         {canReceive && (
@@ -465,16 +551,17 @@ export default function PurchaseOrders() {
               )
             })}
           </div>
+          )}
         </>
       )}
 
       {/* PO create/edit modal */}
-      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editing ? `Edit ${editing.po_number}` : 'New Purchase Order'} size="lg"
+      <Modal isOpen={showModal} onClose={() => { if (!savingPO) setShowModal(false) }} title={editing ? `Edit ${editing.po_number}` : 'New Purchase Order'} size="lg"
         footer={
           <div className="px-6 pb-5">
             <AvenizeActionFooter
-              secondary={{ label: 'Cancel', onClick: () => setShowModal(false) }}
-              primary={{ label: editing ? 'Save Changes' : 'Create Draft PO', type: 'submit', form: 'form-showModal' }}
+              secondary={{ label: 'Cancel', onClick: () => setShowModal(false), disabled: savingPO }}
+              primary={{ label: savingPO ? 'Saving…' : editing ? 'Save Changes' : 'Create Draft PO', type: 'submit', form: 'form-showModal', disabled: savingPO, loading: savingPO }}
             />
           </div>
         }
@@ -589,12 +676,12 @@ export default function PurchaseOrders() {
       </Modal>
 
       {/* Goods receipt modal */}
-      <Modal isOpen={showReceiveModal} onClose={() => setShowReceiveModal(false)} title={`Record Receipt — ${receivingPO?.po_number}`} size="md"
+      <Modal isOpen={showReceiveModal} onClose={() => { if (!receivingBusy) { setShowReceiveModal(false); setReceiptIdempotencyKey(null) } }} title={`Record Receipt — ${receivingPO?.po_number}`} size="md"
         footer={
           <div className="px-6 pb-5">
             <AvenizeActionFooter
-              secondary={{ label: 'Cancel', onClick: () => setShowReceiveModal(false) }}
-              primary={{ label: 'Record Receipt', type: 'submit', form: 'form-showReceiveModal' }}
+              secondary={{ label: 'Cancel', onClick: () => { setShowReceiveModal(false); setReceiptIdempotencyKey(null) }, disabled: receivingBusy }}
+              primary={{ label: receivingBusy ? 'Recording…' : 'Record Receipt', type: 'submit', form: 'form-showReceiveModal', disabled: receivingBusy, loading: receivingBusy }}
             />
           </div>
         }
@@ -624,6 +711,30 @@ export default function PurchaseOrders() {
           </div>
           
         </form>
+      </Modal>
+
+      <Modal isOpen={Boolean(pendingTransition)} onClose={() => { if (!statusBusy) setPendingTransition(null) }} title={pendingTransition?.newStatus === 'sent' ? 'Confirm external sending' : 'Close purchase order'} size="md">
+        <div className="space-y-4 p-6">
+          <p className="text-sm text-[var(--av-text-secondary)]">
+            {pendingTransition?.newStatus === 'sent'
+              ? 'Have you already sent this purchase order to the vendor outside Avenize? Confirming records the status only; Avenize will not send an email or PDF.'
+              : `Close purchase order ${pendingTransition?.po.po_number || ''}? This is only allowed after all ordered quantities have been received.`}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setPendingTransition(null)} disabled={statusBusy} className="rounded-lg border border-[var(--av-border)] px-4 py-2 text-sm">Cancel</button>
+            <button type="button" onClick={() => void confirmAdvanceStatus()} disabled={statusBusy} className="rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-[var(--av-on-primary)] disabled:opacity-50">{statusBusy ? 'Saving…' : pendingTransition?.newStatus === 'sent' ? 'Record as sent' : 'Close purchase order'}</button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal isOpen={Boolean(pendingDelete)} onClose={() => { if (!deleteBusy) setPendingDelete(null) }} title="Delete draft purchase order" size="md">
+        <div className="space-y-4 p-6">
+          <p className="text-sm text-[var(--av-text-secondary)]">Delete draft {pendingDelete?.po_number || 'purchase order'}? This permanently removes the draft and its lines. Only draft orders can be deleted.</p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setPendingDelete(null)} disabled={deleteBusy} className="rounded-lg border border-[var(--av-border)] px-4 py-2 text-sm">Keep draft</button>
+            <button type="button" onClick={() => void confirmDelete()} disabled={deleteBusy} className="rounded-lg bg-[var(--av-danger)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{deleteBusy ? 'Deleting…' : 'Delete draft'}</button>
+          </div>
+        </div>
       </Modal>
     </div>
   )

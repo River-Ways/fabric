@@ -39,6 +39,7 @@ export function useActiveWorkspaceStaff() {
     setLoading(true)
     supabase.from('staff').select('id, business_id')
       .eq('user_id', session.user.id)
+      .eq('active', true)
       .eq('is_active', true)
       .order('id')
       .then(({ data, error: queryError }) => {
@@ -50,8 +51,13 @@ export function useActiveWorkspaceStaff() {
         } else {
           const memberships = data ?? []
           setStaffMembershipCount(memberships.length)
-          const matchingStaff = memberships.find(row => row.business_id === activeBusinessId)
-          setActiveStaff(matchingStaff ? { businessId: activeBusinessId, id: matchingStaff.id } : null)
+          const matches = memberships.filter(row => row.business_id === activeBusinessId)
+          if (matches.length > 1) {
+            setError('Multiple active employee profiles were found in this workspace. Ask an administrator to resolve the duplicate.')
+            setActiveStaff(null)
+          } else {
+            setActiveStaff(matches[0] ? { businessId: activeBusinessId, id: matches[0].id } : null)
+          }
         }
         setLoading(false)
       }, (queryError: unknown) => {

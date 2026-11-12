@@ -5,7 +5,7 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BarChart3, Plus, Wallet, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
 
 type Account = { id: string; code: string; name: string; type: 'asset'|'liability'|'equity'|'revenue'|'expense'; opening_balance: number | null }
@@ -17,7 +17,9 @@ const types = ['asset','liability','equity','revenue','expense'] as const
 const money = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function Accounting() {
-  const { staff } = useAuth(); const { showToast } = useToast(); const businessId = staff?.business_id
+  const { showToast } = useToast()
+  const { businessId, activeStaffId, activeRole, loading: businessLoading } = useActiveWorkspaceStaff()
+  const canAccessAccounting = Boolean(businessId && activeStaffId && ['owner', 'admin', 'manager'].includes(activeRole || ''))
   const [accounts,setAccounts]=useState<Account[]>([]); const [entries,setEntries]=useState<Entry[]>([]); const [lines,setLines]=useState<Line[]>([])
   const [loading,setLoading]=useState(true); const [error,setError]=useState<string|null>(null); const [tab,setTab]=useState<'chart'|'journal'|'reports'>('chart'); const [report,setReport]=useState<'balance'|'income'>('balance')
   const [showAccount,setShowAccount]=useState(false); const [showEntry,setShowEntry]=useState(false); const [saving,setSaving]=useState(false)
@@ -27,6 +29,11 @@ export default function Accounting() {
   const load = useCallback(async () => {
     if (!businessId) {
       setError('Choose a business workspace to view the accounting ledger.')
+      setLoading(false)
+      return
+    }
+    if (!canAccessAccounting) {
+      setError('Accounting records are restricted to active owners, admins and managers.')
       setLoading(false)
       return
     }
@@ -48,7 +55,7 @@ export default function Accounting() {
     } finally {
       setLoading(false)
     }
-  }, [businessId])
+  }, [businessId, canAccessAccounting])
   useEffect(() => { void load() }, [load])
 
   const totals = useMemo(()=>{
@@ -63,13 +70,16 @@ export default function Accounting() {
   const equity=accounts.filter(a=>a.type==='equity').reduce((s,a)=>s+(totals.get(a.id)?.balance||0),0)+netIncome
   const debits=draft.reduce((s,l)=>s+(Number(l.debit)||0),0); const credits=draft.reduce((s,l)=>s+(Number(l.credit)||0),0)
 
+  if (businessLoading) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="loading" title="Checking business access" description="Confirming the active subsidiary before loading the ledger." /></div>
+  if (!businessId) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="empty" title="Choose a business workspace" description="Select an active business to view its accounting ledger." /></div>
+  if (!canAccessAccounting) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="empty" title="Accounting access is restricted" description="The chart of accounts, journal and financial statements are visible only to active owners, admins and managers." /></div>
   if (loading) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="loading" title="Loading ledger" description="Reading accounts and posted journal activity." /></div>
   if (error) return <div className="pb-20"><AvenizePageHeader title="Accounting" description="Ledger-derived double-entry accounting" /><AvenizeState compact kind="error" title="Accounting data is unavailable" description={error} action={{ label: 'Try again', onClick: () => void load() }} /></div>
 
   async function createAccount(){
     if(!businessId||!code.trim()||!name.trim()){showToast('Enter an account code and name.','error');return} setSaving(true)
-    const {error:e}=await supabase.from('accounts').insert({business_id:businessId,code:code.trim(),name:name.trim(),type,opening_balance:Number(opening)||0})
-    if(e)showToast('Account was not saved.','error');else{showToast('Account created.','success');setCode('');setName('');setOpening('0');setShowAccount(false);void load()}setSaving(false)
+    const {error:e}=await supabase.rpc('create_chart_account',{p_business_id:businessId,p_code:code.trim(),p_name:name.trim(),p_type:type,p_opening_balance:Number(opening)||0})
+    if(e)showToast(e.message||'Account was not saved.','error');else{showToast('Account created.','success');setCode('');setName('');setOpening('0');setShowAccount(false);void load()}setSaving(false)
   }
   async function createEntry(){
     if(!businessId){showToast('Business context is unavailable.','error');return}

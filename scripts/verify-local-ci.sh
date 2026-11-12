@@ -214,6 +214,26 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_business_integrity_atomic_workflows
+        46_atomic_approval_decisions
+        47_atomic_rfq_award_purchase_order
+        48_atomic_goods_receipts
+        49_vendor_invoice_three_way_match
+        50_atomic_purchase_order_drafts
+        51_atomic_expense_claim_decisions
+        52_guarded_payroll_approval
+        53_guarded_expense_claim_submission
+        54_expense_claim_lifecycle
+        55_reconciled_expense_reimbursements
+        56_timesheet_atomic_workflows
+        57_time_entry_tenant_privacy
+        58_attendance_write_privacy
+        59_performance_review_privacy
+        60_staff_hr_record_privacy
+        61_recruitment_privacy_and_workflows
+        62_staff_column_write_privacy
+        63_finance_data_privacy_and_entrypoints
+        64_accounting_ledger_privacy_and_guarded_entry
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

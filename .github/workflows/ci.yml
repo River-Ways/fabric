@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main, 'redesign/avenize-integrated-experience', 'redesign/immersive-integrated-20261110', 'closeout/**']
+    branches: [main, 'redesign/avenize-integrated-experience', 'redesign/**', 'closeout/**']
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -336,9 +336,7 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
-      # Business-integrity regression suites. PR branches that do not yet carry
-      # these candidate files skip the steps; the candidate PR runs them against
-      # the exact merged tree after the migrations have been applied above.
+      # Business-integrity regression suites, run after the complete migration replay.
       - name: Atomic approval decisions
         if: hashFiles('tests/database/46_atomic_approval_decisions.sql') != ''
         env:
@@ -369,26 +367,41 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_reconciled_expense_reimbursements.sql
+      - name: Atomic timesheet workflows
+        if: hashFiles('tests/database/56_timesheet_atomic_workflows.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/56_timesheet_atomic_workflows.sql
+      - name: Time-entry and time-off tenant privacy
+        if: hashFiles('tests/database/57_time_entry_tenant_privacy.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/57_time_entry_tenant_privacy.sql
+
 
       - name: Finance bank-account RPC role boundary
+        if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_bank_account_rpc_role_guard.sql
 
       - name: HR tenant consistency
+        if: hashFiles('tests/database/44_hr_tenant_consistency.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_hr_tenant_consistency.sql
 
       - name: Expense rejection reason schema
+        if: hashFiles('tests/database/45_expense_rejection_reason_schema.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_expense_rejection_reason_schema.sql
 
       - name: Time tracking workspace scope
+        if: hashFiles('tests/database/46_time_tracking_workspace_scope.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |

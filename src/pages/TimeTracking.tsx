@@ -1,5 +1,6 @@
 import { formatDate, formatTime } from '../lib/format'
 import { useState, useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
@@ -32,7 +33,72 @@ type DailySummary = {
   goal_met: boolean
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const toDateKey = (date: Date) => {
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return year + '-' + month + '-' + day
+}
+
+const dateFromKey = (key: string) => {
+  const [year, month, day] = key.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day, 12))
+}
+
+const dateKeyInTimezone = (date: Date, timeZone: string) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date)
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
+  return values.year + '-' + values.month + '-' + values.day
+}
+
+const localDateTimeToUtc = (dateKey: string, time: string, timeZone: string) => {
+  const [year, month, day] = dateKey.split('-').map(Number)
+  const [hour, minute] = time.split(':').map(Number)
+  const targetUtc = Date.UTC(year, month - 1, day, hour, minute)
+  let candidate = targetUtc
+
+  // Resolve business-local wall time without relying on the browser timezone.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(candidate))
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
+    const representedUtc = Date.UTC(
+      Number(values.year), Number(values.month) - 1, Number(values.day),
+      Number(values.hour), Number(values.minute),
+    )
+    candidate += targetUtc - representedUtc
+  }
+
+  return new Date(candidate).toISOString()
+}
+
+const getWeekStartForTimezone = (timeZone: string) => {
+  const date = dateFromKey(dateKeyInTimezone(new Date(), timeZone))
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7
+  date.setUTCDate(date.getUTCDate() - daysSinceMonday)
+  return date
+}
+
+const getWeekEnd = (weekStart: Date) => {
+  const end = new Date(weekStart)
+  end.setUTCDate(end.getUTCDate() + 6)
+  return end
+}
+
+const shiftWeek = (weekStart: Date, offset: number) => {
+  const next = new Date(weekStart)
+  next.setUTCDate(next.getUTCDate() + offset * 7)
+  return next
+}
+
+const formatBusinessDate = (date: Date, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(date)
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const LEAVE_TYPES = [
   { value: 'vacation', label: 'Vacation', icon: Plane, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'sick', label: 'Sick Leave', icon: Heart, color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
@@ -41,16 +107,16 @@ const LEAVE_TYPES = [
 ]
 
 export default function TimeTracking() {
-  const { businessId, activeStaffId, activeRole, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
-  const canApproveTimesheets = activeRole === 'owner' || activeRole === 'admin' || activeRole === 'manager'
-  const requestIdRef = useRef(0)
+  const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeEntry, setActiveEntry] = useState<TimeEntry | null>(null)
   const [entries, setEntries] = useState<TimeEntry[]>([])
   const [summaries, setSummaries] = useState<DailySummary[]>([])
-  const [weekStart, setWeekStart] = useState(getWeekStart(new Date()))
+  const [timezoneLoaded, setTimezoneLoaded] = useState(false)
+  const [businessTimezone, setBusinessTimezone] = useState('Africa/Lagos')
+  const [weekStart, setWeekStart] = useState(getWeekStartForTimezone('Africa/Lagos'))
   const [showManualModal, setShowManualModal] = useState(false)
   const [showTimeOffModal, setShowTimeOffModal] = useState(false)
   const [elapsed, setElapsed] = useState(0)
@@ -59,11 +125,12 @@ export default function TimeTracking() {
     id: string; status: string; total_minutes: number; billable_minutes: number;
   } | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const loadSequence = useRef(0)
 
   // Manual entry form
   const [manualForm, setManualForm] = useState({
     description: '',
-    date: new Date().toISOString().split('T')[0],
+    date: toDateKey(new Date()),
     startTime: '09:00',
     endTime: '17:00',
     billable: true,
@@ -77,14 +144,6 @@ export default function TimeTracking() {
     reason: '',
   })
 
-  function getWeekStart(date: Date): Date {
-    const d = new Date(date)
-    const day = d.getDay()
-    d.setDate(d.getDate() - day)
-    d.setHours(0, 0, 0, 0)
-    return d
-  }
-
   function formatElapsed(seconds: number): string {
     const h = Math.floor(seconds / 3600)
     const m = Math.floor((seconds % 3600) / 60)
@@ -93,65 +152,134 @@ export default function TimeTracking() {
   }
 
   async function loadData() {
-    const requestId = ++requestIdRef.current
-    const targetBusinessId = businessId
-    const targetStaffId = activeStaffId
-    if (!targetBusinessId || !targetStaffId) {
-      setActiveEntry(null)
+    if (!timezoneLoaded) return
+    const requestId = ++loadSequence.current
+    if (!businessId || !activeStaffId) {
       setEntries([])
       setSummaries([])
       setTimesheet(null)
-      setLoadError(workspaceStaffError ?? 'Choose a workspace with a linked employee profile to view time records.')
+      setActiveEntry(null)
+      setLoadError(workspaceStaffError ?? 'Choose a workspace with an active employee profile to view time records.')
       setLoading(false)
       return
     }
     setLoading(true)
     setLoadError(null)
+
     try {
-      const { data: active, error: activeError } = await supabase.from('time_entries').select('*')
-        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId).eq('status', 'active')
-        .order('start_time', { ascending: false }).limit(1).maybeSingle()
+      // Check for active entry
+      const { data: active, error: activeError } = await supabase.from('time_entries').select('*').eq('business_id', businessId).eq('staff_id', activeStaffId).eq('status', 'active').order('start_time', { ascending: false }).limit(1).maybeSingle()
       if (activeError) throw activeError
-      if (requestId !== requestIdRef.current) return
+      if (requestId !== loadSequence.current) return
       if (active) {
         setActiveEntry(active as TimeEntry)
-        setElapsed(Math.floor((Date.now() - new Date(active.start_time).getTime()) / 1000))
+        const start = new Date(active.start_time).getTime()
+        setElapsed(Math.floor((Date.now() - start) / 1000))
       } else {
         setActiveEntry(null)
         setElapsed(0)
       }
-      const startDate = weekStart.toISOString().split('T')[0]
-      const endDate = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
-      const endExclusive = new Date(weekStart.getTime() + 7 * 86400000).toISOString()
-      const { data: entriesData, error: entriesError } = await supabase.from('time_entries')
+
+      // Load entries for the week
+      const startDate = toDateKey(weekStart)
+      const endDate = toDateKey(getWeekEnd(weekStart))
+
+      const startBoundary = localDateTimeToUtc(startDate, '00:00', businessTimezone)
+      const endBoundary = localDateTimeToUtc(toDateKey(shiftWeek(weekStart, 1)), '00:00', businessTimezone)
+      const { data: entriesData, error: entriesError } = await supabase
+        .from('time_entries')
         .select('*, task:tasks(title), project:projects(name)')
-        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId)
-        .gte('start_time', startDate).lt('start_time', endExclusive)
+        .eq('business_id', businessId).eq('staff_id', activeStaffId)
+        .gte('start_time', startBoundary)
+        .lt('start_time', endBoundary)
+        .neq('status', 'discarded')
         .order('start_time', { ascending: false })
       if (entriesError) throw entriesError
-      if (requestId !== requestIdRef.current) return
+
+      if (requestId !== loadSequence.current) return
+      // Replace the week slice even when it is empty; otherwise changing
+      // weeks can leave the previous week's entries visible as current data.
       setEntries((entriesData ?? []) as any[])
-      const { data: summaryData, error: summaryError } = await supabase.from('daily_time_summaries')
-        .select('*').eq('business_id', targetBusinessId).eq('staff_id', targetStaffId)
-        .gte('date', startDate).lte('date', endDate).order('date')
+
+      // Load daily summaries
+      const { data: summaryData, error: summaryError } = await supabase
+        .from('daily_time_summaries')
+        .select('*')
+        .eq('business_id', businessId).eq('staff_id', activeStaffId)
+        .gte('date', startDate)
+        .lte('date', endDate)
+        .order('date')
       if (summaryError) throw summaryError
-      if (requestId !== requestIdRef.current) return
+
+      if (requestId !== loadSequence.current) return
       setSummaries((summaryData ?? []) as DailySummary[])
-      const ws = weekStart.toISOString().split('T')[0]
-      const { data: ts, error: timesheetError } = await supabase.from('timesheets')
+
+      // Load the week's timesheet (if any) so we can show its approval
+      // status and gate editing once submitted/approved.
+      const ws = toDateKey(weekStart)
+      const { data: ts, error: timesheetError } = await supabase
+        .from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
-        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId).eq('week_start', ws).maybeSingle()
+        .eq('business_id', businessId).eq('staff_id', activeStaffId)
+        .eq('week_start', ws)
+        .maybeSingle()
       if (timesheetError) throw timesheetError
-      if (requestId !== requestIdRef.current) return
+      if (requestId !== loadSequence.current) return
       setTimesheet(ts as any)
     } catch (error) {
-      if (requestId !== requestIdRef.current) return
+      if (requestId !== loadSequence.current) return
       console.error('Time tracking data could not be loaded:', error)
       setLoadError('Time entries, daily summaries or timesheet status could not be loaded. Existing records have been preserved.')
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false)
+      if (requestId === loadSequence.current) setLoading(false)
     }
   }
+
+  useEffect(() => {
+    let cancelled = false
+    setTimezoneLoaded(false)
+    setLoading(true)
+    setLoadError(null)
+    setEntries([])
+    setSummaries([])
+    setTimesheet(null)
+    setActiveEntry(null)
+    if (workspaceStaffLoading) {
+      setLoading(true)
+      return () => { cancelled = true }
+    }
+    if (!businessId || !activeStaffId) {
+      setLoadError(workspaceStaffError ?? 'Choose an active business workspace with an employee profile to view time tracking.')
+      setLoading(false)
+      return () => { cancelled = true }
+    }
+    void (async () => {
+      const { data, error } = await supabase
+        .from('businesses')
+        .select('timezone')
+        .eq('id', businessId)
+        .maybeSingle()
+      if (cancelled) return
+      if (error) {
+        setLoadError('Business timezone could not be loaded. Time tracking submission is paused.')
+        setLoading(false)
+        return
+      }
+      const timezone = data?.timezone || 'Africa/Lagos'
+      setBusinessTimezone(timezone)
+      setWeekStart(getWeekStartForTimezone(timezone))
+      setManualForm(current => ({ ...current, date: dateKeyInTimezone(new Date(), timezone) }))
+      setTimezoneLoaded(true)
+    })()
+    return () => { cancelled = true }
+  }, [businessId, activeStaffId, workspaceStaffLoading, workspaceStaffError])
+
+  useEffect(() => {
+    if (!timezoneLoaded) return
+    void loadData()
+    return () => { loadSequence.current += 1 }
+  }, [activeStaffId, businessId, weekStart, timezoneLoaded])
+
   // Timer effect
   useEffect(() => {
     if (!activeEntry) return
@@ -163,14 +291,14 @@ export default function TimeTracking() {
   }, [activeEntry])
 
   async function handleStart() {
-    if (!businessId || !activeStaffId) return
+    if (!businessId || !activeStaffId) {
+      showToast('Choose a workspace before starting a timer.', 'error')
+      return
+    }
     setSaving(true)
     const { error } = await supabase.rpc('start_time_tracking', {
-      p_description: 'Working...',
-      p_task_id: null,
-      p_project_id: null,
-      p_tags: [],
       p_business_id: businessId,
+      p_description: 'Working...',
     })
     if (error) {
       showToast('Failed to start', 'error')
@@ -182,7 +310,10 @@ export default function TimeTracking() {
   }
 
   async function handleStop() {
-    if (!businessId || !activeStaffId) return
+    if (!businessId || !activeStaffId) {
+      showToast('Choose a workspace before stopping a timer.', 'error')
+      return
+    }
     setSaving(true)
     const { error } = await supabase.rpc('stop_time_tracking', { p_business_id: businessId })
     if (error) {
@@ -197,18 +328,25 @@ export default function TimeTracking() {
   }
 
   async function handleAddManual() {
-    if (!businessId || !activeStaffId) return
+    if (!businessId || !activeStaffId) {
+      showToast('Choose a workspace before adding a time entry.', 'error')
+      return
+    }
     setSaving(true)
-    const startTime = `${manualForm.date}T${manualForm.startTime}:00`
-    const endTime = `${manualForm.date}T${manualForm.endTime}:00`
+    const startTime = localDateTimeToUtc(manualForm.date, manualForm.startTime, businessTimezone)
+    const endTime = localDateTimeToUtc(manualForm.date, manualForm.endTime, businessTimezone)
+    if (new Date(endTime).getTime() <= new Date(startTime).getTime()) {
+      showToast('End time must be after start time', 'error')
+      setSaving(false)
+      return
+    }
 
     const { error } = await supabase.rpc('add_manual_time_entry', {
+      p_business_id: businessId,
       p_description: manualForm.description,
       p_start_time: startTime,
       p_end_time: endTime,
       p_billable: manualForm.billable,
-      p_tags: [],
-      p_business_id: businessId,
     })
 
     if (error) {
@@ -222,7 +360,10 @@ export default function TimeTracking() {
   }
 
   async function handleRequestTimeOff() {
-    if (!businessId || !activeStaffId) return
+    if (!businessId || !activeStaffId) {
+      showToast('Choose an active workspace before requesting time off.', 'error')
+      return
+    }
     if (!timeOffForm.startDate || !timeOffForm.endDate) {
       showToast('Select dates', 'error')
       return
@@ -251,66 +392,40 @@ export default function TimeTracking() {
   // Uses the submit_timesheet RPC which flips status, recomputes totals,
   // links entries, and creates an approvals-engine request.
   async function submitWeek() {
-    if (!businessId || !activeStaffId) return
+    if (!activeStaffId || !businessId) return
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
-    if (timesheet && !['draft', 'reopened'].includes(timesheet.status)) { showToast('This timesheet is not open for submission.', 'error'); return }
+    if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
     try {
-      const ws = weekStart.toISOString().split('T')[0]
-      const we = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
-      // Upsert the timesheet row (draft if first submit, reopen if rejected).
-      const { data: ts, error: tsErr } = await supabase
-        .from('timesheets')
-        .upsert({
-          business_id: businessId, staff_id: activeStaffId,
-          week_start: ws, week_end: we, status: 'draft',
-        }, { onConflict: 'staff_id,week_start' })
-        .select('id')
-        .single()
-      if (tsErr) throw tsErr
-      // The business-scoped submit RPC attaches entries and recomputes totals atomically.
-      const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
-        p_timesheet_id: ts.id, p_submitter_id: activeStaffId, p_business_id: businessId,
+      const ws = toDateKey(weekStart)
+      const we = toDateKey(getWeekEnd(weekStart))
+      const { data, error } = await supabase.rpc('submit_timesheet_for_week', {
+        p_business_id: businessId,
+        p_week_start: ws,
+        p_week_end: we,
       })
-      if (rpcErr) throw rpcErr
+      if (error) throw error
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.id || result.status !== 'submitted' || !result.approval_id) {
+        throw new Error('The server did not confirm timesheet submission and approval creation.')
+      }
       showToast('Week submitted for approval', 'success')
       loadData()
     } catch (e) {
       console.error('submitWeek failed', e)
-      showToast('Could not submit timesheet', 'error')
+      showToast(e instanceof Error ? e.message : 'Could not submit timesheet. Please retry.', 'error')
     } finally {
       setSubmitting(false)
     }
   }
 
-  // Manager-side approve/reject (the action handler in Approvals calls the
-  // decide_timesheet RPC; this UI button is a convenience for managers).
-  async function decideTimesheet(decision: 'approved' | 'rejected') {
-    if (!businessId || !activeStaffId || !timesheet || !canApproveTimesheets) return
-    const reason = decision === 'rejected'
-      ? prompt('Reason for rejection?') || ''
-      : ''
-    setSubmitting(true)
-    try {
-      const { error } = await supabase.rpc('decide_timesheet', {
-        p_timesheet_id: timesheet.id, p_decision: decision,
-        p_approver_id: activeStaffId, p_reason: reason, p_business_id: businessId,
-      })
-      if (error) throw error
-      showToast(decision === 'approved' ? 'Timesheet approved' : 'Timesheet rejected', 'info')
-      loadData()
-    } catch (e) {
-      console.error('decideTimesheet failed', e)
-      showToast('Could not update timesheet', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000)
-    const summary = summaries.find((s) => s.date === date.toISOString().split('T')[0])
-    return { date, summary, isToday: date.toDateString() === new Date().toDateString() }
+    const date = new Date(weekStart)
+    date.setUTCDate(date.getUTCDate() + i)
+    const summary = summaries.find((s) => s.date === toDateKey(date))
+    return { date, summary, isToday: toDateKey(date) === dateKeyInTimezone(new Date(), businessTimezone) }
   })
 
   const weekTotal = summaries.reduce((sum, s) => sum + s.total_minutes, 0)
@@ -321,18 +436,17 @@ export default function TimeTracking() {
   return (
     <EntitlementGate feature="time_tracking" modal={true}>
     <div className="pb-20">
-      {!workspaceStaffLoading && (!activeStaffId || workspaceStaffError) && <AvenizeState kind="partial" compact title="Employee profile needed" description={workspaceStaffError ?? 'Link your employee profile to this workspace to view your time records.'} />}
       <AvenizePageHeader title="Time Tracking" description="Track your work hours and request time off">
         <div className="flex gap-2">
           <button
-            onClick={() => setShowManualModal(true)} disabled={!activeStaffId || !businessId}
+            onClick={() => setShowManualModal(true)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <Plus size={14} />
             Manual
           </button>
           <button
-            onClick={() => setShowTimeOffModal(true)} disabled={!activeStaffId || !businessId}
+            onClick={() => setShowTimeOffModal(true)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <Calendar size={14} />
@@ -350,7 +464,8 @@ export default function TimeTracking() {
           <div className="flex justify-center gap-3">
             {activeEntry ? (
               <button
-                onClick={handleStop} disabled={saving || !activeStaffId || !businessId}
+                onClick={handleStop}
+                disabled={saving}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium disabled:opacity-50"
               >
                 <Square size={18} />
@@ -358,7 +473,8 @@ export default function TimeTracking() {
               </button>
             ) : (
               <button
-                onClick={handleStart} disabled={saving || !activeStaffId || !businessId}
+                onClick={handleStart}
+                disabled={saving}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium disabled:opacity-50"
               >
                 <Play size={18} />
@@ -377,15 +493,15 @@ export default function TimeTracking() {
       {/* Week Navigation */}
       <div className="flex items-center justify-between mb-4">
         <button
-          onClick={() => setWeekStart(new Date(weekStart.getTime() - 7 * 24 * 60 * 60 * 1000))}
+          onClick={() => setWeekStart(shiftWeek(weekStart, -1))}
           className="p-2 rounded-lg hover:bg-black/[0.05]"
         >
           <ChevronLeft size={20} />
         </button>
         <div className="flex items-center gap-3">
           <h2 className="font-medium">
-            {formatDate(weekStart, { month: 'long', day: 'numeric' })} -{' '}
-            {formatDate(new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000), { month: 'long', day: 'numeric', year: 'numeric' })}
+            {formatBusinessDate(weekStart, { month: 'long', day: 'numeric' })} -{' '}
+            {formatBusinessDate(getWeekEnd(weekStart), { month: 'long', day: 'numeric', year: 'numeric' })}
           </h2>
           {timesheet && (
             <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -399,38 +515,44 @@ export default function TimeTracking() {
           )}
         </div>
         <button
-          onClick={() => setWeekStart(new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000))}
+          onClick={() => setWeekStart(shiftWeek(weekStart, 1))}
           className="p-2 rounded-lg hover:bg-black/[0.05]"
         >
           <ChevronRight size={20} />
         </button>
       </div>
 
-      {/* Timesheet approval actions */}
-      <div className="flex items-center justify-end gap-2 mb-4">
+      {/* Submission is handled here; all decisions live in the audited Approvals queue. */}
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
-          <button
-            onClick={submitWeek} disabled={submitting || !activeStaffId || !businessId || entries.length === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
-          >
-            <Send size={16} />
-            Submit Week for Approval
-          </button>
-        ) : timesheet.status === 'submitted' ? (
           <>
+            <div>
+              {timesheet?.status === 'reopened' && (
+                <p className="text-sm text-[var(--av-warning)] mb-1">This timesheet was returned for correction. Review the decision note before resubmitting.</p>
+              )}
+              <p className="text-sm text-[var(--av-text-secondary)]">Submit your completed week for an authorized approver to review.</p>
+            </div>
             <button
-              onClick={() => decideTimesheet('approved')} disabled={submitting || !activeStaffId || !businessId || !canApproveTimesheets}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
+              onClick={submitWeek}
+              disabled={submitting || entries.length === 0}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
             >
-              <CheckCircle2 size={16} /> Approve
-            </button>
-            <button
-              onClick={() => decideTimesheet('rejected')} disabled={submitting || !activeStaffId || !businessId || !canApproveTimesheets}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              Reject
+              <Send size={16} />
+              {submitting ? 'Submitting…' : 'Submit Week for Approval'}
             </button>
           </>
+        ) : timesheet.status === 'submitted' ? (
+          <div className="flex items-center justify-between gap-3 flex-wrap w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--av-text)]">Week submitted for approval</p>
+              <p className="text-xs text-[var(--av-text-secondary)] mt-1">Decision actions and their audit history are managed centrally in Approvals.</p>
+            </div>
+            <Link to="/app/approvals" className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-border-strong)] px-3 py-2 text-sm font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-hover)]">
+              Open Approvals
+            </Link>
+          </div>
+        ) : timesheet.status === 'approved' ? (
+          <p role="status" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4 text-sm text-[var(--av-text-secondary)]">This week’s timesheet has been approved.</p>
         ) : null}
       </div>
 
@@ -445,7 +567,7 @@ export default function TimeTracking() {
             }`}
           >
             <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
-              {WEEKDAYS[date.getDay()]}
+              {WEEKDAYS[(date.getUTCDay() + 6) % 7]}
             </p>
             <p className="text-lg font-bold">{date.getDate()}</p>
             <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>

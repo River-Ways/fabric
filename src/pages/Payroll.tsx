@@ -67,7 +67,7 @@ const STATUS_LABELS = {
   draft: 'Draft',
   calculated: 'Calculated',
   approved: 'Approved',
-  paid: 'Paid',
+  paid: 'Paid · unverified',
 }
 
 export default function PayrollPage() {
@@ -93,26 +93,36 @@ export default function PayrollPage() {
     period_end: '',
   })
 
-  const canManage = activeRole ? hasPermission(activeRole, 'payroll', 'manage') : false
-  const canApprove = activeRole ? hasPermission(activeRole, 'payroll', 'approve') : false
+  const canViewPayroll = ['owner', 'admin', 'manager'].includes(activeRole || '')
+  const canManage = hasPermission(activeRole || 'staff', 'payroll', 'manage')
+  const canApprove = hasPermission(activeRole || 'staff', 'payroll', 'approve')
 
   useEffect(() => {
     setPayrollRuns([])
     setAllStaff([])
     setSelectedRun(null)
     setSelectedItems([])
-    if (businessId) {
+    if (workspaceStaffLoading) {
+      setLoading(true)
+      return
+    }
+    if (businessId && canViewPayroll) {
       void fetchPayrollRuns()
-      void fetchStaff()
+      if (canManage) void fetchStaff()
+    } else if (businessId) {
+      setPayrollRuns([])
+      setLoading(false)
+      setLoadError(null)
+      setStaffLoadError(null)
     } else {
       setLoadError('Choose a business workspace to view payroll records.')
       setLoading(false)
       setStaffLoadError('An active business workspace is required to load staff for payroll.')
     }
-  }, [businessId])
+  }, [businessId, activeRole, canViewPayroll, canManage, workspaceStaffLoading])
 
   async function fetchPayrollRuns() {
-    if (!businessId) {
+    if (!businessId || !canViewPayroll) {
       setLoadError('Choose a business workspace to view payroll records.')
       setLoading(false)
       return
@@ -142,7 +152,7 @@ export default function PayrollPage() {
   }
 
   async function fetchStaff() {
-    if (!businessId) {
+    if (!businessId || !canManage) {
       setStaffLoadError('An active business workspace is required to load staff for payroll.')
       return
     }
@@ -165,6 +175,7 @@ export default function PayrollPage() {
   }
 
   async function fetchPayrollItems(runId: string) {
+    if (!canViewPayroll) return
     setItemsLoading(true)
     setItemsError(null)
     setSelectedItems([])
@@ -206,6 +217,20 @@ export default function PayrollPage() {
     return { totalRuns, pendingRuns, paidRuns, totalPaid }
   }, [payrollRuns])
 
+  if (workspaceStaffLoading) return <AvenizeState kind="loading" title="Checking payroll access" description="Confirming your employee profile in the active subsidiary." />
+  if (businessId && !canViewPayroll) {
+    return (
+      <div className="pb-20">
+        <AvenizePageHeader title="Payroll" description="Restricted workforce compensation workspace." />
+        <AvenizeState
+          kind="empty"
+          title="Payroll access is restricted"
+          description="Payroll runs contain salary totals, employee pay lines and bank details. Only owners, admins and managers can view this workspace. Ask an authorized business administrator if you need payroll access."
+        />
+      </div>
+    )
+  }
+
   if (loading) return <div className="pb-20"><AvenizePageHeader title="Payroll" description="Run payroll, review employee pay and track approvals." /><AvenizeState kind="loading" title="Loading payroll" description="Checking payroll runs and active staff records." /></div>
   if (loadError) return <div className="pb-20"><AvenizePageHeader title="Payroll" description="Run payroll, review employee pay and track approvals." /><AvenizeState kind="error" title="Payroll records are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void fetchPayrollRuns() }} /></div>
 
@@ -236,20 +261,25 @@ export default function PayrollPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId || !activeStaffId) return
+    if (!businessId) return
 
     try {
-      const { error } = await supabase
-        .from('payroll_runs')
-        .insert({
-          business_id: businessId,
-          period_start: formData.period_start,
-          period_end: formData.period_end,
-          status: 'draft',
-        })
+      if (!formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
+        showToast('Choose a valid payroll period. The end date must be on or after the start date.', 'error')
+        return
+      }
+      const { data, error } = await supabase.rpc('create_payroll_run', {
+        p_business_id: businessId,
+        p_period_start: formData.period_start,
+        p_period_end: formData.period_end,
+      })
 
       if (error) throw error
-      showToast('Payroll run created', 'success')
+      const result = Array.isArray(data) ? data[0] : data
+      if (!result?.run_id || result.status !== 'draft') {
+        throw new Error('The server did not confirm payroll run creation.')
+      }
+      showToast('Draft payroll run created', 'success')
       setShowModal(false)
       fetchPayrollRuns()
     } catch (error) {
@@ -259,30 +289,26 @@ export default function PayrollPage() {
   }
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
-    if (!businessId || !activeStaffId) return
+    if (!businessId || !activeStaffId || newStatus !== 'approved' || run.status !== 'calculated' || !canApprove) {
+      showToast('This payroll transition is unavailable until its calculation and approval controls are verified.', 'error')
+      return
+    }
+
     try {
-      const updateData: any = { status: newStatus }
-
-      if (newStatus === 'approved') {
-        if (!activeStaffId) return
-        updateData.approved_by = activeStaffId
-      }
-
-      if (newStatus === 'paid') {
-        updateData.paid_at = new Date().toISOString()
-      }
-
-      const { error } = await supabase
-        .from('payroll_runs')
-        .update(updateData)
-        .eq('id', run.id).eq('business_id', businessId)
+      const { data, error } = await supabase.rpc('approve_payroll_run', {
+        p_run_id: run.id,
+      })
 
       if (error) throw error
-      showToast(`Payroll ${newStatus}`, 'success')
-      fetchPayrollRuns()
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.run_id !== run.id || result.status !== 'approved') {
+        throw new Error('The server did not confirm payroll approval.')
+      }
+      showToast('Payroll run approved after employee-line and total reconciliation.', 'success')
+      await fetchPayrollRuns()
     } catch (error) {
       console.error('Error updating payroll run:', error)
-      showToast('Failed to update payroll run', 'error')
+      showToast('Payroll run was not approved. Resolve the reconciliation or authorization issue and retry.', 'error')
     }
   }
 
@@ -291,13 +317,15 @@ export default function PayrollPage() {
     if (!confirm('Are you sure you want to delete this payroll run?')) return
 
     try {
-      const { error } = await supabase
-        .from('payroll_runs')
-        .delete()
-        .eq('id', id).eq('business_id', businessId)
-
+      const { data, error } = await supabase.rpc('delete_draft_payroll_run', {
+        p_run_id: id,
+      })
       if (error) throw error
-      showToast('Payroll run deleted', 'success')
+      const result = Array.isArray(data) ? data[0] : data
+      if (result?.run_id !== id || result.status !== 'deleted') {
+        throw new Error('The server did not confirm payroll draft deletion.')
+      }
+      showToast('Draft payroll run deleted', 'success')
       fetchPayrollRuns()
     } catch (error) {
       console.error('Error deleting payroll run:', error)
@@ -309,11 +337,11 @@ export default function PayrollPage() {
 
   return (
     <div className="min-h-screen bg-[var(--av-surface-2)]">
-      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mx-6 mt-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. Payroll can be reviewed, but payroll actions are paused until an authorised employee profile is available.'}</p>}
+      {(workspaceStaffError || !activeStaffId) && <p role="status" className="mx-6 mt-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. Payroll can be reviewed, but payroll actions are paused until an authorised employee profile is available.'}</p>}
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <AvenizePageHeader className="av-page-header--flush" title="Payroll" description="Manage payroll runs and salary payments">
-          {canManage && <button disabled={!!staffLoadError || workspaceStaffLoading || !activeStaffId} title={staffLoadError || workspaceStaffError || (!activeStaffId ? 'An employee profile in this workspace is required to create payroll.' : undefined)} onClick={() => openModal()} className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"><Plus className="w-4 h-4" />New Payroll Run</button>}
+          {canManage && <button disabled={!!staffLoadError || !!workspaceStaffError || !activeStaffId} title={staffLoadError || workspaceStaffError || (!activeStaffId ? 'An employee profile in this workspace is required to create payroll.' : undefined)} onClick={() => openModal()} className="px-4 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"><Plus className="w-4 h-4" />New Payroll Run</button>}
         </AvenizePageHeader>
       </div>
 
@@ -349,7 +377,7 @@ export default function PayrollPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-[var(--av-text)]">{stats.paidRuns}</p>
-                <p className="text-sm text-[var(--av-text-muted)]">Paid</p>
+                <p className="text-sm text-[var(--av-text-muted)]">Historical paid labels · unverified</p>
               </div>
             </div>
           </div>
@@ -360,10 +388,14 @@ export default function PayrollPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-[var(--av-text)]">{formatCurrency(stats.totalPaid)}</p>
-                <p className="text-sm text-[var(--av-text-muted)]">Total Paid</p>
+                <p className="text-sm text-[var(--av-text-muted)]">Net on runs marked paid · unverified</p>
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] px-4 py-3 text-sm text-[var(--av-text)]">
+          Payroll calculation and payment execution are not connected in this workflow. Draft runs cannot be marked calculated, and approved runs cannot be marked paid without verified payment evidence. Existing Paid statuses are historical labels, not proof of settlement.
         </div>
 
         {/* Payroll Runs List */}
@@ -410,7 +442,7 @@ export default function PayrollPage() {
                           Create a payroll run to review employee pay, deductions and approvals in one place.
                         </p>
                         {canManage && (
-                          <button type="button" onClick={() => openModal()} disabled={!!staffLoadError}
+                          <button type="button" onClick={() => openModal()} disabled={!!staffLoadError || !!workspaceStaffError || !activeStaffId}
                             title={staffLoadError || workspaceStaffError || (!activeStaffId ? 'An employee profile in this workspace is required to create payroll.' : 'Start your first payroll run')}
                             className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--av-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
                             <Plus className="h-4 w-4" /> New payroll run
@@ -460,31 +492,23 @@ export default function PayrollPage() {
                             <Eye className="w-4 h-4" />
                           </button>
                           {run.status === 'draft' && canManage && (
-                            <button
-                              onClick={() => updateRunStatus(run, 'calculated')}
-                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-warning)] hover:bg-[var(--av-warning-soft)] rounded"
-                              title="Calculate"
-                            >
-                              <FileText className="w-4 h-4" />
-                            </button>
+                            <span className="px-2 py-1 text-xs text-[var(--av-text-muted)]" title="Payroll calculation is not implemented in this workflow.">
+                              Calculation unavailable
+                            </span>
                           )}
                           {run.status === 'calculated' && canApprove && (
                             <button
                               onClick={() => updateRunStatus(run, 'approved')}
                               className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-success)] hover:bg-[var(--av-success-soft)] rounded"
-                              title="Approve"
+                              title="Approve after payroll reconciliation" aria-label="Approve after payroll reconciliation"
                             >
                               <CheckCircle2 className="w-4 h-4" />
                             </button>
                           )}
                           {run.status === 'approved' && canManage && (
-                            <button
-                              onClick={() => updateRunStatus(run, 'paid')}
-                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-text)] hover:bg-[var(--av-primary-subtle)] rounded"
-                              title="Mark as Paid"
-                            >
-                              <Wallet className="w-4 h-4" />
-                            </button>
+                            <span className="px-2 py-1 text-xs text-[var(--av-text-muted)]" title="A verified payment event is required before a run can be marked paid.">
+                              Awaiting verified payment
+                            </span>
                           )}
                           {run.status === 'draft' && canManage && (
                             <button

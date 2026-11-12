@@ -34,6 +34,7 @@ DECLARE
   v_b_staff    UUID := 'bbbb0000-0000-0000-0000-0000000000b1';
   v_b_mgr      UUID := 'cccc0000-0000-0000-0000-0000000000c1';
   v_ts         UUID := 'dddd0000-0000-0000-0000-0000000000d1';
+  v_approval   UUID := 'eeee0000-0000-0000-0000-0000000000e1';
   v_status     TEXT;
   v_approved   UUID;
   v_blocked    BOOLEAN;
@@ -48,6 +49,9 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ fixtures
+  DELETE FROM public.approval_actions WHERE approval_id = v_approval;
+  DELETE FROM public.approvals WHERE id = v_approval;
+  DELETE FROM public.authority_graph WHERE business_id = v_b_business AND staff_id = v_b_mgr AND entity_type = 'timesheet';
   DELETE FROM public.timesheets WHERE id = v_ts;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
@@ -63,8 +67,23 @@ BEGIN
     VALUES (v_a_staff, v_a_business, v_a_user, 'ts-a@test.invalid', 'A Owner', 'owner', true),
            (v_b_staff, v_b_business, v_b_user, 'ts-b@test.invalid', 'B Staff', 'staff', true),
            (v_b_mgr, v_b_business, v_b_mgr_user, 'ts-bm@test.invalid', 'B Manager', 'manager', true);
-  INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status, total_minutes)
-    VALUES (v_ts, v_b_business, v_b_staff, CURRENT_DATE - 7, CURRENT_DATE, 'submitted', 2400);
+  INSERT INTO public.authority_graph (
+    business_id, staff_id, entity_type, authority_type, approval_limit, is_active
+  ) VALUES (
+    v_b_business, v_b_mgr, 'timesheet', 'approve', NULL, TRUE
+  );
+
+  INSERT INTO public.approvals (
+    id, business_id, entity_type, entity_id, requester_id,
+    current_step, total_steps, status, description
+  ) VALUES (
+    v_approval, v_b_business, 'timesheet', v_ts, v_b_staff,
+    1, 1, 'pending', 'Timesheet approval regression'
+  );
+
+  INSERT INTO public.timesheets (
+    id, business_id, staff_id, week_start, week_end, status, total_minutes, approval_id
+  ) VALUES (v_ts, v_b_business, v_b_staff, CURRENT_DATE - 7, CURRENT_DATE, 'submitted', 2400, v_approval);
 
   -- ------------------- A: an outsider must not decide another tenant's sheet
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_a_user)::text, false);
@@ -126,7 +145,8 @@ BEGIN
   END IF;
 
   -- ------------------- D: rejection reopens the week
-  UPDATE public.timesheets SET status = 'submitted', approved_by = NULL WHERE id = v_ts;
+  UPDATE public.approvals SET status = 'pending', current_step = 1 WHERE id = v_approval;
+  UPDATE public.timesheets SET status = 'submitted', approved_by = NULL, approved_at = NULL WHERE id = v_ts;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
   SET LOCAL ROLE authenticated;
   PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, 'not enough detail');
@@ -163,6 +183,9 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ teardown
+  DELETE FROM public.approval_actions WHERE approval_id = v_approval;
+  DELETE FROM public.approvals WHERE id = v_approval;
+  DELETE FROM public.authority_graph WHERE business_id = v_b_business AND staff_id = v_b_mgr AND entity_type = 'timesheet';
   DELETE FROM public.timesheets WHERE id = v_ts;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);

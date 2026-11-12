@@ -18,10 +18,13 @@ export default function Approvals() {
   const [pending, setPending] = useState<ApprovalRequest[]>([])
   const [history, setHistory] = useState<ApprovalRequest[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedRequest, setSelectedRequest] = useState<ApprovalRequest | null>(null)
   const [actionComment, setActionComment] = useState('')
   const [processing, setProcessing] = useState(false)
-  const [filterStatus] = useState<'pending' | 'all'>('pending')
+  const [actionableApprovalIds, setActionableApprovalIds] = useState<Set<string>>(new Set())
+  const [actionabilityError, setActionabilityError] = useState<string | null>(null)
+  const [filterStatus, setFilterStatus] = useState<'pending' | 'all'>('pending')
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
@@ -29,143 +32,124 @@ export default function Approvals() {
   }, [staff?.business_id, staff?.role])
 
   const loadApprovals = async () => {
-    if (!staff?.business_id || !staff?.role) return
-    
+    if (!staff?.business_id || !staff?.role) {
+      setPending([])
+      setHistory([])
+      setActionableApprovalIds(new Set())
+      setActionabilityError(null)
+      setLoadError('Select an active business workspace to view approval requests.')
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
+    setLoadError(null)
     
     try {
       // Get pending approvals based on role
-      const { data: pendingData } = await supabase
+      const { data: pendingData, error: pendingError } = await supabase
         .from('approval_requests')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
-      
+      if (pendingError) throw pendingError
+
       // Get history
-      const { data: historyData } = await supabase
+      const { data: historyData, error: historyError } = await supabase
         .from('approval_requests')
         .select('*')
         .eq('business_id', staff.business_id)
         .in('status', ['approved', 'rejected'])
         .order('updated_at', { ascending: false })
         .limit(20)
+      if (historyError) throw historyError
+
+      const { data: actionableData, error: actionableError } = await supabase.rpc('current_actionable_approval_ids')
+      if (actionableError) {
+        console.error('Could not confirm approval authority:', actionableError)
+        setActionableApprovalIds(new Set())
+        setActionabilityError('Your approval authority could not be confirmed. Decisions are disabled until the queue is refreshed.')
+      } else {
+        setActionableApprovalIds(new Set((actionableData || []) as string[]))
+        setActionabilityError(null)
+      }
 
       setPending(pendingData || [])
       setHistory(historyData || [])
     } catch (error) {
       console.error('Failed to load approvals:', error)
+      setActionableApprovalIds(new Set())
+      setActionabilityError(null)
+      setLoadError('Approval requests and history could not be loaded. Your existing records have not been changed.')
+      showToast('Approvals could not be loaded. Retry to refresh the queue.', 'error')
+    } finally {
+      setLoading(false)
     }
-    
-    setLoading(false)
   }
 
-  const handleApprove = async (request: ApprovalRequest) => {
+  const submitDecision = async (request: ApprovalRequest, decision: 'approve' | 'reject') => {
+    if (!canDecideInQueue(request.type)) {
+      showToast('This approval type must be completed in its dedicated Finance workflow.', 'error')
+      return
+    }
+    if (processing) return
     setProcessing(true)
     try {
-      // §15/§22 Enforcement gate — pre-check before mutating.
-      // The DB trigger (approvals_enforce_gate) is the backstop; this
-      // pre-check gives the user a readable reason instead of a 500.
-      const { data: verdict, error: enforceError } = await supabase.rpc(
-        'enforce_approval',
-        {
-          p_business_id: request.business_id,
-          p_approver_id: staff?.id,
-          p_entity_type: request.entity_type || request.type,
-          p_entity_id: request.entity_id,
-          p_amount: request.amount ?? null,
-          p_blocking: false,
-        }
-      )
-      if (enforceError) throw enforceError
-      if (verdict && !verdict.allowed) {
-        const reasons = (verdict.blocked_reasons || []).join('; ')
-        showToast(`Approval blocked: ${reasons}`, 'error')
-        setProcessing(false)
-        return
-      }
-
-      // Record the decision BEFORE the status update so the DB enforcement
-      // trigger (enforce_approval_on_status_change) can read approver_id
-      // from approval_actions. The pre-check above already validated; the
-      // trigger is the backstop.
-      const { error: actionError } = await supabase.from('approval_actions').insert({
-        approval_id: request.id,
-        step: request.current_level,
-        approver_id: staff?.id,
-        action: 'approve',
-        comment: actionComment,
+      const { data, error } = await supabase.rpc('decide_approval_request', {
+        p_approval_id: request.id,
+        p_decision: decision,
+        p_comment: actionComment.trim() || null,
       })
-      if (actionError) throw actionError
-
-      const { error } = await supabase
-        .from('approval_requests')
-        .update({
-          status: request.current_level >= 2 ? 'approved' : 'pending',
-          current_level: request.current_level + 1
-        })
-        .eq('id', request.id)
-
       if (error) throw error
 
-      // Start/advance the action protocol run for this approval (§12).
-      await supabase.rpc('start_approval_protocol', {
-        p_business_id: request.business_id,
-        p_approval_id: request.id,
-        p_initiator_id: staff?.id,
-      }).then(({ error }) => { if (error) console.warn('[protocol]', error.message) })
+      const result = Array.isArray(data) ? data[0] : data
+      if (decision === 'approve') {
+        const finalised = result?.decision_status === 'approved'
+        showToast(
+          finalised
+            ? 'Approval completed. The request is fully approved.'
+            : `Approval recorded. Advanced to level ${result?.current_level ?? request.current_level + 1} of ${result?.total_levels ?? 'the configured workflow'}.`,
+          'success'
+        )
+
+        // Protocol tracking is supplementary; it must never undo or obscure the
+        // already-committed approval decision.
+        void supabase.rpc('start_approval_protocol', {
+          p_business_id: request.business_id,
+          p_approval_id: request.id,
+          p_initiator_id: staff?.id,
+        }).then(({ error: protocolError }) => {
+          if (protocolError) console.warn('[approval protocol]', protocolError.message)
+        })
+      } else {
+        showToast('Request rejected and the decision was recorded.', 'success')
+      }
 
       await loadApprovals()
       setSelectedRequest(null)
       setActionComment('')
     } catch (error) {
-      console.error('Failed to approve:', error)
-      const msg = error instanceof Error ? error.message : String(error)
-      if (msg.includes('Approval blocked')) {
-        showToast(msg, 'error')
-      } else {
-        showToast('Failed to approve. Please try again.', 'error')
-      }
+      console.error(`Failed to ${decision} approval:`, error)
+      const message = error instanceof Error ? error.message : String(error)
+      showToast(message.includes('Approval blocked') ? message : 'The decision was not saved. Refresh the queue and try again.', 'error')
+    } finally {
+      setProcessing(false)
     }
-    setProcessing(false)
   }
+
+  const handleApprove = (request: ApprovalRequest) => submitDecision(request, 'approve')
 
   const handleReject = async (request: ApprovalRequest) => {
-    if (!confirm('Are you sure you want to reject this request?')) return
-    
-    setProcessing(true)
-    try {
-      const { error } = await supabase
-        .from('approval_requests')
-        .update({ status: 'rejected' })
-        .eq('id', request.id)
-
-      if (error) throw error
-      
-      // Audit trail: if the status update succeeded but this insert fails,
-      // the rejection is recorded without an audit row -- surface it so the
-      // control-plane gap is visible rather than silently swallowed.
-      const { error: auditError } = await supabase.from('approval_actions').insert({
-        approval_id: request.id,
-        step: request.current_level,
-        approver_id: staff?.id,
-        action: 'reject',
-        comment: actionComment,
-      })
-      if (auditError) {
-        console.error('approval_actions audit insert failed:', auditError)
-        showToast('Request rejected, but the audit trail could not be saved. Please contact an admin.', 'error')
-      }
-
-      await loadApprovals()
-      setSelectedRequest(null)
-      setActionComment('')
-    } catch (error) {
-      console.error('Failed to reject:', error)
-      showToast('Failed to reject. Please try again.', 'error')
+    const reason = actionComment.trim()
+    if (reason.length < 8 || reason.length > 1000) {
+      showToast('Add a rejection reason between 8 and 1,000 characters before rejecting.', 'error')
+      return
     }
-    setProcessing(false)
+    await submitDecision(request, 'reject')
   }
+
+  const canDecideInQueue = (type: string) => ['expense', 'leave', 'purchase_order', 'timesheet', 'general'].includes(type)
 
   const getTypeIcon = (type: string) => {
     switch (type) {
@@ -212,10 +196,20 @@ export default function Approvals() {
   return (
     <div className="pb-20">
       <AvenizePageHeader title="Approvals" description={pending.length + " pending request" + (pending.length !== 1 ? "s" : "")}>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as 'pending' | 'all')} className="px-4 py-2 rounded-xl border border-[var(--av-border-strong)] text-sm" aria-label="Filter approval status">
+          <option value="pending">Pending only</option><option value="all">Pending and history</option>
+        </select>
         <select value={filterType} onChange={e => setFilterType(e.target.value)} className="px-4 py-2 rounded-xl border border-[var(--av-border-strong)] text-sm" aria-label="Filter approval type">
           <option value="all">All Types</option><option value="expense">Expenses</option><option value="leave">Leave</option><option value="purchase_order">Purchase Orders</option>
         </select>
       </AvenizePageHeader>
+
+      {loadError && (
+        <div role="alert" className="mx-6 mb-4 rounded-xl border border-[var(--av-danger)]/30 bg-[var(--av-danger-soft)] p-4 text-sm text-[var(--av-text)]">
+          <p>{loadError}</p>
+          {staff?.business_id && <button type="button" onClick={() => void loadApprovals()} className="mt-2 font-semibold text-[var(--av-primary)]">Retry loading approvals</button>}
+        </div>
+      )}
 
       {/* Pending Requests */}
       <div className="space-y-4 mb-8">
@@ -237,6 +231,7 @@ export default function Approvals() {
           <div className="space-y-3">
             {filteredPending.map(request => {
               const TypeIcon = getTypeIcon(request.type)
+              const canAct = actionableApprovalIds.has(request.id) && canDecideInQueue(request.type)
               return (
                 <div
                   key={request.id}
@@ -256,12 +251,12 @@ export default function Approvals() {
                           </p>
                         </div>
                         <span className={`px-3 py-1 rounded-full text-xs font-medium bg-[var(--av-warning-soft)] text-[var(--av-warning)]`}>
-                          Level {request.current_level}
+                          Level {request.current_level} of {request.total_steps || '—'}
                         </span>
                       </div>
                       
                       <div className="flex items-center gap-4 mt-3">
-                        {request.amount && (
+                        {request.amount != null && (
                           <span className="text-lg font-bold text-[var(--av-text)]">
                             {formatCurrency(request.amount)}
                           </span>
@@ -275,29 +270,37 @@ export default function Approvals() {
                       </div>
                       
                       <div className="flex items-center gap-2 mt-4">
+                        {canAct && <>
+                          <button
+                            onClick={() => handleApprove(request)}
+                            disabled={processing}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            <Check size={18} />
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => { setActionComment(''); setSelectedRequest(request) }}
+                            disabled={processing}
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl font-medium text-sm hover:bg-[var(--av-surface)] disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </>}
                         <button
-                          onClick={() => handleApprove(request)}
-                          disabled={processing}
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          <Check size={18} />
-                          Approve
-                        </button>
-                        <button
-                          onClick={() => handleReject(request)}
-                          disabled={processing}
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl font-medium text-sm hover:bg-[var(--av-surface)] disabled:opacity-50"
-                        >
-                          <X size={18} />
-                          Reject
-                        </button>
-                        <button
-                          onClick={() => setSelectedRequest(request)}
+                          onClick={() => { setActionComment(''); setSelectedRequest(request) }}
                           className="px-4 py-2.5 border border-[var(--av-border-strong)] text-[var(--av-text)] rounded-xl text-sm hover:bg-[var(--av-surface)]"
                         >
                           View Details
                         </button>
                       </div>
+                      {!canAct && (
+                        <p role="status" className="mt-3 text-xs text-[var(--av-text-secondary)]">
+                          {request.requester_id === staff?.id
+                            ? 'You submitted this request. Another authorized approver must decide it.'
+                            : actionabilityError || 'You can review this request, but your current approval authority does not permit a decision.'}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -341,7 +344,7 @@ export default function Approvals() {
                       {request.requester || 'Unknown'}
                     </td>
                     <td className="px-4 py-3 text-sm font-medium text-[var(--av-text)]">
-                      {request.amount ? formatCurrency(request.amount) : '-'}
+                      {request.amount != null ? formatCurrency(request.amount) : '—'}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -394,46 +397,59 @@ export default function Approvals() {
                 </div>
               </div>
 
-              {selectedRequest.amount && (
+              {selectedRequest.amount != null && (
                 <div className="bg-[#111111]/5 rounded-xl p-4">
                   <p className="text-xs text-[#111111] mb-1">Amount</p>
                   <p className="text-2xl font-bold text-[#111111]">{formatCurrency(selectedRequest.amount)}</p>
                 </div>
               )}
 
-              <div>
+              {actionableApprovalIds.has(selectedRequest.id) ? <div>
                 <label className="block text-sm font-medium text-[var(--av-text)] mb-2">
-                  Comment (optional)
+                  Decision note
                 </label>
                 <textarea
                   value={actionComment}
                   onChange={e => setActionComment(e.target.value)}
+                  disabled={processing}
                   rows={3}
+                  maxLength={1000}
                   className="w-full px-4 py-3 rounded-xl border border-[var(--av-border-strong)] focus:outline-none focus:ring-2 focus:ring-[#111111]"
-                  placeholder="Add a note..."
+                  placeholder="Add context for this decision..."
                 />
-              </div>
+                <p className="mt-1 text-xs text-[var(--av-text-secondary)]">A rejection requires a reason of at least 8 characters. Approval notes are optional.</p>
+              </div> : <p role="status" className="text-sm text-[var(--av-text-secondary)]">{selectedRequest.requester_id === staff?.id ? 'You submitted this request. Another authorized approver must decide it.' : actionabilityError || 'You can review this request, but your current approval authority does not permit a decision.'}</p>}
             </div>
 
+            {!canDecideInQueue(selectedRequest.type) && (
+              <p role="status" className="px-6 pt-4 text-sm text-[var(--av-text-secondary)]">
+                This request is handled in its dedicated Finance workflow. No decision can be recorded from this queue.
+              </p>
+            )}
             <div className="p-6 border-t border-[var(--av-border-strong)] flex gap-3">
               <button
                 onClick={() => setSelectedRequest(null)}
+                disabled={processing}
                 className="flex-1 px-4 py-3 border border-[var(--av-border-strong)] rounded-xl font-medium text-[var(--av-text)] hover:bg-[var(--av-surface)]"
               >
                 Cancel
               </button>
-              <button
-                onClick={() => handleReject(selectedRequest)}
-                className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)]"
-              >
-                Reject
-              </button>
-              <button
-                onClick={() => handleApprove(selectedRequest)}
-                className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700"
-              >
-                Approve
-              </button>
+              {actionableApprovalIds.has(selectedRequest.id) && canDecideInQueue(selectedRequest.type) && <>
+                <button
+                  onClick={() => handleReject(selectedRequest)}
+                  disabled={processing || actionComment.trim().length < 8}
+                  className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)]"
+                >
+                  Reject
+                </button>
+                <button
+                  onClick={() => handleApprove(selectedRequest)}
+                  disabled={processing}
+                  className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700"
+                >
+                  Approve
+                </button>
+              </>}
             </div>
           </div>
         </div>
