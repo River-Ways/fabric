@@ -137,9 +137,11 @@ describe('no mutation reports success it did not verify', () => {
     // Rule lookup errors must stop creation; silently falling back to one step
     // would turn a configured multi-approver control into a weaker workflow.
     expect(fn).toMatch(/const rule = await getApprovalRule\(businessId, type, amount\)/)
-    expect(fn).toMatch(/const configuredLevels = \(rule\?\.required_approvers \|\| \[\]\)/)
+    expect(fn).toMatch(/const configuredApprovers = rule\?\.required_approvers \|\| \[\]/)
     expect(fn).toMatch(/Number\.isInteger\(level\) && level > 0/)
-    expect(fn).toMatch(/Math\.max\(\.\.\.configuredLevels\)/)
+    expect(fn).toMatch(/const orderedLevels = \[\.\.\.configuredLevels\]\.sort/)
+    expect(fn).toMatch(/level !== index \+ 1/)
+    expect(fn).toMatch(/Approval rule levels must be unique and sequential/)
     expect(fn).toMatch(/total_steps: totalSteps/)
     expect(fn).not.toMatch(/total_steps:\s*1\b/)
   })
