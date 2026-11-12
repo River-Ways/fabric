@@ -49,6 +49,142 @@ CREATE POLICY time_entries_select_own_or_authorized_manager
 REVOKE INSERT, UPDATE, DELETE ON public.time_entries FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.time_entries TO authenticated;
 
+-- Retire legacy time-off RPCs that selected staff by auth.uid() alone.
+-- All new signatures require the explicit business selected in the workspace.
+DROP FUNCTION IF EXISTS public.request_time_off(TEXT, DATE, DATE, TEXT);
+DROP FUNCTION IF EXISTS public.approve_time_off(UUID);
+DROP FUNCTION IF EXISTS public.deny_time_off(UUID, TEXT);
+
+CREATE OR REPLACE FUNCTION public.request_time_off(
+  p_leave_type TEXT,
+  p_start_date DATE,
+  p_end_date DATE,
+  p_reason TEXT,
+  p_business_id UUID
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_staff_id UUID;
+  v_request_id UUID;
+BEGIN
+  IF auth.uid() IS NULL OR p_business_id IS NULL THEN
+    RAISE EXCEPTION 'An authenticated workspace employee is required.' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, TRUE) = TRUE
+    AND COALESCE(s.is_active, TRUE) = TRUE
+  ORDER BY s.id
+  LIMIT 1;
+  IF v_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Active membership in the selected business is required.' USING ERRCODE = '42501';
+  END IF;
+  IF p_start_date IS NULL OR p_end_date IS NULL OR p_end_date < p_start_date
+     OR p_end_date - p_start_date > 365
+     OR NULLIF(BTRIM(p_leave_type), '') IS NULL
+     OR length(COALESCE(p_reason, '')) > 2000 THEN
+    RAISE EXCEPTION 'Invalid time-off request details.' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.time_off_requests (
+    business_id, staff_id, leave_type, start_date, end_date, total_days, reason
+  ) VALUES (
+    p_business_id, v_staff_id, p_leave_type, p_start_date, p_end_date,
+    p_end_date - p_start_date + 1, NULLIF(BTRIM(COALESCE(p_reason, '')), '')
+  ) RETURNING id INTO v_request_id;
+  RETURN v_request_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.approve_time_off(
+  p_request_id UUID,
+  p_business_id UUID
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor_id UUID;
+  v_actor_role TEXT;
+BEGIN
+  IF auth.uid() IS NULL OR p_business_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id, s.role INTO v_actor_id, v_actor_role
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, TRUE) = TRUE
+    AND COALESCE(s.is_active, TRUE) = TRUE
+  ORDER BY s.id
+  LIMIT 1;
+  IF v_actor_id IS NULL OR COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Only an active workspace manager can approve time off.' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.time_off_requests
+  SET status = 'approved', approved_by = v_actor_id, approved_at = NOW()
+  WHERE id = p_request_id AND business_id = p_business_id AND status = 'pending';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Pending time-off request not found in this workspace.';
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.deny_time_off(
+  p_request_id UUID,
+  p_reason TEXT,
+  p_business_id UUID
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_actor_id UUID;
+  v_actor_role TEXT;
+BEGIN
+  IF auth.uid() IS NULL OR p_business_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id, s.role INTO v_actor_id, v_actor_role
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, TRUE) = TRUE
+    AND COALESCE(s.is_active, TRUE) = TRUE
+  ORDER BY s.id
+  LIMIT 1;
+  IF v_actor_id IS NULL OR COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Only an active workspace manager can deny time off.' USING ERRCODE = '42501';
+  END IF;
+  IF length(BTRIM(COALESCE(p_reason, ''))) NOT BETWEEN 8 AND 1000 THEN
+    RAISE EXCEPTION 'A rejection reason must contain 8 to 1000 characters.' USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.time_off_requests
+  SET status = 'denied', denial_reason = BTRIM(p_reason)
+  WHERE id = p_request_id AND business_id = p_business_id AND status = 'pending';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Pending time-off request not found in this workspace.';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.request_time_off(TEXT, DATE, DATE, TEXT, UUID) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.approve_time_off(UUID, UUID) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.deny_time_off(UUID, TEXT, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.request_time_off(TEXT, DATE, DATE, TEXT, UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.approve_time_off(UUID, UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.deny_time_off(UUID, TEXT, UUID) TO authenticated;
+
 -- Replace ambiguous legacy signatures. Business is explicit so multi-business
 -- users cannot accidentally create or stop a timer in an arbitrary workspace.
 DROP FUNCTION IF EXISTS public.start_time_tracking(TEXT, UUID, UUID, TEXT[]);
