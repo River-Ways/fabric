@@ -60,7 +60,8 @@ BEGIN
   IF v_assignee_lookup = 0 OR v_actor_lookup = 0 OR v_business_scope = 0
      OR v_assignee_lookup >= v_actor_lookup
      OR position('s.user_id = auth.uid()' IN v_definition) = 0
-     OR position('s.is_active IS TRUE' IN v_definition) = 0 THEN
+     OR position('s.is_active IS TRUE' IN v_definition) = 0
+     OR position('s.active IS TRUE' IN v_definition) = 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: create_field_visit must resolve assignee tenant before caller authority';
   END IF;
