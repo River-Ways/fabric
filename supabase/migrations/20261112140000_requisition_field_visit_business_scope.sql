@@ -111,7 +111,7 @@ BEGIN
   LIMIT 1;
 
   IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner','admin','manager','team_lead') THEN
+     OR v_staff.role IS NULL OR v_staff.role NOT IN ('owner','admin','manager','team_lead') THEN
     RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
   END IF;
 
