@@ -10,6 +10,7 @@ export function useActiveWorkspaceStaff() {
   const { staff, session } = useAuth()
   const { activeBusinessId, accessibleBusinesses, loading: businessLoading } = useBusiness()
   const [activeStaff, setActiveStaff] = useState<{ businessId: string; id: string } | null>(null)
+  const [staffMembershipCount, setStaffMembershipCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -22,6 +23,7 @@ export function useActiveWorkspaceStaff() {
   useEffect(() => {
     let cancelled = false
     setActiveStaff(null)
+    setStaffMembershipCount(0)
     setError(null)
 
     if (businessLoading) {
@@ -35,12 +37,11 @@ export function useActiveWorkspaceStaff() {
     }
 
     setLoading(true)
-    supabase.from('staff').select('id')
-      .eq('business_id', activeBusinessId)
+    supabase.from('staff').select('id, business_id')
       .eq('user_id', session.user.id)
       .eq('active', true)
       .eq('is_active', true)
-      .maybeSingle()
+      .order('id')
       .then(({ data, error: queryError }) => {
         if (cancelled) return
         if (queryError) {
@@ -48,7 +49,15 @@ export function useActiveWorkspaceStaff() {
           setError('Your employee profile could not be verified in this workspace.')
           setActiveStaff(null)
         } else {
-          setActiveStaff(data?.id ? { businessId: activeBusinessId, id: data.id } : null)
+          const memberships = data ?? []
+          setStaffMembershipCount(memberships.length)
+          const matches = memberships.filter(row => row.business_id === activeBusinessId)
+          if (matches.length > 1) {
+            setError('Multiple active employee profiles were found in this workspace. Ask an administrator to resolve the duplicate.')
+            setActiveStaff(null)
+          } else {
+            setActiveStaff(matches[0] ? { businessId: activeBusinessId, id: matches[0].id } : null)
+          }
         }
         setLoading(false)
       }, (queryError: unknown) => {
@@ -56,6 +65,7 @@ export function useActiveWorkspaceStaff() {
         console.error('Active workspace employee lookup failed:', queryError)
         setError('Your employee profile could not be verified in this workspace.')
         setActiveStaff(null)
+        setStaffMembershipCount(0)
         setLoading(false)
       })
 
@@ -65,6 +75,7 @@ export function useActiveWorkspaceStaff() {
   return {
     businessId: activeBusinessId ?? null,
     activeStaffId: activeStaff?.businessId === activeBusinessId ? activeStaff.id : null,
+    staffMembershipCount,
     activeRole,
     loading: businessLoading || loading,
     error,
