@@ -1,0 +1,93 @@
+{
+  "artifact": "repair-run",
+  "run_id": "automation-b-20261112T0631Z",
+  "timestamp": "2026-11-12T06:40:00Z",
+  "automation": "B - Autonomous repair loop (dedup-verify)",
+  "mode": "DEDUP_VERIFY",
+  "issue": 618,
+  "issue_title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED plan and fails open on an empty set",
+  "queue_rank": 7,
+  "queue_source": ".artifacts/engineering-queue.json (Automation A, 2026-11-12T06:12:00Z)",
+  "candidate_sha_main": "1d49e06e61f8bfbf19d3dc2bc514a32c7eecddff",
+  "verified_pr": 619,
+  "pr_619_head": "efa3f881b2dafbea302ed0b07d1a5b50181e2bb6",
+  "pr_619_base": "reconcile/pre-ads-final-certification",
+  "pr_619_base_sha": "a363287574c45beaeae7f923ddb9fae15310acdb",
+  "pr_619_state": "open, draft=true, mergeable=true, changed_files=9",
+  "tool_versions": {"node": "v24.22.1", "python3": "3.13.15", "git": "2.47.3"},
+  "database_available": false,
+  "commands": [
+    {
+      "cmd": "python3 -m unittest tests.test_coverage_checker_input_integrity -v  (PR #619 head efa3f881)",
+      "exit_code": 0,
+      "result": "18 tests OK",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "swap in base checker (git show <base>:scripts/check_reviewed_set_table_coverage.py) then python3 -m unittest tests.test_coverage_checker_input_integrity",
+      "exit_code": 1,
+      "result": "FAILED (failures=22) - the PR's own test suite fails against the pre-fix checker, so it is a real regression control, not a tautology",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 /tmp/ctrl/base_checker.py --plan empty.json ; echo $?",
+      "exit_code": 0,
+      "result": "BASE: 'reviewed set: 0 migrations' / 'OK' -> fail-open reproduced directly",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 scripts/check_reviewed_set_table_coverage.py --plan empty.json ; echo $?",
+      "exit_code": 2,
+      "result": "FIXED: 'REFUSED: reviewed set is EMPTY' -> fail-closed",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "bash scripts/test_convergence_guards.sh  (PR #619 head)",
+      "exit_code": 0,
+      "result": "guards passed: 54 | failed: 0 (includes 18-test input-integrity suite + divergence control + fail-closed inputs)",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "python3 -m unittest tests.test_convergence_set_table_self_sufficiency",
+      "exit_code": 0,
+      "result": "6 tests OK (sibling test now reads the APPROVED plan)",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "governance fn check_reviewed_set_table_coverage() direct call",
+      "exit_code": 0,
+      "result": "status PASS, detail {'checked': True} (governance invokes the script with no --plan; the default now reads the APPROVED plan)",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "adversarial probes: non-string/bool/dict/null entries, top-level null/array, empty object, malformed pins, path traversal, separators, missing file",
+      "exit_code": "2 or 3 (refused)",
+      "result": "all refused with named messages, no traceback; duplicate entries accepted (informational, not a defect); no file outside supabase/migrations is read",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "grep -rn test_convergence_guards .github/workflows/",
+      "exit_code": 0,
+      "result": "schema-drift.yml:296 runs bash scripts/test_convergence_guards.sh inside the 'convergence-plan-guards' job; PR #619 widens the pull_request trigger to [main, reconcile/pre-ads-final-certification] and adds scripts/**, tests/** to the path filters. The job exists on BOTH base and head. SOURCE-CONFIRMED wiring.",
+      "evidence": "SOURCE-CONFIRMED"
+    }
+  ],
+  "verdict": "PR_619_VERIFIED_COMPLETE_FOR_ISSUE_618__NO_GAP_IN_SCOPE__NO_COMPETING_FIX__NO_MERGE",
+  "gap_found_in_pr": "NONE within issue #618's stated scope (4 defects: wrong input, fail-open empty set, skipped unpinned member, path entry read). All four are fixed and covered by fail-before/pass-after controls.",
+  "adjacent_finding": {
+    "id": "sibling-order-checker-fails-open-on-empty-set",
+    "severity": "P1 (same class as #618; candidate for a follow-up issue)",
+    "subject": "scripts/check_convergence_order_dependencies.py",
+    "evidence": "TEST-CONFIRMED",
+    "reproduction": "echo '{\"reviewed_apply_set\": []}' > /tmp/e.json && python3 scripts/check_convergence_order_dependencies.py --plan /tmp/e.json; echo $?  -> exit 0 ('0 migrations, no unguarded ALTER-before-CREATE dependency'). Same for an empty list '[]'.",
+    "why_it_matters": "This is the SIBLING checker named in the #618 issue text. It is invoked on the apply path (scripts/apply_convergence_plan.sh:83) as a fail-closed ordering preflight. An empty/unbuilt plan makes it report OK/exit 0, which is exactly the 'nothing to check is not everything passed' defect #618 fixed in the coverage checker. It also differs from the coverage checker on malformed JSON: exit 1 via an unhandled traceback rather than a named refusal.",
+    "why_not_fixed_here": "Fixing it changes a fail-closed control on the release certification path and would need a scope decision (the charter lists weakening/altering security controls and changing reviewed scope as human-authority). Per the dedup rule the correct action is to record it, not to write a competing change on top of PR #619, and not to expand this run's single-issue scope. Recommended action: file a follow-up issue mirroring #618 for the order checker.",
+    "note_on_mitigation": "The apply path is not exposed today: apply_convergence_plan.sh runs validate_convergence_plan.py --verify-live first (exit 10 on an empty set) and returns before the order check. The defect is a gate-integrity issue, not a live exposure - the same framing #618 uses for the coverage checker."
+  },
+  "not_verified": [
+    "No CI execution: GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps = INFRASTRUCTURE BLOCKED, never PASS). The wiring is SOURCE-CONFIRMED but no workflow is reported as having run.",
+    "No database: the sandbox has no PostgreSQL/Supabase. No DB-backed rehearsal was attempted (none is required for this issue).",
+    "PR #619 was verified at its head efa3f881; it was NOT modified, marked ready, or merged."
+  ],
+  "safety": "No production writes, no migration application, no deployment, no real-money payment, no secret in this artifact, no PR merge. Read-only GitHub API + local no-DB checks only."
+}
