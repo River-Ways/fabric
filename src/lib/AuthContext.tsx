@@ -144,38 +144,27 @@ type CurrentStaffIdentity = {
   is_active: boolean
 }
 
+export function selectCurrentStaffIdentity(rows: CurrentStaffIdentity[], preferredBusinessId?: string | null): CurrentStaffIdentity | null {
+  const valid = rows.filter(row => row?.id && row.business_id)
+  if (!valid.length) return null
+  const active = valid.filter(row => row.is_active === true)
+  const candidates = active.length ? active : valid
+  const preferred = preferredBusinessId ? candidates.find(row => row.business_id === preferredBusinessId) : null
+  if (preferred) return preferred
+  return [...candidates].sort((a, b) => a.business_id.localeCompare(b.business_id) || a.id.localeCompare(b.id))[0] ?? null
+}
+
 async function resolveStaffIdentity(userId: string): Promise<CurrentStaffIdentity | null> {
   const { data, error } = await supabase.rpc('get_current_membership')
   if (error) {
     if (isClockSkewError(error)) throw new ClockSkewError()
     throw error
   }
-
-  const rows = (Array.isArray(data) ? data : [])
-    .filter((row: CurrentStaffIdentity) => row?.id && row.business_id)
-  if (!rows.length) return null
-
-  // BusinessContext persists the selected subsidiary under this same key.
-  // Resolve the initial auth identity against that trusted server-returned
-  // membership list so multi-business users do not boot into an arbitrary row.
   const preferredBusinessId = typeof window !== 'undefined'
-    ? window.localStorage.getItem(`avenize_active_business_${userId}`)
+    ? window.localStorage.getItem('avenize_active_business_' + userId)
     : null
-  const activeRows = rows.filter((row: CurrentStaffIdentity) => row.is_active)
-  const candidates = activeRows.length ? activeRows : rows
-  const preferred = preferredBusinessId
-    ? candidates.find((row: CurrentStaffIdentity) => row.business_id === preferredBusinessId)
-    : null
-  if (preferred) return preferred
-
-  // The resolver intentionally returns every membership. When no saved
-  // workspace exists, use a stable fallback rather than depending on the
-  // database's unspecified row order.
-  return [...candidates].sort((a: CurrentStaffIdentity, b: CurrentStaffIdentity) =>
-    a.business_id.localeCompare(b.business_id) || a.id.localeCompare(b.id),
-  )[0] ?? null
+  return selectCurrentStaffIdentity((Array.isArray(data) ? data : []) as CurrentStaffIdentity[], preferredBusinessId)
 }
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [staff, setStaff] = useState<Staff | null>(null)
