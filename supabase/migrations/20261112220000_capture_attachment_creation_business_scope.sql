@@ -35,7 +35,7 @@ BEGIN
     RETURN jsonb_build_object('error', 'Not authorized');
   END IF;
 
-  IF p_kind NOT IN ('file', 'image', 'audio') THEN
+  IF p_kind IS NULL OR p_kind NOT IN ('file', 'image', 'audio') THEN
     RETURN jsonb_build_object('error', 'Invalid attachment kind');
   END IF;
 
@@ -44,7 +44,10 @@ BEGIN
     WHEN 'audio' THEN 52428800
     ELSE 26214400
   END;
-  IF p_size_bytes IS NOT NULL AND (p_size_bytes < 0 OR p_size_bytes > v_max_bytes) THEN
+  IF p_size_bytes IS NOT NULL AND p_size_bytes < 0 THEN
+    RETURN jsonb_build_object('error', 'Invalid file size');
+  END IF;
+  IF p_size_bytes IS NOT NULL AND p_size_bytes > v_max_bytes THEN
     RETURN jsonb_build_object('error', 'File too large', 'max_bytes', v_max_bytes);
   END IF;
 
