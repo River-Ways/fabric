@@ -1,4 +1,4 @@
--- Contract tests for finance RPC tenant resolution.
+-- Contract tests for finance RPC tenant and active-membership resolution.
 BEGIN;
 
 DO $finance_contract$
@@ -14,26 +14,29 @@ BEGIN
   ) INTO v_receipt;
 
   IF position('FROM public.expense_claims' IN v_approve) = 0
-     OR position('FROM public.get_current_staff() cs' IN v_approve) = 0
-     OR position('cs.business_id' IN v_approve) = 0
-     OR position('v_claim.staff_id' IN v_approve) = 0
-     OR position('FROM public.expense_claims' IN v_approve)
-        >= position('FROM public.get_current_staff() cs' IN v_approve) THEN
+     OR position('FROM public.staff s' IN v_approve) = 0
+     OR position('s.business_id = v_claim.business_id' IN v_approve) = 0
+     OR position('s.user_id = auth.uid()' IN v_approve) = 0
+     OR position('COALESCE(s.is_active, s.active, true)' IN v_approve) = 0
+     OR position('p_approved_by IS DISTINCT FROM v_staff.id' IN v_approve) = 0
+     OR position('approved_by = v_staff.id' IN v_approve) = 0 THEN
     RAISE EXCEPTION
-      'TEST FAIL: expense approval must resolve claim tenant before actor authority';
+      'TEST FAIL: expense approval must preserve writes and resolve an active actor in the claim business';
   END IF;
 
   IF position('FROM public.receipt_documents' IN v_receipt) = 0
-     OR position('FROM public.get_current_staff() cs' IN v_receipt) = 0
-     OR position('cs.business_id = v_receipt.business_id' IN v_receipt) = 0
-     OR position('FROM public.receipt_documents' IN v_receipt)
-        >= position('FROM public.get_current_staff() cs' IN v_receipt) THEN
+     OR position('FROM public.staff s' IN v_receipt) = 0
+     OR position('s.business_id = v_receipt.business_id' IN v_receipt) = 0
+     OR position('s.user_id = auth.uid()' IN v_receipt) = 0
+     OR position('COALESCE(s.is_active, s.active, true)' IN v_receipt) = 0
+     OR position('status IN (''uploaded'',''processing'',''extracted'')' IN v_receipt) = 0
+     OR position('Receipt not found or already confirmed.' IN v_receipt) = 0 THEN
     RAISE EXCEPTION
-      'TEST FAIL: receipt extraction must resolve receipt tenant before actor authority';
+      'TEST FAIL: receipt extraction must preserve status contract and conceal cross-tenant receipt existence';
   END IF;
 
   RAISE NOTICE
-    'PASS: finance mutation actor lookups are bound to target business';
+    'PASS: finance RPCs resolve active actors in the target tenant and preserve existing write contracts';
 END
 $finance_contract$;
 
