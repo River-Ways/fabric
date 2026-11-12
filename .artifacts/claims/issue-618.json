@@ -1,0 +1,11 @@
+{
+  "issue": 618,
+  "run_id": "automation-b-20261112T0631Z",
+  "claimed_at": "2026-11-12T06:33:00Z",
+  "status": "in_progress",
+  "branch": "verification-only",
+  "base": "reconcile/pre-ads-final-certification",
+  "mode": "DEDUP_VERIFY",
+  "prs_verified": [619],
+  "note": "Queue rank 7 DEDUP_VERIFY of open draft PR #619 (head efa3f881, base reconcile/pre-ads-final-certification). Verifying the coverage checker inspects the APPROVED plan and fails closed on empty/missing/malformed input. No competing fix."
+}
