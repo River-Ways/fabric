@@ -144,15 +144,36 @@ type CurrentStaffIdentity = {
   is_active: boolean
 }
 
-async function resolveStaffIdentity(_userId: string): Promise<CurrentStaffIdentity | null> {
+async function resolveStaffIdentity(userId: string): Promise<CurrentStaffIdentity | null> {
   const { data, error } = await supabase.rpc('get_current_membership')
   if (error) {
     if (isClockSkewError(error)) throw new ClockSkewError()
     throw error
   }
-  const rows = Array.isArray(data) ? data : []
-  const match = rows.find((row: CurrentStaffIdentity) => row?.id && row.business_id)
-  return match ?? null
+
+  const rows = (Array.isArray(data) ? data : [])
+    .filter((row: CurrentStaffIdentity) => row?.id && row.business_id)
+  if (!rows.length) return null
+
+  // BusinessContext persists the selected subsidiary under this same key.
+  // Resolve the initial auth identity against that trusted server-returned
+  // membership list so multi-business users do not boot into an arbitrary row.
+  const preferredBusinessId = typeof window !== 'undefined'
+    ? window.localStorage.getItem(`avenize_active_business_${userId}`)
+    : null
+  const activeRows = rows.filter((row: CurrentStaffIdentity) => row.is_active)
+  const candidates = activeRows.length ? activeRows : rows
+  const preferred = preferredBusinessId
+    ? candidates.find((row: CurrentStaffIdentity) => row.business_id === preferredBusinessId)
+    : null
+  if (preferred) return preferred
+
+  // The resolver intentionally returns every membership. When no saved
+  // workspace exists, use a stable fallback rather than depending on the
+  // database's unspecified row order.
+  return [...candidates].sort((a: CurrentStaffIdentity, b: CurrentStaffIdentity) =>
+    a.business_id.localeCompare(b.business_id) || a.id.localeCompare(b.id),
+  )[0] ?? null
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
