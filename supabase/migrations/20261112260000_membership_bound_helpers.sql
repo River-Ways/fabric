@@ -19,7 +19,7 @@ BEGIN
   SELECT * INTO v_actor FROM public.staff s
   WHERE s.user_id=auth.uid() AND s.business_id=v_target.business_id
     AND s.is_active IS TRUE AND s.active IS TRUE LIMIT 1;
-  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner','admin','manager') THEN
+  IF v_actor.id IS NULL OR v_actor.role IS NULL OR v_actor.role NOT IN ('owner','admin','manager') THEN
     RAISE EXCEPTION 'not authorized' USING ERRCODE='42501';
   END IF;
   IF p_days IS NULL OR p_days<=0 OR p_days>366 THEN
