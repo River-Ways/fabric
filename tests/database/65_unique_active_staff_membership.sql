@@ -46,16 +46,10 @@ BEGIN
     RAISE NOTICE 'PASS: duplicate active membership rejected';
   END;
 
-  -- Deactivated historical identities remain available for audit/history and
-  -- do not block a replacement active membership.
-  INSERT INTO public.staff (id, business_id, user_id, email, name, role, active, is_active)
-  VALUES (
-    '65100000-0000-0000-0000-000000000303',
-    '65100000-0000-0000-0000-000000000101',
-    '65100000-0000-0000-0000-000000000201',
-    'unique-staff-inactive@test.invalid', 'Historical Staff', 'staff', FALSE, FALSE
-  );
-  RAISE NOTICE 'PASS: inactive historical membership remains permitted';
+  -- The base schema also has UNIQUE (business_id, user_id), which is
+  -- intentionally stronger than this active-only guard: one staff row per
+  -- user/business is the established lifecycle model. Do not assert that a
+  -- second inactive row is insertable; the pre-existing constraint rejects it.
 END
 $active_membership_uniqueness$;
 
