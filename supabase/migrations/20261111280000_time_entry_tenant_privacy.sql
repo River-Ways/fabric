@@ -195,6 +195,7 @@ DROP FUNCTION IF EXISTS public.stop_time_tracking();
 DROP FUNCTION IF EXISTS public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]);
 -- Remove any earlier business-first overload; the canonical signatures below
 -- retain the workspace contract's business_id-last argument order.
+DROP FUNCTION IF EXISTS public.add_manual_time_entry(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]);
 
 CREATE OR REPLACE FUNCTION public.start_time_tracking(
   p_description TEXT DEFAULT NULL,
