@@ -1,20 +1,31 @@
 #![forbid(unsafe_code)]
 
-//! Early visual shell only. This prototype uses illustrative, non-live values.
-//! It deliberately has no authentication, network access, or write actions.
+//! Early interactive shell only. Values are illustrative and no business data,
+//! authentication, network access, or write operations are connected.
 
+use avenize_core::DesktopSection;
 use gpui::{
-    App, Bounds, Context, Render, SharedString, Window, WindowBounds, WindowOptions, div,
+    App, Bounds, Context, Render, SharedString, Window, WindowBounds, WindowOptions, button, div,
     prelude::*, px, rgb, size,
 };
 use gpui_platform::application;
 
 struct AvenizeDesktop {
     workspace_name: SharedString,
+    selected_section: DesktopSection,
+}
+
+impl AvenizeDesktop {
+    fn select_section(&mut self, section: DesktopSection, cx: &mut Context<Self>) {
+        self.selected_section = section;
+        cx.notify();
+    }
 }
 
 impl Render for AvenizeDesktop {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let selected_section = self.selected_section;
+
         div()
             .flex()
             .flex_row()
@@ -49,12 +60,9 @@ impl Render for AvenizeDesktop {
                             .text_color(rgb(0xD7FB69))
                             .child("WORKSPACE"),
                     )
-                    .child(sidebar_item("Overview", true))
-                    .child(sidebar_item("Finance", false))
-                    .child(sidebar_item("Customers", false))
-                    .child(sidebar_item("Projects", false))
-                    .child(sidebar_item("People", false))
-                    .child(sidebar_item("Inventory", false))
+                    .children(DesktopSection::ALL.into_iter().map(|section| {
+                        sidebar_item(section, section == selected_section, cx)
+                    }))
                     .child(
                         div()
                             .mt_6()
@@ -84,9 +92,13 @@ impl Render for AvenizeDesktop {
                                         div()
                                             .text_sm()
                                             .text_color(rgb(0x9AA79E))
-                                            .child(format!("{}  /  Overview", self.workspace_name)),
+                                            .child(format!(
+                                                "{}  /  {}",
+                                                self.workspace_name,
+                                                selected_section.label()
+                                            )),
                                     )
-                                    .child(div().text_2xl().child("Good morning.")),
+                                    .child(div().text_2xl().child(section_heading(selected_section))),
                             )
                             .child(
                                 div()
@@ -102,7 +114,7 @@ impl Render for AvenizeDesktop {
                         div()
                             .text_sm()
                             .text_color(rgb(0x9AA79E))
-                            .child("A clear view of the business, without the noise."),
+                            .child(section_description(selected_section)),
                     )
                     .child(
                         div()
@@ -126,7 +138,7 @@ impl Render for AvenizeDesktop {
                                 div()
                                     .text_sm()
                                     .text_color(rgb(0x9AA79E))
-                                    .child("Your priorities and recommendations will appear here after a secure, read-only connection is implemented."),
+                                    .child("Priorities and recommendations will appear here after a secure, read-only connection is implemented."),
                             ),
                     )
                     .child(
@@ -139,17 +151,47 @@ impl Render for AvenizeDesktop {
     }
 }
 
-fn sidebar_item(label: &'static str, selected: bool) -> impl IntoElement {
+fn sidebar_item(
+    section: DesktopSection,
+    selected: bool,
+    cx: &mut Context<AvenizeDesktop>,
+) -> impl IntoElement {
     let background = if selected { 0x29372B } else { 0x171F1A };
     let foreground = if selected { 0xD7FB69 } else { 0xB6C0B8 };
 
-    div()
-        .bg(rgb(background))
+    button(section.key())
+        .w_full()
+        .px_3()
+        .py_3()
         .rounded_md()
-        .p_3()
-        .text_sm()
+        .bg(rgb(background))
         .text_color(rgb(foreground))
-        .child(label)
+        .child(section.label())
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.select_section(section, cx);
+        }))
+}
+
+fn section_heading(section: DesktopSection) -> &'static str {
+    match section {
+        DesktopSection::Overview => "Good morning.",
+        DesktopSection::Finance => "Financial clarity.",
+        DesktopSection::Customers => "Customer relationships.",
+        DesktopSection::Projects => "Work in motion.",
+        DesktopSection::People => "Your people, aligned.",
+        DesktopSection::Inventory => "Know what is in stock.",
+    }
+}
+
+fn section_description(section: DesktopSection) -> &'static str {
+    match section {
+        DesktopSection::Overview => "A clear view of the business, without the noise.",
+        DesktopSection::Finance => "A finance workspace preview. No balances or transactions are connected.",
+        DesktopSection::Customers => "A customer workspace preview. No customer records are connected.",
+        DesktopSection::Projects => "A project workspace preview. No project records are connected.",
+        DesktopSection::People => "A people workspace preview. No employee or payroll records are connected.",
+        DesktopSection::Inventory => "An inventory workspace preview. No stock records are connected.",
+    }
 }
 
 fn metric_card(label: &'static str, value: &'static str, detail: &'static str) -> impl IntoElement {
@@ -187,6 +229,7 @@ fn main() {
             |_, cx| {
                 cx.new(|_| AvenizeDesktop {
                     workspace_name: "Your business".into(),
+                    selected_section: DesktopSection::Overview,
                 })
             },
         )
