@@ -20,7 +20,8 @@ BEGIN
      OR position('s.is_active IS TRUE' IN v_approve) = 0
      OR position('s.active IS TRUE' IN v_approve) = 0
      OR position('p_approved_by IS DISTINCT FROM v_staff.id' IN v_approve) = 0
-     OR position('approved_by = v_staff.id' IN v_approve) = 0 THEN
+     OR position('approved_by = v_staff.id' IN v_approve) = 0
+     OR position('v_staff.role IS NULL' IN v_approve) = 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: expense approval must preserve writes and resolve an active actor in the claim business';
   END IF;
