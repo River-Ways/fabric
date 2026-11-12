@@ -76,7 +76,9 @@
     "029_beta_testing_infrastructure.sql",
     "046_missing_table_backfill.sql",
     "1001_documents_storage_bucket.sql",
-    "082_schema_drift_repair.sql"
+    "082_schema_drift_repair.sql",
+    "20261112220000_capture_attachment_creation_business_scope.sql",
+    "20261112230000_capture_attachment_target_row_business_scope.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
@@ -447,6 +449,19 @@
     ],
     "082_schema_drift_repair.sql": [
       "signatures"
+    ],
+    "20261112220000_capture_attachment_creation_business_scope.sql": [
+      "create_capture_attachment"
+    ],
+    "20261112230000_capture_attachment_target_row_business_scope.sql": [
+      "delete_capture_attachment",
+      "finalize_capture_attachment",
+      "generate_capture_attachment_url",
+      "link_capture_to_entity",
+      "link_capture_to_event",
+      "list_capture_attachments",
+      "save_capture_ocr",
+      "save_capture_transcript"
     ]
   }
 }
