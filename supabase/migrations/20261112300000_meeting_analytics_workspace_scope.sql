@@ -31,31 +31,18 @@ begin
 end;
 $$;
 
-create or replace function public.meeting_analytics(p_business_id uuid)
+create or replace function public.meeting_analytics()
 returns jsonb
 language plpgsql stable security definer
 set search_path = public, extensions, auth, storage, pg_temp
 as $$
-declare
-  v_total bigint;
-  v_completed bigint;
-  v_upcoming bigint;
-  v_cancelled bigint;
-  v_overdue bigint;
-  v_by_status jsonb;
-  v_by_staff jsonb;
-  v_daily jsonb;
+declare v_business_id uuid;
 begin
-  perform public.assert_business_access(p_business_id);
-  select count(*) into v_total from public.meetings where business_id = p_business_id;
-  select count(*) into v_completed from public.meetings where business_id = p_business_id and lower(status) in ('completed','complete','done');
-  select count(*) into v_upcoming from public.meetings where business_id = p_business_id and date >= current_date and lower(status) not in ('cancelled','canceled','completed','complete','done');
-  select count(*) into v_cancelled from public.meetings where business_id = p_business_id and lower(status) in ('cancelled','canceled');
-  select count(*) into v_overdue from public.meetings where business_id = p_business_id and (date + start_time) < now() and lower(status) not in ('cancelled','canceled','completed','complete','done');
-  select coalesce(jsonb_agg(jsonb_build_object('status',status,'count',cnt) order by status),'[]'::jsonb) into v_by_status from (select coalesce(nullif(status,''),'unknown') status,count(*) cnt from public.meetings where business_id=p_business_id group by status) s;
-  select coalesce(jsonb_agg(jsonb_build_object('staff_id',staff_id,'count',cnt) order by cnt desc),'[]'::jsonb) into v_by_staff from (select staff_id,count(*) cnt from public.meetings where business_id=p_business_id group by staff_id) s;
-  select coalesce(jsonb_agg(jsonb_build_object('date',meeting_date,'count',cnt) order by meeting_date),'[]'::jsonb) into v_daily from (select date meeting_date,count(*) cnt from public.meetings where business_id=p_business_id and date >= current_date - 30 group by date) d;
-  return jsonb_build_object('total_meetings',v_total,'completed_meetings',v_completed,'upcoming_meetings',v_upcoming,'cancelled_meetings',v_cancelled,'overdue_meetings',v_overdue,'by_status',v_by_status,'by_staff',v_by_staff,'daily',v_daily,'generated_at',now());
+  select min(s.business_id) into v_business_id from public.staff s
+  where s.user_id=auth.uid() and s.is_active IS TRUE and s.active IS TRUE
+  having count(DISTINCT s.business_id)=1;
+  if v_business_id is null then raise exception 'Not authorized' using errcode='42501'; end if;
+  return public.meeting_analytics(v_business_id);
 end;
 $$;
 
