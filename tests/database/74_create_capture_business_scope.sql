@@ -15,7 +15,8 @@ BEGIN
      OR position('s.business_id = p_business_id' IN v_definition) = 0
      OR position('COALESCE(s.is_active, true)' IN v_definition) = 0
      OR position('COALESCE(s.active, true)' IN v_definition) = 0
-     OR position('m.business_id = p_business_id' IN v_definition) = 0 THEN
+     OR position('m.business_id = p_business_id' IN v_definition) = 0
+     OR position('p_capture_type IS NULL' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: capture creation must bind the actor and optional meeting to the explicit business';
   END IF;
 
