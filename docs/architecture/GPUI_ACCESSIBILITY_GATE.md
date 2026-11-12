@@ -9,8 +9,8 @@ GPUI exposes its accessibility tree through AccessKit. That integration does not
 ## Required behavior
 
 - Every pointer-operable navigation item and action has an equivalent keyboard path.
-- Tab and Shift+Tab follow a predictable order; focus is visible and never disappears behind a panel.
-- Enter and Space activate focused controls.
+- Tab and Shift+Tab follow the rendered navigation order; focus receives a visible border treatment and never disappears behind a panel.
+- Enter and Space activate focused navigation destinations through the same state transition as mouse activation.
 - Escape closes transient surfaces and restores focus to the trigger where appropriate.
 - Navigation exposes its role, accessible name and selected/current state.
 - Loading, empty, error and stale-data states are meaningful text in the accessibility tree.
@@ -48,8 +48,8 @@ Do not add an authenticated data client until the server contract, token storage
 ## Current certification status
 
 - Static shell: present.
-- Interactive mouse navigation: implemented in the prototype.
-- Keyboard actions and explicit Tab/Shift+Tab bindings: not implemented.
+- Interactive mouse and keyboard navigation: implemented in the prototype; not runtime-certified.
+- Keyboard event handling for Tab, Shift+Tab, Enter and Space: implemented in the prototype; runtime verification remains outstanding.
 - Accessibility semantics: not certified. The pinned GPUI 0.2.2 `Stateful` API documents focus and click behavior, but does not expose the newer role/ARIA builder methods used by later GPUI releases. Do not call this screen-reader accessible until a compatible semantic API is established.
 - Screen-reader verification: not run.
 - Cross-platform verification: not run.
