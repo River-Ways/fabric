@@ -26,7 +26,9 @@ BEGIN
     AND p.pronargs = 9;
 
   IF v_old_count <> 0 OR v_new_count <> 1
-     OR position('WHERE cs.business_id = p_business_id' IN v_definition) = 0
+     OR position('s.business_id = p_business_id' IN v_definition) = 0
+     OR position('s.user_id = auth.uid()' IN v_definition) = 0
+     OR position('COALESCE(s.is_active, s.active, true)' IN v_definition) = 0
      OR position('p_business_id uuid' IN v_definition) = 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: create_requisition must require one explicit business-scoped RPC signature';
@@ -49,14 +51,16 @@ BEGIN
     'WHERE s.id = p_assigned_staff_id' IN v_definition
   );
   v_actor_lookup := position(
-    'FROM public.get_current_staff() cs' IN v_definition
+    'FROM public.staff s' IN v_definition
   );
   v_business_scope := position(
-    'WHERE cs.business_id = v_assignee.business_id' IN v_definition
+    's.business_id = v_assignee.business_id' IN v_definition
   );
 
   IF v_assignee_lookup = 0 OR v_actor_lookup = 0 OR v_business_scope = 0
-     OR v_assignee_lookup >= v_actor_lookup THEN
+     OR v_assignee_lookup >= v_actor_lookup
+     OR position('s.user_id = auth.uid()' IN v_definition) = 0
+     OR position('COALESCE(s.is_active, s.active, true)' IN v_definition) = 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: create_field_visit must resolve assignee tenant before caller authority';
   END IF;
