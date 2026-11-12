@@ -78,7 +78,8 @@
     "1001_documents_storage_bucket.sql",
     "082_schema_drift_repair.sql",
     "20261112220000_capture_attachment_creation_business_scope.sql",
-    "20261112230000_capture_attachment_target_row_business_scope.sql"
+    "20261112230000_capture_attachment_target_row_business_scope.sql",
+    "20261112240000_accounting_ledger_business_scope.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
