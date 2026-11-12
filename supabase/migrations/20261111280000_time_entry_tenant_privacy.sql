@@ -362,81 +362,8 @@ GRANT EXECUTE ON FUNCTION public.stop_time_tracking(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.add_manual_time_entry(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]) TO authenticated;
 
 
--- Harden the legacy read RPCs too: they remain callable by authenticated clients,
--- but return only the caller's active staff records and have a fixed search_path.
-CREATE OR REPLACE FUNCTION public.get_active_time_entry()
-RETURNS public.time_entries
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, auth, pg_temp
-AS $$
-DECLARE
-  v_entry public.time_entries%ROWTYPE;
-BEGIN
-  IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
-  END IF;
-  SELECT te.* INTO v_entry
-  FROM public.time_entries te
-  JOIN public.staff s ON s.id = te.staff_id
-  WHERE s.user_id = auth.uid()
-    AND COALESCE(s.active, TRUE) = TRUE
-    AND COALESCE(s.is_active, TRUE) = TRUE
-    AND te.status = 'active'
-  ORDER BY te.start_time DESC
-  LIMIT 1;
-  RETURN v_entry;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.get_time_entries_range(
-  p_start_date DATE,
-  p_end_date DATE
-)
-RETURNS TABLE (
-  id UUID,
-  description TEXT,
-  start_time TIMESTAMPTZ,
-  end_time TIMESTAMPTZ,
-  duration_minutes INTEGER,
-  billable BOOLEAN,
-  tags TEXT[],
-  task_title TEXT,
-  project_name TEXT
-)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, auth, pg_temp
-AS $$
-BEGIN
-  IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
-  END IF;
-  IF p_start_date IS NULL OR p_end_date IS NULL
-     OR p_end_date < p_start_date
-     OR p_end_date - p_start_date > 92 THEN
-    RAISE EXCEPTION 'Choose a valid date range of 93 days or fewer' USING ERRCODE = '22023';
-  END IF;
-  RETURN QUERY
-  SELECT
-    te.id, te.description, te.start_time, te.end_time,
-    te.duration_minutes::INTEGER, te.billable, te.tags,
-    t.title, p.name
-  FROM public.time_entries te
-  JOIN public.staff s ON s.id = te.staff_id
-  LEFT JOIN public.tasks t ON t.id = te.task_id
-  LEFT JOIN public.projects p ON p.id = te.project_id
-  WHERE s.user_id = auth.uid()
-    AND COALESCE(s.active, TRUE) = TRUE
-    AND COALESCE(s.is_active, TRUE) = TRUE
-    AND te.start_time >= p_start_date::TIMESTAMP
-    AND te.start_time < (p_end_date + 1)::TIMESTAMP
-    AND te.status = 'stopped'
-  ORDER BY te.start_time DESC;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.get_active_time_entry() FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.get_time_entries_range(DATE, DATE) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_active_time_entry() TO authenticated;
-GRANT EXECUTE ON FUNCTION public.get_time_entries_range(DATE, DATE) TO authenticated;
+-- Retire legacy read RPCs that select across every workspace attached to
+-- auth.uid(). The UI now queries the active business and employee explicitly;
+-- the redesign-base migration provides a business-scoped active-timer RPC.
+DROP FUNCTION IF EXISTS public.get_active_time_entry();
+DROP FUNCTION IF EXISTS public.get_time_entries_range(DATE, DATE);
