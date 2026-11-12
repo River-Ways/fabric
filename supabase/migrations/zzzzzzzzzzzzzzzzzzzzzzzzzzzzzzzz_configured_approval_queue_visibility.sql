@@ -82,6 +82,10 @@ AS $$
             ELSE configured.ordinal::INTEGER
           END = GREATEST(COALESCE(a.current_step, 1), 1)
             AND (
+              NULLIF(configured.approver->>'role', '') IS NOT NULL
+              OR NULLIF(configured.approver->>'user_id', '') IS NOT NULL
+            )
+            AND (
               NULLIF(configured.approver->>'role', '') IS NULL
               OR (configured.approver->>'role') IS NOT DISTINCT FROM actor.role
             )
