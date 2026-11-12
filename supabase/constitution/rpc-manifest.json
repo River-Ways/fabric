@@ -445,11 +445,11 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261112290000_business_search_workspace_scope.sql",
       "frontend_referenced": true,
       "name": "business_search",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "p_business_id uuid, p_query text, p_types text[] DEFAULT NULL, p_limit integer DEFAULT 20"
     },
     {
       "defined_in": "zz_rpc_role_authorization_closure.sql",
