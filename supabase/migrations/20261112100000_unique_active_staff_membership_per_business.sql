@@ -1,6 +1,6 @@
--- Enforce one unambiguous active employee identity per user and business.
--- RPCs that resolve a caller's staff row must never choose an arbitrary duplicate.
--- The predicate matches the application/database active-state convention:
+-- Add an explicit partial uniqueness guard for active employee identities.
+-- The base schema also enforces UNIQUE (business_id, user_id) across all rows;
+-- this index documents and reinforces the authorization-relevant active predicate.
 -- NULL means legacy-unset and therefore remains active unless either flag is false.
 
 DO $preflight$
@@ -34,4 +34,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS staff_one_active_membership_per_user_business_
     AND COALESCE(is_active, TRUE) = TRUE;
 
 COMMENT ON INDEX public.staff_one_active_membership_per_user_business_uidx IS
-  'Prevents ambiguous active staff identity resolution within a business; inactive historical rows remain permitted.';
+  'Explicit active-membership uniqueness guard; the base UNIQUE (business_id, user_id) constraint remains the stronger all-row lifecycle invariant.';
