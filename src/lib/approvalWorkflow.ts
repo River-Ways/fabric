@@ -180,6 +180,9 @@ export async function createApprovalRequest(
   // silently collapse into a one-step approval.
   const rule = await getApprovalRule(businessId, type, amount)
   const configuredApprovers = rule?.required_approvers || []
+  if (rule && !Array.isArray(configuredApprovers)) {
+    throw new Error('The matching approval rule has an invalid approver configuration.')
+  }
   if (rule && configuredApprovers.length === 0) {
     throw new Error('The matching approval rule has no configured approver steps.')
   }
