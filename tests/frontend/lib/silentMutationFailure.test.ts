@@ -138,6 +138,7 @@ describe('no mutation reports success it did not verify', () => {
     // would turn a configured multi-approver control into a weaker workflow.
     expect(fn).toMatch(/const rule = await getApprovalRule\(businessId, type, amount\)/)
     expect(fn).toMatch(/const configuredApprovers = rule\?\.required_approvers \|\| \[\]/)
+    expect(fn).toMatch(/Every approval step must identify an approver role or a specific user/)
     expect(fn).toMatch(/Number\.isInteger\(level\) && level > 0/)
     expect(fn).toMatch(/const orderedLevels = \[\.\.\.configuredLevels\]\.sort/)
     expect(fn).toMatch(/level !== index \+ 1/)
