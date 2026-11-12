@@ -16,8 +16,8 @@ BEGIN
   LOOP
     SELECT pg_get_functiondef(f.proc) INTO d;
     IF position('auth.uid()' IN d)=0 OR position('business_id' IN d)=0
-       OR position('s.is_active' IN d)=0 OR position('s.active' IN d)=0 THEN
-      RAISE EXCEPTION 'Target-row tenant authorization missing in %',f.proc;
+       OR position('s.is_active IS TRUE' IN d)=0 OR position('s.active IS TRUE' IN d)=0 THEN
+      RAISE EXCEPTION 'Target-row active-tenant authorization missing in %',f.proc;
     END IF;
     IF NOT has_function_privilege('authenticated',f.proc,'EXECUTE')
        OR has_function_privilege('anon',f.proc,'EXECUTE') THEN
