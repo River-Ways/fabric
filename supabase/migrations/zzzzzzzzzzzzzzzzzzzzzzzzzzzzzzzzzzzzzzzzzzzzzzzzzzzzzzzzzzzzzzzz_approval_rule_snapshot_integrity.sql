@@ -18,6 +18,7 @@ DECLARE
   v_approver JSONB;
   v_ordinal BIGINT;
   v_level_text TEXT;
+  v_configured RECORD;
 BEGIN
   SELECT rule.* INTO v_rule
   FROM public.approval_rules rule
@@ -35,17 +36,22 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF jsonb_typeof(v_rule.required_approvers) IS DISTINCT FROM 'array'
-     OR jsonb_array_length(v_rule.required_approvers) = 0 THEN
+  IF jsonb_typeof(v_rule.required_approvers) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'The matching approval rule approvers must be a JSON array'
+      USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_array_length(v_rule.required_approvers) = 0 THEN
     RAISE EXCEPTION 'The matching approval rule must contain at least one approver step'
       USING ERRCODE = '22023';
   END IF;
 
-  FOR v_approver, v_ordinal IN
+  FOR v_configured IN
     SELECT configured.approver, configured.ordinal
     FROM jsonb_array_elements(v_rule.required_approvers)
       WITH ORDINALITY AS configured(approver, ordinal)
   LOOP
+    v_approver := v_configured.approver;
+    v_ordinal := v_configured.ordinal;
     IF jsonb_typeof(v_approver) IS DISTINCT FROM 'object' THEN
       RAISE EXCEPTION 'Approval rule step % must be an object', v_ordinal
         USING ERRCODE = '22023';
