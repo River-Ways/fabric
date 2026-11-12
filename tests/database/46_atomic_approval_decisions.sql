@@ -172,6 +172,42 @@ INSERT INTO public.expense_claims (
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- A dedicated rule exercises role-specific sequencing. The owner is broadly
+-- authorized but must not be able to skip the configured manager first step.
+INSERT INTO public.approval_rules (
+  business_id, name, type, min_amount, max_amount, required_approvers, active
+) VALUES (
+  'e4602000-0000-0000-0000-000000000001',
+  'Step authority regression',
+  'expense',
+  300,
+  500,
+  '[{"level":1,"role":"manager"},{"level":2,"role":"owner"}]'::jsonb,
+  TRUE
+);
+
+INSERT INTO public.approvals (
+  id, business_id, entity_type, entity_id, requester_id,
+  current_step, total_steps, status, amount, description
+) VALUES (
+  'e4603000-0000-0000-0000-000000000007',
+  'e4602000-0000-0000-0000-000000000001',
+  'expense',
+  'e4604000-0000-0000-0000-000000000007',
+  'e4600000-0000-0000-0000-000000000002',
+  1, 2, 'pending', 400, 'Configured manager then owner approval'
+);
+
+INSERT INTO public.expense_claims (
+  id, business_id, staff_id, amount, description, status, expense_date, approval_id
+) VALUES (
+  'e4604000-0000-0000-0000-000000000007',
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000002',
+  400, 'Configured two-step approval fixture', 'pending', CURRENT_DATE,
+  'e4603000-0000-0000-0000-000000000007'
+);
+
 SET LOCAL ROLE authenticated;
 SELECT set_config(
   'request.jwt.claims',
