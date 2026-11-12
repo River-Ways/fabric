@@ -69,7 +69,7 @@ interface Props {
   onClose: () => void
 }
 
-export default function VoiceCapture({ onComplete, onClose }: Props) {
+export default function VoiceCapture({ businessId, onComplete, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>('permission')
   const [error, setError] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
