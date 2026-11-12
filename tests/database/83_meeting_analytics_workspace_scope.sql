@@ -23,7 +23,7 @@ BEGIN
    RAISE EXCEPTION 'TEST FAIL: business-id analytics does not require active membership';
  END IF;
  SELECT pg_get_functiondef('public.meeting_analytics()'::regprocedure) INTO v_def;
- IF position('HAVING count(DISTINCT s.business_id)=1' IN v_def)=0
+ IF position('having count(DISTINCT s.business_id)=1' IN v_def)=0
    OR position('s.is_active IS TRUE' IN v_def)=0 OR position('s.active IS TRUE' IN v_def)=0 THEN
    RAISE EXCEPTION 'TEST FAIL: no-arg analytics must require a unique active workspace';
  END IF;
