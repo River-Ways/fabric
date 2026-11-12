@@ -1040,7 +1040,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20261112250000_demand_workflow_business_scope.sql",
       "frontend_referenced": true,
       "name": "create_lead_request",
       "security_sensitive": true,
@@ -1082,7 +1082,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20261112250000_demand_workflow_business_scope.sql",
       "frontend_referenced": true,
       "name": "create_quote",
       "security_sensitive": true,
@@ -1110,7 +1110,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20261112250000_demand_workflow_business_scope.sql",
       "frontend_referenced": true,
       "name": "create_sales_order",
       "security_sensitive": true,
@@ -1257,14 +1257,14 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20261112250000_demand_workflow_business_scope.sql",
       "frontend_referenced": true,
       "name": "demand_pipeline",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20261112250000_demand_workflow_business_scope.sql",
       "frontend_referenced": true,
       "name": "demand_revenue",
       "security_sensitive": true,
@@ -4239,7 +4239,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20261112250000_demand_workflow_business_scope.sql",
       "frontend_referenced": true,
       "name": "transition_demand",
       "security_sensitive": true,
