@@ -63,11 +63,21 @@ BEGIN
   IF v_ref IS NOT NULL THEN
     SELECT * INTO v_existing
     FROM public.payments
-    WHERE business_id = v_bid AND reference = v_ref
-    ORDER BY created_at DESC
+    WHERE business_id = v_bid
+      AND invoice_id = p_invoice_id
+      AND reference = v_ref
+    ORDER BY date DESC, id DESC
     LIMIT 1;
     IF FOUND THEN
-      RETURN jsonb_build_object('ok',true,'already',true,'payment_id',v_existing.id,'amount',v_existing.amount);
+      IF v_existing.amount IS DISTINCT FROM p_amount
+         OR v_existing.payment_method IS DISTINCT FROM v_method THEN
+        RETURN jsonb_build_object('ok',false,'error','PAYMENT_REFERENCE_CONFLICT');
+      END IF;
+      RETURN jsonb_build_object(
+        'ok',true,'idempotent',true,'payment_id',v_existing.id,
+        'amount_paid',v_invoice.amount_paid,'balance',v_invoice.balance,
+        'status',v_invoice.status
+      );
     END IF;
   END IF;
 
