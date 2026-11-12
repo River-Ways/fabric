@@ -24,7 +24,12 @@ BEGIN
      OR position('COALESCE(s.active, s.is_active, true)' IN v_definition) = 0
      OR position('v_staff.role NOT IN (''owner'',''admin'',''manager'')' IN v_definition) = 0
      OR position('OVERPAYMENT_NOT_ALLOWED' IN v_definition) = 0
-     OR position('DUPLICATE_PAYMENT_REFERENCE' IN v_definition) = 0 THEN
+     OR position('DUPLICATE_PAYMENT_REFERENCE' IN v_definition) = 0
+     OR position('AND invoice_id = p_invoice_id' IN v_definition) = 0
+     OR position('PAYMENT_REFERENCE_CONFLICT' IN v_definition) = 0
+     OR position('v_existing.amount IS DISTINCT FROM p_amount' IN v_definition) = 0
+     OR position('v_existing.payment_method IS DISTINCT FROM v_method' IN v_definition) = 0
+     OR position('idempotent' IN v_definition) = 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: invoice payment must lock target first, authorize active tenant finance actor and preserve payment controls';
   END IF;
