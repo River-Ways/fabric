@@ -31,8 +31,8 @@ BEGIN
   FROM public.staff s
   WHERE s.user_id = auth.uid()
     AND s.business_id = p_business_id
-    AND COALESCE(s.is_active, s.active, true) = true
-    AND COALESCE(s.active, s.is_active, true) = true
+    AND s.is_active IS TRUE
+    AND s.active IS TRUE
   LIMIT 1;
 
   IF v_staff.id IS NULL THEN
@@ -95,8 +95,8 @@ BEGIN
   SELECT * INTO v_assignee
   FROM public.staff s
   WHERE s.id = p_assigned_staff_id
-    AND COALESCE(s.is_active, true)
-    AND COALESCE(s.active, true);
+    AND s.is_active IS TRUE
+    AND s.active IS TRUE;
 
   IF v_assignee.id IS NULL THEN
     RAISE EXCEPTION 'INVALID_ASSIGNEE' USING ERRCODE = 'P0001';
@@ -106,8 +106,8 @@ BEGIN
   FROM public.staff s
   WHERE s.user_id = auth.uid()
     AND s.business_id = v_assignee.business_id
-    AND COALESCE(s.is_active, s.active, true) = true
-    AND COALESCE(s.active, s.is_active, true) = true
+    AND s.is_active IS TRUE
+    AND s.active IS TRUE
   LIMIT 1;
 
   IF v_staff.id IS NULL
