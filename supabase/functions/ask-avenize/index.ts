@@ -26,7 +26,7 @@ function priorities(ctx:Ctx){
   return p.sort((a,b)=>b.score-a.score).slice(0,3)
 }
 
-async function reason(q:string,ctx:Ctx,userClient:any){
+async function reason(q:string,ctx:Ctx,userClient:any,businessId:string){
   const s=q.toLowerCase();const r=find(ctx,['revenue','income','sales']);const cash=find(ctx,['cashflow','cash flow','cash','net cash']);const p=priorities(ctx);const top=p[0]
   const has=(...x:string[])=>x.some(k=>s.includes(k))
   if(has('how is my business','how is the business','business doing','business health','overall health','state of my business')){
@@ -51,7 +51,7 @@ async function reason(q:string,ctx:Ctx,userClient:any){
   if ((entityMatch || bareName) && (entityMatch ? entityMatch[1].trim() : query).length >= 2) {
     const term = (entityMatch ? entityMatch[1] : query).trim()
     let found:any = null
-    try { const r = await userClient.rpc('business_search', { p_query: term, p_limit: 12 }); found = r.data } catch (error) { console.error('[ask-avenize/search]', error) }
+    try { const r = await userClient.rpc('business_search', { p_business_id: businessId, p_query: term, p_limit: 12 }); found = r.data } catch (error) { console.error('[ask-avenize/search]', error) }
     const results:any[] = Array.isArray(found?.results) ? found.results : []
     if (found?.authorized === false) {
       return { intent:'entity', confidence:'low', sources:[], objects:[], answer:'I could not check your business records just now. Nothing was changed.' }
@@ -82,12 +82,18 @@ Deno.serve(async(req:Request)=>{
   const userClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}});const service=createClient(url,serviceKey);const started=Date.now()
   try{
     const {data:ud}=await userClient.auth.getUser();const user=ud?.user;if(!user)return reply({error:'Unauthorized'},401)
-    const {data:staff}=await userClient.from('staff').select('id,business_id').eq('user_id',user.id).limit(1).maybeSingle();if(!staff?.business_id)return reply({error:'No business membership.'},403)
-    let body:any;try{body=await req.json()}catch{return reply({error:'Invalid JSON'},400)};const q=String(body.question||'').trim();if(!q)return reply({error:'Ask a question.'},400);if(q.length>2000)return reply({error:'Question too long.'},400)
+    let body:any;try{body=await req.json()}catch{return reply({error:'Invalid JSON'},400)}
+    const q=String(body.question||'').trim();if(!q)return reply({error:'Ask a question.'},400);if(q.length>2000)return reply({error:'Question too long.'},400)
+    const requestedBusinessId=typeof body.business_id==='string'?body.business_id.trim():''
+    let staffQuery=userClient.from('staff').select('id,business_id').eq('user_id',user.id).eq('is_active',true).eq('active',true)
+    if(requestedBusinessId)staffQuery=staffQuery.eq('business_id',requestedBusinessId)
+    const {data:staffRows}=await staffQuery.limit(2)
+    const staff=staffRows?.length===1?staffRows[0]:null
+    if(!staff?.business_id)return reply({error:requestedBusinessId?'No active membership in the selected workspace.':'Select a workspace before asking Sarah.'},403)
     const {count}=await service.from('copilot_messages').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).eq('role','user').gte('created_at',new Date(new Date().setHours(0,0,0,0)).toISOString());if((count??0)>=CAP)return reply({error:`Daily limit reached (${CAP} questions per business). Try again tomorrow.`},429)
-    const [h,m,r,b,i,bs]=await Promise.allSettled([userClient.rpc('current_business_health',{p_business_id:staff.business_id}),userClient.rpc('current_metrics',{p_business_id:staff.business_id}),userClient.rpc('open_recommendations',{p_business_id:staff.business_id}),userClient.rpc('business_brain',{p_business_id:staff.business_id}),userClient.from('invoices').select('id',{count:'exact',head:true}).lt('due_date',new Date().toISOString()).in('status',['sent','overdue','partial']),userClient.from('businesses').select('name,currency').eq('id',staff.business_id).maybeSingle()])
+    const [h,m,r,b,i,bs]=await Promise.allSettled([userClient.rpc('current_business_health',{p_business_id:staff.business_id}),userClient.rpc('current_metrics',{p_business_id:staff.business_id}),userClient.rpc('open_recommendations',{p_business_id:staff.business_id}),userClient.rpc('business_brain',{p_business_id:staff.business_id}),userClient.from('invoices').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).lt('due_date',new Date().toISOString()).in('status',['sent','overdue','partial']),userClient.from('businesses').select('name,currency').eq('id',staff.business_id).maybeSingle()])
     const hr=h.status==='fulfilled'?h.value.data:null;const ctx:Ctx={businessName:bs.status==='fulfilled'?bs.value.data?.name??null:null,currency:bs.status==='fulfilled'?bs.value.data?.currency??'NGN':'NGN',state:b.status==='fulfilled'?(b.value.data?.state?.state??b.value.data?.business_state?.state??null):null,health:(Array.isArray(hr)?hr[0]?.overall_score:hr?.overall_score)??null,metrics:m.status==='fulfilled'?(m.value.data||[]):[],recommendations:r.status==='fulfilled'?(r.value.data||[]):[],nba:b.status==='fulfilled'?(b.value.data?.next_best_action??b.value.data?.nba??null):null,overdue:i.status==='fulfilled'?(i.value.count??null):null}
-    const result=await reason(q,ctx,userClient);const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
+    const result=await reason(q,ctx,userClient,staff.business_id);const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
     await service.from('copilot_messages').insert([{business_id:staff.business_id,user_id:user.id,role:'user',content:q,context_snapshot:snap},{business_id:staff.business_id,user_id:user.id,role:'assistant',content:result.answer,provider:'native',sources:result.sources,intent:result.intent,context_snapshot:snap}])
     try{await service.rpc('emit_platform_activity',{p_event_type:'ai.completed',p_feature:'ask-avenize',p_business_id:staff.business_id,p_result:'completed',p_severity:'info',p_service:'edge-fn',p_correlation_id:null,p_payload:{intent:result.intent,provider:'native',duration_ms:Date.now()-started}})}catch{}
     return reply({answer:result.answer,sources:result.sources,intent:result.intent,confidence:result.confidence,provider:'native',assistant:'Sarah',objects:(result as any).objects??[]})
