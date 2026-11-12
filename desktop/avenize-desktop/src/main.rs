@@ -133,6 +133,9 @@ impl Render for AvenizeDesktop {
                     )
                     .child(
                         div()
+                            .id("key-metrics")
+                            .role(Role::Group)
+                            .aria_label("Key metrics")
                             .flex()
                             .flex_row()
                             .gap_3()
@@ -142,6 +145,9 @@ impl Render for AvenizeDesktop {
                     )
                     .child(
                         div()
+                            .id("attention-panel")
+                            .role(Role::Region)
+                            .aria_label(section_attention_title(selected_section))
                             .flex()
                             .flex_col()
                             .gap_3()
@@ -155,9 +161,7 @@ impl Render for AvenizeDesktop {
                                     .text_color(rgb(0x9AA79E))
                                     .child(section_attention_copy(selected_section)),
                             )
-                            .children(section_attention_rows(selected_section).into_iter().map(
-                                |row| attention_row(row),
-                            )),
+                            .child(attention_list(selected_section)),
                     )
                     .child(
                         div()
@@ -283,8 +287,20 @@ fn section_attention_rows(section: DesktopSection) -> [&'static str; 3] {
     }
 }
 
+fn attention_list(section: DesktopSection) -> impl IntoElement {
+    div()
+        .id("attention-items")
+        .role(Role::List)
+        .aria_label("Priority items")
+        .flex()
+        .flex_col()
+        .children(section_attention_rows(section).into_iter().map(attention_row))
+}
+
 fn attention_row(label: &'static str) -> impl IntoElement {
     div()
+        .id(label)
+        .role(Role::ListItem)
         .flex()
         .flex_row()
         .items_center()
@@ -318,6 +334,9 @@ fn section_description(section: DesktopSection) -> &'static str {
 
 fn metric_card(label: &'static str, value: &'static str, detail: &'static str) -> impl IntoElement {
     div()
+        .id(label)
+        .role(Role::Group)
+        .aria_label(label)
         .flex()
         .flex_col()
         .flex_1()

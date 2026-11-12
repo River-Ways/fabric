@@ -13,6 +13,7 @@
 - Navigation and main content expose meaningful landmark roles and names.
 - Every navigation control exposes a button role, stable ID, accessible name and a description identifying the current section.
 - The page title is exposed as a level-one heading.
+- Key metrics are exposed as a named group; the attention panel is a named region with a labelled list and list items.
 - Loading, empty, error and stale-data states are meaningful text in the accessibility tree.
 - No state is communicated by color alone.
 - Text remains usable at increased system text scaling; contrast meets WCAG 2.2 AA for text and essential UI boundaries.
@@ -72,6 +73,7 @@ Do not add an authenticated data client until the server contract, token storage
 - GPUI-CE dependency declarations: updated and pinned to matching published core/platform releases; compilation not yet verified.
 - Navigation landmark and accessible button roles/names/descriptions: implemented in code; runtime tree not yet inspected.
 - Main landmark and level-one heading: implemented in code; runtime tree not yet inspected.
+- Named metric group, attention region, and priority list/list-item semantics: implemented in code; runtime tree not yet inspected.
 - Pointer and keyboard activation: implemented in code; runtime not verified.
 - Accessibility action dispatch: wired through the GPUI click handler; runtime not verified.
 - Keyboard-only focus traversal: implemented in code; runtime not verified.
