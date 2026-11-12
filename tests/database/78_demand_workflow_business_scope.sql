@@ -15,7 +15,9 @@ BEGIN
   FOREACH v_signature IN ARRAY v_signatures LOOP
     EXECUTE format('SELECT pg_get_functiondef(%L::regprocedure)',v_signature) INTO v_def;
     IF position('s.user_id=auth.uid()' IN v_def)=0
-       OR position('s.business_id=v_business' IN v_def)=0
+       OR (CASE WHEN v_signature IN ('public.demand_pipeline(uuid)','public.demand_revenue(uuid,timestamptz,timestamptz)')
+                THEN position('s.business_id=p_business' IN v_def)=0
+                ELSE position('s.business_id=v_business' IN v_def)=0 END)
        OR position('s.is_active IS TRUE' IN v_def)=0
        OR position('s.active IS TRUE' IN v_def)=0
        OR position('get_current_staff()' IN v_def)>0 THEN
