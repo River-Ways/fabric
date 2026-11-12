@@ -197,4 +197,64 @@ BEGIN
 END
 $rpc_overload_contract$;
 
+
+-- Time-off RPCs must bind every request and decision to the explicit active
+-- workspace; the old auth.uid()-only overloads are not retained.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','77777777-7777-7777-7777-777777777702','role','authenticated')::TEXT,FALSE);
+SELECT public.request_time_off(
+  'vacation', CURRENT_DATE + 30, CURRENT_DATE + 31,
+  'Workspace-scoped leave request',
+  '77777777-0000-0000-0000-000000000001'
+);
+
+DO $time_off_cross_tenant$
+BEGIN
+  BEGIN
+    PERFORM public.request_time_off(
+      'vacation', CURRENT_DATE + 40, CURRENT_DATE + 41,
+      'Wrong workspace request',
+      '77777777-0000-0000-0000-000000000002'
+    );
+    RAISE EXCEPTION 'TEST FAIL: employee requested leave in another business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: cross-business leave request denied';
+  END;
+END
+$time_off_cross_tenant$;
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','77777777-7777-7777-7777-777777777703','role','authenticated')::TEXT,FALSE);
+SELECT public.approve_time_off(
+  (SELECT id FROM public.time_off_requests
+   WHERE staff_id = '77777777-0000-0000-0000-000000000102'
+     AND start_date = CURRENT_DATE + 30),
+  '77777777-0000-0000-0000-000000000001'
+);
+
+DO $time_off_approved$
+BEGIN
+  IF (SELECT status FROM public.time_off_requests
+      WHERE staff_id = '77777777-0000-0000-0000-000000000102'
+        AND start_date = CURRENT_DATE + 30) <> 'approved' THEN
+    RAISE EXCEPTION 'TEST FAIL: authorized workspace manager could not approve leave';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND ((p.proname = 'request_time_off' AND p.pronargs = 4)
+        OR (p.proname = 'approve_time_off' AND p.pronargs = 1)
+        OR (p.proname = 'deny_time_off' AND p.pronargs = 2))
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: unscoped legacy time-off RPC overload remains';
+  END IF;
+  RAISE NOTICE 'PASS: time-off request and approval are workspace-scoped';
+END
+$time_off_approved$;
+RESET ROLE;
+
 ROLLBACK;
