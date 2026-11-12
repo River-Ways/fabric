@@ -2477,10 +2477,12 @@ export interface MeetingAnalytics {
 }
 
 export async function fetchMeetingAnalytics(
-  periodDays = 30
+  periodDays = 30,
+  businessId?: string | null,
 ): Promise<MeetingAnalytics | null> {
   try {
     const { data, error } = await supabase.rpc('meeting_analytics', {
+      p_business_id: businessId ?? null,
       p_period_days: periodDays,
     })
     if (error) {
