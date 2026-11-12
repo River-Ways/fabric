@@ -5,7 +5,7 @@
 
 use avenize_core::DesktopSection;
 use gpui::{
-    App, Bounds, Context, Render, SharedString, Window, WindowBounds, WindowOptions, Role, div,
+    App, Bounds, Context, Render, SharedString, Window, WindowBounds, WindowOptions, div,
     prelude::*, px, rgb, size,
 };
 use gpui_platform::application;
@@ -164,12 +164,9 @@ fn sidebar_item(
 
     div()
         .id(section.key())
-        .role(Role::Button)
-        .aria_label(section.label())
-        .aria_selected(selected)
         .focusable()
         .tab_stop(true)
-        .focus_visible(|style| style.border_color(rgb(0xD7FB69)))
+        .focus(|style| style.border_color(rgb(0xD7FB69)))
         .hover(|style| style.bg(rgb(0x253229)))
         .cursor_pointer()
         .w_full()

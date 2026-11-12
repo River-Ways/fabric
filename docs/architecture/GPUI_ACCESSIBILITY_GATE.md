@@ -1,7 +1,7 @@
 # GPUI desktop accessibility and interaction gate
 
 **Applies to:** `experiment/rust-gpui-desktop-foundation`  
-**Status:** Acceptance criteria; not yet implemented or certified  
+**Status:** Partially implemented; not yet certified  
 **Scope:** First interactive desktop vertical slice only
 
 GPUI exposes its accessibility tree through AccessKit. That integration does not automatically make custom controls accessible: the application must supply meaningful semantics and respond to keyboard and assistive-technology actions.
@@ -48,11 +48,11 @@ Do not add an authenticated data client until the server contract, token storage
 ## Current certification status
 
 - Static shell: present.
-- Interactive navigation: not implemented.
-- Keyboard actions: not implemented.
-- AccessKit semantics: not implemented/verified.
+- Interactive mouse navigation: implemented in the prototype.
+- Keyboard actions and explicit Tab/Shift+Tab bindings: not implemented.
+- Accessibility semantics: not certified. The pinned GPUI 0.2.2 `Stateful` API documents focus and click behavior, but does not expose the newer role/ARIA builder methods used by later GPUI releases. Do not call this screen-reader accessible until a compatible semantic API is established.
 - Screen-reader verification: not run.
 - Cross-platform verification: not run.
-- Rust compile/test: blocked by unavailable Rust toolchain / CI runner allocation.
+- Rust compile/test: blocked by unavailable Rust toolchain locally and GitHub Actions jobs completing with `runner_id: 0` and zero steps.
 
 This is a release gate, not a claim of completed accessibility.
