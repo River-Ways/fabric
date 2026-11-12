@@ -59,7 +59,7 @@ BEGIN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
-  IF p_media_type NOT IN ('recording', 'transcript', 'capture', 'chat_export') THEN
+  IF p_media_type IS NULL OR p_media_type NOT IN ('recording', 'transcript', 'capture', 'chat_export') THEN
     RAISE EXCEPTION 'Unsupported media type' USING ERRCODE = '23514';
   END IF;
 
