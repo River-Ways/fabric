@@ -335,4 +335,43 @@ $approval_sync$;
 
 RESET ROLE;
 
+
+-- The workspace-scope base introduced a five-argument direct-update overload.
+-- It must be retired so no authenticated caller can bypass the canonical
+-- approval decision ledger and configured approver chain.
+DO $canonical_timesheet_rpc$
+DECLARE
+  v_legacy_count INTEGER;
+  v_canonical_count INTEGER;
+  v_definition TEXT;
+BEGIN
+  SELECT count(*) INTO v_legacy_count
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname = 'decide_timesheet'
+    AND p.pronargs = 5;
+
+  SELECT count(*) INTO v_canonical_count
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname = 'decide_timesheet'
+    AND p.pronargs = 4;
+
+  SELECT pg_get_functiondef(p.oid) INTO v_definition
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname = 'decide_timesheet'
+    AND p.pronargs = 4;
+
+  IF v_legacy_count <> 0 OR v_canonical_count <> 1
+     OR position('decide_approval_request' IN COALESCE(v_definition, '')) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: timesheet decisions can bypass the canonical approval engine';
+  END IF;
+  RAISE NOTICE 'PASS: only the canonical approval-backed timesheet decision RPC remains';
+END
+$canonical_timesheet_rpc$;
+
 ROLLBACK;
