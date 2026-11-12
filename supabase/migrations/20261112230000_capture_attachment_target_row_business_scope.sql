@@ -16,7 +16,7 @@ BEGIN
   SELECT * INTO v_staff FROM public.staff s
    WHERE s.user_id = auth.uid() AND s.business_id = v_attachment.business_id
      AND s.id = v_attachment.staff_id
-     AND COALESCE(s.is_active,true) AND COALESCE(s.active,true)
+     AND s.is_active IS TRUE AND s.active IS TRUE
    LIMIT 1;
   IF v_staff.id IS NULL THEN RETURN false; END IF;
   UPDATE public.capture_attachments
@@ -42,7 +42,7 @@ BEGIN
   IF v_attachment.id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.staff s
      WHERE s.user_id=auth.uid() AND s.business_id=v_attachment.business_id
-       AND COALESCE(s.is_active,true) AND COALESCE(s.active,true)
+       AND s.is_active IS TRUE AND s.active IS TRUE
   ) THEN RETURN NULL; END IF;
   RETURN v_attachment.storage_path;
 END;
@@ -60,8 +60,8 @@ BEGIN
   SELECT business_id INTO v_event_business FROM public.business_events WHERE id=p_event_id;
   IF v_event_business IS NULL OR v_event_business IS DISTINCT FROM v_attachment.business_id
      OR NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid()
-       AND s.business_id=v_attachment.business_id AND COALESCE(s.is_active,true)
-       AND COALESCE(s.active,true)) THEN RETURN false; END IF;
+       AND s.business_id=v_attachment.business_id AND s.is_active IS TRUE
+       AND s.active IS TRUE) THEN RETURN false; END IF;
   UPDATE public.capture_attachments SET event_id=p_event_id
    WHERE id=p_attachment_id AND business_id=v_attachment.business_id;
   RETURN FOUND;
@@ -79,8 +79,8 @@ BEGIN
   SELECT * INTO v_attachment FROM public.capture_attachments WHERE id=p_attachment_id FOR UPDATE;
   IF v_attachment.id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid()
-      AND s.business_id=v_attachment.business_id AND COALESCE(s.is_active,true)
-      AND COALESCE(s.active,true)
+      AND s.business_id=v_attachment.business_id AND s.is_active IS TRUE
+      AND s.active IS TRUE
   ) THEN RETURN false; END IF;
   UPDATE public.capture_attachments SET entity_type=p_entity_type,entity_id=p_entity_id
    WHERE id=p_attachment_id AND business_id=v_attachment.business_id;
@@ -98,8 +98,8 @@ BEGIN
   SELECT * INTO v_attachment FROM public.capture_attachments WHERE id=p_attachment_id FOR UPDATE;
   IF v_attachment.id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid()
-      AND s.business_id=v_attachment.business_id AND COALESCE(s.is_active,true)
-      AND COALESCE(s.active,true)
+      AND s.business_id=v_attachment.business_id AND s.is_active IS TRUE
+      AND s.active IS TRUE
   ) THEN RETURN false; END IF;
   UPDATE public.capture_attachments SET transcript=p_transcript,transcript_status='completed'
    WHERE id=p_attachment_id AND business_id=v_attachment.business_id;
@@ -117,8 +117,8 @@ BEGIN
   SELECT * INTO v_attachment FROM public.capture_attachments WHERE id=p_attachment_id FOR UPDATE;
   IF v_attachment.id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid()
-      AND s.business_id=v_attachment.business_id AND COALESCE(s.is_active,true)
-      AND COALESCE(s.active,true)
+      AND s.business_id=v_attachment.business_id AND s.is_active IS TRUE
+      AND s.active IS TRUE
   ) THEN RETURN false; END IF;
   UPDATE public.capture_attachments SET ocr=p_ocr,ocr_status='completed'
    WHERE id=p_attachment_id AND business_id=v_attachment.business_id;
@@ -137,8 +137,8 @@ BEGIN
   SELECT business_id INTO v_business_id FROM public.business_events WHERE id=p_event_id;
   IF v_business_id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid()
-      AND s.business_id=v_business_id AND COALESCE(s.is_active,true)
-      AND COALESCE(s.active,true)
+      AND s.business_id=v_business_id AND s.is_active IS TRUE
+      AND s.active IS TRUE
   ) THEN RETURN; END IF;
   RETURN QUERY SELECT ca.* FROM public.capture_attachments ca
     WHERE ca.business_id=v_business_id AND ca.event_id=p_event_id
@@ -156,8 +156,8 @@ BEGIN
   SELECT * INTO v_attachment FROM public.capture_attachments WHERE id=p_attachment_id FOR UPDATE;
   IF v_attachment.id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid()
-      AND s.business_id=v_attachment.business_id AND COALESCE(s.is_active,true)
-      AND COALESCE(s.active,true)
+      AND s.business_id=v_attachment.business_id AND s.is_active IS TRUE
+      AND s.active IS TRUE
   ) THEN RETURN NULL; END IF;
   DELETE FROM public.capture_attachments
    WHERE id=p_attachment_id AND business_id=v_attachment.business_id
