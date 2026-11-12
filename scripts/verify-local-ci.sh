@@ -245,6 +245,7 @@ if [ "$WITH_DB" = "1" ]; then
         74_create_capture_business_scope
         75_capture_attachment_creation_business_scope
         76_capture_attachment_target_row_business_scope
+        77_accounting_ledger_business_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
