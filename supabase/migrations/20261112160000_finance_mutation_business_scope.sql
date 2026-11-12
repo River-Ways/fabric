@@ -1,4 +1,5 @@
--- Finance mutations must bind caller authority to the tenant owning the target row.
+-- Finance mutations must bind active caller authority to the tenant owning the target row.
+-- Preserve the established approval and OCR write contracts; only actor resolution changes.
 CREATE OR REPLACE FUNCTION public.approve_expense_claim(
   p_claim_id uuid,
   p_approved_by uuid,
@@ -12,7 +13,6 @@ AS $$
 DECLARE
   v_claim public.expense_claims%ROWTYPE;
   v_staff public.staff%ROWTYPE;
-  v_result public.expense_claims%ROWTYPE;
 BEGIN
   SELECT * INTO v_claim
   FROM public.expense_claims
@@ -23,11 +23,14 @@ BEGIN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
+  -- expense_claims has its own business_id; do not infer tenant through the
+  -- claimant's mutable staff relationship.
   SELECT * INTO v_staff
-  FROM public.get_current_staff() cs
-  WHERE cs.business_id = (
-    SELECT s.business_id FROM public.staff s WHERE s.id = v_claim.staff_id
-  )
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_claim.business_id
+    AND COALESCE(s.is_active, s.active, true) = true
+    AND COALESCE(s.active, s.is_active, true) = true
   LIMIT 1;
 
   IF v_staff.id IS NULL
@@ -36,16 +39,16 @@ BEGIN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
+  -- Preserve the existing approval state transition and audit columns.
   UPDATE public.expense_claims
   SET status = 'approved',
       approved_by = v_staff.id,
       approved_at = now(),
       approver_comments = p_comments,
       updated_at = now()
-  WHERE id = p_claim_id
-  RETURNING * INTO v_result;
+  WHERE id = p_claim_id;
 
-  RETURN v_result;
+  RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id = p_claim_id);
 END;
 $$;
 
@@ -74,13 +77,17 @@ BEGIN
   END IF;
 
   SELECT * INTO v_staff
-  FROM public.get_current_staff() cs
-  WHERE cs.business_id = v_receipt.business_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_receipt.business_id
+    AND COALESCE(s.is_active, s.active, true) = true
+    AND COALESCE(s.active, s.is_active, true) = true
   LIMIT 1;
 
+  -- Keep missing and cross-tenant receipt IDs indistinguishable.
   IF v_staff.id IS NULL THEN
-    RAISE EXCEPTION 'Only business members can finalize receipts.'
-      USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Receipt not found or already confirmed.'
+      USING ERRCODE = 'P0002';
   END IF;
 
   UPDATE public.receipt_documents
