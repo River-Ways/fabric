@@ -2524,10 +2524,12 @@ export interface ReceiptDocument {
 
 export async function createReceiptUploadPath(
   filename: string,
+  businessId: string,
 ): Promise<{ receiptId: string; storagePath: string } | null> {
   try {
     const { data, error } = await supabase.rpc('create_receipt_upload_path', {
       p_filename: filename,
+      p_business_id: businessId,
     })
     if (error) throw error
     const row = Array.isArray(data) ? data[0] : data
