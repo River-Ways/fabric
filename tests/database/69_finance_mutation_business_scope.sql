@@ -18,6 +18,7 @@ BEGIN
      OR position('s.business_id = v_claim.business_id' IN v_approve) = 0
      OR position('s.user_id = auth.uid()' IN v_approve) = 0
      OR position('s.is_active IS TRUE' IN v_approve) = 0
+     OR position('s.active IS TRUE' IN v_approve) = 0
      OR position('p_approved_by IS DISTINCT FROM v_staff.id' IN v_approve) = 0
      OR position('approved_by = v_staff.id' IN v_approve) = 0 THEN
     RAISE EXCEPTION
@@ -29,6 +30,7 @@ BEGIN
      OR position('s.business_id = v_receipt.business_id' IN v_receipt) = 0
      OR position('s.user_id = auth.uid()' IN v_receipt) = 0
      OR position('s.is_active IS TRUE' IN v_receipt) = 0
+     OR position('s.active IS TRUE' IN v_receipt) = 0
      OR position('status IN (''uploaded'',''processing'',''extracted'')' IN v_receipt) = 0
      OR position('Receipt not found or already confirmed.' IN v_receipt) = 0 THEN
     RAISE EXCEPTION
