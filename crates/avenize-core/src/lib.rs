@@ -138,3 +138,105 @@ mod tests {
         assert_eq!(min.checked_sub(&one), Err(MoneyError::Overflow));
     }
 }
+
+
+/// Stable destinations shared by Avenize desktop navigation.
+///
+/// This is a platform-neutral identifier only: rendering, focus management,
+/// keyboard bindings and accessibility semantics remain responsibilities of
+/// each client UI. Keep variants stable so persisted preferences and telemetry
+/// do not depend on display labels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DesktopSection {
+    Overview,
+    Finance,
+    Customers,
+    Projects,
+    People,
+    Inventory,
+}
+
+impl DesktopSection {
+    /// Canonical navigation order used by desktop clients.
+    pub const ALL: [Self; 6] = [
+        Self::Overview,
+        Self::Finance,
+        Self::Customers,
+        Self::Projects,
+        Self::People,
+        Self::Inventory,
+    ];
+
+    /// Stable, human-readable label for navigation and accessible naming.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Overview => "Overview",
+            Self::Finance => "Finance",
+            Self::Customers => "Customers",
+            Self::Projects => "Projects",
+            Self::People => "People",
+            Self::Inventory => "Inventory",
+        }
+    }
+
+    /// Resolve an untrusted persisted identifier without panicking.
+    ///
+    /// Unknown values intentionally resolve to Overview so the UI never
+    /// renders a blank or mismatched selected destination.
+    pub fn from_key(key: &str) -> Self {
+        match key {
+            "overview" => Self::Overview,
+            "finance" => Self::Finance,
+            "customers" => Self::Customers,
+            "projects" => Self::Projects,
+            "people" => Self::People,
+            "inventory" => Self::Inventory,
+            _ => Self::Overview,
+        }
+    }
+
+    /// Stable machine key; do not use display labels as persisted identifiers.
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Overview => "overview",
+            Self::Finance => "finance",
+            Self::Customers => "customers",
+            Self::Projects => "projects",
+            Self::People => "people",
+            Self::Inventory => "inventory",
+        }
+    }
+}
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::DesktopSection;
+
+    #[test]
+    fn exposes_all_sections_in_canonical_order() {
+        assert_eq!(
+            DesktopSection::ALL.map(DesktopSection::key),
+            ["overview", "finance", "customers", "projects", "people", "inventory"]
+        );
+    }
+
+    #[test]
+    fn section_keys_round_trip() {
+        for section in DesktopSection::ALL {
+            assert_eq!(DesktopSection::from_key(section.key()), section);
+        }
+    }
+
+    #[test]
+    fn unknown_or_malformed_keys_fall_back_to_overview() {
+        for key in ["", "Finance", "payroll", "../finance", "unknown"] {
+            assert_eq!(DesktopSection::from_key(key), DesktopSection::Overview);
+        }
+    }
+
+    #[test]
+    fn labels_are_not_used_as_machine_keys() {
+        assert_eq!(DesktopSection::Finance.label(), "Finance");
+        assert_eq!(DesktopSection::Finance.key(), "finance");
+    }
+}
