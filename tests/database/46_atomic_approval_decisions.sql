@@ -429,7 +429,14 @@ SELECT set_config(
   FALSE
 );
 DO $configured_step_owner_cannot_skip$
+DECLARE v_actionable INTEGER;
 BEGIN
+  SELECT count(*) INTO v_actionable
+  FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000007';
+  IF v_actionable <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: owner appears actionable before the configured manager step';
+  END IF;
   BEGIN
     PERFORM public.decide_approval_request(
       'e4603000-0000-0000-0000-000000000007',
@@ -454,8 +461,14 @@ SELECT set_config(
   FALSE
 );
 DO $configured_manager_then_owner$
-DECLARE v_result RECORD;
+DECLARE v_result RECORD; v_actionable INTEGER;
 BEGIN
+  SELECT count(*) INTO v_actionable
+  FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000007';
+  IF v_actionable <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: configured manager is not actionable at step 1';
+  END IF;
   SELECT * INTO v_result FROM public.decide_approval_request(
     'e4603000-0000-0000-0000-000000000007',
     'approve',
@@ -473,8 +486,14 @@ SELECT set_config(
   FALSE
 );
 DO $configured_owner_finishes$
-DECLARE v_result RECORD; v_status TEXT;
+DECLARE v_result RECORD; v_status TEXT; v_actionable INTEGER;
 BEGIN
+  SELECT count(*) INTO v_actionable
+  FROM public.current_actionable_approval_ids() AS actionable(id)
+  WHERE id = 'e4603000-0000-0000-0000-000000000007';
+  IF v_actionable <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: configured owner is not actionable at step 2';
+  END IF;
   SELECT * INTO v_result FROM public.decide_approval_request(
     'e4603000-0000-0000-0000-000000000007',
     'approve',
