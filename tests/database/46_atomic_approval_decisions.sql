@@ -727,6 +727,17 @@ WHERE business_id = 'e4602000-0000-0000-0000-000000000001'
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   json_build_object('sub','e4600000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
+DO $snapshot_queue$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.current_actionable_approval_ids()
+    WHERE current_actionable_approval_ids = 'e4603000-0000-0000-0000-000000000008'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: queue did not honor the in-flight approval snapshot after rule edit';
+  END IF;
+  RAISE NOTICE 'PASS: actionable queue honors the in-flight approval snapshot';
+END
+$snapshot_queue$;
 SELECT * FROM public.decide_approval_request(
   'e4603000-0000-0000-0000-000000000008','approve','Owner final review'
 );
