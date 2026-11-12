@@ -11,7 +11,8 @@ BEGIN
      OR position('s.is_active IS TRUE' IN v_def)=0
      OR position('s.active IS TRUE' IN v_def)=0
      OR position('get_current_staff()' IN v_def)>0
-     OR position('v_balance.id' IN v_def)=0 THEN
+     OR position('v_balance.id' IN v_def)=0
+     OR position('v_actor.role IS NULL' IN v_def)=0 THEN
     RAISE EXCEPTION 'TEST FAIL: update_leave_balance is not target-business scoped';
   END IF;
 
