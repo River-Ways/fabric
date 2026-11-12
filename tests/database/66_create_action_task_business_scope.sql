@@ -17,10 +17,10 @@ BEGIN
     'FROM public.meeting_actions' IN v_definition
   );
   v_actor_lookup := position(
-    'FROM public.get_current_staff() cs' IN v_definition
+    'FROM public.staff s' IN v_definition
   );
   v_business_scope := position(
-    'WHERE cs.business_id = v_action.business_id' IN v_definition
+    's.business_id = v_action.business_id' IN v_definition
   );
 
   IF v_action_lookup = 0 OR v_actor_lookup = 0 OR v_business_scope = 0
@@ -29,9 +29,9 @@ BEGIN
       'TEST FAIL: create_action_task must resolve meeting action before business-scoped actor';
   END IF;
 
-  IF position(
-    'FROM public.get_current_staff() LIMIT 1' IN v_definition
-  ) > 0 THEN
+  IF position('s.user_id = auth.uid()' IN v_definition) = 0
+     OR position('COALESCE(s.is_active, s.active, true)' IN v_definition) = 0
+     OR position('COALESCE(s.active, s.is_active, true)' IN v_definition) = 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: create_action_task retains arbitrary unscoped membership selection';
   END IF;
