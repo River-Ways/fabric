@@ -2307,14 +2307,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261112260000_membership_bound_helpers.sql",
       "frontend_referenced": true,
       "name": "increment_saved_search_use",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261112260000_membership_bound_helpers.sql",
       "frontend_referenced": true,
       "name": "increment_user_learning",
       "security_sensitive": true,
@@ -2496,7 +2496,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903130824_brutal_competitor_security_closure.sql",
+      "defined_in": "20261112260000_membership_bound_helpers.sql",
       "frontend_referenced": true,
       "name": "link_meeting_to_crm",
       "security_sensitive": true,
@@ -4358,7 +4358,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261112260000_membership_bound_helpers.sql",
       "frontend_referenced": true,
       "name": "update_leave_balance",
       "security_sensitive": true,
