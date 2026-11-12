@@ -31,7 +31,9 @@ BEGIN
 
   IF position('s.user_id = auth.uid()' IN v_definition) = 0
      OR position('s.is_active IS TRUE' IN v_definition) = 0
-     OR position('s.active IS TRUE' IN v_definition) = 0 THEN
+     OR position('s.active IS TRUE' IN v_definition) = 0
+     OR position('AND s.is_active IS TRUE' IN v_definition) = 0
+     OR position('AND s.active IS TRUE' IN v_definition) = 0 THEN
     RAISE EXCEPTION
       'TEST FAIL: create_action_task retains arbitrary unscoped membership selection';
   END IF;
