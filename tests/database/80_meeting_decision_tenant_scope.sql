@@ -37,7 +37,7 @@ BEGIN
    'public.record_meeting_participant_event(uuid,uuid,text,jsonb)'
  ] LOOP
    EXECUTE format('SELECT pg_get_functiondef(%L::regprocedure)',v_sig) INTO v_def;
-   IF position('FROM public.staff s' IN v_def)=0 OR position('s.user_id = auth.uid()' IN v_def)=0
+   IF position('FROM public.staff s' IN v_def)=0 OR position('s.user_id=auth.uid()' IN v_def)=0
      OR position('s.is_active IS TRUE' IN v_def)=0 OR position('s.active IS TRUE' IN v_def)=0
      OR position('get_current_staff()' IN v_def)>0 THEN
      RAISE EXCEPTION 'TEST FAIL: % does not require active staff membership',v_sig;
