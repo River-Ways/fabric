@@ -462,6 +462,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/82_business_search_workspace_scope.sql
+      - name: Meeting analytics active workspace scope
+        if: hashFiles('tests/database/83_meeting_analytics_workspace_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/83_meeting_analytics_workspace_scope.sql
       - name: Finance bank-account RPC role boundary
         if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
