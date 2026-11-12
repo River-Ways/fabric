@@ -956,7 +956,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112220000_capture_attachment_creation_business_scope.sql",
       "frontend_referenced": true,
       "name": "create_capture_attachment",
       "security_sensitive": true,
@@ -1229,7 +1229,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "name": "delete_capture_attachment",
       "security_sensitive": true,
@@ -1677,7 +1677,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "name": "finalize_capture_attachment",
       "security_sensitive": true,
@@ -1712,7 +1712,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "name": "generate_capture_attachment_url",
       "security_sensitive": true,
@@ -2475,14 +2475,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": false,
       "name": "link_capture_to_entity",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "name": "link_capture_to_event",
       "security_sensitive": true,
@@ -2510,7 +2510,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "name": "list_capture_attachments",
       "security_sensitive": true,
@@ -3735,14 +3735,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": false,
       "name": "save_capture_ocr",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "name": "save_capture_transcript",
       "security_sensitive": true,
