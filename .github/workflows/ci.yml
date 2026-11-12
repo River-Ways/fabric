@@ -367,6 +367,16 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_reconciled_expense_reimbursements.sql
+      - name: Atomic timesheet workflows
+        if: hashFiles('tests/database/56_timesheet_atomic_workflows.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/56_timesheet_atomic_workflows.sql
+      - name: Time-entry and time-off tenant privacy
+        if: hashFiles('tests/database/57_time_entry_tenant_privacy.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/57_time_entry_tenant_privacy.sql
 
 
       - name: Finance bank-account RPC role boundary
