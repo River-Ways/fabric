@@ -151,6 +151,17 @@ impl Render for AvenizeDesktop {
                             .child("Illustrative interface · No live business records · No write operations"),
                     ),
             )
+            .on_key_down(|event, window, _cx| {
+                if event.is_held || event.keystroke.key != "tab" {
+                    return;
+                }
+
+                if event.keystroke.modifiers.shift {
+                    window.focus_prev();
+                } else {
+                    window.focus_next();
+                }
+            })
     }
 }
 
@@ -176,6 +187,11 @@ fn sidebar_item(
         .bg(rgb(background))
         .text_color(rgb(foreground))
         .child(section.label())
+        .on_key_down(cx.listener(move |this, event, _, cx| {
+            if !event.is_held && matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                this.select_section(section, cx);
+            }
+        }))
         .on_click(cx.listener(move |this, _, _, cx| {
             this.select_section(section, cx);
         }))
