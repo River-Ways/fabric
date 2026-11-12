@@ -128,6 +128,22 @@ describe('no mutation reports success it did not verify', () => {
     expect(migration).toContain('UPDATE public.approvals')
   })
 
+  it('approvalWorkflow preserves the configured multi-level approval chain', () => {
+    const src = read('src/lib/approvalWorkflow.ts')
+    const start = src.indexOf('export async function createApprovalRequest')
+    const end = src.indexOf('// Get pending approvals', start)
+    const fn = src.slice(start, end)
+
+    // Rule lookup errors must stop creation; silently falling back to one step
+    // would turn a configured multi-approver control into a weaker workflow.
+    expect(fn).toMatch(/const rule = await getApprovalRule\(businessId, type, amount\)/)
+    expect(fn).toMatch(/const configuredLevels = \(rule\?\.required_approvers \|\| \[\]\)/)
+    expect(fn).toMatch(/Number\.isInteger\(level\) && level > 0/)
+    expect(fn).toMatch(/Math\.max\(\.\.\.configuredLevels\)/)
+    expect(fn).toMatch(/total_steps: totalSteps/)
+    expect(fn).not.toMatch(/total_steps:\s*1\b/)
+  })
+
   it('approvalWorkflow commits supported entity transitions inside the atomic decision RPC', () => {
     const client = read('src/lib/approvalWorkflow.ts')
     for (const table of ['expense_claims', 'leave_requests', 'purchase_orders', 'invoices']) {
