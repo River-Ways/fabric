@@ -131,7 +131,8 @@ BEGIN
   END IF;
   UPDATE public.time_off_requests
   SET status = 'approved', approved_by = v_actor_id, approved_at = NOW()
-  WHERE id = p_request_id AND business_id = p_business_id AND status = 'pending';
+  WHERE id = p_request_id AND business_id = p_business_id
+    AND staff_id IS DISTINCT FROM v_actor_id AND status = 'pending';
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Pending time-off request not found in this workspace.';
   END IF;
@@ -171,7 +172,8 @@ BEGIN
   END IF;
   UPDATE public.time_off_requests
   SET status = 'denied', denial_reason = BTRIM(p_reason)
-  WHERE id = p_request_id AND business_id = p_business_id AND status = 'pending';
+  WHERE id = p_request_id AND business_id = p_business_id
+    AND staff_id IS DISTINCT FROM v_actor_id AND status = 'pending';
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Pending time-off request not found in this workspace.';
   END IF;
