@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main, 'redesign/avenize-integrated-experience']
+    branches: [main, 'redesign/avenize-integrated-experience', 'redesign/immersive-integrated-20261110', 'closeout/**']
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -335,6 +335,40 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      # Business-integrity regression suites. PR branches that do not yet carry
+      # these candidate files skip the steps; the candidate PR runs them against
+      # the exact merged tree after the migrations have been applied above.
+      - name: Atomic approval decisions
+        if: hashFiles('tests/database/46_atomic_approval_decisions.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_atomic_approval_decisions.sql
+      - name: Atomic expense claim decisions
+        if: hashFiles('tests/database/51_atomic_expense_claim_decisions.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_atomic_expense_claim_decisions.sql
+      - name: Guarded payroll approval
+        if: hashFiles('tests/database/52_guarded_payroll_approval.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/52_guarded_payroll_approval.sql
+      - name: Guarded expense claim submission
+        if: hashFiles('tests/database/53_guarded_expense_claim_submission.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_guarded_expense_claim_submission.sql
+      - name: Expense claim lifecycle
+        if: hashFiles('tests/database/54_expense_claim_lifecycle.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/54_expense_claim_lifecycle.sql
+      - name: Reconciled expense reimbursements
+        if: hashFiles('tests/database/55_reconciled_expense_reimbursements.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_reconciled_expense_reimbursements.sql
 
       - name: Finance bank-account RPC role boundary
         env:
