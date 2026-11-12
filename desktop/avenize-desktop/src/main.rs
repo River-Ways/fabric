@@ -392,3 +392,59 @@ fn main() {
         cx.activate(true);
     });
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::TestApp;
+
+    fn open_test_window() -> (TestApp, gpui::TestAppWindow<AvenizeDesktop>) {
+        let mut app = TestApp::new();
+        app.update(|cx| {
+            cx.bind_keys([
+                KeyBinding::new("tab", Tab, None),
+                KeyBinding::new("shift-tab", TabPrev, None),
+            ]);
+        });
+
+        let window = app.open_window(|window, cx| AvenizeDesktop::new(window, cx));
+        (app, window)
+    }
+
+    #[test]
+    fn tab_then_enter_activates_the_focused_destination() {
+        let (mut app, mut window) = open_test_window();
+
+        // The first Tab focuses Overview; the second focuses Finance.
+        window.simulate_keystroke("tab");
+        window.simulate_keystroke("tab");
+        window.simulate_keystroke("enter");
+
+        assert_eq!(
+            window.read(|view, _| view.selected_section),
+            DesktopSection::Finance
+        );
+
+        drop(window);
+        app.update(|cx| cx.shutdown());
+    }
+
+    #[test]
+    fn tab_then_space_activates_the_focused_destination() {
+        let (mut app, mut window) = open_test_window();
+
+        // Space is simulated separately because it is a named key, not text input.
+        window.simulate_keystroke("tab");
+        window.simulate_keystroke("tab");
+        window.simulate_keystroke("space");
+
+        assert_eq!(
+            window.read(|view, _| view.selected_section),
+            DesktopSection::Finance
+        );
+
+        drop(window);
+        app.update(|cx| cx.shutdown());
+    }
+}
