@@ -374,4 +374,56 @@ BEGIN
 END
 $canonical_timesheet_rpc$;
 
+
+-- Recompute totals when an entry is detached from a draft timesheet. The old
+-- aggregate must not retain minutes after the relationship is removed.
+RESET ROLE;
+INSERT INTO public.timesheets (
+  id, business_id, staff_id, week_start, week_end, status
+) VALUES (
+  'eeee0000-0000-0000-0000-0000000000e2',
+  '11111111-1111-1111-1111-111111111111',
+  'bbbb0000-0000-0000-0000-0000000000b1',
+  date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE + 7,
+  date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE + 13,
+  'draft'
+);
+INSERT INTO public.time_entries (
+  id, business_id, staff_id, description, start_time, end_time,
+  manual_minutes, is_manual, billable, status
+) VALUES (
+  'ffff0000-0000-0000-0000-0000000000f7',
+  '11111111-1111-1111-1111-111111111111',
+  'bbbb0000-0000-0000-0000-0000000000b1',
+  'Draft timesheet relink regression',
+  (((date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE + 8)::TIMESTAMP) + TIME '09:00') AT TIME ZONE 'Africa/Lagos',
+  (((date_trunc('week', NOW() AT TIME ZONE 'Africa/Lagos')::DATE + 8)::TIMESTAMP) + TIME '09:45') AT TIME ZONE 'Africa/Lagos',
+  45, TRUE, TRUE, 'stopped'
+);
+UPDATE public.time_entries
+SET timesheet_id = 'eeee0000-0000-0000-0000-0000000000e2'
+WHERE id = 'ffff0000-0000-0000-0000-0000000000f7';
+DO $new_timesheet_total$
+BEGIN
+  IF (SELECT total_minutes FROM public.timesheets
+      WHERE id = 'eeee0000-0000-0000-0000-0000000000e2') <> 45 THEN
+    RAISE EXCEPTION 'TEST FAIL: attaching an entry did not update new timesheet totals';
+  END IF;
+END
+$new_timesheet_total$;
+UPDATE public.time_entries
+SET timesheet_id = NULL
+WHERE id = 'ffff0000-0000-0000-0000-0000000000f7';
+DO $old_timesheet_total$
+BEGIN
+  IF (SELECT total_minutes FROM public.timesheets
+      WHERE id = 'eeee0000-0000-0000-0000-0000000000e2') <> 0
+     OR (SELECT billable_minutes FROM public.timesheets
+      WHERE id = 'eeee0000-0000-0000-0000-0000000000e2') <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: detaching an entry left stale old timesheet totals';
+  END IF;
+  RAISE NOTICE 'PASS: old and new timesheet totals stay synchronized on relink';
+END
+$old_timesheet_total$;
+
 ROLLBACK;
