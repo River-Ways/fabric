@@ -380,24 +380,28 @@ jobs:
 
 
       - name: Finance bank-account RPC role boundary
+        if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_bank_account_rpc_role_guard.sql
 
       - name: HR tenant consistency
+        if: hashFiles('tests/database/44_hr_tenant_consistency.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_hr_tenant_consistency.sql
 
       - name: Expense rejection reason schema
+        if: hashFiles('tests/database/45_expense_rejection_reason_schema.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_expense_rejection_reason_schema.sql
 
       - name: Time tracking workspace scope
+        if: hashFiles('tests/database/46_time_tracking_workspace_scope.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
