@@ -354,7 +354,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "blocked_work",
       "security_sensitive": true,
@@ -501,7 +501,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "can_approve",
       "security_sensitive": true,
@@ -599,7 +599,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "check_ai_action_authority",
       "security_sensitive": true,
@@ -648,7 +648,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "check_separation_of_duties",
       "security_sensitive": true,
@@ -739,14 +739,14 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "company_tree",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "compensation_review_recommendation",
       "security_sensitive": true,
@@ -1159,7 +1159,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "data_integrity_scores",
       "security_sensitive": true,
@@ -1887,7 +1887,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "get_email_template",
       "security_sensitive": true,
@@ -2244,7 +2244,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "has_open_recommendation",
       "security_sensitive": true,
@@ -2258,7 +2258,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "impact_analysis_for",
       "security_sensitive": true,
@@ -2405,7 +2405,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "is_feature_enabled",
       "security_sensitive": true,
@@ -2433,7 +2433,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "issue_recommendation",
       "security_sensitive": true,
@@ -2454,7 +2454,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "knowledge_concentration",
       "security_sensitive": true,
@@ -2797,14 +2797,14 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "operational_index",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "opportunity_intelligence",
       "security_sensitive": true,
@@ -2860,21 +2860,21 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "people_index",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "persona_conflict_detection",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "persona_success_metrics_summary",
       "security_sensitive": true,
@@ -3231,7 +3231,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "recursive_neighbors",
       "security_sensitive": true,
@@ -3322,7 +3322,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "resolve_canonical",
       "security_sensitive": true,
@@ -3553,7 +3553,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "route_work",
       "security_sensitive": true,
@@ -3567,7 +3567,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "run_agent_guardrail",
       "security_sensitive": true,
@@ -3693,14 +3693,14 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "salary_affordability",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "sales_index",
       "security_sensitive": true,
@@ -3994,21 +3994,21 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "similar_decisions",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "sla_breaches",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "snapshot_config",
       "security_sensitive": true,
@@ -4078,7 +4078,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "strategic_alignment",
       "security_sensitive": true,
@@ -4295,7 +4295,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "trip_circuit_breaker",
       "security_sensitive": true,
@@ -4309,7 +4309,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "trust_index",
       "security_sensitive": true,
@@ -4344,7 +4344,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261112235908_active_business_intelligence_membership.sql",
       "frontend_referenced": false,
       "name": "update_email_template",
       "security_sensitive": true,
