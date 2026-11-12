@@ -52,8 +52,14 @@ GRANT SELECT ON public.time_entries TO authenticated;
 -- Replace ambiguous legacy signatures. Business is explicit so multi-business
 -- users cannot accidentally create or stop a timer in an arbitrary workspace.
 DROP FUNCTION IF EXISTS public.start_time_tracking(TEXT, UUID, UUID, TEXT[]);
+DROP FUNCTION IF EXISTS public.start_time_tracking(TEXT, UUID, UUID, TEXT[], UUID);
 DROP FUNCTION IF EXISTS public.stop_time_tracking();
 DROP FUNCTION IF EXISTS public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]);
+-- The workspace-scope migration on the redesign base introduced the same
+-- named parameters with business_id last. Remove that overload before
+-- installing this canonical business-first signature; PostgREST cannot safely
+-- resolve two overloads that expose the same argument names in different order.
+DROP FUNCTION IF EXISTS public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[], UUID);
 
 CREATE OR REPLACE FUNCTION public.start_time_tracking(
   p_business_id UUID,
