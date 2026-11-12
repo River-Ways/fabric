@@ -239,6 +239,7 @@ if [ "$WITH_DB" = "1" ]; then
         68_staff_lifecycle_business_scope
         69_finance_mutation_business_scope
         70_invoice_payment_business_scope
+        71_receipt_workflow_business_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
