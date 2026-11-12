@@ -11,7 +11,7 @@ This is an isolated desktop-rendering experiment. It is not connected to product
 
 ## Toolchain
 
-Use the current stable Rust toolchain required by upstream GPUI. GPUI is pre-1.0 and can introduce breaking changes, so direct dependencies are pinned and must be upgraded deliberately.
+Requires Rust 1.95 or newer. The prototype uses the community-maintained GPUI Community Edition packages `gpui-ce = 0.2.2` and `gpui_ce_platform = 0.1.0`, pinned as a matched pair. This is not the original Zed `gpui` package. GPUI-CE is pre-1.0 and can introduce breaking changes, so direct dependencies are pinned and must be upgraded deliberately.
 
 ## Build
 
