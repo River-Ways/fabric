@@ -198,6 +198,25 @@ END
 $rpc_overload_contract$;
 
 
+
+-- Legacy no-business-argument read RPCs expose a caller's records across all
+-- workspaces; the page now uses explicit business/staff filters.
+DO $legacy_time_read_rpc$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND ((p.proname = 'get_active_time_entry' AND p.pronargs = 0)
+        OR (p.proname = 'get_time_entries_range' AND p.pronargs = 2))
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: cross-workspace legacy time read RPC remains exposed';
+  END IF;
+  RAISE NOTICE 'PASS: legacy cross-workspace time read RPCs are retired';
+END
+$legacy_time_read_rpc$;
+
+
 -- Time-off RPCs must bind every request and decision to the explicit active
 -- workspace; the old auth.uid()-only overloads are not retained.
 SET LOCAL ROLE authenticated;
