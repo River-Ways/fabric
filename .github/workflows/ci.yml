@@ -437,6 +437,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/77_accounting_ledger_business_scope.sql
+      - name: Demand workflow business scope
+        if: hashFiles('tests/database/78_demand_workflow_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/78_demand_workflow_business_scope.sql
       - name: Finance bank-account RPC role boundary
         if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
