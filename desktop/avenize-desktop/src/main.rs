@@ -5,7 +5,7 @@
 
 use avenize_core::DesktopSection;
 use gpui::{
-    App, Bounds, Context, Render, SharedString, Window, WindowBounds, WindowOptions, div,
+    App, Bounds, Context, Render, Role, SharedString, Window, WindowBounds, WindowOptions, div,
     prelude::*, px, rgb, size,
 };
 use gpui_platform::application;
@@ -17,8 +17,10 @@ struct AvenizeDesktop {
 
 impl AvenizeDesktop {
     fn select_section(&mut self, section: DesktopSection, cx: &mut Context<Self>) {
-        self.selected_section = section;
-        cx.notify();
+        if self.selected_section != section {
+            self.selected_section = section;
+            cx.notify();
+        }
     }
 }
 
@@ -34,6 +36,9 @@ impl Render for AvenizeDesktop {
             .text_color(rgb(0xF1F5F1))
             .child(
                 div()
+                    .id("primary-navigation")
+                    .role(Role::Navigation)
+                    .aria_label("Primary navigation")
                     .flex()
                     .flex_col()
                     .flex_shrink_0()
@@ -73,6 +78,9 @@ impl Render for AvenizeDesktop {
             )
             .child(
                 div()
+                    .id("main-content")
+                    .role(Role::Main)
+                    .aria_label("Main workspace")
                     .flex()
                     .flex_col()
                     .flex_1()
@@ -98,7 +106,14 @@ impl Render for AvenizeDesktop {
                                                 selected_section.label()
                                             )),
                                     )
-                                    .child(div().text_2xl().child(section_heading(selected_section))),
+                                    .child(
+                                        div()
+                                            .id("page-heading")
+                                            .role(Role::Heading)
+                                            .aria_level(1)
+                                            .text_2xl()
+                                            .child(section_heading(selected_section)),
+                                    ),
                             )
                             .child(
                                 div()
@@ -175,9 +190,12 @@ fn sidebar_item(
 
     div()
         .id(section.key())
+        .role(Role::Button)
+        .aria_label(section.label())
+        .aria_description(if selected { "Current section" } else { "Opens this section" })
         .focusable()
         .tab_stop(true)
-        .focus(|style| style.border_color(rgb(0xD7FB69)))
+        .focus_visible(|style| style.border_color(rgb(0xD7FB69)))
         .hover(|style| style.bg(rgb(0x253229)))
         .cursor_pointer()
         .w_full()

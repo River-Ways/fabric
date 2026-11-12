@@ -5,20 +5,21 @@ resolver = "2"
 name = "avenize-desktop"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.95"
 publish = false
 
 [dependencies]
 avenize-core = { path = "../../crates/avenize-core" }
-gpui = "=0.2.2"
+gpui = { package = "gpui-ce", version = "=0.2.2" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-gpui_platform = { version = "=0.1.0", features = ["wayland", "x11"] }
+gpui_platform = { package = "gpui_ce_platform", version = "=0.1.0", features = ["wayland", "x11"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-gpui_platform = { version = "=0.1.0", features = ["font-kit"] }
+gpui_platform = { package = "gpui_ce_platform", version = "=0.1.0", features = ["font-kit"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-gpui_platform = "=0.1.0"
+gpui_platform = { package = "gpui_ce_platform", version = "=0.1.0" }
 
 [lints.rust]
 unsafe_code = "forbid"

@@ -122,8 +122,8 @@ If GPUI cannot meet product accessibility, internationalisation, charting, table
 
 1. Compile and test the Rust workspace in a reproducible environment.
 2. Add CI checks for `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test`.
-3. Resolve the GPUI package/accessibility compatibility gate with an exact package and source revision.
-4. Build and test the GPUI shell prototype against that exact dependency set.
+3. Pin the GPUI-CE core and matching platform crates, then generate the desktop lockfile with Rust 1.95+.
+4. Compile and test the accessible shell against that exact dependency set, including runtime accessibility-tree inspection.
 5. Connect it to a mock read-only data contract, then a least-privilege authenticated read API.
 6. Benchmark against the current Avenize web client.
 7. Decide whether to continue GPUI, compare Tauri/Electron, or stop the native desktop experiment.
@@ -135,10 +135,12 @@ All authentication and authorisation decisions remain server-enforced. Tokens mu
 
 ## GPUI framework constraints confirmed during implementation
 
-The current desktop manifest pins the published upstream crates `gpui = 0.2.2` and `gpui_platform = 0.1.0`. The exact published `gpui 0.2.2` package is pre-AccessKit: its published manifest does not declare an `accesskit` dependency, its published feature list has no accessibility feature, and its public interactive API does not expose the role/label/selected-state builders used by newer GPUI sources and forks.
+The desktop package now pins the published GPUI Community Edition packages as a matched pair: `gpui = { package = "gpui-ce", version = "=0.2.2" }` and `gpui_platform = { package = "gpui_ce_platform", version = "=0.1.0" }`. The GPUI-CE 0.2.2 crate depends on and re-exports AccessKit; the matching platform crate depends on that exact core version and platform adapters. Its published API includes the semantic role, accessible label/description, accessible action and keyboard focus-visible APIs used by the prototype.
 
-Do not describe this pinned prototype as screen-reader accessible. Before adopting GPUI for production, select and pin a compatible upstream Git revision or maintained fork whose core and platform adapters actually implement AccessKit; compile it on all target operating systems and verify real screen-reader behavior. Do not mix source examples from current upstream, the crates.io release and community forks.
+This is a community-maintained fork of Zed GPUI, not the original Zed package. Treat it as a deliberate dependency and supply-chain choice. GPUI-CE is pre-1.0 and requires Rust 1.95 or newer. The desktop manifest declares that minimum. Re-check release notes and API compatibility before upgrades; do not mix source examples from GPUI-CE, upstream Zed GPUI and other forks.
 
-The prototype uses the upstream application/window/render model and currently has a Windows CI check only. Linux and macOS need separate build validation and platform dependency setup before any cross-platform claim.
+The prototype now wires Navigation and Main landmarks, a level-one page heading, and accessible names/descriptions on navigation controls. Runtime inspection and screen-reader verification remain mandatory before calling the UI accessible.
 
-The desktop package does not yet have a resolved `Cargo.lock`. Generate and commit a lockfile from a working Rust toolchain before treating the package as reproducible or merging it into a release path.
+The prototype currently has a Windows CI check only. Linux and macOS need separate build validation and platform dependency setup before any cross-platform claim.
+
+The desktop package does not yet have a resolved `Cargo.lock`. Generate and commit a lockfile using Rust 1.95+ before treating the package as reproducible or merging it into a release path.
