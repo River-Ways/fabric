@@ -137,6 +137,8 @@ describe('no mutation reports success it did not verify', () => {
     // Rule lookup errors must stop creation; silently falling back to one step
     // would turn a configured multi-approver control into a weaker workflow.
     expect(fn).toMatch(/const rule = await getApprovalRule\(businessId, type, amount\)/)
+    expect(src).toMatch(/r\.min_amount == null \|\| amount >= r\.min_amount/) 
+    expect(src).toMatch(/r\.max_amount == null \|\| amount < r\.max_amount/)
     expect(fn).toMatch(/const configuredApprovers = rule\?\.required_approvers \|\| \[\]/)
     expect(fn).toMatch(/Every approval step must identify an approver role or a specific user/)
     expect(fn).toMatch(/Number\.isInteger\(level\) && level > 0/)
