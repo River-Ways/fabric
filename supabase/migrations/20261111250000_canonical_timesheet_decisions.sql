@@ -1,6 +1,12 @@
 -- Keep the legacy timesheet RPC signature for compatibility, but route every
 -- decision through the canonical approval engine so authority, self-approval,
 -- repeated-actor, separation-of-duties and audit controls cannot be bypassed.
+-- The workspace-scope migration on the redesign base introduced a five-argument
+-- SECURITY DEFINER overload that directly updated timesheets and approvals,
+-- bypassing configured approvers, separation of duties and approval_actions.
+-- Retire it; every decision must use the canonical four-argument RPC below.
+DROP FUNCTION IF EXISTS public.decide_timesheet(UUID, TEXT, UUID, TEXT, UUID);
+
 CREATE OR REPLACE FUNCTION public.decide_timesheet(
   p_timesheet_id UUID,
   p_decision TEXT,
