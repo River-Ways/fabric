@@ -73,7 +73,7 @@ export default function Receipts() {
     setProcessing(true)
     try {
       setProcessingStep('Preparing upload…')
-      const up = await createReceiptUploadPath(file.name)
+      const up = staff?.business_id ? await createReceiptUploadPath(file.name, staff.business_id) : null
       if (!up) { showToast('Could not prepare the upload.', 'error'); return }
 
       setProcessingStep('Uploading…')
