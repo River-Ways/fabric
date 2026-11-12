@@ -20,7 +20,7 @@ for (const pageConfig of PAGES_TO_TEST) {
     await page.waitForLoadState('networkidle')
 
     const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze()
 
     const releaseBlocking = results.violations.filter(
