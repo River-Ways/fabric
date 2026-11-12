@@ -11,7 +11,7 @@ CREATE OR REPLACE FUNCTION public.create_requisition(
   p_priority text DEFAULT 'normal'::text,
   p_needed_by date DEFAULT NULL::date,
   p_reason text DEFAULT NULL::text,
-  p_business_id uuid
+  p_business_id uuid DEFAULT NULL::uuid
 )
 RETURNS uuid
 LANGUAGE plpgsql
