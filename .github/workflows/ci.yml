@@ -392,6 +392,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/68_staff_lifecycle_business_scope.sql
+      - name: Finance mutation business scope
+        if: hashFiles('tests/database/69_finance_mutation_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/69_finance_mutation_business_scope.sql
       - name: Finance bank-account RPC role boundary
         if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
