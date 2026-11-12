@@ -166,6 +166,8 @@ DO $rpc_overload_contract$
 DECLARE
   v_start_count INTEGER;
   v_manual_count INTEGER;
+  v_start_order_count INTEGER;
+  v_manual_order_count INTEGER;
 BEGIN
   SELECT count(*) INTO v_start_count
   FROM pg_proc p
@@ -189,7 +191,22 @@ BEGIN
       ORDER BY argument_name
     ) = ARRAY['p_billable','p_business_id','p_description','p_end_time','p_start_time','p_tags']::TEXT[];
 
-  IF v_start_count <> 1 OR v_manual_count <> 1 THEN
+  SELECT count(*) INTO v_start_order_count
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname = 'start_time_tracking'
+    AND p.proargnames = ARRAY['p_description','p_task_id','p_project_id','p_tags','p_business_id']::TEXT[];
+
+  SELECT count(*) INTO v_manual_order_count
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname = 'add_manual_time_entry'
+    AND p.proargnames = ARRAY['p_description','p_start_time','p_end_time','p_billable','p_tags','p_business_id']::TEXT[];
+
+  IF v_start_count <> 1 OR v_manual_count <> 1
+     OR v_start_order_count <> 1 OR v_manual_order_count <> 1 THEN
     RAISE EXCEPTION 'TEST FAIL: PostgREST timer RPC argument-name overloads are ambiguous (start %, manual %)',
       v_start_count, v_manual_count;
   END IF;
