@@ -234,6 +234,7 @@ if [ "$WITH_DB" = "1" ]; then
         62_staff_column_write_privacy
         63_finance_data_privacy_and_entrypoints
         64_accounting_ledger_privacy_and_guarded_entry
+        66_create_action_task_business_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
