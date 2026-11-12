@@ -422,6 +422,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/74_create_capture_business_scope.sql
+      - name: Quick capture attachment creation business scope
+        if: hashFiles('tests/database/75_capture_attachment_creation_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/75_capture_attachment_creation_business_scope.sql
       - name: Finance bank-account RPC role boundary
         if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
