@@ -142,6 +142,7 @@ export async function getApprovalRule(
     .eq('type', type)
     .eq('active', true)
     .order('min_amount', { ascending: false })
+    .order('created_at', { ascending: false })
 
   const { data, error } = await query
   
