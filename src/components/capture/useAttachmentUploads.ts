@@ -61,7 +61,8 @@ export function useAttachmentUploads(businessId: string | null) {
     patch(localId, { state: 'uploading', error: undefined, progress: 0 })
 
     // 1. Create the pending row + get the private upload path
-    const created = await createCaptureAttachment(item.kind, item.fileName, item.mimeType, blob.size)
+    if (!businessId) { patch(localId, { state: 'failed', error: 'Select an active workspace before uploading.' }); return }
+    const created = await createCaptureAttachment(item.kind, item.fileName, item.mimeType, blob.size, businessId)
     if ('error' in created) {
       patch(localId, { state: 'failed', error: created.error })
       return
