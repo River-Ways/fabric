@@ -257,4 +257,50 @@ END
 $time_off_approved$;
 RESET ROLE;
 
+
+-- A workspace owner may manage other employees' leave, but cannot approve or
+-- deny their own request.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','77777777-7777-7777-7777-777777777701','role','authenticated')::TEXT,FALSE);
+SELECT public.request_time_off(
+  'vacation', CURRENT_DATE + 50, CURRENT_DATE + 51,
+  'Owner self-decision regression',
+  '77777777-0000-0000-0000-000000000001'
+);
+DO $time_off_self_decision$
+DECLARE
+  v_request_id UUID;
+  v_blocked BOOLEAN;
+BEGIN
+  SELECT id INTO v_request_id
+  FROM public.time_off_requests
+  WHERE staff_id = '77777777-0000-0000-0000-000000000101'
+    AND start_date = CURRENT_DATE + 50;
+
+  v_blocked := FALSE;
+  BEGIN
+    PERFORM public.approve_time_off(v_request_id, '77777777-0000-0000-0000-000000000001');
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked := TRUE;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'TEST FAIL: owner approved their own leave request';
+  END IF;
+
+  v_blocked := FALSE;
+  BEGIN
+    PERFORM public.deny_time_off(v_request_id, 'Self-denial must be blocked',
+      '77777777-0000-0000-0000-000000000001');
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked := TRUE;
+  END;
+  IF NOT v_blocked OR (SELECT status FROM public.time_off_requests WHERE id = v_request_id) <> 'pending' THEN
+    RAISE EXCEPTION 'TEST FAIL: owner denied their own leave request';
+  END IF;
+  RAISE NOTICE 'PASS: leave requester cannot approve or deny their own request';
+END
+$time_off_self_decision$;
+RESET ROLE;
+
 ROLLBACK;
