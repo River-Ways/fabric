@@ -34,7 +34,7 @@ BEGIN
   LIMIT 1;
 
   IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner','admin','manager')
+     OR v_staff.role IS NULL OR v_staff.role NOT IN ('owner','admin','manager')
      OR p_approved_by IS DISTINCT FROM v_staff.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
