@@ -42,6 +42,7 @@ BEGIN
   END IF;
 
   IF p_title IS NULL OR length(btrim(p_title)) = 0
+     OR p_capture_type IS NULL
      OR p_capture_type NOT IN ('screen', 'camera', 'screen_with_camera', 'audio_only') THEN
     RAISE EXCEPTION 'Invalid capture details' USING ERRCODE = '23514';
   END IF;
