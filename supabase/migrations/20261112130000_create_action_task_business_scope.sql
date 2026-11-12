@@ -45,8 +45,8 @@ BEGIN
     FROM public.staff s
     WHERE s.id = p_assignee_id
       AND s.business_id = v_action.business_id
-      AND COALESCE(s.is_active, true)
-      AND COALESCE(s.active, true)
+      AND s.is_active IS TRUE
+      AND s.active IS TRUE
   ) THEN
     RETURN NULL;
   END IF;
