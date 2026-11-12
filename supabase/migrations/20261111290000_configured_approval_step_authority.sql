@@ -103,7 +103,7 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
     IF NULLIF(v_required_approver->>'role', '') IS NOT NULL
-       AND v_required_approver->>'role' <> v_actor.role THEN
+       AND (v_required_approver->>'role') IS DISTINCT FROM v_actor.role THEN
       RAISE EXCEPTION 'Approval blocked: this step requires the % role',
         v_required_approver->>'role'
         USING ERRCODE = '42501';
