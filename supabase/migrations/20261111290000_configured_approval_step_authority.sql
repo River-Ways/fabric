@@ -92,8 +92,12 @@ BEGIN
     END = GREATEST(COALESCE(v_approval.current_step, 1), 1)
     LIMIT 1;
 
-    IF v_required_approver IS NULL THEN
-      RAISE EXCEPTION 'Approval blocked: no configured approver exists for step %',
+    IF v_required_approver IS NULL
+       OR (
+         NULLIF(v_required_approver->>'user_id', '') IS NULL
+         AND NULLIF(v_required_approver->>'role', '') IS NULL
+       ) THEN
+      RAISE EXCEPTION 'Approval blocked: step % has no configured approver identity',
         GREATEST(COALESCE(v_approval.current_step, 1), 1)
         USING ERRCODE = '42501';
     END IF;
