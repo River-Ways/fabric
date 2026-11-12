@@ -80,7 +80,8 @@
     "20261112220000_capture_attachment_creation_business_scope.sql",
     "20261112230000_capture_attachment_target_row_business_scope.sql",
     "20261112240000_accounting_ledger_business_scope.sql",
-    "20261112250000_demand_workflow_business_scope.sql"
+    "20261112250000_demand_workflow_business_scope.sql",
+    "20261112260000_membership_bound_helpers.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
