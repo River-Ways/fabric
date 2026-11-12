@@ -80,6 +80,11 @@ BEGIN
   LIMIT 1;
   v_rule_found := FOUND;
 
+  IF v_rule_found AND jsonb_typeof(COALESCE(v_rule_approvers, 'null'::jsonb)) <> 'array' THEN
+    RAISE EXCEPTION 'Approval rule approvers must be a JSON array'
+      USING ERRCODE = '22023';
+  END IF;
+
   IF v_rule_found THEN
     SELECT configured.approver
       INTO v_required_approver
