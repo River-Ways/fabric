@@ -5,7 +5,7 @@
 
 use avenize_core::DesktopSection;
 use gpui::{
-    App, Bounds, Context, Render, SharedString, Window, WindowBounds, WindowOptions, button, div,
+    App, Bounds, Context, Render, SharedString, Window, WindowBounds, WindowOptions, Role, div,
     prelude::*, px, rgb, size,
 };
 use gpui_platform::application;
@@ -159,7 +159,12 @@ fn sidebar_item(
     let background = if selected { 0x29372B } else { 0x171F1A };
     let foreground = if selected { 0xD7FB69 } else { 0xB6C0B8 };
 
-    button(section.key())
+    div()
+        .id(section.key())
+        .role(Role::Button)
+        .aria_label(section.label())
+        .focusable()
+        .cursor_pointer()
         .w_full()
         .px_3()
         .py_3()
