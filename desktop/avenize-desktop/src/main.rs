@@ -121,9 +121,9 @@ impl Render for AvenizeDesktop {
                             .flex()
                             .flex_row()
                             .gap_3()
-                            .child(metric_card("REVENUE", "—", "Connect a read-only data source"))
-                            .child(metric_card("CASH POSITION", "—", "No financial data loaded"))
-                            .child(metric_card("OPEN WORK", "—", "No project data loaded")),
+                            .children(section_metrics(selected_section).into_iter().map(
+                                |(label, detail)| metric_card(label, "—", detail),
+                            )),
                     )
                     .child(
                         div()
@@ -133,13 +133,16 @@ impl Render for AvenizeDesktop {
                             .bg(rgb(0x19221C))
                             .rounded_lg()
                             .p_5()
-                            .child(div().text_lg().child("Business attention"))
+                            .child(div().text_lg().child(section_attention_title(selected_section)))
                             .child(
                                 div()
                                     .text_sm()
                                     .text_color(rgb(0x9AA79E))
-                                    .child("Priorities and recommendations will appear here after a secure, read-only connection is implemented."),
-                            ),
+                                    .child(section_attention_copy(selected_section)),
+                            )
+                            .children(section_attention_rows(selected_section).into_iter().map(
+                                |row| attention_row(row),
+                            )),
                     )
                     .child(
                         div()
@@ -179,6 +182,85 @@ fn sidebar_item(
         .on_click(cx.listener(move |this, _, _, cx| {
             this.select_section(section, cx);
         }))
+}
+
+fn section_metrics(section: DesktopSection) -> [(&'static str, &'static str); 3] {
+    match section {
+        DesktopSection::Overview => [
+            ("REVENUE", "No financial data loaded"),
+            ("CASH POSITION", "No balances loaded"),
+            ("OPEN WORK", "No project data loaded"),
+        ],
+        DesktopSection::Finance => [
+            ("CASH POSITION", "Read-only balance summary"),
+            ("RECEIVABLES", "Invoices awaiting payment"),
+            ("PAYABLES", "Bills requiring attention"),
+        ],
+        DesktopSection::Customers => [
+            ("CUSTOMERS", "Customer portfolio"),
+            ("FOLLOW-UPS", "Relationships to revisit"),
+            ("PIPELINE", "Open opportunities"),
+        ],
+        DesktopSection::Projects => [
+            ("ACTIVE PROJECTS", "Work currently underway"),
+            ("AT RISK", "Items needing intervention"),
+            ("COMPLETION", "Delivery progress"),
+        ],
+        DesktopSection::People => [
+            ("TEAM MEMBERS", "People in this workspace"),
+            ("TIME ENTRIES", "Time awaiting review"),
+            ("PAYROLL", "Payroll status overview"),
+        ],
+        DesktopSection::Inventory => [
+            ("STOCK ITEMS", "Tracked inventory"),
+            ("LOW STOCK", "Items below reorder level"),
+            ("PURCHASE ORDERS", "Orders in progress"),
+        ],
+    }
+}
+
+fn section_attention_title(section: DesktopSection) -> &'static str {
+    match section {
+        DesktopSection::Overview => "Business attention",
+        DesktopSection::Finance => "Financial priorities",
+        DesktopSection::Customers => "Customer follow-through",
+        DesktopSection::Projects => "Delivery watchlist",
+        DesktopSection::People => "People operations",
+        DesktopSection::Inventory => "Stock watchlist",
+    }
+}
+
+fn section_attention_copy(section: DesktopSection) -> &'static str {
+    match section {
+        DesktopSection::Overview => "A consolidated list of important changes and decisions across your business.",
+        DesktopSection::Finance => "Cash-flow signals, overdue receivables and upcoming obligations will be surfaced here.",
+        DesktopSection::Customers => "Follow-ups, customer risks and relationship milestones will be organised here.",
+        DesktopSection::Projects => "Milestones, blockers, owners and deadlines will be brought together here.",
+        DesktopSection::People => "Approvals, time exceptions and people operations requiring attention will appear here.",
+        DesktopSection::Inventory => "Reorder signals, stock exceptions and purchasing decisions will be highlighted here.",
+    }
+}
+
+fn section_attention_rows(section: DesktopSection) -> [&'static str; 3] {
+    match section {
+        DesktopSection::Overview => ["Priorities across teams", "Upcoming commitments", "Recent business activity"],
+        DesktopSection::Finance => ["Overdue customer invoices", "Bills due soon", "Unusual cash movement"],
+        DesktopSection::Customers => ["Customers awaiting a response", "Renewals and key dates", "Accounts needing attention"],
+        DesktopSection::Projects => ["Milestones due this week", "Blocked tasks", "Projects with schedule risk"],
+        DesktopSection::People => ["Leave and time approvals", "Missing time entries", "Payroll readiness checks"],
+        DesktopSection::Inventory => ["Items below reorder point", "Purchase orders awaiting receipt", "Stock movement exceptions"],
+    }
+}
+
+fn attention_row(label: &'static str) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_3()
+        .py_2()
+        .child(div().size(px(6.0)).rounded_full().bg(rgb(0xD7FB69)))
+        .child(div().text_sm().text_color(rgb(0xD5DDD7)).child(label))
 }
 
 fn section_heading(section: DesktopSection) -> &'static str {
