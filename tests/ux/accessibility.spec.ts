@@ -2,10 +2,11 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 /**
- * Accessibility tests using axe-core
- * These tests ensure WCAG compliance and catch accessibility regressions
+ * Accessibility release gate.
+ *
+ * Serious and critical axe violations are hard failures: logging them or using
+ * soft assertions lets an inaccessible experience pass CI.
  */
-
 const PAGES_TO_TEST = [
   { name: 'Dashboard', path: '/app/dashboard' },
   { name: 'CRM', path: '/app/crm' },
@@ -14,56 +15,65 @@ const PAGES_TO_TEST = [
 ]
 
 for (const pageConfig of PAGES_TO_TEST) {
-  test(`[Accessibility] ${pageConfig.name} has no critical WCAG violations`, async ({ page }) => {
+  test(`[Accessibility] ${pageConfig.name} has no serious or critical WCAG violations`, async ({ page }) => {
     await page.goto(pageConfig.path)
     await page.waitForLoadState('networkidle')
 
-    const accessibilityScanResults = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze()
 
-    // Filter out non-critical violations for now (allows tests to pass while we fix)
-    const criticalViolations = accessibilityScanResults.violations.filter(
-      v => v.impact === 'critical' || v.impact === 'serious'
+    const releaseBlocking = results.violations.filter(
+      violation => violation.impact === 'critical' || violation.impact === 'serious',
     )
 
-    if (criticalViolations.length > 0) {
-      const violationsText = criticalViolations
-        .map(v => `  - ${v.id}: ${v.description} (${v.nodes.length} nodes)`)
-        .join('\n')
-      
-      console.log(`Critical accessibility violations on ${pageConfig.name}:\n${violationsText}`)
-    }
-
-    expect.soft(criticalViolations, `Critical accessibility violations on ${pageConfig.name}`).toHaveLength(0)
+    expect(
+      releaseBlocking.map(({ id, impact, nodes }) => ({
+        id,
+        impact,
+        affectedNodes: nodes.map(node => node.target),
+      })),
+      `Serious or critical accessibility violations on ${pageConfig.name}`,
+    ).toEqual([])
   })
 }
 
-test('[Accessibility] All pages have proper language attribute', async ({ page }) => {
+test('[Accessibility] document language is present and valid', async ({ page }) => {
   await page.goto('/')
   const htmlLang = await page.locator('html').getAttribute('lang')
   expect(htmlLang).toBeTruthy()
-  expect(htmlLang?.length).toBeGreaterThan(0)
+  expect(htmlLang).toMatch(/^[a-z]{2,3}(-[A-Z]{2})?$/)
 })
 
-test('[Accessibility] All form inputs have labels', async ({ page }) => {
+test('[Accessibility] every visible form input has a programmatic accessible name', async ({ page }) => {
   await page.goto('/login')
-  
-  const inputs = page.locator('input:not([type="hidden"])')
-  const inputCount = await inputs.count()
-  
-  for (let i = 0; i < inputCount; i++) {
-    const input = inputs.nth(i)
-    const id = await input.getAttribute('id')
-    const ariaLabel = await input.getAttribute('aria-label')
-    const ariaLabelledBy = await input.getAttribute('aria-labelledby')
-    const placeholder = await input.getAttribute('placeholder')
+
+  const inputs = page.locator('input:not([type="hidden"]):visible')
+  const count = await inputs.count()
+
+  for (let index = 0; index < count; index++) {
+    const input = inputs.nth(index)
     const type = await input.getAttribute('type')
-    
-    // Skip buttons and inputs without visible labels (like search with icon)
     if (type === 'submit' || type === 'button') continue
-    
-    const hasLabel = id || ariaLabel || ariaLabelledBy || placeholder
-    expect.soft(hasLabel, `Input ${i} should have a label`).toBeTruthy()
+
+    const accessibleName = await input.evaluate((element) => {
+      const field = element as HTMLInputElement
+      const ariaLabel = field.getAttribute('aria-label')?.trim()
+      const labelledBy = field.getAttribute('aria-labelledby')
+      const labelledByResolves = labelledBy
+        ? labelledBy.split(/\\s+/).every(id => Boolean(document.getElementById(id)))
+        : false
+
+      return Boolean(
+        (field.labels && field.labels.length > 0)
+        || ariaLabel
+        || (labelledBy && labelledByResolves),
+      )
+    })
+
+    expect(
+      accessibleName,
+      `Visible input ${index} (${type || 'text'}) must have a real label or accessible name; placeholder text is not a label`,
+    ).toBe(true)
   }
 })
