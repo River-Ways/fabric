@@ -671,4 +671,84 @@ BEGIN
 END
 $contract$;
 
+
+-- A rule edit after submission must not rewrite an in-flight approval chain.
+-- The request snapshots the selected rule and keeps its original two steps.
+RESET ROLE;
+INSERT INTO public.approvals (
+  id, business_id, entity_type, entity_id, requester_id,
+  current_step, total_steps, status, amount, description
+) VALUES (
+  'e4603000-0000-0000-0000-000000000008',
+  'e4602000-0000-0000-0000-000000000001',
+  'expense',
+  'e4604000-0000-0000-0000-000000000008',
+  'e4600000-0000-0000-0000-000000000002',
+  1, 1, 'pending', 400, 'Approval rule snapshot regression'
+);
+INSERT INTO public.expense_claims (
+  id, business_id, staff_id, amount, description, status, expense_date, approval_id
+) VALUES (
+  'e4604000-0000-0000-0000-000000000008',
+  'e4602000-0000-0000-0000-000000000001',
+  'e4600000-0000-0000-0000-000000000002',
+  400, 'Approval rule snapshot regression', 'pending', CURRENT_DATE,
+  'e4603000-0000-0000-0000-000000000008'
+);
+
+DO $snapshot_created$
+BEGIN
+  IF (SELECT total_steps FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000008') <> 2
+     OR (SELECT required_approvers_snapshot FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000008')
+       <> '[{"level":1,"role":"manager"},{"level":2,"role":"owner"}]'::jsonb THEN
+    RAISE EXCEPTION 'TEST FAIL: approval request did not snapshot the selected two-step rule';
+  END IF;
+  RAISE NOTICE 'PASS: approval request captures its selected rule and step count';
+END
+$snapshot_created$;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','e4600000-0000-0000-0000-000000000003','role','authenticated')::TEXT,FALSE);
+SELECT * FROM public.decide_approval_request(
+  'e4603000-0000-0000-0000-000000000008','approve','Manager review'
+);
+RESET ROLE;
+
+-- The live rule is now changed to a one-step director rule. This must affect
+-- new requests only; the existing request still requires its snapshotted owner.
+UPDATE public.approval_rules
+SET required_approvers = '[{"level":1,"role":"director"}]'::jsonb
+WHERE business_id = 'e4602000-0000-0000-0000-000000000001'
+  AND name = 'Step authority regression';
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','e4600000-0000-0000-0000-000000000001','role','authenticated')::TEXT,FALSE);
+SELECT * FROM public.decide_approval_request(
+  'e4603000-0000-0000-0000-000000000008','approve','Owner final review'
+);
+RESET ROLE;
+
+DO $snapshot_preserved$
+BEGIN
+  IF (SELECT status FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000008') <> 'approved'
+     OR (SELECT current_step FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000008') <> 2
+     OR (SELECT status FROM public.expense_claims
+      WHERE id = 'e4604000-0000-0000-0000-000000000008') <> 'approved'
+     OR (SELECT count(*) FROM public.approval_actions
+      WHERE approval_id = 'e4603000-0000-0000-0000-000000000008') <> 2
+     OR (SELECT required_approvers_snapshot FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000008')
+       <> '[{"level":1,"role":"manager"},{"level":2,"role":"owner"}]'::jsonb THEN
+    RAISE EXCEPTION 'TEST FAIL: editing a rule changed an in-flight approval chain';
+  END IF;
+  RAISE NOTICE 'PASS: in-flight approval chain remains immutable after rule edit';
+END
+$snapshot_preserved$;
+
 ROLLBACK;
