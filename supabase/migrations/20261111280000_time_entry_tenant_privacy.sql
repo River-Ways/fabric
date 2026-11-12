@@ -190,21 +190,18 @@ GRANT EXECUTE ON FUNCTION public.deny_time_off(UUID, TEXT, UUID) TO authenticate
 -- Replace ambiguous legacy signatures. Business is explicit so multi-business
 -- users cannot accidentally create or stop a timer in an arbitrary workspace.
 DROP FUNCTION IF EXISTS public.start_time_tracking(TEXT, UUID, UUID, TEXT[]);
-DROP FUNCTION IF EXISTS public.start_time_tracking(TEXT, UUID, UUID, TEXT[], UUID);
+DROP FUNCTION IF EXISTS public.start_time_tracking(UUID, TEXT, UUID, UUID, TEXT[]);
 DROP FUNCTION IF EXISTS public.stop_time_tracking();
 DROP FUNCTION IF EXISTS public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]);
--- The workspace-scope migration on the redesign base introduced the same
--- named parameters with business_id last. Remove that overload before
--- installing this canonical business-first signature; PostgREST cannot safely
--- resolve two overloads that expose the same argument names in different order.
-DROP FUNCTION IF EXISTS public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[], UUID);
+-- Remove any earlier business-first overload; the canonical signatures below
+-- retain the workspace contract's business_id-last argument order.
 
 CREATE OR REPLACE FUNCTION public.start_time_tracking(
-  p_business_id UUID,
   p_description TEXT DEFAULT NULL,
   p_task_id UUID DEFAULT NULL,
   p_project_id UUID DEFAULT NULL,
-  p_tags TEXT[] DEFAULT '{}'
+  p_tags TEXT[] DEFAULT '{}',
+  p_business_id UUID DEFAULT NULL
 )
 RETURNS UUID
 LANGUAGE plpgsql
@@ -305,12 +302,12 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.add_manual_time_entry(
-  p_business_id UUID,
   p_description TEXT,
   p_start_time TIMESTAMPTZ,
   p_end_time TIMESTAMPTZ,
   p_billable BOOLEAN DEFAULT TRUE,
-  p_tags TEXT[] DEFAULT '{}'
+  p_tags TEXT[] DEFAULT '{}',
+  p_business_id UUID DEFAULT NULL
 )
 RETURNS UUID
 LANGUAGE plpgsql
@@ -354,9 +351,9 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.start_time_tracking(UUID, TEXT, UUID, UUID, TEXT[]) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.start_time_tracking(TEXT, UUID, UUID, TEXT[], UUID) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.stop_time_tracking(UUID) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.add_manual_time_entry(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[], UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.start_time_tracking(UUID, TEXT, UUID, UUID, TEXT[]) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.stop_time_tracking(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.add_manual_time_entry(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]) TO authenticated;
