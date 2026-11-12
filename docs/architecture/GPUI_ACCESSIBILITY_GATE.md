@@ -24,7 +24,7 @@
 
 1. Stable navigation enum: Overview, Finance, Customers, Projects, People, Inventory.
 2. Selected section is owned by the root view; rendering is a projection of that state.
-3. Mouse activation, keyboard activation and accessibility activation call the same state-transition function.
+3. Mouse activation, Enter/Space keyboard activation and accessibility activation use GPUI's single `on_click` path and call the same state-transition function.
 4. Selected state is visible and is identified in the selected navigation button's accessible description.
 5. Use deterministic fixtures only. No network client, credentials, cached personal data or write operations.
 6. Add tests for navigation transitions and keyboard actions; perform manual focus-order and screen-reader checks.
