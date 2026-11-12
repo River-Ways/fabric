@@ -24,6 +24,12 @@ BEGIN
       RAISE EXCEPTION 'Incorrect grants for %',f.proc;
     END IF;
   END LOOP;
+  IF position('public.deals' IN pg_get_functiondef('public.link_capture_to_entity(uuid,text,uuid)'::regprocedure))=0
+     OR position('public.invoices' IN pg_get_functiondef('public.link_capture_to_entity(uuid,text,uuid)'::regprocedure))=0
+     OR position('public.products' IN pg_get_functiondef('public.link_capture_to_entity(uuid,text,uuid)'::regprocedure))=0
+     OR position('ELSE' IN pg_get_functiondef('public.link_capture_to_entity(uuid,text,uuid)'::regprocedure))=0 THEN
+    RAISE EXCEPTION 'Entity links must resolve an allowlisted target in the attachment tenant';
+  END IF;
   IF position('v_attachment.staff_id' IN pg_get_functiondef(
        'public.finalize_capture_attachment(uuid,bigint,integer,integer,integer)'::regprocedure))=0 THEN
     RAISE EXCEPTION 'Pending upload finalization no longer enforces original-uploader ownership';
