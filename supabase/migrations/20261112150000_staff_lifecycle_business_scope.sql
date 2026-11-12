@@ -29,7 +29,6 @@ BEGIN
     AND s.business_id = v_target.business_id
     AND s.is_active IS TRUE
     AND s.active IS TRUE
-    AND COALESCE(s.active, s.is_active, true) = true
   LIMIT 1;
 
   IF v_actor.id IS NULL
@@ -90,7 +89,6 @@ BEGIN
     AND s.business_id = v_target.business_id
     AND s.is_active IS TRUE
     AND s.active IS TRUE
-    AND COALESCE(s.active, s.is_active, true) = true
   LIMIT 1;
 
   IF v_actor.id IS NULL
