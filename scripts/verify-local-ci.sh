@@ -249,6 +249,7 @@ if [ "$WITH_DB" = "1" ]; then
         78_demand_workflow_business_scope
         79_membership_bound_helpers
         80_meeting_decision_tenant_scope
+        81_metric_target_membership_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
