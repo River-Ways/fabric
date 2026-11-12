@@ -246,7 +246,7 @@ export default function Tasks() {
         .from('tasks')
         .delete()
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId)
       if (error) throw error
       showToast('Task deleted', 'info')
     } catch (error) {

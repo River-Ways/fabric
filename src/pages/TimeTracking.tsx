@@ -351,7 +351,6 @@ export default function TimeTracking() {
             {activeEntry ? (
               <button
                 onClick={handleStop} disabled={saving || !activeStaffId || !businessId}
-                disabled={saving}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium disabled:opacity-50"
               >
                 <Square size={18} />
@@ -360,7 +359,6 @@ export default function TimeTracking() {
             ) : (
               <button
                 onClick={handleStart} disabled={saving || !activeStaffId || !businessId}
-                disabled={saving}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium disabled:opacity-50"
               >
                 <Play size={18} />
@@ -412,8 +410,7 @@ export default function TimeTracking() {
       <div className="flex items-center justify-end gap-2 mb-4">
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
           <button
-            onClick={submitWeek} disabled={submitting || !activeStaffId || !businessId}
-            disabled={submitting || entries.length === 0}
+            onClick={submitWeek} disabled={submitting || !activeStaffId || !businessId || entries.length === 0}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
           >
             <Send size={16} />
@@ -423,14 +420,12 @@ export default function TimeTracking() {
           <>
             <button
               onClick={() => decideTimesheet('approved')} disabled={submitting || !activeStaffId || !businessId || !canApproveTimesheets}
-              disabled={submitting}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> Approve
             </button>
             <button
               onClick={() => decideTimesheet('rejected')} disabled={submitting || !activeStaffId || !businessId || !canApproveTimesheets}
-              disabled={submitting}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
             >
               Reject
