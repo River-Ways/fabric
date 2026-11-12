@@ -159,4 +159,42 @@ END
 $duplicate_active_timers$;
 RESET ROLE;
 
+
+-- A branch integration must not leave duplicate PostgREST overloads whose
+-- argument names match but whose parameter order differs.
+DO $rpc_overload_contract$
+DECLARE
+  v_start_count INTEGER;
+  v_manual_count INTEGER;
+BEGIN
+  SELECT count(*) INTO v_start_count
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname = 'start_time_tracking'
+    AND ARRAY(
+      SELECT argument_name
+      FROM unnest(p.proargnames) AS argument_name
+      ORDER BY argument_name
+    ) = ARRAY['p_business_id','p_description','p_project_id','p_tags','p_task_id']::TEXT[];
+
+  SELECT count(*) INTO v_manual_count
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname = 'add_manual_time_entry'
+    AND ARRAY(
+      SELECT argument_name
+      FROM unnest(p.proargnames) AS argument_name
+      ORDER BY argument_name
+    ) = ARRAY['p_billable','p_business_id','p_description','p_end_time','p_start_time','p_tags']::TEXT[];
+
+  IF v_start_count <> 1 OR v_manual_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: PostgREST timer RPC argument-name overloads are ambiguous (start %, manual %)',
+      v_start_count, v_manual_count;
+  END IF;
+  RAISE NOTICE 'PASS: timer RPC names resolve to exactly one overload each';
+END
+$rpc_overload_contract$;
+
 ROLLBACK;
