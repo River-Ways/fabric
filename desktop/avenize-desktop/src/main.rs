@@ -226,11 +226,8 @@ fn sidebar_item(
         .bg(rgb(background))
         .text_color(rgb(foreground))
         .child(section.label())
-        .on_key_down(cx.listener(move |this, event, _, cx| {
-            if !event.is_held && matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                this.select_section(section, cx);
-            }
-        }))
+        // GPUI routes pointer, Enter, and Space activation through on_click.
+        // Keep one activation path so keyboard behavior follows native press/release semantics.
         .on_click(cx.listener(move |this, _, _, cx| {
             this.select_section(section, cx);
         }))

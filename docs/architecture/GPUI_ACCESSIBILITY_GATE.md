@@ -41,7 +41,7 @@ The prototype now uses the separately published GPUI Community Edition crates, n
 - The exact GPUI-CE 0.2.2 `StatefulInteractiveElement` API documents `.role()`, `.aria_label()`, `.aria_description()`, `.on_a11y_action()`, and `.focus_visible()`.
 - GPUI's accessibility guide states that an element needs both a stable ID and a non-generic role to appear in the accessibility tree. It also states that `.on_click()` registers an AccessKit Click action.
 
-The Avenize shell now adds a named Navigation landmark, named Main landmark, level-one page heading, and individually named navigation buttons. The buttons share the same state transition for pointer and keyboard input. The click handler is also wired through GPUI's accessibility action integration.
+The Avenize shell now adds a named Navigation landmark, named Main landmark, level-one page heading, and individually named navigation buttons. The buttons share one GPUI `on_click` state-transition path for pointer, Enter/Space keyboard, and accessibility activation. GPUI's click handler also registers the AccessKit Click action; no duplicate key-down activation handler is installed.
 
 This is semantic API integration, not a screen-reader certification. The accessibility tree must still be inspected at runtime on each supported platform.
 
@@ -74,7 +74,7 @@ Do not add an authenticated data client until the server contract, token storage
 - Navigation landmark and accessible button roles/names/descriptions: implemented in code; runtime tree not yet inspected.
 - Main landmark and level-one heading: implemented in code; runtime tree not yet inspected.
 - Named metric group, attention region, and priority list/list-item semantics: implemented in code; runtime tree not yet inspected.
-- Pointer and keyboard activation: implemented in code; runtime not verified.
+- Pointer and Enter/Space keyboard activation: routed through the same GPUI `on_click` handler; runtime not verified.
 - Accessibility action dispatch: wired through the GPUI click handler; runtime not verified.
 - Keyboard-only focus traversal: Tab and Shift+Tab are bound as typed GPUI actions and dispatched through the root view's tracked focus handle. Calls use the GPUI-CE 0.2.2 `Window::focus`, `focus_next` and `focus_prev` signatures; runtime not verified.
 - Screen-reader verification: not run.
