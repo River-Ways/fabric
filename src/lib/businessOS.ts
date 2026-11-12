@@ -2063,6 +2063,7 @@ export interface CreateCaptureResult {
 
 export async function createCapture(
   title: string,
+  businessId: string,
   captureType: 'screen' | 'camera' | 'screen_with_camera' | 'audio_only' = 'screen',
   opts?: { description?: string; meetingId?: string }
 ): Promise<CreateCaptureResult | null> {
@@ -2072,6 +2073,7 @@ export async function createCapture(
       p_capture_type: captureType,
       p_description: opts?.description ?? null,
       p_meeting_id: opts?.meetingId ?? null,
+      p_business_id: businessId,
     })
     if (error) {
       console.warn('[meetings] create_capture failed:', error.message)
