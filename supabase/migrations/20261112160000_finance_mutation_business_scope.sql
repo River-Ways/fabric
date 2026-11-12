@@ -29,8 +29,8 @@ BEGIN
   FROM public.staff s
   WHERE s.user_id = auth.uid()
     AND s.business_id = v_claim.business_id
-    AND COALESCE(s.is_active, s.active, true) = true
-    AND COALESCE(s.active, s.is_active, true) = true
+    AND s.is_active IS TRUE
+    AND s.active IS TRUE
   LIMIT 1;
 
   IF v_staff.id IS NULL
@@ -80,8 +80,8 @@ BEGIN
   FROM public.staff s
   WHERE s.user_id = auth.uid()
     AND s.business_id = v_receipt.business_id
-    AND COALESCE(s.is_active, s.active, true) = true
-    AND COALESCE(s.active, s.is_active, true) = true
+    AND s.is_active IS TRUE
+    AND s.active IS TRUE
   LIMIT 1;
 
   -- Keep missing and cross-tenant receipt IDs indistinguishable.
