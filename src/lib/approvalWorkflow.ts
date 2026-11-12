@@ -151,8 +151,10 @@ export async function getApprovalRule(
   // Find first matching rule based on amount
   const rule = (data || []).find(r => {
     if (amount !== undefined) {
-      const aboveMin = !r.min_amount || amount >= r.min_amount
-      const belowMax = !r.max_amount || amount < r.max_amount
+      // Match PostgreSQL's NULL semantics exactly. Zero is a real bound,
+      // not an omitted threshold.
+      const aboveMin = r.min_amount == null || amount >= r.min_amount
+      const belowMax = r.max_amount == null || amount < r.max_amount
       return aboveMin && belowMax
     }
     return true
