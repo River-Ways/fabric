@@ -9,19 +9,32 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 DECLARE
+  v_business_id UUID;
+  v_staff_id UUID;
   v_minutes INTEGER;
   v_billable_minutes INTEGER;
 BEGIN
+  SELECT ts.business_id, ts.staff_id
+    INTO v_business_id, v_staff_id
+  FROM public.timesheets ts
+  WHERE ts.id = p_timesheet_id;
+
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
   SELECT COALESCE(SUM(
     COALESCE(te.manual_minutes,
       CASE WHEN te.end_time IS NOT NULL
         THEN (EXTRACT(EPOCH FROM (te.end_time - te.start_time)) / 60)::INTEGER
         ELSE 0
       END)
-  ), 0)
+  ), 0)::INTEGER
   INTO v_minutes
   FROM public.time_entries te
   WHERE te.timesheet_id = p_timesheet_id
+    AND te.business_id = v_business_id
+    AND te.staff_id = v_staff_id
     AND te.status <> 'discarded';
 
   SELECT COALESCE(SUM(
@@ -32,16 +45,20 @@ BEGIN
           ELSE 0
         END)
     ELSE 0 END
-  ), 0)
+  ), 0)::INTEGER
   INTO v_billable_minutes
   FROM public.time_entries te
   WHERE te.timesheet_id = p_timesheet_id
+    AND te.business_id = v_business_id
+    AND te.staff_id = v_staff_id
     AND te.status <> 'discarded';
 
   UPDATE public.timesheets
   SET total_minutes = v_minutes,
       billable_minutes = v_billable_minutes
-  WHERE id = p_timesheet_id;
+  WHERE id = p_timesheet_id
+    AND business_id = v_business_id
+    AND staff_id = v_staff_id;
 END;
 $$;
 
@@ -57,6 +74,12 @@ BEGIN
       PERFORM public.recompute_timesheet_totals(OLD.timesheet_id);
     END IF;
     RETURN OLD;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND OLD.timesheet_id IS NOT NULL
+     AND OLD.timesheet_id IS DISTINCT FROM NEW.timesheet_id THEN
+    PERFORM public.recompute_timesheet_totals(OLD.timesheet_id);
   END IF;
 
   IF NEW.timesheet_id IS NOT NULL THEN
