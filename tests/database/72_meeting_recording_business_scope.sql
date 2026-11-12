@@ -19,7 +19,8 @@ BEGIN
      OR position('s.user_id = auth.uid()' IN v_create) = 0
      OR position('s.business_id = v_business_id' IN v_create) = 0
      OR position('COALESCE(s.is_active, true)' IN v_create) = 0
-     OR position('COALESCE(s.active, true)' IN v_create) = 0 THEN
+     OR position('COALESCE(s.active, true)' IN v_create) = 0
+     OR position('p_media_type IS NULL OR p_media_type NOT IN' IN v_create) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: recording upload path must authorize the exact target business';
   END IF;
 
