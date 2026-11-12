@@ -7,6 +7,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'crates/**'
+      - 'desktop/**'
       - '.github/workflows/rust-core.yml'
   workflow_dispatch:
 
@@ -19,7 +20,7 @@ concurrency:
 
 jobs:
   rust-core:
-    name: Format, Clippy and Tests
+    name: Core Format, Clippy and Tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -35,5 +36,23 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Run tests
+      - name: Run core tests
         run: cargo test --workspace --locked
+
+  gpui-desktop:
+    name: GPUI Desktop Compile Gate
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Verify Rust toolchain
+        run: |
+          rustc --version
+          cargo --version
+      - name: Check desktop formatting
+        run: cargo fmt --manifest-path desktop/avenize-desktop/Cargo.toml -- --check
+      - name: Compile GPUI desktop prototype
+        run: cargo check --manifest-path desktop/avenize-desktop/Cargo.toml
+      - name: Test desktop package
+        run: cargo test --manifest-path desktop/avenize-desktop/Cargo.toml
