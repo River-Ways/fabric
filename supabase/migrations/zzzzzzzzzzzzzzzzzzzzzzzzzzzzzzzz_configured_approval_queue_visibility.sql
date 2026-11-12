@@ -59,6 +59,19 @@ AS $$
         AND rule.active = TRUE
         AND (rule.min_amount IS NULL OR COALESCE(a.amount, 0) >= rule.min_amount)
         AND (rule.max_amount IS NULL OR COALESCE(a.amount, 0) < rule.max_amount)
+        -- Match the single highest-precedence rule used by decide_approval_request.
+        -- Checking every overlapping rule would incorrectly hide valid approvers.
+        AND rule.id = (
+          SELECT selected.id
+          FROM public.approval_rules selected
+          WHERE selected.business_id = a.business_id
+            AND selected.type = a.entity_type
+            AND selected.active = TRUE
+            AND (selected.min_amount IS NULL OR COALESCE(a.amount, 0) >= selected.min_amount)
+            AND (selected.max_amount IS NULL OR COALESCE(a.amount, 0) < selected.max_amount)
+          ORDER BY selected.min_amount DESC NULLS LAST, selected.created_at DESC
+          LIMIT 1
+        )
         AND NOT EXISTS (
           SELECT 1
           FROM jsonb_array_elements(COALESCE(rule.required_approvers, '[]'::jsonb))
