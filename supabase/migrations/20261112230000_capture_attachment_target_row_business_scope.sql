@@ -73,15 +73,38 @@ CREATE OR REPLACE FUNCTION public.link_capture_to_entity(
 ) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO public, pg_temp
 AS $$
-DECLARE v_attachment public.capture_attachments%ROWTYPE;
+DECLARE
+  v_attachment public.capture_attachments%ROWTYPE;
+  v_entity_exists boolean := false;
 BEGIN
-  IF auth.uid() IS NULL THEN RETURN false; END IF;
+  IF auth.uid() IS NULL OR p_entity_id IS NULL THEN RETURN false; END IF;
   SELECT * INTO v_attachment FROM public.capture_attachments WHERE id=p_attachment_id FOR UPDATE;
   IF v_attachment.id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid()
       AND s.business_id=v_attachment.business_id AND s.is_active IS TRUE
       AND s.active IS TRUE
   ) THEN RETURN false; END IF;
+
+  -- The original contract names deal, invoice and product. Resolve each
+  -- against its owning table; never accept an arbitrary polymorphic ID.
+  CASE p_entity_type
+    WHEN 'deal' THEN
+      SELECT EXISTS (SELECT 1 FROM public.deals d
+        WHERE d.id=p_entity_id AND d.business_id=v_attachment.business_id)
+        INTO v_entity_exists;
+    WHEN 'invoice' THEN
+      SELECT EXISTS (SELECT 1 FROM public.invoices i
+        WHERE i.id=p_entity_id AND i.business_id=v_attachment.business_id)
+        INTO v_entity_exists;
+    WHEN 'product' THEN
+      SELECT EXISTS (SELECT 1 FROM public.products p
+        WHERE p.id=p_entity_id AND p.business_id=v_attachment.business_id)
+        INTO v_entity_exists;
+    ELSE
+      RETURN false;
+  END CASE;
+
+  IF NOT v_entity_exists THEN RETURN false; END IF;
   UPDATE public.capture_attachments SET entity_type=p_entity_type,entity_id=p_entity_id
    WHERE id=p_attachment_id AND business_id=v_attachment.business_id;
   RETURN FOUND;
