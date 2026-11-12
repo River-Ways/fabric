@@ -25,8 +25,8 @@ BEGIN
      OR position('p_business_id' IN v_upload) = 0
      OR position('s.user_id = auth.uid()' IN v_upload) = 0
      OR position('s.business_id = p_business_id' IN v_upload) = 0
-     OR position('COALESCE(s.is_active, true)' IN v_upload) = 0
-     OR position('COALESCE(s.active, true)' IN v_upload) = 0 THEN
+     OR position('s.is_active IS TRUE' IN v_upload) = 0
+     OR position('s.active IS TRUE' IN v_upload) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: receipt upload must require an explicit business and active caller membership';
   END IF;
 
@@ -34,7 +34,7 @@ BEGIN
      OR position('FOR UPDATE' IN v_extract) = 0
      OR position('s.business_id = v_receipt.business_id' IN v_extract) = 0
      OR position('s.user_id = auth.uid()' IN v_extract) = 0
-     OR position('COALESCE(s.is_active, true)' IN v_extract) = 0
+     OR position('s.is_active IS TRUE' IN v_extract) = 0
      OR position('status IN (''uploaded'', ''processing'', ''extracted'')' IN v_extract) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: receipt extraction must lock target and authorize active tenant membership';
   END IF;
@@ -42,7 +42,7 @@ BEGIN
   IF position('FOR UPDATE' IN v_confirm) = 0
      OR position('s.business_id = v_receipt.business_id' IN v_confirm) = 0
      OR position('s.user_id = auth.uid()' IN v_confirm) = 0
-     OR position('COALESCE(s.is_active, true)' IN v_confirm) = 0
+     OR position('s.is_active IS TRUE' IN v_confirm) = 0
      OR position('linked_transaction_id = v_entry_id' IN v_confirm) = 0
      OR position('status = ''confirmed''' IN v_confirm) = 0
      OR position('v_receipt.status = ''confirmed''' IN v_confirm) = 0 THEN
@@ -52,7 +52,7 @@ BEGIN
   IF position('FOR UPDATE' IN v_reject) = 0
      OR position('s.business_id = v_receipt.business_id' IN v_reject) = 0
      OR position('s.user_id = auth.uid()' IN v_reject) = 0
-     OR position('COALESCE(s.is_active, true)' IN v_reject) = 0
+     OR position('s.is_active IS TRUE' IN v_reject) = 0
      OR position('status IN (''uploaded'', ''processing'', ''extracted'')' IN v_reject) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: receipt rejection must lock target and authorize active tenant membership';
   END IF;
