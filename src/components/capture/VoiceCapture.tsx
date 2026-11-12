@@ -256,7 +256,8 @@ export default function VoiceCapture({ businessId, onComplete, onClose }: Props)
     setPhase('processing')
     setProgressLabel('Saving the recording…')
 
-    const created = await createCaptureAttachment('audio', `voice-${Date.now()}.webm`, blob.type, blob.size)
+    if (!businessId) { setError('Select an active workspace before uploading.'); setPhase('error'); return }
+    const created = await createCaptureAttachment('audio', `voice-${Date.now()}.webm`, blob.type, blob.size, businessId)
     if ('error' in created) {
       setError(created.error)
       setPhase('error')
