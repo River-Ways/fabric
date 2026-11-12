@@ -131,3 +131,14 @@ If GPUI cannot meet product accessibility, internationalisation, charting, table
 ## Security and release constraints
 
 All authentication and authorisation decisions remain server-enforced. Tokens must use platform secure storage; logs must redact PII and credentials; local caches must have explicit data classifications and deletion rules. The experiment must not alter the Cloudflare Worker, Supabase schema, payment paths, production configuration or existing app release process.
+
+
+## GPUI framework constraints confirmed during implementation
+
+The initial desktop prototype pins the published upstream crate versions `gpui = 0.2.2` and `gpui_platform = 0.1.0`. GPUI is pre-1.0 and upstream explicitly warns that breaking API changes may occur. Treat upgrades as deliberate engineering changes, not routine dependency bumps.
+
+GPUI owns its rendering and layout system; it is not a wrapper around native platform widgets. Accessibility is exposed through AccessKit, but custom controls still need explicit accessible semantics, keyboard behavior and testing. The prototype therefore begins with static, read-only surfaces and must not be considered accessible or production-ready until those checks exist.
+
+The prototype uses the upstream application/window/render model and is intentionally limited to Windows compilation as the first desktop gate. Linux and macOS need separate build validation and platform dependency setup before any cross-platform claim.
+
+The current GPUI package is pinned for reproducibility, but a resolved desktop `Cargo.lock` has not yet been generated because no Rust toolchain runner has been available. The desktop package must not be merged into a release path until the lockfile is generated, committed and the compile/test gates pass.
