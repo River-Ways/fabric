@@ -24,8 +24,11 @@ BEGIN
   END IF;
 
   SELECT * INTO v_actor
-  FROM public.get_current_staff() cs
-  WHERE cs.business_id = v_target.business_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_target.business_id
+    AND COALESCE(s.is_active, s.active, true) = true
+    AND COALESCE(s.active, s.is_active, true) = true
   LIMIT 1;
 
   IF v_actor.id IS NULL
@@ -81,8 +84,11 @@ BEGIN
   END IF;
 
   SELECT * INTO v_actor
-  FROM public.get_current_staff() cs
-  WHERE cs.business_id = v_target.business_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_target.business_id
+    AND COALESCE(s.is_active, s.active, true) = true
+    AND COALESCE(s.active, s.is_active, true) = true
   LIMIT 1;
 
   IF v_actor.id IS NULL
