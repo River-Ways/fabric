@@ -20,8 +20,8 @@ BEGIN
      OR position('v_bid := v_invoice.business_id' IN v_definition) = 0
      OR position('s.user_id = auth.uid()' IN v_definition) = 0
      OR position('s.business_id = v_bid' IN v_definition) = 0
-     OR position('COALESCE(s.is_active, s.active, true)' IN v_definition) = 0
-     OR position('COALESCE(s.active, s.is_active, true)' IN v_definition) = 0
+     OR position('s.is_active IS TRUE' IN v_definition) = 0
+     OR position('s.active IS TRUE' IN v_definition) = 0
      OR position('v_staff.role NOT IN (''owner'',''admin'',''manager'')' IN v_definition) = 0
      OR position('OVERPAYMENT_NOT_ALLOWED' IN v_definition) = 0
      OR position('DUPLICATE_PAYMENT_REFERENCE' IN v_definition) = 0
