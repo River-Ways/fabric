@@ -32,7 +32,7 @@ BEGIN
   LIMIT 1;
 
   IF v_actor.id IS NULL
-     OR v_actor.role NOT IN ('owner','admin','manager') THEN
+     OR v_actor.role IS NULL OR v_actor.role NOT IN ('owner','admin','manager') THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
@@ -45,7 +45,7 @@ BEGIN
   IF v_actor.role = 'admin' AND v_target.role = 'admin' THEN
     RAISE EXCEPTION 'Only an owner may deactivate an admin' USING ERRCODE = '42501';
   END IF;
-  IF v_actor.role = 'manager' AND v_target.role NOT IN ('staff','team_lead') THEN
+  IF v_actor.role = 'manager' AND (v_target.role IS NULL OR v_target.role NOT IN ('staff','team_lead')) THEN
     RAISE EXCEPTION 'Manager cannot deactivate this staff member' USING ERRCODE = '42501';
   END IF;
 
@@ -92,7 +92,7 @@ BEGIN
   LIMIT 1;
 
   IF v_actor.id IS NULL
-     OR v_actor.role NOT IN ('owner','admin','manager') THEN
+     OR v_actor.role IS NULL OR v_actor.role NOT IN ('owner','admin','manager') THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
@@ -105,7 +105,7 @@ BEGIN
   IF v_target.role = 'admin' AND v_actor.role <> 'owner' THEN
     RAISE EXCEPTION 'Only an owner may reactivate an admin' USING ERRCODE = '42501';
   END IF;
-  IF v_actor.role = 'manager' AND v_target.role NOT IN ('staff','team_lead') THEN
+  IF v_actor.role = 'manager' AND (v_target.role IS NULL OR v_target.role NOT IN ('staff','team_lead')) THEN
     RAISE EXCEPTION 'Manager cannot reactivate this staff member' USING ERRCODE = '42501';
   END IF;
 
