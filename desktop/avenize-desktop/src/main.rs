@@ -221,6 +221,8 @@ fn sidebar_item(
         .px_3()
         .py_3()
         .rounded_md()
+        .border_2()
+        .border_color(rgb(background))
         .bg(rgb(background))
         .text_color(rgb(foreground))
         .child(section.label())
