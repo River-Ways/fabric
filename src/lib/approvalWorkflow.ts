@@ -173,7 +173,18 @@ export async function createApprovalRequest(
 ): Promise<ApprovalRequest> {
   // The canonical approvals table is the write model. The compatibility view
   // is read-only and deliberately cannot create or mutate requests.
-  void type
+  // Preserve the configured approval chain length so multi-level rules do not
+  // silently collapse into a one-step approval.
+  const rule = await getApprovalRule(businessId, type, amount)
+  const configuredLevels = (rule?.required_approvers || [])
+    .map((approver) => Number(approver.level))
+    .filter((level) => Number.isInteger(level) && level > 0)
+  const totalSteps = configuredLevels.length > 0 ? Math.max(...configuredLevels) : 1
+
+  // The canonical approvals model currently stores the human-readable request
+  // description, not arbitrary client metadata. Do not pretend metadata was
+  // persisted; retain the argument for API compatibility until a typed,
+  // tenant-scoped metadata field is introduced.
   void metadata
   const { data: created, error: createError } = await supabase
     .from('approvals')
@@ -183,7 +194,7 @@ export async function createApprovalRequest(
       entity_id: entityId,
       requester_id: requesterId,
       current_step: 1,
-      total_steps: 1,
+      total_steps: totalSteps,
       status: 'pending',
       amount: amount ?? null,
       description: entityName,
