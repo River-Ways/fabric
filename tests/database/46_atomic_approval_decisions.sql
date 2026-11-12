@@ -186,6 +186,21 @@ INSERT INTO public.approval_rules (
   TRUE
 );
 
+-- A lower-precedence overlapping rule must not hide the manager selected by
+-- the higher-minimum rule above. Queue visibility and decision RPCs use the
+-- same precedence (minimum amount, then newest creation time).
+INSERT INTO public.approval_rules (
+  business_id, name, type, min_amount, max_amount, required_approvers, active
+) VALUES (
+  'e4602000-0000-0000-0000-000000000001',
+  'Lower precedence overlap regression',
+  'expense',
+  0,
+  500,
+  '[{"level":1,"role":"director"}]'::jsonb,
+  TRUE
+);
+
 INSERT INTO public.approvals (
   id, business_id, entity_type, entity_id, requester_id,
   current_step, total_steps, status, amount, description
