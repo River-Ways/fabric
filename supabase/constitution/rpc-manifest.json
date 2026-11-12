@@ -1719,7 +1719,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261112270000_meeting_decision_tenant_scope.sql",
       "frontend_referenced": true,
       "name": "generate_meeting_report",
       "security_sensitive": true,
@@ -1943,7 +1943,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261112270000_meeting_decision_tenant_scope.sql",
       "frontend_referenced": true,
       "name": "get_meeting_reports",
       "security_sensitive": true,
@@ -2111,7 +2111,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
+      "defined_in": "20261112270000_meeting_decision_tenant_scope.sql",
       "frontend_referenced": false,
       "name": "get_ticket_with_replies",
       "security_sensitive": true,
@@ -2447,7 +2447,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260926152533_meeting_attendance_recovery_stage1.sql",
+      "defined_in": "20261112270000_meeting_decision_tenant_scope.sql",
       "frontend_referenced": true,
       "name": "join_meeting",
       "security_sensitive": true,
@@ -2468,7 +2468,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260926152533_meeting_attendance_recovery_stage1.sql",
+      "defined_in": "20261112270000_meeting_decision_tenant_scope.sql",
       "frontend_referenced": true,
       "name": "leave_meeting",
       "security_sensitive": true,
@@ -3126,7 +3126,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260902100050_harden_remaining_cross_tenant_rpcs.sql",
+      "defined_in": "20261112270000_meeting_decision_tenant_scope.sql",
       "frontend_referenced": true,
       "name": "record_decision_learning",
       "security_sensitive": true,
@@ -3189,7 +3189,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260926152642_meeting_attendance_connection_restore_fix.sql",
+      "defined_in": "20261112270000_meeting_decision_tenant_scope.sql",
       "frontend_referenced": true,
       "name": "record_meeting_participant_event",
       "security_sensitive": true,
