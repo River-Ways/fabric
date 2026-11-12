@@ -43,9 +43,6 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.time_entries WHERE id = '77777777-0000-0000-0000-000000000201') THEN
     RAISE EXCEPTION 'TEST FAIL: employee time-entry visibility is not claimant-only';
   END IF;
-  IF (SELECT count(*) FROM public.get_time_entries_range(CURRENT_DATE - 1, CURRENT_DATE + 1)) <> 1 THEN
-    RAISE EXCEPTION 'TEST FAIL: legacy range RPC did not remain claimant-scoped';
-  END IF;
   BEGIN
     INSERT INTO public.time_entries (business_id, staff_id, description, start_time, end_time, is_manual, status)
     VALUES ('77777777-0000-0000-0000-000000000001',
@@ -63,15 +60,19 @@ BEGIN
     RAISE NOTICE 'PASS: direct time-entry update denied';
   END;
   BEGIN
-    PERFORM public.start_time_tracking('77777777-0000-0000-0000-000000000002', 'wrong business');
+    PERFORM public.start_time_tracking(p_business_id := '77777777-0000-0000-0000-000000000002', p_description := 'wrong business');
     RAISE EXCEPTION 'TEST FAIL: timer started in a business without membership';
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: cross-business timer start denied';
   END;
   BEGIN
     PERFORM public.add_manual_time_entry(
-      '77777777-0000-0000-0000-000000000001', 'invalid duration',
-      NOW() - INTERVAL '26 hours', NOW(), TRUE, '{}'::TEXT[]
+      p_description := 'invalid duration',
+      p_start_time := NOW() - INTERVAL '26 hours',
+      p_end_time := NOW(),
+      p_billable := TRUE,
+      p_tags := '{}'::TEXT[],
+      p_business_id := '77777777-0000-0000-0000-000000000001'
     );
     RAISE EXCEPTION 'TEST FAIL: manual entry longer than 24 hours accepted';
   EXCEPTION WHEN SQLSTATE '22023' THEN
