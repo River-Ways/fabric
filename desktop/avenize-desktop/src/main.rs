@@ -5,17 +5,39 @@
 
 use avenize_core::DesktopSection;
 use gpui::{
-    App, Bounds, Context, Render, Role, SharedString, Window, WindowBounds, WindowOptions, div,
-    prelude::*, px, rgb, size,
+    actions, App, Bounds, Context, FocusHandle, KeyBinding, Render, Role, SharedString, Window,
+    WindowBounds, WindowOptions, div, prelude::*, px, rgb, size,
 };
 use gpui_platform::application;
 
+actions!(avenize_desktop, [Tab, TabPrev]);
+
 struct AvenizeDesktop {
+    focus_handle: FocusHandle,
     workspace_name: SharedString,
     selected_section: DesktopSection,
 }
 
 impl AvenizeDesktop {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let focus_handle = cx.focus_handle();
+        window.focus(&focus_handle);
+
+        Self {
+            focus_handle,
+            workspace_name: "Your business".into(),
+            selected_section: DesktopSection::Overview,
+        }
+    }
+
+    fn on_tab(&mut self, _: &Tab, window: &mut Window, _: &mut Context<Self>) {
+        window.focus_next();
+    }
+
+    fn on_tab_prev(&mut self, _: &TabPrev, window: &mut Window, _: &mut Context<Self>) {
+        window.focus_prev();
+    }
+
     fn select_section(&mut self, section: DesktopSection, cx: &mut Context<Self>) {
         if self.selected_section != section {
             self.selected_section = section;
@@ -29,6 +51,10 @@ impl Render for AvenizeDesktop {
         let selected_section = self.selected_section;
 
         div()
+            .id("avenize-desktop-root")
+            .track_focus(&self.focus_handle)
+            .on_action(cx.listener(Self::on_tab))
+            .on_action(cx.listener(Self::on_tab_prev))
             .flex()
             .flex_row()
             .size_full()
@@ -170,17 +196,6 @@ impl Render for AvenizeDesktop {
                             .child("Illustrative interface · No live business records · No write operations"),
                     ),
             )
-            .on_key_down(|event, window, _cx| {
-                if event.is_held || event.keystroke.key != "tab" {
-                    return;
-                }
-
-                if event.keystroke.modifiers.shift {
-                    window.focus_prev();
-                } else {
-                    window.focus_next();
-                }
-            })
     }
 }
 
@@ -361,18 +376,18 @@ fn metric_card(label: &'static str, value: &'static str, detail: &'static str) -
 
 fn main() {
     application().run(|cx: &mut App| {
+        cx.bind_keys([
+            KeyBinding::new("tab", Tab, None),
+            KeyBinding::new("shift-tab", TabPrev, None),
+        ]);
+
         let bounds = Bounds::centered(None, size(px(1280.0), px(820.0)), cx);
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
-            |_, cx| {
-                cx.new(|_| AvenizeDesktop {
-                    workspace_name: "Your business".into(),
-                    selected_section: DesktopSection::Overview,
-                })
-            },
+            |window, cx| cx.new(|cx| AvenizeDesktop::new(window, cx)),
         )
         .expect("open Avenize desktop preview window");
         cx.activate(true);
