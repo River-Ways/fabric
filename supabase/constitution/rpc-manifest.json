@@ -711,7 +711,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260924210420_metric_target_governance.sql",
+      "defined_in": "20261112280000_metric_target_membership_scope.sql",
       "frontend_referenced": true,
       "name": "clear_metric_target",
       "security_sensitive": true,
@@ -2524,7 +2524,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260924210420_metric_target_governance.sql",
+      "defined_in": "20261112280000_metric_target_membership_scope.sql",
       "frontend_referenced": true,
       "name": "list_metric_targets",
       "security_sensitive": true,
@@ -3952,7 +3952,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260924210420_metric_target_governance.sql",
+      "defined_in": "20261112280000_metric_target_membership_scope.sql",
       "frontend_referenced": true,
       "name": "set_metric_target",
       "security_sensitive": true,
