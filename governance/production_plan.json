@@ -731,12 +731,12 @@
       "order": 46,
       "name": "create_capture_attachment",
       "kind": "function",
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112220000_capture_attachment_creation_business_scope.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
-      "repairable": false,
+      "repairable": true,
       "signatures": [
-        "p_kind text, p_file_name text, p_mime_type text, p_size_bytes int8"
+        "p_kind text, p_file_name text, p_mime_type text, p_business_id uuid, p_size_bytes int8"
       ]
     },
     {
@@ -948,10 +948,10 @@
       "order": 64,
       "name": "delete_capture_attachment",
       "kind": "function",
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
-      "repairable": false,
+      "repairable": true,
       "signatures": [
         "p_attachment_id uuid"
       ]
@@ -1152,10 +1152,10 @@
       "order": 86,
       "name": "finalize_capture_attachment",
       "kind": "function",
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
-      "repairable": false,
+      "repairable": true,
       "signatures": [
         "p_attachment_id uuid, p_size_bytes int8, p_width int4, p_height int4, p_duration_seconds int4"
       ]
@@ -1200,10 +1200,10 @@
       "order": 90,
       "name": "generate_capture_attachment_url",
       "kind": "function",
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261112230000_capture_attachment_target_row_business_scope.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
-      "repairable": false,
+      "repairable": true,
       "signatures": [
         "p_attachment_id uuid"
       ]
