@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deriveMembership, type MembershipState } from '../../../src/lib/AuthContext'
+import { deriveMembership, selectCurrentStaffIdentity, type MembershipState } from '../../../src/lib/AuthContext'
 import { normalizeRateLimitRows, rateLimitMessage } from '../../../src/lib/authSecurity'
 import { extractBusinessId } from '../../../src/lib/onboarding'
 
@@ -115,5 +115,36 @@ describe('extractBusinessId — RPC result shape', () => {
     expect(extractBusinessId([])).toBeNull()
     expect(extractBusinessId([{ unexpected: true }])).toBeNull()
     expect(extractBusinessId(42)).toBeNull()
+  })
+})
+
+describe('selectCurrentStaffIdentity — multi-business workspace resolution', () => {
+  const memberships = [
+    { id: 'staff-z', business_id: 'business-z', role: 'owner', is_active: true },
+    { id: 'staff-a-inactive', business_id: 'business-a', role: 'manager', is_active: false },
+    { id: 'staff-b', business_id: 'business-b', role: 'staff', is_active: true },
+  ]
+
+  it('uses the saved workspace only when it is in the server-returned membership list', () => {
+    expect(selectCurrentStaffIdentity(memberships, 'business-b')?.id).toBe('staff-b')
+    expect(selectCurrentStaffIdentity(memberships, 'not-authorized')?.id).toBe('staff-b')
+  })
+
+  it('does not let an inactive membership mask an active business membership', () => {
+    expect(selectCurrentStaffIdentity(memberships, 'business-a')?.id).toBe('staff-b')
+  })
+
+  it('chooses a stable result when no saved workspace exists', () => {
+    expect(selectCurrentStaffIdentity(memberships)?.id).toBe('staff-b')
+    expect(selectCurrentStaffIdentity([...memberships].reverse())?.id).toBe('staff-b')
+  })
+
+  it('retains an inactive identity only when no active membership exists', () => {
+    const inactive = memberships.filter(row => !row.is_active)
+    expect(selectCurrentStaffIdentity(inactive)?.id).toBe('staff-a-inactive')
+  })
+
+  it('returns null for an empty membership result', () => {
+    expect(selectCurrentStaffIdentity([])).toBeNull()
   })
 })
