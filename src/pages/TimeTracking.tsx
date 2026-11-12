@@ -291,7 +291,7 @@ export default function TimeTracking() {
   }, [activeEntry])
 
   async function handleStart() {
-        if (!businessId) {
+    if (!businessId || !activeStaffId) {
       showToast('Choose a workspace before starting a timer.', 'error')
       return
     }
@@ -310,7 +310,7 @@ export default function TimeTracking() {
   }
 
   async function handleStop() {
-        if (!businessId) {
+    if (!businessId || !activeStaffId) {
       showToast('Choose a workspace before stopping a timer.', 'error')
       return
     }
@@ -328,7 +328,7 @@ export default function TimeTracking() {
   }
 
   async function handleAddManual() {
-        if (!businessId) {
+    if (!businessId || !activeStaffId) {
       showToast('Choose a workspace before adding a time entry.', 'error')
       return
     }
@@ -360,6 +360,10 @@ export default function TimeTracking() {
   }
 
   async function handleRequestTimeOff() {
+    if (!businessId || !activeStaffId) {
+      showToast('Choose an active workspace before requesting time off.', 'error')
+      return
+    }
     if (!timeOffForm.startDate || !timeOffForm.endDate) {
       showToast('Select dates', 'error')
       return
@@ -371,6 +375,7 @@ export default function TimeTracking() {
       p_start_date: timeOffForm.startDate,
       p_end_date: timeOffForm.endDate,
       p_reason: timeOffForm.reason || null,
+      p_business_id: businessId,
     })
 
     if (error) {
