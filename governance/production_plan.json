@@ -467,7 +467,7 @@
       "order": 22,
       "name": "business_search",
       "kind": "function",
-      "defined_in": "20260824171000_unified_business_search.sql",
+      "defined_in": "20261112290000_business_search_workspace_scope.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
       "repairable": false,
