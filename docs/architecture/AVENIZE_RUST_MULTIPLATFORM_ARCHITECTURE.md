@@ -9,7 +9,7 @@
 Move toward a Rust-first shared application core, but do not rewrite the existing product wholesale.
 
 - **Web:** retain the existing React + TypeScript + Vite application.
-- **Desktop:** evaluate GPUI as the primary native renderer through a vertical-slice prototype. Compare it with Tauri and Electron using the same workload before selecting a production host.
+- **Desktop:** evaluate GPUI as a native desktop renderer through a vertical-slice prototype. Compare it with Tauri and Electron using the same workload before selecting a production host.
 - **Mobile:** keep the current Capacitor applications operational while evaluating native iOS/Android presentation backed by shared Rust domain logic. GPUI is not assumed to be the mobile renderer.
 - **Shared core:** introduce small, platform-neutral Rust crates only for logic that benefits from reuse, stronger type boundaries, performance or offline operation.
 - **Cloud:** Cloudflare Workers and Supabase/PostgreSQL remain authoritative for identity, tenant membership, permissions, ledger writes and business transactions.
@@ -78,7 +78,7 @@ The workspace starts with a dependency-free `avenize-core` crate. Its first prim
 - currency code carried with every value;
 - mixed-currency addition rejected;
 - integer overflow rejected;
-- no implicit FX conversion, rounding, tax or payment semantics.
+- no implicit FX conversion, rounding policy, tax or payment semantics.
 
 The currency-code check validates only the three-letter uppercase shape. It does not claim to validate ISO 4217 membership; the authoritative supported-currency catalogue remains external.
 
@@ -122,23 +122,23 @@ If GPUI cannot meet product accessibility, internationalisation, charting, table
 
 1. Compile and test the Rust workspace in a reproducible environment.
 2. Add CI checks for `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test`.
-3. Build a GPUI shell prototype in an isolated desktop package.
-4. Connect it to a mock read-only data contract, then a least-privilege authenticated read API.
-5. Benchmark against the current Avenize web client.
-6. Decide whether to continue GPUI, compare Tauri/Electron, or stop the native desktop experiment.
-7. Only after the desktop decision, scope native mobile and Rust FFI.
+3. Resolve the GPUI package/accessibility compatibility gate with an exact package and source revision.
+4. Build and test the GPUI shell prototype against that exact dependency set.
+5. Connect it to a mock read-only data contract, then a least-privilege authenticated read API.
+6. Benchmark against the current Avenize web client.
+7. Decide whether to continue GPUI, compare Tauri/Electron, or stop the native desktop experiment.
+8. Only after the desktop decision, scope native mobile and Rust FFI.
 
 ## Security and release constraints
 
 All authentication and authorisation decisions remain server-enforced. Tokens must use platform secure storage; logs must redact PII and credentials; local caches must have explicit data classifications and deletion rules. The experiment must not alter the Cloudflare Worker, Supabase schema, payment paths, production configuration or existing app release process.
 
-
 ## GPUI framework constraints confirmed during implementation
 
-The initial desktop prototype pins the published upstream crate versions `gpui = 0.2.2` and `gpui_platform = 0.1.0`. GPUI is pre-1.0 and upstream explicitly warns that breaking API changes may occur. Treat upgrades as deliberate engineering changes, not routine dependency bumps.
+The current desktop manifest pins the published upstream crates `gpui = 0.2.2` and `gpui_platform = 0.1.0`. The exact published `gpui 0.2.2` package is pre-AccessKit: its published manifest does not declare an `accesskit` dependency, its published feature list has no accessibility feature, and its public interactive API does not expose the role/label/selected-state builders used by newer GPUI sources and forks.
 
-GPUI owns its rendering and layout system; it is not a wrapper around native platform widgets. Accessibility is exposed through AccessKit, but custom controls still need explicit accessible semantics, keyboard behavior and testing. The prototype therefore begins with static, read-only surfaces and must not be considered accessible or production-ready until those checks exist.
+Do not describe this pinned prototype as screen-reader accessible. Before adopting GPUI for production, select and pin a compatible upstream Git revision or maintained fork whose core and platform adapters actually implement AccessKit; compile it on all target operating systems and verify real screen-reader behavior. Do not mix source examples from current upstream, the crates.io release and community forks.
 
-The prototype uses the upstream application/window/render model and is intentionally limited to Windows compilation as the first desktop gate. Linux and macOS need separate build validation and platform dependency setup before any cross-platform claim.
+The prototype uses the upstream application/window/render model and currently has a Windows CI check only. Linux and macOS need separate build validation and platform dependency setup before any cross-platform claim.
 
-The current GPUI package is pinned for reproducibility, but a resolved desktop `Cargo.lock` has not yet been generated because no Rust toolchain runner has been available. The desktop package must not be merged into a release path until the lockfile is generated, committed and the compile/test gates pass.
+The desktop package does not yet have a resolved `Cargo.lock`. Generate and commit a lockfile from a working Rust toolchain before treating the package as reproducible or merging it into a release path.
