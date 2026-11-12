@@ -41,8 +41,8 @@ BEGIN
   FROM public.staff s
   WHERE s.user_id = auth.uid()
     AND s.business_id = v_business_id
-    AND COALESCE(s.is_active, true)
-    AND COALESCE(s.active, true)
+    AND s.is_active IS TRUE
+    AND s.active IS TRUE
   LIMIT 1;
 
   IF v_staff.id IS NULL THEN
@@ -78,8 +78,8 @@ BEGIN
     FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND s.business_id = v_business_id
-      AND COALESCE(s.is_active, true)
-      AND COALESCE(s.active, true)
+      AND s.is_active IS TRUE
+      AND s.active IS TRUE
   ) THEN
     RETURN;
   END IF;
