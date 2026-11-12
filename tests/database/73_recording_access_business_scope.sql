@@ -17,16 +17,16 @@ BEGIN
      OR position('FROM public.meeting_captures c' IN v_signed) = 0
      OR position('s.user_id = auth.uid()' IN v_signed) = 0
      OR position('s.business_id = v_business_id' IN v_signed) = 0
-     OR position('COALESCE(s.is_active, true)' IN v_signed) = 0
-     OR position('COALESCE(s.active, true)' IN v_signed) = 0 THEN
+     OR position('s.is_active IS TRUE' IN v_signed) = 0
+     OR position('s.active IS TRUE' IN v_signed) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: signed URL gate must authorize the stored target business';
   END IF;
 
   IF position('FROM public.meeting_captures c' IN v_view) = 0
      OR position('s.user_id = auth.uid()' IN v_view) = 0
      OR position('s.business_id = v_business_id' IN v_view) = 0
-     OR position('COALESCE(s.is_active, true)' IN v_view) = 0
-     OR position('COALESCE(s.active, true)' IN v_view) = 0
+     OR position('s.is_active IS TRUE' IN v_view) = 0
+     OR position('s.active IS TRUE' IN v_view) = 0
      OR position('c.processing_status = ''available''' IN v_view) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: capture view counter must authorize an active member of its target business';
   END IF;
