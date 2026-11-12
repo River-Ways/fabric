@@ -2,7 +2,7 @@ import { formatDate, formatTime } from '../lib/format'
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
@@ -107,7 +107,7 @@ const LEAVE_TYPES = [
 ]
 
 export default function TimeTracking() {
-  const { staff } = useAuth()
+  const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -154,12 +154,12 @@ export default function TimeTracking() {
   async function loadData() {
     if (!timezoneLoaded) return
     const requestId = ++loadSequence.current
-    if (!staff?.id || !staff?.business_id) {
+    if (!businessId || !activeStaffId) {
       setEntries([])
       setSummaries([])
       setTimesheet(null)
       setActiveEntry(null)
-      setLoadError('Sign in with an active staff profile to view time records.')
+      setLoadError(workspaceStaffError ?? 'Choose a workspace with an active employee profile to view time records.')
       setLoading(false)
       return
     }
@@ -168,12 +168,12 @@ export default function TimeTracking() {
 
     try {
       // Check for active entry
-      const { data: active, error: activeError } = await supabase.rpc('get_active_time_entry')
+      const { data: active, error: activeError } = await supabase.from('time_entries').select('*').eq('business_id', businessId).eq('staff_id', activeStaffId).eq('status', 'active').order('start_time', { ascending: false }).limit(1).maybeSingle()
       if (activeError) throw activeError
       if (requestId !== loadSequence.current) return
-      if (active && active.length > 0) {
-        setActiveEntry(active[0] as TimeEntry)
-        const start = new Date(active[0].start_time).getTime()
+      if (active) {
+        setActiveEntry(active as TimeEntry)
+        const start = new Date(active.start_time).getTime()
         setElapsed(Math.floor((Date.now() - start) / 1000))
       } else {
         setActiveEntry(null)
@@ -189,7 +189,7 @@ export default function TimeTracking() {
       const { data: entriesData, error: entriesError } = await supabase
         .from('time_entries')
         .select('*, task:tasks(title), project:projects(name)')
-        .eq('staff_id', staff?.id)
+        .eq('business_id', businessId).eq('staff_id', activeStaffId)
         .gte('start_time', startBoundary)
         .lt('start_time', endBoundary)
         .neq('status', 'discarded')
@@ -205,7 +205,7 @@ export default function TimeTracking() {
       const { data: summaryData, error: summaryError } = await supabase
         .from('daily_time_summaries')
         .select('*')
-        .eq('staff_id', staff?.id)
+        .eq('business_id', businessId).eq('staff_id', activeStaffId)
         .gte('date', startDate)
         .lte('date', endDate)
         .order('date')
@@ -220,7 +220,7 @@ export default function TimeTracking() {
       const { data: ts, error: timesheetError } = await supabase
         .from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
-        .eq('staff_id', staff?.id)
+        .eq('business_id', businessId).eq('staff_id', activeStaffId)
         .eq('week_start', ws)
         .maybeSingle()
       if (timesheetError) throw timesheetError
@@ -244,8 +244,12 @@ export default function TimeTracking() {
     setSummaries([])
     setTimesheet(null)
     setActiveEntry(null)
-    if (!staff?.business_id) {
-      setLoadError('Choose an active business workspace to view time tracking.')
+    if (workspaceStaffLoading) {
+      setLoading(true)
+      return () => { cancelled = true }
+    }
+    if (!businessId || !activeStaffId) {
+      setLoadError(workspaceStaffError ?? 'Choose an active business workspace with an employee profile to view time tracking.')
       setLoading(false)
       return () => { cancelled = true }
     }
@@ -253,7 +257,7 @@ export default function TimeTracking() {
       const { data, error } = await supabase
         .from('businesses')
         .select('timezone')
-        .eq('id', staff.business_id)
+        .eq('id', businessId)
         .maybeSingle()
       if (cancelled) return
       if (error) {
@@ -268,13 +272,13 @@ export default function TimeTracking() {
       setTimezoneLoaded(true)
     })()
     return () => { cancelled = true }
-  }, [staff?.business_id])
+  }, [businessId, activeStaffId, workspaceStaffLoading, workspaceStaffError])
 
   useEffect(() => {
     if (!timezoneLoaded) return
     void loadData()
     return () => { loadSequence.current += 1 }
-  }, [staff?.id, staff?.business_id, weekStart, timezoneLoaded])
+  }, [activeStaffId, businessId, weekStart, timezoneLoaded])
 
   // Timer effect
   useEffect(() => {
@@ -287,8 +291,7 @@ export default function TimeTracking() {
   }, [activeEntry])
 
   async function handleStart() {
-    const businessId = staff?.business_id
-    if (!businessId) {
+        if (!businessId) {
       showToast('Choose a workspace before starting a timer.', 'error')
       return
     }
@@ -307,8 +310,7 @@ export default function TimeTracking() {
   }
 
   async function handleStop() {
-    const businessId = staff?.business_id
-    if (!businessId) {
+        if (!businessId) {
       showToast('Choose a workspace before stopping a timer.', 'error')
       return
     }
@@ -326,8 +328,7 @@ export default function TimeTracking() {
   }
 
   async function handleAddManual() {
-    const businessId = staff?.business_id
-    if (!businessId) {
+        if (!businessId) {
       showToast('Choose a workspace before adding a time entry.', 'error')
       return
     }
@@ -386,16 +387,15 @@ export default function TimeTracking() {
   // Uses the submit_timesheet RPC which flips status, recomputes totals,
   // links entries, and creates an approvals-engine request.
   async function submitWeek() {
-    if (!staff?.id) return
+    if (!activeStaffId || !businessId) return
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
     try {
       const ws = toDateKey(weekStart)
       const we = toDateKey(getWeekEnd(weekStart))
-      if (!staff.business_id) throw new Error('Choose an active business workspace before submitting.')
       const { data, error } = await supabase.rpc('submit_timesheet_for_week', {
-        p_business_id: staff.business_id,
+        p_business_id: businessId,
         p_week_start: ws,
         p_week_end: we,
       })
