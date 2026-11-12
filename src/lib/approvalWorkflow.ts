@@ -180,6 +180,9 @@ export async function createApprovalRequest(
   // silently collapse into a one-step approval.
   const rule = await getApprovalRule(businessId, type, amount)
   const configuredApprovers = rule?.required_approvers || []
+  if (rule && configuredApprovers.length === 0) {
+    throw new Error('The matching approval rule has no configured approver steps.')
+  }
   if (configuredApprovers.some((approver) => !approver.role?.trim() && !approver.user_id?.trim())) {
     throw new Error('Every approval step must identify an approver role or a specific user.')
   }
