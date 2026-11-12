@@ -76,7 +76,7 @@ Do not add an authenticated data client until the server contract, token storage
 - Named metric group, attention region, and priority list/list-item semantics: implemented in code; runtime tree not yet inspected.
 - Pointer and keyboard activation: implemented in code; runtime not verified.
 - Accessibility action dispatch: wired through the GPUI click handler; runtime not verified.
-- Keyboard-only focus traversal: implemented in code; runtime not verified.
+- Keyboard-only focus traversal: Tab and Shift+Tab are bound as typed GPUI actions and dispatched through the root view's tracked focus handle. Calls use the GPUI-CE 0.2.2 `Window::focus`, `focus_next` and `focus_prev` signatures; runtime not verified.
 - Screen-reader verification: not run.
 - Cross-platform verification: not run.
 - Desktop `Cargo.lock`: not generated; must be created by Cargo using Rust 1.95+ and committed.
