@@ -38,7 +38,7 @@ export interface PendingAttachment {
 let localCounter = 0
 const nextLocalId = () => `att-${Date.now()}-${++localCounter}`
 
-export function useAttachmentUploads() {
+export function useAttachmentUploads(businessId: string | null) {
   const [items, setItems] = useState<PendingAttachment[]>([])
   const blobsRef = useRef<Map<string, Blob>>(new Map())
   const handlesRef = useRef<Map<string, UploadHandle>>(new Map())
