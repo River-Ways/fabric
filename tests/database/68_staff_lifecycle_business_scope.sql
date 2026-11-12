@@ -38,7 +38,11 @@ BEGIN
       'TEST FAIL: staff lifecycle RPC retains arbitrary caller membership selection';
   END IF;
 
-  IF position('Cannot deactivate yourself' IN v_deactivate) = 0
+  IF position('v_actor.role IS NULL' IN v_deactivate) = 0
+     OR position('v_actor.role IS NULL' IN v_reactivate) = 0
+     OR position('v_target.role IS NULL' IN v_deactivate) = 0
+     OR position('v_target.role IS NULL' IN v_reactivate) = 0
+     OR position('Cannot deactivate yourself' IN v_deactivate) = 0
      OR position('Only an owner may reactivate an admin' IN v_reactivate) = 0
      OR position('Manager cannot reactivate this staff member' IN v_reactivate) = 0 THEN
     RAISE EXCEPTION
