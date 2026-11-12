@@ -20,6 +20,11 @@ DECLARE
   v_level_text TEXT;
   v_configured RECORD;
 BEGIN
+  -- Every request starts pending at step one; clients cannot manufacture
+  -- pre-approved or arbitrarily long unconfigured approval chains.
+  NEW.status := 'pending';
+  NEW.current_step := 1;
+
   SELECT rule.* INTO v_rule
   FROM public.approval_rules rule
   WHERE rule.business_id = NEW.business_id
@@ -33,6 +38,7 @@ BEGIN
   IF NOT FOUND THEN
     NEW.approval_rule_id := NULL;
     NEW.required_approvers_snapshot := NULL;
+    NEW.total_steps := 1;
     RETURN NEW;
   END IF;
 
