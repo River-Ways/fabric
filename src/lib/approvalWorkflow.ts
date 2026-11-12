@@ -177,10 +177,19 @@ export async function createApprovalRequest(
   // Preserve the configured approval chain length so multi-level rules do not
   // silently collapse into a one-step approval.
   const rule = await getApprovalRule(businessId, type, amount)
-  const configuredLevels = (rule?.required_approvers || [])
-    .map((approver) => Number(approver.level))
-    .filter((level) => Number.isInteger(level) && level > 0)
-  const totalSteps = configuredLevels.length > 0 ? Math.max(...configuredLevels) : 1
+  const configuredApprovers = rule?.required_approvers || []
+  // The database resolves an omitted/invalid level by array position. Mirror
+  // that behavior, then reject gaps and duplicates rather than creating a
+  // request that can become permanently unapprovable or skip a configured role.
+  const configuredLevels = configuredApprovers.map((approver, index) => {
+    const level = Number(approver.level)
+    return Number.isInteger(level) && level > 0 ? level : index + 1
+  })
+  const orderedLevels = [...configuredLevels].sort((left, right) => left - right)
+  if (orderedLevels.some((level, index) => level !== index + 1)) {
+    throw new Error('Approval rule levels must be unique and sequential starting at 1.')
+  }
+  const totalSteps = configuredLevels.length > 0 ? configuredLevels.length : 1
 
   // The canonical approvals model currently stores the human-readable request
   // description, not arbitrary client metadata. Do not pretend metadata was
