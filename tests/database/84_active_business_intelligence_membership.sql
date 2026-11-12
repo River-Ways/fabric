@@ -18,6 +18,7 @@ BEGIN
        OR position('s.business_id = p_business_id' IN v_def)=0
        OR position('s.is_active IS TRUE' IN v_def)=0
        OR position('s.active IS TRUE' IN v_def)=0
+       OR position('SET search_path' IN v_def)=0
        OR position('get_current_staff()' IN v_def)>0 THEN
        RAISE EXCEPTION 'TEST FAIL: %.% lacks strict active business guard',v_name,r.oid::regprocedure;
      END IF;
