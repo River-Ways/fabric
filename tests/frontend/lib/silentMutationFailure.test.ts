@@ -140,6 +140,7 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).toMatch(/r\.min_amount == null \|\| amount >= r\.min_amount/) 
     expect(src).toMatch(/r\.max_amount == null \|\| amount < r\.max_amount/)
     expect(fn).toMatch(/const configuredApprovers = rule\?\.required_approvers \|\| \[\]/)
+    expect(fn).toMatch(/Array\.isArray\(configuredApprovers\)/)
     expect(fn).toMatch(/matching approval rule has no configured approver steps/)
     expect(fn).toMatch(/Every approval step must identify an approver role or a specific user/)
     expect(fn).toMatch(/Number\.isInteger\(level\) && level > 0/)
