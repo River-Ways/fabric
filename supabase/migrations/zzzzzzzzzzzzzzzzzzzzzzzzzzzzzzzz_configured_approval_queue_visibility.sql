@@ -74,8 +74,13 @@ AS $$
         )
         AND NOT EXISTS (
           SELECT 1
-          FROM jsonb_array_elements(COALESCE(rule.required_approvers, '[]'::jsonb))
-            WITH ORDINALITY AS configured(approver, ordinal)
+          FROM jsonb_array_elements(
+            CASE
+              WHEN jsonb_typeof(rule.required_approvers) = 'array'
+                THEN rule.required_approvers
+              ELSE '[]'::jsonb
+            END
+          ) WITH ORDINALITY AS configured(approver, ordinal)
           WHERE CASE
             WHEN COALESCE(configured.approver->>'level', '') ~ '^[1-9][0-9]*$'
               THEN (configured.approver->>'level')::INTEGER
