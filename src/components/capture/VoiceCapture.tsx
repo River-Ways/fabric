@@ -64,6 +64,7 @@ export interface VoiceCaptureResult {
 type Phase = 'permission' | 'recording' | 'live' | 'processing' | 'editing' | 'error'
 
 interface Props {
+  businessId: string | null
   onComplete: (result: VoiceCaptureResult) => void
   onClose: () => void
 }
