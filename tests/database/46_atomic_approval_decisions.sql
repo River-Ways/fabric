@@ -422,6 +422,73 @@ BEGIN
 END
 $repeat_approver$;
 
+-- Enforce the configured role at each step, not merely general authority.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000001', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+DO $configured_step_owner_cannot_skip$
+BEGIN
+  BEGIN
+    PERFORM public.decide_approval_request(
+      'e4603000-0000-0000-0000-000000000007',
+      'approve',
+      'Owner attempted to skip manager'
+    );
+    RAISE EXCEPTION 'TEST FAIL: owner skipped the configured manager step';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM NOT LIKE '%requires the manager role%' THEN RAISE; END IF;
+  END;
+  IF (SELECT current_step FROM public.approvals
+      WHERE id = 'e4603000-0000-0000-0000-000000000007') <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: rejected out-of-order actor changed approval state';
+  END IF;
+  RAISE NOTICE 'PASS: generally authorized owner cannot skip configured manager step';
+END
+$configured_step_owner_cannot_skip$;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000003', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+DO $configured_manager_then_owner$
+DECLARE v_result RECORD;
+BEGIN
+  SELECT * INTO v_result FROM public.decide_approval_request(
+    'e4603000-0000-0000-0000-000000000007',
+    'approve',
+    'Configured manager approval'
+  );
+  IF v_result.decision_status <> 'pending' OR v_result.current_level <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: configured manager did not advance the approval to level 2';
+  END IF;
+END
+$configured_manager_then_owner$;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e4600000-0000-0000-0000-000000000001', 'role', 'authenticated')::TEXT,
+  FALSE
+);
+DO $configured_owner_finishes$
+DECLARE v_result RECORD; v_status TEXT;
+BEGIN
+  SELECT * INTO v_result FROM public.decide_approval_request(
+    'e4603000-0000-0000-0000-000000000007',
+    'approve',
+    'Configured owner approval'
+  );
+  SELECT status INTO v_status FROM public.expense_claims
+  WHERE id = 'e4604000-0000-0000-0000-000000000007';
+  IF v_result.decision_status <> 'approved' OR v_status <> 'approved' THEN
+    RAISE EXCEPTION 'TEST FAIL: configured owner did not complete approval and linked expense claim';
+  END IF;
+  RAISE NOTICE 'PASS: manager then owner complete the configured chain atomically';
+END
+$configured_owner_finishes$;
+
 SELECT set_config(
   'request.jwt.claims',
   json_build_object('sub', 'e4600000-0000-0000-0000-000000000004', 'role', 'authenticated')::TEXT,
