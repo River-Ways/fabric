@@ -61,7 +61,7 @@ test('[Accessibility] every visible form input has a programmatic accessible nam
       const ariaLabel = field.getAttribute('aria-label')?.trim()
       const labelledBy = field.getAttribute('aria-labelledby')
       const labelledByResolves = labelledBy
-        ? labelledBy.split(/\\s+/).every(id => Boolean(document.getElementById(id)))
+        ? labelledBy.split(/\s+/).every(id => Boolean(document.getElementById(id)))
         : false
 
       return Boolean(
