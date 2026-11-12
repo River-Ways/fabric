@@ -14,7 +14,11 @@
   "pr_619_base": "reconcile/pre-ads-final-certification",
   "pr_619_base_sha": "a363287574c45beaeae7f923ddb9fae15310acdb",
   "pr_619_state": "open, draft=true, mergeable=true, changed_files=9",
-  "tool_versions": {"node": "v24.22.1", "python3": "3.13.15", "git": "2.47.3"},
+  "tool_versions": {
+    "node": "v24.22.1",
+    "python3": "3.13.15",
+    "git": "2.47.3"
+  },
   "database_available": false,
   "commands": [
     {
@@ -89,5 +93,9 @@
     "No database: the sandbox has no PostgreSQL/Supabase. No DB-backed rehearsal was attempted (none is required for this issue).",
     "PR #619 was verified at its head efa3f881; it was NOT modified, marked ready, or merged."
   ],
-  "safety": "No production writes, no migration application, no deployment, no real-money payment, no secret in this artifact, no PR merge. Read-only GitHub API + local no-DB checks only."
+  "safety": "No production writes, no migration application, no deployment, no real-money payment, no secret in this artifact, no PR merge. Read-only GitHub API + local no-DB checks only.",
+  "new_issues": [
+    709
+  ],
+  "verification_comment": "https://github.com/akinsify00511-cpu/fabric/pull/619#issuecomment-6816671051"
 }
