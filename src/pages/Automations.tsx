@@ -150,6 +150,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
     const request = ++requestId.current
     setAutomations([])
     setRuns([])
+    setChatChannels([])
     setShowBuilder(false)
     setSelectedAutomation(null)
     setShowRuns(false)
