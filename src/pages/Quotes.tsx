@@ -88,7 +88,7 @@ export default function Quotes() {
   }
 
   const convertToInvoice = async (quote: Quote) => {
-    if (!businessId) return
+    if (!businessId || quote.business_id !== businessId) return
     const invoiceNumber = `INV-${Date.now().toString().slice(-6)}`
     const { data: invoice, error: invErr } = await supabase
       .from('invoices')
@@ -124,7 +124,7 @@ export default function Quotes() {
     await persistQuote(quote.id, { status: 'converted' })
     success(`Converted to invoice ${invoiceNumber}`)
     // #14: conversion is the terminal milestone of the quote workflow.
-    if (businessId) {
+    if (businessId && activeStaffId) {
       logUsageEvent({ businessId: businessId, staffId: activeStaffId, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'converted' } })
     }
     loadData()
@@ -203,7 +203,7 @@ export default function Quotes() {
     setQuotes([quote, ...quotes])
     success('Quote created successfully')
     // #14: a new quote marks the start of the quote workflow (draft→sent→accepted/converted).
-    if (businessId) {
+    if (businessId && activeStaffId) {
       logUsageEvent({ businessId: businessId, staffId: activeStaffId, moduleKey: 'quotes', action: 'workflow_start', context: { workflow: 'quote' } })
     }
     setShowNewQuote(false)
@@ -220,7 +220,7 @@ export default function Quotes() {
     await persistQuote(quoteId, { status: 'sent' })
     setQuotes(quotes.map(q => q.id === quoteId ? { ...q, status: 'sent' as const } : q))
     success('Quote sent to client')
-    if (businessId) {
+    if (businessId && activeStaffId) {
       logUsageEvent({ businessId: businessId, staffId: activeStaffId, moduleKey: 'quotes', action: 'workflow_complete', context: { workflow: 'quote', milestone: 'sent' } })
     }
   }
