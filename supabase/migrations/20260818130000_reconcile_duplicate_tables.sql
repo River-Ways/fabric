@@ -147,6 +147,10 @@ BEGIN
   -- Preserve the original lifecycle semantics and make invalid states fail.
   ALTER TABLE public.payroll_items
     ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending';
+  ALTER TABLE public.payroll_items
+    ALTER COLUMN status SET DEFAULT 'pending';
+  ALTER TABLE public.payroll_items
+    ALTER COLUMN status SET NOT NULL;
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -166,7 +170,11 @@ BEGIN
   WHERE table_schema = 'public' AND table_name = 'payroll_items'
     AND column_name = 'gross_salary';
 
-  IF v_generation IS DISTINCT FROM 'ALWAYS' THEN
+  IF v_generation IS NULL THEN
+    ALTER TABLE public.payroll_items
+      ADD COLUMN gross_salary numeric(15,2) GENERATED ALWAYS AS
+        (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) STORED;
+  ELSIF v_generation <> 'ALWAYS' THEN
     EXECUTE $q$
       SELECT EXISTS (
         SELECT 1 FROM public.payroll_items
@@ -178,7 +186,7 @@ BEGIN
     IF v_bad THEN
       RAISE EXCEPTION 'Payroll reconciliation stopped: existing gross_salary values disagree with the server formula.';
     END IF;
-    ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS gross_salary;
+    ALTER TABLE public.payroll_items DROP COLUMN gross_salary;
     ALTER TABLE public.payroll_items
       ADD COLUMN gross_salary numeric(15,2) GENERATED ALWAYS AS
         (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) STORED;
@@ -189,7 +197,11 @@ BEGIN
   WHERE table_schema = 'public' AND table_name = 'payroll_items'
     AND column_name = 'total_deductions';
 
-  IF v_generation IS DISTINCT FROM 'ALWAYS' THEN
+  IF v_generation IS NULL THEN
+    ALTER TABLE public.payroll_items
+      ADD COLUMN total_deductions numeric(15,2) GENERATED ALWAYS AS
+        (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)) STORED;
+  ELSIF v_generation <> 'ALWAYS' THEN
     EXECUTE $q$
       SELECT EXISTS (
         SELECT 1 FROM public.payroll_items
@@ -201,7 +213,7 @@ BEGIN
     IF v_bad THEN
       RAISE EXCEPTION 'Payroll reconciliation stopped: existing total_deductions values disagree with the server formula.';
     END IF;
-    ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS total_deductions;
+    ALTER TABLE public.payroll_items DROP COLUMN total_deductions;
     ALTER TABLE public.payroll_items
       ADD COLUMN total_deductions numeric(15,2) GENERATED ALWAYS AS
         (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)) STORED;
@@ -212,7 +224,12 @@ BEGIN
   WHERE table_schema = 'public' AND table_name = 'payroll_items'
     AND column_name = 'net_salary';
 
-  IF v_generation IS DISTINCT FROM 'ALWAYS' THEN
+  IF v_generation IS NULL THEN
+    ALTER TABLE public.payroll_items
+      ADD COLUMN net_salary numeric(15,2) GENERATED ALWAYS AS
+        ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
+         - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))) STORED;
+  ELSIF v_generation <> 'ALWAYS' THEN
     EXECUTE $q$
       SELECT EXISTS (
         SELECT 1 FROM public.payroll_items
@@ -225,7 +242,7 @@ BEGIN
     IF v_bad THEN
       RAISE EXCEPTION 'Payroll reconciliation stopped: existing net_salary values disagree with the server formula.';
     END IF;
-    ALTER TABLE public.payroll_items DROP COLUMN IF EXISTS net_salary;
+    ALTER TABLE public.payroll_items DROP COLUMN net_salary;
     ALTER TABLE public.payroll_items
       ADD COLUMN net_salary numeric(15,2) GENERATED ALWAYS AS
         ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
