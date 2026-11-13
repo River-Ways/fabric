@@ -1,0 +1,60 @@
+name: Rust Desktop Verification
+
+on:
+  push:
+    branches:
+      - work/rust-gpui-workspace-surfaces
+    paths:
+      - "desktop/avenize-desktop/**"
+      - "crates/avenize-core/**"
+      - ".github/workflows/rust-desktop.yml"
+  pull_request:
+    branches:
+      - experiment/rust-gpui-desktop-foundation
+    paths:
+      - "desktop/avenize-desktop/**"
+      - "crates/avenize-core/**"
+      - ".github/workflows/rust-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows · format, test, lint, compile
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop/avenize-desktop
+        shell: pwsh
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install pinned Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          toolchain: "1.95.0"
+          components: rustfmt, clippy
+          cache: true
+
+      - name: Resolve dependencies
+        run: cargo generate-lockfile
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Enforce Clippy warnings
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Compile desktop application
+        run: cargo check --locked
