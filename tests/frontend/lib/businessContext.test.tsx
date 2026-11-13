@@ -84,8 +84,34 @@ describe('BusinessContext access-set normalization', () => {
 describe('useTeamLimit active-business scoping', () => {
   beforeEach(() => {
     mocks.staff = { user_id: 'user-a', business_id: 'home-business-a' }
-    mocks.from.mockClear()
+    mocks.from.mockReset()
     mocks.filters = []
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'businesses') {
+        return { select: () => ({ in: async () => ({ data: [] }) }) }
+      }
+      if (table === 'business_entitlements') {
+        return {
+          select: () => ({
+            eq: (column: string, value: string) => {
+              mocks.filters.push([table, column, value])
+              return { maybeSingle: async () => ({ data: { team_limit: 7 } }) }
+            },
+          }),
+        }
+      }
+      if (table === 'staff') {
+        return {
+          select: () => ({
+            eq: (column: string, value: string) => {
+              mocks.filters.push([table, column, value])
+              return Promise.resolve({ count: 2 })
+            },
+          }),
+        }
+      }
+      throw new Error(`Unexpected table lookup: ${table}`)
+    })
   })
 
   it('uses the explicitly selected business instead of the home-business row', async () => {
