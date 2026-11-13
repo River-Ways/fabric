@@ -14,6 +14,10 @@ DROP POLICY IF EXISTS "Admins can manage all expenses" ON public.expense_claims;
 DROP POLICY IF EXISTS "Staff can create own expenses" ON public.expense_claims;
 DROP POLICY IF EXISTS "Staff can update own pending expenses" ON public.expense_claims;
 
+DROP POLICY IF EXISTS expense_claims_owner_admin_read ON public.expense_claims;
+DROP POLICY IF EXISTS expense_claims_staff_create_own ON public.expense_claims;
+DROP POLICY IF EXISTS expense_claims_staff_update_own_draft ON public.expense_claims;
+
 CREATE POLICY expense_claims_owner_admin_read
   ON public.expense_claims FOR SELECT TO authenticated
   USING (EXISTS (
