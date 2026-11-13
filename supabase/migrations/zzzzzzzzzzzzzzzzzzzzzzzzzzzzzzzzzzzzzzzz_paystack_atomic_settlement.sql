@@ -34,6 +34,16 @@ SET settlement_state = 'needs_reconciliation'
 WHERE status = 'success'
   AND settlement_state = 'pending';
 
+-- The original invoice CHECK omitted partially_paid even though the product and
+-- payment flows persist that state. Make the persisted state vocabulary match
+-- the actual accounts-receivable lifecycle.
+ALTER TABLE public.invoices DROP CONSTRAINT IF EXISTS invoices_status_check;
+ALTER TABLE public.invoices
+  ADD CONSTRAINT invoices_status_check
+  CHECK (status IN ('draft', 'sent', 'partially_paid', 'paid', 'overdue', 'cancelled'))
+  NOT VALID;
+ALTER TABLE public.invoices VALIDATE CONSTRAINT invoices_status_check;
+
 CREATE INDEX IF NOT EXISTS payment_transactions_settlement_state_idx
   ON public.payment_transactions (settlement_state, created_at);
 
