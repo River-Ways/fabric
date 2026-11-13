@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
@@ -21,15 +21,31 @@ const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'nu
 
 export default function Meetings(){
  const {staff}=useAuth(); const {activeBusinessId}=useBusiness(); const {showToast}=useToast(); const businessId=activeBusinessId??staff?.business_id??null
+ const loadGenerationRef=useRef(0); const businessIdRef=useRef<string|null>(businessId); businessIdRef.current=businessId
+ const [activeStaffId,setActiveStaffId]=useState<string|null>(null)
  const [meetings,setMeetings]=useState<Meeting[]>([]); const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState<string|null>(null); const [mode,setMode]=useState<Mode>('list'); const [selected,setSelected]=useState<Meeting|null>(null); const [query,setQuery]=useState(''); const [staffList,setStaffList]=useState<any[]>([]); const [invitees,setInvitees]=useState<Attendee[]>([]); const [agenda,setAgenda]=useState<AgendaItem[]>([])
  const [form,setForm]=useState({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''})
- const load=useCallback(async()=>{if(!businessId){setLoading(false);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,showToast])
- useEffect(()=>{void load()},[load]); useEffect(()=>{if(businessId)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data})=>setStaffList(data||[]))},[businessId])
+ const load=useCallback(async()=>{
+  const generation=++loadGenerationRef.current
+  if(!businessId||!staff?.user_id){setMeetings([]);setStaffList([]);setActiveStaffId(null);setSelected(null);setMode('list');setLoading(false);return}
+  setLoading(true);setLoadError(null);setMeetings([]);setStaffList([]);setActiveStaffId(null);setSelected(null);setMode('list')
+  const [{data,error},{data:members},{data:activeMember,error:activeMemberError}]=await Promise.all([
+   supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100),
+   supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).eq('active',true).eq('is_active',true),
+   supabase.from('staff').select('id').eq('business_id',businessId).eq('user_id',staff.user_id).eq('active',true).eq('is_active',true).maybeSingle()
+  ])
+  if(generation!==loadGenerationRef.current||businessIdRef.current!==businessId)return
+  if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}
+  else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})))
+  if(!activeMemberError)setActiveStaffId(activeMember?.id??null)
+  setStaffList(members||[]);setLoading(false)
+ },[businessId,staff?.user_id,showToast])
+ useEffect(()=>{void load()},[load])
  const reset=()=>{setForm({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''});setInvitees([]);setAgenda([])}
  const openCreate=()=>{reset();setMode('create')}; const openEdit=(m:Meeting)=>{setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(m.attendees||[]);setAgenda(m.agenda?JSON.parse(m.agenda):[]);setMode('edit')}
- const create=async()=>{if(!businessId||!staff?.id||!form.title.trim()){showToast('Meeting title is required','error');return}
+ const create=async()=>{if(!businessId||!activeStaffId||!form.title.trim()){showToast('Meeting title is required','error');return}
   const scheduledStart=`${form.date}T${form.start_time}:00`;const scheduledEnd=form.end_time?`${form.date}T${form.end_time}:00`:undefined
-  const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:staff.id})
+  const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:activeStaffId})
   if(!created){showToast('Failed to schedule meeting','error');return}
   const mid=created.meeting_id
   // Persist the extended fields the RPC doesn't take (location, agenda, notes)
@@ -39,8 +55,8 @@ export default function Meetings(){
   let unnotified=0;for(const a of invitees){await inviteMeetingParticipant(mid,a.id);const {error:nErr}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:mid});if(nErr)unnotified++}
   if(data)setMeetings(v=>[...v,{...data,attendees:invitees}])
   reset();setMode('list');showToast(unnotified?`Meeting scheduled, but ${unnotified} invitee${unnotified===1?'':'s'} could not be notified`:'Meeting scheduled',unnotified?'error':'success');logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId,result:'completed',payload:{title:form.title.trim()}})}
- const update=async()=>{if(!selected||!form.title.trim())return;const {data,error}=await supabase.from('meetings').update({title:form.title.trim(),description:form.description||null,date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null,updated_at:new Date().toISOString()}).eq('id',selected.id).select().single();if(error){showToast('Failed to update meeting','error');return}setMeetings(v=>v.map(m=>m.id===selected.id?data:m));setSelected(data);setMode('detail');showToast('Meeting updated','success')}
- const remove=async(id:string)=>{if(!confirm('Delete this meeting?'))return;const {error}=await supabase.from('meetings').delete().eq('id',id);if(error){showToast('Failed to delete meeting','error');return}setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')}
+ const update=async()=>{if(!businessId||!selected||!form.title.trim())return;const {data,error}=await supabase.from('meetings').update({title:form.title.trim(),description:form.description||null,date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null,updated_at:new Date().toISOString()}).eq('id',selected.id).eq('business_id',businessId).select().single();if(error){showToast('Failed to update meeting','error');return}setMeetings(v=>v.map(m=>m.id===selected.id?data:m));setSelected(data);setMode('detail');showToast('Meeting updated','success')}
+ const remove=async(id:string)=>{if(!businessId)return;if(!confirm('Delete this meeting?'))return;const {error}=await supabase.from('meetings').delete().eq('id',id).eq('business_id',businessId);if(error){showToast('Failed to delete meeting','error');return}setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')}
  const remind=async(m:Meeting)=>{const recipients=m.attendees||[];if(!recipients.length){showToast('No participants to remind','error');return}let sent=0;for(const a of recipients){const {error}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Reminder',body:`${m.title} starts at ${time12(m.start_time)}`,type:'reminder',related_id:m.id});if(!error)sent++}if(sent===0){showToast('Reminders could not be sent — please try again','error');return}showToast(sent===recipients.length?`Reminders sent to ${sent} participant${sent===1?'':'s'}`:`Sent ${sent} of ${recipients.length} reminders`,sent===recipients.length?'success':'error')}
  if(loading)return <div className="av-loading-structure min-h-48 rounded-2xl p-6" aria-busy="true" aria-label="Loading meetings"><div className="h-5 w-40 rounded bg-[var(--av-surface-3)]"/><div className="mt-4 h-24 rounded-xl bg-[var(--av-surface-2)]"/></div>
  if(loadError)return <div className="av-state-error rounded-2xl p-6" role="alert"><h2 className="font-semibold">Meetings need attention</h2><p className="mt-1 text-sm">{loadError}</p><button type="button" onClick={()=>void load()} className="av-direct-manipulation mt-4 rounded-xl border px-4 py-2 text-sm font-medium">Retry</button></div>
