@@ -44,7 +44,7 @@ BEGIN
   IF EXTRACT(YEAR FROM p_start_date) <> EXTRACT(YEAR FROM p_end_date) THEN
     RAISE EXCEPTION 'Leave spanning calendar years must be submitted as separate requests' USING ERRCODE = '22023';
   END IF;
-  IF p_half_day AND (
+  IF COALESCE(p_half_day, false) AND (
     p_start_date <> p_end_date
     OR p_total_days <> 0.5
     OR p_half_day_period IS NULL
@@ -52,7 +52,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Invalid half-day request' USING ERRCODE = '22023';
   END IF;
-  IF NOT p_half_day AND (p_half_day_period IS NOT NULL OR p_total_days <> (p_end_date - p_start_date + 1)) THEN
+  IF NOT COALESCE(p_half_day, false) AND (p_half_day_period IS NOT NULL OR p_total_days <> (p_end_date - p_start_date + 1)) THEN
     RAISE EXCEPTION 'Full-day duration must match the inclusive date range and cannot include a half-day period' USING ERRCODE = '22023';
   END IF;
 
