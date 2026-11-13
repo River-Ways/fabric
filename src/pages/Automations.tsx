@@ -169,6 +169,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }
 
   const toggleAutomation = async (automation: Automation) => {
+    if (!businessId) return
     const { error } = await supabase
       .from('automations')
       .update({ enabled: !automation.enabled })
@@ -195,6 +196,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }
 
   const deleteAutomation = async (id: string) => {
+    if (!businessId) return
     if (!confirm('Delete this automation?')) return
     if (!businessId) return
     const { error } = await supabase.from('automations').delete().eq('id', id).eq('business_id', businessId)
