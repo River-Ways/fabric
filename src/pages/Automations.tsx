@@ -84,6 +84,7 @@ export default function Automations() {
   const automationsEnabled = useFeatureFlag(FEATURE_FLAG_KEYS.AUTOMATIONS)
 
 const loadGenerationRef = useRef(0)
+const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
 const [automations, setAutomations] = useState<Automation[]>([])
   const [runs, setRuns] = useState<Run[]>([])
   const [loading, setLoading] = useState(true)
@@ -102,12 +103,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   useEffect(() => {
     if (!showBuilder || !businessId) { setChatChannels([]); return }
-    supabase.from('channels').select('id,name').eq('business_id', businessId).order('name')
-      .then(({ data }) => setChatChannels((data || []).map((c: any) => ({ id: c.id, name: c.name }))))
+    const requestedBusinessId = businessId
+    supabase.from('channels').select('id,name').eq('business_id', requestedBusinessId).order('name')
+      .then(({ data }) => { if (businessIdRef.current === requestedBusinessId) setChatChannels((data || []).map((c: any) => ({ id: c.id, name: c.name }))) })
   }, [showBuilder, businessId])
 
   const load = async () => {
     const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
     if (!businessId || !staff?.user_id) {
       setAutomations([])
       setRuns([])
@@ -122,9 +125,9 @@ const [automations, setAutomations] = useState<Automation[]>([])
         supabase.from('staff').select('id').eq('user_id', staff.user_id).eq('business_id', businessId).eq('active', true).eq('is_active', true).maybeSingle(),
       ])
       const scopedAutomations = (autoData || []) as Automation[]
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setAutomations(scopedAutomations)
       setActiveStaffId(activeStaff?.id ?? null)
-      if (generation !== loadGenerationRef.current) return
       const automationIds = scopedAutomations.map(a => a.id)
       if (automationIds.length) {
         const { data: runsData } = await supabase.from('automation_runs').select('*').in('automation_id', automationIds).order('executed_at', { ascending: false }).limit(50)
@@ -134,11 +137,12 @@ const [automations, setAutomations] = useState<Automation[]>([])
         setRuns([])
       }
     } catch {
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setAutomations([])
       setRuns([])
       setActiveStaffId(null)
     }
-    setLoading(false)
+    if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
   }
 
   useEffect(() => {
