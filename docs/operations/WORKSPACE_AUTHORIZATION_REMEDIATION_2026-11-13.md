@@ -241,7 +241,7 @@ A deeper pass found a second class of multi-business defects: several SECURITY D
 
 Added the late additive migration `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_target_resource_authorization_scope.sql` and database regression `tests/database/48_target_resource_authorization_scope.sql`.
 
-The migration now resolves target business before authority for:
+The latest pre-existing upload-path reconciliation already checked that the caller belonged to the meeting business; its remaining defect was selecting an arbitrary membership first, which denied valid multi-business use. The new definition resolves the meeting/capture business first and then checks that exact membership. The confirmed cross-tenant read was the unscoped `list_recordings(p_meeting_id)` query, which is now tenant-filtered.\n\nThe migration now resolves target business before authority for:
 - `update_leave_balance`, `start_field_visit`, and `complete_field_visit`;
 - `finalize_receipt_extraction`, `confirm_receipt`, and `reject_receipt`;
 - `create_recording_upload_path`, `create_capture`, `finalize_recording`, `generate_recording_signed_url`, and `list_recordings`.
