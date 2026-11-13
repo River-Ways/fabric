@@ -1248,6 +1248,14 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.time_entries te
+    WHERE te.timesheet_id = p_timesheet_id
+      AND (te.status = 'active' OR te.end_time IS NULL)
+  ) THEN
+    RAISE EXCEPTION 'Stop active timers before submitting the timesheet';
+  END IF;
+
   PERFORM public.recompute_timesheet_totals(p_timesheet_id);
 
   INSERT INTO public.approvals (
