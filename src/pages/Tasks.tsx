@@ -153,7 +153,7 @@ export default function Tasks() {
   }
 
   const addTask = async () => {
-    if (!newTitle.trim() || !staff?.business_id) return
+    if (!newTitle.trim() || !businessId || !activeStaff?.id) return
     const est = newEstimate.trim() ? parseFloat(newEstimate) : null
     const payload = {
       title: newTitle.trim(),
