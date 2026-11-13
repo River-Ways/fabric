@@ -472,6 +472,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/84_active_business_intelligence_membership.sql
+      - name: Shared membership helpers strict active flags
+        if: hashFiles('tests/database/85_shared_membership_helpers.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/85_shared_membership_helpers.sql
       - name: Finance bank-account RPC role boundary
         if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
