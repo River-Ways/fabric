@@ -297,6 +297,64 @@ BEGIN
 END;
 $function$;
 
+-- Audit attribution is caller-owned: a tenant member cannot write audit
+-- records under another user's identity, even inside the same business.
+CREATE OR REPLACE FUNCTION public.record_audit(
+  p_business_id uuid,
+  p_user_id uuid,
+  p_action text,
+  p_entity_type text,
+  p_entity_id uuid,
+  p_old_values jsonb DEFAULT NULL,
+  p_new_values jsonb DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_changed_fields text[];
+  v_log_id uuid;
+BEGIN
+  IF auth.uid() IS NULL
+     OR p_user_id IS DISTINCT FROM auth.uid()
+     OR p_business_id IS NULL THEN
+    RAISE EXCEPTION 'Audit actor and business must match the authenticated session'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = p_business_id
+      AND s.is_active IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'Active membership in the audit business is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_old_values IS NOT NULL AND p_new_values IS NOT NULL THEN
+    SELECT array_agg(k.key)
+      INTO v_changed_fields
+    FROM jsonb_object_keys(p_old_values) AS k(key)
+    WHERE p_old_values ->> k.key IS DISTINCT FROM p_new_values ->> k.key;
+  END IF;
+
+  INSERT INTO public.audit_logs (
+    business_id, user_id, action, entity_type, entity_id,
+    old_values, new_values, changed_fields
+  ) VALUES (
+    p_business_id, p_user_id, p_action, p_entity_type, p_entity_id,
+    p_old_values, p_new_values, v_changed_fields
+  )
+  RETURNING id INTO v_log_id;
+
+  RETURN v_log_id;
+END;
+$function$;
+
 -- Prevent a member from inserting another person's staff identity into
 -- a channel. Public self-join is allowed; private/direct membership is created
 -- only by the validated SECURITY DEFINER direct-message workflow.
@@ -430,6 +488,8 @@ CREATE POLICY "Channel reads own"
     )
   );
 
+REVOKE ALL ON FUNCTION public.record_audit(uuid, uuid, text, text, uuid, jsonb, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.record_audit(uuid, uuid, text, text, uuid, jsonb, jsonb) TO authenticated;
 REVOKE ALL ON FUNCTION public.get_my_channels() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.get_my_channels(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.join_channel(uuid) FROM PUBLIC, anon;
