@@ -136,6 +136,37 @@ describe('production crash and tenant-switch regressions', () => {
     }
   })
 
+  it('security, governance and document hubs use active-business identity', () => {
+    const apiKeys = read('src/pages/APIKeys.tsx')
+    expect(apiKeys).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(apiKeys).toMatch(/staff_id: activeStaffId/)
+    expect(apiKeys).toMatch(/\.eq\('id', id\)\.eq\('business_id', businessId\)/)
+    expect(apiKeys).not.toMatch(/staff\??\.business_id/)
+
+    const webhooks = read('src/pages/Webhooks.tsx')
+    expect(webhooks).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(webhooks).toMatch(/\.eq\('webhooks.business_id', businessId\)/)
+    expect(webhooks).toMatch(/staff_id: activeStaffId/)
+    expect(webhooks).not.toMatch(/staff\??\.business_id/)
+
+    for (const path of ['src/pages/GovernanceHub.tsx', 'src/pages/ControlAuditHub.tsx']) {
+      const src = read(path)
+      expect(src).toMatch(/useExperienceContext\(\)/)
+      expect(src).toMatch(/bid=\{businessId\}/)
+      expect(src).not.toMatch(/staff\?\.business_id/)
+    }
+
+    const documents = read('src/pages/DocumentsHub.tsx')
+    expect(documents).toMatch(/const businessId = activeBusinessId/)
+    expect(documents).toMatch(/doc\.business_id !== businessId/)
+    expect(documents).toMatch(/folder\.business_id !== businessId/)
+    expect(documents).not.toMatch(/staff\??\.business_id/)
+
+    const projectSettings = read('src/pages/ProjectSettings.tsx')
+    expect(projectSettings).toMatch(/activeBusinessId, loading: businessLoading/)
+    expect(projectSettings).not.toMatch(/staff\??\.business_id/)
+  })
+
   it('audit events retain the workspace active when the event was queued', () => {
     const audit = read('src/lib/auditLogger.ts')
     expect(audit).toMatch(/setBusinessContext\(businessId: string \| null, userId: string \| null\)/)
