@@ -218,6 +218,7 @@ if [ "$WITH_DB" = "1" ]; then
         46_expense_claim_transition_rpcs
         47_leave_request_atomic_workflow
         48_payroll_controlled_workflow
+        49_approval_business_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
