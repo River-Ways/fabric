@@ -253,6 +253,7 @@ if [ "$WITH_DB" = "1" ]; then
         82_business_search_workspace_scope
         83_meeting_analytics_workspace_scope
         84_active_business_intelligence_membership
+        85_shared_membership_helpers
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
