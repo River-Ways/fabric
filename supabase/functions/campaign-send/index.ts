@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 
 const EMAIL_SERVICE_TIMEOUT_MS = 15000
 
