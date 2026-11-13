@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { fetchGovernanceOverview, type GovernanceOverview } from '../lib/businessOS'
 import {
@@ -37,6 +38,11 @@ type ReportingChannel = {
 
 export default function Organogram() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { accessibleBusinesses, loading: businessContextLoading } = useBusiness()
+  const scopeAmbiguous = businessContextLoading || accessibleBusinesses.length !== 1
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
@@ -56,22 +62,22 @@ export default function Organogram() {
     frequency: 'daily',
   })
 
-  useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+  useEffect(() => { void loadData() }, [businessId, scopeAmbiguous])
 
   async function loadData() {
-    setLoading(true)
+    const generation = ++loadGenerationRef.current
+    if (!businessId || businessContextLoading) { setOrgChart([]); setChannels([]); setGovernance(null); setLoading(false); return }
+    setLoading(true); setOrgChart([]); setChannels([]); setGovernance(null)
 
-    // Load org chart
-    const { data: orgData } = await supabase.rpc('get_org_chart')
+    // The legacy RPC infers a staff business from the first membership. Do not
+    // call it when the user can access multiple businesses.
+    const { data: orgData } = scopeAmbiguous ? { data: null } : await supabase.rpc('get_org_chart')
 
     // Governance layer (board + committees) — best-effort, fails closed.
-    if (staff?.business_id) {
-      const gov = await fetchGovernanceOverview(staff.business_id)
-      setGovernance(gov && gov.authorized ? gov : null)
-    }
+    const gov = await fetchGovernanceOverview(businessId)
+    if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setGovernance(gov && gov.authorized ? gov : null)
 
+    if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
     if (orgData && orgData.length > 0) {
       setOrgChart(orgData)
       // Expand first two levels by default
@@ -86,21 +92,22 @@ export default function Organogram() {
     const { data: channelData } = await supabase
       .from('reporting_channels')
       .select('*')
-      .eq('business_id', staff?.business_id)
+      .eq('business_id', businessId)
       .eq('is_active', true)
 
+    if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
     setChannels((channelData as ReportingChannel[]) || [])
 
     setLoading(false)
   }
 
   async function createChannel() {
-    if (!channelForm.name.trim()) {
+    if (!businessId || !channelForm.name.trim()) {
       showToast('Enter a channel name', 'error')
       return
     }
     const { error } = await supabase.from('reporting_channels').insert({
-      business_id: staff?.business_id,
+      business_id: businessId,
       channel_type: channelForm.channel_type,
       name: channelForm.name.trim(),
       description: channelForm.description,
@@ -119,11 +126,12 @@ export default function Organogram() {
   }
 
   async function toggleChannelActive(channel: ReportingChannel) {
+    if (!businessId || !channels.some(c => c.id === channel.id)) return
     setSavingChannel(true)
     const { error } = await supabase
       .from('reporting_channels')
       .update({ is_active: !channel.is_active })
-      .eq('id', channel.id)
+      .eq('id', channel.id).eq('business_id', businessId)
     setSavingChannel(false)
     if (error) {
       showToast('Could not update the channel. Please try again.', 'error')
@@ -179,7 +187,8 @@ export default function Organogram() {
 
     return (
       <div key={node.staff_id} className="relative">
-        <div className="flex items-start">
+        {accessibleBusinesses.length > 1 && !businessContextLoading && <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">The legacy org-chart RPC still infers a business from the first staff membership. The org chart is hidden until that RPC accepts the selected subsidiary; reporting channels and governance remain scoped to the active business.</div>}
+      <div className="flex items-start">
           {/* Connecting line to parent */}
           <div className="flex flex-col items-center">
             {hasChildren && (
