@@ -4,8 +4,8 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 // Based on client spec: Three-Thing Philosophy
 // ============================================
 
-import { useState, useEffect, useCallback } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -120,7 +120,9 @@ const JOB_TYPE_FALLBACK: Record<string, string> = {
 const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function ProjectsNigeria() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
   
   const [jobs, setJobs] = useState<Job[]>([])
@@ -148,13 +150,13 @@ export default function ProjectsNigeria() {
 
   // Load job types from database (configurable per business)
   const loadJobTypes = useCallback(async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       const { data, error } = await supabase
         .from('job_types')
         .select('id, label, color')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('sort_order', { ascending: true })
 
@@ -169,7 +171,7 @@ export default function ProjectsNigeria() {
     } catch (err) {
       console.warn('Failed to load job types:', err)
     }
-  }, [staff?.business_id])
+  }, [businessId])
 
   // Helper function to get job type label
   const getJobTypeLabel = (typeId: string): string => {
@@ -201,7 +203,8 @@ export default function ProjectsNigeria() {
   }
 
   const loadJobs = useCallback(async () => {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setJobs([]); setLoading(false); return }
     
     setLoading(true)
     setError(null)
@@ -209,27 +212,30 @@ export default function ProjectsNigeria() {
       const { data, error } = await supabase
         .from('jobs')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
       
       if (error) throw error
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setJobs((data as Job[]) ?? [])
     } catch (err) {
-      console.error('Failed to load jobs:', err)
-      setError('Projects could not be loaded. Your existing project data has not been changed.')
-      showToast('Failed to load jobs', 'error')
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) {
+        console.error('Failed to load jobs:', err)
+        setError('Projects could not be loaded. Your existing project data has not been changed.')
+        showToast('Failed to load jobs', 'error')
+      }
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
     }
-  }, [staff?.business_id, showToast])
+  }, [businessId, showToast])
 
   useEffect(() => {
-    loadJobTypes()
-    loadJobs()
+    setJobs([]); setJobTypes([]); setSelectedJob(null)
+    void loadJobTypes(); void loadJobs()
   }, [loadJobTypes, loadJobs])
 
   const createJob = async () => {
-    if (!staff?.business_id || !staff?.id) return
+    if (!businessId || !activeStaff?.id) return
     if (!newJob.title || !newJob.client_name) {
       showToast('Please fill required fields', 'error')
       return
@@ -252,8 +258,8 @@ export default function ProjectsNigeria() {
           stage: 'enquiry',
           start_date: newJob.start_date,
           end_date: newJob.end_date,
-          staff_id: staff.id,
-          business_id: staff.business_id,
+          staff_id: activeStaff.id,
+          business_id: businessId,
         })
         .select()
         .single()
@@ -278,7 +284,7 @@ export default function ProjectsNigeria() {
       const { error } = await supabase
         .from('jobs')
         .update({ stage: newStage })
-        .eq('id', job.id)
+        .eq('id', job.id).eq('business_id', businessId)
 
       if (error) throw error
 
@@ -294,10 +300,11 @@ export default function ProjectsNigeria() {
   }
 
   const deleteJob = async (id: string) => {
+    if (!businessId) return
     if (!confirm('Delete this job?')) return
     
     try {
-      const { error } = await supabase.from('jobs').delete().eq('id', id)
+      const { error } = await supabase.from('jobs').delete().eq('id', id).eq('business_id', businessId)
       if (error) throw error
 
       setJobs(prev => prev.filter(j => j.id !== id))
