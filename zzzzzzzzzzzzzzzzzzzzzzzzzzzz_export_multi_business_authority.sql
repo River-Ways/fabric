@@ -37,7 +37,6 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION public.export_authority_for_user(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.export_authority_for_user(uuid) TO service_role;
 
 DO $verify$
 DECLARE
