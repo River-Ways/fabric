@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { evaluateNativeDecision } from './native.ts'
+import { resolveBusinessMembership } from '../_shared/security.ts'
 
 const ALLOWED_ORIGINS = new Set(['https://avenize.com','https://www.avenize.com','https://app.avenize.com'])
 const corsHeaders = (origin?: string | null) => ({
@@ -36,17 +37,13 @@ Deno.serve(async req => {
     const user = userData?.user
     if (!user) return reply({ error: 'Unauthorized' }, 401, cors)
 
-    const { data: staff } = await client
-      .from('staff')
-      .select('id,business_id')
-      .eq('user_id', user.id)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle()
-
-    if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
-
     const body = await req.json().catch(() => null)
+    const requestedBusinessId = String(body?.business_id || body?.businessId || '').trim() || undefined
+    const staff = await resolveBusinessMembership(client, user.id, requestedBusinessId)
+    if (!staff?.business_id) {
+      return reply({ error: 'An unambiguous active business membership is required. Supply business_id for multi-business users.' }, 403, cors)
+    }
+
     const question = String(body?.question || '').trim()
     if (!question || question.length > 2000) return reply({ error: 'A question between 1 and 2000 characters is required.' }, 400, cors)
 
