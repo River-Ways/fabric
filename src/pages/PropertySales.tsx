@@ -1,7 +1,7 @@
 import { formatCurrency, formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Edit, Trash2, TrendingUp, DollarSign, CheckCircle2, Building } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -11,6 +11,7 @@ interface PropertyOption { id: string; title: string; address: string }
 interface StaffOption { id: string; full_name: string }
 interface PropertySale {
   id: string
+  business_id: string
   property_id: string
   property_title?: string
   agent_id: string | null
@@ -63,12 +64,13 @@ export default function PropertySales() {
     notes: '',
   })
 
-  useEffect(() => {
-    fetchAll()
-  }, [staff])
+  useEffect(() => { setSales([]); setProperties([]); setAgents([]); void fetchAll() }, [businessId])
 
   async function fetchAll() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setSales([]); setProperties([]); setAgents([]); setLoading(false); return }
+    setLoading(true)
     // Load sales with joined property title + agent name + any linked commission
     // status, so the manager sees the full lifecycle in one view.
     const [salesRes, propsRes, agentsRes] = await Promise.all([
@@ -80,15 +82,17 @@ export default function PropertySales() {
           agent:staff!agent_id (full_name),
           commission:property_commissions!property_sale_id (id, status)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .order('created_at', { ascending: false }),
-      supabase.from('properties').select('id, title, address').eq('business_id', staff.business_id).order('title'),
-      supabase.from('staff').select('id, full_name').eq('business_id', staff.business_id).order('full_name'),
+      supabase.from('properties').select('id, title, address').eq('business_id', requestedBusinessId).order('title'),
+      supabase.from('staff').select('id, full_name').eq('business_id', requestedBusinessId).order('full_name'),
     ])
 
+    if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
     if (salesRes.error) console.error('Error loading sales:', salesRes.error)
     setSales((salesRes.data || []).map((s: any) => ({
       id: s.id,
+      business_id: s.business_id,
       property_id: s.property_id,
       property_title: s.property?.title ?? 'Unknown',
       agent_id: s.agent_id,
@@ -128,9 +132,9 @@ export default function PropertySales() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
     const payload = {
-      business_id: staff.business_id,
+      business_id: businessId,
       property_id: form.property_id,
       agent_id: form.agent_id || null,
       offer_amount: Number(form.offer_amount) || 0,
@@ -140,7 +144,7 @@ export default function PropertySales() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('property_sales').update(payload).eq('id', editing.id)
+        const { error } = await supabase.from('property_sales').update(payload).eq('id', editing.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('property_sales').insert(payload)
@@ -155,8 +159,9 @@ export default function PropertySales() {
   }
 
   async function remove(s: PropertySale) {
+    if (!businessId || s.business_id !== businessId || !sales.some(item => item.id === s.id)) return
     if (!confirm(`Delete this sale record for "${s.property_title}"?`)) return
-    const { error } = await supabase.from('property_sales').delete().eq('id', s.id)
+    const { error } = await supabase.from('property_sales').delete().eq('id', s.id).eq('business_id', businessId)
     if (error) { alert('Could not delete the sale.'); return }
     fetchAll()
   }
@@ -177,7 +182,7 @@ export default function PropertySales() {
   // gated by the Property Manager before Finance can pay — never auto-paid.
   async function handleCommissionSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !commissionSale) return
+    if (!businessId || !activeStaff?.id || !commissionSale || commissionSale.business_id !== businessId || !sales.some(s => s.id === commissionSale.id)) return
     const gross = Number(commissionForm.gross_amount) || 0
     const agentPct = Number(commissionForm.agent_split_pct) || 0
     const agencyPct = Number(commissionForm.agency_split_pct) || 0
@@ -191,7 +196,7 @@ export default function PropertySales() {
       const { data: comm, error: commErr } = await supabase
         .from('property_commissions')
         .insert({
-          business_id: staff.business_id,
+          business_id: requestedBusinessId,
           property_sale_id: commissionSale.id,
           agent_id: commissionSale.agent_id || null,
           agency_split_pct: agencyPct,
@@ -210,10 +215,10 @@ export default function PropertySales() {
       const { error: apprErr } = await supabase
         .from('approvals')
         .insert({
-          business_id: staff.business_id,
+          business_id: requestedBusinessId,
           entity_type: 'property_commission',
           entity_id: comm.id,
-          requester_id: staff.id,
+          requester_id: activeStaff.id,
           status: 'pending',
           amount: gross,
           description: `Commission for ${commissionSale.property_title}`,
