@@ -163,6 +163,15 @@ BEGIN
     RAISE EXCEPTION 'Member not found in your business.' USING ERRCODE='42501';
   END IF;
 
+  -- Serialize owner-kind changes per business so concurrent transactions
+  -- cannot both remove each other's last active-owner designation.
+  PERFORM 1 FROM public.businesses b
+  WHERE b.id = v_target_business_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Member not found in your business.' USING ERRCODE='42501';
+  END IF;
+
   SELECT count(*) INTO v_actor_count
   FROM public.staff s
   WHERE s.user_id = auth.uid()
