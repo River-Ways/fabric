@@ -198,7 +198,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 }
 
 // Leave Tab
-function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
+function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [requests, setRequests] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -219,15 +219,15 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
     { id: 'compassionate', label: 'Compassionate Leave', days: 5 },
   ]
 
-  useEffect(() => {
-    loadRequests()
-  }, [])
+  useEffect(() => { setRequests([]); if (businessId && staffId) void loadRequests(); else setLoading(false) }, [businessId, staffId])
 
   async function loadRequests() {
+    if (!businessId || !staffId) { setRequests([]); setLoading(false); return }
     setLoading(true)
     const { data } = await supabase
       .from('leave_requests')
       .select('*')
+      .eq('business_id', businessId)
       .eq('staff_id', staffId)
       .order('created_at', { ascending: false })
     setRequests(data || [])
@@ -236,12 +236,14 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId || !staffId) return
     const start = new Date(form.start_date)
     const end = new Date(form.end_date)
     const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
 
     const { error } = await supabase.from('leave_requests').insert({
       staff_id: staffId,
+      business_id: businessId,
       leave_type_id: leaveTypes.find(l => l.id === form.leave_type)?.id || '',
       start_date: form.start_date,
       end_date: form.end_date,
@@ -358,59 +360,26 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
 }
 
 // Attendance Tab
-function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
+function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [checkingIn, setCheckingIn] = useState(false)
-  const { showToast } = useToast()
+  const navigate = useNavigate()
 
-  useEffect(() => {
-    loadRecords()
-  }, [])
+  useEffect(() => { setRecords([]); if (businessId && staffId) void loadRecords(); else setLoading(false) }, [businessId, staffId])
 
   async function loadRecords() {
+    if (!businessId || !staffId) { setRecords([]); setLoading(false); return }
     setLoading(true)
     
     const { data } = await supabase
       .from('attendance_records')
       .select('*')
+      .eq('business_id', businessId)
       .eq('staff_id', staffId)
       .order('date', { ascending: false })
       .limit(30)
     setRecords(data || [])
     setLoading(false)
-  }
-
-  async function handleCheckIn() {
-    setCheckingIn(true)
-    const now = new Date()
-    const today = now.toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const { error } = await supabase.from('attendance_records').insert({
-      staff_id: staffId,
-      date: today,
-      check_in: time,
-      status: 'present',
-    })
-    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
-    showToast('Checked in successfully!', 'success')
-    loadRecords()
-    setCheckingIn(false)
-  }
-
-  async function handleCheckOut() {
-    const now = new Date()
-    const today = new Date().toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const todayRecord = records.find(r => r.date === today)
-    if (todayRecord) {
-      const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id)
-      if (error) { showToast('Could not save: ' + error.message, 'error'); return }
-      showToast('Checked out successfully!', 'success')
-      loadRecords()
-    }
   }
 
   const todayRecord = records[0]
@@ -419,31 +388,14 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
 
   return (
     <div>
-      {/* Quick Check In/Out */}
+      {/* Use the verified attendance workflow; this HR overview must not bypass GPS/session controls. */}
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-6 mb-6">
-        <div className="text-center">
-          <div className="text-4xl font-bold mb-2">{formatTime(new Date())}</div>
-          <div className="text-[var(--av-text)] mb-4">{formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-          {!isCheckedIn ? (
-            <button
-              onClick={handleCheckIn}
-              disabled={checkingIn}
-              className="px-8 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50"
-            >
-              {checkingIn ? 'Checking in...' : 'Check In'}
-            </button>
-          ) : !isCheckedOut ? (
-            <button
-              onClick={handleCheckOut}
-              className="px-8 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium"
-            >
-              Check Out
-            </button>
-          ) : (
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--av-success-soft)] text-[var(--av-success)] rounded-full">
-              <Check size={16} /> Done for today
-            </div>
-          )}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h3 className="font-semibold">Verified attendance</h3>
+            <p className="text-sm text-[var(--av-text-muted)]">Check-in and check-out capture location evidence and use the protected attendance workflow.</p>
+          </div>
+          <button onClick={() => navigate('/app/attendance')} className="px-5 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium">Open Attendance</button>
         </div>
       </div>
 
