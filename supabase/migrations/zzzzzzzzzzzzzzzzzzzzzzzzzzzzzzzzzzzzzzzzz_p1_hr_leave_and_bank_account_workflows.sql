@@ -696,4 +696,72 @@ REVOKE ALL ON FUNCTION public.create_bank_account(UUID, TEXT, TEXT, TEXT, TEXT, 
 GRANT EXECUTE ON FUNCTION public.create_bank_account(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT)
   TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.sync_legacy_attendance_writer()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_business_id UUID;
+  v_timezone TEXT := 'Africa/Lagos';
+  v_now TIMESTAMPTZ;
+BEGIN
+  SELECT s.business_id INTO v_business_id
+  FROM public.staff s
+  WHERE s.id = NEW.staff_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true)
+  LIMIT 1;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'ACTIVE_STAFF_MEMBERSHIP_REQUIRED';
+  END IF;
+  IF NEW.business_id IS NOT NULL AND NEW.business_id <> v_business_id THEN
+    RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'ATTENDANCE_BUSINESS_MISMATCH';
+  END IF;
+  NEW.business_id := v_business_id;
+
+  SELECT COALESCE(
+    (
+      SELECT NULLIF(BTRIM(ap.timezone), '')
+      FROM public.attendance_policies ap
+      WHERE ap.business_id = v_business_id
+      LIMIT 1
+    ),
+    'Africa/Lagos'
+  ) INTO v_timezone;
+
+  IF TG_OP = 'INSERT' AND NEW.check_in_at IS NULL AND NEW.check_in IS NOT NULL THEN
+    v_now := clock_timestamp();
+    NEW.check_in_at := v_now;
+    NEW.date := (v_now AT TIME ZONE v_timezone)::date;
+    NEW.check_in := (v_now AT TIME ZONE v_timezone)::time;
+    NEW.server_received_at := COALESCE(NEW.server_received_at, v_now);
+  ELSIF TG_OP = 'UPDATE' AND NEW.check_in_at IS NULL
+    AND NEW.check_in IS DISTINCT FROM OLD.check_in AND NEW.check_in IS NOT NULL THEN
+    v_now := clock_timestamp();
+    NEW.check_in_at := v_now;
+    NEW.date := (v_now AT TIME ZONE v_timezone)::date;
+    NEW.check_in := (v_now AT TIME ZONE v_timezone)::time;
+    NEW.server_received_at := COALESCE(NEW.server_received_at, v_now);
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND NEW.check_out_at IS NULL
+    AND NEW.check_out IS DISTINCT FROM OLD.check_out AND NEW.check_out IS NOT NULL THEN
+    v_now := clock_timestamp();
+    NEW.check_out_at := v_now;
+    NEW.check_out := (v_now AT TIME ZONE v_timezone)::time;
+    IF NEW.check_in_at IS NOT NULL THEN
+      NEW.work_hours := GREATEST(0, ROUND((EXTRACT(EPOCH FROM (v_now - NEW.check_in_at)) / 3600.0)::numeric, 2));
+    END IF;
+    NEW.server_received_at := COALESCE(NEW.server_received_at, v_now);
+  END IF;
+
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.sync_legacy_attendance_writer() FROM PUBLIC, anon, authenticated;
+
 COMMIT;
