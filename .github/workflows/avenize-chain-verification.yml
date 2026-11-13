@@ -51,6 +51,8 @@ jobs:
         run: node scripts/security/audit-infrastructure.mjs
       - name: Internal RPC exposure audit
         run: node scripts/security/audit-internal-rpc-exposure.mjs
+      - name: Governance severity aggregation regression tests
+        run: python3 -m unittest scripts/governance/test_avenize_governance.py
       - name: Session lifecycle contract
         run: python3 scripts/check_session_lifecycle.py
       - name: TypeScript type check
