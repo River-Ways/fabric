@@ -194,7 +194,7 @@ The tool-access implementation also used the home membership's role and staff ID
 - SSO configuration, department/team administration, cash-flow reporting and quote lifecycle/invoice conversion now use active-business scope; writes include explicit business filters where supported.
 - API key and webhook management now derive privilege and creator identity from the active business; list, create, toggle, update and delete paths are tenant-scoped.
 - Governance and control/audit hubs now pass the verified active-business ID and staff-row ID to their tab surfaces.
-- Document folders, file storage paths, uploads, signed access, rename/star/delete operations and rollback cleanup now remain within the active business; stale document/folder state is cleared on switch.
+- Document folders, file storage paths, uploads, signed access, rename/star/delete operations and rollback cleanup now remain within the active business; stale document/folder state is cleared on switch and post-await UI updates are rejected after a tenant switch.
 - Project job-type settings now load and mutate against the active business with request invalidation.
 - Audit events snapshot the active business and user when queued, so a later workspace switch cannot reattribute queued records. The fallback identity resolver accepts a business only when exactly one active membership exists.
 - `useFeatureFlag` / `useFeatureFlags` now resolve per-business flags for the verified active workspace and never fall back to the home-business ID.
