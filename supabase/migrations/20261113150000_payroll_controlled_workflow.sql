@@ -19,7 +19,7 @@ CREATE POLICY payroll_runs_owner_admin_read
     SELECT 1 FROM public.staff s
      WHERE s.user_id = auth.uid()
        AND s.business_id = payroll_runs.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
        AND s.role IN ('owner', 'admin')
   ));
 CREATE POLICY payroll_runs_owner_admin_insert
@@ -29,7 +29,7 @@ CREATE POLICY payroll_runs_owner_admin_insert
      WHERE s.user_id = auth.uid()
        AND s.id = payroll_runs.created_by
        AND s.business_id = payroll_runs.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
        AND s.role IN ('owner', 'admin')
   ));
 CREATE POLICY payroll_runs_owner_admin_delete_draft
@@ -38,7 +38,7 @@ CREATE POLICY payroll_runs_owner_admin_delete_draft
     SELECT 1 FROM public.staff s
      WHERE s.user_id = auth.uid()
        AND s.business_id = payroll_runs.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
        AND s.role IN ('owner', 'admin')
   ));
 
@@ -52,7 +52,7 @@ CREATE POLICY payroll_items_owner_admin_read
       JOIN public.staff s ON s.business_id = pr.business_id
      WHERE pr.id = payroll_items.payroll_run_id
        AND s.user_id = auth.uid()
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
        AND s.role IN ('owner', 'admin')
   ));
 
@@ -65,7 +65,7 @@ CREATE POLICY payroll_entries_owner_admin_read
       JOIN public.staff s ON s.business_id = pr.business_id
      WHERE pr.id = payroll_entries.payroll_run_id
        AND s.user_id = auth.uid()
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
        AND s.role IN ('owner', 'admin')
   ));
 
