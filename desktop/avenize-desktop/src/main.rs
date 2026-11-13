@@ -180,7 +180,13 @@ impl Render for AvenizeDesktop {
                             .bg(rgb(0x19221C))
                             .rounded_lg()
                             .p_5()
-                            .child(div().text_lg().child(section_attention_title(selected_section)))
+                            .child(
+                                div()
+                                    .role(Role::Heading)
+                                    .aria_level(2)
+                                    .text_lg()
+                                    .child(section_attention_title(selected_section)),
+                            )
                             .child(
                                 div()
                                     .text_sm()
@@ -338,7 +344,14 @@ fn workspace_detail_panel(section: DesktopSection) -> impl IntoElement {
         .bg(rgb(0x19221C))
         .rounded_lg()
         .p_5()
-        .child(div().text_lg().text_color(rgb(0xF1F5F1)).child(title))
+        .child(
+            div()
+                .role(Role::Heading)
+                .aria_level(2)
+                .text_lg()
+                .text_color(rgb(0xF1F5F1))
+                .child(title),
+        )
         .child(
             div()
                 .text_sm()
