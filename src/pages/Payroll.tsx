@@ -3,7 +3,7 @@ import { formatCurrency, formatDate as formatDateLocale } from '../lib/format'
 // Payroll runs, salary calculations, and payment management
 
 import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessStaff } from '../lib/useActiveBusinessStaff'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -89,7 +89,7 @@ const STATUS_LABELS = {
 }
 
 export default function PayrollPage() {
-  const { staff } = useAuth()
+  const { businessId, activeStaff, loading: membershipLoading } = useActiveBusinessStaff()
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
@@ -111,24 +111,31 @@ export default function PayrollPage() {
     period_end: '',
   })
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'payroll', 'manage') : false
-  const canApprove = staff ? hasPermission(staff.role || 'staff', 'payroll', 'approve') : false
-  const canViewPayrollSummary = staff ? hasPermission(staff.role || 'staff', 'payroll', 'view') : false
+  const canManage = activeStaff ? hasPermission(activeStaff.role || 'staff', 'payroll', 'manage') : false
+  const canApprove = activeStaff ? hasPermission(activeStaff.role || 'staff', 'payroll', 'approve') : false
+  const canViewPayrollSummary = activeStaff ? hasPermission(activeStaff.role || 'staff', 'payroll', 'view') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
-      if (canViewPayrollSummary) fetchPayrollRuns()
-      else {
-        setPayrollRuns([])
-        setLoading(false)
-      }
-      fetchMyPayslips()
-      if (canManage) fetchStaff()
+    if (membershipLoading) return
+    if (!businessId || !activeStaff) {
+      setPayrollRuns([])
+      setMyPayslips([])
+      setAllStaff([])
+      setLoading(false)
+      setPayslipLoading(false)
+      return
     }
-  }, [staff?.business_id, canManage, canViewPayrollSummary])
+    if (canViewPayrollSummary) void fetchPayrollRuns()
+    else {
+      setPayrollRuns([])
+      setLoading(false)
+    }
+    void fetchMyPayslips()
+    if (canManage) void fetchStaff()
+  }, [businessId, activeStaff?.id, canManage, canViewPayrollSummary, membershipLoading])
 
   async function fetchPayrollRuns() {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       setLoading(true)
@@ -138,7 +145,7 @@ export default function PayrollPage() {
           *,
           payroll_items(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -166,13 +173,13 @@ export default function PayrollPage() {
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       const { data } = await supabase
         .from('staff')
         .select('id, full_name, email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('full_name')
 
@@ -245,7 +252,7 @@ export default function PayrollPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
+    if (!businessId || !formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
       showToast('Enter a valid payroll period', 'error')
       return
     }
@@ -254,8 +261,8 @@ export default function PayrollPage() {
       const { error } = await supabase
         .from('payroll_runs')
         .insert({
-          business_id: staff.business_id,
-          created_by: staff.id,
+          business_id: businessId,
+          created_by: activeStaff.id,
           period_start: formData.period_start,
           period_end: formData.period_end,
           status: 'draft',
@@ -320,7 +327,7 @@ export default function PayrollPage() {
           .from('payroll_runs')
           .select('*')
           .eq('id', run.id)
-          .eq('business_id', staff?.business_id)
+          .eq('business_id', businessId)
           .single()
         if (!refreshError && refreshed) setSelectedRun(refreshed as PayrollRun)
         await fetchPayrollItems(run.id)
@@ -339,7 +346,7 @@ export default function PayrollPage() {
         .from('payroll_runs')
         .delete()
         .eq('id', id)
-        .eq('business_id', staff?.business_id)
+        .eq('business_id', businessId)
         .eq('status', 'draft')
 
       if (error) throw error
