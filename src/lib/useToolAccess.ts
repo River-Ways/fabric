@@ -112,6 +112,9 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
 
   const checkAccess = useCallback(async () => {
     const requestId = ++requestRef.current
+    setHasAccess(false)
+    setError(null)
+    setLoading(true)
     if (!businessId) {
       setHasAccess(false)
       setLoading(false)
@@ -211,6 +214,8 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
 
   useEffect(() => {
     let active = true
+    setTools([])
+    setLoading(true)
     if (!businessId) {
       setTools([])
       setLoading(false)
