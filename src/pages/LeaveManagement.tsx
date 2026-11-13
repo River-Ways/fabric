@@ -103,6 +103,7 @@ export default function LeaveManagementPage() {
         .eq('staff_id', activeStaffId)
         .eq('year', currentYear)
 
+      if (request !== requestRef.current) return
       // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
         const bal = userBalances?.find(b => b.leave_type_id === type.id)
@@ -115,30 +116,34 @@ export default function LeaveManagementPage() {
           available_days: (bal?.total_days || type.days_per_year || 0) - (bal?.used_days || 0) - (bal?.pending_days || 0),
         }
       })
-      setBalances(balancesWithTypes)
+      if (request === requestRef.current) setBalances(balancesWithTypes)
 
       // Load user's requests
       const { data: userRequests } = await supabase
         .from('leave_requests')
         .select('*')
+        .eq('business_id', businessId)
         .eq('staff_id', activeStaffId)
         .order('created_at', { ascending: false })
         .limit(20)
 
+      if (request !== requestRef.current) return
       const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
         ...req,
         leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
       }))
-      setRequests(requestsWithTypes)
+      if (request === requestRef.current) setRequests(requestsWithTypes)
 
       // Load pending approvals (for managers/admins)
       if (isAdmin) {
         const { data: allRequests } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
+          .eq('business_id', businessId)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
 
+        if (request !== requestRef.current) return
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
           id: req.id,
           request: {
@@ -147,9 +152,10 @@ export default function LeaveManagementPage() {
           },
           requester: req.staff,
         }))
-        setPendingApprovals(pending)
+        if (request === requestRef.current) setPendingApprovals(pending)
       }
     } catch (e) {
+      if (request !== requestRef.current) return
       console.error('Failed to load leave data:', e)
     } finally {
       if (request === requestRef.current) setLoading(false)
@@ -157,12 +163,13 @@ export default function LeaveManagementPage() {
   }
 
   async function handleApprove(requestId: string) {
+    if (!businessId || !activeStaffId || !isAdmin) return
     try {
-      const req = requests.find(r => r.id === requestId)
+      const req = pendingApprovals.find(p => p.id === requestId)?.request ?? requests.find(r => r.id === requestId)
       // Guard the transition: only a pending request can be approved. This
       // prevents re-approving an already-approved/rejected request, which
       // would double-decrement the leave balance.
-      if (!req || req.status !== 'pending') {
+      if (!req || req.business_id !== businessId || req.status !== 'pending') {
         showToast('This request can no longer be approved.', 'error')
         return
       }
@@ -200,9 +207,10 @@ export default function LeaveManagementPage() {
   }
 
   async function handleReject(requestId: string, reason: string) {
+    if (!businessId || !activeStaffId || !isAdmin) return
     try {
-      const req = requests.find(r => r.id === requestId)
-      if (!req || req.status !== 'pending') {
+      const req = pendingApprovals.find(p => p.id === requestId)?.request ?? requests.find(r => r.id === requestId)
+      if (!req || req.business_id !== businessId || req.status !== 'pending') {
         showToast('This request can no longer be rejected.', 'error')
         return
       }
@@ -211,7 +219,7 @@ export default function LeaveManagementPage() {
         rejection_reason: reason,
         approved_by: activeStaffId,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      }).eq('id', requestId).eq('business_id', businessId)
 
       if (updateError) {
         showToast('Failed to reject request. Please try again.', 'error')
