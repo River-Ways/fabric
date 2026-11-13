@@ -12,14 +12,16 @@ pub const LIGHT_TEXT: u32 = 0x111111;
 pub const LIGHT_TEXT_SECONDARY: u32 = 0x3F3F46;
 pub const LIGHT_TEXT_MUTED: u32 = 0x71717A;
 pub const LIGHT_BORDER: u32 = 0xE4E4E7;
-pub const BRAND_PRIMARY: u32 = 0x0B1F44;
-pub const BRAND_ACCENT: u32 = 0xD4AF37;
+pub const BRAND_PRIMARY: u32 = 0x111410;
+pub const BRAND_ACCENT: u32 = 0xD8F45B;
+pub const METAL_SILVER: u32 = 0xC4C9CC;
+pub const METAL_GOLD: u32 = 0xC6A56A;
 
 pub const CHROME_BACKGROUND: u32 = 0x0B0B0B;
 pub const CHROME_SURFACE: u32 = 0x141414;
 pub const CHROME_HOVER: u32 = 0x1D1D1D;
 pub const CHROME_TEXT: u32 = 0xFFFFFF;
-pub const CHROME_TEXT_SECONDARY: u32 = 0xC7C7C7;
+pub const CHROME_TEXT_SECONDARY: u32 = 0xC4C9CC;
 pub const CHROME_BORDER: u32 = 0x303030;
 
 pub const DARK_PAGE: u32 = 0x101010;
