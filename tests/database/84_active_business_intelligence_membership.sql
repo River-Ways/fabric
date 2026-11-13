@@ -24,6 +24,26 @@ BEGIN
      END IF;
    END LOOP;
  END LOOP;
+ -- Role-level protections from the later authorization closure must survive
+ -- the strict active-membership rewrite.
+ SELECT pg_get_functiondef('public.can_approve(uuid,uuid,text,numeric)'::regprocedure) INTO v_def;
+ IF position('has_business_role' IN v_def)=0
+   OR position('cannot inspect another staff member' IN v_def)=0 THEN
+   RAISE EXCEPTION 'TEST FAIL: can_approve lost owner/admin and self-inspection restrictions';
+ END IF;
+
+ SELECT pg_get_functiondef('public.compensation_review_recommendation(uuid,uuid)'::regprocedure) INTO v_def;
+ IF position('has_business_role' IN v_def)=0
+   OR position('owner or admin role required' IN v_def)=0 THEN
+   RAISE EXCEPTION 'TEST FAIL: compensation recommendation lost owner/admin restriction';
+ END IF;
+
+ SELECT pg_get_functiondef('public.update_email_template(uuid,text,text,text,text,text,text)'::regprocedure) INTO v_def;
+ IF position('has_business_role' IN v_def)=0
+   OR position('owner or admin role required' IN v_def)=0 THEN
+   RAISE EXCEPTION 'TEST FAIL: email template mutation lost owner/admin restriction';
+ END IF;
+
  IF EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
    WHERE n.nspname='public' AND p.proname='recursive_neighbors'
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')) THEN
