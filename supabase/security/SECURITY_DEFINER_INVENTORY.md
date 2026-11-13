@@ -202,7 +202,7 @@
 | `execute_automation_action` | p_automation_id UUID,
   p_trigger_event JSONB | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `execute_due_automations` |  | YES | no |  | NO | service_role | NO_CALLER_GUARD, NO_SEARCH_PATH |
-| `expire_recordings` |  |  | no |  | NO | authenticated |  |
+| `expire_recordings` |  |  | no |  | NO | service_role |  |
 | `feature_activation` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
 | `feature_discovery` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
 | `finalize_receipt_extraction` | p_receipt_id UUID,
