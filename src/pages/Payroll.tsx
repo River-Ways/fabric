@@ -97,7 +97,7 @@ export default function PayrollPage() {
       fetchPayrollRuns()
       if (canManage) fetchStaff()
     }
-  }, [staff?.business_id])
+  }, [staff?.business_id, canManage])
 
   async function fetchPayrollRuns() {
     if (!staff?.business_id) return
