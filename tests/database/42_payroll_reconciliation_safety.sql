@@ -15,6 +15,8 @@ DECLARE
   v_bad_grants boolean;
   v_generated bigint;
   v_unique boolean;
+  v_status_not_null boolean;
+  v_policy_count bigint;
 BEGIN
   IF v_archive IS NULL THEN
     RAISE EXCEPTION 'TEST FAIL: payroll_entries_legacy_archive is missing; source data was not retained';
@@ -40,10 +42,33 @@ BEGIN
     OR has_table_privilege('anon', v_archive, 'INSERT')
     OR has_table_privilege('authenticated', v_archive, 'INSERT')
     OR has_table_privilege('service_role', v_archive, 'INSERT')
+    OR has_table_privilege('anon', v_archive, 'UPDATE')
+    OR has_table_privilege('authenticated', v_archive, 'UPDATE')
+    OR has_table_privilege('service_role', v_archive, 'UPDATE')
+    OR has_table_privilege('anon', v_archive, 'DELETE')
+    OR has_table_privilege('authenticated', v_archive, 'DELETE')
+    OR has_table_privilege('service_role', v_archive, 'DELETE')
   INTO v_bad_grants;
 
   IF v_bad_grants THEN
     RAISE EXCEPTION 'TEST FAIL: an application role retains access to the payroll archive';
+  END IF;
+
+  SELECT count(*) INTO v_policy_count
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'payroll_entries_legacy_archive';
+
+  IF v_policy_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: payroll archive unexpectedly has % row policies', v_policy_count;
+  END IF;
+
+  SELECT (is_nullable = 'NO') INTO v_status_not_null
+  FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = 'payroll_items'
+    AND column_name = 'status';
+
+  IF v_status_not_null IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: canonical payroll status must be NOT NULL';
   END IF;
 
   SELECT count(*) INTO v_mismatches
