@@ -128,9 +128,11 @@ export interface ProviderReconcileAmounts {
 export function matchesLedgerWithCustomerFee(a: ProviderReconcileAmounts): boolean {
   if (a.ledgerAmountCents === null || a.ledgerAmountCents === undefined) return false
   return (
+    Number.isFinite(a.requestedAmount) &&
+    Number.isFinite(a.chargedAmount) &&
     a.requestedAmount === Number(a.ledgerAmountCents) &&
     a.chargedAmount >= a.requestedAmount &&
-    a.providerCurrency === String(a.ledgerCurrency ?? '')
+    a.providerCurrency.trim().toUpperCase() === String(a.ledgerCurrency ?? '').trim().toUpperCase()
   )
 }
 
