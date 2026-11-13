@@ -39,6 +39,8 @@ export function useModuleAccess(module: ModuleKey) {
 
   useEffect(() => {
     if (!bid) { setLoading(false); setAccess(CLOSED); return }
+    setAccess(CLOSED)
+    setLoading(true)
     const cacheKey = `${bid}:${module}`
     const cached = cache.get(cacheKey)
     if (cached) { setAccess(cached); setLoading(false); return }
@@ -83,6 +85,7 @@ export function useAccessibleModules() {
   useEffect(() => {
     if (!bid) { setModules(new Set()); setLoading(false); return }
     let active = true
+    setModules(new Set())
     setLoading(true)
     supabase.rpc('list_accessible_modules', { p_business_id: bid })
       .then(({ data, error }) => {
