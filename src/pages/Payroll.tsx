@@ -54,6 +54,26 @@ interface Staff {
   email: string
 }
 
+interface MyPayslip {
+  payroll_run_id: string
+  period_start: string
+  period_end: string
+  paid_at: string
+  payment_reference: string | null
+  basic_salary: number
+  allowances: number
+  overtime: number
+  bonuses: number
+  gross_salary: number
+  pension: number
+  paye: number
+  nhf: number
+  nsitf: number
+  other_deductions: number
+  total_deductions: number
+  net_salary: number
+}
+
 const STATUS_COLORS = {
   draft: 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]',
   calculated: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
@@ -73,6 +93,8 @@ export default function PayrollPage() {
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
+  const [myPayslips, setMyPayslips] = useState<MyPayslip[]>([])
+  const [payslipLoading, setPayslipLoading] = useState(true)
   const [allStaff,setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -91,13 +113,19 @@ export default function PayrollPage() {
 
   const canManage = staff ? hasPermission(staff.role || 'staff', 'payroll', 'manage') : false
   const canApprove = staff ? hasPermission(staff.role || 'staff', 'payroll', 'approve') : false
+  const canViewPayrollSummary = staff ? hasPermission(staff.role || 'staff', 'payroll', 'view') : false
 
   useEffect(() => {
     if (staff?.business_id) {
-      fetchPayrollRuns()
+      if (canViewPayrollSummary) fetchPayrollRuns()
+      else {
+        setPayrollRuns([])
+        setLoading(false)
+      }
+      fetchMyPayslips()
       if (canManage) fetchStaff()
     }
-  }, [staff?.business_id, canManage])
+  }, [staff?.business_id, canManage, canViewPayrollSummary])
 
   async function fetchPayrollRuns() {
     if (!staff?.business_id) return
@@ -120,6 +148,20 @@ export default function PayrollPage() {
       showToast('Failed to load payroll runs', 'error')
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function fetchMyPayslips() {
+    try {
+      setPayslipLoading(true)
+      const { data, error } = await supabase.rpc('get_my_paid_payslips')
+      if (error) throw error
+      setMyPayslips((data || []) as MyPayslip[])
+    } catch (error) {
+      console.error('Error fetching employee payslips:', error)
+      showToast('Failed to load your paid payslips', 'error')
+    } finally {
+      setPayslipLoading(false)
     }
   }
 
@@ -335,6 +377,54 @@ export default function PayrollPage() {
       </div>
 
       <div className="p-6">
+        <section className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] mb-6">
+          <div className="p-4 border-b border-[var(--av-border)]">
+            <h2 className="font-semibold text-[var(--av-text)]">My paid payslips</h2>
+            <p className="text-xs text-[var(--av-text-muted)] mt-1">Only settled payroll periods belonging to your staff account are shown here.</p>
+          </div>
+          {payslipLoading ? (
+            <div className="p-6 text-sm text-[var(--av-text-muted)]">Loading your payslips…</div>
+          ) : myPayslips.length === 0 ? (
+            <div className="p-6 text-sm text-[var(--av-text-muted)]">No paid payslips are available yet.</div>
+          ) : (
+            <div className="divide-y divide-[var(--av-border)]">
+              {myPayslips.map(payslip => (
+                <div key={payslip.payroll_run_id} className="p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <p className="text-sm font-medium text-[var(--av-text)]">
+                      {formatDateValue(payslip.period_start)} – {formatDateValue(payslip.period_end)}
+                    </p>
+                    <span className="text-xs text-[var(--av-text-muted)]">
+                      Paid {formatDateValue(payslip.paid_at)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div><p className="text-xs text-[var(--av-text-muted)]">Gross pay</p><p className="text-sm font-medium">{formatCurrency(payslip.gross_salary)}</p></div>
+                    <div><p className="text-xs text-[var(--av-text-muted)]">Deductions</p><p className="text-sm font-medium text-[var(--av-danger)]">-{formatCurrency(payslip.total_deductions)}</p></div>
+                    <div><p className="text-xs text-[var(--av-text-muted)]">Net pay</p><p className="text-sm font-semibold text-[var(--av-success)]">{formatCurrency(payslip.net_salary)}</p></div>
+                    <div><p className="text-xs text-[var(--av-text-muted)]">Payment reference</p><p className="text-sm font-medium break-all">{payslip.payment_reference || 'Not provided'}</p></div>
+                  </div>
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-xs font-medium text-[var(--av-primary)]">View pay breakdown</summary>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3 text-xs">
+                      <p>Basic: {formatCurrency(payslip.basic_salary)}</p>
+                      <p>Allowances: {formatCurrency(payslip.allowances)}</p>
+                      <p>Overtime: {formatCurrency(payslip.overtime)}</p>
+                      <p>Bonuses: {formatCurrency(payslip.bonuses)}</p>
+                      <p>Pension: {formatCurrency(payslip.pension)}</p>
+                      <p>PAYE: {formatCurrency(payslip.paye)}</p>
+                      <p>NHF: {formatCurrency(payslip.nhf)}</p>
+                      <p>NSITF: {formatCurrency(payslip.nsitf)}</p>
+                      <p>Other deductions: {formatCurrency(payslip.other_deductions)}</p>
+                    </div>
+                  </details>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        {canViewPayrollSummary && (
+        <>
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
@@ -511,6 +601,8 @@ export default function PayrollPage() {
             </table>
           </div>
         </div>
+        </>
+        )}
       </div>
 
       {/* New Payroll Modal */}
