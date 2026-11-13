@@ -343,7 +343,7 @@ RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, auth, pg_temp
-AS $
+AS $$
 DECLARE
   v_review public.performance_reviews%ROWTYPE;
   v_actor public.staff%ROWTYPE;
@@ -386,7 +386,7 @@ EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'cancel_performance_review failed: %', SQLERRM;
   RETURN jsonb_build_object('ok', false, 'error', 'REVIEW_CANCELLATION_FAILED');
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.cancel_performance_review(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.cancel_performance_review(UUID) TO authenticated;
