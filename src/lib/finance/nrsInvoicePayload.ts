@@ -105,7 +105,7 @@ function validateParty(party: NrsPartyInput, code: string): NrsPartyInput {
   return {
     partyName: (() => { const name = required(party.partyName, code); if (name.length > 255) throw new Error(code); return name })(),
     tin: (() => { const tin = required(party.tin, code); if (tin.length > 13) throw new Error(code); return tin })(),
-    email: (() => { const email = required(party.email, code); if (email.length > 100 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error(code); return email })(),
+    email: (() => { const email = required(party.email, code); if (email.length > 100 || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) throw new Error(code); return email })(),
     ...(party.telephone?.trim() ? { telephone: (() => { const phone = party.telephone!.trim(); if (!phone.startsWith('+') || phone.length > 100) throw new Error(code); return phone })() } : {}),
     ...(party.businessDescription?.trim() ? { businessDescription: party.businessDescription.trim() } : {}),
     postalAddress: {
