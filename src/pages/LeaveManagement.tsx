@@ -32,7 +32,6 @@ interface LeaveBalance {
 interface LeaveRequest {
   id: string
   staff_id: string
-  business_id?: string
   leave_type_id: string
   leave_type: LeaveType
   start_date: string
@@ -111,7 +110,6 @@ export default function LeaveManagementPage() {
         .from('leave_requests')
         .select('*')
         .eq('staff_id', activeStaff.id)
-        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(20) : { data: [] }
 
@@ -122,14 +120,18 @@ export default function LeaveManagementPage() {
       if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setRequests(requestsWithTypes)
 
-      // Load pending approvals (for managers/admins)
+      // Leave requests have no business_id column. Scope them through the
+      // selected business's active staff identities instead.
       if (isAdmin) {
-        const { data: allRequests } = await supabase
+        const { data: businessStaff } = await supabase.from('staff').select('id')
+          .eq('business_id', businessId).eq('active', true).eq('is_active', true)
+        const staffIds = (businessStaff || []).map(row => row.id)
+        const { data: allRequests } = staffIds.length ? await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
-          .eq('business_id', businessId)
+          .in('staff_id', staffIds)
           .eq('status', 'pending')
-          .order('created_at', { ascending: false })
+          .order('created_at', { ascending: false }) : { data: [] }
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
           id: req.id,
@@ -164,7 +166,7 @@ export default function LeaveManagementPage() {
         status: 'approved',
         approved_by: activeStaff.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('business_id', businessId).eq('business_id', businessId)
+      }).eq('id', requestId).eq('staff_id', req.staff_id)
 
       if (updateError) {
         showToast('Failed to approve request. Please try again.', 'error')
@@ -205,7 +207,7 @@ export default function LeaveManagementPage() {
         rejection_reason: reason,
         approved_by: activeStaff.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      }).eq('id', requestId).eq('staff_id', req.staff_id)
 
       if (updateError) {
         showToast('Failed to reject request. Please try again.', 'error')
@@ -480,7 +482,6 @@ function LeaveRequestModal({
     try {
       const { error } = await supabase.from('leave_requests').insert({
         staff_id: activeStaff.id,
-        business_id: businessId,
         leave_type_id: form.leave_type_id,
         start_date: form.start_date,
         end_date: form.end_date,
