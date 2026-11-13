@@ -155,19 +155,28 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: target-business leave approval or balance update did not persist';
   END IF;
 
-  PERFORM public.approve_expense_claim(
-    'e7000000-0000-7000-8000-000000000014',
-    'e7000000-0000-7000-8000-000000000008',
-    'approved in target business'
-  );
+  -- The role matrix grants managers leave.approve but not expenses.approve.
+  -- A manager in B must not gain expense approval merely because the newer
+  -- multi-business RPC correctly resolves that manager membership.
+  BEGIN
+    PERFORM public.approve_expense_claim(
+      'e7000000-0000-7000-8000-000000000014',
+      'e7000000-0000-7000-8000-000000000008',
+      'manager must not approve expense'
+    );
+    RAISE EXCEPTION 'TEST FAIL: manager unexpectedly approved an expense claim';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN
+      RAISE NOTICE 'PASS: manager cannot approve expense claims in target business';
+  END;
 
   SELECT status, approved_by INTO v_expense_status, v_expense_approver
   FROM public.expense_claims
   WHERE id = 'e7000000-0000-7000-8000-000000000014';
 
-  IF v_expense_status IS DISTINCT FROM 'approved'
-     OR v_expense_approver IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008' THEN
-    RAISE EXCEPTION 'TEST FAIL: target-business expense approval did not persist';
+  IF v_expense_status IS DISTINCT FROM 'pending'
+     OR v_expense_approver IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: denied manager expense approval changed the claim';
   END IF;
 END
 $positive$;
