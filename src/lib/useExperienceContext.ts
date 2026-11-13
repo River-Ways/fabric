@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
 import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
+import { useBusiness } from './BusinessContext'
 import { businessProfileCache } from './experienceContextCache'
 
 /**
@@ -79,57 +80,80 @@ export interface ExperienceContext {
 // loading when staff clears).
 export function useExperienceContext(): ExperienceContext {
   const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<{ industry: string | null; companySize: number } | null>(
-    staff?.business_id ? businessProfileCache.get(staff.business_id) ?? null : null,
+    () => activeBusinessId ? businessProfileCache.get(activeBusinessId) ?? null : null,
   )
-  const [profileLoading, setProfileLoading] = useState(!profile)
+  const [profileLoading, setProfileLoading] = useState(true)
+  const [activeRole, setActiveRole] = useState<Staff['role'] | null>(null)
+  const [roleLoading, setRoleLoading] = useState(true)
 
   useEffect(() => {
-    if (!staff?.business_id) {
-      setProfile(null)
-      setProfileLoading(false)
-      return
+    let cancelled = false
+    setProfile(null)
+    setActiveRole(null)
+    if (businessLoading) {
+      setProfileLoading(true)
+      setRoleLoading(true)
+      return () => { cancelled = true }
     }
-    const bid = staff.business_id
+    if (!activeBusinessId) {
+      setProfileLoading(false)
+      setRoleLoading(false)
+      return () => { cancelled = true }
+    }
+
+    const bid = activeBusinessId
     const cached = businessProfileCache.get(bid)
     if (cached) {
       setProfile(cached)
       setProfileLoading(false)
-      return
+    } else {
+      setProfileLoading(true)
     }
-    setProfileLoading(true)
-    let cancelled = false
+    setRoleLoading(true)
+
     ;(async () => {
-      // One joined query: the business's industry + its staff count (company
-      // size). Best-effort — if the column/query is unavailable on a
-      // deployment, the context degrades to industry=null, size=0 (solo).
       try {
-        const [biz, head] = await Promise.all([
+        const [biz, head, membershipResult] = await Promise.all([
           supabase.from('businesses').select('industry').eq('id', bid).maybeSingle(),
           supabase.from('staff').select('id', { count: 'exact', head: true }).eq('business_id', bid),
+          supabase.rpc('get_current_membership'),
         ])
         if (cancelled) return
-        const p: BusinessProfile = {
+        if (membershipResult.error) throw membershipResult.error
+        const memberships = Array.isArray(membershipResult.data) ? membershipResult.data : []
+        const matching = memberships.filter((membership: { business_id?: string; is_active?: boolean }) =>
+          membership.business_id === bid && membership.is_active === true)
+        setActiveRole(matching.length === 1 ? matching[0].role as Staff['role'] : null)
+        const nextProfile = {
           industry: (biz.data as any)?.industry ?? null,
           companySize: head.count ?? 0,
         }
-        businessProfileCache.set(bid, p)
-        setProfile(p)
-      } catch {
+        businessProfileCache.set(bid, nextProfile)
+        setProfile(nextProfile)
+      } catch (error) {
         if (cancelled) return
-        const p: BusinessProfile = { industry: null, companySize: 0 }
-        businessProfileCache.set(bid, p)
-        setProfile(p)
+        console.warn('Active workspace experience context could not be fully resolved:', error)
+        setActiveRole(null)
+        if (!cached) {
+          const fallback = { industry: null, companySize: 0 }
+          businessProfileCache.set(bid, fallback)
+          setProfile(fallback)
+        }
       } finally {
-        if (!cancelled) setProfileLoading(false)
+        if (!cancelled) {
+          setProfileLoading(false)
+          setRoleLoading(false)
+        }
       }
     })()
     return () => { cancelled = true }
-  }, [staff?.business_id])
+  }, [activeBusinessId, businessLoading])
 
-  const isPrivileged = staff?.role === 'owner' || staff?.role === 'admin'
+  const isPrivileged = activeRole === 'owner' || activeRole === 'admin'
   const companySize = profile?.companySize ?? 0
 
   // active = authorized ∩ selected. If the user hasn't curated (or cleared),
@@ -149,9 +173,9 @@ export function useExperienceContext(): ExperienceContext {
 
   return {
     staff,
-    role: staff?.role ?? null,
+    role: activeRole,
     isPrivileged,
-    businessId: staff?.business_id ?? null,
+    businessId: activeBusinessId,
     industry: profile?.industry ?? null,
     companySize,
     complexity,
@@ -160,7 +184,7 @@ export function useExperienceContext(): ExperienceContext {
     selectionCompleted,
     activeTools,
     activeToolCount: activeTools.length,
-    loading: toolsLoading || selLoading || profileLoading,
+    loading: businessLoading || toolsLoading || selLoading || profileLoading || roleLoading,
     isToolActive,
     isToolAuthorized,
   }
