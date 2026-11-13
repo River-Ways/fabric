@@ -1,7 +1,7 @@
 import { formatCurrency, formatDate } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Package, Truck, FileText, CheckCircle2, X, ChevronDown, ChevronRight } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaffMembership } from '../lib/useActiveStaffMembership'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -46,7 +46,7 @@ const PO_STATUSES = [
 const fmtMoney = (n: number, currency = 'NGN') => formatCurrency(n,currency,{ maximumFractionDigits: 2 })
 
 export default function PurchaseOrders() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, loading: membershipLoading } = useActiveStaffMembership()
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [products, setProducts] = useState<Product[]>([])
@@ -67,10 +67,15 @@ export default function PurchaseOrders() {
     lines: [{ product_id: '', description: '', quantity: '1', unit_price: '0' }] as POLine[],
   })
 
-  useEffect(() => { fetchAll() }, [staff])
+  useEffect(() => {
+    setOrders([]); setVendors([]); setProducts([])
+    if (membershipLoading) return
+    if (!businessId || !activeStaffId) { setLoading(false); return }
+    void fetchAll()
+  }, [businessId, activeStaffId, membershipLoading])
 
   async function fetchAll() {
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) { setOrders([]); setVendors([]); setProducts([]); setLoading(false); return }
     const [poRes, venRes, prodRes] = await Promise.all([
       supabase
         .from('purchase_orders')
@@ -79,10 +84,10 @@ export default function PurchaseOrders() {
           vendor:vendors!vendor_id (name, payment_terms),
           items:purchase_order_items (id, product_id, description, quantity, unit_price, received_quantity)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false }),
-      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('products').select('id, name, sku, cost').eq('business_id', staff.business_id).order('name'),
+      supabase.from('vendors').select('id, name, payment_terms').eq('business_id', businessId).eq('is_active', true).order('name'),
+      supabase.from('products').select('id, name, sku, cost').eq('business_id', businessId).order('name'),
     ])
     if (poRes.error) console.error('Error loading POs:', poRes.error)
     setOrders((poRes.data || []).map((po: any) => ({
@@ -162,7 +167,7 @@ export default function PurchaseOrders() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !form.vendor_id) return
+    if (!businessId || !activeStaffId || !form.vendor_id) return
     const validLines = form.lines.filter(l => l.description && Number(l.quantity) > 0)
     if (validLines.length === 0) { alert('Add at least one line item.'); return }
 
@@ -173,7 +178,7 @@ export default function PurchaseOrders() {
         const { error: poErr } = await supabase
           .from('purchase_orders')
           .update({ vendor_id: form.vendor_id, expected_date: form.expected_date || null, notes: form.notes || null })
-          .eq('id', editing.id)
+          .eq('id', editing.id).eq('business_id', businessId)
         if (poErr) throw poErr
         if (editing.lines) {
           const { error: delErr } = await supabase.from('purchase_order_items').delete().eq('po_id', editing.id)
@@ -195,11 +200,11 @@ export default function PurchaseOrders() {
         const { data: po, error: poErr } = await supabase
           .from('purchase_orders')
           .insert({
-            business_id: staff.business_id,
+            business_id: businessId,
             vendor_id: form.vendor_id,
             expected_date: form.expected_date || null,
             notes: form.notes || null,
-            created_by: staff.id,
+            created_by: activeStaffId,
             status: 'draft',
           })
           .select('id')
@@ -225,7 +230,7 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id)
+    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id).eq('business_id', businessId)
     if (error) { alert('Could not update status.'); return }
     fetchAll()
   }
@@ -247,16 +252,16 @@ export default function PurchaseOrders() {
   // status, and increments products.stock automatically.
   async function handleReceiveSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !receivingPO) return
+    if (!businessId || !receivingPO) return
     const lines = receiveLines.filter(l => Number(l.receiving) > 0)
     if (lines.length === 0) { alert('Enter a received quantity for at least one line.'); return }
     try {
       const { data: gr, error: grErr } = await supabase
         .from('goods_receipts')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           po_id: receivingPO.id,
-          received_by: staff.id,
+          received_by: activeStaffId,
           status: 'completed',
         })
         .select('id')
