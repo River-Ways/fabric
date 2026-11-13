@@ -5,6 +5,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -106,7 +107,8 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-    if (!supabaseUrl || !serviceKey) return new Response(JSON.stringify({ error: 'AI gateway unavailable' }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+    if (!supabaseUrl || !serviceKey || !anonKey) return new Response(JSON.stringify({ error: 'AI gateway unavailable' }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
     const authHeader = req.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) return new Response(JSON.stringify({ error: 'Missing authorization header' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -115,12 +117,16 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token)
     if (authError || !user) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
-    // Never trust tenant/actor identifiers supplied by the client. Resolve both
-    // exclusively from the authenticated identity.
-    const { data: staffRows, error: staffError } = await supabase.from('staff').select('business_id,id,is_active,active').eq('user_id', user.id)
-    if (staffError || !staffRows?.length) return new Response(JSON.stringify({ error: 'Staff membership required' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    const staffData = staffRows.find((s: { is_active?: boolean; active?: boolean }) => (s.is_active ?? s.active ?? true) === true)
-    if (!staffData) return new Response(JSON.stringify({ error: 'Active staff membership required' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    // Resolve the requested tenant from server-owned accessible-business
+    // membership. Missing business_id is accepted only for a single accessible
+    // business; the first membership is never treated as the active one.
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const resolution = await resolveActiveStaffMembership(userClient, user.id, body.business_id)
+    if (!resolution.membership) return new Response(JSON.stringify({ error: resolution.error }), { status: resolution.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const staffData = resolution.membership
 
     const result = parse(text)
     const writeActions = new Set(['mark_won', 'upsert', 'create', 'mark_paid', 'reduce', 'increase', 'draft', 'calculate', 'update', 'add'])
