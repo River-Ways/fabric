@@ -239,6 +239,18 @@ describe('production crash and tenant-switch regressions', () => {
     expect(projectSettings).not.toMatch(/staff\??\.business_id/)
   })
 
+  it('manual automation execution is scoped to the selected business', () => {
+    const automation = read('src/pages/Automations.tsx')
+    expect(automation).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(automation).toMatch(/business_id: businessId, trigger:/)
+    expect(automation).toMatch(/automation\.business_id !== businessId/)
+    expect(automation).not.toMatch(/staff\?\.business_id/)
+
+    const edge = read('supabase/functions/execute-automation/index.ts')
+    expect(edge).toMatch(/resolveBusinessMembership\(userClient, user\.id, body\.business_id\)/)
+    expect(edge).toMatch(/query = query\.eq\('business_id', callerBusinessId\)/)
+  })
+
   it('Sarah edge functions require an unambiguous active business membership', () => {
     const security = read('supabase/functions/_shared/security.ts')
     expect(security).toMatch(/resolveBusinessMembership\(/)
