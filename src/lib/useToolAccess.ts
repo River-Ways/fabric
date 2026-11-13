@@ -4,7 +4,7 @@
  * Combines: plan entitlements + functional role access
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { useActiveBusinessId } from './BusinessContext'
@@ -105,12 +105,17 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const requestVersion = useRef(0)
 
   const checkAccess = useCallback(async () => {
+    const version = ++requestVersion.current
+    const isCurrent = () => requestVersion.current === version
     if (!staff?.user_id || !businessId) {
-      setHasAccess(false)
-      setError(null)
-      setLoading(false)
+      if (isCurrent()) {
+        setHasAccess(false)
+        setError(null)
+        setLoading(false)
+      }
       return
     }
 
@@ -126,12 +131,14 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         .eq('is_active', true)
         .maybeSingle()
 
+      if (!isCurrent()) return
       if (membershipError || !membership) {
         setHasAccess(false)
         setError(membershipError?.message ?? 'Active business membership is unavailable')
         return
       }
 
+      if (!isCurrent()) return
       if (PRIVILEGED_ROLES.includes(membership.role || '')) {
         setHasAccess(true)
         setError(null)
@@ -145,6 +152,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         .maybeSingle()
 
       if (entitlementError) throw entitlementError
+      if (!isCurrent()) return
       const planTools = derivePlanTools(ent?.features as any)
       if (!planTools.has(tool)) {
         setHasAccess(false)
@@ -162,6 +170,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         `)
         .eq('staff_id', membership.id)
 
+      if (!isCurrent()) return
       if (roleError) throw roleError
 
       const allowedTools = new Set<string>()
@@ -177,18 +186,20 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       setHasAccess(allowedTools.size === 0 ? true : allowedTools.has(tool))
       setError(null)
     } catch (err) {
+      if (!isCurrent()) return
       console.error('Error checking tool access:', err)
       // Fail closed when the active subsidiary's entitlement or role source
       // cannot be resolved. Server-side module authorization remains final.
       setHasAccess(false)
       setError('Failed to check tool access')
     } finally {
-      setLoading(false)
+      if (isCurrent()) setLoading(false)
     }
   }, [staff?.user_id, businessId, tool])
 
   useEffect(() => {
     void checkAccess()
+    return () => { requestVersion.current += 1 }
   }, [checkAccess])
 
   return { hasAccess, loading, error }
