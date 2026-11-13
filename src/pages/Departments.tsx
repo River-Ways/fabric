@@ -39,8 +39,10 @@ export default function Departments() {
   })
 
   useEffect(() => {
-    const request = ++requestId.current
+    requestId.current++
     setTeams([])
+    setEditingTeam(null)
+    setShowModal(false)
     if (businessLoading) {
       setLoading(true)
       return () => { requestId.current++ }
