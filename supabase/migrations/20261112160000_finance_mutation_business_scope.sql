@@ -35,7 +35,12 @@ BEGIN
 
   IF v_staff.id IS NULL
      OR v_staff.role IS NULL OR v_staff.role NOT IN ('owner','admin','manager')
-     OR p_approved_by IS DISTINCT FROM v_staff.id THEN
+     OR p_approved_by IS DISTINCT FROM v_staff.id
+     OR NOT EXISTS (
+       SELECT 1 FROM public.staff claimant
+       WHERE claimant.id = v_claim.staff_id
+         AND claimant.business_id = v_claim.business_id
+     ) THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
