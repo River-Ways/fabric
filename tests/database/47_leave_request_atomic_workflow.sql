@@ -133,6 +133,8 @@ BEGIN
        AND rejection_reason = 'Insufficient handover coverage'
        AND rejected_by = 'f7000000-0000-0000-0000-000000000001'
        AND rejected_at IS NOT NULL
+       AND approved_by IS NULL
+       AND approved_at IS NULL
   ) THEN
     RAISE EXCEPTION 'FAIL: rejection actor and reason were not persisted';
   END IF;
