@@ -242,15 +242,19 @@ export async function getExportStatus(exportId: string) {
   }
 }
 
-export async function getUserExports(limit = 20) {
+export async function getUserExports(businessId: string, limit = 20) {
+  if (!businessId) return []
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('data_exports')
       .select('*')
+      .eq('business_id', businessId)
       .order('created_at', { ascending: false })
       .limit(limit)
+    if (error) throw error
     return data || []
-  } catch {
+  } catch (error) {
+    console.error('Failed to list business exports:', error)
     return []
   }
 }
