@@ -198,6 +198,22 @@ BEGIN
     RAISE EXCEPTION 'FAIL: expense claim was created under another business';
   END IF;
   RAISE NOTICE 'PASS: expense creation enforces staff/business consistency';
+
+  -- Staff can read their own claims without gaining tenant-wide visibility.
+  v_rows := 0;
+  SELECT count(*) INTO v_rows
+    FROM public.expense_claims
+   WHERE business_id = 'e6002000-0000-0000-0000-000000000001';
+  IF v_rows <> 3 THEN
+    RAISE EXCEPTION 'FAIL: staff cannot read their own expense claims (visible rows=%)', v_rows;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.expense_claims
+    WHERE id = 'e6003000-0000-0000-0000-000000000003'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: staff can read another business expense claim';
+  END IF;
+  RAISE NOTICE 'PASS: staff can read own claims only';
 END
 $test$;
 
