@@ -137,7 +137,7 @@ export default function Services() {
 
   async function remove(s: Service) {
     if (!confirm(`Delete "${s.name}"? Bookers will no longer see this service.`)) return
-    const { error } = await supabase.from('services').delete().eq('id', s.id)
+    const { error } = await supabase.from('services').delete().eq('id', s.id).eq('business_id', businessId)
     if (error) {
       alert('Could not delete the service.')
       return
