@@ -95,6 +95,9 @@ export default function People() {
         .order('name')
       if (rolesError) throw rolesError
 
+      const { data: membershipData, error: membershipError } = await supabase.rpc('get_current_membership')
+      if (membershipError) throw membershipError
+
       let memberRoleMap: Record<string, string[]> = {}
       if (staffData && staffData.length > 0 && rolesData) {
         const { data: roleMappings } = await supabase
@@ -118,9 +121,12 @@ export default function People() {
         functional_roles: memberRoleMap[member.id] || [],
       })) as TeamMember[])
 
-      // The page's management affordances must use the actor's role in the
-      // active business, not AuthContext's deterministic home-business row.
-      const actorRows = (staffData ?? []).filter((member) => member.user_id === currentStaff?.user_id)
+      // The page's management affordances use the canonical session membership
+      // in the active business, not AuthContext's home-business row or a
+      // potentially truncated 50-row directory result.
+      const actorRows = (Array.isArray(membershipData) ? membershipData : [])
+        .filter((membership: { business_id?: string; is_active?: boolean }) =>
+          membership.business_id === businessId && membership.is_active === true)
       setActiveRole(actorRows.length === 1 ? actorRows[0].role as UserRole : null)
     } catch (err) {
       if (generation !== loadGeneration.current) return
@@ -172,7 +178,7 @@ export default function People() {
     currentStaff?.user_id,
     loadData,
     loadPendingInvites,
-    currentStaff,
+    currentStaff?.user_id,
   ])
 
   const activeRoleCanManage = activeRole === 'owner'
