@@ -19,6 +19,7 @@ GRANT EXECUTE ON FUNCTION tests.set_user(uuid) TO authenticated;
 INSERT INTO auth.users (id, email) VALUES
   ('a8000000-0000-0000-0000-000000000001', 'payroll-owner-a@tenant.test'),
   ('a8000000-0000-0000-0000-000000000002', 'payroll-staff-a@tenant.test'),
+  ('a8000000-0000-0000-0000-000000000004', 'payroll-manager-a@tenant.test'),
   ('a8000000-0000-0000-0000-000000000003', 'payroll-owner-b@tenant.test')
 ON CONFLICT (id) DO NOTHING;
 
@@ -37,6 +38,7 @@ INSERT INTO public.staff (
 ) VALUES
   ('a8000000-0000-0000-0000-000000000001', 'a8002000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000001', 'Owner A', 'Owner A', 'payroll-owner-a@tenant.test', 'owner', 'owner', true, true),
   ('a8000000-0000-0000-0000-000000000002', 'a8002000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000002', 'Staff A', 'Staff A', 'payroll-staff-a@tenant.test', 'staff', 'staff', true, true),
+  ('a8000000-0000-0000-0000-000000000004', 'a8002000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000004', 'Manager A', 'Manager A', 'payroll-manager-a@tenant.test', 'manager', 'staff', true, true),
   ('a8000000-0000-0000-0000-000000000003', 'a8002000-0000-0000-0000-000000000002', 'a8000000-0000-0000-0000-000000000003', 'Owner B', 'Owner B', 'payroll-owner-b@tenant.test', 'owner', 'owner', true, true)
 ON CONFLICT (id) DO NOTHING;
 
@@ -60,6 +62,30 @@ DECLARE
   v_denied boolean := false;
   v_invalid boolean := false;
 BEGIN
+  -- The UI permission matrix grants managers view-only payroll access.
+  PERFORM tests.set_user('a8000000-0000-0000-0000-000000000004');
+  BEGIN
+    PERFORM public.add_payroll_item(
+      'a8003000-0000-0000-0000-000000000001',
+      'a8000000-0000-0000-0000-000000000002',
+      100000, 0, 0, 0, 0, 0, 0, 0, 0
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: manager was allowed to add payroll items'; END IF;
+  RAISE NOTICE 'PASS: manager cannot manage payroll';
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.transition_payroll_run('a8003000-0000-0000-0000-000000000001', 'calculate', null);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: manager was allowed to transition payroll'; END IF;
+  RAISE NOTICE 'PASS: manager cannot transition payroll';
+
+  PERFORM tests.set_user('a8000000-0000-0000-0000-000000000001');
   v_item_id := public.add_payroll_item(
     'a8003000-0000-0000-0000-000000000001',
     'a8000000-0000-0000-0000-000000000002',
