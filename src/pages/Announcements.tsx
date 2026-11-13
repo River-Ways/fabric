@@ -1,10 +1,10 @@
 import { formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Megaphone, Plus, Pin, AlertTriangle, Info, AlertCircle, RefreshCw,
   Eye, Trash2, Edit2, X
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { Avatar } from '../components/ImageComponents'
@@ -33,8 +33,12 @@ interface UserAnnouncement extends Announcement {
 }
 
 export default function AnnouncementsPage() {
-  const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role
+  const isAdmin = ['owner', 'admin', 'group_owner', 'group_admin'].includes(accessRole || '')
+  const loadGenerationRef = useRef(0)
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [userAnnouncements, setUserAnnouncements] = useState<UserAnnouncement[]>([])
   const [loading, setLoading] = useState(true)
@@ -42,12 +46,11 @@ export default function AnnouncementsPage() {
   const [editing, setEditing] = useState<Announcement | null>(null)
   const [filter, setFilter] = useState<'all' | 'active' | 'draft'>('active')
 
-  useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+  useEffect(() => { setAnnouncements([]); setUserAnnouncements([]); void loadData() }, [businessId, activeStaff?.id, isAdmin])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setAnnouncements([]); setUserAnnouncements([]); setLoading(false); return }
     setLoading(true)
 
     try {
@@ -55,15 +58,15 @@ export default function AnnouncementsPage() {
       const { data: anns } = await supabase
         .from('announcements')
         .select('*, author:staff(full_name, email, avatar_url)')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('is_pinned', { ascending: false })
         .order('created_at', { ascending: false })
 
       // Load user's view history
-      const { data: views } = await supabase
+      const { data: views } = activeStaff?.id ? await supabase
         .from('announcement_views')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', activeStaff.id) : { data: [] }
 
       const viewMap = new Map(views?.map(v => [v.announcement_id, v]) || [])
 
@@ -77,14 +80,13 @@ export default function AnnouncementsPage() {
         }
       })
 
-      if (isAdmin) {
-        setAnnouncements(anns || [])
-      }
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
+      if (isAdmin) setAnnouncements(anns || [])
       setUserAnnouncements(userAnns)
     } catch (e) {
-      console.error('Failed to load announcements:', e)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) console.error('Failed to load announcements:', e)
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
     }
   }
 
@@ -93,7 +95,7 @@ export default function AnnouncementsPage() {
 
     try {
       if (editing) {
-        const { error } = await supabase.from('announcements').update(data).eq('id', editing.id)
+        const { error } = await supabase.from('announcements').update(data).eq('id', editing.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         // business_id / author_id / status are derived server-side by the
@@ -110,10 +112,11 @@ export default function AnnouncementsPage() {
   }
 
   async function handleDelete(id: string) {
+    if (!businessId || !isAdmin || !announcements.some(a => a.id === id)) return
     if (!confirm('Delete this announcement?')) return
 
     try {
-      const { error } = await supabase.from('announcements').delete().eq('id', id)
+      const { error } = await supabase.from('announcements').delete().eq('id', id).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {
@@ -122,8 +125,9 @@ export default function AnnouncementsPage() {
   }
 
   async function handleTogglePin(ann: Announcement) {
+    if (!businessId || !isAdmin || !announcements.some(a => a.id === ann.id)) return
     try {
-      const { error } = await supabase.from('announcements').update({ is_pinned: !ann.is_pinned }).eq('id', ann.id)
+      const { error } = await supabase.from('announcements').update({ is_pinned: !ann.is_pinned }).eq('id', ann.id).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {
@@ -132,10 +136,11 @@ export default function AnnouncementsPage() {
   }
 
   async function handleDismiss(announcementId: string) {
+    if (!businessId || !activeStaff?.id || !userAnnouncements.some(a => a.id === announcementId)) return
     try {
       const { error } = await supabase.from('announcement_views').upsert({
         announcement_id: announcementId,
-        staff_id: staff?.id,
+        staff_id: activeStaff.id,
         dismissed: true,
         dismissed_at: new Date().toISOString(),
       }, {
@@ -150,7 +155,7 @@ export default function AnnouncementsPage() {
   }
 
   async function handleMarkViewed(announcementId: string) {
-    try {
+    if (!businessId || !activeStaff?.id || !userAnnouncements.some(a => a.id === announcementId) || accessibleBusinesses.length !== 1) return
       // View counting is server-side: the RPC records the view and is the only
       // writer of view_count, so the counter cannot be inflated by a client.
       const { error } = await supabase.rpc('record_announcement_view', {
