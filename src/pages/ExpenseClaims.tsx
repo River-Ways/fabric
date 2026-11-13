@@ -34,7 +34,7 @@ interface ExpenseClaim {
 
 export default function ExpenseClaimsPage() {
   const { staff } = useAuth()
-  const isAdmin = ['owner', 'admin', 'manager'].includes(staff?.role || '')
+  const isAdmin = ['owner', 'admin'].includes(staff?.role || '')
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
@@ -131,11 +131,13 @@ export default function ExpenseClaimsPage() {
 
   async function handleMarkReimbursed(claimId: string) {
     if (!staff?.id) return
+    const paymentReference = prompt('Enter the bank/payment reference for this reimbursement:')
+    if (!paymentReference?.trim()) return
     try {
       const { error } = await supabase.rpc('reimburse_expense_claim', {
         p_claim_id: claimId,
         p_reimbursed_by: staff.id,
-        p_payment_reference: null,
+        p_payment_reference: paymentReference.trim(),
       })
       if (error) throw error
       await loadData()
