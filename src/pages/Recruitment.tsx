@@ -2,7 +2,7 @@
 // Manage job postings and applications pipeline
 
 import { formatDate } from '../lib/format'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -77,6 +77,7 @@ const APPLICATION_STATUS_COLORS = {
 export default function RecruitmentPage() {
   const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
 
   const [activeTab, setActiveTab] = useState<'postings' | 'applications'>('postings')
   const [postings, setPostings] = useState<JobPosting[]>([])
@@ -105,15 +106,32 @@ export default function RecruitmentPage() {
   const canManage = businessRole ? hasPermission(businessRole, 'staff', 'manage') : false
 
   useEffect(() => {
-    if (businessId) {
-      fetchPostings()
-      fetchApplications()
-      fetchStages()
+    const request = ++requestId.current
+    setPostings([])
+    setApplications([])
+    setStages([])
+    setEditingPosting(null)
+    setExpandedPosting(null)
+    setExpandedApplication(null)
+    setShowModal(false)
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
     }
-  }, [businessId])
+    if (!businessId || !activeStaffId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    setLoading(true)
+    void fetchPostings()
+    void fetchApplications()
+    void fetchStages()
+    return () => { requestId.current++ }
+  }, [businessId, activeStaffId, businessRole, experienceLoading])
 
   async function fetchPostings() {
     if (!businessId || !activeStaffId) return
+    const request = requestId.current
 
     try {
       const { data, error } = await supabase
@@ -132,17 +150,19 @@ export default function RecruitmentPage() {
         applications_count: posting.job_applications?.[0]?.count || 0,
       }))
 
-      setPostings(postingsWithCount)
+      if (request === requestId.current) setPostings(postingsWithCount)
     } catch (error) {
+      if (request !== requestId.current) return
       console.error('Error fetching postings:', error)
       showToast('Failed to load job postings', 'error')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
   async function fetchApplications() {
     if (!businessId) return
+    const request = requestId.current
 
     try {
       const { data, error } = await supabase
@@ -161,7 +181,7 @@ export default function RecruitmentPage() {
         job_title: app.job_postings?.title,
       }))
 
-      setApplications(appsWithJobTitle)
+      if (request === requestId.current) setApplications(appsWithJobTitle)
     } catch (error) {
       console.error('Error fetching applications:', error)
     }
@@ -169,6 +189,7 @@ export default function RecruitmentPage() {
 
   async function fetchStages() {
     if (!businessId) return
+    const request = requestId.current
 
     try {
       const { data } = await supabase
@@ -177,7 +198,7 @@ export default function RecruitmentPage() {
         .eq('business_id', businessId)
         .order('stage_order')
 
-      if (data) setStages(data)
+      if (request === requestId.current && data) setStages(data)
     } catch (error) {
       console.error('Error fetching stages:', error)
     }
