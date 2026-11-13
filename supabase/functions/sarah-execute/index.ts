@@ -39,6 +39,7 @@ Deno.serve(async req => {
     const resolution = await resolveActiveStaffMembership(db, u.user.id, b?.business_id)
     if (!resolution.membership) return reply({ error: resolution.error }, resolution.status, cors)
     const staff = resolution.membership
+    if (!staff.id) return reply({ error: 'Sarah action execution requires a direct active staff membership in the selected business.' }, 403, cors)
 
     if (!question || !nodeId || !action) return reply({ error: 'question, node_id and action are required.' }, 400, cors)
     if (question.length > 2000) return reply({ error: 'Question too long.' }, 400, cors)
