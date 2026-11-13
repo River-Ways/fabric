@@ -35,6 +35,28 @@ const BRAND = {
 
 const MOBILE_TAP_TARGET = '44px'
 
+function toUserFacingAuthError(error: unknown): string {
+  const message = error instanceof Error
+    ? error.message
+    : typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message?: unknown }).message ?? '')
+      : String(error ?? '')
+
+  if (/invalid login credentials|invalid_credentials|invalid_grant/i.test(message)) {
+    return 'Email or password is incorrect.'
+  }
+  if (/too many requests|rate limit|\\b429\\b/i.test(message)) {
+    return 'Too many sign-in attempts. Wait a moment and try again.'
+  }
+  if (/provider.*not enabled|unsupported provider/i.test(message)) {
+    return 'This sign-in provider is unavailable. Use your email and password instead.'
+  }
+  if (/failed to fetch|fetch failed|network|econn|timeout|connection/i.test(message)) {
+    return "We couldn't reach the sign-in service. Check your connection and try again."
+  }
+  return 'Sign-in could not be completed. Please try again.'
+}
+
 export default function Login() {
   const navigate = useNavigate()
   const postLoginNavigationStarted = useRef(false)
@@ -117,7 +139,7 @@ export default function Login() {
       if (!ok) setError('Passkey sign-in failed. Use your password instead.')
     } catch (e) {
       const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      if (!/cancel|abort|notallowed/i.test(msg)) setError('Passkey sign-in could not be completed. Use your password instead.')
     } finally {
       setLoading(false)
     }
@@ -131,7 +153,7 @@ export default function Login() {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
+      setError(toUserFacingAuthError(error))
       setLoading(false)
       return
     }
@@ -163,7 +185,7 @@ export default function Login() {
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     })
     if (error) {
-      setError(error.message)
+      setError(toUserFacingAuthError(error))
       setOauthLoading(null)
     }
   }

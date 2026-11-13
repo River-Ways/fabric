@@ -10,7 +10,7 @@ import AxeBuilder from '@axe-core/playwright'
  */
 const PUBLIC_PAGES = [
   { name: 'Login', path: '/login' },
-  { name: 'Signup', path: '/signup' },
+  { name: 'Signup entry', path: '/signup' },
 ]
 
 const AUTHENTICATED_PAGES = [
@@ -51,6 +51,37 @@ async function assertNoSeriousOrCriticalViolations(page: Page, pageName: string)
   ).toEqual([])
 }
 
+async function assertVisibleFormControlsHaveAccessibleNames(page: Page, pageName: string) {
+  const controls = page.locator('input:not([type="hidden"]):visible, select:visible, textarea:visible')
+  const count = await controls.count()
+  expect(count, `${pageName} must expose visible form controls`).toBeGreaterThan(0)
+
+  for (let index = 0; index < count; index++) {
+    const control = controls.nth(index)
+    const type = await control.getAttribute('type')
+    const accessibleName = await control.evaluate((element) => {
+      const field = element as HTMLInputElement
+      const hasVisibleLabel = Array.from(field.labels || []).some(
+        label => Boolean(label.textContent?.trim()),
+      )
+      const ariaLabel = field.getAttribute('aria-label')?.trim()
+      const labelledBy = field.getAttribute('aria-labelledby')
+      const labelledByHasText = labelledBy
+        ? labelledBy.split(/\\s+/).every(id =>
+            Boolean(document.getElementById(id)?.textContent?.trim()),
+          )
+        : false
+
+      return hasVisibleLabel || Boolean(ariaLabel) || labelledByHasText
+    })
+
+    expect(
+      accessibleName,
+      `${pageName} visible control ${index} (${type || 'select/text'}) must have a non-empty label or accessible name; placeholder text is not a label`,
+    ).toBe(true)
+  }
+}
+
 test.describe('Accessibility (public routes)', () => {
   for (const pageConfig of PUBLIC_PAGES) {
     test(`[Accessibility] ${pageConfig.name} has no serious or critical WCAG violations`, async ({ page }) => {
@@ -61,47 +92,25 @@ test.describe('Accessibility (public routes)', () => {
     })
   }
 
+  test('[Accessibility] signup workspace form has labelled controls and no serious or critical WCAG violations', async ({ page }) => {
+    await page.goto('/signup')
+    await page.getByRole('button', { name: 'Set up a workspace' }).click()
+    await expect(page.getByRole('heading', { name: 'Set up your business' })).toBeVisible()
+    await assertVisibleFormControlsHaveAccessibleNames(page, 'Signup workspace form')
+    await assertNoSeriousOrCriticalViolations(page, 'Signup workspace form')
+  })
+
+  test('[Accessibility] login form controls have non-empty programmatic accessible names', async ({ page }) => {
+    await page.goto('/login')
+    await assertVisibleFormControlsHaveAccessibleNames(page, 'Login form')
+  })
+
   test('[Accessibility] document language is present and valid', async ({ page }) => {
     const response = await page.goto('/')
     expect(response?.status()).toBe(200)
     const htmlLang = await page.locator('html').getAttribute('lang')
     expect(htmlLang).toBeTruthy()
     expect(htmlLang).toMatch(/^[a-z]{2,3}(-[A-Z]{2})?$/)
-  })
-
-  test('[Accessibility] every visible form input has a non-empty programmatic accessible name', async ({ page }) => {
-    await page.goto('/login')
-
-    const inputs = page.locator('input:not([type="hidden"]):visible')
-    const count = await inputs.count()
-    expect(count, 'The login route must expose visible form inputs').toBeGreaterThan(0)
-
-    for (let index = 0; index < count; index++) {
-      const input = inputs.nth(index)
-      const type = await input.getAttribute('type')
-      if (type === 'submit' || type === 'button') continue
-
-      const accessibleName = await input.evaluate((element) => {
-        const field = element as HTMLInputElement
-        const hasVisibleLabel = Array.from(field.labels || []).some(
-          label => Boolean(label.textContent?.trim()),
-        )
-        const ariaLabel = field.getAttribute('aria-label')?.trim()
-        const labelledBy = field.getAttribute('aria-labelledby')
-        const labelledByHasText = labelledBy
-          ? labelledBy.split(/\s+/).every(id =>
-              Boolean(document.getElementById(id)?.textContent?.trim()),
-            )
-          : false
-
-        return hasVisibleLabel || Boolean(ariaLabel) || labelledByHasText
-      })
-
-      expect(
-        accessibleName,
-        `Visible input ${index} (${type || 'text'}) must have a non-empty label or accessible name; placeholder text is not a label`,
-      ).toBe(true)
-    }
   })
 })
 
