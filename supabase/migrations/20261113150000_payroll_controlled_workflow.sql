@@ -8,6 +8,70 @@ ALTER TABLE public.payroll_runs
   ADD COLUMN IF NOT EXISTS paid_by UUID REFERENCES public.staff(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS payment_reference TEXT;
 
+-- The legacy 031/072 policies granted every business member access to payroll
+-- runs/items. Remove those broad policies: payroll data is confidential and
+-- all writes now go through the guarded SECURITY DEFINER workflow RPCs.
+DROP POLICY IF EXISTS "Staff can access payroll" ON public.payroll_runs;
+DROP POLICY IF EXISTS "Payroll viewable by owners" ON public.payroll_runs;
+CREATE POLICY payroll_runs_owner_admin_read
+  ON public.payroll_runs FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+     WHERE s.user_id = auth.uid()
+       AND s.business_id = payroll_runs.business_id
+       AND COALESCE(s.is_active, s.active, true)
+       AND s.role IN ('owner', 'admin')
+  ));
+CREATE POLICY payroll_runs_owner_admin_insert
+  ON public.payroll_runs FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.staff s
+     WHERE s.user_id = auth.uid()
+       AND s.id = payroll_runs.created_by
+       AND s.business_id = payroll_runs.business_id
+       AND COALESCE(s.is_active, s.active, true)
+       AND s.role IN ('owner', 'admin')
+  ));
+CREATE POLICY payroll_runs_owner_admin_delete_draft
+  ON public.payroll_runs FOR DELETE TO authenticated
+  USING (status = 'draft' AND EXISTS (
+    SELECT 1 FROM public.staff s
+     WHERE s.user_id = auth.uid()
+       AND s.business_id = payroll_runs.business_id
+       AND COALESCE(s.is_active, s.active, true)
+       AND s.role IN ('owner', 'admin')
+  ));
+
+DROP POLICY IF EXISTS "payroll_items business read" ON public.payroll_items;
+DROP POLICY IF EXISTS "payroll_items business write" ON public.payroll_items;
+CREATE POLICY payroll_items_owner_admin_read
+  ON public.payroll_items FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1
+      FROM public.payroll_runs pr
+      JOIN public.staff s ON s.business_id = pr.business_id
+     WHERE pr.id = payroll_items.payroll_run_id
+       AND s.user_id = auth.uid()
+       AND COALESCE(s.is_active, s.active, true)
+       AND s.role IN ('owner', 'admin')
+  ));
+
+DROP POLICY IF EXISTS "Staff can access payroll entries" ON public.payroll_entries;
+CREATE POLICY payroll_entries_owner_admin_read
+  ON public.payroll_entries FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1
+      FROM public.payroll_runs pr
+      JOIN public.staff s ON s.business_id = pr.business_id
+     WHERE pr.id = payroll_entries.payroll_run_id
+       AND s.user_id = auth.uid()
+       AND COALESCE(s.is_active, s.active, true)
+       AND s.role IN ('owner', 'admin')
+  ));
+
+REVOKE INSERT, UPDATE, DELETE ON public.payroll_items, public.payroll_entries FROM authenticated;
+
+
 CREATE OR REPLACE FUNCTION public.add_payroll_item(
   p_payroll_run_id UUID,
   p_staff_id UUID,
