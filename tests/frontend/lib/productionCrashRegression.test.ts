@@ -136,6 +136,42 @@ describe('production crash and tenant-switch regressions', () => {
     }
   })
 
+  it('sensitive HR, export, SSO and finance pages follow the active business', () => {
+    const payroll = read('src/pages/Payroll.tsx')
+    expect(payroll).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(payroll).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(payroll).not.toMatch(/staff\??\.business_id/)
+    expect(payroll).not.toMatch(/staff\??\.id/)
+
+    const exports = read('src/pages/DataExport.tsx')
+    expect(exports).toMatch(/getUserExports\(businessId, 50\)/)
+    expect(exports).toMatch(/exportRecord\.business_id !== businessId/)
+    expect(exports).toMatch(/businessId \}/)
+    expect(exports).not.toMatch(/staff\??\.business_id/)
+
+    const audit = read('src/lib/auditLogger.ts')
+    expect(audit).toMatch(/getUserExports\(businessId: string, limit = 20\)/)
+    expect(audit).toMatch(/\.eq\('business_id', businessId\)/)
+
+    const sso = read('src/pages/SSOSettings.tsx')
+    expect(sso).toMatch(/activeBusinessId, loading: businessLoading/)
+    expect(sso).not.toMatch(/staff\??\.business_id/)
+
+    const departments = read('src/pages/Departments.tsx')
+    expect(departments).toMatch(/activeBusinessId, loading: businessLoading/)
+    expect(departments).toMatch(/\.eq\('id', editingTeam\.id\)\.eq\('business_id', businessId\)/)
+    expect(departments).not.toMatch(/staff\??\.business_id/)
+
+    const cashflow = read('src/pages/CashFlow.tsx')
+    expect(cashflow).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(cashflow).not.toMatch(/staff\??\.business_id/)
+
+    const quotes = read('src/pages/Quotes.tsx')
+    expect(quotes).toMatch(/staffId: activeStaffId/)
+    expect(quotes).toMatch(/quote\.business_id !== businessId/)
+    expect(quotes).not.toMatch(/staff\??\.business_id/)
+  })
+
   it('analytics queries stay tenant-scoped and use the live event schema', () => {
     const src = read('src/lib/eventTracker.ts')
     expect(src).toMatch(/from\('analytics_events'\)[\s\S]{0,300}\.eq\('business_id', businessId\)/)
