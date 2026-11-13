@@ -26,7 +26,7 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: no-argument get_my_channels retains an ambiguous scalar staff resolver';
   END IF;
 
-  FOREACH v_policy IN ARRAY ARRAY['Channel members join', 'Messages send', 'Messages update own', 'Reactions add', 'Channel reads own', 'Channels update']
+  FOREACH v_policy IN ARRAY ARRAY['Channel members join', 'messages_insert', 'messages_update_own', 'messages_delete', 'message_reactions_insert', 'Channel reads own', 'Channels update']
   LOOP
     SELECT count(*) INTO v_count
     FROM pg_policies
@@ -50,11 +50,29 @@ BEGIN
   SELECT with_check INTO v_policy
   FROM pg_policies
   WHERE schemaname = 'public' AND tablename = 'messages'
-    AND policyname = 'Messages send';
+    AND policyname = 'messages_insert';
   IF v_policy NOT LIKE '%messages.sender_id%'
      OR v_policy NOT LIKE '%s.business_id = c.business_id%'
      OR v_policy NOT LIKE '%channel_members%' THEN
-    RAISE EXCEPTION 'TEST FAIL: message send policy is not membership-bound';
+    RAISE EXCEPTION 'TEST FAIL: message insert policy is not membership-bound';
+  END IF;
+
+  SELECT with_check INTO v_policy
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'message_reactions'
+    AND policyname = 'message_reactions_insert';
+  IF v_policy NOT LIKE '%message_reactions.staff_id%'
+     OR v_policy NOT LIKE '%s.business_id = c.business_id%'
+     OR v_policy NOT LIKE '%can_react_to_message%' THEN
+    RAISE EXCEPTION 'TEST FAIL: reaction insert policy is not business-scoped';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'channel_members'
+      AND policyname IN ('Members can join as themselves', 'Channel creators can add members')
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy channel-member insertion policies remain active';
   END IF;
 
   SELECT prosecdef, COALESCE(array_to_string(proconfig, ','), '')
