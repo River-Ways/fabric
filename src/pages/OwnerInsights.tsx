@@ -3,7 +3,7 @@ import { formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Users, DollarSign, Target, Bot, Clock, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaffMembership } from '../lib/useActiveStaffMembership'
 import { supabase } from '../lib/supabase'
 
 interface ActivityItem {
@@ -23,7 +23,7 @@ interface Metrics {
 }
 
 export default function OwnerInsights() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, loading: membershipLoading } = useActiveStaffMembership()
   const [activeTab, setActiveTab] = useState<'overview' | 'sarah' | 'modules'>('overview')
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [metrics, setMetrics] = useState<Metrics>({
@@ -36,14 +36,19 @@ export default function OwnerInsights() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (staff?.business_id) fetchRealData()
-  }, [staff])
+    setActivity([])
+    setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+    if (membershipLoading) return
+    if (!businessId || !activeStaffId) { setLoading(false); return }
+    setLoading(true)
+    void fetchRealData()
+  }, [businessId, activeStaffId, membershipLoading])
 
   // Pull real business metrics + recent audit-log activity so the owner sees
   // their actual numbers, not placeholders.
   async function fetchRealData() {
-    if (!staff?.business_id) return
-    const biz = staff.business_id
+    if (!businessId || !activeStaffId) { setLoading(false); return }
+    const biz = businessId
 
     const now = new Date()
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
@@ -80,7 +85,7 @@ export default function OwnerInsights() {
     const userIds = [...new Set((auditRes.data || []).map((a: any) => a.user_id).filter(Boolean))]
     let userEmailMap: Record<string, string> = {}
     if (userIds.length > 0) {
-      const { data: users } = await supabase.from('staff').select('user_id, full_name').in('user_id', userIds)
+      const { data: users } = await supabase.from('staff').select('user_id, full_name').in('user_id', userIds).eq('business_id', biz)
       userEmailMap = Object.fromEntries((users || []).map((u: any) => [u.user_id, u.full_name]))
     }
     setActivity((auditRes.data || []).map((a: any) => ({
