@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
 import {
-  Award, Plus, Search, Star, TrendingUp, Calendar, FileText, Edit2, Trash2,
+  Award, Plus, Search, Star, TrendingUp, Calendar, FileText, Edit2,
   ChevronRight
 } from 'lucide-react'
 
@@ -29,6 +29,11 @@ interface PerformanceReview {
   created_at: string
   staff_name?: string
   reviewer_name?: string
+  status?: 'pending' | 'manager_review' | 'completed' | 'cancelled'
+  reviewee_acknowledged?: boolean
+  reviewee_comments?: string | null
+  reviewer_signed_at?: string | null
+  reviewee_signed_at?: string | null
 }
 
 interface Staff {
@@ -71,7 +76,7 @@ export default function AppraisalsPage() {
   useEffect(() => {
     if (staff?.business_id) {
       fetchReviews()
-      fetchStaff()
+      if (canManage) fetchStaff()
     }
   }, [staff?.business_id])
 
@@ -87,7 +92,7 @@ export default function AppraisalsPage() {
           staff:staff_id(full_name),
           reviewer:reviewer_id(full_name)
         `)
-        .in('staff_id', await getStaffIds())
+        .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -107,16 +112,6 @@ export default function AppraisalsPage() {
     }
   }
 
-  async function getStaffIds(): Promise<string[]> {
-    if (!staff?.business_id) return []
-    
-    const { data } = await supabase
-      .from('staff')
-      .select('id')
-      .eq('business_id', staff.business_id)
-    
-    return (data || []).map(s => s.id)
-  }
 
   async function fetchStaff() {
     if (!staff?.business_id) return
@@ -126,6 +121,7 @@ export default function AppraisalsPage() {
         .from('staff')
         .select('id, full_name, email')
         .eq('business_id', staff.business_id)
+        .eq('is_active', true)
         .order('full_name')
 
       if (data) setAllStaff(data)
@@ -158,8 +154,9 @@ export default function AppraisalsPage() {
   // Stats
   const stats = useMemo(() => {
     const totalReviews = reviews.length
-    const avgRating = reviews.length > 0
-      ? (reviews.reduce((sum, r) => sum + (r.rating_overall || 0), 0) / reviews.filter(r => r.rating_overall).length).toFixed(1)
+    const ratedReviews = reviews.filter(r => Number.isFinite(r.rating_overall))
+    const avgRating = ratedReviews.length > 0
+      ? (ratedReviews.reduce((sum, r) => sum + (r.rating_overall || 0), 0) / ratedReviews.length).toFixed(1)
       : '0.0'
     const thisQuarter = reviews.filter(r => r.review_period?.includes(new Date().getFullYear().toString())).length
     
@@ -223,11 +220,23 @@ export default function AppraisalsPage() {
         improvements: formData.improvements || null,
       }
 
+      const staffIds = allStaff.map(person => person.id)
+      if (!staffIds.includes(formData.staff_id) || (formData.reviewer_id && !staffIds.includes(formData.reviewer_id))) {
+        showToast('Employee and reviewer must belong to this business', 'error')
+        return
+      }
+      const ratings = [formData.rating_overall, formData.rating_quality, formData.rating_productivity, formData.rating_communication, formData.rating_teamwork]
+      if (ratings.some(rating => !Number.isFinite(rating) || rating < 1 || rating > 5)) {
+        showToast('Ratings must be between 1 and 5', 'error')
+        return
+      }
+
       if (editingReview) {
         const { error } = await supabase
           .from('performance_reviews')
           .update(reviewData)
           .eq('id', editingReview.id)
+          .eq('staff_id', editingReview.staff_id)
 
         if (error) throw error
         showToast('Review updated', 'success')
@@ -248,21 +257,42 @@ export default function AppraisalsPage() {
     }
   }
 
-  async function deleteReview(id: string) {
-    if (!confirm('Are you sure you want to delete this review?')) return
+  async function cancelReview(id: string) {
+    if (!canManage || !confirm('Cancel this review? It will remain in the audit history.')) return
 
     try {
-      const { error } = await supabase
-        .from('performance_reviews')
-        .delete()
-        .eq('id', id)
-
+      const review = reviews.find(item => item.id === id)
+      if (!review || !allStaff.some(person => person.id === review.staff_id)) {
+        showToast('Review not found in this business', 'error')
+        return
+      }
+      const { data, error } = await supabase.rpc('cancel_performance_review', {
+        p_review_id: id,
+      })
       if (error) throw error
-      showToast('Review deleted', 'success')
-      fetchReviews()
+      if (!data?.ok) throw new Error(data?.error || 'REVIEW_CANCELLATION_FAILED')
+      showToast('Review cancelled', 'success')
+      await fetchReviews()
     } catch (error) {
-      console.error('Error deleting review:', error)
-      showToast('Failed to delete review', 'error')
+      console.error('Error cancelling review:', error)
+      showToast('Failed to cancel review', 'error')
+    }
+  }
+
+  async function acknowledgeReview(id: string) {
+    const comments = prompt('Optional acknowledgement comments:') || ''
+    try {
+      const { data, error } = await supabase.rpc('acknowledge_performance_review', {
+        p_review_id: id,
+        p_comments: comments.trim() || null,
+      })
+      if (error) throw error
+      if (!data?.ok) throw new Error(data?.error || 'REVIEW_ACKNOWLEDGEMENT_FAILED')
+      showToast('Your acknowledgement has been recorded', 'success')
+      await fetchReviews()
+    } catch (error) {
+      console.error('Error acknowledging review:', error)
+      showToast('Failed to acknowledge review', 'error')
     }
   }
 
@@ -434,6 +464,12 @@ export default function AppraisalsPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="font-medium text-[var(--av-text)]">{review.staff_name}</h3>
+                      {review.status && (
+                        <span className="px-2 py-0.5 rounded-full text-xs bg-[var(--av-surface-2)] text-[var(--av-text-muted)]">
+                          {review.status.replace('_', ' ')}
+                        </span>
+                      )}
+ 
                       {review.rating_overall && (
                         <span className="flex items-center gap-1 text-sm">
                           {renderStars(Math.round(review.rating_overall))}
@@ -501,25 +537,44 @@ export default function AppraisalsPage() {
                             <p className="text-sm text-[var(--av-text-secondary)]">{review.goals_next_period}</p>
                           </div>
                         )}
+                        {review.reviewee_comments && (
+                          <div>
+                            <h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-1">Employee acknowledgement</h4>
+                            <p className="text-sm text-[var(--av-text-secondary)]">{review.reviewee_comments}</p>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    {canManage && (
-                      <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--av-border)]">
+                    <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-[var(--av-border)]">
+                      {canManage && review.status !== 'completed' && review.status !== 'cancelled' && (
+                        <>
+                          <button
+                            onClick={() => openModal(review)}
+                            className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                          >
+                            <Edit2 className="w-4 h-4" /> Edit
+                          </button>
+                          <button
+                            onClick={() => cancelReview(review.id)}
+                            className="flex items-center gap-2 px-3 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
+                          >
+                            Cancel review
+                          </button>
+                        </>
+                      )}
+                      {staff?.id === review.staff_id && review.status === 'manager_review' && !review.reviewee_acknowledged && (
                         <button
-                          onClick={() => openModal(review)}
-                          className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                          onClick={() => acknowledgeReview(review.id)}
+                          className="px-3 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm"
                         >
-                          <Edit2 className="w-4 h-4" /> Edit
+                          Acknowledge review
                         </button>
-                        <button
-                          onClick={() => deleteReview(review.id)}
-                          className="flex items-center gap-2 px-3 py-2 bg-[var(--av-danger-soft)] text-[var(--av-danger)] border border-[var(--av-danger-soft)] rounded-lg text-sm hover:bg-[var(--av-danger-soft)]"
-                        >
-                          <Trash2 className="w-4 h-4" /> Delete
-                        </button>
-                      </div>
-                    )}
+                      )}
+                      {review.reviewee_acknowledged && (
+                        <span className="text-xs text-[var(--av-success)] self-center">Employee acknowledged</span>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -543,6 +598,7 @@ export default function AppraisalsPage() {
                   <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Employee *</label>
                   <select
                     required
+                    disabled={!!editingReview}
                     value={formData.staff_id}
                     onChange={(e) => setFormData({ ...formData, staff_id: e.target.value })}
                     className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -568,6 +624,7 @@ export default function AppraisalsPage() {
               <div>
                 <label className="block text-sm font-medium text-[var(--av-text-secondary)] mb-1">Reviewer</label>
                 <select
+                  disabled={!!editingReview}
                   value={formData.reviewer_id}
                   onChange={(e) => setFormData({ ...formData, reviewer_id: e.target.value })}
                   className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
