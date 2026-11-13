@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
 import {
-  Award, Plus, Search, Star, TrendingUp, Calendar, FileText, Edit2, Trash2,
+  Award, Plus, Search, Star, TrendingUp, Calendar, FileText, Edit2,
   ChevronRight
 } from 'lucide-react'
 
@@ -76,7 +76,7 @@ export default function AppraisalsPage() {
   useEffect(() => {
     if (staff?.business_id) {
       fetchReviews()
-      fetchStaff()
+      if (canManage) fetchStaff()
     }
   }, [staff?.business_id])
 
@@ -92,7 +92,7 @@ export default function AppraisalsPage() {
           staff:staff_id(full_name),
           reviewer:reviewer_id(full_name)
         `)
-        .in('staff_id', await getStaffIds())
+        .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -112,16 +112,6 @@ export default function AppraisalsPage() {
     }
   }
 
-  async function getStaffIds(): Promise<string[]> {
-    if (!staff?.business_id) return []
-    
-    const { data } = await supabase
-      .from('staff')
-      .select('id')
-      .eq('business_id', staff.business_id)
-    
-    return (data || []).map(s => s.id)
-  }
 
   async function fetchStaff() {
     if (!staff?.business_id) return
@@ -545,6 +535,12 @@ export default function AppraisalsPage() {
                           <div>
                             <h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-1">Goals for Next Period</h4>
                             <p className="text-sm text-[var(--av-text-secondary)]">{review.goals_next_period}</p>
+                          </div>
+                        )}
+                        {review.reviewee_comments && (
+                          <div>
+                            <h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-1">Employee acknowledgement</h4>
+                            <p className="text-sm text-[var(--av-text-secondary)]">{review.reviewee_comments}</p>
                           </div>
                         )}
                       </div>
