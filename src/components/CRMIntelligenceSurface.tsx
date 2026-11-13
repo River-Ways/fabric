@@ -74,7 +74,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
       const [callResult, briefingResult, forecastResult] = await Promise.all([
         supabase.from('smart_call_list').select('*').eq('business_id', businessId).order('call_score', { ascending: false }).limit(compact ? 3 : 6),
         supabase.from('pre_call_briefing').select('*').eq('business_id', businessId).order('last_activity_at', { ascending: false, nullsFirst: true }).limit(compact ? 3 : 6),
-        supabase.from('forecast_integrity').select('*').eq('business_id', activeBusinessId).not('discrepancy_type', 'is', null).limit(compact ? 3 : 6),
+        supabase.from('forecast_integrity').select('*').eq('business_id', businessId).not('discrepancy_type', 'is', null).limit(compact ? 3 : 6),
       ])
       const failed = [callResult.error, briefingResult.error, forecastResult.error].filter(Boolean)
       if (failed.length) throw new Error(failed.map(error => error?.message).join('; '))
