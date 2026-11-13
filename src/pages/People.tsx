@@ -147,6 +147,17 @@ export default function People() {
     setPendingInvites([])
     setActiveRole(null)
     setLoadError(null)
+    setShowInvite(false)
+    setInviteEmail('')
+    setLastInviteUrl(null)
+    setShowBulk(false)
+    setBulkEmails('')
+    setBulkResults([])
+    setEditingRoles(null)
+    setSelectedRoles([])
+    setShowOffboard(null)
+    setOffboardSuccessor('')
+    setOffboardReason('')
 
     if (businessLoading) {
       setLoading(true)
