@@ -22,6 +22,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveBusinessMembership } from '../_shared/security.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -32,6 +33,7 @@ interface AutomationPayload {
   trigger: string
   payload: Record<string, unknown>
   automation_id?: string // Optional: execute specific automation only
+  business_id?: string
 }
 
 interface Automation {
@@ -76,14 +78,19 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
-      callerBusinessId = membership?.[0]?.business_id || null
+      const body: AutomationPayload = await req.json()
+      const membership = await resolveBusinessMembership(userClient, user.id, body.business_id)
+      callerBusinessId = membership?.business_id || null
       if (!callerBusinessId) {
-        return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+        return new Response(JSON.stringify({ error: 'An unambiguous active business membership is required. Supply business_id for multi-business users.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
+      // Keep the parsed request for the common execution path below.
+      ;(req as Request & { __automationBody?: AutomationPayload }).__automationBody = body
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
+
+    const body = (req as Request & { __automationBody?: AutomationPayload }).__automationBody
+      ?? await req.json()
+    const { trigger, payload, automation_id }: AutomationPayload = body
     
     if (!trigger) {
       return new Response(
