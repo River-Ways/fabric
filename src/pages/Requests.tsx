@@ -16,7 +16,7 @@ export default function Requests() {
   const { activeBusinessId, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId
   const { showToast } = useToast()
-  const [requests, setRequests(] = useState<LeadRequest[]>([])
+  const [requests, setRequests] = useState<LeadRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<string>('all')
   const requestId = useRef(0)
