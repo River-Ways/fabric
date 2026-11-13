@@ -2753,19 +2753,19 @@
     },
     {
       "kind": "table",
-      "name": "payroll_items",
-      "defined_in": "031_business_infrastructure.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": true
-    },
-    {
-      "kind": "table",
       "name": "payroll_entries_legacy_archive",
       "defined_in": "20260818130000_reconcile_duplicate_tables.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "payroll_items",
+      "defined_in": "031_business_infrastructure.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
     },
     {
       "kind": "table",
