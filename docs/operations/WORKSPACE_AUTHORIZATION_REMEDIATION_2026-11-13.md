@@ -186,6 +186,9 @@ The tool-access implementation also used the home membership's role and staff ID
 ### Remediation in this branch
 
 - `useModuleAccess` and `useAccessibleModules` now resolve against `BusinessContext.activeBusinessId`, key results by business, and fail closed while a workspace change is unresolved.
+- `useEntitlement`, `useEntitlements`, `useTeamLimit` and marketplace commercial access now resolve against the active business; entitlement transition tracking is keyed per business.
+- `BrandingContext` loads and saves the selected business's branding, cancels pending debounced writes on workspace change and clears stale brand state before resolving the next tenant.
+- Functional Role Settings now loads roles and approval configuration for the active business with request invalidation; the primary CRM now derives permissions and owner filters from the active-business role and staff identity.
 - `useFeatureFlag` / `useFeatureFlags` now resolve per-business flags for the verified active workspace and never fall back to the home-business ID.
 - `useUsageTracking` attributes telemetry to the active business.
 - `useToolAccess` and `useAccessibleTools` now resolve the current authenticated membership for the selected business, use that membership's staff-row ID and role, and fail closed on membership/entitlement/role lookup failures. Assigned functional-role tools are intersected with plan tools.
