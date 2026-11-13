@@ -56,6 +56,7 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 - The replacement resolver returns every active direct membership in deterministic `business_id, id` order.
 - Preserved the existing role matrix and grants; group-level export inheritance is intentionally not introduced.
 - Extended `tests/database/30_export_authorization.sql` with one owner who is directly active in both businesses and asserts authority in both.
+- Wired the export authorization suite into both local and GitHub CI.
 
 ### Verification and migration governance
 
@@ -66,13 +67,13 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 
 ### Exact-head workflow evidence — 2026-11-13
 
-- Latest branch head: `471872eae7314b2a15132fa5bcc3042be2851f8a`.
-- GitHub Actions created the PR workflow set for this exact SHA.
-- The following workflows failed before executing any step: CI (`43512048299`), Schema Drift (`43512048223`), migration chain verification (`43512048196`), free security certification (`43512048088`), ASAL-5 (`43512048087`), launch security (`43512048530`), UX (`43512048046`), CodeQL (`43512047887`), Cloudflare PR preview (`43512048097`), dependency review (`43512048366`), and the other capability/operationalization/constitution gates.
-- Inspected job records and step summaries for representative and security-critical workflows: every failed job returned an empty step list; log retrieval returned no content. This is **runner/infrastructure BLOCKED**, not a code/test failure and not a pass.
-- Mobile native build remains partly queued; its Android job also has zero steps and is recorded as blocked.
-- No exact-head typecheck, unit, database, migration, browser, or security test result is therefore available.
-- Independent review is still pending; the only visible repository collaborator remains the owner, so self-review is not counted.
+- Exact base: `main` at `fd451b4a285ed78f9ecb087201a02ee438704b85`; base tree `ba1a710bb08a93023801343d4499a2c8db7d9785`.
+- Current branch head: `9df13566fc37b288712660072f131ed00e1a2bda`.
+- Exact comparison: 36 commits ahead / 0 behind; 15 changed files; merge base remains the stated main SHA.
+- The latest PR-triggered workflow set for this head contains 17 runs. Three have already failed before any job step ran: Capability Foundation (`43515193385`), Launch Performance (`43515193965`), and Dependency Review (`43515193902`). Fourteen are still queued, including CI (`43515193889`), Schema Drift (`43515193903`), Chain Verification (`43515193940`), Free Security Certification (`43515193921`), ASAL-5 (`43515193885`), Launch Security (`43515194067`), Cloudflare PR Preview (`43515193916`), and UX (`43515193881`).
+- On the immediately preceding exact head (`9040893f26afa119cfb631901c14991ed254f08d`), all 18 associated workflow runs completed with failed jobs showing zero steps; this included CI Type Check, Unit Tests, Migrations Apply Clean, Schema Drift, CodeQL, launch security, chain verification, mobile build, and Cloudflare preview. No job produced test logs.
+- The repeated zero-step failures plus queued successors are recorded as **runner/dispatch infrastructure BLOCKED**, not code/test failures and not passes. The latest head has not yet produced a typecheck, unit, database, migration, browser, or security test result.
+- Independent review remains pending; self-review is not accepted. The draft PR is not merged.
 
 ## Third confirmed defect: staff lifecycle RPCs use an arbitrary business role
 
