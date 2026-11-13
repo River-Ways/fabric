@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useActiveBusinessId } from './BusinessContext'
 
 export interface FeatureFlag {
   key: string
@@ -30,6 +31,7 @@ const CACHE_DURATION = 60 * 1000 // 1 minute
  */
 export function useFeatureFlag(key: string): boolean {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const [enabled, setEnabled] = useState(false)
   const [,setLoading] = useState(true)
 
@@ -38,7 +40,7 @@ export function useFeatureFlag(key: string): boolean {
 
     const checkFlag = async () => {
       // If no auth yet, assume disabled
-      if (!staff) {
+      if (!staff || !businessId) {
         setEnabled(false)
         setLoading(false)
         return
@@ -48,7 +50,7 @@ export function useFeatureFlag(key: string): boolean {
         // Call the resolve_feature_flag RPC
         const { data, error } = await supabase.rpc('resolve_feature_flag', {
           p_key: key,
-          p_business_id: staff.business_id,
+          p_business_id: businessId,
           p_is_beta: staff.is_beta_tester ?? false,
         })
 
@@ -71,7 +73,7 @@ export function useFeatureFlag(key: string): boolean {
     return () => {
       cancelled = true
     }
-  }, [key, staff?.business_id, staff?.is_beta_tester])
+  }, [key, businessId, staff?.is_beta_tester])
 
   return enabled
 }
@@ -81,6 +83,7 @@ export function useFeatureFlag(key: string): boolean {
  */
 export function useFeatureFlags(keys: string[]): Record<string, boolean> {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const [flags, setFlags] = useState<Record<string, boolean>>(
     Object.fromEntries(keys.map((k) => [k, false]))
   )
@@ -90,7 +93,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     let cancelled = false
 
     const checkFlags = async () => {
-      if (!staff) {
+      if (!staff || !businessId) {
         setFlags(Object.fromEntries(keys.map((k) => [k, false])))
         setLoading(false)
         return
@@ -102,7 +105,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
           keys.map((key) =>
             supabase.rpc('resolve_feature_flag', {
               p_key: key,
-              p_business_id: staff.business_id,
+              p_business_id: businessId,
               p_is_beta: staff.is_beta_tester ?? false,
             }).then(({ data, error }) => ({ key, enabled: error ? false : !!data }))
           )
@@ -130,7 +133,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     return () => {
       cancelled = true
     }
-  }, [staff?.business_id, staff?.is_beta_tester])
+  }, [businessId, staff?.is_beta_tester])
 
   return flags
 }
