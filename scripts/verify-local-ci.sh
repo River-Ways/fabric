@@ -222,6 +222,7 @@ if [ "$WITH_DB" = "1" ]; then
         49_approval_business_scope
         50_recruitment_role_scoped_rls
         53_leave_workflow_privilege_closure
+        54_performance_review_business_actor
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
