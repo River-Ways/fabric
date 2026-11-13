@@ -1,6 +1,14 @@
 name: Avenize Rust Core
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'desktop/**'
+      - '.github/workflows/rust-core.yml'
   push:
     branches: [experiment/rust-gpui-desktop-foundation]
     paths:
