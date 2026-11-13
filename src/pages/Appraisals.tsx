@@ -136,6 +136,7 @@ export default function AppraisalsPage() {
 
   async function fetchStaff() {
     if (!businessId) return
+    const request = requestId.current
 
     try {
       const { data } = await supabase
@@ -144,7 +145,7 @@ export default function AppraisalsPage() {
         .eq('business_id', businessId)
         .order('full_name')
 
-      if (data) setAllStaff(data)
+      if (request === requestId.current && data) setAllStaff(data)
     } catch (error) {
       console.error('Error fetching staff:', error)
     }
