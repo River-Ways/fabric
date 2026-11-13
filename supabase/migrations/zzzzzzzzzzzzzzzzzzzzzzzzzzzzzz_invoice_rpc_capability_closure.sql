@@ -257,7 +257,7 @@ BEGIN
     -- Serialize retries for the same business/invoice/provider reference so
     -- two concurrent RPC calls cannot both pass the idempotency lookup.
     PERFORM pg_advisory_xact_lock(
-      hashtextextended(v_bid::text || ':' || p_invoice_id::text || ':' || v_ref, 0)
+      hashtextextended(v_bid::text || ':' || v_ref, 0)
     );
   END IF;
 
@@ -270,14 +270,15 @@ BEGIN
   END IF;
 
   IF v_ref IS NOT NULL THEN
-    SELECT id, amount, payment_method, reference INTO v_existing
+    SELECT id, amount, payment_method, reference, invoice_id INTO v_existing
     FROM public.payments
-    WHERE business_id = v_bid AND invoice_id = p_invoice_id AND reference = v_ref
+    WHERE business_id = v_bid AND reference = v_ref
     ORDER BY date DESC, id DESC
     LIMIT 1;
     IF FOUND THEN
       IF v_existing.amount IS DISTINCT FROM p_amount
-         OR v_existing.payment_method IS DISTINCT FROM v_method THEN
+         OR v_existing.payment_method IS DISTINCT FROM v_method
+         OR v_existing.invoice_id IS DISTINCT FROM p_invoice_id THEN
         RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_REFERENCE_CONFLICT');
       END IF;
       RETURN jsonb_build_object(
