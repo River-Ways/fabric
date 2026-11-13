@@ -19,7 +19,10 @@ RETURNS void LANGUAGE sql AS $$
     json_build_object('sub', p_user_uuid::text, 'role', 'authenticated')::text, false);
 $$;
 GRANT USAGE ON SCHEMA tests TO authenticated;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated, service_role;
+
+CREATE TEMP TABLE invoice_service_fixture (invoice_id uuid NOT NULL);
+GRANT SELECT, INSERT ON invoice_service_fixture TO authenticated, service_role;
 
 INSERT INTO auth.users (id, email) VALUES
  ('a4900000-0000-0000-0000-000000000001','invoice-owner@cap.test'),
@@ -46,6 +49,7 @@ DO $test$
 DECLARE
   v_result jsonb;
   v_invoice_id uuid;
+  v_service_invoice_id uuid;
 BEGIN
   PERFORM tests.invoice_set_user('a4900000-0000-0000-0000-000000000003');
   v_result := public.create_invoice(
@@ -94,7 +98,58 @@ BEGIN
     COALESCE((v_result->>'ok')::boolean, false),
     'owner can record invoice payment'
   );
+
+  v_result := public.create_invoice(
+    'Paystack service settlement fixture',
+    '[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,
+    p_invoice_number => 'CAP-PAYSTACK-001'
+  );
+  v_service_invoice_id := (v_result->>'invoice_id')::uuid;
+  PERFORM tests.invoice_assert_true(
+    v_service_invoice_id IS NOT NULL,
+    'owner creates invoice for service-role settlement test'
+  );
+  INSERT INTO pg_temp.invoice_service_fixture(invoice_id) VALUES (v_service_invoice_id);
 END;
 $test$;
+
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
+DO $service_test$
+DECLARE
+  v_invoice_id uuid;
+  v_first jsonb;
+  v_second jsonb;
+  v_paid numeric;
+  v_count integer;
+BEGIN
+  SELECT invoice_id INTO v_invoice_id FROM pg_temp.invoice_service_fixture LIMIT 1;
+  v_first := public.record_invoice_payment(
+    v_invoice_id, 25, 'paystack', 'CAP-PAYSTACK-1',
+    'a4900000-0000-0000-0000-000000000020'
+  );
+  v_second := public.record_invoice_payment(
+    v_invoice_id, 25, 'paystack', 'CAP-PAYSTACK-1',
+    'a4900000-0000-0000-0000-000000000020'
+  );
+
+  IF COALESCE((v_first->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: service-role invoice settlement failed: %', v_first;
+  END IF;
+  IF COALESCE((v_second->>'ok')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_second->>'idempotent')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: duplicate service-role settlement was not idempotent: %', v_second;
+  END IF;
+
+  SELECT amount_paid INTO v_paid FROM public.invoices WHERE id = v_invoice_id;
+  SELECT COUNT(*) INTO v_count FROM public.payments
+   WHERE invoice_id = v_invoice_id AND reference = 'CAP-PAYSTACK-1';
+  IF v_paid <> 25 OR v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: duplicate settlement changed paid amount or created duplicate accounting rows (paid %, rows %)', v_paid, v_count;
+  END IF;
+  RAISE NOTICE 'PASS: service-role settlement is atomic and idempotent';
+END;
+$service_test$;
 RESET ROLE;
 ROLLBACK;
