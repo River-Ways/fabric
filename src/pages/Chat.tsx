@@ -197,6 +197,7 @@ export default function Chat() {
           .from('staff')
           .select('full_name, name')
           .eq('id', newMsg.sender_id)
+          .eq('business_id', businessId)
           .maybeSingle()
         const enriched = {
           ...newMsg,
@@ -246,7 +247,7 @@ export default function Chat() {
 
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
-      sender_id: staff.id,
+      sender_id: activeStaffId,
       content: newMessage.trim(),
       message_type: 'text',
     })
@@ -298,13 +299,12 @@ export default function Chat() {
       showToast('Could not join that channel. Please try again.', 'error')
       return
     }
-    await loadChannels()
-    const channel = channels.find((c) => c.id === channelId)
-    if (channel) setSelectedChannel(channel)
+    await loadMessages(channelId)
   }
 
   const addReaction = async (messageId: string, emoji: string) => {
-    const { error } = await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: staff?.id, emoji })
+    if (!activeStaffId) return
+    const { error } = await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: activeStaffId, emoji })
     if (error) {
       showToast('Could not add that reaction. Please try again.', 'error')
       return
@@ -473,7 +473,7 @@ export default function Chat() {
                                 {msg.sender_name}
                               </span>
                               <span className="text-xs text-[var(--av-text)]">{formatTime(msg.created_at)}</span>
-                              {msg.sender_id === staff?.id && (
+                              {msg.sender_id === activeStaffId && (
                                 <button
                                   onClick={() => deleteMessage(msg.id)}
                                   className="opacity-0 group-hover:opacity-100 text-xs text-[var(--av-danger)] hover:text-[var(--av-danger)] transition"
@@ -574,7 +574,7 @@ export default function Chat() {
       )}
 
       {showDirectPicker && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== activeStaffId).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
       )}
 
       {showDocumentPicker && selectedChannel && (
