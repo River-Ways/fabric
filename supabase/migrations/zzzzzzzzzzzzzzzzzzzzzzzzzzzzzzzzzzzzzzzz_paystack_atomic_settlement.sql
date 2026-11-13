@@ -116,7 +116,7 @@ BEGIN
      OR p_provider_amount_cents IS NULL
      OR p_requested_amount_cents <= 0
      OR p_provider_amount_cents < p_requested_amount_cents
-     OR upper(COALESCE(p_currency, '')) = ''
+     OR NULLIF(btrim(p_currency), '') IS NULL
      OR COALESCE(p_source, '') NOT IN ('webhook', 'browser_return', 'reconciliation')
      OR jsonb_typeof(COALESCE(p_provider_metadata, '{}'::jsonb)) <> 'object' THEN
     RETURN jsonb_build_object('ok', false, 'error', 'INVALID_SETTLEMENT_INPUT');
@@ -315,7 +315,11 @@ BEGIN
     IF v_payment_id IS NULL THEN
       SELECT id INTO v_payment_id
       FROM public.payments
-      WHERE idempotency_key = 'paystack:' || v_tx.provider_reference;
+      WHERE business_id = v_tx.business_id
+        AND idempotency_key = 'paystack:' || v_tx.provider_reference;
+      IF v_payment_id IS NULL THEN
+        RAISE EXCEPTION 'idempotency key belongs to a different accounting row';
+      END IF;
     END IF;
 
     IF v_tx.kind NOT IN ('subscription', 'subscription_checkout')
@@ -334,6 +338,7 @@ BEGIN
         AND business_id = v_tx.business_id;
     END IF;
   ELSE
+    v_payment_id := v_existing_accounting_id;
     UPDATE public.payments
     SET idempotency_key = COALESCE(idempotency_key, 'paystack:' || v_tx.provider_reference)
     WHERE id = v_existing_accounting_id
