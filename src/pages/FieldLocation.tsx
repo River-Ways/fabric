@@ -1,8 +1,8 @@
 import { formatDateTime } from '../lib/format'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, MapPin, Navigation, Plus, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
@@ -13,9 +13,14 @@ type Staff = { id: string; name: string | null; full_name: string | null; role: 
 async function getPosition() { if (!navigator.geolocation) return null; return new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 })) }
 
 export default function FieldLocation() {
-  const { staff, session } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses, loading: businessContextLoading } = useBusiness()
+  const scopeAmbiguous = businessContextLoading || accessibleBusinesses.length !== 1
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
-  const isManager = ['owner','admin','manager','team_lead'].includes(staff?.role || '')
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role
+  const isManager = ['owner','admin','manager','team_lead','group_owner','group_admin'].includes(accessRole || '')
   const [visits, setVisits] = useState<Visit[]>([])
   const [team, setTeam] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
@@ -26,23 +31,28 @@ export default function FieldLocation() {
   const [queued, setQueued] = useState(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
 
   const load = useCallback(async () => {
-    if (!staff?.business_id || !staff.id) return
-    setLoading(true)
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId || !activeStaff?.id) { setVisits([]); setTeam([]); setLoading(false); return }
+    setLoading(true); setVisits([]); setTeam([])
     try {
       const [{ data: visitData, error: visitError }, { data: staffData }] = await Promise.all([
-        supabase.from('field_visits').select('id,assigned_staff_id,customer_name,customer_address,latitude,longitude,radius_meters,scheduled_at,status,arrived_at,completed_at,arrival_distance_meters,arrival_verification_status,completion_distance_meters,completion_verification_status,outcome,notes').eq('business_id', staff.business_id).order('scheduled_at', { ascending: true }),
-        isManager ? supabase.from('staff').select('id,name,full_name,role').eq('business_id', staff.business_id).order('full_name') : Promise.resolve({ data: [] as Staff[], error: null }),
+        supabase.from('field_visits').select('id,assigned_staff_id,customer_name,customer_address,latitude,longitude,radius_meters,scheduled_at,status,arrived_at,completed_at,arrival_distance_meters,arrival_verification_status,completion_distance_meters,completion_verification_status,outcome,notes').eq('business_id', requestedBusinessId).order('scheduled_at', { ascending: true }),
+        isManager ? supabase.from('staff').select('id,name,full_name,role').eq('business_id', requestedBusinessId).order('full_name') : Promise.resolve({ data: [] as Staff[], error: null }),
       ])
       if (visitError) throw visitError
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setVisits((visitData || []) as Visit[])
       setTeam((staffData || []) as Staff[])
-    } catch (error) { console.error('field_visits.load', error); showToast('Field visits could not be refreshed.', 'error') }
-    finally { setLoading(false) }
-  }, [isManager, showToast, staff?.business_id, staff?.id])
+    } catch (error) { if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) { console.error('field_visits.load', error); showToast('Field visits could not be refreshed.', 'error') } }
+    finally { if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false) }
+  }, [isManager, showToast, businessId, activeStaff?.id])
 
   const flushQueue = useCallback(async () => {
-    if (!navigator.onLine) return
+    if (!navigator.onLine || scopeAmbiguous || !businessId || !activeStaff?.id || !activeStaff.user_id) return
+    const scope = { userId: activeStaff.user_id, businessId, staffId: activeStaff.id }
     for (const item of getPresenceQueue().filter(x => x.kind === 'start_visit' || x.kind === 'complete_visit')) {
+      if (!item.scope || item.scope.userId !== scope.userId || item.scope.businessId !== scope.businessId || item.scope.staffId !== scope.staffId) continue
       try {
         const fn = item.kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit'
         const { error } = await supabase.rpc(fn, item.payload)
@@ -56,25 +66,26 @@ export default function FieldLocation() {
     }
     setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length)
     await load()
-  }, [load, showToast])
+  }, [load, showToast, scopeAmbiguous, businessId, activeStaff?.id, activeStaff?.user_id])
 
   useEffect(() => {
-    if (!session) return
     void load()
-    const onOnline = () => { setOnline(true); void flushQueue() }
+    const onOnline = () => { setOnline(true); if (!scopeAmbiguous) void flushQueue() }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline)
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline) }
-  }, [flushQueue, load, session])
+  }, [flushQueue, load, scopeAmbiguous])
 
   const act = async (visit: Visit, kind: 'start_visit' | 'complete_visit') => {
+    if (!businessId || !activeStaff?.id || visit.assigned_staff_id !== activeStaff.id) return
+    if (scopeAmbiguous) { showToast('Field visit actions are paused for multi-business accounts until the field-visit RPCs validate the selected business.', 'error'); return }
     setBusyId(visit.id)
     const id = crypto.randomUUID()
     let position: GeolocationPosition | null = null
     try { position = await getPosition() } catch { /* evidence remains explicit as unavailable */ }
     const base = { p_visit_id: visit.id, p_lat: position?.coords.latitude ?? null, p_lng: position?.coords.longitude ?? null, p_accuracy_meters: position?.coords.accuracy ?? null, p_device: navigator.userAgent.slice(0,240), p_network_state: presenceNetworkState(), p_client_event_id: id }
     const payload = kind === 'complete_visit' ? { ...base, p_outcome: 'Completed', p_notes: visit.notes || null } : base
-    if (!navigator.onLine) { enqueuePresenceAction({ kind, payload, id }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
+    if (!navigator.onLine) { enqueuePresenceAction({ kind, payload, id, scope: { userId: activeStaff.user_id, businessId, staffId: activeStaff.id } }); setQueued(getPresenceQueue().filter(x => x.kind.includes('visit')).length); showToast('Visit event saved offline and queued for sync.', 'success'); setBusyId(null); return }
     try {
       const { data, error } = await supabase.rpc(kind === 'start_visit' ? 'start_field_visit' : 'complete_field_visit', payload)
       if (error) throw error
@@ -87,7 +98,9 @@ export default function FieldLocation() {
   }
 
   const createVisit = async () => {
-    if (!form.assigned_staff_id || !form.customer_name) return
+    if (!businessId || !activeStaff?.id || !form.assigned_staff_id || !form.customer_name) return
+    if (scopeAmbiguous) { showToast('Field visit creation is paused for multi-business accounts until the server RPC accepts explicit business scope.', 'error'); return }
+    if (!team.some(member => member.id === form.assigned_staff_id)) return
     try {
       const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name, p_customer_address: form.customer_address || null, p_lat: form.latitude ? Number(form.latitude) : null, p_lng: form.longitude ? Number(form.longitude) : null, p_radius_meters: Number(form.radius_meters) || 150, p_scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, p_notes: form.notes || null })
       if (error) throw error
@@ -120,7 +133,7 @@ export default function FieldLocation() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4"><Metric title="Active visits" value={active}/><Metric title="Verified arrivals" value={verified}/><Metric title="Completed" value={visits.filter(v=>v.status==='completed').length}/><Metric title="Coverage" value={visits.length ? `${Math.round((verified/visits.length)*100)}%` : '—'}/></div>
       <MotionCard className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
         <div className="p-5 border-b border-[var(--av-border)] flex justify-between"><div><h2 className="font-semibold">Visit timeline</h2><p className="text-xs text-[var(--av-text)]/50">Evidence is event-based: arrival and completion, not hidden background surveillance.</p></div><button onClick={()=>void load()} className="p-2 rounded-lg hover:bg-[var(--av-surface-2)]" aria-label="Refresh visits"><RefreshCw size={16}/></button></div>
-        {loading ? <div className="p-10 text-center"><RefreshCw className="mx-auto animate-spin"/></div> : visits.length===0 ? <div className="p-10 text-center text-[var(--av-text)]/50"><MapPin className="mx-auto mb-2"/><p>No field visits have been assigned.</p></div> : <div className="divide-y divide-black/5">{visits.map(visit=><div key={visit.id} className="p-5 grid lg:grid-cols-[1fr_auto] gap-4"><div><div className="flex items-center gap-2"><h3 className="font-semibold">{visit.customer_name}</h3><span className="text-xs px-2 py-1 rounded-full bg-[var(--av-surface-2)] capitalize">{visit.status.replace('_',' ')}</span></div><p className="text-sm text-[var(--av-text)]/60 mt-1">{visit.customer_address || 'Customer location not specified'}</p><div className="flex flex-wrap gap-4 text-xs text-[var(--av-text)]/60 mt-3"><span>{visit.scheduled_at ? formatDateTime(visit.scheduled_at) : 'Unscheduled'}</span><span className="inline-flex items-center gap-1"><ShieldCheck size={13}/>{visit.arrival_verification_status.replace('_',' ')}</span>{visit.arrival_distance_meters != null && <span className="inline-flex items-center gap-1"><Navigation size={13}/>{Math.round(visit.arrival_distance_meters)}m from target</span>}</div></div><div className="flex items-center gap-2 lg:self-center">{!['completed','cancelled'].includes(visit.status) && visit.assigned_staff_id===staff?.id && <MotionButton disabled={busyId===visit.id} onClick={()=>void act(visit,visit.arrived_at ? 'complete_visit' : 'start_visit')} className={`px-4 py-2 rounded-lg text-white ${visit.arrived_at ? 'bg-black' : 'bg-[var(--av-success)]'}`}>{busyId===visit.id ? <RefreshCw size={16} className="animate-spin"/> : visit.arrived_at ? 'Complete visit' : 'I am here'}</MotionButton>}{visit.arrival_verification_status==='verified' && <CheckCircle2 className="text-[var(--av-success)]" size={22}/>}</div></div>)}</div>}
+        {loading ? <div className="p-10 text-center"><RefreshCw className="mx-auto animate-spin"/></div> : visits.length===0 ? <div className="p-10 text-center text-[var(--av-text)]/50"><MapPin className="mx-auto mb-2"/><p>No field visits have been assigned.</p></div> : <div className="divide-y divide-black/5">{visits.map(visit=><div key={visit.id} className="p-5 grid lg:grid-cols-[1fr_auto] gap-4"><div><div className="flex items-center gap-2"><h3 className="font-semibold">{visit.customer_name}</h3><span className="text-xs px-2 py-1 rounded-full bg-[var(--av-surface-2)] capitalize">{visit.status.replace('_',' ')}</span></div><p className="text-sm text-[var(--av-text)]/60 mt-1">{visit.customer_address || 'Customer location not specified'}</p><div className="flex flex-wrap gap-4 text-xs text-[var(--av-text)]/60 mt-3"><span>{visit.scheduled_at ? formatDateTime(visit.scheduled_at) : 'Unscheduled'}</span><span className="inline-flex items-center gap-1"><ShieldCheck size={13}/>{visit.arrival_verification_status.replace('_',' ')}</span>{visit.arrival_distance_meters != null && <span className="inline-flex items-center gap-1"><Navigation size={13}/>{Math.round(visit.arrival_distance_meters)}m from target</span>}</div></div><div className="flex items-center gap-2 lg:self-center">{!['completed','cancelled'].includes(visit.status) && visit.assigned_staff_id===staff?.id && <MotionButton disabled={busyId===visit.id||scopeAmbiguous} onClick={()=>void act(visit,visit.arrived_at ? 'complete_visit' : 'start_visit')} className={`px-4 py-2 rounded-lg text-white ${visit.arrived_at ? 'bg-black' : 'bg-[var(--av-success)]'}`}>{busyId===visit.id ? <RefreshCw size={16} className="animate-spin"/> : visit.arrived_at ? 'Complete visit' : 'I am here'}</MotionButton>}{visit.arrival_verification_status==='verified' && <CheckCircle2 className="text-[var(--av-success)]" size={22}/>}</div></div>)}</div>}
       </MotionCard>
       <div className="p-4 rounded-xl bg-[var(--av-primary-soft)] border border-[var(--av-primary-soft)] text-[var(--av-primary-active)] text-sm flex gap-3"><AlertTriangle size={18} className="shrink-0"/><p>Location evidence is only captured when a salesperson checks in or completes a visit. Avenize records what was claimed, what evidence was available, and the verification result.</p></div>
     </div>
