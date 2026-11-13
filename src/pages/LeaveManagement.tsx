@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays, X
 } from 'lucide-react'
@@ -58,6 +58,7 @@ export default function LeaveManagementPage() {
   const [activeStaff, setActiveStaff] = useState<any | null>(null)
   const [membershipResolved, setMembershipResolved] = useState(false)
   const [resolvedBusinessId, setResolvedBusinessId] = useState<string | null>(null)
+  const workspaceGeneration = useRef(0)
   const isAdmin = activeStaff ? hasPermission(activeStaff.role as Role, 'leave', 'approve') : false
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
@@ -68,6 +69,7 @@ export default function LeaveManagementPage() {
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   useEffect(() => {
+    const generation = ++workspaceGeneration.current
     let cancelled = false
     setLoading(true)
     setActiveStaff(null)
@@ -98,13 +100,16 @@ export default function LeaveManagementPage() {
       setActiveStaff(data[0])
       setResolvedBusinessId(businessId)
       setMembershipResolved(true)
-      await loadData(data[0], businessId)
+      await loadData(data[0], businessId, generation)
     }
     void resolveWorkspace()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      if (workspaceGeneration.current === generation) workspaceGeneration.current++
+    }
   }, [businessId, staff?.user_id])
 
-  async function loadData(actor = activeStaff, targetBusinessId = businessId) {
+  async function loadData(actor = activeStaff, targetBusinessId = businessId, generation = workspaceGeneration.current) {
     if (!actor?.id || !targetBusinessId) return
     setLoading(true)
 
@@ -118,6 +123,7 @@ export default function LeaveManagementPage() {
         .eq('business_id', targetBusinessId)
         .eq('is_active', true)
         .order('sort_order')
+      if (generation !== workspaceGeneration.current) return
       if (typesError) throw typesError
 
       const { data: userBalances, error: balanceError } = await supabase
@@ -125,6 +131,7 @@ export default function LeaveManagementPage() {
         .select('*')
         .eq('staff_id', actor.id)
         .eq('year', currentYear)
+      if (generation !== workspaceGeneration.current) return
       if (balanceError) throw balanceError
 
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
@@ -146,6 +153,7 @@ export default function LeaveManagementPage() {
         .eq('staff_id', actor.id)
         .order('created_at', { ascending: false })
         .limit(20)
+      if (generation !== workspaceGeneration.current) return
       if (requestError) throw requestError
 
       const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
@@ -161,6 +169,7 @@ export default function LeaveManagementPage() {
           .eq('business_id', targetBusinessId)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (generation !== workspaceGeneration.current) return
         if (approvalError) throw approvalError
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
@@ -179,7 +188,7 @@ export default function LeaveManagementPage() {
       console.error('Failed to load leave data:', e)
       showToast('Could not load leave records for the selected business', 'error')
     } finally {
-      setLoading(false)
+      if (generation === workspaceGeneration.current) setLoading(false)
     }
   }
 
@@ -471,8 +480,10 @@ function LeaveRequestModal({
   const [submitting, setSubmitting] = useState(false)
 
   const selectedBalance = balances.find(b => b.leave_type_id === form.leave_type_id)
-  const totalDays = form.start_date && form.end_date 
-    ? Math.ceil((new Date(form.end_date).getTime() - new Date(form.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1
+  const [startYear, startMonth, startDay] = form.start_date.split('-').map(Number)
+  const [endYear, endMonth, endDay] = form.end_date.split('-').map(Number)
+  const totalDays = form.start_date && form.end_date
+    ? Math.floor((Date.UTC(endYear, endMonth - 1, endDay) - Date.UTC(startYear, startMonth - 1, startDay)) / 86400000) + 1
     : 0
 
   async function handleSubmit(e: React.FormEvent) {
