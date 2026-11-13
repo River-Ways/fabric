@@ -138,7 +138,7 @@ export default function People() {
     } finally {
       if (generation === loadGeneration.current) setLoading(false)
     }
-  }, [currentStaff?.user_id])
+  }, [])
 
   useEffect(() => {
     const generation = ++loadGeneration.current
@@ -201,11 +201,17 @@ export default function People() {
 
   const sendInvite = async () => {
     if (!inviteEmail) return
+    const businessId = activeBusinessId
+    const generation = loadGeneration.current
+    if (!businessId) {
+      showToast('Select a verified business workspace first.', 'error')
+      return
+    }
+
     setSendingInvite(true)
     setLastInviteUrl(null)
     try {
-      if (!activeBusinessId) { showToast('Select a verified business workspace first.', 'error'); return }
-      const result = await createInvite(inviteEmail, inviteRole, activeBusinessId, inviteKind)
+      const result = await createInvite(inviteEmail, inviteRole, businessId, inviteKind)
       if (!result) {
         showToast('Could not send invite. Check the email and try again.', 'error')
         return
@@ -215,13 +221,15 @@ export default function People() {
         return
       }
       const fullUrl = `${window.location.origin}${result.joinUrl}`
-      setLastInviteUrl(fullUrl)
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
       showToast(`Invite link ready — copied to clipboard. Send it to ${inviteEmail}.`, 'success')
-      if (activeBusinessId) await loadPendingInvites(activeBusinessId, loadGeneration.current)
-      setInviteEmail('')
-      setInviteRole('staff')
-      setInviteKind('staff')
+      if (generation === loadGeneration.current) {
+        setLastInviteUrl(fullUrl)
+        await loadPendingInvites(businessId, generation)
+        setInviteEmail('')
+        setInviteRole('staff')
+        setInviteKind('staff')
+      }
     } catch (err) {
       const msg = (err as any)?.message || 'Could not send invite.'
       showToast(msg.includes('pending') ? 'A pending invite already exists for this email.' : msg, 'error')
@@ -231,10 +239,15 @@ export default function People() {
   }
 
   const handleRevokeInvite = async (inviteId: string) => {
+    const businessId = activeBusinessId
+    const generation = loadGeneration.current
+    if (!businessId) return
     const ok = await revokeInvite(inviteId)
     if (ok) {
       showToast('Invite revoked.', 'success')
-      if (activeBusinessId) await loadPendingInvites(activeBusinessId, loadGeneration.current)
+      if (generation === loadGeneration.current) {
+        await loadPendingInvites(businessId, generation)
+      }
     } else {
       showToast('Could not revoke invite.', 'error')
     }
@@ -242,35 +255,46 @@ export default function People() {
 
   const sendBulkInvites = async () => {
     const emails = bulkEmails
-      .split(/[\n,;]+/)
+      .split(/[\\n,;]+/)
       .map(e => e.trim())
-      .filter(e => e.length > 0 && /\S+@\S+\.\S+/.test(e))
+      .filter(e => e.length > 0 && /\\S+@\\S+\\.\\S+/.test(e))
     if (emails.length === 0) {
       showToast('Enter at least one valid email (one per line, or comma-separated).', 'error')
       return
     }
+    const businessId = activeBusinessId
+    const generation = loadGeneration.current
+    if (!businessId) {
+      showToast('Select a verified business workspace first.', 'error')
+      return
+    }
+
     setSendingBulk(true)
     setBulkResults([])
     const results: { email: string; ok: boolean; url?: string }[] = []
-    for (const email of emails) {
-      if (!activeBusinessId) { showToast('Select a verified business workspace first.', 'error'); return }
-      const result = await createInvite(email, bulkRole, activeBusinessId)
-      if (result && result.seatAvailable && result.joinUrl) {
-        results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
-      } else {
-        results.push({ email, ok: false })
+    try {
+      for (const email of emails) {
+        const result = await createInvite(email, bulkRole, businessId)
+        if (result && result.seatAvailable && result.joinUrl) {
+          results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
+        } else {
+          results.push({ email, ok: false })
+        }
       }
+      if (generation === loadGeneration.current) {
+        setBulkResults(results)
+        await loadPendingInvites(businessId, generation)
+      }
+      const succeeded = results.filter(r => r.ok).length
+      const failed = results.length - succeeded
+      if (succeeded > 0) {
+        showToast(`${succeeded} invite(s) created${failed > 0 ? `, ${failed} failed (seat limit or duplicate)` : ''}.`, succeeded === results.length ? 'success' : 'error')
+      } else {
+        showToast('No invites created — seat limit reached or all emails already have pending invites.', 'error')
+      }
+    } finally {
+      setSendingBulk(false)
     }
-    setBulkResults(results)
-    const succeeded = results.filter(r => r.ok).length
-    const failed = results.length - succeeded
-    if (succeeded > 0) {
-      showToast(`${succeeded} invite(s) created${failed > 0 ? `, ${failed} failed (seat limit or duplicate)` : ''}.`, succeeded === results.length ? 'success' : 'error')
-    } else {
-      showToast('No invites created — seat limit reached or all emails already have pending invites.', 'error')
-    }
-    if (activeBusinessId) await loadPendingInvites(activeBusinessId, loadGeneration.current)
-    setSendingBulk(false)
   }
 
   const copyInviteUrl = async (token: string) => {
