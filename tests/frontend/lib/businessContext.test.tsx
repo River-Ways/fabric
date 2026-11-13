@@ -26,8 +26,13 @@ vi.mock('../../../src/lib/supabase', () => ({
   supabase: { rpc: mocks.rpc, from: mocks.from },
 }))
 
-vi.mock('../../../src/lib/useExperienceContext', () => ({
+vi.mock('../../../src/lib/experienceContextCache', () => ({
+  businessProfileCache: new Map(),
   clearExperienceContextCache: vi.fn(),
+}))
+
+vi.mock('../../../src/lib/auditLogger', () => ({
+  auditLogger: { setBusinessContext: vi.fn() },
 }))
 
 vi.mock('../../../src/lib/ga4', () => ({
