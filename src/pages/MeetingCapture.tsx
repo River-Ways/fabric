@@ -32,12 +32,13 @@ export default function MeetingCapture(){
 
  const load=useCallback(async()=>{
   if(!meetingId||!businessId||!staff?.user_id){setMeeting(null);setCaptures([]);setActiveStaff(null);setLoading(false);return}
+  setMeeting(null);setCaptures([]);setActiveStaff(null);setLoading(true)
   const [{data:m,error:me},{data:c,error:ce},{data:member,error:memberError}]=await Promise.all([
    supabase.from('meetings').select('*').eq('id',meetingId).eq('business_id',businessId).single(),
    supabase.from('meeting_captures').select('*').eq('meeting_id',meetingId).eq('business_id',businessId).order('created_at',{ascending:false}),
    supabase.from('staff').select('id,user_id,name,email').eq('user_id',staff.user_id).eq('business_id',businessId).eq('active',true).eq('is_active',true).maybeSingle()
   ])
-  if(me||!m){showToast('Meeting could not be loaded in the selected business','error');setMeeting(null);setCaptures([]);setLoading(false);return}
+  if(me||!m){showToast('Meeting could not be loaded in the selected business','error');setMeeting(null);setCaptures([]);setActiveStaff(null);setLoading(false);return}
   if(memberError||!member?.id){showToast('An active staff membership is required for this meeting','error');setMeeting(null);setActiveStaff(null);setLoading(false);return}
   if(ce)console.error(ce)
   setActiveStaff(member);setMeeting(m);setCaptures(c||[]);setLoading(false)
