@@ -108,6 +108,13 @@ BEGIN
     300000, 50000, 10000, 5000, 24000, 18000, 7500, 0, 5000
   );
 
+  PERFORM tests.set_user('a8000000-0000-0000-0000-000000000004');
+  IF EXISTS (SELECT 1 FROM public.payroll_items WHERE payroll_run_id = 'a8003000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL: manager can read confidential payroll items';
+  END IF;
+  RAISE NOTICE 'PASS: manager cannot read payroll items';
+  PERFORM tests.set_user('a8000000-0000-0000-0000-000000000001');
+
   BEGIN
     PERFORM public.add_payroll_item(
       'a8003000-0000-0000-0000-000000000001',
