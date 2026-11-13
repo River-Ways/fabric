@@ -339,8 +339,8 @@ BEGIN
     'public.record_invoice_payment(uuid,numeric,text,text,uuid)'::regprocedure
   ) INTO v_payment;
 
-  IF position('V_STAFF.ROLE NOT IN (''OWNER'', ''ADMIN'', ''MANAGER'')' IN upper(v_create)) = 0
-     OR position('V_STAFF.ROLE NOT IN (''OWNER'', ''ADMIN'')' IN upper(v_payment)) = 0
+  IF position('COALESCE(V_STAFF.ROLE, '''') NOT IN (''OWNER'', ''ADMIN'', ''MANAGER'')' IN upper(v_create)) = 0
+     OR position('COALESCE(V_STAFF.ROLE, '''') NOT IN (''OWNER'', ''ADMIN'')' IN upper(v_payment)) = 0
      OR position('P_STAFF_ID IS DISTINCT FROM V_STAFF.ID' IN upper(v_create)) = 0 THEN
     RAISE EXCEPTION 'invoice RPC capability closure assertion failed';
   END IF;
