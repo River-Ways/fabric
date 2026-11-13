@@ -36,7 +36,7 @@ BEGIN
   SELECT * INTO v_actor FROM public.staff
    WHERE user_id = auth.uid() AND COALESCE(is_active, active, true)
    LIMIT 1;
-  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
+  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin') THEN
     RAISE EXCEPTION 'Not authorized to manage payroll' USING ERRCODE = '42501';
   END IF;
 
@@ -108,7 +108,7 @@ BEGIN
   SELECT * INTO v_actor FROM public.staff
    WHERE user_id = auth.uid() AND COALESCE(is_active, active, true)
    LIMIT 1;
-  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
+  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin') THEN
     RAISE EXCEPTION 'Not authorized to transition payroll' USING ERRCODE = '42501';
   END IF;
 
