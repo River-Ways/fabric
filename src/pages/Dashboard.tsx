@@ -4,7 +4,7 @@ import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
 import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import { DecisionReviewCard } from '../components/DecisionReviewCard'
@@ -95,14 +95,16 @@ const EMPTY_STATS: DashboardStats = {
 }
 
 export default function Dashboard() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role
   // Single authoritative context — drives which KPIs/data/actions the dashboard
   // shows. Replaces the per-screen re-derivation of accessibleTools + selection.
   const { isToolActive, complexity, isPrivileged } = useExperienceContext()
   // §K: the active persona (if the user switched roles) drives the context-aware
   // dashboard; falls back to the primary role. Security stays staff.role + RLS.
-  const role = (staff?.active_role ?? staff?.role) || 'staff'
-  const jobTitle = (staff?.job_title ?? '').toLowerCase()
+  const role = (activeStaff?.active_role ?? accessRole) || 'staff'
+  const jobTitle = (activeStaff?.job_title ?? '').toLowerCase()
   const homePersona = role === 'owner' || role === 'admin'
     ? { label: 'Business overview', summary: 'See what needs a decision across your business.' }
     : role === 'manager' || role === 'team_lead'
@@ -140,11 +142,12 @@ export default function Dashboard() {
   const isSolo = complexity === 'solo'
 
   useEffect(() => {
-    if (!staff?.business_id) return
+    if (!businessId) { setStats(EMPTY_STATS); setTasks([]); setActivities([]); setCommercialFlow({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 }); setLoading(false); return }
     let cancelled = false
     const load = async () => {
       setLoading(true)
-      const bid = staff.business_id
+      setLoading(true); setLoadError(null)
+      const bid = businessId
       // Fetch only what the user's active tools need — a solo consultant with
       // no inventory doesn't pay the query cost for products. Tasks + staff
       // are always fetched (core attention + company-size signal).
@@ -256,17 +259,17 @@ export default function Dashboard() {
     }
     load().catch(() => { setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.'); setLoading(false) })
     return () => { cancelled = true }
-  }, [staff?.business_id, hasFinance, hasCRM, hasInventory, hasProjects])
+  }, [businessId, hasFinance, hasCRM, hasInventory, hasProjects])
 
   // §7.4: load the composed business digest preview (owner/admin only, best-effort).
   // Surfaces the plain-language summary the owner would receive via email, so
   // the Dashboard IS the digest. Non-blocking — stays null if the RPC isn't deployed.
   useEffect(() => {
-    if (!staff?.business_id || !isPrivileged) return
+    if (!businessId || !isPrivileged) { setDigest(null); return }
     let active = true
-    composeBusinessDigest(staff.business_id, 'daily').then(d => { if (active) setDigest(d) })
+    composeBusinessDigest(businessId, 'daily').then(d => { if (active) setDigest(d) })
     return () => { active = false }
-  }, [staff?.business_id, isPrivileged])
+  }, [businessId, isPrivileged])
 
   // P0 #13: the autonomous feature-discovery engine. Suggests unexplored tools
   // with a REAL value estimate computed from the business's own data ("Inventory
@@ -274,13 +277,13 @@ export default function Dashboard() {
   // Only for privileged users (discovery is a decision-owner surface) and only
   // when there's something to suggest.
   useEffect(() => {
-    if (!staff?.business_id || !isPrivileged) return
+    if (!businessId || !isPrivileged) { setDiscovery(null); return }
     let active = true
-    fetchFeatureDiscovery(staff.business_id).then(d => { if (active) setDiscovery(d) })
+    fetchFeatureDiscovery(businessId).then(d => { if (active) setDiscovery(d) })
     return () => { active = false }
-  }, [staff?.business_id, isPrivileged])
+  }, [businessId, isPrivileged])
 
-  const firstName = staff?.full_name?.split(' ')[0] || staff?.name?.split(' ')[0] || 'there'
+  const firstName = activeStaff?.full_name?.split(' ')[0] || activeStaff?.name?.split(' ')[0] || 'there'
   const filteredTasks = useMemo(() =>
     tasks.filter(t => !query || String(t.title).toLowerCase().includes(query.toLowerCase())),
   [tasks, query])
@@ -477,7 +480,7 @@ export default function Dashboard() {
         attentionCount={totalAttention}
       />
 
-      <DecisionReviewCard businessId={staff?.business_id} />
+      <DecisionReviewCard businessId={businessId} />
 
       <PerspectiveExperienceStrip />
 
