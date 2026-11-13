@@ -86,26 +86,35 @@ BEGIN
 
   -- Authenticated staff cannot bypass the atomic RPC and mutate request state
   -- or the leave balance directly.
-  v_denied := false;
-  BEGIN
-    UPDATE public.leave_requests SET status = 'approved' WHERE id = v_approved_id;
+  UPDATE public.leave_requests SET status = 'approved' WHERE id = v_approved_id;
+  IF FOUND THEN
     RAISE EXCEPTION 'FAIL: direct leave request status mutation was accepted';
-  EXCEPTION WHEN insufficient_privilege THEN
-    v_denied := true;
-  END;
-  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: direct leave request status mutation was accepted'; END IF;
+  END IF;
+
+  UPDATE public.leave_balances SET used_days = 99
+  WHERE staff_id = 'f7000000-0000-0000-0000-000000000002'
+    AND leave_type_id = 'f7003000-0000-0000-0000-000000000001';
+  IF FOUND THEN
+    RAISE EXCEPTION 'FAIL: direct leave balance mutation was accepted';
+  END IF;
 
   v_denied := false;
   BEGIN
-    UPDATE public.leave_balances SET used_days = 99
-    WHERE staff_id = 'f7000000-0000-0000-0000-000000000002'
-      AND leave_type_id = 'f7003000-0000-0000-0000-000000000001';
-    RAISE EXCEPTION 'FAIL: direct leave balance mutation was accepted';
+    INSERT INTO public.leave_requests (
+      business_id, staff_id, leave_type_id, start_date, end_date, total_days, status
+    ) VALUES (
+      'f7002000-0000-0000-0000-000000000001',
+      'f7000000-0000-0000-0000-000000000002',
+      'f7003000-0000-0000-0000-000000000001',
+      CURRENT_DATE + 40, CURRENT_DATE + 40, 1, 'pending'
+    );
+    RAISE EXCEPTION 'FAIL: direct leave request insert was accepted';
   EXCEPTION WHEN insufficient_privilege THEN
     v_denied := true;
   END;
-  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: direct leave balance mutation was accepted'; END IF;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: direct leave request insert was accepted'; END IF;
 
+  v_denied := false;
   BEGIN
     PERFORM public.submit_leave_request(
       'f7003000-0000-0000-0000-000000000002',
