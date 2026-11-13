@@ -119,7 +119,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
     try {
       const [{ data: autoData }, { data: runsData }] = await Promise.all([
         supabase.from('automations').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
-        supabase.from('automation_runs').select('*').eq('business_id', businessId).order('executed_at', { ascending: false }).limit(50),
+        supabase.from('automation_runs').select('*, automation:automations!inner(business_id)').eq('automation.business_id', businessId).order('executed_at', { ascending: false }).limit(50),
       ])
       if (autoData && autoData.length > 0) {
         setAutomations(autoData as Automation[])
