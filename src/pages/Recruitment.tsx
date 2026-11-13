@@ -489,16 +489,18 @@ export default function RecruitmentPage() {
               >
                 Job Postings
               </button>
-              <button
-                onClick={() => setActiveTab('applications')}
-                className={`px-6 py-3 text-sm font-medium border-b-2 ${
-                  activeTab === 'applications'
-                    ? 'border-[var(--av-primary)] text-[var(--av-primary)]'
-                    : 'border-transparent text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'
-                }`}
-              >
-                Applications
-              </button>
+              {canManage && (
+                <button
+                  onClick={() => setActiveTab('applications')}
+                  className={`px-6 py-3 text-sm font-medium border-b-2 ${
+                    activeTab === 'applications'
+                      ? 'border-[var(--av-primary)] text-[var(--av-primary)]'
+                      : 'border-transparent text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'
+                  }`}
+                >
+                  Applications
+                </button>
+              )}
             </div>
           </div>
 
