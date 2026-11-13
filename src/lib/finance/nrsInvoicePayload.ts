@@ -1,6 +1,6 @@
 import { buildNrsIrn } from './nrsIrn'
 
-export type NrsInvoiceKind = 'B2B' | 'B2C' | 'B2G'
+export type NrsInvoiceKind = 'B2B' | 'B2C' | 'B2G' | 'G2B'
 
 export interface NrsPartyInput {
   partyName: string
@@ -135,7 +135,7 @@ export function buildNrsInvoicePayload(input: BuildNrsInvoicePayloadInput): NrsI
   const issueDate = validDate(input.issueDate, 'NRS_INVALID_ISSUE_DATE')
   const dueDate = input.dueDate ? validDate(input.dueDate, 'NRS_INVALID_DUE_DATE') : undefined
   const invoiceTypeCode = required(input.invoiceTypeCode, 'NRS_INVOICE_TYPE_REQUIRED')
-  if (!['B2B', 'B2C', 'B2G'].includes(input.invoiceKind)) throw new Error('NRS_INVALID_INVOICE_KIND')
+  if (!['B2B', 'B2C', 'B2G', 'G2B'].includes(input.invoiceKind)) throw new Error('NRS_INVALID_INVOICE_KIND')
   if (invoiceTypeCode.length > 3) throw new Error('NRS_INVALID_INVOICE_TYPE')
   const currencyCode = required(input.currencyCode, 'NRS_CURRENCY_REQUIRED').toUpperCase()
   if (currencyCode.length !== 3) throw new Error('NRS_INVALID_CURRENCY')
