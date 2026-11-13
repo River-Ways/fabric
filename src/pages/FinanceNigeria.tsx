@@ -6,6 +6,8 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
+import { canApprove, canCreate } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -93,7 +95,10 @@ const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function FinanceNigeria() {
   const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
   const { showToast } = useToast()
+  const canCreateInvoice = staff ? canCreate(staff.role, 'invoices') : false
+  const canRecordInvoicePayment = staff ? canApprove(staff.role, 'invoices') : false
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
@@ -128,14 +133,22 @@ export default function FinanceNigeria() {
   })
 
   const loadFinance = useCallback(async () => {
-    if (!staff?.business_id) return
-    
+    if (businessLoading) return
+    if (!activeBusinessId) {
+      setInvoices([])
+      setPayments([])
+      setLoading(false)
+      return
+    }
+
+    setInvoices([])
+    setPayments([])
     setLoading(true)
     try {
       const { data: invData, error: invError } = await supabase
         .from('invoices')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', activeBusinessId)
         .order('created_at', { ascending: false })
 
       const { data: payData, error: payError } = await supabase
@@ -156,11 +169,14 @@ export default function FinanceNigeria() {
     } finally {
       setLoading(false)
     }
-  }, [staff?.business_id, showToast])
+  }, [activeBusinessId, businessLoading, showToast])
 
   useEffect(() => {
+    setSelectedInvoice(null)
+    setShowRecordPayment(false)
+    setShowNewInvoice(false)
     loadFinance()
-  }, [loadFinance])
+  }, [activeBusinessId, loadFinance])
 
   const calculateTotals = (items: InvoiceItem[], vatRate: number, applyWht: boolean) => {
     const subtotal = items.reduce((sum, item) => sum + item.total, 0)
@@ -171,7 +187,11 @@ export default function FinanceNigeria() {
   }
 
   const createInvoice = async () => {
-    if (!staff?.business_id || !staff?.id) return
+    if (!activeBusinessId || !staff?.id) return
+    if (!canCreateInvoice) {
+      showToast('You do not have permission to create invoices', 'error')
+      return
+    }
     if (!newInvoice.client_name || newInvoice.items.length === 0) {
       showToast('Client and items required', 'error')
       return
@@ -199,8 +219,8 @@ export default function FinanceNigeria() {
         p_is_proforma: newInvoice.is_proforma,
         p_notes: newInvoice.notes || null,
         p_currency: null,
-        p_staff_id: staff.id,
-        p_business_id: staff.business_id,
+        p_staff_id: null,
+        p_business_id: activeBusinessId,
       })
 
       if (rpcError) throw rpcError
@@ -212,6 +232,7 @@ export default function FinanceNigeria() {
         .from('invoices')
         .select('*')
         .eq('id', result.invoice_id!)
+        .eq('business_id', activeBusinessId)
         .single()
       if (fetchErr) throw fetchErr
 
@@ -230,7 +251,11 @@ export default function FinanceNigeria() {
   }
 
   const recordPayment = async () => {
-    if (!staff?.business_id || !staff?.id || !selectedInvoice) return
+    if (!activeBusinessId || !selectedInvoice || selectedInvoice.business_id !== activeBusinessId) return
+    if (!canRecordInvoicePayment) {
+      showToast('You do not have permission to record invoice payments', 'error')
+      return
+    }
     if (newPayment.amount <= 0) {
       showToast('Enter valid amount', 'error')
       return
@@ -246,7 +271,7 @@ export default function FinanceNigeria() {
         p_amount: newPayment.amount,
         p_payment_method: newPayment.method,
         p_reference: newPayment.reference,
-        p_business_id: staff.business_id,
+        p_business_id: activeBusinessId,
       })
 
       if (payError) throw payError
@@ -334,13 +359,13 @@ export default function FinanceNigeria() {
           <h1 className="text-xl font-medium">Finance & Invoicing</h1>
           <p className="text-sm text-black">Track invoices, payments, and cash flow</p>
         </div>
-        <button
+        {canCreateInvoice && <button
           onClick={() => setShowNewInvoice(true)}
           className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
         >
           <Plus size={16} />
           New Invoice
-        </button>
+        </button>}
       </div>
 
       {/* Stats */}
@@ -427,13 +452,13 @@ export default function FinanceNigeria() {
             </div>
             <h3 className="font-semibold mb-2">No invoices found</h3>
             <p className="text-sm text-black mb-4">Create your first invoice to get started</p>
-            <button
+            {canCreateInvoice && <button
               onClick={() => setShowNewInvoice(true)}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium"
             >
               <Plus size={16} />
               Create Invoice
-            </button>
+            </button>}
           </div>
         ) : (
           <div className="space-y-3">
@@ -484,7 +509,7 @@ export default function FinanceNigeria() {
                       <button
                         onClick={async (e) => {
                           e.stopPropagation()
-                          await generateInvoicePDF({ ...inv, business_id: staff?.business_id })
+                          await generateInvoicePDF({ ...inv, business_id: activeBusinessId ?? inv.business_id })
                         }}
                         className="flex items-center gap-1 px-2 py-1 text-xs bg-white hover:bg-white rounded transition"
                       >
@@ -847,7 +872,7 @@ export default function FinanceNigeria() {
               </div>
 
               {/* Actions */}
-              {selectedInvoice.balance > 0 && (
+              {canRecordInvoicePayment && selectedInvoice.balance > 0 && (
                 <button
                   onClick={() => setShowRecordPayment(true)}
                   className="w-full px-4 py-3 rounded-xl avenize-gradient text-white font-medium"
