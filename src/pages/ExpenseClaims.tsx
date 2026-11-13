@@ -116,7 +116,7 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleApprove(claimId: string) {
-    if (!businessId || !isAdmin) return
+    if (!businessId || !activeStaffId || !isAdmin) return
     try {
       const { error } = await supabase.from('expense_claims').update({
         status: 'approved',
@@ -136,7 +136,7 @@ export default function ExpenseClaimsPage() {
     try {
       const { error } = await supabase.from('expense_claims').update({
         status: 'rejected',
-      }).eq('id', claimId)
+      }).eq('id', claimId).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {
