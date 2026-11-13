@@ -353,27 +353,25 @@ END;
 
 $guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
 
-CREATE OR REPLACE FUNCTION public.get_events_in_range(p_business_id UUID,
-  p_start_date TIMESTAMPTZ,
-  p_end_date TIMESTAMPTZ)
-RETURNS TABLE(
-  id UUID,
-  title TEXT,
-  description TEXT,
-  event_type TEXT,
-  start_time TIMESTAMPTZ,
-  end_time TIMESTAMPTZ,
-  all_day BOOLEAN,
-  location TEXT,
-  status TEXT,
-  organizer_name TEXT
-)
-SET search_path TO 'public','extensions','auth','storage','pg_temp'
-AS $guard$
-
+CREATE OR REPLACE FUNCTION public.get_events_in_range(p_start timestamp with time zone, p_end timestamp with time zone)
+ RETURNS TABLE(id uuid, title text, description text, event_type text, start_time timestamp with time zone, end_time timestamp with time zone, all_day boolean, location text, status text, organizer_name text)
+ SET search_path TO 'public','extensions','auth','storage','pg_temp'
+LANGUAGE plpgsql SECURITY DEFINER
+AS $function$
 BEGIN
+    -- Membership authorization (zz closure)
   IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
     RETURN;
+  END IF;
+
+    -- Membership authorization (zz closure)
+  IF NOT public.is_business_member(p_business_id) THEN
+    RAISE EXCEPTION 'Unauthorized: not a member of this business';
+  END IF;
+
+    -- Membership authorization (zz closure)
+  IF NOT public.is_business_member(p_business_id) THEN
+    RAISE EXCEPTION 'Unauthorized: not a member of this business';
   END IF;
 
   RETURN QUERY
@@ -387,17 +385,16 @@ BEGIN
     e.all_day,
     e.location,
     e.status,
-    COALESCE(s.full_name, s.name) AS organizer_name
+    COALESCE(s.full_name, s.name) as organizer_name
   FROM events e
   LEFT JOIN staff s ON s.id = e.organizer_id
-  WHERE e.business_id = p_business_id
-    AND (e.status IS NULL OR e.status <> 'cancelled')
-    AND e.start_time >= p_start_date
-    AND e.start_time <= p_end_date
-  ORDER BY e.start_time ASC;
+  WHERE e.business_id IN (SELECT business_id FROM get_current_staff())
+  AND e.status != 'cancelled'
+  AND e.start_time >= p_start
+  AND e.start_time <= p_end
+  ORDER BY e.start_time;
 END;
-
-$guard$ LANGUAGE plpgsql SECURITY DEFINER;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.intelligence_indexes(p_business_id UUID)
 RETURNS JSONB
