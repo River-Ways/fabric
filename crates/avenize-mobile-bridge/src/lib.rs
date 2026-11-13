@@ -231,6 +231,16 @@ mod tests {
     }
 
     #[test]
+    fn rejects_mixed_currency_subtraction() {
+        let left = MobileMoney::new(1_500, "NGN".to_owned()).unwrap();
+        let right = MobileMoney::new(250, "USD".to_owned()).unwrap();
+        assert_eq!(
+            money_subtract(left, right),
+            Err(MobileBridgeError::CurrencyMismatch)
+        );
+    }
+
+    #[test]
     fn detects_bridge_range_overflow() {
         let left = MobileMoney::new(i64::MAX, "NGN".to_owned()).unwrap();
         let right = MobileMoney::new(1, "NGN".to_owned()).unwrap();
@@ -246,6 +256,16 @@ mod tests {
         let right = MobileMoney::new(i64::MAX, "NGN".to_owned()).unwrap();
         assert_eq!(
             money_add(left, right),
+            Err(MobileBridgeError::Overflow)
+        );
+    }
+
+    #[test]
+    fn detects_subtraction_below_the_mobile_integer_range() {
+        let left = MobileMoney::new(i64::MIN, "NGN".to_owned()).unwrap();
+        let right = MobileMoney::new(1, "NGN".to_owned()).unwrap();
+        assert_eq!(
+            money_subtract(left, right),
             Err(MobileBridgeError::Overflow)
         );
     }
