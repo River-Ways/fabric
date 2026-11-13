@@ -34,7 +34,9 @@ Clients must persist and exchange stable keys, not display labels. UI rendering,
 
 ## Binding strategy
 
-The intended next step is a dedicated `avenize-mobile-bridge` crate using UniFFI 0.32.2 as the current candidate pin. UniFFI supports generated Kotlin and Swift bindings, but remains pre-1.0; pin the complete toolchain and prove generation/build compatibility before adopting it. Keep FFI-specific annotations and generated code out of `avenize-core`.
+A dedicated `avenize-mobile-bridge` workspace crate now defines and tests the value contract independently of any FFI runtime. It accepts only canonical workspace keys (unknown keys return an explicit error), and exposes checked money construction/addition/subtraction using signed 64-bit minor units for mobile interoperability. Results outside that range return `Overflow`; no panic or truncation is permitted.
+
+The next step is a UniFFI adapter over this contract. UniFFI 0.32.2 remains the candidate pin, not an adopted dependency: generated Kotlin/Swift compatibility and a reproducible lockfile must be demonstrated before adding it. Keep FFI-specific annotations and generated code out of `avenize-core`.
 
 Initial bridge surface should be deliberately small and value-oriented:
 
@@ -47,8 +49,8 @@ Do not expose raw pointers, arbitrary callbacks, database clients, HTTP clients,
 
 ## Platform integration sequence
 
-1. **Shared contract — current milestone:** make workspace identifiers platform-neutral, preserve desktop source compatibility, document boundaries, and run Rust core CI on the isolated integration branch.
-2. **FFI proof:** add the adapter crate, generate Swift and Kotlin bindings from the same pinned Rust API, and test the generated APIs with representative valid/invalid values.
+1. **Shared contract — current milestone:** make workspace identifiers platform-neutral, preserve desktop source compatibility, add the dependency-light mobile bridge crate, and verify its strict parsing and checked arithmetic with Rust CI.
+2. **FFI proof:** wrap the tested bridge contract with a pinned UniFFI adapter, generate Swift and Kotlin bindings from the same Rust API, and test the generated APIs with representative valid/invalid values.
 3. **Android proof:** package the Rust library for supported Android ABIs, consume the generated Kotlin API, and add JVM/instrumentation tests. Keep `MainActivity` and Capacitor boot unchanged until the bridge is proven.
 4. **iOS proof:** build Rust static/dynamic artifacts for supported iOS simulator/device targets, integrate generated Swift bindings without editing Capacitor-generated package files, and add XCTest coverage.
 5. **Parity and adoption:** call the shared core from one non-critical, deterministic feature on both platforms; compare outputs and errors against the TypeScript contract.
