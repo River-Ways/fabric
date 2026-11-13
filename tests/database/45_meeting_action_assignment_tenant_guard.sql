@@ -186,6 +186,7 @@ DECLARE
   v_created_meeting_id uuid;
   v_action_id uuid;
   v_task_id uuid;
+  v_denied boolean := false;
 BEGIN
   SELECT created.meeting_id INTO v_created_meeting_id
   FROM public.create_meeting(
