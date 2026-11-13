@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
 import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
+import { businessProfileCache } from './experienceContextCache'
 
 /**
  * Experience Context — the single authoritative context the whole app should
@@ -76,17 +77,11 @@ export interface ExperienceContext {
 // callers (Shell, Dashboard, future screens) don't each fire it. Keyed by
 // business_id; invalidated on sign-out by the auth layer (the hook returns to
 // loading when staff clears).
-interface BusinessProfile {
-  industry: string | null
-  companySize: number
-}
-const businessProfileCache = new Map<string, BusinessProfile>()
-
 export function useExperienceContext(): ExperienceContext {
   const { staff } = useAuth()
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
-  const [profile, setProfile] = useState<BusinessProfile | null>(
+  const [profile, setProfile] = useState<{ industry: string | null; companySize: number } | null>(
     staff?.business_id ? businessProfileCache.get(staff.business_id) ?? null : null,
   )
   const [profileLoading, setProfileLoading] = useState(!profile)
@@ -174,8 +169,3 @@ export function useExperienceContext(): ExperienceContext {
 // Export TOOLS re-export so screens can import both from one place.
 export { TOOLS, type ToolKey }
 
-// Clear the business-profile cache (called on sign-out so a different user's
-// profile isn't served stale).
-export function clearExperienceContextCache() {
-  businessProfileCache.clear()
-}
