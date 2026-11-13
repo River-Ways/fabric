@@ -1,177 +1,133 @@
-import { test, expect } from '@playwright/test'
-
-/**
- * Error message content tests
- * These tests ensure error messages are user-friendly, not raw DB errors
- */
+import { test, expect, type Page } from '@playwright/test'
 
 const RAW_DB_ERROR_PATTERNS = [
   /postgres/i,
   /constraint/i,
   /violates/i,
   /null value/i,
-  /23505/i, // PostgreSQL unique violation
-  /23503/i, // PostgreSQL foreign key violation
-  /23502/i, // PostgreSQL not null violation
+  /23505/i,
+  /23503/i,
+  /23502/i,
   /ERROR\s+\d+/i,
   /SYNTAX_ERROR/i,
   /stack trace/i,
-  /at\s+.*\.(ts|js):\d+:\d+/i, // Stack traces
+  /at\s+.*\.(ts|js):\d+:\d+/i,
 ]
 
-const USER_FRIENDLY_PATTERNS = [
-  /please/i,
-  /required/i,
-  /enter/i,
-  /invalid/i,
-  /must/i,
-  /should/i,
-  /try again/i,
-  /check/i,
-  /valid/i,
-]
+async function openWorkspaceSignup(page: Page) {
+  await page.goto('/signup')
+  await page.getByRole('button', { name: 'Set up a workspace' }).click()
+  await expect(page.getByRole('heading', { name: 'Set up your business' })).toBeVisible()
+}
 
-test.describe('Error Messages', () => {
-  test('[Error Messages] Login with empty fields shows user-friendly error', async ({ page }) => {
+function expectNoRawDatabaseDetails(message: string) {
+  for (const pattern of RAW_DB_ERROR_PATTERNS) {
+    expect(message).not.toMatch(pattern)
+  }
+}
+
+test.describe('Error and validation states', () => {
+  test('[Error Messages] empty login fields are blocked by required-field validation', async ({ page }) => {
     await page.goto('/login')
-    
-    // Try to submit empty form
-    await page.locator('button[type="submit"]').click()
-    
-    // Wait for any error message
-    await page.waitForTimeout(500)
-    
-    const errorLocators = [
-      page.locator('[role="alert"]'),
-      page.locator('.error'),
-      page.locator('.text-red'),
-      page.locator('p.text-danger'),
-    ]
-    
-    for (const locator of errorLocators) {
-      const errors = await locator.all()
-      for (const error of errors) {
-        const text = await error.textContent()
-        if (text && text.trim().length > 0) {
-          // Should not contain raw DB errors
-          for (const pattern of RAW_DB_ERROR_PATTERNS) {
-            expect(text).not.toMatch(pattern)
-          }
-        }
-      }
+    const email = page.getByLabel('Email')
+    const password = page.getByLabel('Password')
+
+    await expect(email).toHaveAttribute('required', '')
+    await expect(password).toHaveAttribute('required', '')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+
+    const states = await Promise.all([
+      email.evaluate(element => {
+        const input = element as HTMLInputElement
+        return { missing: input.validity.valueMissing, message: input.validationMessage }
+      }),
+      password.evaluate(element => {
+        const input = element as HTMLInputElement
+        return { missing: input.validity.valueMissing, message: input.validationMessage }
+      }),
+    ])
+
+    for (const state of states) {
+      expect(state.missing).toBe(true)
+      expect(state.message.trim()).not.toBe('')
+      expectNoRawDatabaseDetails(state.message)
     }
+    await expect(page.getByRole('alert')).toHaveCount(0)
   })
 
-  test('[Error Messages] Form validation errors are not raw SQL', async ({ page }) => {
-    await page.goto('/signup')
-    
-    // Fill invalid data
-    const emailInput = page.locator('input[type="email"], input[name="email"], input[placeholder*="email" i]').first()
-    if (await emailInput.isVisible({ timeout: 1000 }).catch(() => false)) {
-      await emailInput.fill('not-an-email')
-      await page.locator('button[type="submit"]').click()
-      
-      await page.waitForTimeout(1000)
-      
-      // Check for error messages
-      const body = await page.locator('body').textContent()
-      if (body) {
-        for (const pattern of RAW_DB_ERROR_PATTERNS) {
-          expect(body).not.toMatch(pattern)
-        }
-      }
-    }
-  })
-
-  test('[Error Messages] Error messages contain helpful guidance', async ({ page }) => {
+  test('[Error Messages] invalid credentials receive a safe, actionable message', async ({ page }) => {
+    await page.route('**/auth/v1/token*', route => route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ message: 'Invalid login credentials', error: 'invalid_grant' }),
+    }))
     await page.goto('/login')
-    
-    // Submit empty form
-    await page.locator('button[type="submit"]').click()
-    await page.waitForTimeout(500)
-    
-    // Check if there are any error messages
-    const hasErrorMessage = await page.locator('[role="alert"], .error, .text-red-500').count() > 0
-    
-    if (hasErrorMessage) {
-      const errorText = await page.locator('[role="alert"]').first().textContent().catch(() => '')
-      
-      // If there's an error, it should be user-friendly
-      if (errorText && errorText.trim().length > 0) {
-        // Should not be raw DB error
-        for (const pattern of RAW_DB_ERROR_PATTERNS) {
-          expect(errorText).not.toMatch(pattern)
-        }
-      }
-    }
+    await page.getByLabel('Email').fill('member@example.test')
+    await page.getByLabel('Password').fill('not-a-real-password')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+
+    const alert = page.getByRole('alert')
+    await expect(alert).toHaveText('Email or password is incorrect.')
+    expectNoRawDatabaseDetails((await alert.textContent()) || '')
   })
 
-  test('[Error Messages] Network errors show user-friendly message', async ({ page }) => {
+  test('[Error Messages] network failures are translated instead of exposing transport details', async ({ page }) => {
+    await page.route('**/auth/v1/token*', route => route.abort('failed'))
     await page.goto('/login')
-    
-    // Simulate offline by intercepting requests
-    await page.route('**/auth/**', route => route.abort())
-    
-    // Try to submit
-    await page.locator('button[type="submit"]').click()
-    await page.waitForTimeout(2000)
-    
-    // Should show some error message (may take a moment)
-    const hasError = await page.locator('[role="alert"], .error, .text-red').count() > 0
-    
-    if (hasError) {
-      const errorText = await page.locator('[role="alert"]').first().textContent().catch(() => '')
-      if (errorText) {
-        // Should not expose raw network errors
-        expect(errorText).not.toMatch(/fetch|network|ECONNREFUSED/i)
-        expect(errorText).not.toMatch(RAW_DB_ERROR_PATTERNS)
-      }
-    }
-  })
-})
+    await page.getByLabel('Email').fill('member@example.test')
+    await page.getByLabel('Password').fill('not-a-real-password')
+    await page.getByRole('button', { name: 'Sign in' }).click()
 
-test.describe('Form Validation Messages', () => {
-  test('[Validation] Required fields show message on blur', async ({ page }) => {
-    await page.goto('/signup')
-    
-    // Find email field and blur without filling
-    const emailInput = page.locator('input[name="email"], input[type="email"]').first()
-    if (await emailInput.isVisible({ timeout: 1000 }).catch(() => false)) {
-      await emailInput.click()
-      await emailInput.blur()
-      await page.waitForTimeout(500)
-      
-      // Should show validation message
-      const validationText = await page.locator('span.text-red, .error-message, [role="alert"]')
-        .first()
-        .textContent()
-        .catch(() => '')
-      
-      if (validationText && validationText.trim().length > 0) {
-        // Should be user-friendly
-        expect(validationText.toLowerCase()).toMatch(/required|email|valid/i)
-      }
-    }
+    const alert = page.getByRole('alert')
+    await expect(alert).toHaveText("We couldn't reach the sign-in service. Check your connection and try again.")
+    const message = (await alert.textContent()) || ''
+    expect(message).not.toMatch(/fetch|network|ECONNREFUSED/i)
+    expectNoRawDatabaseDetails(message)
   })
 
-  test('[Validation] Invalid email shows clear message', async ({ page }) => {
-    await page.goto('/signup')
-    
-    const emailInput = page.locator('input[name="email"], input[type="email"]').first()
-    if (await emailInput.isVisible({ timeout: 1000 }).catch(() => false)) {
-      await emailInput.fill('notvalid')
-      await emailInput.blur()
-      await page.waitForTimeout(1000)
-      
-      // Check for email validation error
-      const pageText = await page.locator('body').textContent()
-      if (pageText) {
-        const hasEmailError = pageText.toLowerCase().includes('email') || 
-                              pageText.toLowerCase().includes('valid')
-        
-        // Should not be raw validation error
-        expect(pageText).not.toMatch(RAW_DB_ERROR_PATTERNS)
-      }
-    }
+  test('[Loading] login announces its pending state while authentication is in flight', async ({ page }) => {
+    await page.route('**/auth/v1/token*', async route => {
+      await new Promise(resolve => setTimeout(resolve, 800))
+      await route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Invalid login credentials', error: 'invalid_grant' }),
+      })
+    })
+    await page.goto('/login')
+    await page.getByLabel('Email').fill('member@example.test')
+    await page.getByLabel('Password').fill('not-a-real-password')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+
+    const pending = page.getByRole('button', { name: 'Signing in…' })
+    await expect(pending).toHaveAttribute('aria-busy', 'true')
+    await expect(pending).toBeDisabled()
+    await expect(page.getByRole('alert')).toHaveText('Email or password is incorrect.')
+  })
+
+  test('[Validation] signup rejects an invalid email before any account request', async ({ page }) => {
+    await openWorkspaceSignup(page)
+    const email = page.getByLabel('Work Email')
+    await email.fill('not-an-email')
+
+    const state = await email.evaluate(element => {
+      const input = element as HTMLInputElement
+      return { typeMismatch: input.validity.typeMismatch, message: input.validationMessage }
+    })
+    expect(state.typeMismatch).toBe(true)
+    expect(state.message.trim()).not.toBe('')
+    expectNoRawDatabaseDetails(state.message)
+  })
+
+  test('[Validation] signup explains mismatched passwords and associates the error with the field', async ({ page }) => {
+    await openWorkspaceSignup(page)
+    await page.getByLabel('Password', { exact: true }).fill('ValidPass123!')
+    const confirm = page.getByLabel('Confirm Password', { exact: true })
+    await confirm.fill('DifferentPass123!')
+    await confirm.blur()
+
+    await expect(page.getByRole('alert')).toHaveText('Passwords do not match')
+    await expect(confirm).toHaveAttribute('aria-invalid', 'true')
+    await expect(confirm).toHaveAttribute('aria-describedby', 'confirm-password-error')
   })
 })
