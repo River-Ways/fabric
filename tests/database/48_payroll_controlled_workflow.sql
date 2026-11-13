@@ -36,6 +36,9 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.staff (
   id, business_id, user_id, name, full_name, email, role, member_kind, is_active, active
 ) VALUES
+  -- Same identity is lower-privilege staff in B; payroll RPCs must resolve
+  -- the role from the business that owns the target run, not an arbitrary row.
+  ('a8000000-0000-0000-0000-000000000005', 'a8002000-0000-0000-0000-000000000002', 'a8000000-0000-0000-0000-000000000001', 'Owner A Staff B', 'Owner A Staff B', 'payroll-owner-a-b@tenant.test', 'staff', 'staff', true, true),
   ('a8000000-0000-0000-0000-000000000001', 'a8002000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000001', 'Owner A', 'Owner A', 'payroll-owner-a@tenant.test', 'owner', 'owner', true, true),
   ('a8000000-0000-0000-0000-000000000002', 'a8002000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000002', 'Staff A', 'Staff A', 'payroll-staff-a@tenant.test', 'staff', 'staff', true, true),
   ('a8000000-0000-0000-0000-000000000004', 'a8002000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000004', 'Manager A', 'Manager A', 'payroll-manager-a@tenant.test', 'manager', 'staff', true, true),
