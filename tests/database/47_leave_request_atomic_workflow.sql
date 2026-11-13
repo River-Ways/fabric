@@ -84,6 +84,28 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS: leave submission reserves pending balance';
 
+  -- Authenticated staff cannot bypass the atomic RPC and mutate request state
+  -- or the leave balance directly.
+  v_denied := false;
+  BEGIN
+    UPDATE public.leave_requests SET status = 'approved' WHERE id = v_approved_id;
+    RAISE EXCEPTION 'FAIL: direct leave request status mutation was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: direct leave request status mutation was accepted'; END IF;
+
+  v_denied := false;
+  BEGIN
+    UPDATE public.leave_balances SET used_days = 99
+    WHERE staff_id = 'f7000000-0000-0000-0000-000000000002'
+      AND leave_type_id = 'f7003000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'FAIL: direct leave balance mutation was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: direct leave balance mutation was accepted'; END IF;
+
   BEGIN
     PERFORM public.submit_leave_request(
       'f7003000-0000-0000-0000-000000000002',
@@ -115,6 +137,13 @@ BEGIN
     json_build_object('sub', 'f7000000-0000-0000-0000-000000000001', 'role', 'authenticated')::text,
     true
   );
+
+  SELECT count(*) INTO v_used_days
+  FROM public.leave_requests
+  WHERE business_id = 'f7002000-0000-0000-0000-000000000001';
+  IF v_used_days <> 2 THEN
+    RAISE EXCEPTION 'FAIL: business manager cannot read team leave requests';
+  END IF;
 
   PERFORM public.transition_leave_request(v_approved_id, 'approve', null);
   SELECT * INTO v_balance FROM public.leave_balances
