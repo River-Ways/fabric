@@ -28,10 +28,8 @@ export default function HumanResources() {
     let cancelled = false
     async function resolveActiveStaff() {
       if (businessLoading) return
-      if (!businessId || !staff?.user_id) {
-        setActiveStaff(null)
-        return
-      }
+      setActiveStaff(null)
+      if (!businessId || !staff?.user_id) return
       const { data, error } = await supabase
         .from('staff')
         .select('id,role')
@@ -98,9 +96,9 @@ export default function HumanResources() {
       {activeTab === 'leave' && <LeaveManagementPage />}
       {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={activeStaff?.id} />}
       {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={activeStaff?.id} />}
-      {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
+      {activeTab === 'performance' && <PerformanceTab businessId={businessId} staffId={activeStaff?.id} />}
       {activeTab === 'recruitment' && <RecruitmentTab businessId={businessId} />}
-      {activeTab === 'contracts' && <ContractsTab businessId={businessId} />}
+      {activeTab === 'contracts' && <ContractsTab businessId={businessId} staffId={activeStaff?.id} />}
       {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={activeStaff?.id} />}
       {activeTab === 'training' && <TrainingTab businessId={businessId} />}
     </div>
@@ -368,17 +366,19 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
   )
 }
 
-function PerformanceTab(_props: { businessId?: string }) {
+function PerformanceTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [reviews, setReviews] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    loadReviews()
-  }, [])
+  useEffect(() => { void loadReviews() }, [businessId, staffId])
 
   async function loadReviews() {
+    if (!businessId || !staffId) { setReviews([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase.from('performance_reviews').select('*').order('created_at', { ascending: false })
+    const { data, error } = await supabase.from('performance_reviews').select('*')
+      .eq('business_id', businessId).eq('reviewee_id', staffId)
+      .order('created_at', { ascending: false })
+    if (error) console.error('Could not load performance reviews:', error)
     setReviews(data || [])
     setLoading(false)
   }
@@ -463,15 +463,14 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
     salary_range: '',
   })
 
-  useEffect(() => {
-    loadData()
-  }, [])
+  useEffect(() => { void loadData() }, [businessId])
 
   async function loadData() {
+    if (!businessId) { setJobs([]); setApplications([]); setLoading(false); return }
     setLoading(true)
     const [jobsRes, appsRes] = await Promise.all([
       supabase.from('job_postings').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
-      supabase.from('job_applications').select('*, job_postings(title)').order('created_at', { ascending: false }),
+      supabase.from('job_applications').select('*, job_postings!inner(title)').eq('job_postings.business_id', businessId).order('created_at', { ascending: false }),
     ])
     setJobs(jobsRes.data || [])
     setApplications(appsRes.data || [])
@@ -615,17 +614,18 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
 }
 
 // Contracts Tab
-function ContractsTab(_props: { businessId?: string }) {
+function ContractsTab({ staffId }: { businessId?: string; staffId?: string }) {
   const [contracts, setContracts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    loadContracts()
-  }, [])
+  useEffect(() => { void loadContracts() }, [staffId])
 
   async function loadContracts() {
+    if (!staffId) { setContracts([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase.from('staff_contracts').select('*').order('created_at', { ascending: false })
+    const { data, error } = await supabase.from('staff_contracts').select('*')
+      .eq('staff_id', staffId).order('created_at', { ascending: false })
+    if (error) console.error('Could not load staff contracts:', error)
     setContracts(data || [])
     setLoading(false)
   }
@@ -685,17 +685,17 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
   const [employees, setEmployees] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    loadEmployees()
-  }, [])
+  useEffect(() => { void loadEmployees() }, [businessId])
 
   async function loadEmployees() {
+    if (!businessId) { setEmployees([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('staff')
       .select('*')
       .eq('business_id', businessId)
       .order('created_at', { ascending: false })
+    if (error) console.error('Could not load active-business employees:', error)
     setEmployees(data || [])
     setLoading(false)
   }
@@ -793,17 +793,17 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
   const [downloadingPayslip, setDownloadingPayslip] = useState(false)
   const { staff } = useAuth()
 
-  useEffect(() => {
-    loadPayslips()
-  }, [])
+  useEffect(() => { void loadPayslips() }, [businessId, staffId])
 
   async function loadPayslips() {
+    if (!businessId || !staffId) { setPayslips([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('payroll_records')
       .select('*')
       .eq('staff_id', staffId)
       .order('pay_period', { ascending: false })
+    if (error) console.error('Could not load active-business payslips:', error)
     setPayslips(data || [])
     setLoading(false)
   }
@@ -822,7 +822,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
         status: selectedPayslip.status,
         paid_at: selectedPayslip.paid_at,
         details: selectedPayslip.details,
-        business_id: businessId ?? staff?.business_id,
+        business_id: businessId,
       })
     } catch (error) {
       console.error('Payslip PDF generation failed:', error)
@@ -946,23 +946,17 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
 // Benefits Tab
 function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
   const [benefits, setBenefits] = useState<any[]>([])
-  const [,setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)
 
-  const defaultBenefits = [
-    { id: 'health', name: 'Health Insurance', provider: 'National Health Insurance', status: 'active', coverage: 'Family Coverage' },
-    { id: 'pension', name: 'Pension Scheme', provider: 'PENCOM Compliant', status: 'active', coverage: '8% Employee + 10% Employer' },
-    { id: 'transport', name: 'Transport Allowance', provider: 'Monthly Stipend', status: 'active', coverage: '₦15,000/month' },
-    { id: 'communication', name: 'Communication Allowance', provider: 'Monthly Stipend', status: 'active', coverage: '₦5,000/month' },
-  ]
-
-  useEffect(() => {
-    loadBenefits()
-  }, [])
+  useEffect(() => { void loadBenefits() }, [staffId])
 
   async function loadBenefits() {
+    if (!staffId) { setBenefits([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase.from('staff_benefits').select('*').eq('staff_id', staffId)
-    setBenefits(data?.length ? data : defaultBenefits)
+    const { data, error } = await supabase.from('staff_benefits').select('*')
+      .eq('staff_id', staffId).order('created_at', { ascending: false })
+    if (error) console.error('Could not load staff benefits:', error)
+    setBenefits(data || [])
     setLoading(false)
   }
 
@@ -971,50 +965,42 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
       <div className="flex justify-between items-center mb-4">
         <h2 className="font-medium">Employee Benefits</h2>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {benefits.map((benefit) => (
-          <div key={benefit.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                benefit.id === 'health' ? 'bg-red-100 text-[var(--av-danger)]' :
-                benefit.id === 'pension' ? 'bg-blue-100 text-blue-500' :
-                'bg-green-100 text-[var(--av-success)]'
-              }`}>
-                {benefit.id === 'health' ? <Heart size={20} /> :
-                 benefit.id === 'pension' ? <Wallet size={20} /> :
-                 <Gift size={20} />}
-              </div>
-              <div>
-                <div className="font-medium">{benefit.name}</div>
-                <div className="text-xs text-[var(--av-text)]">{benefit.provider}</div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className={`text-xs px-2 py-0.5 rounded-full ${benefit.status === 'active' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'}`}>
-                {benefit.status}
-              </span>
-              <span className="text-sm font-medium">{benefit.coverage}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-6 bg-[var(--av-warning-soft)] rounded-2xl p-4">
-        <div className="flex items-center gap-2 text-[var(--av-warning)]">
-          <AlertCircle size={20} />
-          <span className="font-medium">Benefits Enrollment</span>
+      {loading ? (
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
+      ) : benefits.length === 0 ? (
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+          <Gift size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
+          <p className="text-[var(--av-text)]">No benefits have been recorded for this employee.</p>
         </div>
-        <p className="text-sm text-[var(--av-warning)] mt-2">
-          Contact HR to enroll in additional benefit schemes or make changes to your existing coverage.
-        </p>
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {benefits.map(benefit => (
+            <div key={benefit.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
+                  {benefit.benefit_type === 'health' ? <Heart size={20} /> : <Gift size={20} />}
+                </div>
+                <div>
+                  <div className="font-medium capitalize">{String(benefit.benefit_type || 'Benefit').replace(/_/g, ' ')}</div>
+                  <div className="text-xs text-[var(--av-text)]">{benefit.description || 'No description provided'}</div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-[var(--av-text)]">{benefit.amount != null ? formatCurrency(Number(benefit.amount)) : 'Amount not specified'}</span>
+                <span className={benefit.is_active ? 'text-[var(--av-success)]' : 'text-[var(--av-text-muted)]'}>
+                  {benefit.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <div className="mt-2 text-xs text-[var(--av-text-muted)] capitalize">{benefit.frequency || 'Frequency not specified'}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
-// Training Tab
-function TrainingTab(_props: { businessId?: string }) {
+function TrainingTab({ businessId }: { businessId?: string }) {
   const [trainings, setTrainings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const { showToast } = useToast()
@@ -1029,20 +1015,28 @@ function TrainingTab(_props: { businessId?: string }) {
     certificate: '',
   })
 
-  useEffect(() => {
-    loadTrainings()
-  }, [])
+  useEffect(() => { void loadTrainings() }, [businessId])
 
   async function loadTrainings() {
+    if (!businessId) { setTrainings([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase.from('training_records').select('*').order('created_at', { ascending: false })
+    const { data, error } = await supabase.from('training_records').select('*')
+      .eq('business_id', businessId).order('created_at', { ascending: false })
+    if (error) console.error('Could not load active-business training:', error)
     setTrainings(data || [])
     setLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('training_records').insert(form)
+    if (!businessId) { showToast('Choose an active business first.', 'error'); return }
+    const { certificate, ...trainingFields } = form
+    const { error } = await supabase.from('training_records').insert({
+      ...trainingFields,
+      business_id: businessId,
+      staff_id: null,
+      certificate_url: certificate || null,
+    })
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Training record added!', 'success')
     setShowForm(false)
