@@ -220,14 +220,30 @@ BEGIN
    WHERE id = p_invoice_id
      AND business_id = v_bid;
 
-  INSERT INTO public.payments (
-    business_id, invoice_id, amount, payment_method, reference, date
-  )
-  VALUES (
-    v_bid, p_invoice_id, p_amount, p_payment_method,
-    NULLIF(BTRIM(p_reference), ''), CURRENT_DATE
-  )
-  RETURNING id INTO v_payment_id;
+  IF p_payment_method = 'paystack' THEN
+    INSERT INTO public.payments (
+      business_id, invoice_id, amount, payment_method, reference, date,
+      type, method, description, status, allocation_status, provider,
+      currency, provider_reference, payment_type, idempotency_key
+    )
+    VALUES (
+      v_bid, p_invoice_id, p_amount, p_payment_method,
+      NULLIF(BTRIM(p_reference), ''), CURRENT_DATE,
+      'receive', 'paystack', 'Paystack invoice payment', 'completed',
+      'allocated', 'paystack', COALESCE(v_invoice.currency, 'NGN'),
+      BTRIM(p_reference), 'invoice', 'paystack:' || BTRIM(p_reference)
+    )
+    RETURNING id INTO v_payment_id;
+  ELSE
+    INSERT INTO public.payments (
+      business_id, invoice_id, amount, payment_method, reference, date
+    )
+    VALUES (
+      v_bid, p_invoice_id, p_amount, p_payment_method,
+      NULLIF(BTRIM(p_reference), ''), CURRENT_DATE
+    )
+    RETURNING id INTO v_payment_id;
+  END IF;
 
   RETURN jsonb_build_object(
     'ok', true,
