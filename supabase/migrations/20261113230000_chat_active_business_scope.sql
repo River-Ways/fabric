@@ -24,10 +24,11 @@ AS $function$
     ON s.business_id = c.business_id
    AND s.user_id = auth.uid()
    AND s.is_active IS TRUE
-  JOIN public.channel_members cm
+  LEFT JOIN public.channel_members cm
     ON cm.channel_id = c.id
    AND cm.staff_id = s.id
   WHERE auth.uid() IS NOT NULL
+    AND (c.type = 'public' OR cm.staff_id IS NOT NULL)
   ORDER BY c.created_at ASC;
 $function$;
 
@@ -79,10 +80,10 @@ BEGIN
     c.name,
     c.description,
     c.type,
-    COALESCE(unread.unread_count, 0)::bigint,
+    CASE WHEN cm.staff_id IS NULL THEN 0 ELSE COALESCE(unread.unread_count, 0)::bigint END,
     latest.last_message_at
   FROM public.channels c
-  JOIN public.channel_members cm
+  LEFT JOIN public.channel_members cm
     ON cm.channel_id = c.id
    AND cm.staff_id = v_staff_id
   LEFT JOIN public.channel_reads cr
@@ -101,6 +102,7 @@ BEGIN
     WHERE m.channel_id = c.id
   ) latest ON true
   WHERE c.business_id = p_business_id
+    AND (c.type = 'public' OR cm.staff_id IS NOT NULL)
   ORDER BY latest.last_message_at DESC NULLS LAST;
 END;
 $function$;
