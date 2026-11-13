@@ -161,7 +161,7 @@ export default function PayrollPage() {
   async function fetchMyPayslips() {
     try {
       setPayslipLoading(true)
-      const { data, error } = await supabase.rpc('get_my_paid_payslips')
+      const { data, error } = await supabase.rpc('get_my_paid_payslips', { p_business_id: businessId })
       if (error) throw error
       setMyPayslips((data || []) as MyPayslip[])
     } catch (error) {
@@ -252,7 +252,7 @@ export default function PayrollPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId || !formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
+    if (!businessId || !activeStaff?.id || !formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
       showToast('Enter a valid payroll period', 'error')
       return
     }
