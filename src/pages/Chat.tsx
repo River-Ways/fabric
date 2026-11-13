@@ -2,6 +2,7 @@ import { formatTime as formatTimeLib, formatDate as formatDateLib } from '../lib
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
@@ -51,6 +52,8 @@ const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 
 export default function Chat() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const [channels, setChannels] = useState<Channel[]>([])
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
@@ -72,75 +75,112 @@ export default function Chat() {
   }, [])
 
   const loadChannels = async () => {
-    // Requires a business; otherwise there's nothing to load.
-    if (!staff?.business_id) {
+    if (!staff?.user_id || !businessId) {
+      setChannels([])
+      setTeamMembers([])
+      setDocuments([])
+      setActiveStaffId(null)
       setLoading(false)
       return
     }
 
+    setLoading(true)
     try {
-      const { data } = await supabase.rpc('get_my_channels')
-      if (data && Array.isArray(data) && data.length > 0) {
-        setChannels(data as Channel[])
-      } else {
-        // Fallback to querying channels table directly
-        const { data: channelData } = await supabase
-          .from('channels')
-          .select('*')
-          .eq('business_id', staff.business_id)
-          .order('created_at', { ascending: true })
-        
-        setChannels((channelData as Channel[]) ?? [])
+      const { data: membership, error: membershipError } = await supabase
+        .from('staff')
+        .select('id')
+        .eq('user_id', staff.user_id)
+        .eq('business_id', businessId)
+        .eq('is_active', true)
+        .maybeSingle()
+
+      if (membershipError || !membership) {
+        setChannels([])
+        setTeamMembers([])
+        setDocuments([])
+        setActiveStaffId(null)
+        setLoading(false)
+        return
       }
+
+      setActiveStaffId(membership.id)
+
+      const { data: channelData, error: channelError } = await supabase.rpc('get_my_channels', {
+        p_business_id: businessId,
+      })
+      if (channelError) throw channelError
+      setChannels((channelData as Channel[]) ?? [])
+
+      const [{ data: team, error: teamError }, { data: docs, error: docsError }] = await Promise.all([
+        supabase.from('staff').select('id,full_name,name,email,avatar_url')
+          .eq('business_id', businessId).eq('is_active', true).order('name'),
+        supabase.from('company_documents').select('id,title,file_url,document_type')
+          .eq('business_id', businessId).eq('status', 'active').order('title'),
+      ])
+      if (teamError) throw teamError
+      if (docsError) throw docsError
+      setTeamMembers((team ?? []) as StaffMember[])
+      setDocuments((docs ?? []) as SharedDocument[])
     } catch (err) {
-      console.error('Failed to load channels:', err)
+      console.error('Failed to load business chat:', err)
       setChannels([])
+      setTeamMembers([])
+      setDocuments([])
+      showToast('Chat could not be loaded for this business.', 'error')
+    } finally {
+      setLoading(false)
     }
-    const [{ data: team }, { data: docs }] = await Promise.all([
-      supabase.from('staff').select('id,full_name,name,email,avatar_url').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
-      supabase.from('company_documents').select('id,title,file_url,document_type').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
-    ])
-    setTeamMembers((team ?? []) as StaffMember[])
-    setDocuments((docs ?? []) as SharedDocument[])
-    setLoading(false)
   }
 
   const loadMessages = async (channelId: string) => {
+    if (!businessId || !activeStaffId) {
+      setMessages([])
+      return
+    }
     setLoading(true)
-
     try {
-      const { data: messagesData } = await supabase
+      const { data: messagesData, error } = await supabase
         .from('messages')
         .select('*')
         .eq('channel_id', channelId)
         .order('created_at', { ascending: true })
         .limit(100)
+      if (error) throw error
 
-      // Enrich with sender names
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
+      const { data: staffData } = await supabase
+        .from('staff')
+        .select('id, full_name, name')
+        .eq('business_id', businessId)
       const staffMap = new Map((staffData ?? []).map((s: StaffMember) => [s.id, s.full_name ?? s.name]))
 
       const enrichedMessages = (messagesData ?? []).map((m: any) => ({
         ...m,
         sender_name: m.sender_id ? staffMap.get(m.sender_id) : 'Avenize',
       }))
-
       setMessages(enrichedMessages as Message[])
     } catch (err) {
       console.error('Failed to load messages:', err)
       setMessages([])
+      showToast('Messages could not be loaded for this channel.', 'error')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
     setTimeout(scrollToBottom, 100)
   }
 
   useEffect(() => {
-    loadChannels()
-  }, [staff?.business_id])
+    setChannels([])
+    setSelectedChannel(null)
+    setMessages([])
+    setTeamMembers([])
+    setDocuments([])
+    setActiveStaffId(null)
+    void loadChannels()
+  }, [businessId, staff?.user_id])
 
   useEffect(() => {
-    if (!selectedChannel) return
-    loadMessages(selectedChannel.id)
+    if (!selectedChannel || !businessId || !activeStaffId) return
+    void loadMessages(selectedChannel.id)
 
     // Subscribe to new messages
     const channel = supabase
@@ -170,10 +210,10 @@ export default function Chat() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [selectedChannel?.id])
+  }, [selectedChannel?.id, businessId, activeStaffId])
 
   const startDirectMessage = async (memberId: string) => {
-    if (!staff?.business_id || memberId === staff.id) return
+    if (!businessId || !activeStaffId || memberId === activeStaffId) return
     const { data, error } = await supabase.rpc('create_direct_channel', { p_other_staff_id: memberId })
     if (error || !data) { showToast(error?.message || 'Could not start conversation', 'error'); return }
     await loadChannels()
@@ -183,9 +223,9 @@ export default function Chat() {
   }
 
   const shareDocument = async (doc: SharedDocument) => {
-    if (!selectedChannel || !staff) return
+    if (!selectedChannel || !activeStaffId) return
     const { error } = await supabase.from('messages').insert({
-      channel_id: selectedChannel.id, sender_id: staff.id,
+      channel_id: selectedChannel.id, sender_id: activeStaffId,
       content: `Shared document: ${doc.title}`, message_type: 'file',
       shared_document_id: doc.id, shared_document_access: 'view',
     })
@@ -202,7 +242,7 @@ export default function Chat() {
   }
 
   const sendMessage = async () => {
-    if (!newMessage.trim() || !selectedChannel || !staff) return
+    if (!newMessage.trim() || !selectedChannel || !activeStaffId) return
 
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
@@ -219,14 +259,14 @@ export default function Chat() {
   }
 
   const createChannel = async () => {
-    if (!newChannelName.trim() || !staff?.business_id) return
+    if (!newChannelName.trim() || !businessId || !activeStaffId) return
     const { data, error } = await supabase
       .from('channels')
       .insert({ 
         name: newChannelName.toLowerCase().replace(/\s+/g, '-'), 
         type: 'public',
-        business_id: staff.business_id,
-        created_by: staff.id,
+        business_id: businessId,
+        created_by: activeStaffId,
       })
       .select()
       .single()
@@ -239,7 +279,7 @@ export default function Chat() {
       // would have a channel they cannot see.
       const { error: joinError } = await supabase
         .from('channel_members')
-        .insert({ channel_id: data.id, staff_id: staff?.id })
+        .insert({ channel_id: data.id, staff_id: activeStaffId })
       await loadChannels()
       setSelectedChannel({ ...data, unread_count: 0, last_message_at: null })
       setNewChannelName('')
