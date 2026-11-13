@@ -118,19 +118,30 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!businessId) return
-    loadStats()
+    if (!businessId) {
+      setStats({ totalStaff: 0, onLeave: 0, pendingLeave: 0, openPositions: 0, activeContracts: 0 })
+      setLoading(false)
+      return
+    }
+    void loadStats()
   }, [businessId])
 
   async function loadStats() {
     setLoading(true)
     try {
-      const [staffRes, leaveRes, recruitmentRes, contractRes] = await Promise.all([
+      const [staffRes, leaveRes, recruitmentRes] = await Promise.all([
         supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId),
         supabase.from('leave_requests').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'pending'),
         supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
-        supabase.from('staff_contracts').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'active'),
       ])
+      if (staffRes.error || leaveRes.error || recruitmentRes.error) {
+        throw staffRes.error || leaveRes.error || recruitmentRes.error
+      }
+      const staffIds = (staffRes.data || []).map(member => member.id)
+      const contractRes = staffIds.length
+        ? await supabase.from('staff_contracts').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'active')
+        : { count: 0, error: null }
+      if (contractRes.error) throw contractRes.error
       setStats({
         totalStaff: staffRes.count || 0,
         pendingLeave: leaveRes.count || 0,
@@ -138,9 +149,11 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         activeContracts: contractRes.count || 0,
       })
     } catch (err) {
-      console.error(err)
+      console.error('Could not load active-business HR overview:', err)
+      setStats({ totalStaff: 0, onLeave: 0, pendingLeave: 0, openPositions: 0, activeContracts: 0 })
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
@@ -1156,9 +1169,9 @@ function TrainingTab({ businessId }: { businessId?: string }) {
                   {training.start_date && formatDate(training.start_date)}
                   {training.end_date && ` - ${formatDate(training.end_date)}`}
                 </span>
-                {training.certificate && (
+                {training.certificate_url && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--av-success-soft)] text-[var(--av-success)]">
-                    ✓ {training.certificate}
+                    ✓ Certificate attached
                   </span>
                 )}
               </div>
