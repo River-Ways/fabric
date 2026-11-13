@@ -170,7 +170,7 @@ export default function OrganizationPage() {
 
     try {
       if (editingItem) {
-        const { error } = await supabase.from('teams').update(data).eq('id', editingItem.id)
+        const { error } = await supabase.from('teams').update(data).eq('id', editingItem.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('teams').insert({
