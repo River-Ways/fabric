@@ -15,7 +15,7 @@ interface LeaveType {
   name: string
   code: string
   color: string
-  days_per_year: number
+  days_per_year: number | null
   requires_approval: boolean
   is_paid: boolean
   icon: string
@@ -24,10 +24,10 @@ interface LeaveType {
 interface LeaveBalance {
   leave_type_id: string
   leave_type: LeaveType
-  total_days: number
+  total_days: number | null
   used_days: number
   pending_days: number
-  available_days: number
+  available_days: number | null
 }
 
 interface LeaveRequest {
@@ -61,6 +61,10 @@ export default function LeaveManagementPage() {
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [showTypeModal, setShowTypeModal] = useState(false)
+  const [typeForm, setTypeForm] = useState({ name: '', days_per_year: '', is_paid: true })
+  const [typeSubmitting, setTypeSubmitting] = useState(false)
+  const canManageLeaveTypes = ['owner', 'admin'].includes(activeStaff?.role ?? '')
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   useEffect(() => {
@@ -128,13 +132,22 @@ export default function LeaveManagementPage() {
       // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
         const bal = userBalances?.find(b => b.leave_type_id === type.id)
+        const configuredEntitlement = bal && Number(bal.total_days) > 0
+          ? Number(bal.total_days)
+          : type.days_per_year === null || type.days_per_year === undefined
+            ? null
+            : Number(type.days_per_year)
+        const usedDays = Number(bal?.used_days || 0)
+        const pendingDays = Number(bal?.pending_days || 0)
         return {
           leave_type_id: type.id,
           leave_type: type,
-          total_days: bal?.total_days || type.days_per_year || 0,
-          used_days: bal?.used_days || 0,
-          pending_days: bal?.pending_days || 0,
-          available_days: (bal?.total_days || type.days_per_year || 0) - (bal?.used_days || 0) - (bal?.pending_days || 0),
+          total_days: configuredEntitlement,
+          used_days: usedDays,
+          pending_days: pendingDays,
+          available_days: configuredEntitlement === null
+            ? null
+            : Math.max(configuredEntitlement - usedDays - pendingDays, 0),
         }
       })
       setBalances(balancesWithTypes)
@@ -143,7 +156,8 @@ export default function LeaveManagementPage() {
       const { data: userRequests } = await supabase
         .from('leave_requests')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('business_id', activeBusinessId)
+        .eq('staff_id', activeStaff.id)
         .order('created_at', { ascending: false })
         .limit(20)
 
@@ -177,6 +191,34 @@ export default function LeaveManagementPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  async function handleCreateLeaveType() {
+    if (!activeBusinessId || !typeForm.name.trim()) {
+      showToast('Enter a leave type name.', 'error')
+      return
+    }
+    const days = typeForm.days_per_year.trim() ? Number(typeForm.days_per_year) : null
+    if (days !== null && (!Number.isInteger(days) || days < 1 || days > 366)) {
+      showToast('Annual allowance must be between 1 and 366 days, or blank for unlimited.', 'error')
+      return
+    }
+    setTypeSubmitting(true)
+    const { error } = await supabase.rpc('create_leave_type', {
+      p_business_id: activeBusinessId,
+      p_name: typeForm.name.trim(),
+      p_days_per_year: days,
+      p_is_paid: typeForm.is_paid,
+    })
+    setTypeSubmitting(false)
+    if (error) {
+      showToast('Could not create leave type: ' + error.message, 'error')
+      return
+    }
+    setTypeForm({ name: '', days_per_year: '', is_paid: true })
+    setShowTypeModal(false)
+    showToast('Leave type created', 'success')
+    void loadData()
   }
 
   async function handleApprove(requestId: string) {
@@ -239,15 +281,32 @@ export default function LeaveManagementPage() {
             <p className="text-sm text-black">Request and manage time off</p>
           </div>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          disabled={!activeStaff?.id || balances.length === 0}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Plus size={16} />
-          Request Leave
-        </button>
+        <div className="flex items-center gap-2">
+          {canManageLeaveTypes && (
+            <button
+              onClick={() => setShowTypeModal(true)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
+            >
+              <Plus size={15} /> Add Leave Type
+            </button>
+          )}
+          <button
+            onClick={() => setShowModal(true)}
+            disabled={!activeStaff?.id || balances.length === 0}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Plus size={16} />
+            Request Leave
+          </button>
+        </div>
       </div>
+
+      {balances.length === 0 && (
+        <div className="mb-6 rounded-xl border border-dashed border-black/15 p-5 text-sm text-black">
+          No leave types are configured for this business yet.
+          {canManageLeaveTypes ? ' Add a leave type to enable requests.' : ' Ask a business owner or admin to configure leave types.'}
+        </div>
+      )}
 
       {/* Balance Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -260,9 +319,9 @@ export default function LeaveManagementPage() {
               />
               <span className="font-medium text-sm">{bal.leave_type.name}</span>
             </div>
-            <div className="text-3xl font-bold mb-1">{bal.available_days}</div>
+            <div className="text-3xl font-bold mb-1">{bal.available_days === null ? '∞' : bal.available_days}</div>
             <div className="text-sm text-black">
-              of {bal.total_days} days available
+              {bal.total_days === null ? 'Unlimited allowance' : 'of ' + bal.total_days + ' days available'}
             </div>
             <div className="mt-2 flex items-center gap-4 text-xs text-black">
               <span>{bal.used_days} used</span>
@@ -436,6 +495,50 @@ export default function LeaveManagementPage() {
       )}
 
       {/* Request Leave Modal */}
+      {showTypeModal && (
+        <AvenizeOverlay onClose={() => setShowTypeModal(false)}>
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-lg font-bold">Add Leave Type</h2>
+              <button onClick={() => setShowTypeModal(false)} aria-label="Close"><X size={18} /></button>
+            </div>
+            <label className="block text-sm font-medium mb-1">Name</label>
+            <input
+              value={typeForm.name}
+              onChange={e => setTypeForm(prev => ({ ...prev, name: e.target.value }))}
+              placeholder="e.g. Annual Leave"
+              maxLength={120}
+              className="w-full rounded-lg border border-black/15 px-3 py-2 mb-4"
+            />
+            <label className="block text-sm font-medium mb-1">Annual allowance</label>
+            <input
+              type="number"
+              min="1"
+              max="366"
+              value={typeForm.days_per_year}
+              onChange={e => setTypeForm(prev => ({ ...prev, days_per_year: e.target.value }))}
+              placeholder="Blank means unlimited"
+              className="w-full rounded-lg border border-black/15 px-3 py-2 mb-4"
+            />
+            <label className="flex items-center gap-2 text-sm mb-5">
+              <input
+                type="checkbox"
+                checked={typeForm.is_paid}
+                onChange={e => setTypeForm(prev => ({ ...prev, is_paid: e.target.checked }))}
+              />
+              Paid leave
+            </label>
+            <button
+              onClick={() => void handleCreateLeaveType()}
+              disabled={typeSubmitting || !typeForm.name.trim()}
+              className="w-full rounded-lg bg-[var(--av-primary, #111111)] text-white py-2 disabled:opacity-50"
+            >
+              {typeSubmitting ? 'Saving…' : 'Create Leave Type'}
+            </button>
+          </div>
+        </AvenizeOverlay>
+      )}
+
       {showModal && (
         <LeaveRequestModal
           leaveTypes={balances.map(b => b.leave_type)}
@@ -482,7 +585,7 @@ function LeaveRequestModal({
       showToast('A valid business, staff identity, and leave type are required.', 'error')
       return
     }
-    if (!form.start_date || !form.end_date || totalDays <= 0 || new Date(form.end_date) < new Date(form.start_date)) {
+    if (!form.start_date || !form.end_date || !Number.isFinite(totalDays) || totalDays <= 0 || new Date(form.end_date) < new Date(form.start_date)) {
       showToast('Choose a valid leave date range.', 'error')
       return
     }
