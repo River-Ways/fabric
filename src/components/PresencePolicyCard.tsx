@@ -10,7 +10,7 @@ export default function PresencePolicyCard() {
   const { staff } = useAuth()
   const { activeBusinessId, accessibleBusinesses } = useBusiness()
   const businessId = activeBusinessId ?? staff?.business_id ?? null
-  const activeRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? staff?.role
+  const activeRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? (businessId === staff?.business_id ? staff?.role : null)
   const { showToast } = useToast()
   const canManage = ['owner','admin'].includes(activeRole || '')
   const [location, setLocation] = useState<any>(null)
