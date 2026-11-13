@@ -531,25 +531,27 @@ BEGIN
     END IF;
   END IF;
 
-  IF TG_TABLE_NAME = 'time_entries' AND NEW.timesheet_id IS NOT NULL
-     AND NOT EXISTS (
-       SELECT 1 FROM public.timesheets ts
-       WHERE ts.id = NEW.timesheet_id
-         AND ts.business_id = NEW.business_id
-         AND ts.staff_id = NEW.staff_id
-     ) THEN
-    RAISE EXCEPTION 'Time entry timesheet must belong to the same staff member and business'
-      USING ERRCODE = '23514';
+  IF TG_TABLE_NAME = 'time_entries' THEN
+    IF NEW.timesheet_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.timesheets ts
+      WHERE ts.id = NEW.timesheet_id
+        AND ts.business_id = NEW.business_id
+        AND ts.staff_id = NEW.staff_id
+    ) THEN
+      RAISE EXCEPTION 'Time entry timesheet must belong to the same staff member and business'
+        USING ERRCODE = '23514';
+    END IF;
   END IF;
 
-  IF TG_TABLE_NAME = 'time_off_requests' AND NEW.approved_by IS NOT NULL
-     AND NOT EXISTS (
-       SELECT 1 FROM public.staff approver
-       WHERE approver.id = NEW.approved_by
-         AND approver.business_id = NEW.business_id
-     ) THEN
-    RAISE EXCEPTION 'Time-off approver must belong to the request business'
-      USING ERRCODE = '23514';
+  IF TG_TABLE_NAME = 'time_off_requests' THEN
+    IF NEW.approved_by IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.staff approver
+      WHERE approver.id = NEW.approved_by
+        AND approver.business_id = NEW.business_id
+    ) THEN
+      RAISE EXCEPTION 'Time-off approver must belong to the request business'
+        USING ERRCODE = '23514';
+    END IF;
   END IF;
 
   RETURN NEW;
