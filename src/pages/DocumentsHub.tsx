@@ -172,7 +172,7 @@ export default function DocumentsHub() {
     } else {
       if (request === requestId.current) setDocuments(data || [])
     }
-    if (businessIdRef.current === targetBusinessId) setLoading(false)
+    if (request === requestId.current) setLoading(false)
   }
 
   const fetchFolders = async () => {
@@ -243,7 +243,9 @@ export default function DocumentsHub() {
   }
 
   const handleUpload = async (files: FileList | null) => {
-    if (!businessId || !files?.length) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId || !files?.length) return
+    const request = requestId.current
     setLoading(true)
     try {
       for (const file of Array.from(files)) {
@@ -275,7 +277,7 @@ export default function DocumentsHub() {
 
         // Keep uploaded business files available to the person-to-person document sharing flow.
         const { error: shareableInsertError } = await supabase.from('company_documents').insert({
-          business_id: businessId,
+          business_id: targetBusinessId,
           title: file.name,
           document_type: documentType,
           file_url: path,
@@ -299,7 +301,7 @@ export default function DocumentsHub() {
       console.error('Document upload failed:', error)
       showToast(error instanceof Error ? error.message : 'Could not upload the document.', 'error')
     } finally {
-      if (request === requestId.current) setLoading(false)
+      if (businessIdRef.current === targetBusinessId) setLoading(false)
     }
   }
 
