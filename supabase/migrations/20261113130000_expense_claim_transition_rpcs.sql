@@ -303,6 +303,9 @@ BEGIN
   END IF;
 
   IF NEW.status IS NOT DISTINCT FROM OLD.status THEN
+    IF OLD.status = 'approved' THEN
+      RAISE EXCEPTION 'Only pending expense claims can be approved' USING ERRCODE = '55000';
+    END IF;
     IF NEW.approved_by IS DISTINCT FROM OLD.approved_by
        OR NEW.approved_at IS DISTINCT FROM OLD.approved_at
        OR NEW.approver_comments IS DISTINCT FROM OLD.approver_comments
