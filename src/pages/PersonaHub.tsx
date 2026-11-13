@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import {
   UserCircle, Loader2, Target, Compass, Repeat, BookOpen
@@ -21,7 +21,7 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
 ]
 
 export default function PersonaHub() {
-  const { staff } = useAuth()
+  const { businessId } = useExperienceContext()
   const dbState = useDbState()
   const [tab, setTab] = useState<Tab>('profiles')
   return (
@@ -45,10 +45,10 @@ export default function PersonaHub() {
         ))}
       </div>
 
-      {tab === 'profiles' && <ProfilesTab bid={staff?.business_id} />}
-      {tab === 'needs' && <NeedsTab bid={staff?.business_id} />}
-      {tab === 'journeys' && <JourneysTab bid={staff?.business_id} />}
-      {tab === 'discovery' && <DiscoveryTab bid={staff?.business_id} />}
+      {tab === 'profiles' && <ProfilesTab bid={businessId} />}
+      {tab === 'needs' && <NeedsTab bid={businessId} />}
+      {tab === 'journeys' && <JourneysTab bid={businessId} />}
+      {tab === 'discovery' && <DiscoveryTab bid={businessId} />}
     </div>
   )
 }
