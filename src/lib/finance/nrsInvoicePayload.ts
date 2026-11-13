@@ -144,7 +144,7 @@ function validateParty(party: NrsPartyInput, code: string): NrsPartyPayload {
 
   return {
     party_name: required(party.partyName, code, 255),
-    tin: required(party.tin, code, 100),
+    tin: required(party.tin, code, 13),
     email,
     ...(telephone ? { telephone } : {}),
     ...(party.businessDescription?.trim()
