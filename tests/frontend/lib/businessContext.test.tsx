@@ -118,8 +118,8 @@ describe('useTeamLimit active-business scoping', () => {
     const { result } = renderHook(() => useTeamLimit('active-business-b'))
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    expect(mocks.filters).toContain(['business_entitlements', 'business_id', 'active-business-b'])
-    expect(mocks.filters).toContain(['staff', 'business_id', 'active-business-b'])
+    expect(mocks.filters).toContainEqual(['business_entitlements', 'business_id', 'active-business-b'])
+    expect(mocks.filters).toContainEqual(['staff', 'business_id', 'active-business-b'])
     expect(result.current.currentCount).toBe(2)
     expect(result.current.limit).toBe(7)
   })
