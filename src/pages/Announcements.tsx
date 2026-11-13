@@ -92,6 +92,7 @@ export default function AnnouncementsPage() {
 
   async function handleCreate(data: Partial<Announcement>) {
     if (!businessId || !isAdmin) return
+    if (accessibleBusinesses.length !== 1) { showToast('Publishing is paused until the announcement insert trigger accepts explicit business scope.', 'error'); return }
 
     try {
       if (editing) {
