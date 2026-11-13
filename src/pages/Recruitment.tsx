@@ -77,7 +77,7 @@ const APPLICATION_STATUS_COLORS = {
 
 export default function RecruitmentPage() {
   const { staff } = useAuth()
-  const { activeBusinessId } = useBusiness()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId
   const { showToast } = useToast()
   const [activeStaff, setActiveStaff] = useState<{ id: string; role: string } | null>(null)
@@ -121,6 +121,13 @@ export default function RecruitmentPage() {
     setStages([])
     setActiveTab('postings')
 
+    if (businessLoading) {
+      return () => {
+        cancelled = true
+        if (workspaceGeneration.current === generation) workspaceGeneration.current++
+      }
+    }
+
     if (!businessId || !staff?.user_id) {
       setLoading(false)
       return () => {
@@ -153,7 +160,7 @@ export default function RecruitmentPage() {
       cancelled = true
       if (workspaceGeneration.current === generation) workspaceGeneration.current++
     }
-  }, [businessId, staff?.user_id])
+  }, [businessId, businessLoading, staff?.user_id])
 
   async function fetchPostings(generation = workspaceGeneration.current) {
     if (!businessId) return
