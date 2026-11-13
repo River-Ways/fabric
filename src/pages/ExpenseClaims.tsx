@@ -386,6 +386,8 @@ export default function ExpenseClaimsPage() {
       {showModal && (
         <ExpenseModal
           categories={categories}
+          businessId={businessId}
+          activeStaff={activeStaff}
           onClose={() => setShowModal(false)}
           onSuccess={() => { setShowModal(false); loadData() }}
         />
@@ -407,13 +409,14 @@ function StatCard({ title, value, icon, color }: any) {
 }
 
 function ExpenseModal({
-  categories, onClose, onSuccess
+  categories, businessId, activeStaff, onClose, onSuccess
 }: {
   categories: ExpenseCategory[]
+  businessId: string | null
+  activeStaff: { id: string } | null
   onClose: () => void
   onSuccess: () => void
 }) {
-  const { staff } = useAuth()
   const [form, setForm] = useState({
     category_id: categories[0]?.id || '',
     amount: '',
@@ -425,7 +428,7 @@ function ExpenseModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!activeStaff?.id) return
+    if (!businessId || !activeStaff?.id) return
 
     setSubmitting(true)
     try {
