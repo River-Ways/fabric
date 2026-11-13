@@ -189,6 +189,7 @@ impl Render for AvenizeDesktop {
                             )
                             .child(attention_list(selected_section)),
                     )
+                    .child(workspace_detail_panel(selected_section))
                     .child(
                         div()
                             .text_xs()
@@ -322,6 +323,103 @@ fn attention_row(label: &'static str) -> impl IntoElement {
         .py_2()
         .child(div().size(px(6.0)).rounded_full().bg(rgb(0xD7FB69)))
         .child(div().text_sm().text_color(rgb(0xD5DDD7)).child(label))
+}
+
+fn workspace_detail_panel(section: DesktopSection) -> impl IntoElement {
+    let (title, description, rows) = workspace_detail_content(section);
+
+    div()
+        .id("workspace-detail-panel")
+        .role(Role::Region)
+        .aria_label(title)
+        .flex()
+        .flex_col()
+        .gap_3()
+        .bg(rgb(0x19221C))
+        .rounded_lg()
+        .p_5()
+        .child(div().text_lg().text_color(rgb(0xF1F5F1)).child(title))
+        .child(
+            div()
+                .text_sm()
+                .text_color(rgb(0x9AA79E))
+                .child(description),
+        )
+        .children(rows.into_iter().map(|(label, detail)| {
+            div()
+                .id(label)
+                .flex()
+                .flex_col()
+                .gap_1()
+                .py_2()
+                .child(div().text_sm().text_color(rgb(0xD7FB69)).child(label))
+                .child(div().text_xs().text_color(rgb(0x9AA79E)).child(detail))
+        }))
+}
+
+fn workspace_detail_content(
+    section: DesktopSection,
+) -> (
+    &'static str,
+    &'static str,
+    [(&'static str, &'static str); 3],
+) {
+    match section {
+        DesktopSection::Overview => (
+            "Business command centre",
+            "A consolidated view of the areas that shape business performance.",
+            [
+                ("Business health", "Performance indicators across the organisation."),
+                ("Strategic priorities", "Important decisions and commitments."),
+                ("Recent activity", "A timeline of meaningful business events."),
+            ],
+        ),
+        DesktopSection::Finance => (
+            "Financial workspace",
+            "A structured view of the financial work that needs attention.",
+            [
+                ("Cash flow", "Incoming and outgoing cash movement."),
+                ("Invoices and receivables", "Customer balances and payment status."),
+                ("Bills and payables", "Supplier obligations and due dates."),
+            ],
+        ),
+        DesktopSection::Customers => (
+            "Customer relationship workspace",
+            "A structured view of the complete customer relationship.",
+            [
+                ("Customer directory", "Profiles, contacts and relationship history."),
+                ("Sales pipeline", "Opportunities, stages and expected outcomes."),
+                ("Follow-up centre", "Customer commitments and next actions."),
+            ],
+        ),
+        DesktopSection::Projects => (
+            "Project delivery workspace",
+            "A structured view of work from commitment through completion.",
+            [
+                ("Project portfolio", "Project ownership, status and objectives."),
+                ("Tasks and milestones", "Delivery stages, deadlines and assignments."),
+                ("Risks and blockers", "Issues requiring intervention."),
+            ],
+        ),
+        DesktopSection::People => (
+            "People operations workspace",
+            "A structured view of workforce operations and responsibilities.",
+            [
+                ("Team directory", "People, roles and organisational structure."),
+                ("Leave and attendance", "Requests, time records and approvals."),
+                ("Payroll readiness", "Review and preparation checkpoints."),
+            ],
+        ),
+        DesktopSection::Inventory => (
+            "Inventory operations workspace",
+            "A structured view of stock and purchasing activity.",
+            [
+                ("Stock catalogue", "Products, quantities and locations."),
+                ("Replenishment", "Reorder points and purchasing requirements."),
+                ("Stock movement", "Receipts, adjustments and transfers."),
+            ],
+        ),
+    }
 }
 
 fn section_heading(section: DesktopSection) -> &'static str {
