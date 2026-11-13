@@ -297,6 +297,11 @@ DECLARE
   v_actor public.staff%ROWTYPE;
   v_actor_count INTEGER;
 BEGIN
+  IF NEW.business_id IS DISTINCT FROM OLD.business_id
+     OR NEW.staff_id IS DISTINCT FROM OLD.staff_id THEN
+    RAISE EXCEPTION 'Expense claim tenant identity is immutable' USING ERRCODE = '42501';
+  END IF;
+
   IF NEW.status IS NOT DISTINCT FROM OLD.status THEN
     IF NEW.approved_by IS DISTINCT FROM OLD.approved_by
        OR NEW.approved_at IS DISTINCT FROM OLD.approved_at
@@ -307,6 +312,13 @@ BEGIN
        OR NEW.reimbursed_by IS DISTINCT FROM OLD.reimbursed_by
        OR NEW.reimbursed_at IS DISTINCT FROM OLD.reimbursed_at
        OR NEW.payment_reference IS DISTINCT FROM OLD.payment_reference THEN
+      IF OLD.status = 'approved' AND (
+        NEW.approved_by IS DISTINCT FROM OLD.approved_by
+        OR NEW.approved_at IS DISTINCT FROM OLD.approved_at
+        OR NEW.approver_comments IS DISTINCT FROM OLD.approver_comments
+      ) THEN
+        RAISE EXCEPTION 'Only pending expense claims can be approved' USING ERRCODE = '55000';
+      END IF;
       RAISE EXCEPTION 'Expense audit fields can only change during a legal state transition'
         USING ERRCODE = '42501';
     END IF;
@@ -321,9 +333,7 @@ BEGIN
     FROM public.staff s
    WHERE s.id = OLD.staff_id;
   IF v_target_business_id IS NULL
-     OR (OLD.business_id IS NOT NULL AND OLD.business_id IS DISTINCT FROM v_target_business_id)
-     OR NEW.business_id IS DISTINCT FROM OLD.business_id
-     OR NEW.staff_id IS DISTINCT FROM OLD.staff_id THEN
+     OR (OLD.business_id IS NOT NULL AND OLD.business_id IS DISTINCT FROM v_target_business_id) THEN
     RAISE EXCEPTION 'Expense claim tenant identity is immutable' USING ERRCODE = '42501';
   END IF;
 
