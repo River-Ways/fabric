@@ -105,6 +105,7 @@ export function useExperienceContext(): ExperienceContext {
     }
     const bid = businessId
     const cached = businessProfileCache.get(bid)
+    setProfile(cached ?? null)
     if (cached) {
       setProfile(cached)
       setProfileLoading(false)
