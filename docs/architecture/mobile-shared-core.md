@@ -34,7 +34,7 @@ Clients must persist and exchange stable keys, not display labels. UI rendering,
 
 ## Binding strategy
 
-The intended next step is a dedicated `avenize-mobile-bridge` crate using UniFFI (subject to a pinned-version compatibility proof). Keep FFI-specific annotations and generated code out of `avenize-core`.
+The intended next step is a dedicated `avenize-mobile-bridge` crate using UniFFI 0.32.2 as the current candidate pin. UniFFI supports generated Kotlin and Swift bindings, but remains pre-1.0; pin the complete toolchain and prove generation/build compatibility before adopting it. Keep FFI-specific annotations and generated code out of `avenize-core`.
 
 Initial bridge surface should be deliberately small and value-oriented:
 
