@@ -239,6 +239,35 @@ describe('production crash and tenant-switch regressions', () => {
     expect(projectSettings).not.toMatch(/staff\??\.business_id/)
   })
 
+  it('Sarah edge functions require an unambiguous active business membership', () => {
+    const security = read('supabase/functions/_shared/security.ts')
+    expect(security).toMatch(/resolveBusinessMembership\(/)
+    expect(security).toMatch(/if \(requestedBusinessId\) query = query\.eq\('business_id', requestedBusinessId\)/)
+    expect(security).toMatch(/await query\.limit\(2\)/)
+    expect(security).toMatch(/data\.length !== 1/)
+
+    for (const path of [
+      'supabase/functions/ask-avenize/index.ts',
+      'supabase/functions/sarah-plan/index.ts',
+      'supabase/functions/sarah-execute/index.ts',
+      'supabase/functions/sarah-approval/index.ts',
+      'supabase/functions/sarah-adjudicate/index.ts',
+      'supabase/functions/sarah-delegate/index.ts',
+      'supabase/functions/sarah-decision/index.ts',
+      'supabase/functions/sarah-specialist-run/index.ts',
+    ]) {
+      const src = read(path)
+      expect(src).toMatch(/resolveBusinessMembership/)
+      expect(src).not.toMatch(/\.limit\(1\)\.maybeSingle\(\)/)
+    }
+
+    const assistant = read('src/pages/AskAvenize.tsx')
+    expect(assistant).toMatch(/business_id: businessId/)
+    expect(assistant).toMatch(/executeSarahPlanNode\(businessId/)
+    expect(assistant).toMatch(/requestSarahApproval\(businessId/)
+    expect(assistant).not.toMatch(/staff\?\.business_id/)
+  })
+
   it('audit events retain the workspace active when the event was queued', () => {
     const audit = read('src/lib/auditLogger.ts')
     expect(audit).toMatch(/setBusinessContext\(businessId: string \| null, userId: string \| null\)/)
