@@ -269,7 +269,7 @@ export default function Dashboard() {
       setActivities(dealActs.length > 0 ? dealActs : invActs)
       setLoading(false)
     }
-    load().catch(() => { setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.'); setLoading(false) })
+    load().catch(() => { if (!cancelled) { setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.'); setLoading(false) } })
     return () => { cancelled = true }
   }, [businessId, experienceLoading, hasFinance, hasCRM, hasInventory, hasProjects])
 
