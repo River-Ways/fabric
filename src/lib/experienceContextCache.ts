@@ -1,10 +1,8 @@
-export interface CachedBusinessProfile {
-  industry: string | null
-  companySize: number
-}
+// Shared in-memory cache for business-scoped experience profiles.
+// Kept separate from React contexts to avoid a BusinessContext/useExperienceContext
+// module cycle when business switching invalidates cached experience data.
+export const businessProfileCache = new Map<string, unknown>()
 
-export const businessProfileCache = new Map<string, CachedBusinessProfile>()
-
-export function clearExperienceContextCache() {
+export function clearExperienceContextCache(): void {
   businessProfileCache.clear()
 }
