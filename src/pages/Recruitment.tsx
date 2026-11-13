@@ -265,7 +265,7 @@ export default function RecruitmentPage() {
         const { error } = await supabase
           .from('job_postings')
           .update(formData)
-          .eq('id', editingPosting.id)
+          .eq('id', editingPosting.id).eq('business_id', businessId)
 
         if (error) throw error
         showToast('Job posting updated', 'success')
@@ -297,7 +297,7 @@ export default function RecruitmentPage() {
       const { error } = await supabase
         .from('job_postings')
         .delete()
-        .eq('id', id)
+        .eq('id', id).eq('business_id', businessId)
 
       if (error) throw error
       showToast('Job posting deleted', 'success')
@@ -535,7 +535,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to publish posting', 'error'); return }
                                     showToast('Posting published', 'success')
                                     fetchPostings()
@@ -549,7 +549,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to close posting', 'error'); return }
                                     showToast('Posting closed', 'success')
                                     fetchPostings()
