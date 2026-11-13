@@ -81,6 +81,7 @@ function setThemeVariables(branding: Branding) {
     }
 
     setBranding(DEFAULT_BRANDING)
+    setSaving(false)
     setError(null)
     if (!businessId) {
       setLoading(false)
