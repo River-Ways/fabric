@@ -64,23 +64,34 @@ Not yet verified: tables whose tenancy is expressed only through a parent FK (no
 `072`, but the invariant cannot see such tables. Live cross-tenant probes through
 RPCs, edge functions, exports and background jobs are still unverified.
 
-## P0-6 — Payment and subscription lifecycle (source review)
+## P0-6 — Payment and subscription lifecycle (remediation candidate)
 
-Read `supabase/functions/paystack-webhook/index.ts` end to end. Verified by
-inspection:
+The original source review identified a critical retry defect: the webhook and
+browser verifier independently performed settlement, and a ledger row already
+marked `success` could be treated as eligible to repeat invoice/accounting side
+effects after a partial failure.
 
-| Control | Evidence | Status |
+The isolated remediation candidate now routes Paystack webhook, browser return,
+owner/admin reconciliation, and cron reconciliation through one service-role-only
+`settle_paystack_payment` database RPC. That RPC locks the ledger row, applies
+invoice/subscription/accounting writes, and marks settlement complete in one
+transaction. A separate `settlement_state` distinguishes completed settlement
+from ambiguous legacy success rows, which are quarantined for manual reconciliation.
+
+| Control | Candidate implementation | Verification status |
 | --- | --- | --- |
-| Signature verification | HMAC check on the raw body before any parse; rejects with 401. | verified working |
-| Event idempotency | `payment_webhook_events` insert keyed on `provider:event_id`, unique-constrained; duplicate insert short-circuits. | verified working |
-| Replay safety | Ledger claim is a compare-and-swap (`.eq('status','pending')`), so a second delivery cannot double-credit. | verified working |
-| Amount/currency match | Compares provider `requested_amount`/`amount`/`currency` against the stored ledger row; mismatch → failed, no credit. | verified working |
-| Invoice settlement | Recomputes `amount_paid` + `balance` from stored total; sets `paid`/`partially_paid`. | verified working |
-| Canonical ledger | Inserts into `payments` with `idempotency_key = paystack:<reference>` and tolerates unique-violation (23505). | verified working |
-| Subscription entitlement | Upserts `business_subscriptions` on `business_id`; records `subscription_payments` guarded on `provider_payment_id`. | verified working |
+| Signature verification | HMAC-SHA512 on raw webhook body, then Paystack provider re-verification. | source-reviewed; runtime test pending |
+| Provider amount/currency | Requested amount must match the canonical ledger; gross charge may include customer-paid fees; currency is normalized. | unit test added; execution pending |
+| Shared settlement | Webhook, browser, admin reconcile, and cron call the same database RPC. | source-reviewed; PostgreSQL execution pending |
+| Concurrency/retry | Ledger row lock; settlement completion state; unique accounting idempotency key and provider-scoped subscription payment key. | DB regression added; execution pending |
+| Invoice accounting | Payment receipt and invoice balance/status update commit in one transaction. | DB regression added; execution pending |
+| Subscription entitlement | Subscription, subscription payment, accounting receipt, and ledger completion commit together. | DB regression added; execution pending |
+| Legacy rows | Former success rows with unknown downstream completion become `needs_reconciliation`; they are not replayed. | migration assertion added; live reconciliation pending |
 
-Not verified: a controlled real-payment end-to-end proof. It needs an E2E test
-account or `SUPABASE_SERVICE_ROLE_KEY` and is deliberately last.
+This is not a production certification. PostgreSQL 15/17 fresh and repeat replay,
+the database regressions, Edge Function typecheck, and a provider-backed E2E
+journey remain required. No live payment is part of this change.
+
 
 ## P0-4 / P0-5 — Not yet verified in this pass
 
@@ -117,7 +128,7 @@ intends, and export/drill-down paths that bypass `Reports.tsx`.
 | --- | --- | --- |
 | Canonical ledger | `payments` table carries the business-scoped payment ledger with an authoritative `date` column (verified via `\d public.payments` on the migrated database). | verified working |
 | Server-derived invoice totals | `create_invoice` / `record_invoice_payment` (migration `20260818140000`, hardened by `20260914172208`, `20261003000003`) recompute `amount_paid` + `balance` server-side from the stored total; the client never supplies `balance`. | verified working |
-| Payment idempotency | `record_invoice_payment` dedupes on `(business_id, invoice_id, reference)` and rejects `PAYMENT_REFERENCE_CONFLICT`. | verified working |
+| Payment idempotency | Candidate `record_invoice_payment` serializes and dedupes on `(business_id, reference)` and rejects cross-invoice/reference conflicts. | DB regression added; execution pending |
 | Period payment metric | `Reports.tsx` previously had no payment-date figure. Added "Payments received in period" sourced from invoice-linked `payments` records filtered by `payments.date` — the canonical payment date — instead of relying on invoice `updated_at`. | fixed and tested |
 | Invoice "paid in period" | Still uses invoice `updated_at` as a proxy; the `invoices` table has no dedicated `paid_at`. The UI now states this explicitly rather than implying a true payment date. | partial (blocked on schema) |
 
