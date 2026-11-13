@@ -182,6 +182,7 @@ DECLARE
   v_balance public.leave_balances%ROWTYPE;
   v_request public.leave_requests%ROWTYPE;
   v_actor_count INTEGER;
+  v_request_status TEXT;
   v_year INTEGER;
   v_entitlement NUMERIC(5,1);
   v_used NUMERIC(5,1);
@@ -229,6 +230,7 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Leave type is not available for this business' USING ERRCODE = '23503';
   END IF;
+  v_request_status := CASE WHEN COALESCE(v_type.requires_approval, true) THEN 'pending' ELSE 'approved' END;
 
   IF EXISTS (
     SELECT 1 FROM public.leave_requests lr
@@ -258,19 +260,24 @@ BEGIN
 
   INSERT INTO public.leave_requests (
     business_id, staff_id, leave_type_id, start_date, end_date,
-    total_days, days_requested, half_day, half_day_period, reason, status
+    total_days, days_requested, half_day, half_day_period, reason, status,
+    approved_by, approved_at
   ) VALUES (
     p_business_id, v_actor.id, p_leave_type_id, p_start_date, p_end_date,
     p_total_days, p_total_days, COALESCE(p_half_day, false),
-    CASE WHEN p_half_day THEN p_half_day_period ELSE NULL END,
-    NULLIF(btrim(p_reason), ''), 'pending'
+    CASE WHEN COALESCE(p_half_day, false) THEN p_half_day_period ELSE NULL END,
+    NULLIF(btrim(p_reason), ''), v_request_status,
+    CASE WHEN v_request_status = 'approved' THEN v_actor.id ELSE NULL END,
+    CASE WHEN v_request_status = 'approved' THEN NOW() ELSE NULL END
   )
   RETURNING * INTO v_request;
 
   INSERT INTO public.leave_balances (
     staff_id, leave_type_id, year, total_days, used_days, pending_days
   ) VALUES (
-    v_actor.id, p_leave_type_id, v_year, COALESCE(v_entitlement, 0), 0, p_total_days
+    v_actor.id, p_leave_type_id, v_year, COALESCE(v_entitlement, 0),
+    CASE WHEN v_request_status = 'approved' THEN p_total_days ELSE 0 END,
+    CASE WHEN v_request_status = 'pending' THEN p_total_days ELSE 0 END
   )
   ON CONFLICT (staff_id, leave_type_id, year)
   DO UPDATE SET
