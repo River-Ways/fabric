@@ -4,6 +4,7 @@ import { useAuth, type Staff } from './AuthContext'
 import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
 import { useBusiness } from './BusinessContext'
+import { businessProfileCache } from './experienceContextCache'
 
 /**
  * Experience Context — the single authoritative context the whole app should
@@ -92,7 +93,7 @@ export function useExperienceContext(): ExperienceContext {
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<BusinessProfile | null>(
-    businessId ? businessProfileCache.get(businessId) ?? null : null,
+    businessId ? (businessProfileCache.get(businessId) as BusinessProfile | undefined) ?? null : null,
   )
   const [profileLoading, setProfileLoading] = useState(!profile)
 
