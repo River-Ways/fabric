@@ -85,7 +85,7 @@ BEGIN
   END IF;
 
   IF NOT FOUND OR v_staff.business_id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin', 'manager') THEN
+     OR COALESCE(v_staff.role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
 
@@ -94,7 +94,7 @@ BEGIN
   -- A manager may create for themselves. Cross-employee attribution is a
   -- delegation capability reserved to owner/admin, not a caller-controlled ID.
   IF p_staff_id IS NOT NULL AND p_staff_id IS DISTINCT FROM v_staff.id
-     AND v_staff.role NOT IN ('owner', 'admin') THEN
+     AND COALESCE(v_staff.role, '') NOT IN ('owner', 'admin') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
   IF p_staff_id IS NOT NULL AND NOT EXISTS (
@@ -239,7 +239,7 @@ BEGIN
   END IF;
 
   IF NOT FOUND OR v_staff.business_id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin') THEN
+     OR COALESCE(v_staff.role, '') NOT IN ('owner', 'admin') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
 
