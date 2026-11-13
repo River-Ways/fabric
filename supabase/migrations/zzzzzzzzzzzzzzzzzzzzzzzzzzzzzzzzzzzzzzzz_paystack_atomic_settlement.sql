@@ -57,7 +57,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.subscription_payments
     WHERE provider_payment_id IS NOT NULL
-    GROUP BY provider_payment_id
+    GROUP BY provider, provider_payment_id
     HAVING COUNT(*) > 1
   ) THEN
     RAISE EXCEPTION 'duplicate subscription_payments.provider_payment_id values must be reconciled before unique index creation';
@@ -70,7 +70,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS payments_idempotency_key_uidx
   WHERE idempotency_key IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS subscription_payments_provider_payment_id_uidx
-  ON public.subscription_payments (provider_payment_id)
+  ON public.subscription_payments (provider, provider_payment_id)
   WHERE provider_payment_id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION public.settle_paystack_payment(
@@ -117,7 +117,7 @@ BEGIN
      OR p_requested_amount_cents <= 0
      OR p_provider_amount_cents < p_requested_amount_cents
      OR upper(COALESCE(p_currency, '')) = ''
-     OR p_source NOT IN ('webhook', 'browser_return', 'reconciliation')
+     OR COALESCE(p_source, '') NOT IN ('webhook', 'browser_return', 'reconciliation')
      OR jsonb_typeof(COALESCE(p_provider_metadata, '{}'::jsonb)) <> 'object' THEN
     RETURN jsonb_build_object('ok', false, 'error', 'INVALID_SETTLEMENT_INPUT');
   END IF;
@@ -248,7 +248,7 @@ BEGIN
       v_tx.amount_cents, v_tx.currency, 'successful',
       v_plan_name || ' plan (' || v_cycle || ')', v_paid_at
     )
-    ON CONFLICT (provider_payment_id)
+    ON CONFLICT (provider, provider_payment_id)
       WHERE provider_payment_id IS NOT NULL
       DO NOTHING;
   ELSE
@@ -265,6 +265,9 @@ BEGIN
 
     IF NOT FOUND THEN
       RETURN jsonb_build_object('ok', false, 'error', 'INVOICE_NOT_FOUND');
+    END IF;
+    IF v_invoice.status IN ('cancelled', 'paid') THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'INVOICE_NOT_PAYABLE');
     END IF;
 
     v_balance := GREATEST(
