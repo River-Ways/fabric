@@ -12,6 +12,8 @@ interface AuditLogEntry {
   oldValues?: Record<string, any>
   newValues?: Record<string, any>
   metadata?: Record<string, any>
+  businessId?: string | null
+  userId?: string | null
 }
 
 class AuditLogger {
@@ -37,11 +39,9 @@ class AuditLogger {
   setBusinessContext(businessId: string | null, userId: string | null): void {
     this.activeBusinessId = businessId
     this.activeBusinessContextResolved = true
-    if (this.cachedUserId !== userId) {
-      this.cachedUserId = userId
-      this.identityResolved = !!userId
-      this.cachedBusinessId = null
-    }
+    if (this.cachedUserId !== userId) this.cachedBusinessId = null
+    this.cachedUserId = userId
+    this.identityResolved = true
   }
 
   // Fallback only when the logger is used outside BusinessProvider. Never
@@ -69,7 +69,15 @@ class AuditLogger {
   }
 
   async log(entry: AuditLogEntry) {
-    this.queue.push(entry)
+    // Snapshot the tenant/user at event time. A later workspace switch must
+    // never reattribute queued audit events to the newly selected business.
+    this.queue.push({
+      ...entry,
+      businessId: entry.businessId !== undefined
+        ? entry.businessId
+        : this.activeBusinessContextResolved ? this.activeBusinessId : undefined,
+      userId: entry.userId !== undefined ? entry.userId : this.cachedUserId,
+    })
 
     if (this.queue.length >= this.BATCH_SIZE) {
       await this.flush()
@@ -125,8 +133,8 @@ class AuditLogger {
     try {
       for (const entry of entries) {
         await supabase.rpc('record_audit', {
-          p_business_id: this.activeBusinessContextResolved ? this.activeBusinessId : this.cachedBusinessId,
-          p_user_id: this.cachedUserId,
+          p_business_id: entry.businessId !== undefined ? entry.businessId : this.cachedBusinessId,
+          p_user_id: entry.userId !== undefined ? entry.userId : this.cachedUserId,
           p_action: entry.action,
           p_entity_type: entry.entityType,
           p_entity_id: entry.entityId,
