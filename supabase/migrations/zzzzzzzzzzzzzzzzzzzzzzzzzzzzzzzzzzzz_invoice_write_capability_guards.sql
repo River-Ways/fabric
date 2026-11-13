@@ -27,7 +27,7 @@ BEGIN
       FROM public.staff AS s
      WHERE s.user_id = auth.uid()
        AND s.business_id = NEW.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
      ORDER BY CASE s.role
        WHEN 'owner' THEN 5 WHEN 'admin' THEN 4 WHEN 'manager' THEN 3
        WHEN 'team_lead' THEN 2 ELSE 1 END DESC
@@ -53,7 +53,7 @@ BEGIN
       FROM public.staff AS s
      WHERE s.user_id = auth.uid()
        AND s.business_id = NEW.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
      ORDER BY CASE s.role
        WHEN 'owner' THEN 5 WHEN 'admin' THEN 4 ELSE 1 END DESC
      LIMIT 1;
@@ -80,7 +80,7 @@ BEGIN
       FROM public.staff AS s
      WHERE s.user_id = auth.uid()
        AND s.business_id = NEW.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
      ORDER BY CASE s.role
        WHEN 'owner' THEN 5 WHEN 'admin' THEN 4 ELSE 1 END DESC
      LIMIT 1;
