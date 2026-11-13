@@ -200,7 +200,7 @@ export default function DataExportPage() {
   }
 
   async function handleExport() {
-    if (!businessId) return
+    if (!businessId || !staff?.user_id) return
     setExporting(true)
 
     try {
