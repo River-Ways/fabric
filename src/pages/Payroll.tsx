@@ -211,9 +211,10 @@ export default function PayrollPage() {
 
   async function viewRunDetails(run: PayrollRun) {
     if (!businessId || run.business_id !== businessId) return
+    const request = requestId.current
     setSelectedRun(run)
     await fetchPayrollItems(run.id)
-    setShowDetailModal(true)
+    if (request === requestId.current) setShowDetailModal(true)
   }
 
   async function handleSubmit(e: React.FormEvent) {
