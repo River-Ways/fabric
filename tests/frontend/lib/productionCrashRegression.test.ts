@@ -52,6 +52,25 @@ describe('production crash and tenant-switch regressions', () => {
     expect(usage).not.toMatch(/staff\.business_id/)
   })
 
+  it('tool access is resolved from the active business membership and fails closed', () => {
+    const access = read('src/lib/useToolAccess.ts')
+    expect(access).toMatch(/supabase\.rpc\('get_current_membership'\)/)
+    expect(access).toMatch(/membership\.business_id === businessId && membership\.is_active === true/)
+    expect(access).toMatch(/resolveBusinessTools\(activeBusinessId, membership\.id\)/)
+    expect(access).toMatch(/hasAccess: false, error: 'Failed to verify tool access'/)
+    expect(access).not.toMatch(/staff\.business_id/)
+    expect(access).not.toMatch(/setHasAccess\(true\)[\s\S]{0,100}catch/)
+  })
+
+  it('experience context derives role and company profile from the active business', () => {
+    const src = read('src/lib/useExperienceContext.ts')
+    expect(src).toMatch(/const \{ activeBusinessId, loading: businessLoading \} = useBusiness\(\)/)
+    expect(src).toMatch(/membership\.business_id === bid && membership\.is_active === true/)
+    expect(src).toMatch(/role: activeRole/)
+    expect(src).toMatch(/businessId: activeBusinessId/)
+    expect(src).not.toMatch(/staff\?\.business_id/)
+  })
+
   it('Meetings clears old tenant data and scopes all meeting mutations', () => {
     const src = read('src/pages/Meetings.tsx')
     expect(src).toMatch(/const businessId=activeBusinessId/)
