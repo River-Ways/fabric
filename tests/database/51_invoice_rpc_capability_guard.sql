@@ -50,4 +50,107 @@ BEGIN
 END;
 $test$;
 
+-- Direct RPC negative controls: the database must reject roles that the
+-- frontend matrix does not authorize, even when callers bypass the UI.
+DO $fixture$
+DECLARE
+  trigger_row record;
+BEGIN
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+
+  INSERT INTO public.organizations (id, name)
+  VALUES ('e5100000-0000-7000-8000-000000000001', 'Invoice Capability Probe')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.businesses (id, name, organization_id)
+  VALUES ('e5100000-0000-7000-8000-000000000002',
+          'Invoice Capability Probe', 'e5100000-0000-7000-8000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO auth.users (id, email)
+  VALUES
+    ('e5100000-0000-7000-8000-000000000003', 'invoice-staff@probe.test'),
+    ('e5100000-0000-7000-8000-000000000004', 'invoice-manager@probe.test')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.staff (
+    id, business_id, user_id, name, full_name, email, role,
+    member_kind, active, is_active
+  ) VALUES
+    ('e5100000-0000-7000-8000-000000000005',
+     'e5100000-0000-7000-8000-000000000002',
+     'e5100000-0000-7000-8000-000000000003',
+     'Invoice Staff', 'Invoice Staff', 'invoice-staff@probe.test',
+     'staff', 'staff', true, true),
+    ('e5100000-0000-7000-8000-000000000006',
+     'e5100000-0000-7000-8000-000000000002',
+     'e5100000-0000-7000-8000-000000000004',
+     'Invoice Manager', 'Invoice Manager', 'invoice-manager@probe.test',
+     'manager', 'staff', true, true)
+  ON CONFLICT (id) DO NOTHING;
+
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+END;
+$fixture$;
+
+DO $negative$
+DECLARE
+  v_result jsonb;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e5100000-0000-7000-8000-000000000003', 'role', 'authenticated')::text,
+    false
+  );
+
+  v_result := public.create_invoice(
+    'Unauthorized staff invoice',
+    '[{"description":"probe","quantity":1,"unit_price":1}]'::jsonb
+  );
+  IF v_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff created an invoice through the direct RPC';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e5100000-0000-7000-8000-000000000004', 'role', 'authenticated')::text,
+    false
+  );
+
+  v_result := public.record_invoice_payment(
+    'e5100000-0000-7000-8000-000000000099',
+    1,
+    'manual',
+    'invoice-capability-probe'
+  );
+  IF v_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    RAISE EXCEPTION 'TEST FAIL: manager recorded an invoice payment through the direct RPC';
+  END IF;
+
+  RAISE NOTICE 'PASS: unauthorized direct invoice RPC calls are denied';
+END;
+$negative$;
+
 ROLLBACK;
