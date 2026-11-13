@@ -20,7 +20,7 @@ type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'pe
 export default function HumanResources() {
   const { staff } = useAuth()
   const { activeBusinessId, loading: businessLoading } = useBusiness()
-  const businessId = activeBusinessId
+  const businessId = activeBusinessId ?? undefined
   const [activeStaff, setActiveStaff] = useState<{ id: string; role: string } | null>(null)
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
 
