@@ -88,6 +88,19 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: anonymous role can execute a chat membership RPC';
   END IF;
 
+  SELECT pg_get_functiondef('public.record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb)'::regprocedure)
+    INTO v_def;
+  IF v_def NOT LIKE '%p_user_id IS DISTINCT FROM auth.uid()%'
+     OR v_def NOT LIKE '%p_business_id%'
+     OR v_def NOT LIKE '%s.business_id = p_business_id%' THEN
+    RAISE EXCEPTION 'TEST FAIL: audit RPC does not bind actor identity and business to the caller';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb)'::regprocedure, 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.record_audit(uuid,uuid,text,text,uuid,jsonb,jsonb)'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: audit RPC execute grants are not authenticated-only';
+  END IF;
+
   RAISE NOTICE 'ok: chat RPCs and write policies are scoped to the authenticated user's business membership';
 END
 $chat_scope$;
