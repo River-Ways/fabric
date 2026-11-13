@@ -288,18 +288,37 @@ BEGIN
         v_mismatches;
     END IF;
 
-    -- Remove all old row policies before locking down the archived table.
-    FOR v_policy IN
-      SELECT policyname
-      FROM pg_policies
-      WHERE schemaname = 'public' AND tablename = 'payroll_entries'
-    LOOP
-      EXECUTE format('DROP POLICY %I ON public.payroll_entries', v_policy.policyname);
-    END LOOP;
+    -- Snapshot every source column, including the source's generated totals,
+    -- into a plain immutable-value archive. CTAS is intentional: the archive
+    -- retains the exact stored values rather than re-evaluating old generated
+    -- expressions after the canonical formula changes.
+    EXECUTE 'CREATE TABLE public.payroll_entries_legacy_archive AS
+             SELECT * FROM public.payroll_entries WITH NO DATA';
+    EXECUTE 'INSERT INTO public.payroll_entries_legacy_archive
+             SELECT * FROM public.payroll_entries';
 
-    -- Retain the source rows; do not DROP ... CASCADE. RLS with no policies
-    -- plus revoked grants leaves the archive inaccessible to application roles.
-    ALTER TABLE public.payroll_entries RENAME TO payroll_entries_legacy_archive;
+    EXECUTE $verify$
+      SELECT EXISTS (
+        (SELECT * FROM public.payroll_entries
+         EXCEPT ALL
+         SELECT * FROM public.payroll_entries_legacy_archive)
+        UNION ALL
+        (SELECT * FROM public.payroll_entries_legacy_archive
+         EXCEPT ALL
+         SELECT * FROM public.payroll_entries)
+      )
+    $verify$ INTO v_bad;
+    IF v_bad THEN
+      RAISE EXCEPTION
+        'Payroll reconciliation stopped: archive snapshot differs from payroll_entries. The transaction has been rolled back.';
+    END IF;
+
+    -- Drop the source only after the canonical copy and archive are verified.
+    -- No CASCADE: dependent objects abort the transaction instead of vanishing.
+    DROP TABLE public.payroll_entries;
+
+    -- The archive has no application use. No policies + forced RLS + revoked
+    -- grants make it inaccessible to anon, authenticated and service_role.
     ALTER TABLE public.payroll_entries_legacy_archive ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.payroll_entries_legacy_archive FORCE ROW LEVEL SECURITY;
     REVOKE ALL ON TABLE public.payroll_entries_legacy_archive
