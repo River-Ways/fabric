@@ -1,79 +1,131 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 /**
  * Accessibility release gate.
  *
- * Serious and critical axe violations are hard failures: logging them or using
- * soft assertions lets an inaccessible experience pass CI.
+ * Serious and critical axe violations are hard failures. Authenticated routes
+ * must be tested with a real member session; a signed-out redirect to /login
+ * must never be mistaken for a passing Dashboard or CRM scan.
  */
-const PAGES_TO_TEST = [
-  { name: 'Dashboard', path: '/app/dashboard' },
-  { name: 'CRM', path: '/app/crm' },
+const PUBLIC_PAGES = [
   { name: 'Login', path: '/login' },
   { name: 'Signup', path: '/signup' },
 ]
 
-for (const pageConfig of PAGES_TO_TEST) {
-  test(`[Accessibility] ${pageConfig.name} has no serious or critical WCAG violations`, async ({ page }) => {
-    await page.goto(pageConfig.path)
-    await page.waitForLoadState('networkidle')
+const AUTHENTICATED_PAGES = [
+  { name: 'Dashboard', path: '/app/dashboard' },
+  { name: 'CRM', path: '/app/crm' },
+]
 
-    const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-      .analyze()
+const sessionEnabled = process.env.PRODUCTION_E2E === '1'
+const email = process.env.E2E_EMAIL?.trim() || ''
+const password = process.env.E2E_PASSWORD || ''
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']
 
-    const releaseBlocking = results.violations.filter(
-      violation => violation.impact === 'critical' || violation.impact === 'serious',
-    )
+async function signIn(page: Page) {
+  if (!email || !password) {
+    throw new Error('E2E_EMAIL and E2E_PASSWORD are required for authenticated accessibility checks.')
+  }
 
-    expect(
-      releaseBlocking.map(({ id, impact, nodes }) => ({
-        id,
-        impact,
-        affectedNodes: nodes.map(node => node.target),
-      })),
-      `Serious or critical accessibility violations on ${pageConfig.name}`,
-    ).toEqual([])
-  })
+  await page.goto('/login')
+  await page.locator('input[type="email"]').fill(email)
+  await page.locator('input[type="password"]').fill(password)
+  await page.getByRole('button', { name: /^sign in$/i }).click()
+  await page.waitForURL(/\/app(?:\/|$)/, { timeout: 30000 })
 }
 
-test('[Accessibility] document language is present and valid', async ({ page }) => {
-  await page.goto('/')
-  const htmlLang = await page.locator('html').getAttribute('lang')
-  expect(htmlLang).toBeTruthy()
-  expect(htmlLang).toMatch(/^[a-z]{2,3}(-[A-Z]{2})?$/)
+async function assertNoSeriousOrCriticalViolations(page: Page, pageName: string) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+  const releaseBlocking = results.violations.filter(
+    violation => violation.impact === 'critical' || violation.impact === 'serious',
+  )
+
+  expect(
+    releaseBlocking.map(({ id, impact, nodes }) => ({
+      id,
+      impact,
+      affectedNodes: nodes.map(node => node.target),
+    })),
+    `Serious or critical accessibility violations on ${pageName}`,
+  ).toEqual([])
+}
+
+test.describe('Accessibility (public routes)', () => {
+  for (const pageConfig of PUBLIC_PAGES) {
+    test(`[Accessibility] ${pageConfig.name} has no serious or critical WCAG violations`, async ({ page }) => {
+      const response = await page.goto(pageConfig.path)
+      expect(response?.status(), `${pageConfig.path} must return HTTP 200`).toBe(200)
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+      await assertNoSeriousOrCriticalViolations(page, pageConfig.name)
+    })
+  }
+
+  test('[Accessibility] document language is present and valid', async ({ page }) => {
+    const response = await page.goto('/')
+    expect(response?.status()).toBe(200)
+    const htmlLang = await page.locator('html').getAttribute('lang')
+    expect(htmlLang).toBeTruthy()
+    expect(htmlLang).toMatch(/^[a-z]{2,3}(-[A-Z]{2})?$/)
+  })
+
+  test('[Accessibility] every visible form input has a non-empty programmatic accessible name', async ({ page }) => {
+    await page.goto('/login')
+
+    const inputs = page.locator('input:not([type="hidden"]):visible')
+    const count = await inputs.count()
+    expect(count, 'The login route must expose visible form inputs').toBeGreaterThan(0)
+
+    for (let index = 0; index < count; index++) {
+      const input = inputs.nth(index)
+      const type = await input.getAttribute('type')
+      if (type === 'submit' || type === 'button') continue
+
+      const accessibleName = await input.evaluate((element) => {
+        const field = element as HTMLInputElement
+        const hasVisibleLabel = Array.from(field.labels || []).some(
+          label => Boolean(label.textContent?.trim()),
+        )
+        const ariaLabel = field.getAttribute('aria-label')?.trim()
+        const labelledBy = field.getAttribute('aria-labelledby')
+        const labelledByHasText = labelledBy
+          ? labelledBy.split(/\s+/).every(id =>
+              Boolean(document.getElementById(id)?.textContent?.trim()),
+            )
+          : false
+
+        return hasVisibleLabel || Boolean(ariaLabel) || labelledByHasText
+      })
+
+      expect(
+        accessibleName,
+        `Visible input ${index} (${type || 'text'}) must have a non-empty label or accessible name; placeholder text is not a label`,
+      ).toBe(true)
+    }
+  })
 })
 
-test('[Accessibility] every visible form input has a programmatic accessible name', async ({ page }) => {
-  await page.goto('/login')
+test.describe('Accessibility (authenticated app routes)', () => {
+  test.skip(
+    !sessionEnabled,
+    'Requires a real member session; set PRODUCTION_E2E=1 with E2E_EMAIL/E2E_PASSWORD.',
+  )
 
-  const inputs = page.locator('input:not([type="hidden"]):visible')
-  const count = await inputs.count()
+  test.beforeEach(async ({ page }) => {
+    await signIn(page)
+  })
 
-  for (let index = 0; index < count; index++) {
-    const input = inputs.nth(index)
-    const type = await input.getAttribute('type')
-    if (type === 'submit' || type === 'button') continue
-
-    const accessibleName = await input.evaluate((element) => {
-      const field = element as HTMLInputElement
-      const ariaLabel = field.getAttribute('aria-label')?.trim()
-      const labelledBy = field.getAttribute('aria-labelledby')
-      const labelledByResolves = labelledBy
-        ? labelledBy.split(/\s+/).every(id => Boolean(document.getElementById(id)))
-        : false
-
-      return Boolean(
-        (field.labels && field.labels.length > 0)
-        || ariaLabel
-        || (labelledBy && labelledByResolves),
-      )
+  for (const pageConfig of AUTHENTICATED_PAGES) {
+    test(`[Accessibility] ${pageConfig.name} has no serious or critical WCAG violations`, async ({ page }) => {
+      const response = await page.goto(pageConfig.path)
+      expect(response?.status(), `${pageConfig.path} must return HTTP 200`).toBe(200)
+      expect(
+        new URL(page.url()).pathname,
+        `${pageConfig.name} must render its authenticated route, not the signed-out login redirect`,
+      ).toBe(pageConfig.path)
+      await expect(page.locator('main, [role="main"]')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+      await assertNoSeriousOrCriticalViolations(page, pageConfig.name)
     })
-
-    expect(
-      accessibleName,
-      `Visible input ${index} (${type || 'text'}) must have a real label or accessible name; placeholder text is not a label`,
-    ).toBe(true)
   }
 })
