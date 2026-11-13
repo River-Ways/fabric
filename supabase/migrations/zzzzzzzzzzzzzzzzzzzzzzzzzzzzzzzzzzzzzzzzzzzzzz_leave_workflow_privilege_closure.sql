@@ -6,6 +6,7 @@ BEGIN;
 DROP POLICY IF EXISTS "Staff access leave_types" ON public.leave_types;
 DROP POLICY IF EXISTS "Staff access own leave_balances" ON public.leave_balances;
 DROP POLICY IF EXISTS "Staff access own leave_requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
 
 CREATE POLICY leave_types_select_business_members
 ON public.leave_types FOR SELECT TO authenticated
@@ -110,6 +111,9 @@ DO $$
 BEGIN
   IF to_regprocedure('public.approve_leave_request(uuid,uuid,text)') IS NOT NULL THEN
     EXECUTE 'REVOKE EXECUTE ON FUNCTION public.approve_leave_request(uuid,uuid,text) FROM PUBLIC, anon, authenticated, service_role';
+  END IF;
+  IF to_regprocedure('public.update_leave_balance(uuid,uuid,numeric,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.update_leave_balance(uuid,uuid,numeric,text) FROM PUBLIC, anon, authenticated, service_role';
   END IF;
 END
 $$;
