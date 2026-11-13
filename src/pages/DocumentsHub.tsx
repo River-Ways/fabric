@@ -13,6 +13,7 @@ import EmptyState from '../components/EmptyState'
 
 interface Document {
   id: string
+  business_id: string
   name: string
   type: string
   size: number
@@ -26,6 +27,7 @@ interface Document {
 
 interface FolderItem {
   id: string
+  business_id: string
   name: string
   parent_id: string | null
   created_at: string
