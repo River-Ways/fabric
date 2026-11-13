@@ -190,6 +190,9 @@ The tool-access implementation also used the home membership's role and staff ID
 - `BrandingContext` loads and saves the selected business's branding, cancels pending debounced writes on workspace change and clears stale brand state before resolving the next tenant.
 - Functional Role Settings now loads roles and approval configuration for the active business with request invalidation; the primary CRM now derives permissions and owner filters from the active-business role and staff identity.
 - Payroll role checks, run lists, approvals and mutations now use the active business and active-business staff identity; stale payroll details are invalidated on workspace changes.
+- Expense claims and leave management now use the active business role/staff identity; pending approvals are business-filtered, and leave balance approval updates target the employee on the request rather than the approver.
+- Appraisals, recruitment, events and procurement now use active-business staff identities for reviewer/organizer/creator attribution and business-scoped data access. Recruitment and events clear or invalidate stale tenant data.
+- Logistics, vendor management, service catalogues, persona intelligence and presence-policy administration now use the verified active business; presence-policy privilege checks use the active-business role.
 - Data export history is now business-filtered; export reads, full-backup invocation, signed-download checks and export records use the verified active business. The shared `getUserExports` helper now requires a business ID.
 - SSO configuration, department/team administration, cash-flow reporting and quote lifecycle/invoice conversion now use active-business scope; writes include explicit business filters where supported.
 - API key and webhook management now derive privilege and creator identity from the active business; list, create, toggle, update and delete paths are tenant-scoped.
