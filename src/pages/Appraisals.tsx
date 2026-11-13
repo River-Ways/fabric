@@ -223,11 +223,23 @@ export default function AppraisalsPage() {
         improvements: formData.improvements || null,
       }
 
+      const staffIds = allStaff.map(person => person.id)
+      if (!staffIds.includes(formData.staff_id) || (formData.reviewer_id && !staffIds.includes(formData.reviewer_id))) {
+        showToast('Employee and reviewer must belong to this business', 'error')
+        return
+      }
+      const ratings = [formData.rating_overall, formData.rating_quality, formData.rating_productivity, formData.rating_communication, formData.rating_teamwork]
+      if (ratings.some(rating => !Number.isFinite(rating) || rating < 1 || rating > 5)) {
+        showToast('Ratings must be between 1 and 5', 'error')
+        return
+      }
+
       if (editingReview) {
         const { error } = await supabase
           .from('performance_reviews')
           .update(reviewData)
           .eq('id', editingReview.id)
+          .eq('staff_id', editingReview.staff_id)
 
         if (error) throw error
         showToast('Review updated', 'success')
@@ -252,10 +264,16 @@ export default function AppraisalsPage() {
     if (!confirm('Are you sure you want to delete this review?')) return
 
     try {
+      const review = reviews.find(item => item.id === id)
+      if (!review || !allStaff.some(person => person.id === review.staff_id)) {
+        showToast('Review not found in this business', 'error')
+        return
+      }
       const { error } = await supabase
         .from('performance_reviews')
         .delete()
         .eq('id', id)
+        .eq('staff_id', review.staff_id)
 
       if (error) throw error
       showToast('Review deleted', 'success')
