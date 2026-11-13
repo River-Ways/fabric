@@ -7,7 +7,6 @@
 import { useState, useEffect } from 'react'
 import { useBusiness } from './BusinessContext'
 import { supabase } from './supabase'
-import { useAuth } from './AuthContext'
 
 // All available tools in the system. `description` is a short, plain-language
 // summary of what the tool does — shown in onboarding + workspace settings so
