@@ -349,13 +349,14 @@ export default function DocumentsHub() {
    * would leave a row pointing at nothing.
    */
   const deleteDocument = async (doc: Document) => {
-    if (!businessId || doc.business_id !== businessId) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId || doc.business_id !== targetBusinessId) return
     if (!window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) return
     const { error } = await supabase
       .from('documents')
       .delete()
       .eq('id', doc.id)
-      .eq('business_id', businessId)
+      .eq('business_id', targetBusinessId)
     if (error) {
       console.error('Document delete failed:', error)
       showToast('Could not delete the document. Please try again.', 'error')
@@ -364,6 +365,7 @@ export default function DocumentsHub() {
     // The row is gone; a storage failure now leaves an orphaned object rather
     // than a row pointing at nothing, so it is reported without undoing the delete.
     const { error: storageError } = await supabase.storage.from('documents').remove([doc.url])
+    if (businessIdRef.current !== targetBusinessId) return
     setDocuments(prev => prev.filter(d => d.id !== doc.id))
     setSelectedDocuments(prev => prev.filter(id => id !== doc.id))
     if (storageError) {
@@ -376,7 +378,8 @@ export default function DocumentsHub() {
 
   /** Rename a document in place; the name is the only editable field. */
   const renameDocument = async (doc: Document) => {
-    if (!businessId || doc.business_id !== businessId) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId || doc.business_id !== targetBusinessId) return
     const next = window.prompt('Rename document', doc.name)
     if (next === null) return
     const name = next.trim()
@@ -385,12 +388,13 @@ export default function DocumentsHub() {
       .from('documents')
       .update({ name })
       .eq('id', doc.id)
-      .eq('business_id', businessId)
+      .eq('business_id', targetBusinessId)
     if (error) {
       console.error('Document rename failed:', error)
       showToast('Could not rename the document. Please try again.', 'error')
       return
     }
+    if (businessIdRef.current !== targetBusinessId) return
     setDocuments(prev => prev.map(d => (d.id === doc.id ? { ...d, name } : d)))
     showToast('Document renamed.', 'success')
   }
@@ -401,25 +405,28 @@ export default function DocumentsHub() {
    * destroyed along with the folder.
    */
   const deleteFolder = async (folder: FolderItem) => {
-    if (!businessId || folder.business_id !== businessId) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId || folder.business_id !== targetBusinessId) return
     if (!window.confirm(`Delete folder "${folder.name}"? Its subfolders are removed; documents inside are kept.`)) return
     const { error } = await supabase
       .from('document_folders')
       .delete()
       .eq('id', folder.id)
-      .eq('business_id', businessId)
+      .eq('business_id', targetBusinessId)
     if (error) {
       console.error('Folder delete failed:', error)
       showToast('Could not delete the folder. Please try again.', 'error')
       return
     }
+    if (businessIdRef.current !== targetBusinessId) return
     setFolders(prev => prev.filter(f => f.id !== folder.id))
     showToast('Folder deleted.', 'success')
   }
 
   /** Rename a folder in place. */
   const renameFolder = async (folder: FolderItem) => {
-    if (!businessId || folder.business_id !== businessId) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId || folder.business_id !== targetBusinessId) return
     const next = window.prompt('Rename folder', folder.name)
     if (next === null) return
     const name = next.trim()
@@ -428,12 +435,13 @@ export default function DocumentsHub() {
       .from('document_folders')
       .update({ name })
       .eq('id', folder.id)
-      .eq('business_id', businessId)
+      .eq('business_id', targetBusinessId)
     if (error) {
       console.error('Folder rename failed:', error)
       showToast('Could not rename the folder. Please try again.', 'error')
       return
     }
+    if (businessIdRef.current !== targetBusinessId) return
     setFolders(prev => prev.map(f => (f.id === folder.id ? { ...f, name } : f)))
     showToast('Folder renamed.', 'success')
   }
