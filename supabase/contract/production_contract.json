@@ -5868,7 +5868,7 @@
     {
       "kind": "function",
       "name": "create_direct_channel",
-      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "defined_in": "20261113230000_chat_active_business_scope.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7407,13 +7407,13 @@
     {
       "kind": "function",
       "name": "get_my_channels",
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "20261113230000_chat_active_business_scope.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_user_id uuid",
-        ""
+        "",
+        "p_business_id uuid"
       ]
     },
     {
@@ -8159,7 +8159,7 @@
     {
       "kind": "function",
       "name": "join_channel",
-      "defined_in": "005_chat.sql",
+      "defined_in": "20261113230000_chat_active_business_scope.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8192,7 +8192,7 @@
     {
       "kind": "function",
       "name": "leave_channel",
-      "defined_in": "005_chat.sql",
+      "defined_in": "20261113230000_chat_active_business_scope.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9175,7 +9175,7 @@
     {
       "kind": "function",
       "name": "record_audit",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "20261113230000_chat_active_business_scope.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -12422,8 +12422,8 @@
       "p_business_id uuid"
     ],
     "get_my_channels": [
-      "p_user_id uuid",
-      ""
+      "",
+      "p_business_id uuid"
     ],
     "get_next_entry_number": [
       ""
