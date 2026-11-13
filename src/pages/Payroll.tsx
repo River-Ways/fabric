@@ -95,7 +95,7 @@ export default function PayrollPage() {
   useEffect(() => {
     if (staff?.business_id) {
       fetchPayrollRuns()
-      fetchStaff()
+      if (canManage) fetchStaff()
     }
   }, [staff?.business_id])
 
@@ -436,7 +436,7 @@ export default function PayrollPage() {
                               {formatDateValue(run.period_start)} - {formatDateValue(run.period_end)}
                             </p>
                             <p className="text-xs text-[var(--av-text-muted)]">
-                              {(run as any).payroll_items?.[0]?.count || 0} employees
+                              {canManage ? `${(run as any).payroll_items?.[0]?.count || 0} employees` : 'Individual pay details restricted'}
                             </p>
                           </div>
                         </div>
@@ -457,13 +457,15 @@ export default function PayrollPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => viewRunDetails(run)}
-                            className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
-                            title="View details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
+                          {canManage && (
+                            <button
+                              onClick={() => viewRunDetails(run)}
+                              className="p-1.5 text-[var(--av-text-disabled)] hover:text-[var(--av-primary)] hover:bg-[var(--av-primary-soft)] rounded"
+                              title="View employee pay details"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                          )}
                           {run.status === 'draft' && canManage && (
                             <button
                               onClick={() => updateRunStatus(run, 'calculated')}
