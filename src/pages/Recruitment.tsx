@@ -336,6 +336,10 @@ export default function RecruitmentPage() {
   }
 
   async function updateApplicationStage(id: string, stageId: string) {
+    if (!canManage) {
+      showToast('You do not have permission to manage recruitment stages', 'error')
+      return
+    }
     const application = applications.find(item => item.id === id)
     const allowedJobIds = postings.map(posting => posting.id)
     if (!application || !allowedJobIds.includes(application.job_id) ||
@@ -359,6 +363,10 @@ export default function RecruitmentPage() {
   }
 
   async function updateApplicationStatus(id: string, status: string) {
+    if (!canManage) {
+      showToast('You do not have permission to manage applications', 'error')
+      return
+    }
     const allowedStatuses: JobApplication['status'][] = ['new', 'screening', 'interview', 'offer', 'hired', 'rejected']
     const application = applications.find(item => item.id === id)
     const allowedJobIds = postings.map(posting => posting.id)
@@ -747,6 +755,7 @@ export default function RecruitmentPage() {
                             id={`recruitment-stage-${app.id}`}
                             value={app.stage_id || ''}
                             onChange={e => updateApplicationStage(app.id, e.target.value)}
+                            disabled={!canManage}
                             className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm"
                           >
                             <option value="">Unassigned</option>
@@ -760,7 +769,7 @@ export default function RecruitmentPage() {
                               <button
                                 key={status}
                                 onClick={() => updateApplicationStatus(app.id, status)}
-                                disabled={app.status === status}
+                                disabled={!canManage || app.status === status}
                                 className={`px-3 py-1.5 text-xs rounded-lg border ${
                                   app.status === status
                                     ? `${APPLICATION_STATUS_COLORS[status]} border-transparent`
