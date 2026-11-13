@@ -24,7 +24,7 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
 ]
 
 export default function GovernanceHub() {
-  const { businessId, staffId: activeStaffId, loading: experienceLoading } = useExperienceContext()
+  const { businessId, staffId: activeStaffId } = useExperienceContext()
   const dbState = useDbState()
   const [tab, setTab] = useState<Tab>('memory')
   return (
