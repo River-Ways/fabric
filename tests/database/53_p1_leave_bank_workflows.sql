@@ -69,6 +69,9 @@ DECLARE
   v_balance public.leave_balances%ROWTYPE;
   v_bank JSONB;
   v_account_id UUID;
+  v_attendance_id UUID;
+  v_check_in_at TIMESTAMPTZ;
+  v_attendance_date DATE;
   v_count INTEGER;
 BEGIN
   IF NOT has_function_privilege('authenticated', 'public.create_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)', 'EXECUTE') THEN
@@ -205,6 +208,23 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
+
+  -- With no attendance policy row, the legacy bridge must still use the
+  -- documented Africa/Lagos fallback rather than overwriting it with NULL.
+  INSERT INTO public.attendance_records (
+    business_id, staff_id, date, check_in, status
+  ) VALUES (
+    'e5300000-0000-7000-8000-000000000002',
+    'e5300000-0000-7000-8000-000000000006',
+    CURRENT_DATE, TIME '09:00', 'present'
+  ) RETURNING id INTO v_attendance_id;
+
+  SELECT check_in_at, date INTO v_check_in_at, v_attendance_date
+  FROM public.attendance_records WHERE id = v_attendance_id;
+  IF v_check_in_at IS NULL
+     OR v_attendance_date IS DISTINCT FROM (v_check_in_at AT TIME ZONE 'Africa/Lagos')::date THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy attendance bridge did not apply the Lagos fallback';
+  END IF;
 
   -- Owner creates a bank account; the RPC creates and links its GL asset account
   -- and stores only the final four account digits.
