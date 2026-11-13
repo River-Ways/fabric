@@ -31,7 +31,7 @@ export function useMarketplaceCommercials() {
     if (businessLoading || !activeBusinessId) {
       setPrices([])
       setHasAccess(false)
-      setLoading(false)
+      setLoading(businessLoading)
       return
     }
 
