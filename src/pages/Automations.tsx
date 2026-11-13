@@ -103,7 +103,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
   useEffect(() => {
     if (!showBuilder || !businessId || experienceLoading) return
     supabase.rpc('get_my_channels').then(({ data }) => {
-      if (Array.isArray(data)) setChatChannels(data.map((c: any) => ({ id: c.id, name: c.name })))
+      if (Array.isArray(data)) setChatChannels(data.filter((channel: any) => channel.business_id === businessId).map((channel: any) => ({ id: channel.id, name: channel.name })))
     })
   }, [showBuilder, businessId, experienceLoading])
 
