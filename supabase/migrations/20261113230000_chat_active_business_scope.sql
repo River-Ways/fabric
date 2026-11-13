@@ -218,7 +218,7 @@ $function$;
 CREATE OR REPLACE FUNCTION public.create_direct_channel(p_other_staff_id uuid)
 RETURNS uuid
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
@@ -296,6 +296,139 @@ BEGIN
   RETURN v_channel_id;
 END;
 $function$;
+
+-- Prevent a member from inserting another person's staff identity into
+-- a channel. Public self-join is allowed; private/direct membership is created
+-- only by the validated SECURITY DEFINER direct-message workflow.
+DROP POLICY IF EXISTS "Channel members join" ON public.channel_members;
+CREATE POLICY "Channel members join"
+  ON public.channel_members FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.channels c
+      JOIN public.staff s ON s.id = channel_members.staff_id
+      WHERE c.id = channel_members.channel_id
+        AND c.type = 'public'
+        AND s.user_id = auth.uid()
+        AND s.business_id = c.business_id
+        AND s.is_active IS TRUE
+    )
+  );
+
+-- Replace scalar staff lookups that break for multi-business users and bind
+-- every write to the sender's own membership in the channel's business.
+DROP POLICY IF EXISTS "Channels update" ON public.channels;
+CREATE POLICY "Channels update"
+  ON public.channels FOR UPDATE
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = channels.created_by
+        AND s.user_id = auth.uid()
+        AND s.business_id = channels.business_id
+        AND s.is_active IS TRUE
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = channels.created_by
+        AND s.user_id = auth.uid()
+        AND s.business_id = channels.business_id
+        AND s.is_active IS TRUE
+    )
+  );
+
+DROP POLICY IF EXISTS "Messages send" ON public.messages;
+CREATE POLICY "Messages send"
+  ON public.messages FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.staff s
+      JOIN public.channels c ON c.id = messages.channel_id
+      WHERE s.id = messages.sender_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = c.business_id
+        AND s.is_active IS TRUE
+        AND EXISTS (
+          SELECT 1 FROM public.channel_members cm
+          WHERE cm.channel_id = messages.channel_id
+            AND cm.staff_id = s.id
+        )
+    )
+  );
+
+DROP POLICY IF EXISTS "Messages update own" ON public.messages;
+CREATE POLICY "Messages update own"
+  ON public.messages FOR UPDATE
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff s
+      JOIN public.channels c ON c.id = messages.channel_id
+      WHERE s.id = messages.sender_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = c.business_id
+        AND s.is_active IS TRUE
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.staff s
+      JOIN public.channels c ON c.id = messages.channel_id
+      WHERE s.id = messages.sender_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = c.business_id
+        AND s.is_active IS TRUE
+    )
+  );
+
+DROP POLICY IF EXISTS "Reactions add" ON public.message_reactions;
+CREATE POLICY "Reactions add"
+  ON public.message_reactions FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.staff s
+      JOIN public.messages m ON m.id = message_reactions.message_id
+      JOIN public.channels c ON c.id = m.channel_id
+      JOIN public.channel_members cm
+        ON cm.channel_id = c.id AND cm.staff_id = s.id
+      WHERE s.id = message_reactions.staff_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = c.business_id
+        AND s.is_active IS TRUE
+    )
+  );
+
+DROP POLICY IF EXISTS "Channel reads own" ON public.channel_reads;
+CREATE POLICY "Channel reads own"
+  ON public.channel_reads FOR ALL
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff s
+      JOIN public.channels c ON c.id = channel_reads.channel_id
+      WHERE s.id = channel_reads.staff_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = c.business_id
+        AND s.is_active IS TRUE
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.staff s
+      JOIN public.channels c ON c.id = channel_reads.channel_id
+      WHERE s.id = channel_reads.staff_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = c.business_id
+        AND s.is_active IS TRUE
+    )
+  );
 
 REVOKE ALL ON FUNCTION public.get_my_channels() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.get_my_channels(uuid) FROM PUBLIC, anon;
