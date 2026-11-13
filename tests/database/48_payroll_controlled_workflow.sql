@@ -195,6 +195,29 @@ BEGIN
     RAISE EXCEPTION 'FAIL: payment reconciliation metadata was not persisted';
   END IF;
   RAISE NOTICE 'PASS: payroll closeout records external payment evidence';
+
+  -- Employees can retrieve only their own paid payslip through the narrow RPC.
+  PERFORM tests.set_user('a8000000-0000-0000-0000-000000000002');
+  IF NOT EXISTS (
+    SELECT 1 FROM public.get_my_paid_payslips()
+     WHERE net_salary = 310500
+       AND payment_reference = 'BANK-REF-TEST-001'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: employee cannot retrieve their own paid payslip';
+  END IF;
+  RAISE NOTICE 'PASS: employee can retrieve own paid payslip';
+
+  PERFORM tests.set_user('a8000000-0000-0000-0000-000000000004');
+  IF EXISTS (SELECT 1 FROM public.get_my_paid_payslips()) THEN
+    RAISE EXCEPTION 'FAIL: manager can retrieve another employee payslip';
+  END IF;
+  RAISE NOTICE 'PASS: payslip RPC does not expose other employees';
+
+  PERFORM tests.set_user('a8000000-0000-0000-0000-000000000003');
+  IF EXISTS (SELECT 1 FROM public.get_my_paid_payslips()) THEN
+    RAISE EXCEPTION 'FAIL: cross-tenant user can retrieve a payslip';
+  END IF;
+  RAISE NOTICE 'PASS: cross-tenant payslip access is denied';
 END
 $test$;
 
