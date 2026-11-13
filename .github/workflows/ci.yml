@@ -289,6 +289,11 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
 
+      - name: P1 leave and bank account workflow contracts
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_p1_leave_bank_workflows.sql
+
       - name: Security event isolation (own-account only)
         env:
           PGPASSWORD: postgres
