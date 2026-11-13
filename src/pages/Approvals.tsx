@@ -148,6 +148,7 @@ export default function Approvals() {
   }
 
   const handleReject = async (request: ApprovalRequest) => {
+    if (!businessId || !activeStaffId || request.business_id !== businessId) return
     if (!confirm('Are you sure you want to reject this request?')) return
     
     setProcessing(true)
@@ -155,7 +156,7 @@ export default function Approvals() {
       const { error } = await supabase
         .from('approval_requests')
         .update({ status: 'rejected' })
-        .eq('id', request.id)
+        .eq('id', request.id).eq('business_id', businessId)
 
       if (error) throw error
       
