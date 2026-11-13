@@ -101,7 +101,8 @@ BEGIN
     SELECT 1 FROM public.staff s
     WHERE s.id = p_staff_id
       AND s.business_id = v_bid
-      AND COALESCE(s.is_active, s.active, true)
+      AND COALESCE(s.is_active, true)
+      AND COALESCE(s.active, true)
   ) THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
@@ -247,8 +248,11 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'INVALID_AMOUNT');
   END IF;
 
-  v_method := COALESCE(NULLIF(btrim(p_payment_method), ''), 'manual');
-  v_ref := NULLIF(btrim(p_reference), '');
+  v_method := lower(COALESCE(NULLIF(btrim(p_payment_method), ''), 'manual'));
+  IF v_method NOT IN ('manual', 'cash', 'bank_transfer', 'mobile_money', 'card', 'cheque', 'paystack', 'flutterwave', 'transfer', 'pos', 'other') THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'INVALID_PAYMENT_METHOD');
+  END IF;
+  v_ref := NULLIF(left(btrim(COALESCE(p_reference, '')), 255), '');
   IF v_ref IS NOT NULL THEN
     -- Serialize retries for the same business/invoice/provider reference so
     -- two concurrent RPC calls cannot both pass the idempotency lookup.
@@ -292,7 +296,7 @@ BEGIN
   v_new_balance := GREATEST(COALESCE(v_invoice.total, 0) - v_new_paid, 0);
   v_new_status := CASE
     WHEN v_new_balance <= 0 THEN 'paid'
-    WHEN v_new_balance < COALESCE(v_invoice.total, 0) THEN 'sent'
+    WHEN v_new_balance < COALESCE(v_invoice.total, 0) THEN 'partially_paid'
     ELSE v_invoice.status
   END;
 
