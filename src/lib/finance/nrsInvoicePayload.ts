@@ -137,7 +137,7 @@ export function buildNrsInvoicePayload(input: BuildNrsInvoicePayloadInput): NrsI
   if (dueDate && dueDate < issueDate) throw new Error('NRS_DUE_DATE_BEFORE_ISSUE_DATE')
   const invoiceTypeCode = required(input.invoiceTypeCode, 'NRS_INVOICE_TYPE_REQUIRED')
   if (!['B2B', 'B2C', 'B2G', 'G2B'].includes(input.invoiceKind)) throw new Error('NRS_INVALID_INVOICE_KIND')
-  if (!/^\\d{3}$/.test(invoiceTypeCode)) throw new Error('NRS_INVALID_INVOICE_TYPE')
+  if (!/^\d{3}$/.test(invoiceTypeCode)) throw new Error('NRS_INVALID_INVOICE_TYPE')
   const currencyCode = required(input.currencyCode, 'NRS_CURRENCY_REQUIRED').toUpperCase()
   if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error('NRS_INVALID_CURRENCY')
   const taxCategoryId = required(input.taxCategoryId, 'NRS_TAX_CATEGORY_REQUIRED')
