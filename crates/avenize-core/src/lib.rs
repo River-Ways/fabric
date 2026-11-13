@@ -157,7 +157,7 @@ pub enum WorkspaceSection {
 }
 
 impl WorkspaceSection {
-    /// Canonical navigation order used by desktop clients.
+    /// Canonical navigation order shared by Avenize clients.
     pub const ALL: [Self; 6] = [
         Self::Overview,
         Self::Finance,
