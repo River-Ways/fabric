@@ -62,13 +62,14 @@ DECLARE
   v_denied boolean := false;
   v_invalid boolean := false;
 BEGIN
-  -- The UI permission matrix grants managers view-only payroll access.
+  -- Managers have payroll.view: they can read run-level totals, but not
+  -- employee-level salary lines or perform payroll mutations.
   PERFORM tests.set_user('a8000000-0000-0000-0000-000000000004');
 
-  IF EXISTS (SELECT 1 FROM public.payroll_runs WHERE id = 'a8003000-0000-0000-0000-000000000001') THEN
-    RAISE EXCEPTION 'FAIL: manager can read confidential payroll runs';
+  IF NOT EXISTS (SELECT 1 FROM public.payroll_runs WHERE id = 'a8003000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL: manager cannot read permitted payroll run summary';
   END IF;
-  RAISE NOTICE 'PASS: manager cannot read payroll runs';
+  RAISE NOTICE 'PASS: manager can read run-level payroll summary';
 
   BEGIN
     INSERT INTO public.payroll_runs (business_id, period_start, period_end, status, created_by)
