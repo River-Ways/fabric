@@ -26,7 +26,7 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
 ]
 
 export default function ControlAuditHub() {
-  const { businessId, staffId: activeStaffId } = useExperienceContext()
+  const { businessId } = useExperienceContext()
   const dbState = useDbState()
   const [tab, setTab] = useState<Tab>('audit')
   return (
