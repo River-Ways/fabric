@@ -14,16 +14,19 @@ ALTER TABLE public.payroll_runs
 DROP POLICY IF EXISTS "Staff can access payroll" ON public.payroll_runs;
 DROP POLICY IF EXISTS "Payroll viewable by owners" ON public.payroll_runs;
 DROP POLICY IF EXISTS payroll_runs_owner_admin_read ON public.payroll_runs;
+DROP POLICY IF EXISTS payroll_runs_finance_read ON public.payroll_runs;
 DROP POLICY IF EXISTS payroll_runs_owner_admin_insert ON public.payroll_runs;
 DROP POLICY IF EXISTS payroll_runs_owner_admin_delete_draft ON public.payroll_runs;
-CREATE POLICY payroll_runs_owner_admin_read
+-- Managers have explicit payroll.view permission and may see run-level totals,
+-- but employee-level salary lines remain owner/admin-only below.
+CREATE POLICY payroll_runs_finance_read
   ON public.payroll_runs FOR SELECT TO authenticated
   USING (EXISTS (
     SELECT 1 FROM public.staff s
      WHERE s.user_id = auth.uid()
        AND s.business_id = payroll_runs.business_id
        AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
-       AND s.role IN ('owner', 'admin')
+       AND s.role IN ('owner', 'admin', 'manager')
   ));
 CREATE POLICY payroll_runs_owner_admin_insert
   ON public.payroll_runs FOR INSERT TO authenticated
