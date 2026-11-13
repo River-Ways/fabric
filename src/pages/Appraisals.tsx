@@ -211,6 +211,7 @@ export default function AppraisalsPage() {
 
     try {
       const reviewData = {
+        business_id: businessId,
         staff_id: formData.staff_id,
         reviewer_id: formData.reviewer_id || null,
         review_period: formData.review_period || null,
