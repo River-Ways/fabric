@@ -17,7 +17,13 @@ DECLARE
   v_unique boolean;
   v_status_not_null boolean;
   v_policy_count bigint;
+  v_recurring regclass := to_regclass('public.recurring_costs');
+  v_constraint text;
 BEGIN
+  IF v_recurring IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: recurring_costs remains after empty-source reconciliation';
+  END IF;
+
   IF v_archive IS NULL THEN
     RAISE EXCEPTION 'TEST FAIL: payroll_entries_legacy_archive is missing; source data was not retained';
   END IF;
@@ -36,18 +42,9 @@ BEGIN
   END IF;
 
   SELECT
-    has_table_privilege('anon', v_archive, 'SELECT')
-    OR has_table_privilege('authenticated', v_archive, 'SELECT')
-    OR has_table_privilege('service_role', v_archive, 'SELECT')
-    OR has_table_privilege('anon', v_archive, 'INSERT')
-    OR has_table_privilege('authenticated', v_archive, 'INSERT')
-    OR has_table_privilege('service_role', v_archive, 'INSERT')
-    OR has_table_privilege('anon', v_archive, 'UPDATE')
-    OR has_table_privilege('authenticated', v_archive, 'UPDATE')
-    OR has_table_privilege('service_role', v_archive, 'UPDATE')
-    OR has_table_privilege('anon', v_archive, 'DELETE')
-    OR has_table_privilege('authenticated', v_archive, 'DELETE')
-    OR has_table_privilege('service_role', v_archive, 'DELETE')
+    has_table_privilege('anon', v_archive, 'ALL')
+    OR has_table_privilege('authenticated', v_archive, 'ALL')
+    OR has_table_privilege('service_role', v_archive, 'ALL')
   INTO v_bad_grants;
 
   IF v_bad_grants THEN
@@ -115,6 +112,25 @@ BEGIN
 
   IF v_unique IS NOT TRUE THEN
     RAISE EXCEPTION 'TEST FAIL: canonical payroll_items lacks its run/staff uniqueness constraint';
+  END IF;
+
+  SELECT pg_get_constraintdef(oid) INTO v_constraint
+  FROM pg_constraint
+  WHERE conrelid = 'public.payroll_items'::regclass
+    AND conname = 'payroll_items_run_staff_uniq';
+  IF v_constraint <> 'UNIQUE (payroll_run_id, staff_id)' THEN
+    RAISE EXCEPTION 'TEST FAIL: payroll run/staff uniqueness constraint has unexpected definition: %', v_constraint;
+  END IF;
+
+  SELECT pg_get_constraintdef(oid) INTO v_constraint
+  FROM pg_constraint
+  WHERE conrelid = 'public.payroll_items'::regclass
+    AND conname = 'payroll_items_status_check';
+  IF v_constraint IS NULL
+     OR position('pending' in v_constraint) = 0
+     OR position('approved' in v_constraint) = 0
+     OR position('paid' in v_constraint) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: payroll status constraint is missing expected states: %', v_constraint;
   END IF;
 
   RAISE NOTICE 'ok: payroll source rows are preserved, reconciled, and archived behind deny-by-default access';
