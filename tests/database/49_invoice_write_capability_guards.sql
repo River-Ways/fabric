@@ -42,37 +42,59 @@ INSERT INTO public.staff (id,business_id,user_id,name,email,role,member_kind,is_
 ON CONFLICT (id) DO NOTHING;
 
 SET LOCAL ROLE authenticated;
+DO $test$
+DECLARE
+  v_result jsonb;
+  v_invoice_id uuid;
+BEGIN
+  PERFORM tests.invoice_set_user('a4900000-0000-0000-0000-000000000003');
+  v_result := public.create_invoice(
+    'Staff forbidden',
+    '[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,
+    p_invoice_number => 'CAP-STAFF-001'
+  );
+  PERFORM tests.invoice_assert_true(
+    COALESCE((v_result->>'ok')::boolean, false) = false,
+    'staff cannot create an invoice through the SECURITY DEFINER RPC'
+  );
 
-SELECT tests.invoice_set_user('a4900000-0000-0000-0000-000000000003');
-SELECT tests.invoice_assert_true(
-  (public.create_invoice('Staff forbidden','[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,p_invoice_number => 'CAP-STAFF-001')->>'ok')::boolean IS NOT TRUE,
-  'staff cannot create an invoice through the SECURITY DEFINER RPC');
+  PERFORM tests.invoice_set_user('a4900000-0000-0000-0000-000000000002');
+  v_result := public.create_invoice(
+    'Manager allowed',
+    '[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,
+    p_invoice_number => 'CAP-MANAGER-001'
+  );
+  PERFORM tests.invoice_assert_true(
+    COALESCE((v_result->>'ok')::boolean, false),
+    'manager retains invoice-create capability'
+  );
 
-SELECT tests.invoice_set_user('a4900000-0000-0000-0000-000000000002');
-SELECT tests.invoice_assert_true(
-  (public.create_invoice('Manager allowed','[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,p_invoice_number => 'CAP-MANAGER-001')->>'ok')::boolean,
-  'manager retains invoice-create capability');
+  PERFORM tests.invoice_set_user('a4900000-0000-0000-0000-000000000001');
+  v_result := public.create_invoice(
+    'Owner payment fixture',
+    '[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,
+    p_invoice_number => 'CAP-OWNER-001'
+  );
+  v_invoice_id := (v_result->>'invoice_id')::uuid;
+  PERFORM tests.invoice_assert_true(
+    v_invoice_id IS NOT NULL,
+    'owner can create the invoice used for payment authorization tests'
+  );
 
-SELECT tests.invoice_set_user('a4900000-0000-0000-0000-000000000001');
-CREATE TEMP TABLE invoice_capability_fixture AS
-SELECT (public.create_invoice(
-  'Owner payment fixture',
-  '[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,
-  p_invoice_number => 'CAP-OWNER-001'
-)->>'invoice_id')::uuid AS invoice_id;
+  PERFORM tests.invoice_set_user('a4900000-0000-0000-0000-000000000003');
+  v_result := public.record_invoice_payment(v_invoice_id,25,'manual','CAP-STAFF-1');
+  PERFORM tests.invoice_assert_true(
+    COALESCE((v_result->>'ok')::boolean, false) = false,
+    'staff cannot record invoice payment through the SECURITY DEFINER RPC'
+  );
 
-SELECT tests.invoice_assert_true((SELECT invoice_id IS NOT NULL FROM invoice_capability_fixture),
-  'owner can create the invoice used for payment authorization tests');
-
-SELECT tests.invoice_set_user('a4900000-0000-0000-0000-000000000003');
-SELECT tests.invoice_assert_true(
-  (public.record_invoice_payment((SELECT invoice_id FROM invoice_capability_fixture),25,'manual','CAP-STAFF-1')->>'ok')::boolean IS NOT TRUE,
-  'staff cannot record invoice payment through the SECURITY DEFINER RPC');
-
-SELECT tests.invoice_set_user('a4900000-0000-0000-0000-000000000001');
-SELECT tests.invoice_assert_true(
-  (public.record_invoice_payment((SELECT invoice_id FROM invoice_capability_fixture),25,'manual','CAP-OWNER-1')->>'ok')::boolean,
-  'owner can record invoice payment');
-
+  PERFORM tests.invoice_set_user('a4900000-0000-0000-0000-000000000001');
+  v_result := public.record_invoice_payment(v_invoice_id,25,'manual','CAP-OWNER-1');
+  PERFORM tests.invoice_assert_true(
+    COALESCE((v_result->>'ok')::boolean, false),
+    'owner can record invoice payment'
+  );
+END;
+$test$;
 RESET ROLE;
 ROLLBACK;
