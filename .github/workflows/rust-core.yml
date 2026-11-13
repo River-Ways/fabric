@@ -11,6 +11,15 @@ on:
       - 'crates/**'
       - 'desktop/**'
       - '.github/workflows/rust-core.yml'
+  pull_request:
+    branches:
+      - work/rust-gpui-workspace-surfaces
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'desktop/**'
+      - '.github/workflows/rust-core.yml'
   workflow_dispatch:
 
 permissions:
