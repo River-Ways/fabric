@@ -18,7 +18,7 @@ ALTER TABLE public.leave_types
 
 UPDATE public.leave_types
 SET code = lower(trim(both '_' from regexp_replace(lower(name), '[^a-z0-9]+', '_', 'g')))
-  || '_' || left(id::text, 8)
+  || '_' || replace(id::text, '-', '')
 WHERE code IS NULL OR btrim(code) = '';
 
 WITH duplicate_codes AS (
@@ -27,7 +27,7 @@ WITH duplicate_codes AS (
   WHERE code IS NOT NULL
 )
 UPDATE public.leave_types lt
-SET code = lt.code || '_' || left(lt.id::text, 8)
+SET code = lt.code || '_' || replace(lt.id::text, '-', '')
 FROM duplicate_codes d
 WHERE d.id = lt.id AND d.rn > 1;
 
@@ -39,6 +39,20 @@ ALTER TABLE public.leave_balances
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE public.leave_requests
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+DO $tenant_integrity$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.leave_requests lr
+    JOIN public.staff s ON s.id = lr.staff_id
+    WHERE lr.business_id IS NOT NULL
+      AND lr.business_id <> s.business_id
+  ) THEN
+    RAISE EXCEPTION 'leave_requests contains staff/business mismatches; reconcile before applying tenant constraint';
+  END IF;
+END;
+$tenant_integrity$;
 
 UPDATE public.leave_requests lr
 SET business_id = s.business_id
@@ -452,6 +466,18 @@ BEGIN
   IF v_actor.id IS NULL
      OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager')
      OR p_rejected_by IS DISTINCT FROM v_actor.id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = v_request.staff_id
+      AND s.business_id = v_business_id
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.leave_types lt
+    WHERE lt.id = v_request.leave_type_id
+      AND lt.business_id = v_business_id
+  ) THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
