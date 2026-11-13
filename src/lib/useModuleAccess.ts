@@ -76,7 +76,7 @@ export function useModuleAccess(module: ModuleKey) {
 
 export function useAccessibleModules() {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const bid = useActiveBusinessId(staff)
   const [modules, setModules] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(Boolean(bid))
 
