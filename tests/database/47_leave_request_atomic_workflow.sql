@@ -67,6 +67,14 @@ BEGIN
     CURRENT_DATE + 20, CURRENT_DATE + 20, 1, false, null, 'Personal appointment'
   );
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.leave_requests
+    WHERE id = v_approved_id
+      AND business_id = 'f7002000-0000-0000-0000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: atomic leave submission did not persist the owning business id';
+  END IF;
+
   SELECT * INTO v_balance FROM public.leave_balances
    WHERE staff_id = 'f7000000-0000-0000-0000-000000000002'
      AND leave_type_id = 'f7003000-0000-0000-0000-000000000001'
