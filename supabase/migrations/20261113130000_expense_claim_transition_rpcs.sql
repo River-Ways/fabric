@@ -28,7 +28,7 @@ BEGIN
    LIMIT 1;
 
   IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin', 'manager')
+     OR v_staff.role NOT IN ('owner', 'admin')
      OR p_approved_by IS DISTINCT FROM v_staff.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
@@ -84,7 +84,7 @@ BEGIN
    LIMIT 1;
 
   IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin', 'manager')
+     OR v_staff.role NOT IN ('owner', 'admin')
      OR p_rejected_by IS DISTINCT FROM v_staff.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
@@ -144,7 +144,7 @@ BEGIN
    LIMIT 1;
 
   IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin', 'manager')
+     OR v_staff.role NOT IN ('owner', 'admin')
      OR p_reimbursed_by IS DISTINCT FROM v_staff.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
@@ -165,6 +165,9 @@ BEGIN
 
   IF v_claim.status <> 'approved' THEN
     RAISE EXCEPTION 'Only approved expense claims can be marked reimbursed' USING ERRCODE = '55000';
+  END IF;
+  IF NULLIF(BTRIM(p_payment_reference), '') IS NULL THEN
+    RAISE EXCEPTION 'An external payment reference is required to record reimbursement' USING ERRCODE = '22023';
   END IF;
 
   UPDATE public.expense_claims
