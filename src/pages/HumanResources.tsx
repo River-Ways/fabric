@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
+import LeaveManagementPage from './LeaveManagement'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
 import {
@@ -15,8 +17,38 @@ type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'pe
 
 export default function HumanResources() {
   const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
+  const [activeStaff, setActiveStaff] = useState<{ id: string; role: string } | null>(null)
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
+
+  useEffect(() => {
+    let cancelled = false
+    async function resolveActiveStaff() {
+      if (businessLoading) return
+      if (!businessId || !staff?.user_id) {
+        setActiveStaff(null)
+        return
+      }
+      const { data, error } = await supabase
+        .from('staff')
+        .select('id,role')
+        .eq('user_id', staff.user_id)
+        .eq('business_id', businessId)
+        .eq('active', true)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (cancelled) return
+      if (error) {
+        console.error('Could not resolve active HR staff identity:', error)
+        setActiveStaff(null)
+      } else {
+        setActiveStaff(data)
+      }
+    }
+    void resolveActiveStaff()
+    return () => { cancelled = true }
+  }, [businessId, businessLoading, staff?.user_id])
   
 
   const tabs = [
@@ -60,14 +92,14 @@ export default function HumanResources() {
       </div>
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
-      {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
-      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff && activeStaff ? { ...staff, ...activeStaff, business_id: businessId } : null} />}
+      {activeTab === 'leave' && <LeaveManagementPage />}
+      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={activeStaff?.id} />}
+      {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={activeStaff?.id} />}
       {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
       {activeTab === 'recruitment' && <RecruitmentTab businessId={businessId} />}
       {activeTab === 'contracts' && <ContractsTab businessId={businessId} />}
-      {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={activeStaff?.id} />}
       {activeTab === 'training' && <TrainingTab businessId={businessId} />}
     </div>
   )
