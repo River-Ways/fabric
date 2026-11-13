@@ -129,7 +129,7 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleReject(claimId: string) {
-    if (!businessId || !isAdmin) return
+    if (!businessId || !activeStaffId || !isAdmin) return
     const reason = prompt('Rejection reason:')
     if (!reason) return
 
@@ -151,7 +151,7 @@ export default function ExpenseClaimsPage() {
         status: 'reimbursed',
         reimbursed_at: new Date().toISOString(),
         reimbursed_by: activeStaffId,
-      }).eq('id', claimId)
+      }).eq('id', claimId).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {
