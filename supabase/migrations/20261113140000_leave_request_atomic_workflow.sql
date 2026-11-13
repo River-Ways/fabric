@@ -47,12 +47,13 @@ BEGIN
   IF p_half_day AND (
     p_start_date <> p_end_date
     OR p_total_days <> 0.5
+    OR p_half_day_period IS NULL
     OR p_half_day_period NOT IN ('morning', 'afternoon')
   ) THEN
     RAISE EXCEPTION 'Invalid half-day request' USING ERRCODE = '22023';
   END IF;
-  IF NOT p_half_day AND p_half_day_period IS NOT NULL THEN
-    RAISE EXCEPTION 'Half-day period supplied for a full-day request' USING ERRCODE = '22023';
+  IF NOT p_half_day AND (p_half_day_period IS NOT NULL OR p_total_days <> (p_end_date - p_start_date + 1)) THEN
+    RAISE EXCEPTION 'Full-day duration must match the inclusive date range and cannot include a half-day period' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO v_type
