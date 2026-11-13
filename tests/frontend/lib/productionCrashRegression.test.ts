@@ -68,6 +68,7 @@ describe('production crash and tenant-switch regressions', () => {
     expect(src).toMatch(/membership\.business_id === bid && membership\.is_active === true/)
     expect(src).toMatch(/role: activeRole/)
     expect(src).toMatch(/businessId: activeBusinessId/)
+    expect(src).toMatch(/staffId: activeStaffId/)
     expect(src).not.toMatch(/staff\?\.business_id/)
   })
 
@@ -78,6 +79,15 @@ describe('production crash and tenant-switch regressions', () => {
     expect(src).toMatch(/setMeetings\(\[\]\)/)
     expect(src).toMatch(/\.eq\('business_id',businessId\)/)
     expect(src).toMatch(/m\.business_id!==businessId/)
+    expect(src).toMatch(/createdBy:activeStaffId/)
+  })
+
+  it('Reports invalidates old workspace responses and uses active business queries', () => {
+    const src = read('src/pages/Reports.tsx')
+    expect(src).toMatch(/const businessId=activeBusinessId/)
+    expect(src).toMatch(/const requestId=useRef\(0\)/)
+    expect(src).toMatch(/request!==requestId\.current/)
+    expect(src).not.toMatch(/staff\.business_id/)
   })
 
   it('core business dashboards and demand workflows use active workspace identity', () => {
@@ -86,9 +96,14 @@ describe('production crash and tenant-switch regressions', () => {
     expect(dashboard).toMatch(/composeBusinessDigest\(businessId/)
     expect(dashboard).not.toMatch(/staff\??\.business_id/)
 
+    const leads = read('src/pages/Leads.tsx')
+    expect(leads).toMatch(/convertLeadToContact\(lead, businessId, activeStaffId\)/)
+    expect(leads).not.toMatch(/staff\.id/)
+
     const tasks = read('src/pages/Tasks.tsx')
     expect(tasks).toMatch(/staffId: activeStaffId, role: businessRole/)
     expect(tasks).toMatch(/created_by: activeStaffId/)
+    expect(tasks).toMatch(/currentUserId=\{activeStaffId \?\? undefined\}/)
     expect(tasks).toMatch(/\.eq\('business_id', businessId!\)/)
     expect(tasks).not.toMatch(/staff\??\.business_id/)
 
