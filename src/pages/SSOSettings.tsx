@@ -114,7 +114,7 @@ export default function SSOSettings() {
   }
 
   const save = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
     setSaving(true)
     try {
       for (const c of connections) {
