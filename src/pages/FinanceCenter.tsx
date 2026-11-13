@@ -2,6 +2,7 @@ import { formatCurrency, formatDate, formatCompactCurrency } from '../lib/format
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import AvenizeState from '../components/AvenizeState'
 import {
@@ -12,8 +13,9 @@ import {
 type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditors'
 
 export default function FinanceCenter() {
-  const { staff } = useAuth()
-  const businessId = staff?.business_id
+  useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
   
 
@@ -181,27 +183,54 @@ function BankingTab({ businessId }: { businessId?: string }) {
   })
 
   useEffect(() => {
-    loadAccounts()
-  }, [])
+    void loadAccounts()
+  }, [businessId])
 
   async function loadAccounts() {
+    if (!businessId) {
+      setAccounts([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase.from('bank_accounts').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
+    const { data, error } = await supabase
+      .from('bank_accounts')
+      .select('*')
+      .eq('business_id', businessId)
+      .order('created_at', { ascending: false })
+    if (error) showToast('Bank accounts could not be loaded: ' + error.message, 'error')
     setAccounts(data || [])
     setLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('bank_accounts').insert({
-      ...form,
-      business_id: businessId,
-      balance: parseFloat(form.balance) || 0,
+    if (!businessId) {
+      showToast('Choose a business before adding a bank account', 'error')
+      return
+    }
+    const openingBalance = Number(form.balance || 0)
+    if (!Number.isFinite(openingBalance)) {
+      showToast('Enter a valid opening balance', 'error')
+      return
+    }
+    const { data, error } = await supabase.rpc('create_bank_account', {
+      p_business_id: businessId,
+      p_bank_name: form.bank_name,
+      p_account_name: form.account_name,
+      p_account_number: form.account_number,
+      p_account_type: form.account_type,
+      p_opening_balance: openingBalance,
+      p_currency: 'NGN',
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
-    showToast('Bank account added!', 'success')
+    if (error || !data?.ok) {
+      showToast('Bank account could not be created: ' + (error?.message || data?.error || 'Unknown error'), 'error')
+      return
+    }
+    showToast('Bank account and linked ledger account created', 'success')
     setShowForm(false)
-    loadAccounts()
+    setForm({ bank_name: '', account_name: '', account_number: '', account_type: 'current', balance: '' })
+    void loadAccounts()
   }
 
   const totalBalance = accounts.reduce((sum, a) => sum + (a.balance || 0), 0)
@@ -225,7 +254,7 @@ function BankingTab({ businessId }: { businessId?: string }) {
         <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Bank Name" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <input type="text" placeholder="Account Name" value={form.account_name} onChange={(e) => setForm({ ...form, account_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
-          <input type="text" placeholder="Account Number" value={form.account_number} onChange={(e) => setForm({ ...form, account_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
+          <input type="text" placeholder="Account Number (stored as last 4 digits)" value={form.account_number} onChange={(e) => setForm({ ...form, account_number: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <select value={form.account_type} onChange={(e) => setForm({ ...form, account_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="current">Current</option>
             <option value="savings">Savings</option>
