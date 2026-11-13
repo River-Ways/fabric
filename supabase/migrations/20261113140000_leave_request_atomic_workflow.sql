@@ -27,14 +27,10 @@ DECLARE
   v_balance public.leave_balances%ROWTYPE;
   v_request_id UUID;
   v_year INTEGER;
+  v_staff_count INTEGER;
 BEGIN
-  SELECT * INTO v_staff
-    FROM public.staff
-   WHERE user_id = auth.uid()
-     AND COALESCE(is_active, active, true)
-   LIMIT 1;
-  IF v_staff.id IS NULL THEN
-    RAISE EXCEPTION 'Not authenticated or inactive staff' USING ERRCODE = '42501';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
   IF p_start_date IS NULL OR p_end_date IS NULL OR p_end_date < p_start_date
@@ -56,14 +52,34 @@ BEGIN
     RAISE EXCEPTION 'Full-day duration must match the inclusive date range and cannot include a half-day period' USING ERRCODE = '22023';
   END IF;
 
+  -- The requested leave type identifies the tenant first. Resolve the
+  -- caller's active membership inside that business rather than LIMIT 1
+  -- across every business the identity may belong to.
   SELECT * INTO v_type
     FROM public.leave_types
    WHERE id = p_leave_type_id
-     AND business_id = v_staff.business_id
      AND is_active = true;
   IF v_type.id IS NULL THEN
-    RAISE EXCEPTION 'Leave type not found for this business' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Leave type not found' USING ERRCODE = '42501';
   END IF;
+
+  SELECT COUNT(*) INTO v_staff_count
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_type.business_id
+     AND COALESCE(is_active, true)
+     AND COALESCE(active, true);
+  IF v_staff_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active staff membership is required in the leave business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_staff
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_type.business_id
+     AND COALESCE(is_active, true)
+     AND COALESCE(active, true)
+   FOR UPDATE;
 
   IF p_handover_to IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.staff s
@@ -144,17 +160,10 @@ DECLARE
   v_type public.leave_types%ROWTYPE;
   v_balance public.leave_balances%ROWTYPE;
   v_year INTEGER;
+  v_actor_count INTEGER;
 BEGIN
-  SELECT * INTO v_actor
-    FROM public.staff
-   WHERE user_id = auth.uid()
-     AND COALESCE(is_active, active, true)
-   LIMIT 1;
-  IF v_actor.id IS NULL THEN
-    RAISE EXCEPTION 'Not authenticated or inactive staff' USING ERRCODE = '42501';
-  END IF;
-  IF v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
-    RAISE EXCEPTION 'Not authorized to approve leave' USING ERRCODE = '42501';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
   IF p_transition NOT IN ('approve', 'reject') THEN
     RAISE EXCEPTION 'Unsupported leave transition' USING ERRCODE = '22023';
@@ -172,9 +181,32 @@ BEGIN
   END IF;
 
   SELECT * INTO v_owner FROM public.staff WHERE id = v_request.staff_id;
-  IF v_owner.id IS NULL OR v_owner.business_id IS DISTINCT FROM v_actor.business_id THEN
-    RAISE EXCEPTION 'Not authorized for this business leave request' USING ERRCODE = '42501';
+  IF v_owner.id IS NULL
+     OR (v_request.business_id IS NOT NULL AND v_request.business_id IS DISTINCT FROM v_owner.business_id) THEN
+    RAISE EXCEPTION 'Leave request tenant does not match its employee' USING ERRCODE = '42501';
   END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_owner.business_id
+     AND COALESCE(is_active, true)
+     AND COALESCE(active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active approver membership is required in the leave business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_owner.business_id
+     AND COALESCE(is_active, true)
+     AND COALESCE(active, true)
+   FOR UPDATE;
+  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Not authorized to approve leave in this business' USING ERRCODE = '42501';
+  END IF;
+
   IF v_request.status <> 'pending' THEN
     RAISE EXCEPTION 'Only pending leave requests can be transitioned' USING ERRCODE = '55000';
   END IF;
