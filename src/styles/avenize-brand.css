@@ -19,6 +19,12 @@
 
 
 :root {
+  /* Canonical Avenize identity palette. Kept distinct from semantic/status colours. */
+  --av-brand-obsidian:#111410;
+  --av-brand-electric-lime:#D8F45B;
+  --av-metal-silver:#C4C9CC;
+  --av-metal-gold:#C6A56A;
+  --av-metal-gold-soft:rgba(198,165,106,.14);
   --av-primary:var(--av-brand-navy); --av-primary-hover:#081833; --av-primary-active:#06142B; --av-primary-soft:rgba(11,31,68,.08); --av-primary-subtle:rgba(11,31,68,.04);
   --av-surface:#FFFFFF; --av-surface-2:#F5F5F5; --av-surface-3:#EAEAEA; --av-surface-muted:#F7F7F8; --av-surface-elevated:#FFFFFF;
   --av-text:#111111; --av-text-secondary:#3F3F46; --av-text-muted:#71717A; --av-text-disabled:#A1A1AA;
@@ -55,3 +61,12 @@
 .av-glass-card{background:var(--av-glass-bg);backdrop-filter:blur(var(--av-glass-blur));-webkit-backdrop-filter:blur(var(--av-glass-blur));border:1px solid var(--av-glass-border);border-radius:var(--av-radius-xl);box-shadow:var(--av-shadow-float)}
 .av-backdrop{background-color:var(--av-home-bg);background-image:var(--av-atmosphere);background-attachment:fixed}.av-text{color:var(--av-text)}.av-text-secondary{color:var(--av-text-secondary)}.av-text-muted{color:var(--av-text-muted)}.av-border{border-color:var(--av-border)}.av-primary{color:var(--av-primary)}.av-primary-bg{background-color:var(--av-primary)}.av-success{color:var(--av-success)}.av-warning{color:var(--av-warning)}.av-danger{color:var(--av-danger)}
 .text-blue-500,.text-blue-600,.text-indigo-500,.text-violet-500{color:var(--av-text)!important}.bg-blue-50,.bg-indigo-50,.bg-violet-50{background-color:var(--av-surface-2)!important}
+
+/* Avenize identity and metallic accents — restrained, never semantic status colours. */
+.av-brand-obsidian { color:var(--av-brand-obsidian) !important; }
+.av-brand-obsidian-bg { background-color:var(--av-brand-obsidian) !important; }
+.av-brand-electric-lime { color:var(--av-brand-electric-lime) !important; }
+.av-brand-electric-lime-bg { background-color:var(--av-brand-electric-lime) !important; }
+.av-metal-silver { color:var(--av-metal-silver) !important; }
+.av-metal-gold { color:var(--av-metal-gold) !important; }
+.av-metal-gold-soft { background:var(--av-metal-gold-soft) !important; }
