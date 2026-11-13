@@ -2,10 +2,16 @@
  "issue": 709,
  "run_id": "automation-b-20261113T0631Z",
  "claimed_at": "2026-11-13T06:32:00Z",
- "status": "in_progress",
+ "completed_at": "2026-11-13T06:41:00Z",
+ "status": "completed",
  "branch": "openhands/709-order-dependency-fail-closed",
  "base": "reconcile/pre-ads-final-certification",
  "mode": "REPAIR",
  "candidate_sha": "fd451b4a285ed78f9ecb087201a02ee438704b85",
- "note": "Recommended by .artifacts/engineering-queue-20261113.json rank 11 (the only unclaimed, uncovered, fully-local, non-production release-relevant item). Fail-CLOSED gate-integrity fix mirroring accepted #618/PR#619. No DB, no production contact, no merge."
+ "branch_head": "6f3c7d54c97d7398dcad65c26f2aaa28f1e7c85f",
+ "pr": 712,
+ "pr_draft": true,
+ "verdict": "REPAIRED__DRAFT_PR_712__NO_MERGE__CI_INFRA_BLOCKED",
+ "note": "check_convergence_order_dependencies.py now refuses a missing/unreadable/malformed/non-object/wrong-typed/EMPTY reviewed set with a NAMED exit 2 (was: exit 0 'ok' on an empty set, exit 1 via unhandled JSONDecodeError traceback). Fail-CLOSED only; ordering logic unchanged. Regression controls added to scripts/test_convergence_guards.sh (empty object, empty list, malformed JSON, missing key, missing file, non-empty positive control). Guard files added to schema-drift path filters. Local RED 41/5 -> GREEN 46/0; unittest discover 38 OK. CI is wired but INFRASTRUCTURE-BLOCKED (runner_id=0, steps=0) - no CI result claimed. No DB, no production contact, no merge. Issue #614 was NOT competed (open PR #617 already implements it).",
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261113T0631Z-rank11-verify-709.json"
 }

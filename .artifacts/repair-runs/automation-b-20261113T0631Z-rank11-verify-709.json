@@ -1,0 +1,74 @@
+{
+ "artifact": "repair-run",
+ "stage": "Automation B - Autonomous repair loop",
+ "run_id": "automation-b-20261113T0631Z",
+ "timestamp": "2026-11-13T06:40:00Z",
+ "repository": "akinsify00511-cpu/fabric",
+ "candidate_sha": "fd451b4a285ed78f9ecb087201a02ee438704b85",
+ "work_branch": "openhands/709-order-dependency-fail-closed",
+ "work_branch_base": "reconcile/pre-ads-final-certification",
+ "work_branch_head": "6f3c7d54c97d7398dcad65c26f2aaa28f1e7c85f",
+ "base_ref_head_at_fetch": "a363287574c45beaeae7f923ddb9fae15310acdb",
+ "pr": 712,
+ "pr_draft": true,
+ "issue": 709,
+ "tool_versions": {"python3": "3.13.15", "node": "v24.22.1", "git": "2.47.3"},
+ "selection": {
+  "queue": ".artifacts/engineering-queue-20261113.json",
+  "rank": 11,
+  "id": "709",
+  "rationale": "Queue's recommended_for_repair_loop pick: the only release-relevant item this cycle with genuinely unclaimed, uncovered, fully-local, non-production work. Issue #614 (the charter's 'current highest-priority candidate') already has open draft PR #617, verified COMPLETE with no gap by run automation-b-20261110T0631Z, so per the DEDUP rule no competing fix was written for #614."
+ },
+ "deduplication": {
+  "method": "GET /repos/akinsify00511-cpu/fabric/pulls?state=open (100 open PRs); search open PRs for issue number; read .artifacts/claims/issue-709.json (absent); read .artifacts/engineering-queue-20261113.json",
+  "issue_614": "open draft PR #617 (head d0a7bc04, base release/pre-ads-combined) implements it; already verified complete -> no competing fix written.",
+  "issue_709": "no open PR, no branch, no claim -> REPAIR selected."
+ },
+ "reproduction": {
+  "empty_set": {
+   "command": "echo '{\"reviewed_apply_set\": []}' > /tmp/e.json && python3 scripts/check_convergence_order_dependencies.py --plan /tmp/e.json; echo $?",
+   "before_fix_exit_code": 0,
+   "before_fix_output": "ok    apply set (e.json): 0 migrations, no unguarded ALTER-before-CREATE dependency (0 existence-guarded ALTER(s) excluded)",
+   "after_fix_exit_code": 2,
+   "after_fix_output": "REFUSED: reviewed set is EMPTY: /tmp/e.json"
+  },
+  "empty_list": {"before_fix_exit_code": 0, "after_fix_exit_code": 2},
+  "malformed_json": {
+   "command": "printf '{not json' > /tmp/bad.json && python3 scripts/check_convergence_order_dependencies.py --plan /tmp/bad.json; echo $?",
+   "before_fix_exit_code": 1,
+   "before_fix_output": "Traceback (most recent call last): ... json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+   "after_fix_exit_code": 2,
+   "after_fix_output": "REFUSED: plan is not valid JSON: /tmp/bad.json (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))"
+  },
+  "missing_key": {"before_fix_exit_code": 1, "after_fix_exit_code": 2},
+  "missing_file": {"before_fix_exit_code": 1, "after_fix_exit_code": 2},
+  "non_object": {"before_fix_exit_code": 1, "after_fix_exit_code": 2}
+ },
+ "gates": [
+  {"check": "bash scripts/test_convergence_guards.sh (BEFORE fix, new controls present)", "result": "FAIL", "detail": "guards passed: 41 | failed: 5 (the 5 new refusal controls; positive control still ok)", "evidence": "TEST-CONFIRMED", "needs_database": false},
+  {"check": "bash scripts/test_convergence_guards.sh (AFTER fix)", "result": "PASS", "detail": "guards passed: 46 | failed: 0", "evidence": "TEST-CONFIRMED", "exit_code": 0, "needs_database": false, "duration_seconds": 6.5},
+  {"check": "python3 -m unittest discover -s tests", "result": "PASS", "detail": "Ran 38 tests ... OK", "evidence": "TEST-CONFIRMED", "exit_code": 0, "needs_database": false},
+  {"check": "python3 -m unittest tests.test_convergence_set_table_self_sufficiency", "result": "PASS", "detail": "Ran 6 tests ... OK", "evidence": "TEST-CONFIRMED", "exit_code": 0, "needs_database": false},
+  {"check": "python3 scripts/check_convergence_order_dependencies.py (approved plan)", "result": "PASS", "detail": "exit 0, no unsafe ordering", "evidence": "TEST-CONFIRMED", "exit_code": 0, "needs_database": false},
+  {"check": "python3 scripts/check_convergence_order_dependencies.py --all", "result": "PASS", "detail": "exit 0, full chain clean", "evidence": "TEST-CONFIRMED", "exit_code": 0, "needs_database": false},
+  {"check": "python3 -m py_compile scripts/check_convergence_order_dependencies.py", "result": "PASS", "evidence": "TEST-CONFIRMED", "exit_code": 0},
+  {"check": "bash -n scripts/test_convergence_guards.sh", "result": "PASS", "evidence": "TEST-CONFIRMED", "exit_code": 0},
+  {"check": "GitHub Actions convergence-plan-guards job", "result": "BLOCKED", "detail": "runner_id=0, runner_name='', steps=0 on every run on this account = runner-never-allocated. INFRASTRUCTURE_BLOCKED. No CI result claimed.", "evidence": "SOURCE-CONFIRMED", "needs_database": false},
+  {"check": "PostgreSQL / migration replay suites", "result": "BLOCKED (no database in sandbox)", "detail": "Not attempted; not needed for this static checker.", "evidence": "TEST-CONFIRMED", "needs_database": true}
+ ],
+ "files_changed": [
+  "scripts/check_convergence_order_dependencies.py",
+  "scripts/test_convergence_guards.sh",
+  ".github/workflows/schema-drift.yml"
+ ],
+ "safety": {
+  "production_writes": false,
+  "migration_application": false,
+  "deployment": false,
+  "real_payments": false,
+  "merge": false,
+  "credentials_used": "GITHUB_TOKEN for clone/API/push only; no SUPABASE_DB_URL, no service-role key, no production credential read.",
+  "control_direction": "fail-CLOSED (strengthens a control; no check deleted, no assertion weakened, no test removed)"
+ },
+ "verdict": "REPAIRED__DRAFT_PR_712__NO_MERGE__CI_INFRA_BLOCKED"
+}
