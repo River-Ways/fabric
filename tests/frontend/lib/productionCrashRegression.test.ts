@@ -136,6 +136,24 @@ describe('production crash and tenant-switch regressions', () => {
     }
   })
 
+  it('services, vendors and presence policy use active business context', () => {
+    const services = read('src/pages/Services.tsx')
+    expect(services).toMatch(/activeBusinessId/)
+    expect(services).not.toMatch(/staff\??\.business_id/)
+
+    const vendors = read('src/pages/Vendors.tsx')
+    expect(vendors).toMatch(/activeBusinessId/)
+    expect(vendors).not.toMatch(/staff\??\.business_id/)
+
+    const presence = read('src/components/PresencePolicyCard.tsx')
+    expect(presence).toMatch(/role: businessRole/)
+    expect(presence).not.toMatch(/staff\??\.business_id/)
+
+    const persona = read('src/pages/PersonaHub.tsx')
+    expect(persona).toMatch(/useExperienceContext\(\)/)
+    expect(persona).not.toMatch(/staff\??\.business_id/)
+  })
+
   it('hiring, appraisals, events and procurement use active business identity', () => {
     const recruitment = read('src/pages/Recruitment.tsx')
     expect(recruitment).toMatch(/staffId: activeStaffId, role: businessRole/)
