@@ -218,10 +218,11 @@ export function useTeamLimit() {
   useEffect(() => {
     if (!businessId) {
       setCurrentCount(0)
-      setLimit(3)
+      setLimit(0)
       setLoading(false)
       return
     }
+    let cancelled = false
     setLoading(true)
     setCurrentCount(0)
     setLimit(3)
@@ -231,13 +232,22 @@ export function useTeamLimit() {
       supabase.from('staff').select('*', { count: 'exact', head: true })
         .eq('business_id', businessId),
     ]).then(([ent, members]) => {
+      if (cancelled) return
+      if (ent.error || members.error) throw ent.error || members.error
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
       setCurrentCount(members.count || 0)
       setLoading(false)
-    }).catch(() => setLoading(false))
+    }).catch(() => {
+      if (!cancelled) {
+        setCurrentCount(Number.MAX_SAFE_INTEGER)
+        setLimit(0)
+        setLoading(false)
+      }
+    })
+    return () => { cancelled = true }
   }, [businessId])
 
-  return { canAddMember: currentCount < limit, currentCount, limit, loading }
+  return { canAddMember: Boolean(businessId) && !loading && currentCount < limit, currentCount, limit, loading }
 }
 
 export function useEntitlements() {
