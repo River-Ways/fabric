@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { useTeamLimit } from '../../../src/lib/useEntitlement'
 import {
   BusinessProvider,
   normalizeAccessibleBusinesses,
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   staff: null as { user_id: string; business_id: string } | null,
   rpc: vi.fn(),
   from: vi.fn(),
+  filters: [] as Array<[string, string, string]>,
 }))
 
 vi.mock('../../../src/lib/AuthContext', () => ({
@@ -26,6 +28,10 @@ vi.mock('../../../src/lib/supabase', () => ({
 
 vi.mock('../../../src/lib/useExperienceContext', () => ({
   clearExperienceContextCache: vi.fn(),
+}))
+
+vi.mock('../../../src/lib/ga4', () => ({
+  trackEntitlementGranted: vi.fn(),
 }))
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -75,16 +81,64 @@ describe('BusinessContext access-set normalization', () => {
   })
 })
 
+describe('useTeamLimit active-business scoping', () => {
+  beforeEach(() => {
+    mocks.staff = { user_id: 'user-a', business_id: 'home-business-a' }
+    mocks.from.mockClear()
+    mocks.filters = []
+  })
+
+  it('uses the explicitly selected business instead of the home-business row', async () => {
+    const { result } = renderHook(() => useTeamLimit('active-business-b'))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(mocks.filters).toContain(['business_entitlements', 'business_id', 'active-business-b'])
+    expect(mocks.filters).toContain(['staff', 'business_id', 'active-business-b'])
+    expect(result.current.currentCount).toBe(2)
+    expect(result.current.limit).toBe(7)
+  })
+
+  it('does not fall back to the home business while no workspace is verified', async () => {
+    const { result } = renderHook(() => useTeamLimit(null))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(mocks.from).not.toHaveBeenCalled()
+    expect(result.current.currentCount).toBe(0)
+  })
+})
+
 describe('BusinessContext account isolation', () => {
   beforeEach(() => {
     mocks.staff = null
     mocks.rpc.mockReset()
     mocks.from.mockReset()
-    mocks.from.mockImplementation(() => ({
-      select: () => ({
-        in: async () => ({ data: [] }),
-      }),
-    }))
+    mocks.filters = []
+    mocks.from.mockImplementation((table: string) => {
+      if (table === 'businesses') {
+        return { select: () => ({ in: async () => ({ data: [] }) }) }
+      }
+      if (table === 'business_entitlements') {
+        return {
+          select: () => ({
+            eq: (column: string, value: string) => {
+              mocks.filters.push([table, column, value])
+              return { maybeSingle: async () => ({ data: { team_limit: 7 } }) }
+            },
+          }),
+        }
+      }
+      if (table === 'staff') {
+        return {
+          select: () => ({
+            eq: (column: string, value: string) => {
+              mocks.filters.push([table, column, value])
+              return Promise.resolve({ count: 2 })
+            },
+          }),
+        }
+      }
+      throw new Error(`Unexpected table lookup: ${table}`)
+    })
     window.localStorage.clear()
   })
 
