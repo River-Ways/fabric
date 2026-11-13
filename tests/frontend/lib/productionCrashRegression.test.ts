@@ -136,6 +136,31 @@ describe('production crash and tenant-switch regressions', () => {
     }
   })
 
+  it('hiring, appraisals, events and procurement use active business identity', () => {
+    const recruitment = read('src/pages/Recruitment.tsx')
+    expect(recruitment).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(recruitment).toMatch(/created_by: activeStaffId/)
+    expect(recruitment).not.toMatch(/staff\??\.business_id/)
+
+    const appraisals = read('src/pages/Appraisals.tsx')
+    expect(appraisals).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(appraisals).toMatch(/business_id: businessId/)
+    expect(appraisals).not.toMatch(/staff\??\.business_id/)
+
+    const events = read('src/pages/Events.tsx')
+    expect(events).toMatch(/organizer_id: activeStaffId/)
+    expect(events).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(events).not.toMatch(/staff\??\.business_id/)
+
+    const procurement = read('src/pages/Procurement.tsx')
+    expect(procurement).toMatch(/staffId=\{activeStaffId\}/)
+    expect(procurement).not.toMatch(/staff\?\.business_id/)
+
+    const logistics = read('src/pages/Logistics.tsx')
+    expect(logistics).toMatch(/activeBusinessId/)
+    expect(logistics).not.toMatch(/staff\?\.business_id/)
+  })
+
   it('HR and operational administration follow active-business authority', () => {
     const expenses = read('src/pages/ExpenseClaims.tsx')
     expect(expenses).toMatch(/staffId: activeStaffId, role: businessRole/)
