@@ -21,23 +21,29 @@ serve(async (req) => {
   const { data: { user }, error: authError } = await admin.auth.getUser(auth)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
-  const { data: memberships, error: membershipError } = await admin
+  const body = await req.json().catch(() => ({}))
+  const requestedBusinessId = String(body.businessId ?? body.business_id ?? '').trim()
+  if (requestedBusinessId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedBusinessId)) {
+    return json({ error: 'businessId must be a valid UUID' }, 400, corsHeaders)
+  }
+
+  let membershipQuery = admin
     .from('staff')
     .select('id,role,business_id')
     .eq('user_id', user.id)
     .eq('active', true)
     .eq('is_active', true)
-    .limit(2)
+  if (requestedBusinessId) membershipQuery = membershipQuery.eq('business_id', requestedBusinessId)
+  const { data: memberships, error: membershipError } = await membershipQuery.limit(2)
 
   if (membershipError || memberships?.length !== 1) {
-    return json({ error: 'Select a single verified business membership before reconciling payments' }, 403, corsHeaders)
+    return json({ error: requestedBusinessId ? 'Not authorized for the requested business' : 'BUSINESS_CONTEXT_REQUIRED' }, 403, corsHeaders)
   }
   const staff = memberships[0]
   if (!staff.business_id || !['owner', 'admin'].includes(staff.role)) {
     return json({ error: 'Only a business owner or admin can reconcile payments' }, 403, corsHeaders)
   }
 
-  const body = await req.json().catch(() => ({}))
   const externalReference = String(body.reference || '').trim()
   const requestedPlan = String(body.planCode || '').trim()
   const requestedBilling = body.billingCycle === 'yearly' ? 'yearly' : 'monthly'
