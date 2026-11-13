@@ -160,6 +160,7 @@ describe('production crash and tenant-switch regressions', () => {
     expect(documents).toMatch(/const businessId = activeBusinessId/)
     expect(documents).toMatch(/doc\.business_id !== businessId/)
     expect(documents).toMatch(/folder\.business_id !== businessId/)
+    expect(documents).toMatch(/businessIdRef\.current !== targetBusinessId/)
     expect(documents).not.toMatch(/staff\??\.business_id/)
 
     const projectSettings = read('src/pages/ProjectSettings.tsx')
