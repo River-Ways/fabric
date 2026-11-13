@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useBusiness } from './BusinessContext'
 
 export interface FeatureFlag {
   key: string
@@ -30,7 +31,8 @@ const CACHE_DURATION = 60 * 1000 // 1 minute
  */
 export function useFeatureFlag(key: string): boolean {
   const { staff } = useAuth()
-  const [enabled, setEnabled] = useState(false)
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const [resolved, setResolved] = useState<{ key: string; enabled: boolean } | null>(null)
   const [,setLoading] = useState(true)
 
   useEffect(() => {
@@ -38,8 +40,8 @@ export function useFeatureFlag(key: string): boolean {
 
     const checkFlag = async () => {
       // If no auth yet, assume disabled
-      if (!staff) {
-        setEnabled(false)
+      if (!staff || businessLoading || !activeBusinessId) {
+        setResolved(null)
         setLoading(false)
         return
       }
@@ -48,19 +50,19 @@ export function useFeatureFlag(key: string): boolean {
         // Call the resolve_feature_flag RPC
         const { data, error } = await supabase.rpc('resolve_feature_flag', {
           p_key: key,
-          p_business_id: staff.business_id,
+          p_business_id: activeBusinessId,
           p_is_beta: staff.is_beta_tester ?? false,
         })
 
         if (error) {
           console.warn(`Feature flag '${key}' resolution failed:`, error)
-          if (!cancelled) setEnabled(false)
+          if (!cancelled) setResolved({ key: `${activeBusinessId}:${key}`, enabled: false })
         } else {
-          if (!cancelled) setEnabled(!!data)
+          if (!cancelled) setResolved({ key: `${activeBusinessId}:${key}`, enabled: !!data })
         }
       } catch (err) {
         console.warn(`Feature flag '${key}' check error:`, err)
-        if (!cancelled) setEnabled(false)
+        if (!cancelled && activeBusinessId) setResolved({ key: `${activeBusinessId}:${key}`, enabled: false })
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -71,9 +73,9 @@ export function useFeatureFlag(key: string): boolean {
     return () => {
       cancelled = true
     }
-  }, [key, staff?.business_id, staff?.is_beta_tester])
+  }, [key, activeBusinessId, businessLoading, staff?.is_beta_tester])
 
-  return enabled
+  return Boolean(activeBusinessId && resolved?.key === `${activeBusinessId}:${key}` && resolved.enabled)
 }
 
 /**
@@ -81,17 +83,17 @@ export function useFeatureFlag(key: string): boolean {
  */
 export function useFeatureFlags(keys: string[]): Record<string, boolean> {
   const { staff } = useAuth()
-  const [flags, setFlags] = useState<Record<string, boolean>>(
-    Object.fromEntries(keys.map((k) => [k, false]))
-  )
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const [resolved, setResolved] = useState<{ key: string; flags: Record<string, boolean> } | null>(null)
   const [,setLoading] = useState(true)
+  const keysKey = keys.join('|')
 
   useEffect(() => {
     let cancelled = false
 
     const checkFlags = async () => {
-      if (!staff) {
-        setFlags(Object.fromEntries(keys.map((k) => [k, false])))
+      if (!staff || businessLoading || !activeBusinessId) {
+        setResolved(null)
         setLoading(false)
         return
       }
@@ -102,7 +104,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
           keys.map((key) =>
             supabase.rpc('resolve_feature_flag', {
               p_key: key,
-              p_business_id: staff.business_id,
+              p_business_id: activeBusinessId,
               p_is_beta: staff.is_beta_tester ?? false,
             }).then(({ data, error }) => ({ key, enabled: error ? false : !!data }))
           )
@@ -113,12 +115,12 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
           results.forEach(({ key, enabled }) => {
             newFlags[key] = enabled
           })
-          setFlags(newFlags)
+          setResolved({ key: `${activeBusinessId}:${keysKey}`, flags: newFlags })
         }
       } catch (err) {
         console.warn('Feature flags batch check error:', err)
         if (!cancelled) {
-          setFlags(Object.fromEntries(keys.map((k) => [k, false])))
+          setResolved({ key: `${activeBusinessId}:${keysKey}`, flags: Object.fromEntries(keys.map((k) => [k, false])) })
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -130,9 +132,9 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     return () => {
       cancelled = true
     }
-  }, [staff?.business_id, staff?.is_beta_tester])
+  }, [activeBusinessId, businessLoading, staff?.is_beta_tester, keysKey])
 
-  return flags
+  return resolved?.key === `${activeBusinessId}:${keysKey}` ? resolved.flags : Object.fromEntries(keys.map((k) => [k, false]))
 }
 
 /**
