@@ -245,3 +245,64 @@ REVOKE ALL ON FUNCTION public.add_payroll_item(UUID, UUID, NUMERIC, NUMERIC, NUM
 REVOKE ALL ON FUNCTION public.transition_payroll_run(UUID, TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.add_payroll_item(UUID, UUID, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.transition_payroll_run(UUID, TEXT, TEXT) TO authenticated;
+
+
+-- Employee self-service: expose only the authenticated employee's own paid
+-- payroll lines. The RPC returns no bank account data and never exposes draft,
+-- calculated, or merely approved payroll.
+CREATE OR REPLACE FUNCTION public.get_my_paid_payslips()
+RETURNS TABLE (
+  payroll_run_id UUID,
+  period_start DATE,
+  period_end DATE,
+  paid_at TIMESTAMPTZ,
+  payment_reference TEXT,
+  basic_salary NUMERIC,
+  allowances NUMERIC,
+  overtime NUMERIC,
+  bonuses NUMERIC,
+  gross_salary NUMERIC,
+  pension NUMERIC,
+  paye NUMERIC,
+  nhf NUMERIC,
+  nsitf NUMERIC,
+  other_deductions NUMERIC,
+  total_deductions NUMERIC,
+  net_salary NUMERIC
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO public, auth, pg_temp
+AS $$
+  SELECT
+    pr.id,
+    pr.period_start,
+    pr.period_end,
+    pr.paid_at,
+    pr.payment_reference,
+    pi.basic_salary,
+    pi.allowances,
+    pi.overtime,
+    pi.bonuses,
+    pi.gross_salary,
+    pi.pension,
+    pi.paye,
+    pi.nhf,
+    pi.nsitf,
+    pi.other_deductions,
+    pi.total_deductions,
+    pi.net_salary
+  FROM public.staff s
+  JOIN public.payroll_items pi ON pi.staff_id = s.id
+  JOIN public.payroll_runs pr
+    ON pr.id = pi.payroll_run_id
+   AND pr.business_id = s.business_id
+   AND pr.status = 'paid'
+  WHERE s.user_id = auth.uid()
+    AND COALESCE(s.is_active, s.active, true)
+  ORDER BY pr.period_end DESC, pr.paid_at DESC;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_my_paid_payslips() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_my_paid_payslips() TO authenticated;
