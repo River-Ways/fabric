@@ -127,6 +127,11 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   }, [businessId])
 
   async function loadStats() {
+    if (!businessId) {
+      setStats({ totalStaff: 0, onLeave: 0, pendingLeave: 0, openPositions: 0, activeContracts: 0 })
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       const [staffRes, leaveRes, recruitmentRes] = await Promise.all([
@@ -492,6 +497,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
 
   async function handleCreateJob(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId) { showToast('Choose an active business before creating a job.', 'error'); return }
     const { error } = await supabase.from('job_postings').insert({ ...jobForm, business_id: businessId })
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Job posting created!', 'success')
