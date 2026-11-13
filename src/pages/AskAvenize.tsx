@@ -207,6 +207,8 @@ export default function AskAvenize() {
   const bottomRef = useRef<HTMLDivElement>(null)
   /** In-flight AI request. Held in a ref so Stop works without a re-render. */
   const inFlight = useRef<AbortController | null>(null)
+  const businessIdRef = useRef<string | null>(businessId)
+  businessIdRef.current = businessId
 
   const busy = isAiMessageBusy(messages[messages.length - 1]?.state ?? 'complete')
 
@@ -215,6 +217,7 @@ export default function AskAvenize() {
       setPendingApprovals([])
       return
     }
+    const requestedBusinessId = businessId
     const { data: activeStaff } = await supabase
       .from('staff')
       .select('id')
@@ -223,6 +226,7 @@ export default function AskAvenize() {
       .eq('active', true)
       .eq('is_active', true)
       .maybeSingle()
+    if (businessIdRef.current !== requestedBusinessId) return
     if (!activeStaff?.id) {
       setPendingApprovals([])
       return
@@ -235,10 +239,13 @@ export default function AskAvenize() {
       .neq('requester_id', activeStaff.id)
       .order('created_at', { ascending: true })
       .limit(20)
-    setPendingApprovals((data ?? []) as PendingApproval[])
+    if (businessIdRef.current === requestedBusinessId) setPendingApprovals((data ?? []) as PendingApproval[])
   }, [businessId, staff?.user_id])
 
   useEffect(() => {
+    const requestedBusinessId = businessId
+    inFlight.current?.abort()
+    inFlight.current = null
     setHistoryLoaded(false)
     setMessages([])
     if (!businessId || !staff?.user_id) {
@@ -254,6 +261,7 @@ export default function AskAvenize() {
       .order('created_at', { ascending: false })
       .limit(20)
       .then(({ data }) => {
+        if (businessIdRef.current !== requestedBusinessId) return
         if (data?.length) {
           setMessages(
             data
@@ -336,6 +344,7 @@ export default function AskAvenize() {
    * never silently disappears.
    */
   const ask = async (question: string) => {
+    const requestedBusinessId = businessId
     const q = question.trim()
     if (!q || inFlight.current) return
     if (!businessId) { showToast('Select an active business before asking Sarah.', 'error'); return }
@@ -352,8 +361,10 @@ export default function AskAvenize() {
     const controller = new AbortController()
     inFlight.current = controller
 
-    const settle = (patch: Partial<ChatMessage>) =>
+    const settle = (patch: Partial<ChatMessage>) => {
+      if (businessIdRef.current !== requestedBusinessId) return
       setMessages((m) => m.map((msg, i) => (i === assistantIndex.current ? { ...msg, ...patch } : msg)))
+    }
 
     try {
       const { data: { session } } = await supabase.auth.getSession()
@@ -428,7 +439,7 @@ export default function AskAvenize() {
       showToast('Sarah could not answer right now.', 'error')
       settle({ state: 'error', content: '' })
     } finally {
-      inFlight.current = null
+      if (inFlight.current === controller) inFlight.current = null
     }
   }
 
