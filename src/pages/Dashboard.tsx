@@ -103,7 +103,7 @@ export default function Dashboard() {
   const { isToolActive, complexity, isPrivileged } = useExperienceContext()
   // §K: the active persona (if the user switched roles) drives the context-aware
   // dashboard; falls back to the primary role. Security stays staff.role + RLS.
-  const role = (activeStaff?.active_role ?? accessRole) || 'staff'
+  const role = (activeStaff?.active_role ?? (accessRole === 'group_owner' ? 'owner' : accessRole === 'group_admin' ? 'admin' : accessRole)) || 'staff'
   const jobTitle = (activeStaff?.job_title ?? '').toLowerCase()
   const homePersona = role === 'owner' || role === 'admin'
     ? { label: 'Business overview', summary: 'See what needs a decision across your business.' }
