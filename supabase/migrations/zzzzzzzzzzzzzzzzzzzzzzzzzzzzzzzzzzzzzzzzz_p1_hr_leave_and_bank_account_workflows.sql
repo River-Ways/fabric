@@ -350,6 +350,7 @@ BEGIN
   IF v_actor.id IS NULL
      OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager')
      OR p_approved_by IS DISTINCT FROM v_actor.id
+     OR v_request.staff_id = v_actor.id
      OR length(COALESCE(p_comments, '')) > 2000 THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
@@ -472,7 +473,8 @@ BEGIN
 
   IF v_actor.id IS NULL
      OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager')
-     OR p_rejected_by IS DISTINCT FROM v_actor.id THEN
+     OR p_rejected_by IS DISTINCT FROM v_actor.id
+     OR v_request.staff_id = v_actor.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
