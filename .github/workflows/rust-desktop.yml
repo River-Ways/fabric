@@ -1,5 +1,7 @@
 name: Rust Desktop Verification
 
+# The only zero-cost Windows runner is owner-controlled. Never execute PR code
+# on it: this workflow is push-only, restricted to this branch and the repo owner.
 on:
   push:
     branches:
@@ -8,34 +10,29 @@ on:
       - "desktop/avenize-desktop/**"
       - "crates/avenize-core/**"
       - ".github/workflows/rust-desktop.yml"
-  pull_request:
-    branches:
-      - experiment/rust-gpui-desktop-foundation
-    paths:
-      - "desktop/avenize-desktop/**"
-      - "crates/avenize-core/**"
-      - ".github/workflows/rust-desktop.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: rust-desktop-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   windows:
+    if: github.actor == 'akinsify00511-cpu'
     name: Windows · format, test, lint, compile
-    runs-on: windows-latest
-    timeout-minutes: 45
+    runs-on: [self-hosted, Windows, X64, avenize-free]
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: desktop/avenize-desktop
         shell: pwsh
     steps:
-      - name: Checkout source
+      - name: Checkout trusted owner-pushed source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Install pinned Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
