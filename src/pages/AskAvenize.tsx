@@ -208,11 +208,13 @@ export default function AskAvenize() {
   const bottomRef = useRef<HTMLDivElement>(null)
   /** In-flight AI request. Held in a ref so Stop works without a re-render. */
   const inFlight = useRef<AbortController | null>(null)
+  const workspaceRequestId = useRef(0)
 
   const busy = isAiMessageBusy(messages[messages.length - 1]?.state ?? 'complete')
 
   const loadApprovals = useCallback(async () => {
     if (!businessId || !activeStaffId) return
+    const generation = workspaceRequestId.current
     const { data } = await supabase
       .from('sarah_action_runs')
       .select('id,business_id,requester_id,question,node_id,action_type,action_payload,risk,status,expires_at,created_at')
@@ -221,10 +223,13 @@ export default function AskAvenize() {
       .neq('requester_id', activeStaffId)
       .order('created_at', { ascending: true })
       .limit(20)
-    if (businessId) setPendingApprovals((data ?? []) as PendingApproval[])
+    if (generation === workspaceRequestId.current && businessId) setPendingApprovals((data ?? []) as PendingApproval[])
   }, [businessId, activeStaffId])
 
   useEffect(() => {
+    const generation = ++workspaceRequestId.current
+    inFlight.current?.abort()
+    inFlight.current = null
     setPendingApprovals([])
     setMessages([])
     setHistoryLoaded(false)
@@ -236,6 +241,7 @@ export default function AskAvenize() {
       .order('created_at', { ascending: false })
       .limit(20)
       .then(({ data }) => {
+        if (generation !== workspaceRequestId.current) return
         if (data?.length) {
           setMessages(
             data
@@ -265,12 +271,14 @@ export default function AskAvenize() {
   }
 
   const executeTask = async (index: number, plan: SarahPlan) => {
+    const generation = workspaceRequestId.current
+    if (!businessId) return
     const action = actionForPlan(plan)
     if (!action || executingIndex !== null) return
     setExecutingIndex(index)
     try {
       const result = await executeSarahPlanNode(businessId ?? '', plan.objective, 'act', action)
-      setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, execution: result } : msg)))
+      if (generation === workspaceRequestId.current) setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, execution: result } : msg)))
       if (result.status === 'verified') showToast('Sarah completed the action and verified it.', 'success')
       else showToast(result.error || 'Sarah could not complete that action.', 'error')
     } catch (e) {
@@ -281,13 +289,15 @@ export default function AskAvenize() {
   }
 
   const requestApprovalFor = async (index: number, plan: SarahPlan) => {
+    const generation = workspaceRequestId.current
+    if (!businessId) return
     const action = actionForPlan(plan)
     if (!action || executingIndex !== null) return
     setExecutingIndex(index)
     try {
       const intent = getSarahActionIntent(plan.objective, action)
       const result = await requestSarahApproval(businessId ?? '', plan.objective, 'act', action, intent)
-      setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent } } : msg)))
+      if (generation === workspaceRequestId.current) setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent } } : msg)))
       showToast('Sarah submitted the action for authorized approval.', 'success')
       await loadApprovals()
     } catch (e) {
@@ -298,12 +308,14 @@ export default function AskAvenize() {
   }
 
   const reviewApproval = async (run: PendingApproval, approve: boolean) => {
-    if (reviewingRun) return
+    const generation = workspaceRequestId.current
+    if (!businessId || !activeStaffId || run.business_id !== businessId || reviewingRun) return
     setReviewingRun(run.id)
     try {
       if (!businessId || !activeStaffId || run.business_id !== businessId) return
       if (approve) await approveSarahAction(businessId, run.id)
       else await rejectSarahAction(businessId, run.id, 'Declined by authorized approver.')
+      if (generation !== workspaceRequestId.current) return
       showToast(approve ? 'Sarah action approved.' : 'Sarah action declined.', 'success')
       await loadApprovals()
     } catch (e) {
@@ -335,11 +347,14 @@ export default function AskAvenize() {
       return next
     })
 
+    const generation = workspaceRequestId.current
     const controller = new AbortController()
     inFlight.current = controller
 
-    const settle = (patch: Partial<ChatMessage>) =>
+    const settle = (patch: Partial<ChatMessage>) => {
+      if (generation !== workspaceRequestId.current) return
       setMessages((m) => m.map((msg, i) => (i === assistantIndex.current ? { ...msg, ...patch } : msg)))
+    }
 
     try {
       const { data: { session } } = await supabase.auth.getSession()
@@ -357,7 +372,7 @@ export default function AskAvenize() {
       }
       // Stop was pressed while the plan was being built — do not spend another
       // round trip on the answer.
-      if (controller.signal.aborted) {
+      if (controller.signal.aborted || generation !== workspaceRequestId.current) {
         settle({ state: 'cancelled', content: '' })
         return
       }
@@ -381,6 +396,7 @@ export default function AskAvenize() {
         data = {}
       }
 
+      if (generation !== workspaceRequestId.current) return
       if (!res.ok || data.error) {
         showToast(data.error || 'Sarah could not answer right now.', 'error')
         settle({ state: 'error', content: '' })
