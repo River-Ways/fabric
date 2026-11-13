@@ -2,8 +2,8 @@
 // Manage job postings and applications pipeline
 
 import { formatDate } from '../lib/format'
-import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -75,7 +75,11 @@ const APPLICATION_STATUS_COLORS = {
 }
 
 export default function RecruitmentPage() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role
+  const permissionRole = accessRole === 'group_owner' ? 'owner' : accessRole === 'group_admin' ? 'admin' : accessRole
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const { showToast } = useToast()
 
   const [activeTab, setActiveTab] = useState<'postings' | 'applications'>('postings')
@@ -102,18 +106,18 @@ export default function RecruitmentPage() {
     status: 'draft' as JobPosting['status'],
   })
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+  const canManage = !!businessId && hasPermission(permissionRole || 'staff', 'staff', 'manage')
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchPostings()
-      fetchApplications()
-      fetchStages()
-    }
-  }, [staff?.business_id])
+    setPostings([]); setApplications([]); setStages([])
+    if (!businessId) { setLoading(false); return }
+    setLoading(true)
+    void fetchPostings(); void fetchApplications(); void fetchStages()
+  }, [businessId])
 
   async function fetchPostings() {
-    if (!staff?.business_id) return
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setPostings([]); setLoading(false); return }
 
     try {
       const { data, error } = await supabase
@@ -122,7 +126,7 @@ export default function RecruitmentPage() {
           *,
           job_applications(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -132,17 +136,17 @@ export default function RecruitmentPage() {
         applications_count: posting.job_applications?.[0]?.count || 0,
       }))
 
-      setPostings(postingsWithCount)
+      if (businessIdRef.current === requestedBusinessId) setPostings(postingsWithCount)
     } catch (error) {
-      console.error('Error fetching postings:', error)
-      showToast('Failed to load job postings', 'error')
+      if (businessIdRef.current === requestedBusinessId) { console.error('Error fetching postings:', error); showToast('Failed to load job postings', 'error') }
     } finally {
-      setLoading(false)
+      if (businessIdRef.current === requestedBusinessId) setLoading(false)
     }
   }
 
   async function fetchApplications() {
-    if (!staff?.business_id) return
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setApplications([]); return }
 
     try {
       const { data, error } = await supabase
@@ -151,7 +155,7 @@ export default function RecruitmentPage() {
           *,
           job_postings(title)
         `)
-        .eq('job_postings.business_id', staff.business_id)
+        .eq('job_postings.business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -161,23 +165,24 @@ export default function RecruitmentPage() {
         job_title: app.job_postings?.title,
       }))
 
-      setApplications(appsWithJobTitle)
+      if (businessIdRef.current === requestedBusinessId) setApplications(appsWithJobTitle)
     } catch (error) {
       console.error('Error fetching applications:', error)
     }
   }
 
   async function fetchStages() {
-    if (!staff?.business_id) return
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setStages([]); return }
 
     try {
       const { data } = await supabase
         .from('recruitment_stages')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('stage_order')
 
-      if (data) setStages(data)
+      if (businessIdRef.current === requestedBusinessId && data) setStages(data)
     } catch (error) {
       console.error('Error fetching stages:', error)
     }
@@ -255,7 +260,7 @@ export default function RecruitmentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaff?.id) return
 
     try {
       if (editingPosting) {
@@ -271,8 +276,8 @@ export default function RecruitmentPage() {
           .from('job_postings')
           .insert({
             ...formData,
-            business_id: staff.business_id,
-            created_by: staff.id,
+            business_id: businessId,
+            created_by: activeStaff.id,
           })
 
         if (error) throw error
