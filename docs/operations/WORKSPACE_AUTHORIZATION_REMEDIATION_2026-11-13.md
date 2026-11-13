@@ -64,6 +64,16 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 - The new migration is deliberately **not added to the approved convergence apply set**. It must receive migration review and a refreshed approved SHA-256 snapshot before it can be considered part of any reviewed apply set.
 - No live migration or production write has occurred.
 
+### Exact-head workflow evidence — 2026-11-13
+
+- Latest branch head: `471872eae7314b2a15132fa5bcc3042be2851f8a`.
+- GitHub Actions created the PR workflow set for this exact SHA.
+- The following workflows failed before executing any step: CI (`43512048299`), Schema Drift (`43512048223`), migration chain verification (`43512048196`), free security certification (`43512048088`), ASAL-5 (`43512048087`), launch security (`43512048530`), UX (`43512048046`), CodeQL (`43512047887`), Cloudflare PR preview (`43512048097`), dependency review (`43512048366`), and the other capability/operationalization/constitution gates.
+- Inspected job records and step summaries for representative and security-critical workflows: every failed job returned an empty step list; log retrieval returned no content. This is **runner/infrastructure BLOCKED**, not a code/test failure and not a pass.
+- Mobile native build remains partly queued; its Android job also has zero steps and is recorded as blocked.
+- No exact-head typecheck, unit, database, migration, browser, or security test result is therefore available.
+- Independent review is still pending; the only visible repository collaborator remains the owner, so self-review is not counted.
+
 ## Ordered remaining work
 
 1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
