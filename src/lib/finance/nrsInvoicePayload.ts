@@ -181,7 +181,7 @@ export function buildNrsInvoicePayload(input: BuildNrsInvoicePayloadInput): NrsI
   const invoiceNumber = required(input.invoiceNumber, 'NRS_INVOICE_NUMBER_REQUIRED')
   const issueDate = validDate(input.issueDate, 'NRS_INVALID_ISSUE_DATE')
   const dueDate = input.dueDate ? validDate(input.dueDate, 'NRS_INVALID_DUE_DATE') : undefined
-  if (dueDate && dueDate < issueDate) throw new Error('NRS_DUE_DATE_BEFORE_ISSUE_DATE')
+  if (dueDate && dueDate <= issueDate) throw new Error('NRS_DUE_DATE_BEFORE_ISSUE_DATE')
 
   const invoiceTypeCode = required(input.invoiceTypeCode, 'NRS_INVOICE_TYPE_REQUIRED')
   if (!/^\d{3}$/.test(invoiceTypeCode)) throw new Error('NRS_INVALID_INVOICE_TYPE')
@@ -201,8 +201,10 @@ export function buildNrsInvoicePayload(input: BuildNrsInvoicePayloadInput): NrsI
     const priceUnit = required(line.priceUnit, 'NRS_PRICE_UNIT_REQUIRED', 32)
     if (!Number.isFinite(line.quantity) || line.quantity <= 0) throw new Error('NRS_INVALID_QUANTITY')
     const priceCents = toCents(line.unitPrice, 'NRS_INVALID_UNIT_PRICE')
+    if (priceCents <= 0) throw new Error('NRS_INVALID_UNIT_PRICE')
     const lineCents = Math.round(line.quantity * priceCents)
     if (!Number.isSafeInteger(lineCents)) throw new Error('NRS_AMOUNT_OUT_OF_RANGE')
+    if (lineCents <= 0) throw new Error('NRS_INVALID_INVOICE_LINE_AMOUNT')
     const common = {
       invoiced_quantity: line.quantity,
       line_extension_amount: fromCents(lineCents),
