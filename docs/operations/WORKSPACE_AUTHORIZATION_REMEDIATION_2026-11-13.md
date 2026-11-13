@@ -41,6 +41,29 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 - Typecheck, unit suite, database suites, browser journeys, and exact-head CI: **pending**.
 - Independent review: **pending**.
 
+## Second confirmed defect: multi-business export authority truncation
+
+### Evidence
+
+- `supabase/migrations/zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` defines `export_authority_for_user(uuid)` with `LIMIT 1` and no `ORDER BY`.
+- `can_export_business_data(business_id)` and `can_export_scoped_data(business_id)` filter the resolver output for the requested business.
+- Therefore, a caller with multiple active direct business memberships receives only one arbitrary authority row; a legitimate owner/admin can be denied in another business they own. This is a false-denial/correctness defect, not an authorization bypass.
+- The existing export test fixture covered two businesses but assigned the owner identities to only one business each, so it did not exercise one identity with multiple direct memberships.
+
+### Remediation in this branch
+
+- Added a new lexically-last, additive migration `zzzzzzzzzzzzzzzzzzzzzzzzzzzz_export_multi_business_authority.sql`; the original migration remains unchanged.
+- The replacement resolver returns every active direct membership in deterministic `business_id, id` order.
+- Preserved the existing role matrix and grants; group-level export inheritance is intentionally not introduced.
+- Extended `tests/database/30_export_authorization.sql` with one owner who is directly active in both businesses and asserts authority in both.
+
+### Verification and migration governance
+
+- Migration and regression source are committed to this isolated branch.
+- PostgreSQL execution, migration replay, and negative-control execution: **not yet run**.
+- The new migration is deliberately **not added to the approved convergence apply set**. It must receive migration review and a refreshed approved SHA-256 snapshot before it can be considered part of any reviewed apply set.
+- No live migration or production write has occurred.
+
 ## Ordered remaining work
 
 1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
