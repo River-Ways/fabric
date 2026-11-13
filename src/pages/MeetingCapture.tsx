@@ -19,7 +19,7 @@ type Signal = { to:string; from:string; kind:'offer'|'answer'|'candidate'; descr
 const formatDuration=(seconds:number)=>{const m=Math.floor(seconds/60);const s=seconds%60;return `${m}:${s.toString().padStart(2,'0')}`}
 
 export default function MeetingCapture(){
- const [params]=useSearchParams(); const meetingId=params.get('meeting'); const {staff}=useAuth(); const {activeBusinessId}=useBusiness(); const businessId=activeBusinessId; const {showToast}=useToast()
+ const [params]=useSearchParams(); const meetingId=params.get('meeting'); const {staff}=useAuth(); const {activeBusinessId,loading:businessLoading}=useBusiness(); const businessId=activeBusinessId; const {showToast}=useToast()
  const [meeting,setMeeting]=useState<any|null>(null); const [activeStaffId,setActiveStaffId]=useState<string|null>(null); const [captures,setCaptures]=useState<Capture[]>([]); const [participants,setParticipants]=useState<Participant[]>([]); const [loading,setLoading]=useState(true)
  const [sideTab,setSideTab]=useState<'chat'|'capture'>('capture'); const [chatUnread,setChatUnread]=useState(0)
  const [micOn,setMicOn]=useState(true); const [cameraOn,setCameraOn]=useState(true); const [sharing,setSharing]=useState(false); const [recording,setRecording]=useState(false); const [recordingSeconds,setRecordingSeconds]=useState(0); const [mediaReady,setMediaReady]=useState(false); const [connectionState,setConnectionState]=useState<'online'|'offline'|'reconnecting'>('online')
@@ -35,6 +35,7 @@ export default function MeetingCapture(){
  const localVideoRef=useRef<HTMLVideoElement|null>(null); const recordingSecondsRef=useRef(0); const recordCanvasRef=useRef<HTMLCanvasElement|null>(null); const recordAnimationRef=useRef<number|null>(null); const recordAudioContextRef=useRef<AudioContext|null>(null); const recordAudioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null); const recordAudioSourcesRef=useRef<Set<MediaStreamTrack>>(new Set()); const recordingAutoStartedRef=useRef(false); const recordingStopResolverRef=useRef<(()=>void)|null>(null); const recordingFinalizePromiseRef=useRef<Promise<string|null>|null>(null); const localStreamRef=useRef<MediaStream|null>(null); const screenStreamRef=useRef<MediaStream|null>(null); const channelRef=useRef<any>(null); const channelConnectedRef=useRef(false); const peersRef=useRef<Record<string,RTCPeerConnection>>({}); const candidateQueueRef=useRef<Record<string,RTCIceCandidateInit[]>>({}); const remoteVideoRefs=useRef<Record<string,HTMLVideoElement|null>>({}); const recorderRef=useRef<MediaRecorder|null>(null); const recordChunks=useRef<Blob[]>([]); const recognitionRef=useRef<any>(null); const recordTimerRef=useRef<ReturnType<typeof setInterval>|null>(null)
 
  const load=useCallback(async()=>{
+  if(businessLoading){setLoading(true);return}
   if(!meetingId||!businessId||!staff?.user_id){setLoading(false);return}
   setLoading(true);setMeeting(null);setCaptures([]);setDecisions([]);setActions([]);setActiveStaffId(null)
   const {data:actorRows,error:actorError}=await supabase.from('staff').select('id')
@@ -57,7 +58,7 @@ export default function MeetingCapture(){
     .eq('business_id',businessId).eq('active',true).eq('is_active',true).order('full_name')
   if(!staffError)setAssignableStaff((staffRows||[]) as Array<{id:string;full_name:string;email:string|null}>)
   if(meetingId){setDecisions(await fetchMeetingDecisions(meetingId));setActions(await fetchMeetingActions(meetingId))}
- },[meetingId,businessId,staff?.user_id,showToast])
+ },[meetingId,businessId,businessLoading,staff?.user_id,showToast])
  useEffect(()=>{void load()},[load])
 
  const sendSignal=useCallback(async(payload:Signal)=>{const ch=channelRef.current;if(ch)await ch.send({type:'broadcast',event:'signal',payload})},[])
