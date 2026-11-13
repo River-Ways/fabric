@@ -3,6 +3,7 @@ import { getActiveLocale } from '../lib/localizationRuntime'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveStaffMembership } from '../lib/useActiveStaffMembership'
 import { supabase } from '../lib/supabase'
 import { joinMeeting, leaveMeeting, endMeeting as endMeetingRpc, generateMeetingReport, recordMeetingJoinAttempt, recordMeetingParticipantEvent } from '../lib/businessOS'
 import MeetingChatPanel from '../components/meeting/MeetingChatPanel'
@@ -18,7 +19,7 @@ type Signal = { to:string; from:string; kind:'offer'|'answer'|'candidate'; descr
 const formatDuration=(seconds:number)=>{const m=Math.floor(seconds/60);const s=seconds%60;return `${m}:${s.toString().padStart(2,'0')}`}
 
 export default function MeetingCapture(){
- const [params]=useSearchParams(); const meetingId=params.get('meeting'); const {staff,}=useAuth(); const {showToast}=useToast()
+ const [params]=useSearchParams(); const meetingId=params.get('meeting'); const {staff}=useAuth(); const {businessId,staffId:activeStaffId,loading:membershipLoading}=useActiveStaffMembership(); const {showToast}=useToast()
  const [meeting,setMeeting]=useState<any|null>(null); const [captures,setCaptures]=useState<Capture[]>([]); const [participants,setParticipants]=useState<Participant[]>([]); const [loading,setLoading]=useState(true)
  const [sideTab,setSideTab]=useState<'chat'|'capture'>('capture'); const [chatUnread,setChatUnread]=useState(0)
  const [micOn,setMicOn]=useState(true); const [cameraOn,setCameraOn]=useState(true); const [sharing,setSharing]=useState(false); const [recording,setRecording]=useState(false); const [recordingSeconds,setRecordingSeconds]=useState(0); const [mediaReady,setMediaReady]=useState(false); const [connectionState,setConnectionState]=useState<'online'|'offline'|'reconnecting'>('online')
@@ -30,17 +31,17 @@ export default function MeetingCapture(){
  const localVideoRef=useRef<HTMLVideoElement|null>(null); const recordingSecondsRef=useRef(0); const recordCanvasRef=useRef<HTMLCanvasElement|null>(null); const recordAnimationRef=useRef<number|null>(null); const recordAudioContextRef=useRef<AudioContext|null>(null); const recordAudioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null); const recordAudioSourcesRef=useRef<Set<MediaStreamTrack>>(new Set()); const recordingAutoStartedRef=useRef(false); const recordingStopResolverRef=useRef<(()=>void)|null>(null); const recordingFinalizePromiseRef=useRef<Promise<string|null>|null>(null); const localStreamRef=useRef<MediaStream|null>(null); const screenStreamRef=useRef<MediaStream|null>(null); const channelRef=useRef<any>(null); const channelConnectedRef=useRef(false); const peersRef=useRef<Record<string,RTCPeerConnection>>({}); const candidateQueueRef=useRef<Record<string,RTCIceCandidateInit[]>>({}); const remoteVideoRefs=useRef<Record<string,HTMLVideoElement|null>>({}); const recorderRef=useRef<MediaRecorder|null>(null); const recordChunks=useRef<Blob[]>([]); const recognitionRef=useRef<any>(null); const recordTimerRef=useRef<ReturnType<typeof setInterval>|null>(null)
 
  const load=useCallback(async()=>{
-  if(!meetingId||!staff?.business_id){setLoading(false);return}
+  if(!meetingId||!businessId||!activeStaffId){setLoading(false);return}
   const [{data:m,error:me},{data:c,error:ce}]=await Promise.all([
-   supabase.from('meetings').select('*').eq('id',meetingId).eq('business_id',staff.business_id).single(),
-   supabase.from('meeting_captures').select('*').eq('meeting_id',meetingId).eq('business_id',staff.business_id).order('created_at',{ascending:false})
+   supabase.from('meetings').select('*').eq('id',meetingId).eq('business_id',businessId).single(),
+   supabase.from('meeting_captures').select('*').eq('meeting_id',meetingId).eq('business_id',businessId).order('created_at',{ascending:false})
   ])
   if(me){showToast('Meeting could not be loaded','error');setLoading(false);return}
   if(ce)console.error(ce)
   setMeeting(m);setCaptures(c||[]);setLoading(false)
   if(meetingId){setDecisions(await fetchMeetingDecisions(meetingId));setActions(await fetchMeetingActions(meetingId))}
- },[meetingId,staff?.business_id,showToast])
- useEffect(()=>{void load()},[load])
+ },[meetingId,businessId,showToast])
+ useEffect(()=>{if(membershipLoading)return;void load()},[load,membershipLoading])
 
  const sendSignal=useCallback(async(payload:Signal)=>{const ch=channelRef.current;if(ch)await ch.send({type:'broadcast',event:'signal',payload})},[])
 
@@ -90,7 +91,7 @@ export default function MeetingCapture(){
      if(status==='SUBSCRIBED'){
        channelConnectedRef.current=true
        setConnectionState('online')
-       await ch.track({user_id:staff.user_id,name:staff.full_name||staff.name||staff.email||'Participant',staff_id:staff.id})
+       await ch.track({user_id:staff.user_id,name:staff.full_name||staff.name||staff.email||'Participant',staff_id:activeStaffId})
        const j=await joinMeeting(meetingId)
        if(j?.participantId){participantIdRef.current=j.participantId}
        else{setConnectionState('offline');showToast('Your meeting connection could not be registered. Reconnect and try again.','error')}
@@ -116,7 +117,7 @@ export default function MeetingCapture(){
    window.addEventListener('offline',onOffline)
    window.addEventListener('online',onOnline)
    return()=>{mounted=false;window.removeEventListener('offline',onOffline);window.removeEventListener('online',onOnline);channelConnectedRef.current=false;Object.keys(peersRef.current).forEach(closePeer);void ch.untrack();void supabase.removeChannel(ch);channelRef.current=null;if(meetingId&&participantIdRef.current)void leaveMeeting(meetingId,participantIdRef.current);screenStreamRef.current?.getTracks().forEach(t=>t.stop());if(localStreamRef.current)localStreamRef.current.getTracks().forEach(t=>t.stop());if(recordTimerRef.current)clearInterval(recordTimerRef.current);if(recognitionRef.current)recognitionRef.current.stop();if(!mounted)return}
-  },[closePeer,handleSignal,meeting,meetingId,negotiate,showToast,staff?.email,staff?.full_name,staff?.id,staff?.name,staff?.user_id])
+  },[closePeer,handleSignal,meeting,meetingId,negotiate,showToast,staff?.email,staff?.full_name,activeStaffId,staff?.name,staff?.user_id])
 
  useEffect(()=>{Object.entries(remoteStreams).forEach(([id,stream])=>{const el=remoteVideoRefs.current[id];if(el&&el.srcObject!==stream)el.srcObject=stream;if(recording)addRecordAudioStream(stream)})},[remoteStreams,recording])
 
@@ -129,19 +130,19 @@ export default function MeetingCapture(){
  const toggleCamera=()=>{const next=!cameraOn;localStreamRef.current?.getVideoTracks().forEach(t=>t.enabled=next);setCameraOn(next)}
  const toggleScreen=async()=>{if(sharing){screenStreamRef.current?.getTracks().forEach(t=>t.stop());screenStreamRef.current=null;setSharing(false);const cam=localStreamRef.current?.getVideoTracks()[0];Object.values(peersRef.current).forEach(pc=>{const s=pc.getSenders().find(x=>x.track?.kind==='video');if(s&&cam)void s.replaceTrack(cam)});return}try{const screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});screenStreamRef.current=screen;const track=screen.getVideoTracks()[0];Object.values(peersRef.current).forEach(pc=>{const s=pc.getSenders().find(x=>x.track?.kind==='video');if(s)void s.replaceTrack(track)});if(localVideoRef.current)localVideoRef.current.srcObject=screen;track.onended=()=>void toggleScreen();setSharing(true)}catch(e){console.error(e)}}
 
- const saveCapture=async(type:'text'|'voice',body:string)=>{if(!body.trim()||!meeting||!staff?.business_id||!staff.id)return;const {data,error}=await supabase.from('meeting_captures').insert({meeting_id:meeting.id,business_id:staff.business_id,staff_id:staff.id,capture_type:type,title:type==='voice'?'Voice capture':'Meeting note',body:body.trim()}).select().single();if(error){showToast('Could not save capture','error');return}setCaptures(v=>[data,...v]);showToast('Capture saved to this meeting','success')}
+ const saveCapture=async(type:'text'|'voice',body:string)=>{if(!body.trim()||!meeting||!businessId||!activeStaffId)return;const {data,error}=await supabase.from('meeting_captures').insert({meeting_id:meeting.id,business_id:businessId,staff_id:activeStaffId,capture_type:type,title:type==='voice'?'Voice capture':'Meeting note',body:body.trim()}).select().single();if(error){showToast('Could not save capture','error');return}setCaptures(v=>[data,...v]);showToast('Capture saved to this meeting','success')}
 
  const startVoice=()=>{const W=window as any;const SR=W.SpeechRecognition||W.webkitSpeechRecognition;if(!SR){showToast('Voice capture is not supported by this browser','error');return}const r=new SR();r.continuous=true;r.interimResults=true;r.lang=getActiveLocale();r.onresult=(e:any)=>{let text='';for(let i=e.resultIndex;i<e.results.length;i++)text+=e.results[i][0].transcript;setVoiceText(text)};r.onerror=()=>setVoiceListening(false);r.onend=()=>setVoiceListening(false);recognitionRef.current=r;r.start();setVoiceListening(true)}
  const stopVoice=()=>{recognitionRef.current?.stop();setVoiceListening(false);if(voiceText.trim()){void saveCapture('voice',voiceText);setVoiceText('')}}
 
- const saveTypedCapture=async()=>{if(!note.trim()||!meeting||!staff?.business_id)return
+ const saveTypedCapture=async()=>{if(!note.trim()||!meeting||!businessId||!activeStaffId)return
   if(captureKind==='note'){void saveCapture('text',note);setNote('');return}
-  if(captureKind==='decision'){const id=await saveMeetingDecision(meeting.id,note.trim());if(id){setDecisions(v=>[...v,{id,meeting_id:meeting.id,decision_text:note.trim(),rationale:null,decided_by:staff.id,timestamp_ms:null,status:'decided',created_at:new Date().toISOString()} as MeetingDecision]);setNote('');showToast('Decision recorded','success')}else{showToast('Could not record decision','error')}return}
+  if(captureKind==='decision'){const id=await saveMeetingDecision(meeting.id,note.trim());if(id){setDecisions(v=>[...v,{id,meeting_id:meeting.id,decision_text:note.trim(),rationale:null,decided_by:activeStaffId,timestamp_ms:null,status:'decided',created_at:new Date().toISOString()} as MeetingDecision]);setNote('');showToast('Decision recorded','success')}else{showToast('Could not record decision','error')}return}
   const id=await saveMeetingAction(meeting.id,note.trim());if(id){setActions(v=>[...v,{id,meeting_id:meeting.id,decision_id:null,task_id:null,action_text:note.trim(),assignee_id:null,due_date:null,priority:'medium',status:'open',timestamp_ms:null,created_at:new Date().toISOString()} as MeetingAction]);setNote('');showToast('Action item recorded','success')}else{showToast('Could not record action item','error')}}
 
  const promoteAction=async(a:MeetingAction)=>{const tid=await promoteMeetingActionToTask(a.id,a.action_text,a.assignee_id,a.due_date,a.priority);if(tid){setActions(v=>v.map(x=>x.id===a.id?{...x,status:'in_progress',task_id:tid}:x));showToast('Promoted to a task','success')}else{showToast('Could not create task','error')}}
 
- const addAttachment=async(file:File)=>{if(!meeting||!staff?.business_id)return;if(file.size>10*1024*1024){showToast('Attachment must be 10 MB or smaller','error');return}const path=`${meeting.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error:up}=await supabase.storage.from('meeting-captures').upload(path,file,{contentType:file.type||'application/octet-stream'});if(up){showToast('Attachment upload failed','error');return}const {data,error}=await supabase.from('meeting_captures').insert({meeting_id:meeting.id,business_id:staff.business_id,staff_id:staff.id,capture_type:file.type.startsWith('image/')?'image':'file',title:file.name,storage_path:path,mime_type:file.type,size_bytes:file.size}).select().single();if(error){showToast('Could not save attachment','error');return}setCaptures(v=>[data,...v]);showToast('Attachment captured in meeting','success')}
+ const addAttachment=async(file:File)=>{if(!meeting||!businessId||!activeStaffId)return;if(file.size>10*1024*1024){showToast('Attachment must be 10 MB or smaller','error');return}const path=`${meeting.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error:up}=await supabase.storage.from('meeting-captures').upload(path,file,{contentType:file.type||'application/octet-stream'});if(up){showToast('Attachment upload failed','error');return}const {data,error}=await supabase.from('meeting_captures').insert({meeting_id:meeting.id,business_id:businessId,staff_id:activeStaffId,capture_type:file.type.startsWith('image/')?'image':'file',title:file.name,storage_path:path,mime_type:file.type,size_bytes:file.size}).select().single();if(error){showToast('Could not save attachment','error');return}setCaptures(v=>[data,...v]);showToast('Attachment captured in meeting','success')}
 
  const addRecordAudioStream=(stream:MediaStream)=>{
   const ctx=recordAudioContextRef.current,dest=recordAudioDestinationRef.current
@@ -179,7 +180,7 @@ export default function MeetingCapture(){
    if(recordAnimationRef.current!==null)cancelAnimationFrame(recordAnimationRef.current);recordAnimationRef.current=null
    recordStream.getTracks().forEach(t=>t.stop());videoStream.getTracks().forEach(t=>t.stop());audioCtx.close().catch(()=>{})
    recordAudioContextRef.current=null;recordAudioDestinationRef.current=null;recordAudioSourcesRef.current.clear()
-   if(!meeting||!staff?.id){recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
+   if(!meeting||!activeStaffId){recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
    const blob=new Blob(recordChunks.current,{type:resolvedMime});const {data:pathData,error:pathError}=await supabase.rpc('create_recording_upload_path',{p_meeting_id:meeting.id,p_capture_id:null,p_media_type:'recording'})
    if(pathError||!pathData){showToast('Recording upload path could not be created','error');recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
    const storagePath=String(pathData);const {error:up}=await supabase.storage.from('meeting-recordings').upload(storagePath,blob,{contentType:resolvedMime,upsert:false})
