@@ -233,3 +233,25 @@ The tool-access implementation also used the home membership's role and staff ID
 ## Hard stop boundaries
 
 No production writes, migrations, deployment, merge, push to `main`, billing changes, or live payment transactions without the separate explicit authorization already required by the project. Use disposable/local fixtures only. Do not claim release certification while any P0 remains open or any required evidence is blocked.
+
+
+## Follow-up: target-resource RPC authorization (2026-11-14)
+
+A deeper pass found a second class of multi-business defects: several SECURITY DEFINER functions selected an arbitrary staff row before resolving the target resource, and `list_recordings(p_meeting_id)` returned meeting media without constraining the meeting to the caller's business.
+
+Added the late additive migration `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_target_resource_authorization_scope.sql` and database regression `tests/database/48_target_resource_authorization_scope.sql`.
+
+The migration now resolves target business before authority for:
+- `update_leave_balance`, `start_field_visit`, and `complete_field_visit`;
+- `finalize_receipt_extraction`, `confirm_receipt`, and `reject_receipt`;
+- `create_recording_upload_path`, `create_capture`, `finalize_recording`, `generate_recording_signed_url`, and `list_recordings`.
+
+`list_recordings` now verifies the requested meeting's business before returning media and lists standalone captures only from the caller's active direct memberships. The global `expire_recordings` retention sweep is no longer executable by `authenticated`; it is granted to `service_role` only.
+
+The new database regression seeds two businesses with different roles for the same identity, verifies the target-business B positive paths, and denies an A-only user access to B recordings, uploads, captures, field visits, leave balances and receipts. It also checks that receipt confirmation creates its cashflow row in B.
+
+Evidence classification:
+- Migration, test, CI wiring and local-gate wiring re-read from the remediation branch: **SOURCE-CONFIRMED**.
+- Database execution, migration replay, typecheck, lint, unit tests, browser journeys and adversarial runtime execution: **NOT RUN / NOT VERIFIED**.
+- Exact-head Actions runs continue to fail before runner steps or remain queued; no test pass is inferred from source inspection.
+- No production migration, production write, deployment, merge, billing change or live payment transaction was performed.
