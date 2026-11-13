@@ -128,7 +128,7 @@ export default function AppraisalsPage() {
       const { data } = await supabase
         .from('staff')
         .select('id, full_name, email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('full_name')
 
       if (businessIdRef.current === businessId && data) setAllStaff(data)
