@@ -54,7 +54,7 @@ export default function AdminAnalytics() {
     if (!businessId || !staff?.user_id) {
       setAuthorizationLoading(false)
       setLoading(false)
-      setLoadError('Choose a verified business workspace to view analytics.')
+      setLoadError('Choose a business workspace to view analytics. Verify that the workspace is active.')
       return () => { authorizationRequest.current += 1 }
     }
 
