@@ -202,6 +202,7 @@ The tool-access implementation also used the home membership's role and staff ID
 - Project job-type settings now load and mutate against the active business with request invalidation.
 - Audit events snapshot the active business and user when queued, so a later workspace switch cannot reattribute queued records. The fallback identity resolver accepts a business only when exactly one active membership exists.
 - Sarah's native assistant, plan, execution, approval, adjudication, decision, delegation and specialist edge functions now resolve one active membership through a shared fail-closed resolver. Multi-business requests must supply the selected `business_id`; duplicate or ambiguous actor rows are denied.
+- Manual automation execution now requires an unambiguous active membership, accepts an explicit business ID for multi-business users, and scopes both automation selection and run history to that business. Trusted secret-authenticated backend triggers retain their intended service execution boundary.
 - Sarah's client carries the verified business through planning, execution, approval, adjudication and conversation history. The native assistant's overdue-invoice signal is explicitly business-filtered, and in-flight conversations are invalidated on workspace switches.
 - `useFeatureFlag` / `useFeatureFlags` now resolve per-business flags for the verified active workspace and never fall back to the home-business ID.
 - `useUsageTracking` attributes telemetry to the active business.
