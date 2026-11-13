@@ -2,6 +2,27 @@
 -- This replaces the former two-step UI writes (request then balance update)
 -- and prevents duplicate approvals, stale balance overwrites and cross-tenant actions.
 
+-- Every leave request carries its tenant explicitly. Older rows are
+-- backfilled from the owning employee before the atomic RPC starts writing.
+ALTER TABLE public.leave_requests
+  ADD COLUMN IF NOT EXISTS business_id UUID REFERENCES public.businesses(id) ON DELETE CASCADE;
+
+UPDATE public.leave_requests lr
+   SET business_id = s.business_id
+  FROM public.staff s
+ WHERE lr.staff_id = s.id
+   AND lr.business_id IS NULL;
+
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.leave_requests WHERE business_id IS NULL) THEN
+    RAISE EXCEPTION 'Cannot close leave tenant scope: orphaned leave requests remain';
+  END IF;
+END
+$;
+
+ALTER TABLE public.leave_requests ALTER COLUMN business_id SET NOT NULL;
+
 ALTER TABLE public.leave_requests
   ADD COLUMN IF NOT EXISTS rejected_by UUID REFERENCES public.staff(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS rejected_at TIMESTAMPTZ;
@@ -121,11 +142,11 @@ BEGIN
   END IF;
 
   INSERT INTO public.leave_requests (
-    staff_id, leave_type_id, start_date, end_date, total_days,
+    business_id, staff_id, leave_type_id, start_date, end_date, total_days,
     half_day, half_day_period, reason, status, handover_notes, handover_to
   )
   VALUES (
-    v_staff.id, v_type.id, p_start_date, p_end_date, p_total_days,
+    v_staff.business_id, v_staff.id, v_type.id, p_start_date, p_end_date, p_total_days,
     COALESCE(p_half_day, false), p_half_day_period,
     NULLIF(BTRIM(p_reason), ''), 'pending',
     NULLIF(BTRIM(p_handover_notes), ''), p_handover_to
