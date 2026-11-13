@@ -31,9 +31,24 @@ SET code = lt.code || '_' || left(lt.id::text, 8)
 FROM duplicate_codes d
 WHERE d.id = lt.id AND d.rn > 1;
 
+ALTER TABLE public.leave_types ALTER COLUMN code SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS leave_types_business_code_uidx
-  ON public.leave_types (business_id, code)
-  WHERE code IS NOT NULL;
+  ON public.leave_types (business_id, code);
+
+ALTER TABLE public.leave_balances
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE public.leave_requests
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+UPDATE public.leave_requests lr
+SET business_id = s.business_id
+FROM public.staff s
+WHERE lr.staff_id = s.id AND lr.business_id IS NULL;
+UPDATE public.leave_requests
+SET total_days = days_requested
+WHERE total_days IS NULL;
+ALTER TABLE public.leave_requests ALTER COLUMN business_id SET NOT NULL;
+ALTER TABLE public.leave_requests ALTER COLUMN total_days SET NOT NULL;
 
 DROP POLICY IF EXISTS "Staff can view active leave types" ON public.leave_types;
 CREATE POLICY "Staff can view active leave types"
