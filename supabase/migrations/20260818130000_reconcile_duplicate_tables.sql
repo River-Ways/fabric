@@ -60,6 +60,7 @@ DECLARE
   v_conflicts bigint := 0;
   v_mismatches bigint := 0;
   v_generation text;
+  v_constraint text;
   v_bad boolean;
 BEGIN
   LOCK TABLE public.payroll_items IN ACCESS EXCLUSIVE MODE;
@@ -145,15 +146,13 @@ BEGIN
   ALTER TABLE public.payroll_items
     ALTER COLUMN status SET NOT NULL;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'public.payroll_items'::regclass
-      AND conname = 'payroll_items_status_check'
-  ) THEN
-    ALTER TABLE public.payroll_items
-      ADD CONSTRAINT payroll_items_status_check
-      CHECK (status IN ('pending', 'approved', 'paid'));
-  END IF;
+  -- Recreate this named check deterministically. Invalid existing rows abort
+  -- the migration; a stale constraint definition is never silently retained.
+  ALTER TABLE public.payroll_items
+    DROP CONSTRAINT IF EXISTS payroll_items_status_check;
+  ALTER TABLE public.payroll_items
+    ADD CONSTRAINT payroll_items_status_check
+    CHECK (status IN ('pending', 'approved', 'paid'));
 
   -- Existing non-generated totals are only replaced when they agree with the
   -- server formula. A discrepancy stops the migration before those values
@@ -163,94 +162,96 @@ BEGIN
   WHERE table_schema = 'public' AND table_name = 'payroll_items'
     AND column_name = 'gross_salary';
 
-  IF v_generation IS NULL THEN
-    ALTER TABLE public.payroll_items
-      ADD COLUMN gross_salary numeric(15,2) GENERATED ALWAYS AS
-        (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) STORED;
-  ELSIF v_generation <> 'ALWAYS' THEN
+  IF v_generation IS NOT NULL AND v_generation <> 'ALWAYS' THEN
     EXECUTE $q$
       SELECT EXISTS (
         SELECT 1 FROM public.payroll_items
         WHERE gross_salary IS NOT NULL
-          AND gross_salary IS DISTINCT FROM
-            (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
+          AND gross_salary IS DISTINCT FROM (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
       )
     $q$ INTO v_bad;
     IF v_bad THEN
       RAISE EXCEPTION 'Payroll reconciliation stopped: existing gross_salary values disagree with the server formula.';
     END IF;
-    ALTER TABLE public.payroll_items DROP COLUMN gross_salary;
-    ALTER TABLE public.payroll_items
-      ADD COLUMN gross_salary numeric(15,2) GENERATED ALWAYS AS
-        (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) STORED;
   END IF;
+
+  -- Rebuild even a generated column so its expression is canonical. A
+  -- dependent view/constraint that prevents the drop aborts this migration.
+  IF v_generation IS NOT NULL THEN
+    ALTER TABLE public.payroll_items DROP COLUMN gross_salary;
+  END IF;
+  ALTER TABLE public.payroll_items
+    ADD COLUMN gross_salary numeric(15,2) GENERATED ALWAYS AS
+      (basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) STORED;
 
   SELECT is_generated INTO v_generation
   FROM information_schema.columns
   WHERE table_schema = 'public' AND table_name = 'payroll_items'
     AND column_name = 'total_deductions';
 
-  IF v_generation IS NULL THEN
-    ALTER TABLE public.payroll_items
-      ADD COLUMN total_deductions numeric(15,2) GENERATED ALWAYS AS
-        (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)) STORED;
-  ELSIF v_generation <> 'ALWAYS' THEN
+  IF v_generation IS NOT NULL AND v_generation <> 'ALWAYS' THEN
     EXECUTE $q$
       SELECT EXISTS (
         SELECT 1 FROM public.payroll_items
         WHERE total_deductions IS NOT NULL
-          AND total_deductions IS DISTINCT FROM
-            (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))
+          AND total_deductions IS DISTINCT FROM (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))
       )
     $q$ INTO v_bad;
     IF v_bad THEN
       RAISE EXCEPTION 'Payroll reconciliation stopped: existing total_deductions values disagree with the server formula.';
     END IF;
-    ALTER TABLE public.payroll_items DROP COLUMN total_deductions;
-    ALTER TABLE public.payroll_items
-      ADD COLUMN total_deductions numeric(15,2) GENERATED ALWAYS AS
-        (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)) STORED;
   END IF;
+
+  -- Rebuild even a generated column so its expression is canonical. A
+  -- dependent view/constraint that prevents the drop aborts this migration.
+  IF v_generation IS NOT NULL THEN
+    ALTER TABLE public.payroll_items DROP COLUMN total_deductions;
+  END IF;
+  ALTER TABLE public.payroll_items
+    ADD COLUMN total_deductions numeric(15,2) GENERATED ALWAYS AS
+      (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)) STORED;
 
   SELECT is_generated INTO v_generation
   FROM information_schema.columns
   WHERE table_schema = 'public' AND table_name = 'payroll_items'
     AND column_name = 'net_salary';
 
-  IF v_generation IS NULL THEN
-    ALTER TABLE public.payroll_items
-      ADD COLUMN net_salary numeric(15,2) GENERATED ALWAYS AS
-        ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
-         - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))) STORED;
-  ELSIF v_generation <> 'ALWAYS' THEN
+  IF v_generation IS NOT NULL AND v_generation <> 'ALWAYS' THEN
     EXECUTE $q$
       SELECT EXISTS (
         SELECT 1 FROM public.payroll_items
         WHERE net_salary IS NOT NULL
-          AND net_salary IS DISTINCT FROM
-            ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
-             - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)))
+          AND net_salary IS DISTINCT FROM ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0)))
       )
     $q$ INTO v_bad;
     IF v_bad THEN
       RAISE EXCEPTION 'Payroll reconciliation stopped: existing net_salary values disagree with the server formula.';
     END IF;
-    ALTER TABLE public.payroll_items DROP COLUMN net_salary;
-    ALTER TABLE public.payroll_items
-      ADD COLUMN net_salary numeric(15,2) GENERATED ALWAYS AS
-        ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0))
-         - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))) STORED;
   END IF;
+
+  -- Rebuild even a generated column so its expression is canonical. A
+  -- dependent view/constraint that prevents the drop aborts this migration.
+  IF v_generation IS NOT NULL THEN
+    ALTER TABLE public.payroll_items DROP COLUMN net_salary;
+  END IF;
+  ALTER TABLE public.payroll_items
+    ADD COLUMN net_salary numeric(15,2) GENERATED ALWAYS AS
+      ((basic_salary + COALESCE(allowances,0) + COALESCE(overtime,0) + COALESCE(bonuses,0)) - (COALESCE(pension,0) + COALESCE(paye,0) + COALESCE(nhf,0) + COALESCE(nsitf,0) + COALESCE(other_deductions,0))) STORED;
 
   -- Add the natural-key guard only after proving the current canonical table
   -- has no duplicates. Never drop/recreate an existing constraint.
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'public.payroll_items'::regclass
-      AND conname = 'payroll_items_run_staff_uniq'
-  ) THEN
+  SELECT pg_get_constraintdef(oid) INTO v_constraint
+  FROM pg_constraint
+  WHERE conrelid = 'public.payroll_items'::regclass
+    AND conname = 'payroll_items_run_staff_uniq';
+
+  IF v_constraint IS NULL THEN
     ALTER TABLE public.payroll_items
       ADD CONSTRAINT payroll_items_run_staff_uniq UNIQUE (payroll_run_id, staff_id);
+  ELSIF v_constraint <> 'UNIQUE (payroll_run_id, staff_id)' THEN
+    RAISE EXCEPTION
+      'Payroll reconciliation stopped: payroll_items_run_staff_uniq exists with unexpected definition: %',
+      v_constraint;
   END IF;
 
   IF v_source_exists THEN
