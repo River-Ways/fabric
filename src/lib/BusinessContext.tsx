@@ -211,5 +211,5 @@ export function useActiveStaff() {
     return () => { cancelled = true }
   }, [businessId, staff?.user_id])
 
-  return { activeStaff: activeStaff?.business_id === businessId ? activeStaff : null, businessId, loading }
+  return { activeStaff: activeStaff?.business_id === businessId && activeStaff?.user_id === staff?.user_id ? activeStaff : null, businessId, loading }
 }
