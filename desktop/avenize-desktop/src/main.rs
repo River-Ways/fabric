@@ -8,6 +8,8 @@ use gpui::{
     actions, App, Bounds, Context, FocusHandle, KeyBinding, Render, Role, SharedString, Window,
     WindowBounds, WindowOptions, div, prelude::*, px, rgb, size,
 };
+mod design_tokens;
+use design_tokens::*;
 use gpui_platform::application;
 
 actions!(avenize_desktop, [Tab, TabPrev]);
@@ -58,8 +60,8 @@ impl Render for AvenizeDesktop {
             .flex()
             .flex_row()
             .size_full()
-            .bg(rgb(0x101512))
-            .text_color(rgb(0xF1F5F1))
+            .bg(rgb(LIGHT_PAGE))
+            .text_color(rgb(LIGHT_TEXT))
             .child(
                 div()
                     .id("primary-navigation")
@@ -71,25 +73,25 @@ impl Render for AvenizeDesktop {
                     .w(px(244.0))
                     .gap_3()
                     .p_5()
-                    .bg(rgb(0x171F1A))
+                    .bg(rgb(CHROME_SURFACE))
                     .child(
                         div()
                             .text_xl()
-                            .text_color(rgb(0xD7FB69))
+                            .text_color(rgb(BRAND_ACCENT))
                             .child("AVENIZE"),
                     )
                     .child(
                         div()
                             .text_sm()
-                            .text_color(rgb(0x9AA79E))
-                            .child("BUSINESS OS"),
+                            .text_color(rgb(LIGHT_TEXT_SECONDARY))
+                            .child("Business OS"),
                     )
                     .child(
                         div()
                             .mt_6()
                             .text_sm()
-                            .text_color(rgb(0xD7FB69))
-                            .child("WORKSPACE"),
+                            .text_color(rgb(BRAND_ACCENT))
+                            .child("Workspace"),
                     )
                     .children(DesktopSection::ALL.into_iter().map(|section| {
                         sidebar_item(section, section == selected_section, cx)
@@ -98,8 +100,8 @@ impl Render for AvenizeDesktop {
                         div()
                             .mt_6()
                             .text_xs()
-                            .text_color(rgb(0x7F8D83))
-                            .child("NATIVE DESKTOP PREVIEW"),
+                            .text_color(rgb(LIGHT_TEXT_MUTED))
+                            .child("Desktop preview"),
                     ),
             )
             .child(
@@ -125,7 +127,7 @@ impl Render for AvenizeDesktop {
                                     .child(
                                         div()
                                             .text_sm()
-                                            .text_color(rgb(0x9AA79E))
+                                            .text_color(rgb(LIGHT_TEXT_SECONDARY))
                                             .child(format!(
                                                 "{}  /  {}",
                                                 self.workspace_name,
@@ -143,18 +145,18 @@ impl Render for AvenizeDesktop {
                             )
                             .child(
                                 div()
-                                    .bg(rgb(0x253229))
+                                    .bg(rgb(CHROME_HOVER))
                                     .rounded_lg()
                                     .p_3()
                                     .text_sm()
-                                    .text_color(rgb(0xD7FB69))
-                                    .child("PREVIEW · NOT CONNECTED"),
+                                    .text_color(rgb(BRAND_ACCENT))
+                                    .child("Preview · Not connected"),
                             ),
                     )
                     .child(
                         div()
                             .text_sm()
-                            .text_color(rgb(0x9AA79E))
+                            .text_color(rgb(LIGHT_TEXT_SECONDARY))
                             .child(section_description(selected_section)),
                     )
                     .child(
@@ -177,14 +179,14 @@ impl Render for AvenizeDesktop {
                             .flex()
                             .flex_col()
                             .gap_3()
-                            .bg(rgb(0x19221C))
+                            .bg(rgb(LIGHT_SURFACE))
                             .rounded_lg()
                             .p_5()
                             .child(div().text_lg().child(section_attention_title(selected_section)))
                             .child(
                                 div()
                                     .text_sm()
-                                    .text_color(rgb(0x9AA79E))
+                                    .text_color(rgb(LIGHT_TEXT_SECONDARY))
                                     .child(section_attention_copy(selected_section)),
                             )
                             .child(attention_list(selected_section)),
@@ -192,8 +194,8 @@ impl Render for AvenizeDesktop {
                     .child(
                         div()
                             .text_xs()
-                            .text_color(rgb(0x748178))
-                            .child("Illustrative interface · No live business records · No write operations"),
+                            .text_color(rgb(LIGHT_TEXT_MUTED))
+                            .child("Illustrative interface. No live business records or write operations."),
                     ),
             )
     }
@@ -214,8 +216,8 @@ fn sidebar_item(
         .aria_description(if selected { "Current section" } else { "Opens this section" })
         .focusable()
         .tab_stop(true)
-        .focus_visible(|style| style.border_color(rgb(0xD7FB69)))
-        .hover(|style| style.bg(rgb(0x253229)))
+        .focus_visible(|style| style.border_color(rgb(BRAND_ACCENT)))
+        .hover(|style| style.bg(rgb(CHROME_HOVER)))
         .cursor_pointer()
         .w_full()
         .px_3()
@@ -236,34 +238,34 @@ fn sidebar_item(
 fn section_metrics(section: DesktopSection) -> [(&'static str, &'static str); 3] {
     match section {
         DesktopSection::Overview => [
-            ("REVENUE", "No financial data loaded"),
-            ("CASH POSITION", "No balances loaded"),
-            ("OPEN WORK", "No project data loaded"),
+            ("Revenue", "No financial data loaded"),
+            ("Cash position", "No balances loaded"),
+            ("Open work", "No project data loaded"),
         ],
         DesktopSection::Finance => [
-            ("CASH POSITION", "Read-only balance summary"),
-            ("RECEIVABLES", "Invoices awaiting payment"),
-            ("PAYABLES", "Bills requiring attention"),
+            ("Cash position", "Read-only balance summary"),
+            ("Receivables", "Invoices awaiting payment"),
+            ("Payables", "Bills requiring attention"),
         ],
         DesktopSection::Customers => [
-            ("CUSTOMERS", "Customer portfolio"),
-            ("FOLLOW-UPS", "Relationships to revisit"),
-            ("PIPELINE", "Open opportunities"),
+            ("Customers", "Customer portfolio"),
+            ("Follow-ups", "Relationships to revisit"),
+            ("Pipeline", "Open opportunities"),
         ],
         DesktopSection::Projects => [
-            ("ACTIVE PROJECTS", "Work currently underway"),
-            ("AT RISK", "Items needing intervention"),
-            ("COMPLETION", "Delivery progress"),
+            ("Active projects", "Work currently underway"),
+            ("At risk", "Items needing intervention"),
+            ("Completion", "Delivery progress"),
         ],
         DesktopSection::People => [
-            ("TEAM MEMBERS", "People in this workspace"),
-            ("TIME ENTRIES", "Time awaiting review"),
-            ("PAYROLL", "Payroll status overview"),
+            ("Team members", "People in this workspace"),
+            ("Time entries", "Time awaiting review"),
+            ("Payroll", "Payroll status overview"),
         ],
         DesktopSection::Inventory => [
-            ("STOCK ITEMS", "Tracked inventory"),
-            ("LOW STOCK", "Items below reorder level"),
-            ("PURCHASE ORDERS", "Orders in progress"),
+            ("Stock items", "Tracked inventory"),
+            ("Low stock", "Items below reorder level"),
+            ("Purchase orders", "Orders in progress"),
         ],
     }
 }
@@ -320,8 +322,8 @@ fn attention_row(label: &'static str) -> impl IntoElement {
         .items_center()
         .gap_3()
         .py_2()
-        .child(div().size(px(6.0)).rounded_full().bg(rgb(0xD7FB69)))
-        .child(div().text_sm().text_color(rgb(0xD5DDD7)).child(label))
+        .child(div().size(px(6.0)).rounded_full().bg(rgb(BRAND_ACCENT)))
+        .child(div().text_sm().text_color(rgb(LIGHT_TEXT_SECONDARY)).child(label))
 }
 
 fn section_heading(section: DesktopSection) -> &'static str {
@@ -355,20 +357,20 @@ fn metric_card(label: &'static str, value: &'static str, detail: &'static str) -
         .flex_col()
         .flex_1()
         .gap_3()
-        .bg(rgb(0x19221C))
+        .bg(rgb(LIGHT_SURFACE))
         .rounded_lg()
         .p_4()
         .child(
             div()
                 .text_xs()
-                .text_color(rgb(0x9AA79E))
+                .text_color(rgb(LIGHT_TEXT_SECONDARY))
                 .child(label),
         )
         .child(div().text_2xl().child(value))
         .child(
             div()
                 .text_xs()
-                .text_color(rgb(0x748178))
+                .text_color(rgb(LIGHT_TEXT_MUTED))
                 .child(detail),
         )
 }
