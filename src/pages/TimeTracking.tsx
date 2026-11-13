@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast'
 import EntitlementGate from '../components/EntitlementGate'
 import {
   Clock, Play, Square, Plus, Calendar, ChevronLeft, ChevronRight,
-  CheckCircle2, Plane, Heart, User, TrendingUp, Target, Send
+  Plane, Heart, User, TrendingUp, Target, Send
 } from 'lucide-react'
 
 type TimeEntry = {
