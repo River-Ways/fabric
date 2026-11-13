@@ -73,13 +73,15 @@ export default function PayrollPage() {
   const { showToast } = useToast()
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
-  const [,setAllStaff] = useState<Staff[]>([])
+  const [allStaff,setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [showDetailModal, setShowDetailModal] = useState(false)
   const [selectedRun, setSelectedRun] = useState<PayrollRun | null>(null)
   const [selectedItems, setSelectedItems] = useState<PayrollItem[]>([])
+  const [itemForm, setItemForm] = useState({ staff_id: '', basic_salary: '', allowances: '0', overtime: '0', bonuses: '0', pension: '0', paye: '0', nhf: '0', nsitf: '0', other_deductions: '0' })
+  const [savingItem, setSavingItem] = useState(false)
 
   // Form state
   const [formData, setFormData] = useState({
@@ -201,13 +203,17 @@ export default function PayrollPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !formData.period_start || !formData.period_end || formData.period_end < formData.period_start) {
+      showToast('Enter a valid payroll period', 'error')
+      return
+    }
 
     try {
       const { error } = await supabase
         .from('payroll_runs')
         .insert({
           business_id: staff.business_id,
+          created_by: staff.id,
           period_start: formData.period_start,
           period_end: formData.period_end,
           status: 'draft',
@@ -216,36 +222,64 @@ export default function PayrollPage() {
       if (error) throw error
       showToast('Payroll run created', 'success')
       setShowModal(false)
-      fetchPayrollRuns()
+      await fetchPayrollRuns()
     } catch (error) {
       console.error('Error creating payroll run:', error)
       showToast('Failed to create payroll run', 'error')
     }
   }
 
-  async function updateRunStatus(run: PayrollRun, newStatus: string) {
+  async function addPayrollItem(e: React.FormEvent) {
+    e.preventDefault()
+    if (!selectedRun || selectedRun.status !== 'draft' || !itemForm.staff_id || !itemForm.basic_salary) return
+    setSavingItem(true)
     try {
-      const updateData: any = { status: newStatus }
-
-      if (newStatus === 'approved') {
-        updateData.approved_by = staff?.id
-      }
-
-      if (newStatus === 'paid') {
-        updateData.paid_at = new Date().toISOString()
-      }
-
-      const { error } = await supabase
-        .from('payroll_runs')
-        .update(updateData)
-        .eq('id', run.id)
-
+      const amount = (value: string) => Number(value || 0)
+      const { error } = await supabase.rpc('add_payroll_item', {
+        p_payroll_run_id: selectedRun.id,
+        p_staff_id: itemForm.staff_id,
+        p_basic_salary: amount(itemForm.basic_salary),
+        p_allowances: amount(itemForm.allowances),
+        p_overtime: amount(itemForm.overtime),
+        p_bonuses: amount(itemForm.bonuses),
+        p_pension: amount(itemForm.pension),
+        p_paye: amount(itemForm.paye),
+        p_nhf: amount(itemForm.nhf),
+        p_nsitf: amount(itemForm.nsitf),
+        p_other_deductions: amount(itemForm.other_deductions),
+      })
       if (error) throw error
-      showToast(`Payroll ${newStatus}`, 'success')
-      fetchPayrollRuns()
+      setItemForm({ staff_id: '', basic_salary: '', allowances: '0', overtime: '0', bonuses: '0', pension: '0', paye: '0', nhf: '0', nsitf: '0', other_deductions: '0' })
+      await fetchPayrollItems(selectedRun.id)
+      showToast('Employee added to payroll', 'success')
+    } catch (error) {
+      console.error('Error adding payroll item:', error)
+      showToast(error instanceof Error ? error.message : 'Failed to add employee to payroll', 'error')
+    } finally {
+      setSavingItem(false)
+    }
+  }
+
+  async function updateRunStatus(run: PayrollRun, newStatus: string) {
+    const paymentReference = newStatus === 'paid' ? prompt('Enter the bank/payment reference for the completed payroll transfer:') : null
+    if (newStatus === 'paid' && !paymentReference?.trim()) return
+    const transition = newStatus === 'calculated' ? 'calculate' : newStatus
+    try {
+      const { error } = await supabase.rpc('transition_payroll_run', {
+        p_payroll_run_id: run.id,
+        p_transition: transition,
+        p_payment_reference: paymentReference?.trim() || null,
+      })
+      if (error) throw error
+      showToast(newStatus === 'paid' ? 'Payroll marked paid with payment reference' : `Payroll ${newStatus}`, 'success')
+      await fetchPayrollRuns()
+      if (selectedRun?.id === run.id) {
+        const refreshed = { ...run, status: newStatus as PayrollRun['status'] }
+        setSelectedRun(refreshed)
+      }
     } catch (error) {
       console.error('Error updating payroll run:', error)
-      showToast('Failed to update payroll run', 'error')
+      showToast(error instanceof Error ? error.message : 'Payroll transition failed', 'error')
     }
   }
 
@@ -257,6 +291,8 @@ export default function PayrollPage() {
         .from('payroll_runs')
         .delete()
         .eq('id', id)
+        .eq('business_id', staff?.business_id)
+        .eq('status', 'draft')
 
       if (error) throw error
       showToast('Payroll run deleted', 'success')
