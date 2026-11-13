@@ -22,7 +22,8 @@ export default function Requests() {
   const [filter, setFilter] = useState<string>('all')
 
   useEffect(() => {
-    if (!businessId) return
+    setRequests([])
+    if (!businessId) { setLoading(false); return }
     setLoading(true)
     fetchRequests(businessId).then((r) => { setRequests(r); setLoading(false) })
   }, [businessId])
