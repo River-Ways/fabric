@@ -54,7 +54,7 @@ BEGIN
       FROM public.staff s
      WHERE s.id = p_assignee_id
        AND s.business_id = v_business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
   ) THEN
     RAISE EXCEPTION 'Action owner must belong to the same business' USING ERRCODE = '42501';
   END IF;
@@ -131,7 +131,7 @@ BEGIN
       FROM public.staff s
      WHERE s.id = v_assignee_id
        AND s.business_id = v_staff.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
   ) THEN
     RAISE EXCEPTION 'Task owner must belong to the same business' USING ERRCODE = '42501';
   END IF;
