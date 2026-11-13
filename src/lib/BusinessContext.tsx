@@ -9,7 +9,7 @@
  * in the server-returned accessible-business set, and the database independently
  * enforces membership for every read/write.
  */
-import { createContext, useContext, useEffect, useState, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, useMemo, useRef, useCallback, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
 import { clearExperienceContextCache } from './useExperienceContext'
@@ -78,6 +78,34 @@ export function resolveActiveBusinessId(
   return businesses[0]?.business_id ?? null
 }
 
+async function loadAccessibleBusinesses(): Promise<{ rows: AccessibleBusiness[]; error: string | null }> {
+  const { data, error: rpcError } = await supabase.rpc('get_current_accessible_businesses')
+  if (rpcError) {
+    console.error('Accessible business lookup failed:', rpcError)
+    return { rows: [], error: 'Your business memberships could not be verified. Retry before continuing.' }
+  }
+
+  const rows = normalizeAccessibleBusinesses((Array.isArray(data) ? data : []) as AccessibleBusiness[])
+  if (!rows.length) return { rows, error: null }
+
+  // Business names are display metadata only. The access set comes solely
+  // from the authenticated server-side RPC above.
+  const ids = rows.map((row) => row.business_id)
+  const { data: businesses } = await supabase
+    .from('businesses')
+    .select('id, name, entity_type')
+    .in('id', ids)
+  const nameMap = new Map((businesses ?? []).map((business: any) => [business.id, business] as const))
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      name: nameMap.get(row.business_id)?.name,
+      entity_type: nameMap.get(row.business_id)?.entity_type,
+    })),
+    error: null,
+  }
+}
+
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const { staff } = useAuth()
   const userId = staff?.user_id ?? null
@@ -85,46 +113,20 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
   const [accessible, setAccessible] = useState<AccessibleBusiness[]>([])
   const [activeBusinessId, setActiveBusinessId] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [resolvedUserId, setResolvedUserId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const loadGeneration = useRef(0)
 
-  const loadAccessible = async (): Promise<{ rows: AccessibleBusiness[]; error: string | null }> => {
-    const { data, error: rpcError } = await supabase.rpc('get_current_accessible_businesses')
-    if (rpcError) {
-      console.error('Accessible business lookup failed:', rpcError)
-      return { rows: [], error: 'Your business memberships could not be verified. Retry before continuing.' }
-    }
-    const rawRows = (Array.isArray(data) ? data : []) as AccessibleBusiness[]
-    const rows = normalizeAccessibleBusinesses(rawRows)
-    if (!rows.length) return { rows, error: null }
-
-    // Business names are display metadata only. The access set comes solely
-    // from the authenticated server-side RPC above.
-    const ids = rows.map((row) => row.business_id)
-    const { data: businesses } = await supabase
-      .from('businesses')
-      .select('id, name, entity_type')
-      .in('id', ids)
-    const nameMap = new Map((businesses ?? []).map((business: any) => [business.id, business] as const))
-    return {
-      rows: rows.map((row) => ({
-        ...row,
-        name: nameMap.get(row.business_id)?.name,
-        entity_type: nameMap.get(row.business_id)?.entity_type,
-      })),
-      error: null,
-    }
-  }
-
-  const refresh = async () => {
-    if (!userId) return
+  const refresh = useCallback(async () => {
+    if (!userId || !defaultBid) return
     const generation = ++loadGeneration.current
     setLoading(true)
-    const result = await loadAccessible()
+    const result = await loadAccessibleBusinesses()
     if (generation !== loadGeneration.current) return
     setAccessible(result.rows)
     setError(result.error)
+
     let saved: string | null = null
     try {
       saved = window.localStorage.getItem(STORAGE_KEY(userId))
@@ -132,20 +134,23 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       // Storage is optional; the server membership set remains authoritative.
     }
     setActiveBusinessId(resolveActiveBusinessId(result.rows, saved, defaultBid))
+    setResolvedUserId(userId)
     setLoading(false)
-  }
+  }, [userId, defaultBid])
 
   useEffect(() => {
     const generation = ++loadGeneration.current
     let mounted = true
 
-    // Clear the previous account's workspace immediately. Never leave the
-    // previous user's businesses visible while the next identity is resolving.
+    // Clear the previous account's workspace immediately. The render below
+    // also hides old state until resolvedUserId matches the current identity.
     setAccessible([])
     setActiveBusinessId(null)
+    setResolvedUserId(null)
     setError(null)
 
     if (!userId || !defaultBid) {
+      setResolvedUserId(userId)
       setLoading(false)
       return () => {
         mounted = false
@@ -155,7 +160,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
     setLoading(true)
     ;(async () => {
-      const result = await loadAccessible()
+      const result = await loadAccessibleBusinesses()
       if (!mounted || generation !== loadGeneration.current) return
       setAccessible(result.rows)
       setError(result.error)
@@ -167,6 +172,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
         // Storage is optional; the server membership set remains authoritative.
       }
       setActiveBusinessId(resolveActiveBusinessId(result.rows, saved, defaultBid))
+      setResolvedUserId(userId)
       setLoading(false)
     })()
 
@@ -176,28 +182,39 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, defaultBid])
 
-  const setActiveBusiness = (businessId: string) => {
-    if (!accessible.some((business) => business.business_id === businessId)) return
+  const identityResolved = resolvedUserId === userId
+  const visibleAccessible = userId && identityResolved ? accessible : []
+  const visibleActiveBusinessId = userId && identityResolved ? activeBusinessId : null
+  const visibleLoading = userId ? (!identityResolved || loading) : false
+  const visibleError = userId && identityResolved ? error : null
+
+  const setActiveBusiness = useCallback((businessId: string) => {
+    if (!userId || !identityResolved || !accessible.some((business) => business.business_id === businessId)) return
     setActiveBusinessId(businessId)
-    if (userId) {
-      try {
-        window.localStorage.setItem(STORAGE_KEY(userId), businessId)
-      } catch {
-        // A failed preference write must not block an authorized workspace switch.
-      }
+    try {
+      window.localStorage.setItem(STORAGE_KEY(userId), businessId)
+    } catch {
+      // A failed preference write must not block an authorized workspace switch.
     }
     clearExperienceContextCache()
-  }
+  }, [userId, identityResolved, accessible])
 
   const value = useMemo<BusinessContextValue>(() => ({
-    activeBusinessId,
-    accessibleBusinesses: accessible,
-    canSwitch: new Set(accessible.map((business) => business.business_id)).size > 1,
+    activeBusinessId: visibleActiveBusinessId,
+    accessibleBusinesses: visibleAccessible,
+    canSwitch: new Set(visibleAccessible.map((business) => business.business_id)).size > 1,
     setActiveBusiness,
     refresh,
-    loading,
-    error,
-  }), [activeBusinessId, accessible, loading, error])
+    loading: visibleLoading,
+    error: visibleError,
+  }), [
+    visibleActiveBusinessId,
+    visibleAccessible,
+    setActiveBusiness,
+    refresh,
+    visibleLoading,
+    visibleError,
+  ])
 
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>
 }
