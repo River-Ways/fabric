@@ -183,9 +183,74 @@ SELECT tests.set_user('d5000000-0000-0000-0000-000000000004');
 DO $multi_business$
 DECLARE
   v_decision_id uuid;
+  v_created_meeting_id uuid;
   v_action_id uuid;
   v_task_id uuid;
 BEGIN
+  SELECT created.meeting_id INTO v_created_meeting_id
+  FROM public.create_meeting(
+    'd5002000-0000-0000-0000-000000000002',
+    'Created in selected subsidiary',
+    NOW(),
+    NOW() + INTERVAL '1 hour',
+    'internal',
+    'business',
+    'Active-business actor test',
+    'd5000000-0000-0000-0000-000000000006',
+    NULL
+  ) AS created;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.meetings
+    WHERE id = v_created_meeting_id
+      AND business_id = 'd5002000-0000-0000-0000-000000000002'
+      AND staff_id = 'd5000000-0000-0000-0000-000000000006'
+      AND created_by = 'd5000000-0000-0000-0000-000000000006'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: create_meeting did not attribute the meeting to the target-business actor';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.create_meeting(
+      'd5002000-0000-0000-0000-000000000002',
+      'Spoofed creator must fail',
+      NOW(),
+      NOW() + INTERVAL '1 hour',
+      'internal',
+      'business',
+      NULL,
+      'd5000000-0000-0000-0000-000000000005',
+      NULL
+    );
+    RAISE EXCEPTION 'FAIL: create_meeting accepted a creator from another business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL: create_meeting accepted a creator from another business';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.create_meeting(
+      'd5002000-0000-0000-0000-000000000002',
+      'Spoofed 8-arg creator must fail',
+      NOW(),
+      NOW() + INTERVAL '1 hour',
+      'internal',
+      'business',
+      NULL,
+      'd5000000-0000-0000-0000-000000000005'
+    );
+    RAISE EXCEPTION 'FAIL: 8-arg create_meeting accepted a creator from another business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL: 8-arg create_meeting accepted a creator from another business';
+  END IF;
+
   v_decision_id := public.save_meeting_decision(
     'd5003000-0000-0000-0000-000000000002',
     'Approve the subsidiary launch',
