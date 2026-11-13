@@ -74,8 +74,11 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.businesses (id, name, organization_id)
-  VALUES ('e5100000-0000-7000-8000-000000000002',
-          'Invoice Capability Probe', 'e5100000-0000-7000-8000-000000000001')
+  VALUES
+    ('e5100000-0000-7000-8000-000000000002',
+     'Invoice Capability Probe A', 'e5100000-0000-7000-8000-000000000001'),
+    ('e5100000-0000-7000-8000-000000000007',
+     'Invoice Capability Probe B', 'e5100000-0000-7000-8000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO auth.users (id, email)
@@ -97,7 +100,13 @@ BEGIN
      'e5100000-0000-7000-8000-000000000002',
      'e5100000-0000-7000-8000-000000000004',
      'Invoice Manager', 'Invoice Manager', 'invoice-manager@probe.test',
-     'manager', 'staff', true, true)
+     'manager', 'staff', true, true),
+    -- The same identity is a lower-privilege member in a second business.
+    ('e5100000-0000-7000-8000-000000000008',
+     'e5100000-0000-7000-8000-000000000007',
+     'e5100000-0000-7000-8000-000000000004',
+     'Invoice Manager B', 'Invoice Manager B', 'invoice-manager-b@probe.test',
+     'staff', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
 
   FOR trigger_row IN
@@ -145,11 +154,22 @@ BEGIN
     'manual',
     'invoice-capability-probe'
   );
+  IF v_result->>'error' IS DISTINCT FROM 'BUSINESS_CONTEXT_REQUIRED' THEN
+    RAISE EXCEPTION 'TEST FAIL: ambiguous multi-business actor context did not fail closed';
+  END IF;
+
+  v_result := public.record_invoice_payment(
+    'e5100000-0000-7000-8000-000000000099',
+    1,
+    'manual',
+    'invoice-capability-probe',
+    'e5100000-0000-7000-8000-000000000002'
+  );
   IF v_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
     RAISE EXCEPTION 'TEST FAIL: manager recorded an invoice payment through the direct RPC';
   END IF;
 
-  RAISE NOTICE 'PASS: unauthorized direct invoice RPC calls are denied';
+  RAISE NOTICE 'PASS: direct invoice RPC denials and ambiguous workspace fail-closed';
 END;
 $negative$;
 
