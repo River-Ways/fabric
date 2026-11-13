@@ -1509,7 +1509,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261113220000_export_multi_membership_authority.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_export_multi_membership_authority.sql",
       "frontend_referenced": false,
       "name": "export_authority_for_user",
       "security_sensitive": true,
