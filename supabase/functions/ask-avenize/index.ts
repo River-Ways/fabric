@@ -1,6 +1,7 @@
 // Sarah — Avenize's native business operating assistant.
 // No external AI provider. All reasoning is generated from live Avenize data.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { resolveBusinessMembership } from '../_shared/security.ts'
 
 const SEARCH_TYPES:Record<string,string>={staff:'person',contact:'contact',lead:'contact',deal:'deal',meeting:'meeting',objective:'project',quote:'invoice',order:'invoice',task:'task',activity:'document'}
 const H = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
@@ -82,10 +83,13 @@ Deno.serve(async(req:Request)=>{
   const userClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}});const service=createClient(url,serviceKey);const started=Date.now()
   try{
     const {data:ud}=await userClient.auth.getUser();const user=ud?.user;if(!user)return reply({error:'Unauthorized'},401)
-    const {data:staff}=await userClient.from('staff').select('id,business_id').eq('user_id',user.id).limit(1).maybeSingle();if(!staff?.business_id)return reply({error:'No business membership.'},403)
-    let body:any;try{body=await req.json()}catch{return reply({error:'Invalid JSON'},400)};const q=String(body.question||'').trim();if(!q)return reply({error:'Ask a question.'},400);if(q.length>2000)return reply({error:'Question too long.'},400)
+    let body:any;try{body=await req.json()}catch{return reply({error:'Invalid JSON'},400)}
+    const requestedBusinessId=String(body.business_id||body.businessId||'').trim()||undefined
+    const staff=await resolveBusinessMembership(userClient,user.id,requestedBusinessId)
+    if(!staff?.business_id)return reply({error:'An unambiguous active business membership is required. Supply business_id for multi-business users.'},403)
+    const q=String(body.question||'').trim();if(!q)return reply({error:'Ask a question.'},400);if(q.length>2000)return reply({error:'Question too long.'},400)
     const {count}=await service.from('copilot_messages').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).eq('role','user').gte('created_at',new Date(new Date().setHours(0,0,0,0)).toISOString());if((count??0)>=CAP)return reply({error:`Daily limit reached (${CAP} questions per business). Try again tomorrow.`},429)
-    const [h,m,r,b,i,bs]=await Promise.allSettled([userClient.rpc('current_business_health',{p_business_id:staff.business_id}),userClient.rpc('current_metrics',{p_business_id:staff.business_id}),userClient.rpc('open_recommendations',{p_business_id:staff.business_id}),userClient.rpc('business_brain',{p_business_id:staff.business_id}),userClient.from('invoices').select('id',{count:'exact',head:true}).lt('due_date',new Date().toISOString()).in('status',['sent','overdue','partial']),userClient.from('businesses').select('name,currency').eq('id',staff.business_id).maybeSingle()])
+    const [h,m,r,b,i,bs]=await Promise.allSettled([userClient.rpc('current_business_health',{p_business_id:staff.business_id}),userClient.rpc('current_metrics',{p_business_id:staff.business_id}),userClient.rpc('open_recommendations',{p_business_id:staff.business_id}),userClient.rpc('business_brain',{p_business_id:staff.business_id}),userClient.from('invoices').select('id',{count:'exact',head:true}).eq('business_id',staff.business_id).lt('due_date',new Date().toISOString()).in('status',['sent','overdue','partial']),userClient.from('businesses').select('name,currency').eq('id',staff.business_id).maybeSingle()])
     const hr=h.status==='fulfilled'?h.value.data:null;const ctx:Ctx={businessName:bs.status==='fulfilled'?bs.value.data?.name??null:null,currency:bs.status==='fulfilled'?bs.value.data?.currency??'NGN':'NGN',state:b.status==='fulfilled'?(b.value.data?.state?.state??b.value.data?.business_state?.state??null):null,health:(Array.isArray(hr)?hr[0]?.overall_score:hr?.overall_score)??null,metrics:m.status==='fulfilled'?(m.value.data||[]):[],recommendations:r.status==='fulfilled'?(r.value.data||[]):[],nba:b.status==='fulfilled'?(b.value.data?.next_best_action??b.value.data?.nba??null):null,overdue:i.status==='fulfilled'?(i.value.count??null):null}
     const result=await reason(q,ctx,userClient);const snap={businessName:ctx.businessName,state:ctx.state,health:ctx.health,metricKeys:ctx.metrics.map(x=>x.key).slice(0,20)}
     await service.from('copilot_messages').insert([{business_id:staff.business_id,user_id:user.id,role:'user',content:q,context_snapshot:snap},{business_id:staff.business_id,user_id:user.id,role:'assistant',content:result.answer,provider:'native',sources:result.sources,intent:result.intent,context_snapshot:snap}])
