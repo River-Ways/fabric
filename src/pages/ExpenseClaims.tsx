@@ -1,10 +1,10 @@
 import { formatCurrency, formatDate, formatDateTime, formatTime, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Receipt, Plus, DollarSign, Clock, CheckCircle, XCircle,
   FileText, RefreshCw, CreditCard, X
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import AvenizeState from '../components/AvenizeState'
@@ -33,8 +33,12 @@ interface ExpenseClaim {
 }
 
 export default function ExpenseClaimsPage() {
-  const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role
+  const isAdmin = ['owner', 'admin', 'group_owner', 'group_admin'].includes(accessRole || '')
+  const loadGenerationRef = useRef(0)
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
@@ -45,11 +49,13 @@ export default function ExpenseClaimsPage() {
   const [filter, setFilter] = useState<string>('all')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    void loadData()
+  }, [businessId, activeStaff?.id, isAdmin])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setClaims([]); setCategories([]); setPendingApprovals([]); setLoading(false); return }
+    setClaims([]); setCategories([]); setPendingApprovals([])
     setLoading(true)
     setError(null)
 
@@ -58,22 +64,24 @@ export default function ExpenseClaimsPage() {
       const { data: cats } = await supabase
         .from('expense_categories')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('name')
 
       // Load user's claims
-      const { data: userClaims } = await supabase
+      const { data: userClaims } = activeStaff?.id ? await supabase
         .from('expense_claims')
         .select('*, category:expense_categories(*)')
-        .eq('staff_id', staff.id)
+        .eq('business_id', businessId)
+        .eq('staff_id', activeStaff.id)
         .order('created_at', { ascending: false })
-        .limit(50)
+        .limit(50) : { data: [] }
 
       const claimsWithCats: ExpenseClaim[] = (userClaims || []).map(c => ({
         ...c,
         category: cats?.find(cat => cat.id === c.category_id) || c.category,
       }))
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setClaims(claimsWithCats)
 
       // Load pending approvals (for admins)
@@ -81,26 +89,29 @@ export default function ExpenseClaimsPage() {
         const { data: pending } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', businessId)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
 
-        setPendingApprovals(pending || [])
+        if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setPendingApprovals(pending || [])
       }
 
-      setCategories(cats || [])
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setCategories(cats || [])
     } catch (e) {
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       console.error('Failed to load expenses:', e)
       setError('Expense data could not be loaded. Your existing claims have not been changed.')
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
     }
   }
 
   async function handleApprove(claimId: string) {
+    if (!businessId || !isAdmin) return
     try {
       const { error } = await supabase.from('expense_claims').update({
         status: 'approved',
-      }).eq('id', claimId)
+      }).eq('id', claimId).eq('business_id', businessId).eq('business_id', businessId).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {
@@ -109,6 +120,7 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleReject(claimId: string) {
+    if (!businessId || !isAdmin) return
     const reason = prompt('Rejection reason:')
     if (!reason) return
 
@@ -124,11 +136,12 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleMarkReimbursed(claimId: string) {
+    if (!businessId || !isAdmin || !activeStaff?.id) return
     try {
       const { error } = await supabase.from('expense_claims').update({
         status: 'reimbursed',
         reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
+        reimbursed_by: activeStaff.id,
       }).eq('id', claimId)
       if (error) throw error
       loadData()
@@ -402,7 +415,7 @@ function ExpenseModal({
   onClose: () => void
   onSuccess: () => void
 }) {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
   const [form, setForm] = useState({
     category_id: categories[0]?.id || '',
     amount: '',
@@ -414,13 +427,13 @@ function ExpenseModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.id) return
+    if (!activeStaff?.id || !businessId) return
 
     setSubmitting(true)
     try {
       const { error } = await supabase.from('expense_claims').insert({
-        staff_id: staff.id,
-        business_id: staff.business_id,
+        staff_id: activeStaff.id,
+        business_id: businessId,
         category_id: form.category_id,
         amount: parseFloat(form.amount),
         currency: form.currency,
