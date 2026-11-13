@@ -229,6 +229,7 @@ export default function TimeTracking() {
   // links entries, and creates an approvals-engine request.
   async function submitWeek() {
     if (!businessId || !activeStaff?.id) return
+    if (legacyRpcScopeAmbiguous) { showToast('Timesheet submission is temporarily unavailable until the database RPC validates explicit business and staff identity.', 'error'); return }
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
@@ -375,7 +376,7 @@ export default function TimeTracking() {
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
           <button
             onClick={submitWeek}
-            disabled={submitting || entries.length === 0}
+            disabled={submitting || entries.length === 0 || legacyRpcScopeAmbiguous}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
           >
             <Send size={16} />
