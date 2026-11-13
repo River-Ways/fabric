@@ -69,7 +69,7 @@ BEGIN
     SELECT 1 FROM public.staff s
      WHERE s.id = p_handover_to
        AND s.business_id = v_staff.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
   ) THEN
     RAISE EXCEPTION 'Handover recipient must be active staff in this business' USING ERRCODE = '42501';
   END IF;
