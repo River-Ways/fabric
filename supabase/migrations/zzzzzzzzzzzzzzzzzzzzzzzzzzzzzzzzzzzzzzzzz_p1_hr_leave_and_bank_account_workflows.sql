@@ -6,6 +6,43 @@
 
 BEGIN;
 
+ALTER TABLE public.leave_types
+  ADD COLUMN IF NOT EXISTS code TEXT,
+  ADD COLUMN IF NOT EXISTS color TEXT DEFAULT '#6366F1',
+  ADD COLUMN IF NOT EXISTS icon TEXT DEFAULT 'calendar',
+  ADD COLUMN IF NOT EXISTS requires_approval BOOLEAN NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS requires_document BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS days_carry_forward INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS carry_forward_expiry_months INTEGER,
+  ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
+
+UPDATE public.leave_types
+SET code = lower(trim(both '_' from regexp_replace(lower(name), '[^a-z0-9]+', '_', 'g')))
+  || '_' || left(id::text, 8)
+WHERE code IS NULL OR btrim(code) = '';
+
+WITH duplicate_codes AS (
+  SELECT id, row_number() OVER (PARTITION BY business_id, code ORDER BY id) AS rn
+  FROM public.leave_types
+  WHERE code IS NOT NULL
+)
+UPDATE public.leave_types lt
+SET code = lt.code || '_' || left(lt.id::text, 8)
+FROM duplicate_codes d
+WHERE d.id = lt.id AND d.rn > 1;
+
+CREATE UNIQUE INDEX IF NOT EXISTS leave_types_business_code_uidx
+  ON public.leave_types (business_id, code)
+  WHERE code IS NOT NULL;
+
+DROP POLICY IF EXISTS "Staff can view active leave types" ON public.leave_types;
+CREATE POLICY "Staff can view active leave types"
+  ON public.leave_types FOR SELECT TO authenticated
+  USING (
+    COALESCE(is_active, true)
+    AND business_id IN (SELECT business_id FROM public.get_current_staff())
+  );
+
 ALTER TABLE public.leave_requests
   ADD COLUMN IF NOT EXISTS total_days NUMERIC(5,1),
   ADD COLUMN IF NOT EXISTS days_requested NUMERIC(5,1),
@@ -21,6 +58,79 @@ ALTER TABLE public.leave_requests
   NOT VALID;
 ALTER TABLE public.leave_requests
   VALIDATE CONSTRAINT leave_requests_half_day_period_check;
+
+CREATE OR REPLACE FUNCTION public.create_leave_type(
+  p_business_id UUID,
+  p_name TEXT,
+  p_days_per_year INTEGER DEFAULT NULL,
+  p_is_paid BOOLEAN DEFAULT true
+)
+RETURNS public.leave_types
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_actor_count INTEGER;
+  v_base_code TEXT;
+  v_code TEXT;
+  v_suffix INTEGER := 1;
+  v_type public.leave_types%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL OR p_business_id IS NULL
+     OR NULLIF(btrim(p_name), '') IS NULL OR length(p_name) > 120
+     OR (p_days_per_year IS NOT NULL AND p_days_per_year NOT BETWEEN 1 AND 366) THEN
+    RAISE EXCEPTION 'Invalid leave type details' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true)
+  FOR UPDATE;
+  IF COALESCE(v_actor.role, '') NOT IN ('owner', 'admin') THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_business_id::text || ':leave-type-codes', 0));
+  v_base_code := trim(both '_' from regexp_replace(lower(btrim(p_name)), '[^a-z0-9]+', '_', 'g'));
+  IF v_base_code = '' THEN
+    RAISE EXCEPTION 'Leave type name must contain letters or numbers' USING ERRCODE = '22023';
+  END IF;
+  v_code := v_base_code;
+  WHILE EXISTS (
+    SELECT 1 FROM public.leave_types lt
+    WHERE lt.business_id = p_business_id AND lt.code = v_code
+  ) LOOP
+    v_suffix := v_suffix + 1;
+    v_code := v_base_code || '_' || v_suffix::TEXT;
+  END LOOP;
+
+  INSERT INTO public.leave_types (
+    business_id, name, code, days_per_year, is_paid, is_active,
+    requires_approval, requires_document, sort_order
+  ) VALUES (
+    p_business_id, btrim(p_name), v_code, p_days_per_year, COALESCE(p_is_paid, true), true,
+    true, false,
+    COALESCE((SELECT MAX(sort_order) + 1 FROM public.leave_types WHERE business_id = p_business_id), 0)
+  )
+  RETURNING * INTO v_type;
+  RETURN v_type;
+END;
+$;
 
 CREATE OR REPLACE FUNCTION public.create_leave_request(
   p_business_id UUID,
@@ -47,7 +157,6 @@ DECLARE
   v_entitlement NUMERIC(5,1);
   v_used NUMERIC(5,1);
   v_pending NUMERIC(5,1);
-  v_calendar_days INTEGER;
 BEGIN
   IF auth.uid() IS NULL OR p_business_id IS NULL OR p_leave_type_id IS NULL
      OR p_start_date IS NULL OR p_end_date IS NULL
@@ -55,11 +164,11 @@ BEGIN
      OR p_end_date < p_start_date
      OR p_end_date - p_start_date > 365
      OR EXTRACT(YEAR FROM p_start_date) <> EXTRACT(YEAR FROM p_end_date)
-     OR (p_half_day AND (
+     OR (COALESCE(p_half_day, false) AND (
        p_start_date <> p_end_date OR p_total_days <> 0.5
-       OR p_half_day_period NOT IN ('morning', 'afternoon')
+       OR COALESCE(p_half_day_period, '') NOT IN ('morning', 'afternoon')
      ))
-     OR (NOT p_half_day AND p_total_days <> (p_end_date - p_start_date + 1))
+     OR (NOT COALESCE(p_half_day, false) AND p_total_days <> (p_end_date - p_start_date + 1))
      OR length(COALESCE(p_reason, '')) > 2000 THEN
     RAISE EXCEPTION 'Invalid leave request details' USING ERRCODE = '22023';
   END IF;
@@ -161,6 +270,8 @@ DECLARE
   v_request public.leave_requests%ROWTYPE;
   v_actor public.staff%ROWTYPE;
   v_type public.leave_types%ROWTYPE;
+  v_balance public.leave_balances%ROWTYPE;
+  v_entitlement NUMERIC(5,1);
   v_business_id UUID;
   v_actor_count INTEGER;
   v_days NUMERIC(5,1);
@@ -229,6 +340,17 @@ BEGIN
     RAISE EXCEPTION 'Leave request has invalid day count' USING ERRCODE = '22023';
   END IF;
   v_year := EXTRACT(YEAR FROM v_request.start_date)::INTEGER;
+  SELECT * INTO v_balance
+  FROM public.leave_balances lb
+  WHERE lb.staff_id = v_request.staff_id
+    AND lb.leave_type_id = v_request.leave_type_id
+    AND lb.year = v_year
+  FOR UPDATE;
+  v_entitlement := COALESCE(NULLIF(v_balance.total_days, 0), v_type.days_per_year);
+  IF v_entitlement IS NOT NULL
+     AND COALESCE(v_balance.used_days, 0) + v_days > v_entitlement THEN
+    RAISE EXCEPTION 'Approved leave would exceed the available entitlement' USING ERRCODE = '23514';
+  END IF;
 
   UPDATE public.leave_requests
   SET business_id = v_business_id,
@@ -315,6 +437,18 @@ BEGIN
   IF v_actor.id IS NULL
      OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager')
      OR p_rejected_by IS DISTINCT FROM v_actor.id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = v_request.staff_id
+      AND s.business_id = v_business_id
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.leave_types lt
+    WHERE lt.id = v_request.leave_type_id
+      AND lt.business_id = v_business_id
+  ) THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
@@ -486,6 +620,11 @@ CREATE POLICY "Bank accounts delete"
       AND COALESCE(s.is_active, true)
       AND s.role IN ('owner', 'admin')
   ));
+
+REVOKE ALL ON FUNCTION public.create_leave_type(UUID, TEXT, INTEGER, BOOLEAN)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_leave_type(UUID, TEXT, INTEGER, BOOLEAN)
+  TO authenticated;
 
 REVOKE ALL ON FUNCTION public.create_leave_request(UUID, UUID, DATE, DATE, NUMERIC, BOOLEAN, TEXT, TEXT)
   FROM PUBLIC, anon;
