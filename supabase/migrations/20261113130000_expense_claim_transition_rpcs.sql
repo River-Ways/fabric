@@ -129,17 +129,11 @@ AS $$
 DECLARE
   v_staff public.staff%ROWTYPE;
   v_claim public.expense_claims%ROWTYPE;
+  v_target_business_id UUID;
+  v_actor_count INTEGER;
 BEGIN
-  SELECT * INTO v_staff
-    FROM public.staff
-   WHERE user_id = auth.uid()
-     AND COALESCE(is_active, active, true)
-   LIMIT 1;
-
-  IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin')
-     OR p_rejected_by IS DISTINCT FROM v_staff.id THEN
-    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
   IF NULLIF(BTRIM(p_comments), '') IS NULL THEN
@@ -150,13 +144,39 @@ BEGIN
     FROM public.expense_claims
    WHERE id = p_claim_id
    FOR UPDATE;
+  IF v_claim.id IS NULL THEN
+    RAISE EXCEPTION 'Expense claim not found' USING ERRCODE = 'P0002';
+  END IF;
 
-  IF v_claim.id IS NULL
-     OR NOT EXISTS (
-       SELECT 1 FROM public.staff s
-        WHERE s.id = v_claim.staff_id
-          AND s.business_id = v_staff.business_id
-     ) THEN
+  SELECT s.business_id INTO v_target_business_id
+    FROM public.staff s
+   WHERE s.id = v_claim.staff_id;
+  IF v_target_business_id IS NULL
+     OR (v_claim.business_id IS NOT NULL AND v_claim.business_id IS DISTINCT FROM v_target_business_id) THEN
+    RAISE EXCEPTION 'Expense claim tenant does not match its employee' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_target_business_id
+     AND COALESCE(is_active, true)
+     AND COALESCE(active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active approver membership is required in the claim business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_staff
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_target_business_id
+     AND COALESCE(is_active, true)
+     AND COALESCE(active, true)
+   FOR UPDATE;
+
+  IF v_staff.id IS NULL
+     OR v_staff.role NOT IN ('owner', 'admin')
+     OR p_rejected_by IS DISTINCT FROM v_staff.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
@@ -189,30 +209,50 @@ AS $$
 DECLARE
   v_staff public.staff%ROWTYPE;
   v_claim public.expense_claims%ROWTYPE;
+  v_target_business_id UUID;
+  v_actor_count INTEGER;
 BEGIN
-  SELECT * INTO v_staff
-    FROM public.staff
-   WHERE user_id = auth.uid()
-     AND COALESCE(is_active, active, true)
-   LIMIT 1;
-
-  IF v_staff.id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin')
-     OR p_reimbursed_by IS DISTINCT FROM v_staff.id THEN
-    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
   SELECT * INTO v_claim
     FROM public.expense_claims
    WHERE id = p_claim_id
    FOR UPDATE;
+  IF v_claim.id IS NULL THEN
+    RAISE EXCEPTION 'Expense claim not found' USING ERRCODE = 'P0002';
+  END IF;
 
-  IF v_claim.id IS NULL
-     OR NOT EXISTS (
-       SELECT 1 FROM public.staff s
-        WHERE s.id = v_claim.staff_id
-          AND s.business_id = v_staff.business_id
-     ) THEN
+  SELECT s.business_id INTO v_target_business_id
+    FROM public.staff s
+   WHERE s.id = v_claim.staff_id;
+  IF v_target_business_id IS NULL
+     OR (v_claim.business_id IS NOT NULL AND v_claim.business_id IS DISTINCT FROM v_target_business_id) THEN
+    RAISE EXCEPTION 'Expense claim tenant does not match its employee' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_target_business_id
+     AND COALESCE(is_active, true)
+     AND COALESCE(active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active approver membership is required in the claim business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_staff
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_target_business_id
+     AND COALESCE(is_active, true)
+     AND COALESCE(active, true)
+   FOR UPDATE;
+
+  IF v_staff.id IS NULL
+     OR v_staff.role NOT IN ('owner', 'admin')
+     OR p_reimbursed_by IS DISTINCT FROM v_staff.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
   END IF;
 
