@@ -1,0 +1,308 @@
+-- Chat membership must be resolved inside the channel's business.
+-- The legacy no-argument RPC returned channels across every membership and
+-- scalar staff subqueries failed for users with multiple subsidiaries.
+
+CREATE OR REPLACE FUNCTION public.get_my_channels()
+RETURNS TABLE (
+  id uuid,
+  business_id uuid,
+  name text,
+  description text,
+  type text,
+  created_by uuid,
+  created_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT DISTINCT
+    c.id, c.business_id, c.name, c.description, c.type, c.created_by, c.created_at
+  FROM public.channels c
+  JOIN public.staff s
+    ON s.business_id = c.business_id
+   AND s.user_id = auth.uid()
+   AND s.is_active IS TRUE
+  JOIN public.channel_members cm
+    ON cm.channel_id = c.id
+   AND cm.staff_id = s.id
+  WHERE auth.uid() IS NOT NULL
+  ORDER BY c.created_at ASC;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_my_channels(p_business_id uuid)
+RETURNS TABLE (
+  id uuid,
+  business_id uuid,
+  name text,
+  description text,
+  type text,
+  unread_count bigint,
+  last_message_at timestamptz
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_membership_count bigint;
+  v_staff_id uuid;
+BEGIN
+  IF auth.uid() IS NULL OR p_business_id IS NULL THEN
+    RAISE EXCEPTION 'Active authenticated business context is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(*) INTO v_membership_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND s.is_active IS TRUE;
+
+  IF v_membership_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active membership is required for this business'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND s.is_active IS TRUE;
+
+  RETURN QUERY
+  SELECT
+    c.id,
+    c.business_id,
+    c.name,
+    c.description,
+    c.type,
+    COALESCE(unread.unread_count, 0)::bigint,
+    latest.last_message_at
+  FROM public.channels c
+  JOIN public.channel_members cm
+    ON cm.channel_id = c.id
+   AND cm.staff_id = v_staff_id
+  LEFT JOIN public.channel_reads cr
+    ON cr.channel_id = c.id
+   AND cr.staff_id = v_staff_id
+  LEFT JOIN LATERAL (
+    SELECT count(*)::bigint AS unread_count
+    FROM public.messages m
+    WHERE m.channel_id = c.id
+      AND m.created_at > COALESCE(cr.last_read_at, '1970-01-01'::timestamptz)
+      AND m.sender_id IS DISTINCT FROM v_staff_id
+  ) unread ON true
+  LEFT JOIN LATERAL (
+    SELECT max(m.created_at) AS last_message_at
+    FROM public.messages m
+    WHERE m.channel_id = c.id
+  ) latest ON true
+  WHERE c.business_id = p_business_id
+  ORDER BY latest.last_message_at DESC NULLS LAST;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.join_channel(p_channel_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_business_id uuid;
+  v_channel_type text;
+  v_staff_id uuid;
+  v_membership_count bigint;
+BEGIN
+  IF auth.uid() IS NULL OR p_channel_id IS NULL THEN
+    RAISE EXCEPTION 'Authenticated channel membership is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT c.business_id, c.type
+    INTO v_business_id, v_channel_type
+  FROM public.channels c
+  WHERE c.id = p_channel_id;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Channel not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT count(*) INTO v_membership_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+
+  IF v_membership_count <> 1 THEN
+    RAISE EXCEPTION 'Active membership in the channel business is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+
+  IF EXISTS (
+    SELECT 1 FROM public.channel_members cm
+    WHERE cm.channel_id = p_channel_id AND cm.staff_id = v_staff_id
+  ) THEN
+    RETURN;
+  END IF;
+
+  IF v_channel_type IS DISTINCT FROM 'public' THEN
+    RAISE EXCEPTION 'Private and direct channels require an invitation'
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.channel_members (channel_id, staff_id)
+  VALUES (p_channel_id, v_staff_id)
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.leave_channel(p_channel_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_business_id uuid;
+  v_staff_id uuid;
+  v_membership_count bigint;
+BEGIN
+  IF auth.uid() IS NULL OR p_channel_id IS NULL THEN
+    RAISE EXCEPTION 'Authenticated channel membership is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT c.business_id INTO v_business_id
+  FROM public.channels c
+  WHERE c.id = p_channel_id;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Channel not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT count(*) INTO v_membership_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+
+  IF v_membership_count <> 1 THEN
+    RAISE EXCEPTION 'Active membership in the channel business is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+
+  DELETE FROM public.channel_members cm
+  WHERE cm.channel_id = p_channel_id
+    AND cm.staff_id = v_staff_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.create_direct_channel(p_other_staff_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_me public.staff%rowtype;
+  v_other public.staff%rowtype;
+  v_business_id uuid;
+  v_membership_count bigint;
+  v_name text;
+  v_channel_id uuid;
+BEGIN
+  IF auth.uid() IS NULL OR p_other_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Authenticated staff membership is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.business_id INTO v_business_id
+  FROM public.staff s
+  WHERE s.id = p_other_staff_id
+    AND s.is_active IS TRUE;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Invalid direct-message recipient'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(*) INTO v_membership_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+
+  IF v_membership_count <> 1 THEN
+    RAISE EXCEPTION 'Active membership in the recipient business is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.* INTO v_me
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+
+  SELECT s.* INTO v_other
+  FROM public.staff s
+  WHERE s.id = p_other_staff_id
+    AND s.business_id = v_business_id
+    AND s.is_active IS TRUE;
+
+  IF v_me.id IS NULL OR v_other.id IS NULL OR v_other.id = v_me.id THEN
+    RAISE EXCEPTION 'Invalid direct-message recipient'
+      USING ERRCODE = '42501';
+  END IF;
+
+  v_name := 'dm:' || least(v_me.id::text, v_other.id::text) || ':' ||
+            greatest(v_me.id::text, v_other.id::text);
+
+  INSERT INTO public.channels (business_id, name, description, type, created_by)
+  VALUES (v_business_id, v_name,
+          COALESCE(v_other.full_name, v_other.name, 'Direct message'),
+          'direct', v_me.id)
+  ON CONFLICT (business_id, name) DO NOTHING;
+
+  SELECT c.id INTO v_channel_id
+  FROM public.channels c
+  WHERE c.business_id = v_business_id AND c.name = v_name;
+
+  INSERT INTO public.channel_members (channel_id, staff_id, role)
+  VALUES (v_channel_id, v_me.id, 'owner')
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
+
+  INSERT INTO public.channel_members (channel_id, staff_id, role)
+  VALUES (v_channel_id, v_other.id, 'member')
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
+
+  RETURN v_channel_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_my_channels() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_my_channels(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.join_channel(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.leave_channel(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.create_direct_channel(uuid) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.get_my_channels() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_channels(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.join_channel(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.leave_channel(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_direct_channel(uuid) TO authenticated;
