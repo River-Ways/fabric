@@ -274,7 +274,11 @@ GRANT EXECUTE ON FUNCTION public.transition_payroll_run(UUID, TEXT, TEXT) TO aut
 -- Employee self-service: expose only the authenticated employee's own paid
 -- payroll lines. The RPC returns no bank account data and never exposes draft,
 -- calculated, or merely approved payroll.
-CREATE OR REPLACE FUNCTION public.get_my_paid_payslips()
+-- Active-business self-service: do not aggregate a user's payslips
+-- across subsidiaries when the user has multiple staff memberships.
+DROP FUNCTION IF EXISTS public.get_my_paid_payslips();
+
+CREATE OR REPLACE FUNCTION public.get_my_paid_payslips(p_business_id UUID)
 RETURNS TABLE (
   payroll_run_id UUID,
   period_start DATE,
@@ -324,10 +328,19 @@ AS $$
    AND pr.business_id = s.business_id
    AND pr.status = 'paid'
   WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
     AND COALESCE(s.is_active, true)
     AND COALESCE(s.active, true)
+    AND (
+      SELECT COUNT(*)
+      FROM public.staff same_business
+      WHERE same_business.user_id = auth.uid()
+        AND same_business.business_id = p_business_id
+        AND COALESCE(same_business.is_active, true)
+        AND COALESCE(same_business.active, true)
+    ) = 1
   ORDER BY pr.period_end DESC, pr.paid_at DESC;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_my_paid_payslips() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_my_paid_payslips() TO authenticated;
+REVOKE ALL ON FUNCTION public.get_my_paid_payslips(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_my_paid_payslips(UUID) TO authenticated;
