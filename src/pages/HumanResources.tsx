@@ -550,7 +550,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
     const { data: jobsData } = await supabase.from('job_postings').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
     const jobIds = (jobsData || []).map((job: any) => job.id)
     const { data: appsData } = jobIds.length
-      ? await supabase.from('job_applications').select('*, job_postings(title)').in('job_posting_id', jobIds).order('created_at', { ascending: false })
+      ? await supabase.from('job_applications').select('*, job_postings(title)').in('job_id', jobIds).order('created_at', { ascending: false })
       : { data: [] }
     setJobs(jobsData || [])
     setApplications(appsData || [])
