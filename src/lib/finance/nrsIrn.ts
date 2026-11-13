@@ -57,5 +57,7 @@ export function buildNrsIrn({ invoiceNumber, serviceId, issueDate }: NrsIrnInput
     throw new Error('NRS_IRN_INVALID_SERVICE_ID')
   }
 
-  return `${normalizedInvoiceNumber}-${normalizedServiceId}-${toNrsIssueDate(issueDate)}`
+  const irn = `${normalizedInvoiceNumber}-${normalizedServiceId}-${toNrsIssueDate(issueDate)}`
+  if (irn.length > 80) throw new Error('NRS_IRN_EXCEEDS_MAX_LENGTH')
+  return irn
 }
