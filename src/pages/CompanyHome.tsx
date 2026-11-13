@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { StaffVisibleBirthday } from '../lib/staffColumns'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { fetchBusinessBrain, type BusinessBrain } from '../lib/businessOS'
 import {
   CheckCircle2, Clock, AlertCircle, MessageSquare, ListTodo, Calendar,
@@ -68,7 +69,9 @@ const getGreeting = () => {
 }
 
 export default function CompanyHome() {
-  const { staff } = useAuth()
+  const { session } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
   const [tab, setTab] = useState<Tab>('my-work')
   const [actions, setActions] = useState<ActionItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -83,7 +86,7 @@ export default function CompanyHome() {
   const [brain, setBrain] = useState<BusinessBrain | null>(null)
 
   useEffect(() => {
-    if (!staff?.business_id) return
+    if (!businessId) { setActions([]); setBirthdays([]); setAwards([]); setBrain(null); setLoading(false); return }
     let active = true
     setLoading(true)
 
@@ -121,14 +124,14 @@ export default function CompanyHome() {
         }
 
         // Tasks assigned to this user, not completed
-        const { data: tasks } = await supabase
+        const { data: tasks } = activeStaff?.id ? await supabase
           .from('tasks')
           .select('id, title, due_date, priority, status')
           .eq('business_id', bid)
-          .eq('assignee_id', staff.id)
+          .eq('assignee_id', activeStaff.id)
           .neq('status', 'done')
           .order('due_date', { ascending: true, nullsFirst: false })
-          .limit(10)
+          .limit(10) : { data: [] }
 
         if (tasks) {
           tasks.forEach((t: any) => {
@@ -148,7 +151,7 @@ export default function CompanyHome() {
           .from('notifications')
           .select('id', { count: 'exact', head: true })
           .eq('business_id', bid)
-          .eq('user_id', userId)
+          .eq('user_id', userId || '')
           .eq('is_read', false)
 
         if (unreadCount && unreadCount > 0) {
@@ -176,7 +179,7 @@ export default function CompanyHome() {
 
         // Month/day projection only; the raw date_of_birth column is not readable
         // by ordinary members.
-        const { data: staffData } = await supabase.rpc('staff_visible_birthdays')
+        const { data: staffData } = accessibleBusinesses.length === 1 ? await supabase.rpc('staff_visible_birthdays') : { data: [] }
 
         if (staffData) {
           setBirthdays((staffData as StaffVisibleBirthday[])
@@ -192,7 +195,7 @@ export default function CompanyHome() {
         const { data: awardsData } = await supabase
           .from('merit_entries')
           .select('id, reason, created_at, staff:staff_id(name, full_name)')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('created_at', { ascending: false })
           .limit(5)
 
@@ -210,13 +213,13 @@ export default function CompanyHome() {
     loadCulture()
     // §A: fetch the Business Brain so the home page leads with intelligence.
     // Fire-and-forget alongside the work/culture loads; non-blocking (§24).
-    fetchBusinessBrain(staff.business_id)
+    fetchBusinessBrain(businessId)
       .then(b => { if (active) setBrain(b) })
       .catch(() => { /* migration not deployed — hero simply doesn't render */ })
     return () => { active = false }
-  }, [staff?.business_id, staff?.id, staff?.user_id])
+  }, [businessId, activeStaff?.id, session?.user?.id, accessibleBusinesses.length])
 
-  const name = staff?.full_name || staff?.name || 'there'
+  const name = activeStaff?.full_name || activeStaff?.name || 'there'
   const firstName = name.split(' ')[0]
   const actionCount = actions.length
 
