@@ -141,6 +141,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (experienceLoading) {
+      setStats(EMPTY_STATS)
+      setTasks([])
+      setActivities([])
+      setCommercialFlow({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
+      setDigest(null)
+      setDiscovery(null)
       setLoading(true)
       return
     }
