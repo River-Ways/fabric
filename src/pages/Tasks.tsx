@@ -1,13 +1,13 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
   CheckCircle2, AlertCircle, User, GitBranch,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
-import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import type { Staff } from '../lib/AuthContext'
 
@@ -69,8 +69,9 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 }
 
 export default function Tasks() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
   const [tasks, setTasks] = useState<Task[]>([])
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
@@ -90,13 +91,12 @@ export default function Tasks() {
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
   // this gate was over-restrictive and left staff users with no way to start.
-  const canCreate = !!staff
+  const canCreate = !!activeStaffId && !!businessId && !experienceLoading
   const canManage =
-    !!staff &&
-    (staff.role === 'owner' ||
-      staff.role === 'admin' ||
-      staff.role === 'manager' ||
-      staff.role === 'team_lead')
+    businessRole === 'owner' ||
+    businessRole === 'admin' ||
+    businessRole === 'manager' ||
+    businessRole === 'team_lead'
 
   const memberName = useCallback(
     (id?: string | null) =>
@@ -107,41 +107,59 @@ export default function Tasks() {
   )
 
   const loadData = useCallback(async () => {
-    if (!staff?.business_id) {
+    const request = ++requestId.current
+    if (experienceLoading) {
       setTasks([])
+      setTeamMembers([])
+      setSelectedTask(null)
+      setDependencyTasks([])
+      setLoading(true)
+      return
+    }
+    if (!businessId) {
+      setTasks([])
+      setTeamMembers([])
+      setSelectedTask(null)
+      setDependencyTasks([])
       setLoading(false)
       return
     }
+    setTasks([])
+    setTeamMembers([])
     setLoading(true)
     try {
       const [tasksRes, membersRes] = await Promise.all([
         supabase
           .from('tasks')
           .select('*')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('created_at', { ascending: false }),
         supabase
           .from('staff')
           .select('id, full_name, name, role, job_title')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .eq('active', true),
       ])
       if (tasksRes.error) throw tasksRes.error
+      if (request !== requestId.current) return
       setTasks((tasksRes.data as Task[]) || [])
       if (membersRes.error) {
         console.warn('Could not load team members:', membersRes.error.message)
       }
       setTeamMembers((membersRes.data as Staff[]) || [])
     } catch (error) {
+      if (request !== requestId.current) return
       console.warn('Tasks not available:', (error as any)?.message)
       setTasks([])
+      setTeamMembers([])
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
-  }, [staff?.business_id])
+  }, [businessId, experienceLoading])
 
   useEffect(() => {
-    loadData()
+    void loadData()
+    return () => { requestId.current++ }
   }, [loadData])
 
   const resetForm = () => {
@@ -155,13 +173,13 @@ export default function Tasks() {
   }
 
   const addTask = async () => {
-    if (!newTitle.trim() || !staff?.business_id) return
+    if (!newTitle.trim() || !businessId || !activeStaffId) return
     const est = newEstimate.trim() ? parseFloat(newEstimate) : null
     const payload = {
       title: newTitle.trim(),
       description: newDesc.trim() || null,
-      business_id: staff.business_id,
-      created_by: staff.id,
+      business_id: businessId,
+      created_by: activeStaffId,
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
@@ -173,7 +191,7 @@ export default function Tasks() {
       if (error) throw error
       logPlatformActivity('task.created', {
         feature: 'tasks',
-        businessId: staff?.business_id,
+        businessId: businessId,
         result: 'completed',
       })
       setTasks((prev) => [data as Task, ...prev])
@@ -186,6 +204,7 @@ export default function Tasks() {
   }
 
   const updateTask = async (id: string, patch: Partial<Task>) => {
+    if (!businessId) return
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)))
     setSelectedTask((prev) => (prev && prev.id === id ? { ...prev, ...patch } : prev))
     try {
@@ -193,7 +212,7 @@ export default function Tasks() {
         .from('tasks')
         .update(patch)
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId!)
       if (error) throw error
     } catch (error) {
       console.warn('Could not update task:', (error as any)?.message)
@@ -209,6 +228,7 @@ export default function Tasks() {
   }
 
   const deleteTask = async (id: string) => {
+    if (!businessId) return
     if (!confirm('Delete this task?')) return
     setTasks((prev) => prev.filter((t) => t.id !== id))
     setSelectedTask(null)
@@ -217,7 +237,7 @@ export default function Tasks() {
         .from('tasks')
         .delete()
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId!)
       if (error) throw error
       showToast('Task deleted', 'info')
     } catch (error) {
@@ -503,11 +523,11 @@ export default function Tasks() {
           teamMembers={teamMembers}
           memberName={memberName}
           canManage={canManage}
-          currentUserId={staff?.id}
+          currentUserId={activeStaffId ?? undefined}
           onClose={() => setSelectedTask(null)}
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
-          businessId={staff?.business_id}
+          businessId={businessId}
           allTasks={tasks}
           onDependenciesChanged={loadData}
         />

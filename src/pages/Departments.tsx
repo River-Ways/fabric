@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import {
@@ -20,7 +20,9 @@ type Team = {
 }
 
 export default function Departments() {
-  const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
+  const requestId = useRef(0)
   const { showToast } = useToast()
 
   const [loading, setLoading] = useState(true)
@@ -37,31 +39,46 @@ export default function Departments() {
   })
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+    requestId.current++
+    setTeams([])
+    setEditingTeam(null)
+    setShowModal(false)
+    if (businessLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
+    }
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void loadData()
+    return () => { requestId.current++ }
+  }, [businessId, businessLoading])
 
   async function loadData() {
-    if (!staff?.business_id) {
+    if (!businessId) {
+      setTeams([])
       setLoading(false)
       return
     }
-
+    const request = requestId.current
     setLoading(true)
     try {
       const { data, error } = await supabase
         .from('teams')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('name')
 
       if (error) throw error
 
-      setTeams((data || []).map((t: any) => ({ ...t, member_count: 0 })))
+      if (request === requestId.current) setTeams((data || []).map((t: any) => ({ ...t, member_count: 0 })))
     } catch (error) {
+      if (request !== requestId.current) return
       console.error('Failed to load teams:', error)
       showToast('Failed to load teams', 'error')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
@@ -87,7 +104,7 @@ export default function Departments() {
   }
 
   async function handleSave() {
-    if (!formData.name || !staff?.business_id) {
+    if (!formData.name || !businessId) {
       showToast('Team name is required', 'error')
       return
     }
@@ -102,14 +119,14 @@ export default function Departments() {
             code: formData.code || null,
             description: formData.description || null,
           })
-          .eq('id', editingTeam.id)
+          .eq('id', editingTeam.id).eq('business_id', businessId)
         if (error) throw error
         showToast('Team updated', 'success')
       } else {
         const { error } = await supabase
           .from('teams')
           .insert({
-            business_id: staff.business_id,
+            business_id: businessId,
             name: formData.name,
             code: formData.code || null,
             description: formData.description || null,
@@ -129,10 +146,11 @@ export default function Departments() {
   }
 
   async function handleDelete(id: string) {
+    if (!businessId) return
     if (!confirm('Are you sure you want to delete this team?')) return
 
     try {
-      const { error } = await supabase.from('teams').delete().eq('id', id)
+      const { error } = await supabase.from('teams').delete().eq('id', id).eq('business_id', businessId)
       if (error) throw error
       showToast('Team deleted', 'success')
       loadData()

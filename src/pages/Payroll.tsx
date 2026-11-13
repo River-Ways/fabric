@@ -2,8 +2,8 @@ import { formatCurrency, formatDate as formatDateLocale } from '../lib/format'
 // Payroll Page
 // Payroll runs, salary calculations, and payment management
 
-import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -69,8 +69,9 @@ const STATUS_LABELS = {
 }
 
 export default function PayrollPage() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
 
   const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([])
   const [,setAllStaff] = useState<Staff[]>([])
@@ -87,19 +88,30 @@ export default function PayrollPage() {
     period_end: '',
   })
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'payroll', 'manage') : false
-  const canApprove = staff ? hasPermission(staff.role || 'staff', 'payroll', 'approve') : false
+  const canManage = businessRole ? hasPermission(businessRole, 'payroll', 'manage') : false
+  const canApprove = businessRole ? hasPermission(businessRole, 'payroll', 'approve') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchPayrollRuns()
-      fetchStaff()
+    const request = ++requestId.current
+    setPayrollRuns([])
+    setSelectedRun(null)
+    setSelectedItems([])
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
     }
-  }, [staff?.business_id])
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void fetchPayrollRuns()
+    void fetchStaff()
+    return () => { requestId.current++ }
+  }, [businessId, experienceLoading])
 
   async function fetchPayrollRuns() {
-    if (!staff?.business_id) return
-
+    if (!businessId) return
+    const request = requestId.current
     try {
       setLoading(true)
       const { data, error } = await supabase
@@ -108,37 +120,40 @@ export default function PayrollPage() {
           *,
           payroll_items(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
-      setPayrollRuns(data || [])
+      if (request === requestId.current) setPayrollRuns(data || [])
     } catch (error) {
+      if (request !== requestId.current) return
       console.error('Error fetching payroll runs:', error)
       showToast('Failed to load payroll runs', 'error')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
 
     try {
       const { data } = await supabase
         .from('staff')
         .select('id, full_name, email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('full_name')
 
-      if (data) setAllStaff(data)
+      if (request === requestId.current && data) setAllStaff(data)
     } catch (error) {
       console.error('Error fetching staff:', error)
     }
   }
 
   async function fetchPayrollItems(runId: string) {
+    const request = requestId.current
     try {
       const { data, error } = await supabase
         .from('payroll_items')
@@ -149,13 +164,14 @@ export default function PayrollPage() {
         .eq('payroll_run_id', runId)
 
       if (error) throw error
+      if (request !== requestId.current) return
 
       const itemsWithNames = (data || []).map(item => ({
         ...item,
         staff_name: item.staff?.full_name,
       }))
 
-      setSelectedItems(itemsWithNames)
+      if (request === requestId.current) setSelectedItems(itemsWithNames)
     } catch (error) {
       console.error('Error fetching payroll items:', error)
       showToast('Failed to load payroll details', 'error')
@@ -194,20 +210,22 @@ export default function PayrollPage() {
   }
 
   async function viewRunDetails(run: PayrollRun) {
+    if (!businessId || run.business_id !== businessId) return
+    const request = requestId.current
     setSelectedRun(run)
     await fetchPayrollItems(run.id)
-    setShowDetailModal(true)
+    if (request === requestId.current) setShowDetailModal(true)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       const { error } = await supabase
         .from('payroll_runs')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           period_start: formData.period_start,
           period_end: formData.period_end,
           status: 'draft',
@@ -224,11 +242,12 @@ export default function PayrollPage() {
   }
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
+    if (!businessId || run.business_id !== businessId || (newStatus === 'approved' && !activeStaffId)) return
     try {
       const updateData: any = { status: newStatus }
 
       if (newStatus === 'approved') {
-        updateData.approved_by = staff?.id
+        updateData.approved_by = activeStaffId ?? undefined
       }
 
       if (newStatus === 'paid') {
@@ -239,6 +258,7 @@ export default function PayrollPage() {
         .from('payroll_runs')
         .update(updateData)
         .eq('id', run.id)
+        .eq('business_id', businessId)
 
       if (error) throw error
       showToast(`Payroll ${newStatus}`, 'success')
@@ -250,6 +270,7 @@ export default function PayrollPage() {
   }
 
   async function deleteRun(id: string) {
+    if (!businessId) return
     if (!confirm('Are you sure you want to delete this payroll run?')) return
 
     try {
@@ -257,6 +278,7 @@ export default function PayrollPage() {
         .from('payroll_runs')
         .delete()
         .eq('id', id)
+        .eq('business_id', businessId)
 
       if (error) throw error
       showToast('Payroll run deleted', 'success')

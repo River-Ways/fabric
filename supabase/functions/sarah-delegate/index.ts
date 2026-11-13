@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
+import { resolveBusinessMembership } from '../_shared/security.ts'
 
 const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...H,'Content-Type':'application/json'}})
@@ -14,9 +15,11 @@ Deno.serve(async req=>{
   const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
   try{
     const {data:u}=await client.auth.getUser();if(!u?.user) return reply({error:'Unauthorized'},401)
-    const {data:staff}=await client.from('staff').select('business_id').eq('user_id',u.user.id).eq('is_active',true).limit(1).maybeSingle()
-    if(!staff?.business_id) return reply({error:'No active business membership.'},403)
-    const body=await req.json().catch(()=>null);const question=String(body?.question||'').trim()
+    const body=await req.json().catch(()=>null)
+    const requestedBusinessId=String(body?.business_id||body?.businessId||'').trim()||undefined
+    const staff=await resolveBusinessMembership(client,u.user.id,requestedBusinessId)
+    if(!staff?.business_id) return reply({error:'An unambiguous active business membership is required. Supply business_id for multi-business users.'},403)
+    const question=String(body?.question||'').trim()
     if(!question) return reply({error:'Question is required.'},400)
     if(question.length>2000) return reply({error:'Question too long.'},400)
     const plan=createSarahPlan({businessId:staff.business_id,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})

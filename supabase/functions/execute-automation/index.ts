@@ -22,6 +22,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveBusinessMembership } from '../_shared/security.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -32,6 +33,7 @@ interface AutomationPayload {
   trigger: string
   payload: Record<string, unknown>
   automation_id?: string // Optional: execute specific automation only
+  business_id?: string
 }
 
 interface Automation {
@@ -63,6 +65,8 @@ serve(async (req) => {
     const providedSecret = req.headers.get('X-Automation-Secret')
     const authorization = req.headers.get('Authorization') || ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    const body: AutomationPayload | null = await req.json().catch(() => null)
+    if (!body) return new Response(JSON.stringify({ error: 'Invalid JSON body' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
     // Trusted backend callers use the automation secret. Authenticated users may
     // manually run only an automation belonging to their own business.
@@ -76,14 +80,14 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
-      callerBusinessId = membership?.[0]?.business_id || null
+      const membership = await resolveBusinessMembership(userClient, user.id, body.business_id)
+      callerBusinessId = membership?.business_id || null
       if (!callerBusinessId) {
-        return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+        return new Response(JSON.stringify({ error: 'An unambiguous active business membership is required. Supply business_id for multi-business users.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
+
+    const { trigger, payload, automation_id }: AutomationPayload = body
     
     if (!trigger) {
       return new Response(

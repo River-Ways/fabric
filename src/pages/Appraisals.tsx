@@ -2,8 +2,8 @@
 // Employee performance reviews and evaluations
 
 import { formatDate } from '../lib/format'
-import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -38,8 +38,9 @@ interface Staff {
 }
 
 export default function AppraisalsPage() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
 
   const [reviews, setReviews] = useState<PerformanceReview[]>([])
   const [allStaff, setAllStaff] = useState<Staff[]>([])
@@ -50,7 +51,7 @@ export default function AppraisalsPage() {
   const [editingReview, setEditingReview] = useState<PerformanceReview | null>(null)
   const [expandedReview, setExpandedReview] = useState<string | null>(null)
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+  const canManage = businessRole ? hasPermission(businessRole, 'staff', 'manage') : false
 
   // Form state
   const [formData, setFormData] = useState({
@@ -69,14 +70,28 @@ export default function AppraisalsPage() {
   })
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchReviews()
-      fetchStaff()
+    const request = ++requestId.current
+    setReviews([])
+    setAllStaff([])
+    setShowModal(false)
+    setEditingReview(null)
+    setExpandedReview(null)
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
     }
-  }, [staff?.business_id])
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void fetchReviews()
+    void fetchStaff()
+    return () => { requestId.current++ }
+  }, [businessId, businessRole, experienceLoading])
 
   async function fetchReviews() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
 
     try {
       setLoading(true)
@@ -98,37 +113,39 @@ export default function AppraisalsPage() {
         reviewer_name: review.reviewer?.full_name,
       }))
 
-      setReviews(reviewsWithNames)
+      if (request === requestId.current) setReviews(reviewsWithNames)
     } catch (error) {
+      if (request !== requestId.current) return
       console.error('Error fetching reviews:', error)
       showToast('Failed to load performance reviews', 'error')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
   async function getStaffIds(): Promise<string[]> {
-    if (!staff?.business_id) return []
+    if (!businessId) return []
     
     const { data } = await supabase
       .from('staff')
       .select('id')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', businessId)
     
     return (data || []).map(s => s.id)
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
 
     try {
       const { data } = await supabase
         .from('staff')
         .select('id, full_name, email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('full_name')
 
-      if (data) setAllStaff(data)
+      if (request === requestId.current && data) setAllStaff(data)
     } catch (error) {
       console.error('Error fetching staff:', error)
     }
@@ -171,7 +188,7 @@ export default function AppraisalsPage() {
       setEditingReview(review)
       setFormData({
         staff_id: review.staff_id,
-        reviewer_id: review.reviewer_id || staff?.id || '',
+        reviewer_id: review.reviewer_id || activeStaffId || '',
         review_period: review.review_period || '',
         rating_overall: review.rating_overall || 3,
         rating_quality: review.rating_quality || 3,
@@ -187,7 +204,7 @@ export default function AppraisalsPage() {
       setEditingReview(null)
       setFormData({
         staff_id: '',
-        reviewer_id: staff?.id || '',
+        reviewer_id: activeStaffId || '',
         review_period: '',
         rating_overall: 3,
         rating_quality: 3,
@@ -205,9 +222,12 @@ export default function AppraisalsPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId || !canManage) return
 
     try {
+      const scopedStaffIds = await getStaffIds()
+      if (!scopedStaffIds.includes(formData.staff_id)) throw new Error('The selected employee is outside the active business.')
+      if (formData.reviewer_id && !scopedStaffIds.includes(formData.reviewer_id)) throw new Error('The selected reviewer is outside the active business.')
       const reviewData = {
         staff_id: formData.staff_id,
         reviewer_id: formData.reviewer_id || null,
@@ -227,7 +247,7 @@ export default function AppraisalsPage() {
         const { error } = await supabase
           .from('performance_reviews')
           .update(reviewData)
-          .eq('id', editingReview.id)
+          .eq('id', editingReview.id).in('staff_id', scopedStaffIds)
 
         if (error) throw error
         showToast('Review updated', 'success')
@@ -255,7 +275,7 @@ export default function AppraisalsPage() {
       const { error } = await supabase
         .from('performance_reviews')
         .delete()
-        .eq('id', id)
+        .eq('id', id).in('staff_id', await getStaffIds())
 
       if (error) throw error
       showToast('Review deleted', 'success')

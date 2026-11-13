@@ -310,6 +310,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/36_notification_email_canonical_route.sql
 
+      - name: Export authorization multi-business regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
+
       # Journey-level defect class: a SECURITY DEFINER RPC that writes a column
       # no migration creates type-checks and applies cleanly (plpgsql resolves
       # the field at execution time), then aborts for every caller. Reading the
@@ -335,6 +341,36 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      - name: Offboard actor business-scope regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_offboard_actor_business_scope.sql
+
+      - name: Multi-business staff lifecycle authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_staff_lifecycle_business_scope.sql
+
+      - name: Multi-business invite and member-kind authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_invite_member_kind_business_scope.sql
+
+      - name: Multi-business HR and expense approvals
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_approval_business_scope.sql
+
+      - name: Target-resource tenant authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_target_resource_authorization_scope.sql
 
   edge-functions:
     name: Edge Functions Type Check

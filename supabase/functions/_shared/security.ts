@@ -9,6 +9,40 @@ export interface AuthUser {
   business_id?: string
 }
 
+export interface BusinessMembership {
+  id: string
+  business_id: string
+  role: string
+}
+
+/**
+ * Resolve one unambiguous active membership for an authenticated identity.
+ * Multi-business callers must supply the selected business ID; duplicate
+ * actor rows in a business fail closed instead of choosing an arbitrary row.
+ */
+export async function resolveBusinessMembership(
+  client: any,
+  userId: string,
+  requestedBusinessId?: string | null,
+): Promise<BusinessMembership | null> {
+  if (!userId) return null
+  if (requestedBusinessId && !sanitizeUUID(requestedBusinessId)) return null
+
+  let query = client.from('staff')
+    .select('id, business_id, role')
+    .eq('user_id', userId)
+    .eq('is_active', true)
+    .eq('active', true)
+
+  if (requestedBusinessId) query = query.eq('business_id', requestedBusinessId)
+  const { data, error } = await query.limit(2)
+  if (error || !Array.isArray(data) || data.length !== 1) return null
+
+  const membership = data[0]
+  if (!membership?.id || !membership?.business_id || !membership?.role) return null
+  return membership as BusinessMembership
+}
+
 export async function verifyAuth(req: Request): Promise<AuthUser | null> {
   const authHeader = req.headers.get('Authorization')
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null
@@ -19,7 +53,13 @@ export async function verifyAuth(req: Request): Promise<AuthUser | null> {
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
     const { data: { user }, error } = await supabase.auth.getUser(token)
     if (error || !user) return null
-    const { data: staff } = await supabase.from('staff').select('role, business_id').eq('user_id', user.id).single()
+    const { data: memberships, error: membershipError } = await supabase.from('staff')
+      .select('role, business_id')
+      .eq('user_id', user.id)
+      .eq('is_active', true)
+      .eq('active', true)
+      .limit(2)
+    const staff = !membershipError && memberships?.length === 1 ? memberships[0] : null
     return { id: user.id, email: user.email || '', role: staff?.role || 'staff', business_id: staff?.business_id }
   } catch { return null }
 }

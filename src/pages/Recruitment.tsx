@@ -2,8 +2,8 @@
 // Manage job postings and applications pipeline
 
 import { formatDate } from '../lib/format'
-import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -75,8 +75,9 @@ const APPLICATION_STATUS_COLORS = {
 }
 
 export default function RecruitmentPage() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
 
   const [activeTab, setActiveTab] = useState<'postings' | 'applications'>('postings')
   const [postings, setPostings] = useState<JobPosting[]>([])
@@ -102,18 +103,35 @@ export default function RecruitmentPage() {
     status: 'draft' as JobPosting['status'],
   })
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+  const canManage = businessRole ? hasPermission(businessRole, 'staff', 'manage') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchPostings()
-      fetchApplications()
-      fetchStages()
+    const request = ++requestId.current
+    setPostings([])
+    setApplications([])
+    setStages([])
+    setEditingPosting(null)
+    setExpandedPosting(null)
+    setExpandedApplication(null)
+    setShowModal(false)
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
     }
-  }, [staff?.business_id])
+    if (!businessId || !activeStaffId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    setLoading(true)
+    void fetchPostings()
+    void fetchApplications()
+    void fetchStages()
+    return () => { requestId.current++ }
+  }, [businessId, activeStaffId, businessRole, experienceLoading])
 
   async function fetchPostings() {
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
+    const request = requestId.current
 
     try {
       const { data, error } = await supabase
@@ -122,7 +140,7 @@ export default function RecruitmentPage() {
           *,
           job_applications(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -132,17 +150,19 @@ export default function RecruitmentPage() {
         applications_count: posting.job_applications?.[0]?.count || 0,
       }))
 
-      setPostings(postingsWithCount)
+      if (request === requestId.current) setPostings(postingsWithCount)
     } catch (error) {
+      if (request !== requestId.current) return
       console.error('Error fetching postings:', error)
       showToast('Failed to load job postings', 'error')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
   async function fetchApplications() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
 
     try {
       const { data, error } = await supabase
@@ -151,7 +171,7 @@ export default function RecruitmentPage() {
           *,
           job_postings(title)
         `)
-        .eq('job_postings.business_id', staff.business_id)
+        .eq('job_postings.business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -161,23 +181,24 @@ export default function RecruitmentPage() {
         job_title: app.job_postings?.title,
       }))
 
-      setApplications(appsWithJobTitle)
+      if (request === requestId.current) setApplications(appsWithJobTitle)
     } catch (error) {
       console.error('Error fetching applications:', error)
     }
   }
 
   async function fetchStages() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
 
     try {
       const { data } = await supabase
         .from('recruitment_stages')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('stage_order')
 
-      if (data) setStages(data)
+      if (request === requestId.current && data) setStages(data)
     } catch (error) {
       console.error('Error fetching stages:', error)
     }
@@ -255,14 +276,14 @@ export default function RecruitmentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       if (editingPosting) {
         const { error } = await supabase
           .from('job_postings')
           .update(formData)
-          .eq('id', editingPosting.id)
+          .eq('id', editingPosting.id).eq('business_id', businessId)
 
         if (error) throw error
         showToast('Job posting updated', 'success')
@@ -271,8 +292,8 @@ export default function RecruitmentPage() {
           .from('job_postings')
           .insert({
             ...formData,
-            business_id: staff.business_id,
-            created_by: staff.id,
+            business_id: businessId,
+            created_by: activeStaffId,
           })
 
         if (error) throw error
@@ -288,6 +309,7 @@ export default function RecruitmentPage() {
   }
 
   async function deletePosting(id: string) {
+    if (!businessId || !canManage) return
     if (!confirm('Are you sure you want to delete this job posting?')) return
 
     try {
@@ -295,6 +317,7 @@ export default function RecruitmentPage() {
         .from('job_postings')
         .delete()
         .eq('id', id)
+        .eq('business_id', businessId)
 
       if (error) throw error
       showToast('Job posting deleted', 'success')
@@ -306,11 +329,15 @@ export default function RecruitmentPage() {
   }
 
   async function updateApplicationStatus(id: string, status: string) {
+    if (!businessId || !canManage) return
+    const application = applications.find((item) => item.id === id)
+    if (!application || !postings.some((posting) => posting.id === application.job_id)) return
     try {
       const { error } = await supabase
         .from('job_applications')
         .update({ status })
         .eq('id', id)
+        .eq('job_id', application.job_id)
 
       if (error) throw error
       showToast('Status updated', 'success')
@@ -532,7 +559,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to publish posting', 'error'); return }
                                     showToast('Posting published', 'success')
                                     fetchPostings()
@@ -546,7 +573,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to close posting', 'error'); return }
                                     showToast('Posting closed', 'success')
                                     fetchPostings()

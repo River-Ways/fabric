@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { getCorsHeaders } from '../_shared/security.ts'
+import { getCorsHeaders, resolveBusinessMembership } from '../_shared/security.ts'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { executeSarahNode, type SarahExecutionAction } from '../_shared/sarah-execution.ts'
 
@@ -30,17 +30,13 @@ Deno.serve(async req => {
     const { data: u } = await db.auth.getUser()
     if (!u?.user) return reply({ error: 'Unauthorized' }, 401, cors)
 
-    const { data: staff } = await db
-      .from('staff')
-      .select('id,business_id')
-      .eq('user_id', u.user.id)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle()
-
-    if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
-
     const b = await req.json().catch(() => null)
+    const requestedBusinessId = String(b?.business_id || b?.businessId || '').trim() || undefined
+    const staff = await resolveBusinessMembership(db, u.user.id, requestedBusinessId)
+    if (!staff?.business_id) {
+      return reply({ error: 'An unambiguous active business membership is required. Supply business_id for multi-business users.' }, 403, cors)
+    }
+
     const question = String(b?.question || '').trim()
     const nodeId = String(b?.node_id || '').trim()
     const runId = b?.run_id ? String(b.run_id) : undefined
