@@ -403,27 +403,28 @@ CREATE POLICY "Channels update"
   );
 
 DROP POLICY IF EXISTS "Messages send" ON public.messages;
-CREATE POLICY "Messages send"
+DROP POLICY IF EXISTS "Messages update own" ON public.messages;
+DROP POLICY IF EXISTS messages_insert ON public.messages;
+DROP POLICY IF EXISTS messages_update_own ON public.messages;
+DROP POLICY IF EXISTS messages_delete ON public.messages;
+
+CREATE POLICY messages_insert
   ON public.messages FOR INSERT
   WITH CHECK (
     EXISTS (
       SELECT 1
       FROM public.staff s
       JOIN public.channels c ON c.id = messages.channel_id
+      JOIN public.channel_members cm
+        ON cm.channel_id = c.id AND cm.staff_id = s.id
       WHERE s.id = messages.sender_id
         AND s.user_id = auth.uid()
         AND s.business_id = c.business_id
         AND s.is_active IS TRUE
-        AND EXISTS (
-          SELECT 1 FROM public.channel_members cm
-          WHERE cm.channel_id = messages.channel_id
-            AND cm.staff_id = s.id
-        )
     )
   );
 
-DROP POLICY IF EXISTS "Messages update own" ON public.messages;
-CREATE POLICY "Messages update own"
+CREATE POLICY messages_update_own
   ON public.messages FOR UPDATE
   USING (
     EXISTS (
@@ -448,8 +449,28 @@ CREATE POLICY "Messages update own"
     )
   );
 
+CREATE POLICY messages_delete
+  ON public.messages FOR DELETE
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff s
+      JOIN public.channels c ON c.id = messages.channel_id
+      WHERE s.id = messages.sender_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = c.business_id
+        AND s.is_active IS TRUE
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.channels c
+      WHERE c.id = messages.channel_id
+        AND public.has_business_role(c.business_id, ARRAY['owner', 'admin', 'manager'])
+    )
+  );
+
 DROP POLICY IF EXISTS "Reactions add" ON public.message_reactions;
-CREATE POLICY "Reactions add"
+DROP POLICY IF EXISTS message_reactions_insert ON public.message_reactions;
+CREATE POLICY message_reactions_insert
   ON public.message_reactions FOR INSERT
   WITH CHECK (
     EXISTS (
