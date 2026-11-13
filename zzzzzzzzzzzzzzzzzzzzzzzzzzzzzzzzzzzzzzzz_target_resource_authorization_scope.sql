@@ -979,11 +979,13 @@ BEGIN
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_complete_visit)) = 0 THEN
     RAISE EXCEPTION 'field visit lifecycle RPCs are not target-business scoped';
   END IF;
-  IF position('R.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_finalize_receipt)) = 0
+  IF position('BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_finalize_receipt)) = 0
      OR position('S.BUSINESS_ID = V_RECEIPT.BUSINESS_ID' IN upper(v_confirm_receipt)) = 0 THEN
     RAISE EXCEPTION 'receipt RPCs are not target-business scoped';
   END IF;
-  IF position('M.BUSINESS_ID = V_STAFF.BUSINESS_ID' IN upper(v_create_path)) = 0
+  IF position('M.BUSINESS_ID' IN upper(v_create_path)) = 0
+     OR position('V_TARGET_BUSINESS_ID' IN upper(v_create_path)) = 0
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_create_path)) = 0
      OR position('M.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_list_recordings)) = 0 THEN
     RAISE EXCEPTION 'recording RPCs are not scoped to the target meeting business';
   END IF;
