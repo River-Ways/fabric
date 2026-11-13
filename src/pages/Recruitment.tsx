@@ -267,7 +267,7 @@ export default function RecruitmentPage() {
         const { error } = await supabase
           .from('job_postings')
           .update(formData)
-          .eq('id', editingPosting.id)
+          .eq('id', editingPosting.id).eq('business_id', businessId)
 
         if (error) throw error
         showToast('Job posting updated', 'success')
@@ -293,6 +293,7 @@ export default function RecruitmentPage() {
   }
 
   async function deletePosting(id: string) {
+    if (!businessId || !postings.some(p => p.id === id)) return
     if (!confirm('Are you sure you want to delete this job posting?')) return
 
     try {
@@ -300,6 +301,7 @@ export default function RecruitmentPage() {
         .from('job_postings')
         .delete()
         .eq('id', id)
+        .eq('business_id', businessId)
 
       if (error) throw error
       showToast('Job posting deleted', 'success')
@@ -311,6 +313,7 @@ export default function RecruitmentPage() {
   }
 
   async function updateApplicationStatus(id: string, status: string) {
+    if (!businessId || !applications.some(a => a.id === id)) return
     try {
       const { error } = await supabase
         .from('job_applications')
