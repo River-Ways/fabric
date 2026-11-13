@@ -127,11 +127,15 @@ function validateParty(party: NrsPartyInput, code: string): NrsPartyInput {
  */
 export function buildNrsInvoicePayload(input: BuildNrsInvoicePayloadInput): NrsInvoicePayload {
   const businessID = required(input.nrsBusinessId, 'NRS_BUSINESS_ID_REQUIRED')
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(businessID)) {
+    throw new Error('NRS_INVALID_BUSINESS_ID')
+  }
   const serviceId = required(input.serviceId, 'NRS_SERVICE_ID_REQUIRED')
   const invoiceNumber = required(input.invoiceNumber, 'NRS_INVOICE_NUMBER_REQUIRED')
   const issueDate = validDate(input.issueDate, 'NRS_INVALID_ISSUE_DATE')
   const dueDate = input.dueDate ? validDate(input.dueDate, 'NRS_INVALID_DUE_DATE') : undefined
   const invoiceTypeCode = required(input.invoiceTypeCode, 'NRS_INVOICE_TYPE_REQUIRED')
+  if (!['B2B', 'B2C', 'B2G'].includes(input.invoiceKind)) throw new Error('NRS_INVALID_INVOICE_KIND')
   if (invoiceTypeCode.length > 3) throw new Error('NRS_INVALID_INVOICE_TYPE')
   const currencyCode = required(input.currencyCode, 'NRS_CURRENCY_REQUIRED').toUpperCase()
   if (currencyCode.length !== 3) throw new Error('NRS_INVALID_CURRENCY')
@@ -144,7 +148,6 @@ export function buildNrsInvoicePayload(input: BuildNrsInvoicePayloadInput): NrsI
   const lines = input.lines.map((line) => {
     const description = required(line.description, 'NRS_INVALID_INVOICE_LINE')
     const priceUnit = required(line.priceUnit, 'NRS_PRICE_UNIT_REQUIRED')
-    if (line.priceUnit.length > 3) throw new Error('NRS_INVALID_PRICE_UNIT')
     if (!Number.isFinite(line.quantity) || line.quantity <= 0) throw new Error('NRS_INVALID_QUANTITY')
     const quantity = line.quantity
     const priceCents = toCents(line.unitPrice, 'NRS_INVALID_UNIT_PRICE')
