@@ -300,7 +300,8 @@ AS $$
    AND pr.business_id = s.business_id
    AND pr.status = 'paid'
   WHERE s.user_id = auth.uid()
-    AND COALESCE(s.is_active, s.active, true)
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
   ORDER BY pr.period_end DESC, pr.paid_at DESC;
 $$;
 
