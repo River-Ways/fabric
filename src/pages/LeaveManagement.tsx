@@ -31,6 +31,8 @@ interface LeaveBalance {
 
 interface LeaveRequest {
   id: string
+  business_id: string
+  staff_id: string
   leave_type_id: string
   leave_type: LeaveType
   start_date: string
