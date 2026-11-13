@@ -19,6 +19,7 @@ GRANT EXECUTE ON FUNCTION tests.set_user(uuid) TO authenticated;
 INSERT INTO auth.users (id, email) VALUES
   ('e6000000-0000-0000-0000-000000000001', 'expense-owner-a@tenant.test'),
   ('e6000000-0000-0000-0000-000000000002', 'expense-staff-a@tenant.test'),
+  ('e6000000-0000-0000-0000-000000000004', 'expense-manager-a@tenant.test'),
   ('e6000000-0000-0000-0000-000000000003', 'expense-owner-b@tenant.test')
 ON CONFLICT (id) DO NOTHING;
 
@@ -37,6 +38,7 @@ INSERT INTO public.staff (
 ) VALUES
   ('e6000000-0000-0000-0000-000000000001', 'e6002000-0000-0000-0000-000000000001', 'e6000000-0000-0000-0000-000000000001', 'Owner A', 'Owner A', 'expense-owner-a@tenant.test', 'owner', 'owner', true, true),
   ('e6000000-0000-0000-0000-000000000002', 'e6002000-0000-0000-0000-000000000001', 'e6000000-0000-0000-0000-000000000002', 'Staff A', 'Staff A', 'expense-staff-a@tenant.test', 'staff', 'staff', true, true),
+  ('e6000000-0000-0000-0000-000000000004', 'e6002000-0000-0000-0000-000000000001', 'e6000000-0000-0000-0000-000000000004', 'Manager A', 'Manager A', 'expense-manager-a@tenant.test', 'manager', 'staff', true, true),
   ('e6000000-0000-0000-0000-000000000003', 'e6002000-0000-0000-0000-000000000002', 'e6000000-0000-0000-0000-000000000003', 'Owner B', 'Owner B', 'expense-owner-b@tenant.test', 'owner', 'owner', true, true)
 ON CONFLICT (id) DO NOTHING;
 
@@ -56,6 +58,8 @@ DECLARE
   v_claim public.expense_claims%ROWTYPE;
   v_denied boolean := false;
   v_invalid_transition boolean := false;
+  v_manager_denied boolean := false;
+  v_missing_reference_denied boolean := false;
 BEGIN
   -- Approval records the actual approver and cannot be replayed.
   v_claim := public.approve_expense_claim(
@@ -84,6 +88,21 @@ BEGIN
     RAISE EXCEPTION 'FAIL: an already-approved claim was approved again';
   END IF;
   RAISE NOTICE 'PASS: duplicate approval is refused';
+
+  -- A reimbursement cannot be recorded without evidence of external payment.
+  BEGIN
+    PERFORM public.reimburse_expense_claim(
+      'e6003000-0000-0000-0000-000000000001',
+      'e6000000-0000-0000-0000-000000000001',
+      NULL
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_missing_reference_denied := true;
+  END;
+  IF NOT v_missing_reference_denied THEN
+    RAISE EXCEPTION 'FAIL: reimbursement without a payment reference was accepted';
+  END IF;
+  RAISE NOTICE 'PASS: reimbursement requires external payment evidence';
 
   -- Only an approved claim can be marked reimbursed.
   v_claim := public.reimburse_expense_claim(
@@ -127,6 +146,22 @@ BEGIN
     RAISE EXCEPTION 'FAIL: cross-tenant expense claim rejection was allowed';
   END IF;
   RAISE NOTICE 'PASS: cross-tenant claim transition is denied';
+
+  -- Managers can create expenses but cannot approve/reject/reimburse them.
+  PERFORM tests.set_user('e6000000-0000-0000-0000-000000000004');
+  BEGIN
+    PERFORM public.approve_expense_claim(
+      'e6003000-0000-0000-0000-000000000001',
+      'e6000000-0000-0000-0000-000000000004',
+      NULL
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_manager_denied := true;
+  END;
+  IF NOT v_manager_denied THEN
+    RAISE EXCEPTION 'FAIL: manager was allowed to approve an expense claim';
+  END IF;
+  RAISE NOTICE 'PASS: manager cannot approve expense claims';
 END
 $test$;
 
