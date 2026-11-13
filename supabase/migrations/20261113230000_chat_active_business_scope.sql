@@ -361,6 +361,8 @@ $function$;
 -- a channel. Public self-join is allowed; private/direct membership is created
 -- only by the validated SECURITY DEFINER direct-message workflow.
 DROP POLICY IF EXISTS "Channel members join" ON public.channel_members;
+DROP POLICY IF EXISTS "Members can join as themselves" ON public.channel_members;
+DROP POLICY IF EXISTS "Channel creators can add members" ON public.channel_members;
 CREATE POLICY "Channel members join"
   ON public.channel_members FOR INSERT
   WITH CHECK (
