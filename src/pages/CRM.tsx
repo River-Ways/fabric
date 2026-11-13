@@ -81,7 +81,7 @@ export default function CRM() {
   const [newDealForm, setNewDealForm] = useState({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active' as Deal['stage'], notes: '' })
   const [newContactForm, setNewContactForm] = useState({ full_name: '', email: '', phone: '', company: '' })
 
-  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const bid = activeBusinessId
 
   useEffect(() => {
     if (bid) {
