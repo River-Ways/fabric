@@ -2,7 +2,7 @@ import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/for
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
 import {
@@ -14,8 +14,7 @@ import {
 type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'performance' | 'recruitment' | 'contracts' | 'benefits' | 'training'
 
 export default function HumanResources() {
-  const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeStaff, businessId } = useActiveStaff()
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
   
 
@@ -60,14 +59,14 @@ export default function HumanResources() {
       </div>
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
-      {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
-      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
+      {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={activeStaff} />}
+      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={activeStaff?.id} />}
+      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={activeStaff?.id} />}
+      {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={activeStaff?.id} staff={activeStaff} />}
+      {activeTab === 'performance' && <PerformanceTab businessId={businessId} staffId={activeStaff?.id} />}
       {activeTab === 'recruitment' && <RecruitmentTab businessId={businessId} />}
       {activeTab === 'contracts' && <ContractsTab businessId={businessId} />}
-      {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={activeStaff?.id} />}
       {activeTab === 'training' && <TrainingTab businessId={businessId} />}
     </div>
   )
