@@ -58,7 +58,7 @@ export default function TimeTracking() {
   // Manual entry form
   const [manualForm, setManualForm] = useState({
     description: '',
-    date: new Date().toISOString().split('T')[0],
+    date: toLocalDateString(new Date()),
     startTime: '09:00',
     endTime: '17:00',
     billable: true,
@@ -75,9 +75,20 @@ export default function TimeTracking() {
   function getWeekStart(date: Date): Date {
     const d = new Date(date)
     const day = d.getDay()
-    d.setDate(d.getDate() - day)
+    d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day))
     d.setHours(0, 0, 0, 0)
     return d
+  }
+
+  function toLocalDateString(date: Date): string {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  function localMidnightUtc(date: Date): string {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString()
   }
 
   function formatElapsed(seconds: number): string {
@@ -114,15 +125,18 @@ export default function TimeTracking() {
       }
 
       // Load entries for the week
-      const startDate = weekStart.toISOString().split('T')[0]
-      const endDate = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      const endOfWeek = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000)
+      const startDate = toLocalDateString(weekStart)
+      const endDate = toLocalDateString(endOfWeek)
+      const startAt = localMidnightUtc(weekStart)
+      const endExclusive = localMidnightUtc(new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000))
 
       const { data: entriesData } = await supabase
         .from('time_entries')
         .select('*, task:tasks(title), project:projects(name)')
         .eq('staff_id', activeStaffId).eq('business_id', businessId)
-        .gte('start_time', startDate)
-        .lte('start_time', endDate)
+        .gte('start_time', startAt)
+        .lt('start_time', endExclusive)
         .order('start_time', { ascending: false })
 
       if (entriesData && entriesData.length > 0) {
@@ -144,7 +158,7 @@ export default function TimeTracking() {
 
       // Load the week's timesheet (if any) so we can show its approval
       // status and gate editing once submitted/approved.
-      const ws = weekStart.toISOString().split('T')[0]
+      const ws = toLocalDateString(weekStart)
       const { data: ts } = await supabase
         .from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
@@ -208,8 +222,8 @@ export default function TimeTracking() {
   async function handleAddManual() {
     if (!businessId || !activeStaffId) return
     setSaving(true)
-    const startTime = `${manualForm.date}T${manualForm.startTime}:00`
-    const endTime = `${manualForm.date}T${manualForm.endTime}:00`
+    const startTime = new Date(`${manualForm.date}T${manualForm.startTime}:00`).toISOString()
+    const endTime = new Date(`${manualForm.date}T${manualForm.endTime}:00`).toISOString()
 
     const { error } = await supabase.rpc('add_manual_time_entry', {
       p_staff_id: activeStaffId,
@@ -266,7 +280,10 @@ export default function TimeTracking() {
     setSubmitting(true)
     try {
       const ws = weekStart.toISOString().split('T')[0]
-      const we = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
+      const weekEnd = new Date(weekStart.getTime() + 6 * 86400000)
+      const we = toLocalDateString(weekEnd)
+      const startAt = localMidnightUtc(weekStart)
+      const endExclusive = localMidnightUtc(new Date(weekStart.getTime() + 7 * 86400000))
       const { data: draftRows, error: tsErr } = await supabase.rpc('upsert_timesheet_draft', {
         p_staff_id: activeStaffId,
         p_week_start: ws,
@@ -280,8 +297,8 @@ export default function TimeTracking() {
         .update({ timesheet_id: ts.id })
         .eq('staff_id', activeStaffId)
         .eq('business_id', businessId)
-        .gte('start_time', ws)
-        .lte('start_time', we + 'T23:59:59')
+        .gte('start_time', startAt)
+        .lt('start_time', endExclusive)
       if (attachErr) throw attachErr
 
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
