@@ -137,11 +137,32 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 // a restrictive/stale RLS policy from making an existing account look like a
 // brand-new account. We still fetch the full row for application data, but the
 // RPC result itself is sufficient proof that the user is already a member.
-type CurrentStaffIdentity = {
+export type CurrentStaffIdentity = {
   id: string
   business_id: string
   role: string
   is_active: boolean
+}
+
+/**
+ * get_current_membership() can legitimately return several business memberships.
+ * Prefer an active membership, then use stable identifiers so the initial
+ * workspace is independent of PostgreSQL row order. If every membership is
+ * deactivated, retain one deterministic row so the caller reaches the
+ * deactivated state rather than being misclassified as a new user.
+ */
+export function selectCanonicalStaffIdentity(rows: CurrentStaffIdentity[]): CurrentStaffIdentity | null {
+  const candidates = rows
+    .filter((row) => Boolean(row?.id && row?.business_id))
+    .slice()
+    .sort((a, b) => {
+      const activeOrder = Number(b.is_active === true) - Number(a.is_active === true)
+      return activeOrder
+        || a.business_id.localeCompare(b.business_id)
+        || a.id.localeCompare(b.id)
+    })
+
+  return candidates[0] ?? null
 }
 
 async function resolveStaffIdentity(_userId: string): Promise<CurrentStaffIdentity | null> {
@@ -150,9 +171,8 @@ async function resolveStaffIdentity(_userId: string): Promise<CurrentStaffIdenti
     if (isClockSkewError(error)) throw new ClockSkewError()
     throw error
   }
-  const rows = Array.isArray(data) ? data : []
-  const match = rows.find((row: CurrentStaffIdentity) => row?.id && row.business_id)
-  return match ?? null
+  const rows = Array.isArray(data) ? data as CurrentStaffIdentity[] : []
+  return selectCanonicalStaffIdentity(rows)
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
