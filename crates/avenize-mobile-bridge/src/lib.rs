@@ -90,7 +90,7 @@ impl MobileMoney {
     pub fn new(minor_units: i64, currency_code: String) -> Result<Self, MobileBridgeError> {
         let amount = Money::new(i128::from(minor_units), currency_code.clone())
             .map_err(map_money_error)?;
-        Ok(Self::from_core(amount))
+        Self::from_core(amount)
     }
 
     fn to_core(&self) -> Result<Money, MobileBridgeError> {
@@ -98,13 +98,13 @@ impl MobileMoney {
             .map_err(map_money_error)
     }
 
-    fn from_core(amount: Money) -> Self {
+    fn from_core(amount: Money) -> Result<Self, MobileBridgeError> {
         let minor_units = i64::try_from(amount.minor_units())
-            .expect("mobile bridge inputs and operations remain within i64 bounds");
-        Self {
+            .map_err(|_| MobileBridgeError::Overflow)?;
+        Ok(Self {
             minor_units,
             currency_code: amount.currency_code().to_owned(),
-        }
+        })
     }
 }
 
@@ -131,7 +131,7 @@ pub fn money_add(
         .to_core()?
         .checked_add(&right.to_core()?)
         .map_err(map_money_error)?;
-    Ok(MobileMoney::from_core(total))
+    MobileMoney::from_core(total)
 }
 
 pub fn money_subtract(
@@ -142,7 +142,7 @@ pub fn money_subtract(
         .to_core()?
         .checked_sub(&right.to_core()?)
         .map_err(map_money_error)?;
-    Ok(MobileMoney::from_core(remaining))
+    MobileMoney::from_core(remaining)
 }
 
 fn map_money_error(error: MoneyError) -> MobileBridgeError {
@@ -234,6 +234,16 @@ mod tests {
     fn detects_bridge_range_overflow() {
         let left = MobileMoney::new(i64::MAX, "NGN".to_owned()).unwrap();
         let right = MobileMoney::new(1, "NGN".to_owned()).unwrap();
+        assert_eq!(
+            money_add(left, right),
+            Err(MobileBridgeError::Overflow)
+        );
+    }
+
+    #[test]
+    fn rejects_results_that_exceed_the_mobile_integer_range() {
+        let left = MobileMoney::new(i64::MAX, "NGN".to_owned()).unwrap();
+        let right = MobileMoney::new(i64::MAX, "NGN".to_owned()).unwrap();
         assert_eq!(
             money_add(left, right),
             Err(MobileBridgeError::Overflow)
