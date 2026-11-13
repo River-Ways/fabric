@@ -6,7 +6,6 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
-import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import FeatureSuggestions from '../components/FeatureSuggestions'
@@ -70,7 +69,6 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 }
 
 export default function Tasks() {
-  const { staff } = useAuth()
   const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
   const requestId = useRef(0)
