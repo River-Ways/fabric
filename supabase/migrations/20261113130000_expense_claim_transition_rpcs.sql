@@ -282,3 +282,109 @@ REVOKE ALL ON FUNCTION public.reimburse_expense_claim(UUID, UUID, TEXT) FROM PUB
 GRANT EXECUTE ON FUNCTION public.approve_expense_claim(UUID, UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.reject_expense_claim(UUID, UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.reimburse_expense_claim(UUID, UUID, TEXT) TO authenticated;
+
+
+-- Defense in depth for the legacy approve_expense_claim RPC. A later migration
+-- may replace that function body; this trigger keeps state transitions legal
+-- and binds the audit actor to the claim's owning business regardless.
+CREATE OR REPLACE FUNCTION public.guard_expense_claim_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO public, auth, pg_temp
+AS $$
+DECLARE
+  v_target_business_id UUID;
+  v_actor public.staff%ROWTYPE;
+  v_actor_count INTEGER;
+BEGIN
+  IF NEW.status IS NOT DISTINCT FROM OLD.status THEN
+    IF NEW.approved_by IS DISTINCT FROM OLD.approved_by
+       OR NEW.approved_at IS DISTINCT FROM OLD.approved_at
+       OR NEW.approver_comments IS DISTINCT FROM OLD.approver_comments
+       OR NEW.rejected_by IS DISTINCT FROM OLD.rejected_by
+       OR NEW.rejected_at IS DISTINCT FROM OLD.rejected_at
+       OR NEW.rejection_reason IS DISTINCT FROM OLD.rejection_reason
+       OR NEW.reimbursed_by IS DISTINCT FROM OLD.reimbursed_by
+       OR NEW.reimbursed_at IS DISTINCT FROM OLD.reimbursed_at
+       OR NEW.payment_reference IS DISTINCT FROM OLD.payment_reference THEN
+      RAISE EXCEPTION 'Expense audit fields can only change during a legal state transition'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.business_id INTO v_target_business_id
+    FROM public.staff s
+   WHERE s.id = OLD.staff_id;
+  IF v_target_business_id IS NULL
+     OR (OLD.business_id IS NOT NULL AND OLD.business_id IS DISTINCT FROM v_target_business_id)
+     OR NEW.business_id IS DISTINCT FROM OLD.business_id
+     OR NEW.staff_id IS DISTINCT FROM OLD.staff_id THEN
+    RAISE EXCEPTION 'Expense claim tenant identity is immutable' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = v_target_business_id
+     AND COALESCE(s.is_active, true)
+     AND COALESCE(s.active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active actor membership is required in the claim business'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = v_target_business_id
+     AND COALESCE(s.is_active, true)
+     AND COALESCE(s.active, true)
+   FOR UPDATE;
+
+  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin') THEN
+    RAISE EXCEPTION 'Only an owner or admin may transition an expense claim'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF OLD.status = 'pending' AND NEW.status = 'approved' THEN
+    IF NEW.approved_by IS DISTINCT FROM v_actor.id
+       OR NEW.approved_at IS NULL THEN
+      RAISE EXCEPTION 'Approval audit actor is invalid' USING ERRCODE = '42501';
+    END IF;
+  ELSIF OLD.status = 'pending' AND NEW.status = 'rejected' THEN
+    IF NEW.rejected_by IS DISTINCT FROM v_actor.id
+       OR NEW.rejected_at IS NULL
+       OR NULLIF(BTRIM(NEW.rejection_reason), '') IS NULL THEN
+      RAISE EXCEPTION 'Rejection audit data is incomplete' USING ERRCODE = '42501';
+    END IF;
+  ELSIF OLD.status = 'approved' AND NEW.status = 'reimbursed' THEN
+    IF NEW.reimbursed_by IS DISTINCT FROM v_actor.id
+       OR NEW.reimbursed_at IS NULL
+       OR NULLIF(BTRIM(NEW.payment_reference), '') IS NULL THEN
+      RAISE EXCEPTION 'Reimbursement requires actor, timestamp and external payment evidence'
+        USING ERRCODE = '22023';
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Illegal expense claim transition: % -> %', OLD.status, NEW.status
+      USING ERRCODE = '55000';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.guard_expense_claim_transition() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS expense_claim_transition_guard ON public.expense_claims;
+CREATE TRIGGER expense_claim_transition_guard
+BEFORE UPDATE OF status, approved_by, approved_at, approver_comments,
+                 rejected_by, rejected_at, rejection_reason,
+                 reimbursed_by, reimbursed_at, payment_reference,
+                 business_id, staff_id
+ON public.expense_claims
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_expense_claim_transition();
