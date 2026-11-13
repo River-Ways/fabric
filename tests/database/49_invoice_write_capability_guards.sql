@@ -114,6 +114,36 @@ END;
 $test$;
 
 RESET ROLE;
+INSERT INTO public.payment_transactions (
+  business_id, provider, provider_reference, kind, amount_cents,
+  currency, status, metadata
+)
+SELECT
+  'a4900000-0000-0000-0000-000000000020',
+  'paystack',
+  'CAP-PAYSTACK-1',
+  'invoice',
+  2500,
+  'NGN',
+  'success',
+  jsonb_build_object('invoice_id', invoice_id::text)
+FROM pg_temp.invoice_service_fixture;
+
+INSERT INTO public.payment_transactions (
+  business_id, provider, provider_reference, kind, amount_cents,
+  currency, status, metadata
+)
+SELECT
+  'a4900000-0000-0000-0000-000000000020',
+  'paystack',
+  'CAP-PAYSTACK-OVERPAY',
+  'invoice',
+  100000,
+  'NGN',
+  'success',
+  jsonb_build_object('invoice_id', invoice_id::text)
+FROM pg_temp.invoice_service_fixture;
+
 SET LOCAL ROLE service_role;
 SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
 DO $service_test$
