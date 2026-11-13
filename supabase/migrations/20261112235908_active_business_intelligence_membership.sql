@@ -1401,6 +1401,19 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
     RETURN;
   END IF;
+  -- Preserve object-level authorization: members may inspect only their own
+  -- authority unless they are a business owner or administrator.
+  IF NOT public.has_business_role(p_business_id, ARRAY['owner','admin'])
+     AND NOT EXISTS (
+       SELECT 1 FROM public.staff target
+       WHERE target.id = p_staff_id
+         AND target.business_id = p_business_id
+         AND target.user_id = auth.uid()
+         AND target.is_active IS TRUE
+         AND target.active IS TRUE
+     ) THEN
+    RAISE EXCEPTION 'Unauthorized: cannot inspect another staff member''s authority';
+  END IF;
 
   -- Direct authority.
   SELECT * INTO a FROM authority_graph
@@ -1545,6 +1558,10 @@ BEGIN
 -- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
   IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
     RETURN NULL;
+  END IF;
+  -- Compensation data remains restricted to business owners and administrators.
+  IF NOT public.has_business_role(p_business_id, ARRAY['owner','admin']) THEN
+    RAISE EXCEPTION 'Unauthorized: owner or admin role required';
   END IF;
 
   SELECT * INTO s FROM staff WHERE id = p_staff_id AND business_id = p_business_id;
@@ -2312,6 +2329,10 @@ BEGIN
 -- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
   IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = auth.uid() AND s.business_id = p_business_id AND s.is_active IS TRUE AND s.active IS TRUE) THEN
     RETURN NULL;
+  END IF;
+  -- Template mutation remains restricted to business owners and administrators.
+  IF NOT public.has_business_role(p_business_id, ARRAY['owner','admin']) THEN
+    RAISE EXCEPTION 'Unauthorized: owner or admin role required';
   END IF;
 
   UPDATE email_templates
