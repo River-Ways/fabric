@@ -27,10 +27,11 @@ export default function MeetingCapture(){
  const [decisions,setDecisions]=useState<MeetingDecision[]>([])
  const [actions,setActions]=useState<MeetingAction[]>([])
  const [note,setNote]=useState(''); const [voiceText,setVoiceText]=useState(''); const [voiceListening,setVoiceListening]=useState(false); const [remoteStreams,setRemoteStreams]=useState<Record<string,MediaStream>>({})
- const participantIdRef=useRef<string|null>(null)
+ const participantIdRef=useRef<string|null>(null); const loadGenerationRef=useRef(0)
  const localVideoRef=useRef<HTMLVideoElement|null>(null); const recordingSecondsRef=useRef(0); const recordCanvasRef=useRef<HTMLCanvasElement|null>(null); const recordAnimationRef=useRef<number|null>(null); const recordAudioContextRef=useRef<AudioContext|null>(null); const recordAudioDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null); const recordAudioSourcesRef=useRef<Set<MediaStreamTrack>>(new Set()); const recordingAutoStartedRef=useRef(false); const recordingStopResolverRef=useRef<(()=>void)|null>(null); const recordingFinalizePromiseRef=useRef<Promise<string|null>|null>(null); const localStreamRef=useRef<MediaStream|null>(null); const screenStreamRef=useRef<MediaStream|null>(null); const channelRef=useRef<any>(null); const channelConnectedRef=useRef(false); const peersRef=useRef<Record<string,RTCPeerConnection>>({}); const candidateQueueRef=useRef<Record<string,RTCIceCandidateInit[]>>({}); const remoteVideoRefs=useRef<Record<string,HTMLVideoElement|null>>({}); const recorderRef=useRef<MediaRecorder|null>(null); const recordChunks=useRef<Blob[]>([]); const recognitionRef=useRef<any>(null); const recordTimerRef=useRef<ReturnType<typeof setInterval>|null>(null)
 
  const load=useCallback(async()=>{
+  const generation=++loadGenerationRef.current
   if(!meetingId||!businessId||!staff?.user_id){setMeeting(null);setCaptures([]);setActiveStaff(null);setLoading(false);return}
   setMeeting(null);setCaptures([]);setActiveStaff(null);setLoading(true)
   const [{data:m,error:me},{data:c,error:ce},{data:member,error:memberError}]=await Promise.all([
@@ -38,11 +39,13 @@ export default function MeetingCapture(){
    supabase.from('meeting_captures').select('*').eq('meeting_id',meetingId).eq('business_id',businessId).order('created_at',{ascending:false}),
    supabase.from('staff').select('id,user_id,name,email').eq('user_id',staff.user_id).eq('business_id',businessId).eq('active',true).eq('is_active',true).maybeSingle()
   ])
+  if(generation!==loadGenerationRef.current)return
   if(me||!m){showToast('Meeting could not be loaded in the selected business','error');setMeeting(null);setCaptures([]);setActiveStaff(null);setLoading(false);return}
   if(memberError||!member?.id){showToast('An active staff membership is required for this meeting','error');setMeeting(null);setActiveStaff(null);setLoading(false);return}
   if(ce)console.error(ce)
-  setActiveStaff(member);setMeeting(m);setCaptures(c||[]);setLoading(false)
-  setDecisions(await fetchMeetingDecisions(meetingId));setActions(await fetchMeetingActions(meetingId))
+  const [loadedDecisions,loadedActions]=await Promise.all([fetchMeetingDecisions(meetingId),fetchMeetingActions(meetingId)])
+  if(generation!==loadGenerationRef.current)return
+  setActiveStaff(member);setMeeting(m);setCaptures(c||[]);setDecisions(loadedDecisions);setActions(loadedActions);setLoading(false)
  },[meetingId,businessId,staff?.user_id,showToast])
  useEffect(()=>{void load()},[load])
 
