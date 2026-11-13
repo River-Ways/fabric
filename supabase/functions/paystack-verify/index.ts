@@ -153,7 +153,11 @@ Deno.serve(async (req) => {
       .eq('status', 'pending')
       .select('id')
 
+    if (pendingClaim.error) {
+      return json({ error: 'Could not claim payment settlement' }, 500, origin)
+    }
     let claimed = Boolean(pendingClaim.data?.length)
+    let latestLedgerStatus = ledger.status
 
     if (!claimed && ledger.status === 'processing') {
       const processingClaim = await admin
@@ -162,13 +166,55 @@ Deno.serve(async (req) => {
         .eq('id', ledger.id)
         .eq('status', 'processing')
         .select('id')
+      if (processingClaim.error) {
+        return json({ error: 'Could not claim processing payment' }, 500, origin)
+      }
       claimed = Boolean(processingClaim.data?.length)
+    }
+
+    if (!claimed) {
+      const { data: latestLedger, error: latestLedgerError } = await admin
+        .from('payment_transactions')
+        .select('status')
+        .eq('id', ledger.id)
+        .maybeSingle()
+      if (latestLedgerError) {
+        return json({ error: 'Could not re-read payment ledger' }, 500, origin)
+      }
+      latestLedgerStatus = String(latestLedger?.status || ledger.status)
+
+      if (latestLedgerStatus === 'success') {
+        claimed = true
+      } else if (latestLedgerStatus === 'processing') {
+        const retryClaim = await admin
+          .from('payment_transactions')
+          .update(settlement)
+          .eq('id', ledger.id)
+          .eq('status', 'processing')
+          .select('id')
+        if (retryClaim.error) {
+          return json({ error: 'Could not recover processing payment' }, 500, origin)
+        }
+        claimed = Boolean(retryClaim.data?.length)
+        if (!claimed) {
+          const { data: reread, error: rereadError } = await admin
+            .from('payment_transactions')
+            .select('status')
+            .eq('id', ledger.id)
+            .maybeSingle()
+          if (rereadError) {
+            return json({ error: 'Could not confirm payment settlement state' }, 500, origin)
+          }
+          latestLedgerStatus = String(reread?.status || latestLedgerStatus)
+          claimed = latestLedgerStatus === 'success'
+        }
+      }
     }
 
     // A success ledger row may have been committed before a prior caller
     // failed during accounting/subscription side effects. Re-run the shared
     // idempotent settlement path so the browser return can recover it safely.
-    const shouldSettle = claimed || ledger.status === 'success'
+    const shouldSettle = claimed || latestLedgerStatus === 'success'
 
     if (shouldSettle) {
       if (ledger.kind === 'subscription' || ledger.kind === 'subscription_checkout') {
