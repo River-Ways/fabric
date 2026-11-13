@@ -141,7 +141,7 @@ export default function PropertySales() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
     const payload = {
       business_id: businessId,
       property_id: form.property_id,
@@ -190,7 +190,7 @@ export default function PropertySales() {
   // gated by the Property Manager before Finance can pay — never auto-paid.
   async function handleCommissionSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id || !commissionSale) return
+    if (!businessId || !activeStaffId || !commissionSale) return
     const gross = Number(commissionForm.gross_amount) || 0
     const agentPct = Number(commissionForm.agent_split_pct) || 0
     const agencyPct = Number(commissionForm.agency_split_pct) || 0
