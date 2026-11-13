@@ -77,6 +77,8 @@ const ACTIONS: Action[] = [
 export default function Automations() {
   const { staff } = useAuth()
   const businessId = useActiveBusinessId(staff)
+  const businessIdRef = useRef<string | null>(businessId)
+  businessIdRef.current = businessId
   const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const { track } = useAnalytics()
@@ -109,7 +111,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }, [showBuilder, businessId])
 
   const load = async () => {
-    if (!businessId) {
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) {
       setAutomations([])
       setRuns([])
       setLoading(false)
@@ -118,8 +121,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
     setLoading(true)
     try {
       const [{ data: autoData }, { data: runsData }] = await Promise.all([
-        supabase.from('automations').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
-        supabase.from('automation_runs').select('*, automation:automations!inner(business_id)').eq('automation.business_id', businessId).order('executed_at', { ascending: false }).limit(50),
+        supabase.from('automations').select('*').eq('business_id', requestedBusinessId).order('created_at', { ascending: false }),
+        supabase.from('automation_runs').select('*, automation:automations!inner(business_id)').eq('automation.business_id', requestedBusinessId).order('executed_at', { ascending: false }).limit(50),
       ])
       if (autoData && autoData.length > 0) {
         setAutomations(autoData as Automation[])
@@ -141,7 +144,9 @@ const [automations, setAutomations] = useState<Automation[]>([])
   useEffect(() => {
     setAutomations([])
     setRuns([])
+    setActiveStaffId(null)
     if (!businessId || !staff?.user_id) { setLoading(false); return }
+    setLoading(true)
     let cancelled = false
     ;(async () => {
       const { data: membership } = await supabase.from('staff').select('id')
