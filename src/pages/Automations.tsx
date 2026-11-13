@@ -2,6 +2,7 @@ import { formatDate, formatDateTime } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { useFeatureFlag, FEATURE_FLAG_KEYS } from '../lib/useFeatureFlag'
 import { useAnalytics, ANALYTICS_EVENTS } from '../lib/analytics'
@@ -75,6 +76,8 @@ const ACTIONS: Action[] = [
 
 export default function Automations() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const { track } = useAnalytics()
 
@@ -98,18 +101,25 @@ const [automations, setAutomations] = useState<Automation[]>([])
   const [chatChannels, setChatChannels] = useState<{ id: string; name: string }[]>([])
 
   useEffect(() => {
-    if (!showBuilder || !staff?.business_id) return
-    supabase.rpc('get_my_channels').then(({ data }) => {
+    if (!showBuilder || !businessId) { setChatChannels([]); return }
+    supabase.rpc('get_my_channels', { p_business_id: businessId }).then(({ data, error }) => {
+      if (error) { setChatChannels([]); return }
       if (Array.isArray(data)) setChatChannels(data.map((c: any) => ({ id: c.id, name: c.name })))
     })
-  }, [showBuilder, staff?.business_id])
+  }, [showBuilder, businessId])
 
   const load = async () => {
+    if (!businessId) {
+      setAutomations([])
+      setRuns([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       const [{ data: autoData }, { data: runsData }] = await Promise.all([
-        supabase.from('automations').select('*').order('created_at', { ascending: false }),
-        supabase.from('automation_runs').select('*').order('executed_at', { ascending: false }).limit(50),
+        supabase.from('automations').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('automation_runs').select('*').eq('business_id', businessId).order('executed_at', { ascending: false }).limit(50),
       ])
       if (autoData && autoData.length > 0) {
         setAutomations(autoData as Automation[])
@@ -129,11 +139,23 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }
 
   useEffect(() => {
-    load()
-  }, [])
+    setAutomations([])
+    setRuns([])
+    if (!businessId || !staff?.user_id) { setLoading(false); return }
+    let cancelled = false
+    ;(async () => {
+      const { data: membership } = await supabase.from('staff').select('id')
+        .eq('user_id', staff.user_id).eq('business_id', businessId).eq('is_active', true).maybeSingle()
+      if (cancelled) return
+      if (!membership) { setActiveStaffId(null); setLoading(false); return }
+      setActiveStaffId(membership.id)
+      await load()
+    })()
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
 
   const createAutomation = async () => {
-    if (!name.trim() || !triggerType || !actionType) {
+    if (!businessId || !activeStaffId || !name.trim() || !triggerType || !actionType) {
       showToast('Fill in name, trigger, and action', 'error')
       return
     }
@@ -145,8 +167,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
       trigger_config: triggerConfig,
       action_type: actionType,
       action_config: actionConfig,
-      business_id: staff?.business_id,
-      created_by: staff?.id,
+      business_id: businessId,
+      created_by: activeStaffId,
     })
 
     if (error) {
@@ -162,7 +184,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
     const { error } = await supabase
       .from('automations')
       .update({ enabled: !automation.enabled })
-      .eq('id', automation.id)
+      .eq('id', automation.id).eq('business_id', businessId)
 
     if (!error) {
       showToast(automation.enabled ? 'Automation paused' : 'Automation enabled', 'success')
@@ -172,7 +194,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   const runAutomation = async (automation: Automation) => {
     const { data, error } = await supabase.functions.invoke('execute-automation', {
-      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id || staff?.id }, automation_id: automation.id },
+      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id }, automation_id: automation.id, business_id: businessId, actor_staff_id: activeStaffId },
     })
     if (error || data?.error) {
       showToast(data?.error || error?.message || 'Automation could not run', 'error')
@@ -184,7 +206,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   const deleteAutomation = async (id: string) => {
     if (!confirm('Delete this automation?')) return
-    const { error } = await supabase.from('automations').delete().eq('id', id)
+    const { error } = await supabase.from('automations').delete().eq('id', id).eq('business_id', businessId)
     if (error) { showToast('Could not delete the automation. Please try again.', 'error'); return }
     showToast('Automation deleted', 'info')
     load()
