@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}})
 
@@ -9,8 +10,9 @@ Deno.serve(async (req)=>{
 
   const url=Deno.env.get('SUPABASE_URL')
   const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const anonKey=Deno.env.get('SUPABASE_ANON_KEY')
   const openaiKey=Deno.env.get('OPENAI_API_KEY')
-  if(!url||!serviceKey||!openaiKey) return json({error:'Meeting transcription is not configured'},503)
+  if(!url||!serviceKey||!anonKey||!openaiKey) return json({error:'Meeting transcription is not configured'},503)
 
   const token=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
   if(!token) return json({error:'Unauthorized'},401)
@@ -21,7 +23,7 @@ Deno.serve(async (req)=>{
   const parsedBody=await parseStrictJsonObject(req)
   if(!parsedBody.ok) return json({error:parsedBody.error},parsedBody.status)
   const body=parsedBody.value
-  if(rejectUnknownFields(body,['meeting_id','storage_path','duration_seconds']).length) return json({error:'Unknown request fields'},400)
+  if(rejectUnknownFields(body,['meeting_id','storage_path','duration_seconds','business_id']).length) return json({error:'Unknown request fields'},400)
   if(typeof body.meeting_id!=='string'||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(body.meeting_id)) return json({error:'meeting_id is invalid'},400)
   if(typeof body.storage_path!=='string'||!body.storage_path.trim()||body.storage_path.length>512||body.storage_path.includes('..')||body.storage_path.includes('\\')) return json({error:'storage_path is invalid'},400)
   const meetingId=body.meeting_id
@@ -31,9 +33,11 @@ Deno.serve(async (req)=>{
   if(!Number.isFinite(durationInput)||durationInput<0||durationInput>86400) return json({error:'duration_seconds is invalid'},400)
   const durationSeconds=Math.round(durationInput)
 
-  const {data:staffRows}=await admin.from('staff').select('id,business_id,active').eq('user_id',user.id).eq('active',true).limit(1)
-  const staff=staffRows?.[0]
-  if(!staff?.business_id) return json({error:'No active business membership'},403)
+  const userClient=createClient(url,anonKey,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{persistSession:false,autoRefreshToken:false}})
+  const resolution=await resolveActiveStaffMembership(userClient,user.id,body.business_id)
+  if(!resolution.membership) return json({error:resolution.error},resolution.status)
+  const staff=resolution.membership
+  if(!staff.id) return json({error:'Meeting transcription requires a direct active staff membership in the selected business.'},403)
 
   const {data:meeting}=await admin.from('meetings').select('id,business_id,staff_id').eq('id',meetingId).eq('business_id',staff.business_id).maybeSingle()
   if(!meeting) return json({error:'Meeting not found'},404)
