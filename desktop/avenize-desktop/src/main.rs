@@ -545,4 +545,43 @@ mod tests {
         drop(window);
         app.update(|cx| cx.shutdown());
     }
+
+    #[test]
+    fn every_navigation_section_has_complete_workspace_content() {
+        for section in DesktopSection::ALL {
+            let (title, description, rows) = workspace_detail_content(section);
+
+            assert!(!title.trim().is_empty(), "{section:?} has no title");
+            assert!(
+                !description.trim().is_empty(),
+                "{section:?} has no description"
+            );
+
+            let mut labels = Vec::new();
+            for (label, detail) in rows {
+                assert!(!label.trim().is_empty(), "{section:?} has an empty row label");
+                assert!(!detail.trim().is_empty(), "{section:?} has an empty row detail");
+                assert!(
+                    !labels.contains(&label),
+                    "{section:?} has a duplicate row label: {label}"
+                );
+                labels.push(label);
+            }
+        }
+    }
+
+    #[test]
+    fn workspace_sections_have_distinct_titles() {
+        let titles: Vec<_> = DesktopSection::ALL
+            .into_iter()
+            .map(|section| workspace_detail_content(section).0)
+            .collect();
+
+        for (index, title) in titles.iter().enumerate() {
+            assert!(
+                !titles[..index].contains(title),
+                "workspace title is duplicated: {title}"
+            );
+        }
+    }
 }
