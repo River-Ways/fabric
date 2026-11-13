@@ -1,0 +1,55 @@
+# Workspace Authorization Remediation — 2026-11-13
+
+## Change boundary
+
+- Repository: `akinsify00511-cpu/fabric`
+- Base branch: `main`
+- Exact base commit: `fd451b4a285ed78f9ecb087201a02ee438704b85`
+- Base tree: `ba1a710bb08a93023801343d4499a2c8db7d9785`
+- Remediation branch: `remediation/workspace-authorization-2026-11-13`
+- Production database, production credentials, production migrations, deployment, merge, billing, and live payment operations: **not accessed or changed**.
+
+## Working protocol
+
+For each confirmed issue: reproduce from source/tests → implement on this isolated branch → add a regression and negative control → run the narrow test and required full gates → inspect exact-SHA results → request independent review → close only with evidence. A source patch is not a test pass; a queued or runnerless workflow is not a CI result. Preserve exact commit/tree provenance throughout.
+
+## First confirmed defect: nondeterministic initial membership
+
+### Evidence
+
+- `src/lib/AuthContext.tsx` calls `get_current_membership()`.
+- The canonical SQL resolver returns all staff membership rows for `auth.uid()`, including the effective active flag.
+- The client used `rows.find(...)` without sorting or filtering by `is_active`.
+- For a multi-business user, PostgreSQL row order could therefore choose a deactivated membership ahead of an active one, or choose a different initial business between otherwise identical sessions.
+- `BusinessContext` uses the resolved staff row's `business_id` as its initial default. This is a UX/identity determinism defect; RLS remains the authorization authority.
+
+### Remediation in this branch
+
+- Added `selectCanonicalStaffIdentity`: active memberships sort ahead of inactive memberships; ties resolve by `business_id`, then staff-row `id`.
+- If every membership is deactivated, the function retains one deterministic inactive row so the existing deactivated state is preserved rather than misclassifying the account as a new user.
+- Added regression cases for active-vs-inactive priority, input-order independence, all-inactive behavior, malformed rows, and empty results.
+
+### Changed files
+
+- `src/lib/AuthContext.tsx`
+- `tests/frontend/lib/authProtocol.test.ts`
+
+### Verification status
+
+- Source patch committed to the isolated branch.
+- Regression tests added; **not yet executed** in this environment.
+- Typecheck, unit suite, database suites, browser journeys, and exact-head CI: **pending**.
+- Independent review: **pending**.
+
+## Ordered remaining work
+
+1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
+2. Build an adversarial tenant matrix for direct RLS, parent-FK rows, SECURITY DEFINER RPCs, storage object paths/signed URLs, Sarah actions/approvals, exports, and background/edge execution. Test same-tenant allowed paths and cross-tenant denied paths for owner/admin/manager/team_lead/staff.
+3. Reconcile all confirmed authorization defects against the canonical membership and role authority; do not introduce a second permission system.
+4. Reconcile payroll/finance sensitive-data paths and fail-closed calculations.
+5. Close governance, CI, Worker, and release-verification blockers.
+6. Run full regression on the exact final candidate, obtain independent review, and report each item as fixed/test-confirmed, source-confirmed, blocked, or unresolved.
+
+## Hard stop boundaries
+
+No production writes, migrations, deployment, merge, push to `main`, billing changes, or live payment transactions without the separate explicit authorization already required by the project. Use disposable/local fixtures only. Do not claim release certification while any P0 remains open or any required evidence is blocked.
