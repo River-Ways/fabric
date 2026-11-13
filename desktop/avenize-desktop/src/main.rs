@@ -345,16 +345,25 @@ fn workspace_detail_panel(section: DesktopSection) -> impl IntoElement {
                 .text_color(rgb(0x9AA79E))
                 .child(description),
         )
-        .children(rows.into_iter().map(|(label, detail)| {
+        .child(
             div()
-                .id(label)
+                .id("workspace-detail-items")
+                .role(Role::List)
+                .aria_label("Workspace areas")
                 .flex()
                 .flex_col()
-                .gap_1()
-                .py_2()
-                .child(div().text_sm().text_color(rgb(0xD7FB69)).child(label))
-                .child(div().text_xs().text_color(rgb(0x9AA79E)).child(detail))
-        }))
+                .children(rows.into_iter().map(|(label, detail)| {
+                    div()
+                        .id(label)
+                        .role(Role::ListItem)
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .py_2()
+                        .child(div().text_sm().text_color(rgb(0xD7FB69)).child(label))
+                        .child(div().text_xs().text_color(rgb(0x9AA79E)).child(detail))
+                })),
+        )
 }
 
 fn workspace_detail_content(
