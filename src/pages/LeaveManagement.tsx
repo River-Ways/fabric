@@ -451,7 +451,7 @@ function LeaveRequestModal({
   onSuccess: () => void
 }) {
   const { showToast } = useToast()
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, loading: membershipLoading } = useActiveStaffMembership()
   const [form, setForm] = useState({
     leave_type_id: leaveTypes[0]?.id || '',
     start_date: '',
@@ -469,11 +469,12 @@ function LeaveRequestModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!activeStaffId) return
+    if (!activeStaffId || !businessId || membershipLoading) return
 
     setSubmitting(true)
     try {
       const { error } = await supabase.from('leave_requests').insert({
+        business_id: businessId,
         staff_id: activeStaffId,
         leave_type_id: form.leave_type_id,
         start_date: form.start_date,
