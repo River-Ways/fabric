@@ -51,6 +51,13 @@ async function reason(q:string,ctx:Ctx,userClient:any){
   // one-word query falls through to the normal reasoning path instead.
   if ((entityMatch || bareName) && (entityMatch ? entityMatch[1].trim() : query).length >= 2) {
     const term = (entityMatch ? entityMatch[1] : query).trim()
+    // The legacy business_search RPC still derives its tenant from get_current_staff()
+    // and cannot accept the selected business. Fail closed for multi-membership
+    // users until the RPC receives an explicit business_id contract.
+    if (staff.membershipCount > 1) {
+      return { intent:'entity', confidence:'low', sources:[], objects:[],
+        answer:'I can answer questions against the selected business, but record search is temporarily unavailable for multi-business accounts until its database search boundary accepts the selected business explicitly. No other subsidiary was searched.' }
+    }
     let found:any = null
     try { const r = await userClient.rpc('business_search', { p_query: term, p_limit: 12 }); found = r.data } catch (error) { console.error('[ask-avenize/search]', error) }
     const results:any[] = Array.isArray(found?.results) ? found.results : []
