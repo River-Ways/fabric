@@ -89,6 +89,7 @@ describe('BusinessContext access-set normalization', () => {
 describe('useTeamLimit active-business scoping', () => {
   beforeEach(() => {
     mocks.staff = { user_id: 'user-a', business_id: 'home-business-a' }
+    mocks.rpc.mockReset().mockResolvedValue({ data: [], error: null })
     mocks.from.mockReset()
     mocks.filters = []
     mocks.from.mockImplementation((table: string) => {
@@ -120,7 +121,7 @@ describe('useTeamLimit active-business scoping', () => {
   })
 
   it('uses the explicitly selected business instead of the home-business row', async () => {
-    const { result } = renderHook(() => useTeamLimit('active-business-b'))
+    const { result } = renderHook(() => useTeamLimit('active-business-b'), { wrapper })
     await waitFor(() => expect(result.current.loading).toBe(false))
 
     expect(mocks.filters).toContainEqual(['business_entitlements', 'business_id', 'active-business-b'])
@@ -130,7 +131,7 @@ describe('useTeamLimit active-business scoping', () => {
   })
 
   it('does not fall back to the home business while no workspace is verified', async () => {
-    const { result } = renderHook(() => useTeamLimit(null))
+    const { result } = renderHook(() => useTeamLimit(null), { wrapper })
     await waitFor(() => expect(result.current.loading).toBe(false))
 
     expect(mocks.from).not.toHaveBeenCalled()
