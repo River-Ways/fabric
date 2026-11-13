@@ -37,15 +37,6 @@ export function getPresenceQueue() {
   return readQueue()
 }
 
-/** Bind legacy offline clock events only when the caller has exactly one accessible business. */
-export function bindUnscopedClockActions(scope: PresenceScope) {
-  const queue = readQueue().map(item => {
-    if ((item.kind === 'clock_in' || item.kind === 'clock_out') && !item.scope) return { ...item, scope }
-    return item
-  })
-  writeQueue(queue)
-  return queue
-}
 
 export function removePresenceAction(id: string) {
   writeQueue(readQueue().filter(item => item.id !== id))
