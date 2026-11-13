@@ -107,11 +107,11 @@ export function logUsageEvent(params: {
 }
 
 export function useUsageTracking() {
-  const { activeStaff, businessId } = useActiveStaff()
+  const { activeStaff, businessId, loading: activeStaffLoading } = useActiveStaff()
   const location = useLocation()
 
   useEffect(() => {
-    if (!businessId) return
+    if (!businessId || activeStaffLoading) return
     // Match the longest prefix that maps to a module (e.g. /app/crm/123 → crm)
     const path = location.pathname
     const match = Object.keys(ROUTE_MODULE)
@@ -150,5 +150,5 @@ export function useUsageTracking() {
     }).then((res: any) => {
       if (res?.error && isPermanentSchemaError(res.error)) markSchemaUnavailable(Table)
     }, () => { /* swallow — telemetry must never break UX */ })
-  }, [businessId, activeStaff?.id, location.pathname])
+  }, [businessId, activeStaff?.id, activeStaffLoading, location.pathname])
 }
