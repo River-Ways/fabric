@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { formatCurrency, formatNumber } from '../lib/format'
@@ -44,6 +45,8 @@ interface CostCenter {
 
 export default function Budgets() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
@@ -66,13 +69,28 @@ export default function Budgets() {
   })
 
   useEffect(() => {
-    if (staff?.business_id) {
-      loadData()
+    let cancelled = false
+    setBudgets([])
+    setDepartments([])
+    setCostCenters([])
+    setActiveStaffId(null)
+    if (!staff?.user_id || !businessId) {
+      setLoading(false)
+      return () => { cancelled = true }
     }
-  }, [staff?.business_id])
+    setLoading(true)
+    ;(async () => {
+      const { data: membership } = await supabase.from('staff').select('id')
+        .eq('user_id', staff.user_id).eq('business_id', businessId).eq('is_active', true).maybeSingle()
+      if (cancelled) return
+      setActiveStaffId(membership?.id ?? null)
+      await loadData()
+    })()
+    return () => { cancelled = true }
+  }, [staff?.user_id, businessId])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!businessId) return
     setLoading(true)
 
     try {
@@ -84,7 +102,7 @@ export default function Budgets() {
           departments:department_id (name),
           cost_centers:cost_center_id (name)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('fiscal_year', { ascending: false })
 
       if (budgetData) {
@@ -104,7 +122,7 @@ export default function Budgets() {
       const { data: deptData } = await supabase
         .from('departments')
         .select('id, name')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
       if (deptData) setDepartments(deptData)
 
@@ -112,7 +130,7 @@ export default function Budgets() {
       const { data: ccData } = await supabase
         .from('cost_centers')
         .select('id, name, code')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
       if (ccData) setCostCenters(ccData)
 
@@ -183,7 +201,7 @@ export default function Budgets() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       const budgetData = {
@@ -198,8 +216,8 @@ export default function Budgets() {
         cost_center_id: form.cost_center_id || null,
         start_date: form.start_date || null,
         end_date: form.end_date || null,
-        business_id: staff.business_id,
-        created_by: staff.id,
+        business_id: businessId,
+        created_by: activeStaffId,
       }
 
       if (editingBudget) {
@@ -207,6 +225,7 @@ export default function Budgets() {
           .from('budgets')
           .update(budgetData)
           .eq('id', editingBudget.id)
+          .eq('business_id', businessId)
         
         if (error) throw error
         showToast('Budget updated successfully', 'success')
@@ -235,6 +254,7 @@ export default function Budgets() {
         .from('budgets')
         .update({ status: newStatus })
         .eq('id', budget.id)
+        .eq('business_id', businessId)
       
       if (error) throw error
       showToast(`Budget ${newStatus === 'active' ? 'activated' : 'closed'}`, 'success')
