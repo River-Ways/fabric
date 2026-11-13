@@ -2347,7 +2347,7 @@ export async function searchTranscripts(
     const { data, error } = await supabase.rpc('search_transcripts', {
       p_query: query,
       p_limit: limit,
-      p_business_id: businessId ?? null,
+      // Tenant scope is derived by get_current_staff(); the RPC accepts only query and limit.
     })
     if (error) {
       console.warn('[meetings] search transcripts failed:', error.message)
