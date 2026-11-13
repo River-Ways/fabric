@@ -1,42 +1,51 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LocateFixed, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from './Toast'
 import { MotionButton, MotionCard } from './OrganismMotion'
 
 export default function PresencePolicyCard() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? staff?.role
+  const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
-  const canManage = ['owner','admin'].includes(staff?.role || '')
+  const canManage = ['owner','admin','group_owner','group_admin'].includes(accessRole || '')
   const [location, setLocation] = useState<any>(null)
   const [radius, setRadius] = useState('150')
   const [required, setRequired] = useState(false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (!canManage || !staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    setLocation(null); setRadius('150'); setRequired(false)
+    if (!canManage || !businessId) return
     ;(async () => {
       const [{ data: loc }, { data: policy }] = await Promise.all([
-        supabase.from('business_locations').select('id,name,address,latitude,longitude,radius_meters').eq('business_id', staff.business_id).eq('is_primary', true).eq('is_active', true).maybeSingle(),
-        supabase.from('attendance_policies').select('radius:default_radius_meters,require_location').eq('business_id', staff.business_id).maybeSingle(),
+        supabase.from('business_locations').select('id,name,address,latitude,longitude,radius_meters').eq('business_id', businessId).eq('is_primary', true).eq('is_active', true).maybeSingle(),
+        supabase.from('attendance_policies').select('radius:default_radius_meters,require_location').eq('business_id', businessId).maybeSingle(),
       ])
+      if (generation !== loadGenerationRef.current) return
       setLocation(loc)
       setRadius(String(policy?.radius ?? loc?.radius_meters ?? 150))
       setRequired(Boolean(policy?.require_location))
     })()
-  }, [canManage, staff?.business_id])
+    return () => { loadGenerationRef.current += 1 }
+  }, [canManage, businessId])
 
   if (!canManage) return null
 
   const saveCurrentLocation = async () => {
-    if (!navigator.geolocation || !staff?.business_id) return
+    if (!navigator.geolocation || !businessId) return
     setSaving(true)
     navigator.geolocation.getCurrentPosition(async position => {
       try {
-        const payload = { business_id: staff.business_id, name: 'Primary workplace', latitude: position.coords.latitude, longitude: position.coords.longitude, radius_meters: Number(radius) || 150, is_primary: true, is_active: true }
+        const payload = { business_id: businessId, name: 'Primary workplace', latitude: position.coords.latitude, longitude: position.coords.longitude, radius_meters: Number(radius) || 150, is_primary: true, is_active: true }
         if (location?.id) {
-          const { data, error } = await supabase.from('business_locations').update(payload).eq('id', location.id).select('id,name,address,latitude,longitude,radius_meters').single()
+          const { data, error } = await supabase.from('business_locations').update(payload).eq('id', location.id).eq('business_id', businessId).select('id,name,address,latitude,longitude,radius_meters').single()
           if (error) throw error
           setLocation(data)
         } else {
@@ -51,10 +60,10 @@ export default function PresencePolicyCard() {
   }
 
   const savePolicy = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
     setSaving(true)
     try {
-      const { error } = await supabase.from('attendance_policies').upsert({ business_id: staff.business_id, default_radius_meters: Number(radius) || 150, require_location: required }, { onConflict: 'business_id' })
+      const { error } = await supabase.from('attendance_policies').upsert({ business_id: businessId, default_radius_meters: Number(radius) || 150, require_location: required }, { onConflict: 'business_id' })
       if (error) throw error
       showToast('Presence policy saved.', 'success')
     } catch (error: any) { showToast(error?.message || 'Could not save presence policy.', 'error') }
