@@ -53,8 +53,8 @@ async function reason(q:string,ctx:Ctx,userClient:any){
     const term = (entityMatch ? entityMatch[1] : query).trim()
     // The legacy business_search RPC still derives its tenant from get_current_staff()
     // and cannot accept the selected business. Fail closed for multi-membership
-    // users until the RPC receives an explicit business_id contract.
-    if (staff.membershipCount > 1) {
+    // users until the RPC receives an explicit business_id contract or the caller has no direct staff membership.
+    if (staff.membershipCount > 1 || !staff.hasDirectStaffMembership) {
       return { intent:'entity', confidence:'low', sources:[], objects:[],
         answer:'I can answer questions against the selected business, but record search is temporarily unavailable for multi-business accounts until its database search boundary accepts the selected business explicitly. No other subsidiary was searched.' }
     }
