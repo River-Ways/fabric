@@ -162,7 +162,8 @@ describe('production crash and tenant-switch regressions', () => {
 
     const appraisals = read('src/pages/Appraisals.tsx')
     expect(appraisals).toMatch(/staffId: activeStaffId, role: businessRole/)
-    expect(appraisals).toMatch(/business_id: businessId/)
+    expect(appraisals).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(appraisals).toMatch(/\.in\('staff_id', scopedStaffIds\)/)
     expect(appraisals).not.toMatch(/staff\??\.business_id/)
 
     const events = read('src/pages/Events.tsx')
