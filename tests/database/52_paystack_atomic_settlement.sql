@@ -99,7 +99,7 @@ BEGIN
   ) VALUES (
     'e5200000-0000-7000-8000-000000000002',
     'e5200000-0000-7000-8000-000000000003',
-    'paystack', 'avz-atomic-invoice-probe', 'invoice', 5000,
+    'paystack', 'avz-atomic-invoice-probe', 'invoice', 2500,
     'NGN', 'pending', jsonb_build_object('invoice_id', v_invoice_id)
   );
 
@@ -111,7 +111,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.role', 'service_role', true);
 
   v_first := public.settle_paystack_payment(
-    'avz-atomic-invoice-probe', 5000, 5000, 'NGN', NOW(),
+    'avz-atomic-invoice-probe', 2500, 2500, 'NGN', NOW(),
     '{"channel":"card","gateway_response":"Approved"}'::jsonb, 'webhook'
   );
   IF COALESCE((v_first->>'ok')::boolean, false) IS NOT TRUE
@@ -120,7 +120,7 @@ BEGIN
   END IF;
 
   v_retry := public.settle_paystack_payment(
-    'avz-atomic-invoice-probe', 5000, 5000, 'NGN', NOW(),
+    'avz-atomic-invoice-probe', 2500, 2500, 'NGN', NOW(),
     '{"channel":"card"}'::jsonb, 'browser_return'
   );
   IF COALESCE((v_retry->>'ok')::boolean, false) IS NOT TRUE
@@ -130,8 +130,36 @@ BEGIN
 
   SELECT amount_paid, balance INTO v_paid, v_balance
   FROM public.invoices WHERE id = v_invoice_id;
-  IF v_paid IS DISTINCT FROM 50.00 OR v_balance IS DISTINCT FROM 0.00 THEN
-    RAISE EXCEPTION 'TEST FAIL: invoice was not settled exactly once (paid %, balance %)', v_paid, v_balance;
+  IF v_paid IS DISTINCT FROM 25.00 OR v_balance IS DISTINCT FROM 25.00 THEN
+    RAISE EXCEPTION 'TEST FAIL: partial invoice settlement was not applied exactly once (paid %, balance %)', v_paid, v_balance;
+  END IF;
+  IF (SELECT status FROM public.invoices WHERE id = v_invoice_id) IS DISTINCT FROM 'partially_paid' THEN
+    RAISE EXCEPTION 'TEST FAIL: partial invoice status was not persisted';
+  END IF;
+
+  -- A distinct, valid payment settles the remaining balance.
+  INSERT INTO public.payment_transactions (
+    business_id, user_id, provider, provider_reference, kind, amount_cents,
+    currency, status, metadata
+  ) VALUES (
+    'e5200000-0000-7000-8000-000000000002',
+    'e5200000-0000-7000-8000-000000000003',
+    'paystack', 'avz-atomic-invoice-probe-2', 'invoice', 2500,
+    'NGN', 'pending', jsonb_build_object('invoice_id', v_invoice_id)
+  );
+  v_first := public.settle_paystack_payment(
+    'avz-atomic-invoice-probe-2', 2500, 2500, 'NGN', NOW(),
+    '{"channel":"card"}'::jsonb, 'webhook'
+  );
+  IF COALESCE((v_first->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: second invoice settlement did not complete: %', v_first;
+  END IF;
+
+  SELECT amount_paid, balance INTO v_paid, v_balance
+  FROM public.invoices WHERE id = v_invoice_id;
+  IF v_paid IS DISTINCT FROM 50.00 OR v_balance IS DISTINCT FROM 0.00
+     OR (SELECT status FROM public.invoices WHERE id = v_invoice_id) IS DISTINCT FROM 'paid' THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice did not reach paid state after remaining balance (paid %, balance %)', v_paid, v_balance;
   END IF;
 
   SELECT COUNT(*) INTO v_count
