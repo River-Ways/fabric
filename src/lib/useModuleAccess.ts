@@ -39,7 +39,7 @@ export function useModuleAccess(module: ModuleKey) {
 
   useEffect(() => {
     if (businessLoading) return
-    if (!key) {
+    if (!activeBusinessId || !key) {
       setResolved(null)
       return
     }
