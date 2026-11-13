@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
+import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
 import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
 
@@ -83,21 +84,26 @@ interface BusinessProfile {
 const businessProfileCache = new Map<string, BusinessProfile>()
 
 export function useExperienceContext(): ExperienceContext {
-  const { staff } = useAuth()
+  const { staff: authStaff } = useAuth()
+  const businessId = useActiveBusinessId(authStaff)
+  const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
+  const activeAccessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role ?? (businessId === authStaff?.business_id ? authStaff?.role : null)
+  const staff = activeStaff ?? (businessId === authStaff?.business_id ? authStaff : null)
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<BusinessProfile | null>(
-    staff?.business_id ? businessProfileCache.get(staff.business_id) ?? null : null,
+    businessId ? businessProfileCache.get(businessId) ?? null : null,
   )
   const [profileLoading, setProfileLoading] = useState(!profile)
 
   useEffect(() => {
-    if (!staff?.business_id) {
+    if (!businessId) {
       setProfile(null)
       setProfileLoading(false)
       return
     }
-    const bid = staff.business_id
+    const bid = businessId
     const cached = businessProfileCache.get(bid)
     if (cached) {
       setProfile(cached)
@@ -132,9 +138,10 @@ export function useExperienceContext(): ExperienceContext {
       }
     })()
     return () => { cancelled = true }
-  }, [staff?.business_id])
+  }, [businessId])
 
-  const isPrivileged = staff?.role === 'owner' || staff?.role === 'admin'
+  const role = (activeAccessRole ?? null) as Staff['role'] | null
+  const isPrivileged = ['owner', 'admin', 'group_owner', 'group_admin'].includes(role || '')
   const companySize = profile?.companySize ?? 0
 
   // active = authorized ∩ selected. If the user hasn't curated (or cleared),
@@ -154,9 +161,9 @@ export function useExperienceContext(): ExperienceContext {
 
   return {
     staff,
-    role: staff?.role ?? null,
+    role,
     isPrivileged,
-    businessId: staff?.business_id ?? null,
+    businessId,
     industry: profile?.industry ?? null,
     companySize,
     complexity,
@@ -165,7 +172,7 @@ export function useExperienceContext(): ExperienceContext {
     selectionCompleted,
     activeTools,
     activeToolCount: activeTools.length,
-    loading: toolsLoading || selLoading || profileLoading,
+    loading: toolsLoading || selLoading || profileLoading || activeStaffLoading,
     isToolActive,
     isToolAuthorized,
   }
