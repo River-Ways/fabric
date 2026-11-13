@@ -16,6 +16,7 @@ import {
 
 interface Budget {
   id: string
+  business_id: string
   name: string
   fiscal_year: number
   period_type: 'monthly' | 'quarterly' | 'yearly'
