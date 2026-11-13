@@ -74,6 +74,30 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 - No exact-head typecheck, unit, database, migration, browser, or security test result is therefore available.
 - Independent review is still pending; the only visible repository collaborator remains the owner, so self-review is not counted.
 
+## Third confirmed defect: staff lifecycle RPCs use an arbitrary business role
+
+### Evidence
+
+- The active definitions of `deactivate_staff(uuid,text)` and `reactivate_staff(uuid)` selected an arbitrary active row for `auth.uid()` with `LIMIT 1`.
+- Each function then looked up the target using the selected actor row's `business_id`.
+- A multi-business operator with different roles could be denied a legitimate operation or have the wrong business role considered. The target lookup did not permit a cross-business write, but it made lifecycle authority nondeterministic and could conceal a valid target from its authorized local manager/admin.
+- The existing offboarding RPC had already received a target-business-scoped correction; these two sibling lifecycle RPCs had not.
+
+### Remediation in this branch
+
+- Added a lexically-last additive migration `zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_lifecycle_business_scope.sql`.
+- Both functions now resolve the target business first, require exactly one active actor membership in that same business, lock the actor/target rows, and preserve the existing role matrix.
+- Missing membership returns the same `P0002` “not found” outcome to avoid disclosing foreign-tenant staff IDs. Duplicate active actor memberships fail closed with `42501`.
+- Both active flags are checked fail-closed and existing synchronization trigger behavior is preserved.
+- Added `tests/database/45_staff_lifecycle_business_scope.sql` with a manager-in-B / staff-in-A positive case, deactivation/reactivation state assertions, structural guards, and a cross-business negative control.
+- Wired the new suite into `scripts/verify-local-ci.sh` and `.github/workflows/ci.yml`; also wired the directly related existing offboarding-scope regression into GitHub CI.
+
+### Verification
+
+- Migration, SQL regression, and CI wiring read back from the branch: **SOURCE-CONFIRMED**.
+- PostgreSQL execution, full migration replay, negative-control execution, and exact-head CI: **NOT RUN / BLOCKED** by the runner outage recorded above.
+- This migration is not in the reviewed convergence apply set; no production or convergence-set apply is authorized by this work.
+
 ## Ordered remaining work
 
 1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
