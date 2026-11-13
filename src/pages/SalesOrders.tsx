@@ -16,7 +16,7 @@ export default function SalesOrders() {
   const { activeBusinessId, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId
   const { showToast } = useToast()
-  const [orders, setSalesOrders(] = useState<SalesOrder[]>([])
+  const [orders, setOrders(] = useState<SalesOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<string>('all')
   const requestId = useRef(0)
@@ -26,7 +26,7 @@ export default function SalesOrders() {
     setLoading(true)
     const rows = await fetchOrders(targetBusinessId)
     if (request !== requestId.current) return
-    setSalesOrders(rows)
+    setOrders(rows)
     setLoading(false)
   }
 
@@ -37,15 +37,15 @@ export default function SalesOrders() {
       return
     }
     if (!businessId) {
-      setSalesOrders([])
+      setOrders([])
       setLoading(false)
       return
     }
-    setSalesOrders([])
+    setOrders([])
     setLoading(true)
     void fetchOrders(businessId).then((rows) => {
       if (request !== requestId.current) return
-      setSalesOrders(rows)
+      setOrders(rows)
       setLoading(false)
     })
     return () => { requestId.current++ }
