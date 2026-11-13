@@ -1,0 +1,162 @@
+-- Regression coverage for tenant-safe meeting action ownership and promotion.
+-- Run after the full migration chain:
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/45_meeting_action_assignment_tenant_guard.sql
+
+BEGIN;
+
+CREATE SCHEMA IF NOT EXISTS tests;
+
+CREATE OR REPLACE FUNCTION tests.set_user(p_user_uuid uuid)
+RETURNS void LANGUAGE sql AS $$
+  SELECT set_config(
+    'request.jwt.claims',
+    json_build_object('sub', p_user_uuid::text, 'role', 'authenticated')::text,
+    true
+  );
+$$;
+GRANT USAGE ON SCHEMA tests TO authenticated;
+GRANT EXECUTE ON FUNCTION tests.set_user(uuid) TO authenticated;
+
+INSERT INTO auth.users (id, email) VALUES
+  ('d5000000-0000-0000-0000-000000000001', 'meeting-owner-a@tenant.test'),
+  ('d5000000-0000-0000-0000-000000000002', 'meeting-staff-a@tenant.test'),
+  ('d5000000-0000-0000-0000-000000000003', 'meeting-owner-b@tenant.test')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.organizations (id, name) VALUES
+  ('d5001000-0000-0000-0000-000000000001', 'Meeting tenant A'),
+  ('d5001000-0000-0000-0000-000000000002', 'Meeting tenant B')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.businesses (id, name, organization_id) VALUES
+  ('d5002000-0000-0000-0000-000000000001', 'Meeting business A', 'd5001000-0000-0000-0000-000000000001'),
+  ('d5002000-0000-0000-0000-000000000002', 'Meeting business B', 'd5001000-0000-0000-0000-000000000002')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff (
+  id, business_id, user_id, name, full_name, email, role, member_kind, is_active, active
+) VALUES
+  ('d5000000-0000-0000-0000-000000000001', 'd5002000-0000-0000-0000-000000000001', 'd5000000-0000-0000-0000-000000000001', 'Owner A', 'Owner A', 'meeting-owner-a@tenant.test', 'owner', 'owner', true, true),
+  ('d5000000-0000-0000-0000-000000000002', 'd5002000-0000-0000-0000-000000000001', 'd5000000-0000-0000-0000-000000000002', 'Staff A', 'Staff A', 'meeting-staff-a@tenant.test', 'staff', 'staff', true, true),
+  ('d5000000-0000-0000-0000-000000000003', 'd5002000-0000-0000-0000-000000000002', 'd5000000-0000-0000-0000-000000000003', 'Owner B', 'Owner B', 'meeting-owner-b@tenant.test', 'owner', 'owner', true, true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.meetings (
+  id, business_id, staff_id, title, date, start_time, status
+) VALUES (
+  'd5003000-0000-0000-0000-000000000001',
+  'd5002000-0000-0000-0000-000000000001',
+  'd5000000-0000-0000-0000-000000000001',
+  'Meeting action tenant guard regression',
+  CURRENT_DATE, TIME '10:00', 'completed'
+)
+ON CONFLICT (id) DO NOTHING;
+
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('d5000000-0000-0000-0000-000000000001');
+
+DO $test$
+DECLARE
+  v_action_id uuid;
+  v_task_id uuid;
+  v_task_id_again uuid;
+  v_task_count integer;
+  v_denied boolean := false;
+BEGIN
+  -- A business-A actor cannot assign a meeting action to a business-B staffer.
+  BEGIN
+    PERFORM public.save_meeting_action(
+      'd5003000-0000-0000-0000-000000000001',
+      'Must reject cross-tenant owner',
+      'd5000000-0000-0000-0000-000000000003',
+      CURRENT_DATE + 3,
+      'high'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL: save_meeting_action accepted a cross-tenant assignee';
+  END IF;
+  RAISE NOTICE 'PASS: cross-tenant meeting action assignment is denied';
+
+  -- Valid owner, due date and priority persist on the meeting action.
+  v_action_id := public.save_meeting_action(
+    'd5003000-0000-0000-0000-000000000001',
+    'Prepare the customer proposal',
+    'd5000000-0000-0000-0000-000000000002',
+    CURRENT_DATE + 5,
+    'urgent'
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.meeting_actions
+     WHERE id = v_action_id
+       AND business_id = 'd5002000-0000-0000-0000-000000000001'
+       AND assignee_id = 'd5000000-0000-0000-0000-000000000002'
+       AND due_date = CURRENT_DATE + 5
+       AND priority = 'urgent'
+       AND status = 'open'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: meeting action did not persist its owner, due date, priority and open state';
+  END IF;
+  RAISE NOTICE 'PASS: owner, due date and priority persist';
+
+  -- Even task promotion cannot be used to assign work across tenants.
+  v_denied := false;
+  BEGIN
+    PERFORM public.create_action_task(
+      v_action_id, 'Cross-tenant task assignment',
+      'd5000000-0000-0000-0000-000000000003',
+      CURRENT_DATE + 5, 'urgent'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL: create_action_task accepted a cross-tenant assignee';
+  END IF;
+  RAISE NOTICE 'PASS: cross-tenant task assignment is denied';
+
+  -- Promotion is a single task, and repeated requests return the same task id.
+  v_task_id := public.create_action_task(
+    v_action_id, 'Prepare the customer proposal',
+    'd5000000-0000-0000-0000-000000000002',
+    CURRENT_DATE + 5, 'urgent'
+  );
+  v_task_id_again := public.create_action_task(
+    v_action_id, 'Prepare the customer proposal',
+    'd5000000-0000-0000-0000-000000000002',
+    CURRENT_DATE + 5, 'urgent'
+  );
+
+  IF v_task_id IS NULL OR v_task_id_again IS DISTINCT FROM v_task_id THEN
+    RAISE EXCEPTION 'FAIL: repeated promotion did not return the original task';
+  END IF;
+
+  SELECT count(*) INTO v_task_count
+    FROM public.tasks
+   WHERE id = v_task_id
+     AND business_id = 'd5002000-0000-0000-0000-000000000001'
+     AND assignee_id = 'd5000000-0000-0000-0000-000000000002'
+     AND due_date = CURRENT_DATE + 5
+     AND priority = 'urgent';
+
+  IF v_task_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: expected exactly one correctly assigned task, found %', v_task_count;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.meeting_actions
+     WHERE id = v_action_id
+       AND task_id = v_task_id
+       AND status = 'in_progress'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: task is not linked back to its meeting action';
+  END IF;
+
+  RAISE NOTICE 'PASS: task promotion is idempotent and linked to the source action';
+END
+$test$;
+
+ROLLBACK;
