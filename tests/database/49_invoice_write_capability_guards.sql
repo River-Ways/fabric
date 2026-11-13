@@ -148,7 +148,36 @@ BEGIN
   IF v_paid <> 25 OR v_count <> 1 THEN
     RAISE EXCEPTION 'TEST FAIL: duplicate settlement changed paid amount or created duplicate accounting rows (paid %, rows %)', v_paid, v_count;
   END IF;
-  RAISE NOTICE 'PASS: service-role settlement is atomic and idempotent';
+
+  SELECT COUNT(*) INTO v_count FROM public.payments
+   WHERE invoice_id = v_invoice_id
+     AND reference = 'CAP-PAYSTACK-1'
+     AND provider = 'paystack'
+     AND provider_reference = 'CAP-PAYSTACK-1'
+     AND idempotency_key = 'paystack:CAP-PAYSTACK-1'
+     AND payment_type = 'invoice';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: provider accounting metadata missing from invoice settlement';
+  END IF;
+
+  v_second := public.record_invoice_payment(
+    v_invoice_id, 1000, 'paystack', 'CAP-PAYSTACK-OVERPAY',
+    'a4900000-0000-0000-0000-000000000020'
+  );
+  IF COALESCE((v_second->>'ok')::boolean, false) IS NOT TRUE
+     AND (v_second->>'error') = 'PAYMENT_EXCEEDS_BALANCE' THEN
+    NULL;
+  ELSE
+    RAISE EXCEPTION 'TEST FAIL: over-balance settlement was not rejected: %', v_second;
+  END IF;
+
+  SELECT amount_paid INTO v_paid FROM public.invoices WHERE id = v_invoice_id;
+  SELECT COUNT(*) INTO v_count FROM public.payments
+   WHERE invoice_id = v_invoice_id AND reference = 'CAP-PAYSTACK-OVERPAY';
+  IF v_paid <> 25 OR v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: rejected over-balance settlement mutated invoice/accounting state';
+  END IF;
+  RAISE NOTICE 'PASS: service-role settlement is atomic, idempotent, and over-balance safe';
 END;
 $service_test$;
 RESET ROLE;
