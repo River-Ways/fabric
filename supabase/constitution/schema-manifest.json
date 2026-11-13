@@ -1,3292 +1,3310 @@
 {
-  "counts": {
-    "tables": 541,
-    "views": 6
-  },
   "tables": [
     {
-      "defined_in": "010_accounting.sql",
-      "frontend_referenced": false,
+      "name": "account_balances",
       "kind": "table",
-      "name": "account_balances"
+      "defined_in": "010_accounting.sql",
+      "frontend_referenced": false
     },
     {
+      "name": "account_deletion_requests",
+      "kind": "table",
       "defined_in": "20260917090000_account_deletion_requests.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "account_deletion_requests"
+      "frontend_referenced": true
     },
     {
+      "name": "accounts",
+      "kind": "table",
       "defined_in": "010_accounting.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "accounts"
+      "frontend_referenced": true
     },
     {
+      "name": "achievements",
+      "kind": "table",
       "defined_in": "011_gamification.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "achievements"
+      "frontend_referenced": false
     },
     {
+      "name": "action_protocol_runs",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "action_protocol_runs"
+      "frontend_referenced": false
     },
     {
+      "name": "action_reversals",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "action_reversals"
+      "frontend_referenced": false
     },
     {
+      "name": "activity_timeline",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "activity_timeline"
+      "frontend_referenced": true
     },
     {
+      "name": "adaptive_experience_overrides",
+      "kind": "table",
       "defined_in": "069_four_reality_persona_intelligence.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "adaptive_experience_overrides"
+      "frontend_referenced": false
     },
     {
+      "name": "agent_guardrail_checks",
+      "kind": "table",
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "agent_guardrail_checks"
+      "frontend_referenced": false
     },
     {
+      "name": "ai_agent_logs",
+      "kind": "table",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "ai_agent_logs"
+      "frontend_referenced": false
     },
     {
+      "name": "ai_agents",
+      "kind": "table",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "ai_agents"
+      "frontend_referenced": true
     },
     {
+      "name": "ai_capability_authorities",
+      "kind": "table",
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "ai_capability_authorities"
+      "frontend_referenced": false
     },
     {
+      "name": "ai_memory_entries",
+      "kind": "table",
       "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "ai_memory_entries"
+      "frontend_referenced": true
     },
     {
+      "name": "ai_skill_definitions",
+      "kind": "table",
       "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "ai_skill_definitions"
+      "frontend_referenced": true
     },
     {
+      "name": "alert_action_map",
+      "kind": "table",
       "defined_in": "20260818150000_proactive_digest_alerts.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "alert_action_map"
+      "frontend_referenced": false
     },
     {
+      "name": "alert_history",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "alert_history"
+      "frontend_referenced": false
     },
     {
+      "name": "alert_rules",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "alert_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "analytics_events",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "analytics_events"
+      "frontend_referenced": true
     },
     {
+      "name": "analytics_summary",
+      "kind": "table",
       "defined_in": "037_analytics_events_system.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "analytics_summary"
+      "frontend_referenced": false
     },
     {
+      "name": "announcement_views",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "announcement_views"
+      "frontend_referenced": true
     },
     {
+      "name": "announcements",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "announcements"
+      "frontend_referenced": true
     },
     {
+      "name": "anomaly_events",
+      "kind": "table",
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "anomaly_events"
+      "frontend_referenced": true
     },
     {
+      "name": "api_keys",
+      "kind": "table",
       "defined_in": "015_api_webhooks.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "api_keys"
+      "frontend_referenced": true
     },
     {
+      "name": "api_request_logs",
+      "kind": "table",
       "defined_in": "015_api_webhooks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "api_request_logs"
+      "frontend_referenced": false
     },
     {
+      "name": "api_usage",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "api_usage"
+      "frontend_referenced": false
     },
     {
+      "name": "appointments",
+      "kind": "table",
       "defined_in": "043_signatures_appointments_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "appointments"
+      "frontend_referenced": true
     },
     {
+      "name": "approval_actions",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "approval_actions"
+      "frontend_referenced": true
     },
     {
+      "name": "approval_decisions",
+      "kind": "table",
       "defined_in": "017_requisitions_approvals.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "approval_decisions"
+      "frontend_referenced": true
     },
     {
+      "name": "approval_enforcement_logs",
+      "kind": "table",
       "defined_in": "070_enforcement_gate.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "approval_enforcement_logs"
+      "frontend_referenced": false
     },
     {
+      "name": "approval_levels",
+      "kind": "table",
       "defined_in": "017_requisitions_approvals.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "approval_levels"
+      "frontend_referenced": false
     },
     {
+      "name": "approval_rules",
+      "kind": "table",
       "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "approval_rules"
+      "frontend_referenced": true
     },
     {
+      "name": "approval_templates",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "approval_templates"
+      "frontend_referenced": false
     },
     {
+      "name": "approval_workflow_log",
+      "kind": "table",
       "defined_in": "017_requisitions_approvals.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "approval_workflow_log"
+      "frontend_referenced": false
     },
     {
+      "name": "approvals",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "approvals"
+      "frontend_referenced": true
     },
     {
+      "name": "asset_assignments",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "asset_assignments"
+      "frontend_referenced": false
     },
     {
+      "name": "asset_categories",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "asset_categories"
+      "frontend_referenced": true
     },
     {
+      "name": "asset_depreciation",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "asset_depreciation"
+      "frontend_referenced": false
     },
     {
+      "name": "assets",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "assets"
+      "frontend_referenced": true
     },
     {
+      "name": "attendance_events",
+      "kind": "table",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "attendance_events"
+      "frontend_referenced": false
     },
     {
+      "name": "attendance_policies",
+      "kind": "table",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "attendance_policies"
+      "frontend_referenced": true
     },
     {
+      "name": "attendance_records",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "attendance_records"
+      "frontend_referenced": true
     },
     {
+      "name": "attendance_settings",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "attendance_settings"
+      "frontend_referenced": false
     },
     {
+      "name": "attendance_summary",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "attendance_summary"
+      "frontend_referenced": false
     },
     {
+      "name": "attention_exceptions",
+      "kind": "table",
       "defined_in": "061_observer_exceptions_indexes.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "attention_exceptions"
+      "frontend_referenced": true
     },
     {
+      "name": "audit_logs",
+      "kind": "table",
       "defined_in": "056_trigger_based_audit_logging.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "audit_logs"
+      "frontend_referenced": true
     },
     {
+      "name": "auth_rate_limits",
+      "kind": "table",
       "defined_in": "zzz_auth_protocol_repair.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "auth_rate_limits"
+      "frontend_referenced": false
     },
     {
+      "name": "authority_graph",
+      "kind": "table",
       "defined_in": "064_org_memory_authority_multicompany.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "authority_graph"
+      "frontend_referenced": true
     },
     {
+      "name": "automation_logs",
+      "kind": "table",
       "defined_in": "007_automations.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "automation_logs"
+      "frontend_referenced": false
     },
     {
+      "name": "automation_proposals",
+      "kind": "table",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "automation_proposals"
+      "frontend_referenced": true
     },
     {
+      "name": "automation_runs",
+      "kind": "table",
       "defined_in": "20240101000001_automation_webhook_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "automation_runs"
+      "frontend_referenced": true
     },
     {
+      "name": "automations",
+      "kind": "table",
       "defined_in": "007_automations.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "automations"
+      "frontend_referenced": true
     },
     {
+      "name": "autonomy_actions",
+      "kind": "table",
       "defined_in": "20260825160000_governance_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "autonomy_actions"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_approval_requests",
+      "kind": "table",
       "defined_in": "20260909234000_thick_core_workflows.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_approval_requests"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_audit_events",
+      "kind": "table",
       "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_audit_events"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_bank_accounts",
+      "kind": "table",
       "defined_in": "20260909234500_thick_core_finance_governance.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_bank_accounts"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_bank_reconciliations",
+      "kind": "table",
       "defined_in": "20260909234500_thick_core_finance_governance.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_bank_reconciliations"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_budget_lines",
+      "kind": "table",
       "defined_in": "20260909234500_thick_core_finance_governance.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_budget_lines"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_budgets",
+      "kind": "table",
       "defined_in": "20260909234500_thick_core_finance_governance.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_budgets"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_compliance_controls",
+      "kind": "table",
       "defined_in": "20260909235500_thick_core_hr_payroll_compliance.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_compliance_controls"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_cost_centers",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_cost_centers"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_country_localizations",
+      "kind": "table",
       "defined_in": "20260909235000_thick_core_migration_and_localization.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_country_localizations"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_country_rules",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_country_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_document_links",
+      "kind": "table",
       "defined_in": "20260910001500_thick_core_procurement_sales_contracts.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_document_links"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_event_subscriptions",
+      "kind": "table",
       "defined_in": "20260909234000_thick_core_workflows.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_event_subscriptions"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_feature_contracts",
+      "kind": "table",
       "defined_in": "20260910000550_thick_core_runtime_contract.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_feature_contracts"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_financial_controls",
+      "kind": "table",
       "defined_in": "20260910000500_thick_core_financial_controls.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_financial_controls"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_fiscal_periods",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_fiscal_periods"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_goods_receipts",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_goods_receipts"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_import_jobs",
+      "kind": "table",
       "defined_in": "20260909235000_thick_core_migration_and_localization.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_import_jobs"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_integration_events",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_integration_events"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_inventory_ledger",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_inventory_ledger"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_order_fulfillments",
+      "kind": "table",
       "defined_in": "20260909234000_thick_core_workflows.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_order_fulfillments"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_payment_allocations",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_payment_allocations"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_payroll_lines",
+      "kind": "table",
       "defined_in": "20260909235500_thick_core_hr_payroll_compliance.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_payroll_lines"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_payroll_runs",
+      "kind": "table",
       "defined_in": "20260909235500_thick_core_hr_payroll_compliance.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_payroll_runs"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_reconciliation_runs",
+      "kind": "table",
       "defined_in": "20260910000500_thick_core_financial_controls.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_reconciliation_runs"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_stock_locations",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_stock_locations"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_stock_reconciliations",
+      "kind": "table",
       "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_stock_reconciliations"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_stock_reservations",
+      "kind": "table",
       "defined_in": "20260909234000_thick_core_workflows.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_stock_reservations"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_suppliers",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "avenize_suppliers"
+      "frontend_referenced": false
     },
     {
+      "name": "avenize_workflow_executions",
+      "kind": "table",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "avenize_workflow_executions"
+      "frontend_referenced": true
     },
     {
+      "name": "avenize_workflow_steps",
+      "kind": "table",
       "defined_in": "20260909234000_thick_core_workflows.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "avenize_workflow_steps"
+      "frontend_referenced": true
     },
     {
+      "name": "backup_runs",
+      "kind": "table",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "backup_runs"
+      "frontend_referenced": false
     },
     {
+      "name": "bank_accounts",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "bank_accounts"
+      "frontend_referenced": true
     },
     {
+      "name": "bank_transactions",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "bank_transactions"
+      "frontend_referenced": false
     },
     {
+      "name": "beta_feedback",
+      "kind": "table",
       "defined_in": "029_beta_testing_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "beta_feedback"
+      "frontend_referenced": true
     },
     {
+      "name": "board_committee_members",
+      "kind": "table",
       "defined_in": "20260822120000_governance_layer.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "board_committee_members"
+      "frontend_referenced": true
     },
     {
+      "name": "board_committees",
+      "kind": "table",
       "defined_in": "20260822120000_governance_layer.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "board_committees"
+      "frontend_referenced": true
     },
     {
+      "name": "board_conflicts",
+      "kind": "table",
       "defined_in": "20260822120000_governance_layer.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "board_conflicts"
+      "frontend_referenced": true
     },
     {
+      "name": "board_members",
+      "kind": "table",
       "defined_in": "20260818330000_board_members_seats_invites.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "board_members"
+      "frontend_referenced": true
     },
     {
+      "name": "board_resolutions",
+      "kind": "table",
       "defined_in": "20260822120000_governance_layer.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "board_resolutions"
+      "frontend_referenced": true
     },
     {
+      "name": "booking_conflicts",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "booking_conflicts"
+      "frontend_referenced": false
     },
     {
+      "name": "branches",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "branches"
+      "frontend_referenced": true
     },
     {
+      "name": "brand_assets",
+      "kind": "table",
       "defined_in": "022_business_branding.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "brand_assets"
+      "frontend_referenced": true
     },
     {
+      "name": "budget_allocations",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "budget_allocations"
+      "frontend_referenced": false
     },
     {
+      "name": "budget_transactions",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "budget_transactions"
+      "frontend_referenced": false
     },
     {
+      "name": "budgets",
+      "kind": "table",
       "defined_in": "20260825180000_live_gaps_repair.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "budgets"
+      "frontend_referenced": true
     },
     {
+      "name": "business_approval_config",
+      "kind": "table",
       "defined_in": "20260818170000_business_approval_config.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_approval_config"
+      "frontend_referenced": true
     },
     {
+      "name": "business_branding",
+      "kind": "table",
       "defined_in": "041_business_insert_policy.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_branding"
+      "frontend_referenced": true
     },
     {
+      "name": "business_digest_log",
+      "kind": "table",
       "defined_in": "20260818150000_proactive_digest_alerts.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "business_digest_log"
+      "frontend_referenced": false
     },
     {
+      "name": "business_email_domains",
+      "kind": "table",
       "defined_in": "20260822170000_resend_email_subsystem.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "business_email_domains"
+      "frontend_referenced": false
     },
     {
+      "name": "business_entitlements",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_entitlements"
+      "frontend_referenced": true
     },
     {
+      "name": "business_event_handlers",
+      "kind": "table",
       "defined_in": "058_business_event_bus.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "business_event_handlers"
+      "frontend_referenced": false
     },
     {
+      "name": "business_events",
+      "kind": "table",
       "defined_in": "058_business_event_bus.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_events"
+      "frontend_referenced": true
     },
     {
+      "name": "business_feature_overrides",
+      "kind": "table",
       "defined_in": "029_beta_testing_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_feature_overrides"
+      "frontend_referenced": true
     },
     {
+      "name": "business_health_scores",
+      "kind": "table",
       "defined_in": "093_business_health_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "business_health_scores"
+      "frontend_referenced": false
     },
     {
+      "name": "business_locations",
+      "kind": "table",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_locations"
+      "frontend_referenced": true
     },
     {
+      "name": "business_market_exposures",
+      "kind": "table",
       "defined_in": "20261003114706_country_market_analysis.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "business_market_exposures"
+      "frontend_referenced": false
     },
     {
+      "name": "business_object_fields",
+      "kind": "table",
       "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_object_fields"
+      "frontend_referenced": true
     },
     {
+      "name": "business_object_relations",
+      "kind": "table",
       "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_object_relations"
+      "frontend_referenced": true
     },
     {
+      "name": "business_object_views",
+      "kind": "table",
       "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_object_views"
+      "frontend_referenced": true
     },
     {
+      "name": "business_objects",
+      "kind": "table",
       "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_objects"
+      "frontend_referenced": true
     },
     {
+      "name": "business_ontology",
+      "kind": "table",
       "defined_in": "060_context_graph_ontology_trust.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "business_ontology"
+      "frontend_referenced": false
     },
     {
+      "name": "business_product_entitlements",
+      "kind": "table",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "business_product_entitlements"
+      "frontend_referenced": false
     },
     {
+      "name": "business_risks",
+      "kind": "table",
       "defined_in": "095_risk_register.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_risks"
+      "frontend_referenced": true
     },
     {
+      "name": "business_subscriptions",
+      "kind": "table",
       "defined_in": "042_push_subscriptions.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "business_subscriptions"
+      "frontend_referenced": true
     },
     {
+      "name": "businesses",
+      "kind": "table",
       "defined_in": "041_business_insert_policy.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "businesses"
+      "frontend_referenced": true
     },
     {
+      "name": "calibration_records",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "calibration_records"
+      "frontend_referenced": false
     },
     {
+      "name": "capture_attachments",
+      "kind": "table",
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "capture_attachments"
+      "frontend_referenced": false
     },
     {
+      "name": "cashflow",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "cashflow"
+      "frontend_referenced": true
     },
     {
+      "name": "cashflow_entries",
+      "kind": "table",
       "defined_in": "004_tasks_merit_cashflow.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "cashflow_entries"
+      "frontend_referenced": false
     },
     {
+      "name": "challenge_completions",
+      "kind": "table",
       "defined_in": "011_gamification.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "challenge_completions"
+      "frontend_referenced": false
     },
     {
+      "name": "channel_members",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "channel_members"
+      "frontend_referenced": true
     },
     {
+      "name": "channel_reads",
+      "kind": "table",
       "defined_in": "005_chat.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "channel_reads"
+      "frontend_referenced": false
     },
     {
+      "name": "channels",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "channels"
+      "frontend_referenced": true
     },
     {
+      "name": "chat_conversations",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "chat_conversations"
+      "frontend_referenced": true
     },
     {
+      "name": "chat_messages",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "chat_messages"
+      "frontend_referenced": true
     },
     {
+      "name": "circuit_breaker_events",
+      "kind": "table",
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "circuit_breaker_events"
+      "frontend_referenced": false
     },
     {
+      "name": "claims",
+      "kind": "table",
       "defined_in": "060_context_graph_ontology_trust.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "claims"
+      "frontend_referenced": false
     },
     {
+      "name": "clients",
+      "kind": "table",
       "defined_in": "043_signatures_appointments_schema.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "clients"
+      "frontend_referenced": false
     },
     {
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
-      "frontend_referenced": true,
+      "name": "comment_attachments",
       "kind": "table",
-      "name": "comment_attachments"
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "frontend_referenced": true
     },
     {
+      "name": "comments",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "comments"
+      "frontend_referenced": true
     },
     {
+      "name": "commercial_prices",
+      "kind": "table",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "commercial_prices"
+      "frontend_referenced": true
     },
     {
+      "name": "commercial_products",
+      "kind": "table",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "commercial_products"
+      "frontend_referenced": false
     },
     {
+      "name": "commission_plans",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "commission_plans"
+      "frontend_referenced": false
     },
     {
+      "name": "commission_rules",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "commission_rules"
+      "frontend_referenced": true
     },
     {
+      "name": "commissions",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "commissions"
+      "frontend_referenced": true
     },
     {
+      "name": "company_documents",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "company_documents"
+      "frontend_referenced": true
     },
     {
+      "name": "company_entities",
+      "kind": "table",
       "defined_in": "064_org_memory_authority_multicompany.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "company_entities"
+      "frontend_referenced": false
     },
     {
+      "name": "company_home_blocks",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "company_home_blocks"
+      "frontend_referenced": false
     },
     {
+      "name": "compliance_items",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "compliance_items"
+      "frontend_referenced": true
     },
     {
+      "name": "configuration_changes",
+      "kind": "table",
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "configuration_changes"
+      "frontend_referenced": false
     },
     {
+      "name": "configuration_versions",
+      "kind": "table",
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "configuration_versions"
+      "frontend_referenced": false
     },
     {
+      "name": "contacts",
+      "kind": "table",
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "contacts"
+      "frontend_referenced": true
     },
     {
+      "name": "content_opportunities",
+      "kind": "table",
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "content_opportunities"
+      "frontend_referenced": true
     },
     {
+      "name": "control_plane_objects",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "control_plane_objects"
+      "frontend_referenced": false
     },
     {
+      "name": "copilot_messages",
+      "kind": "table",
       "defined_in": "20260819040000_copilot_governance.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "copilot_messages"
+      "frontend_referenced": true
     },
     {
+      "name": "cost_allocations",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "cost_allocations"
+      "frontend_referenced": false
     },
     {
+      "name": "cost_centers",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "cost_centers"
+      "frontend_referenced": true
     },
     {
+      "name": "cost_governor_limits",
+      "kind": "table",
       "defined_in": "20260824170000_cost_governor.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "cost_governor_limits"
+      "frontend_referenced": false
     },
     {
+      "name": "country_market_metrics",
+      "kind": "table",
       "defined_in": "20261003114706_country_market_analysis.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "country_market_metrics"
+      "frontend_referenced": false
     },
     {
+      "name": "country_market_profiles",
+      "kind": "table",
       "defined_in": "20261003114706_country_market_analysis.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "country_market_profiles"
+      "frontend_referenced": false
     },
     {
+      "name": "creditors",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "creditors"
+      "frontend_referenced": true
     },
     {
+      "name": "crm_configurations",
+      "kind": "table",
       "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "crm_configurations"
+      "frontend_referenced": true
     },
     {
+      "name": "crm_pipeline_stages",
+      "kind": "table",
       "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "crm_pipeline_stages"
+      "frontend_referenced": true
     },
     {
+      "name": "currency_balances",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "currency_balances"
+      "frontend_referenced": false
     },
     {
+      "name": "currency_catalog",
+      "kind": "table",
       "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "currency_catalog"
+      "frontend_referenced": false
     },
     {
+      "name": "custom_domains",
+      "kind": "table",
       "defined_in": "022_business_branding.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "custom_domains"
+      "frontend_referenced": false
     },
     {
+      "name": "customer_cost_ledger",
+      "kind": "table",
       "defined_in": "20260824170000_cost_governor.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "customer_cost_ledger"
+      "frontend_referenced": false
     },
     {
+      "name": "customer_risk_scores",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "customer_risk_scores"
+      "frontend_referenced": false
     },
     {
+      "name": "customer_success_accounts",
+      "kind": "table",
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "customer_success_accounts"
+      "frontend_referenced": true
     },
     {
+      "name": "customer_success_actions",
+      "kind": "table",
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "customer_success_actions"
+      "frontend_referenced": true
     },
     {
+      "name": "daily_challenges",
+      "kind": "table",
       "defined_in": "011_gamification.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "daily_challenges"
+      "frontend_referenced": false
     },
     {
+      "name": "daily_time_summaries",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "daily_time_summaries"
+      "frontend_referenced": true
     },
     {
+      "name": "dashboard_widgets",
+      "kind": "table",
       "defined_in": "019_reports_analytics.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "dashboard_widgets"
+      "frontend_referenced": false
     },
     {
+      "name": "dashboards",
+      "kind": "table",
       "defined_in": "019_reports_analytics.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "dashboards"
+      "frontend_referenced": false
     },
     {
+      "name": "data_exports",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "data_exports"
+      "frontend_referenced": true
     },
     {
+      "name": "data_quality_checks",
+      "kind": "table",
       "defined_in": "060_context_graph_ontology_trust.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "data_quality_checks"
+      "frontend_referenced": false
     },
     {
+      "name": "dead_workflow_findings",
+      "kind": "table",
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "dead_workflow_findings"
+      "frontend_referenced": false
     },
     {
+      "name": "deal_analytics",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "deal_analytics"
+      "frontend_referenced": true
     },
     {
+      "name": "deals",
+      "kind": "table",
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "deals"
+      "frontend_referenced": true
     },
     {
+      "name": "debtors",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "debtors"
+      "frontend_referenced": true
     },
     {
+      "name": "decision_audit_log",
+      "kind": "table",
       "defined_in": "20261003150600_native_decision_audit_log.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "decision_audit_log"
+      "frontend_referenced": false
     },
     {
+      "name": "decision_log",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "decision_log"
+      "frontend_referenced": false
     },
     {
+      "name": "decision_records",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "decision_records"
+      "frontend_referenced": false
     },
     {
+      "name": "decisions",
+      "kind": "table",
       "defined_in": "064_org_memory_authority_multicompany.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "decisions"
+      "frontend_referenced": true
     },
     {
+      "name": "delivery_orders",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "delivery_orders"
+      "frontend_referenced": true
     },
     {
+      "name": "demand_activity",
+      "kind": "table",
       "defined_in": "zzzaaa_demand_capture.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "demand_activity"
+      "frontend_referenced": true
     },
     {
+      "name": "department_members",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "department_members"
+      "frontend_referenced": false
     },
     {
+      "name": "departments",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "departments"
+      "frontend_referenced": true
     },
     {
+      "name": "diagnosis_rules",
+      "kind": "table",
       "defined_in": "20260818220000_business_brain.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "diagnosis_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "discovery_brand_checks",
+      "kind": "table",
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "discovery_brand_checks"
+      "frontend_referenced": true
     },
     {
+      "name": "discovery_brand_truths",
+      "kind": "table",
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "discovery_brand_truths"
+      "frontend_referenced": false
     },
     {
+      "name": "discovery_content",
+      "kind": "table",
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "discovery_content"
+      "frontend_referenced": false
     },
     {
+      "name": "discovery_observations",
+      "kind": "table",
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "discovery_observations"
+      "frontend_referenced": false
     },
     {
+      "name": "discovery_referrals",
+      "kind": "table",
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "discovery_referrals"
+      "frontend_referenced": true
     },
     {
+      "name": "discovery_targets",
+      "kind": "table",
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "discovery_targets"
+      "frontend_referenced": true
     },
     {
+      "name": "document_folders",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "document_folders"
+      "frontend_referenced": true
     },
     {
+      "name": "documents",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "documents"
+      "frontend_referenced": true
     },
     {
+      "name": "duplicate_automation_findings",
+      "kind": "table",
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "duplicate_automation_findings"
+      "frontend_referenced": false
     },
     {
+      "name": "e_invoices",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "e_invoices"
+      "frontend_referenced": false
     },
     {
+      "name": "email_bounces",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_bounces"
+      "frontend_referenced": false
     },
     {
+      "name": "email_campaigns",
+      "kind": "table",
       "defined_in": "009_email_campaigns.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "email_campaigns"
+      "frontend_referenced": true
     },
     {
+      "name": "email_clicks",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_clicks"
+      "frontend_referenced": false
     },
     {
+      "name": "email_contacts",
+      "kind": "table",
       "defined_in": "009_email_campaigns.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "email_contacts"
+      "frontend_referenced": true
     },
     {
+      "name": "email_events",
+      "kind": "table",
       "defined_in": "20260822170000_resend_email_subsystem.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_events"
+      "frontend_referenced": false
     },
     {
+      "name": "email_link_clicks",
+      "kind": "table",
       "defined_in": "009_email_campaigns.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_link_clicks"
+      "frontend_referenced": false
     },
     {
+      "name": "email_sends",
+      "kind": "table",
       "defined_in": "009_email_campaigns.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_sends"
+      "frontend_referenced": false
     },
     {
+      "name": "email_sequence_enrollments",
+      "kind": "table",
       "defined_in": "009_email_campaigns.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_sequence_enrollments"
+      "frontend_referenced": false
     },
     {
+      "name": "email_sequence_steps",
+      "kind": "table",
       "defined_in": "009_email_campaigns.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_sequence_steps"
+      "frontend_referenced": false
     },
     {
+      "name": "email_sequences",
+      "kind": "table",
       "defined_in": "009_email_campaigns.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_sequences"
+      "frontend_referenced": false
     },
     {
+      "name": "email_templates",
+      "kind": "table",
       "defined_in": "20260101000001_email_templates.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_templates"
+      "frontend_referenced": false
     },
     {
+      "name": "email_variables",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "email_variables"
+      "frontend_referenced": false
     },
     {
+      "name": "emails",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "emails"
+      "frontend_referenced": false
     },
     {
+      "name": "entity_freshness",
+      "kind": "table",
       "defined_in": "20260825180000_live_gaps_repair.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "entity_freshness"
+      "frontend_referenced": true
     },
     {
+      "name": "entity_relationships",
+      "kind": "table",
       "defined_in": "060_context_graph_ontology_trust.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "entity_relationships"
+      "frontend_referenced": false
     },
     {
+      "name": "equipment",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "equipment"
+      "frontend_referenced": true
     },
     {
+      "name": "escalation_paths",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "escalation_paths"
+      "frontend_referenced": false
     },
     {
+      "name": "escalation_rules",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "escalation_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "event_analytics",
+      "kind": "table",
       "defined_in": "020_events.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "event_analytics"
+      "frontend_referenced": false
     },
     {
+      "name": "event_emails",
+      "kind": "table",
       "defined_in": "020_events.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "event_emails"
+      "frontend_referenced": false
     },
     {
+      "name": "event_participants",
+      "kind": "table",
       "defined_in": "013_notifications_calendar.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "event_participants"
+      "frontend_referenced": false
     },
     {
+      "name": "event_registrations",
+      "kind": "table",
       "defined_in": "020_events.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "event_registrations"
+      "frontend_referenced": false
     },
     {
+      "name": "event_sessions",
+      "kind": "table",
       "defined_in": "020_events.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "event_sessions"
+      "frontend_referenced": false
     },
     {
+      "name": "event_types",
+      "kind": "table",
       "defined_in": "020_events.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "event_types"
+      "frontend_referenced": false
     },
     {
+      "name": "event_waitlist",
+      "kind": "table",
       "defined_in": "020_events.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "event_waitlist"
+      "frontend_referenced": false
     },
     {
+      "name": "events",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "events"
+      "frontend_referenced": true
     },
     {
+      "name": "exchange_rates",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "exchange_rates"
+      "frontend_referenced": true
     },
     {
+      "name": "expense_categories",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "expense_categories"
+      "frontend_referenced": true
     },
     {
+      "name": "expense_claims",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "expense_claims"
+      "frontend_referenced": true
     },
     {
+      "name": "feature_adoption",
+      "kind": "table",
       "defined_in": "037_analytics_events_system.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "feature_adoption"
+      "frontend_referenced": false
     },
     {
+      "name": "feature_flags",
+      "kind": "table",
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "feature_flags"
+      "frontend_referenced": true
     },
     {
+      "name": "feature_tips",
+      "kind": "table",
       "defined_in": "011_gamification.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "feature_tips"
+      "frontend_referenced": false
     },
     {
+      "name": "field_visit_events",
+      "kind": "table",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "field_visit_events"
+      "frontend_referenced": false
     },
     {
+      "name": "field_visits",
+      "kind": "table",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "field_visits"
+      "frontend_referenced": true
     },
     {
+      "name": "file_access",
+      "kind": "table",
       "defined_in": "013_notifications_calendar.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "file_access"
+      "frontend_referenced": false
     },
     {
+      "name": "file_attachments",
+      "kind": "table",
       "defined_in": "013_notifications_calendar.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "file_attachments"
+      "frontend_referenced": true
     },
     {
+      "name": "four_reality_assessments",
+      "kind": "table",
       "defined_in": "069_four_reality_persona_intelligence.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "four_reality_assessments"
+      "frontend_referenced": false
     },
     {
+      "name": "friction_metrics",
+      "kind": "table",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "friction_metrics"
+      "frontend_referenced": false
     },
     {
+      "name": "functional_role_tools",
+      "kind": "table",
       "defined_in": "027_functional_roles.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "functional_role_tools"
+      "frontend_referenced": true
     },
     {
+      "name": "functional_roles",
+      "kind": "table",
       "defined_in": "027_functional_roles.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "functional_roles"
+      "frontend_referenced": true
     },
     {
+      "name": "goods_receipt_lines",
+      "kind": "table",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "goods_receipt_lines"
+      "frontend_referenced": true
     },
     {
+      "name": "goods_receipts",
+      "kind": "table",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "goods_receipts"
+      "frontend_referenced": true
     },
     {
+      "name": "governance_audit_log",
+      "kind": "table",
       "defined_in": "20260825160000_governance_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "governance_audit_log"
+      "frontend_referenced": false
     },
     {
+      "name": "governance_events",
+      "kind": "table",
       "defined_in": "20260825160000_governance_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "governance_events"
+      "frontend_referenced": false
     },
     {
+      "name": "governance_incidents",
+      "kind": "table",
       "defined_in": "20260825160000_governance_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "governance_incidents"
+      "frontend_referenced": false
     },
     {
+      "name": "governance_reports",
+      "kind": "table",
       "defined_in": "20260825160000_governance_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "governance_reports"
+      "frontend_referenced": false
     },
     {
+      "name": "handoffs",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "handoffs"
+      "frontend_referenced": false
     },
     {
+      "name": "health_metric_map",
+      "kind": "table",
       "defined_in": "093_business_health_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "health_metric_map"
+      "frontend_referenced": false
     },
     {
+      "name": "heartbeat_logs",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "heartbeat_logs"
+      "frontend_referenced": false
     },
     {
+      "name": "heartbeats",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "heartbeats"
+      "frontend_referenced": true
     },
     {
+      "name": "home_block_comments",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "home_block_comments"
+      "frontend_referenced": false
     },
     {
+      "name": "home_block_reactions",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "home_block_reactions"
+      "frontend_referenced": false
     },
     {
+      "name": "human_decisions",
+      "kind": "table",
       "defined_in": "20260825160000_governance_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "human_decisions"
+      "frontend_referenced": false
     },
     {
+      "name": "incident_timeline",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "incident_timeline"
+      "frontend_referenced": false
     },
     {
+      "name": "incidents",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "incidents"
+      "frontend_referenced": true
     },
     {
+      "name": "integration_sync_logs",
+      "kind": "table",
       "defined_in": "015_api_webhooks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "integration_sync_logs"
+      "frontend_referenced": false
     },
     {
+      "name": "integrations",
+      "kind": "table",
       "defined_in": "015_api_webhooks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "integrations"
+      "frontend_referenced": false
     },
     {
+      "name": "integrity_findings",
+      "kind": "table",
       "defined_in": "20260821140000_restore_meeting_analytics_and_self_healing_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "integrity_findings"
+      "frontend_referenced": false
     },
     {
+      "name": "integrity_repairs",
+      "kind": "table",
       "defined_in": "20260821140000_restore_meeting_analytics_and_self_healing_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "integrity_repairs"
+      "frontend_referenced": false
     },
     {
+      "name": "integrity_rules",
+      "kind": "table",
       "defined_in": "20260821140000_restore_meeting_analytics_and_self_healing_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "integrity_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "intelligence_notification_log",
+      "kind": "table",
       "defined_in": "099_intelligence_notifications.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "intelligence_notification_log"
+      "frontend_referenced": false
     },
     {
+      "name": "intercompany_transactions",
+      "kind": "table",
       "defined_in": "064_org_memory_authority_multicompany.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "intercompany_transactions"
+      "frontend_referenced": false
     },
     {
+      "name": "inventory",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "inventory"
+      "frontend_referenced": false
     },
     {
+      "name": "inventory_categories",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "inventory_categories"
+      "frontend_referenced": false
     },
     {
+      "name": "invites",
+      "kind": "table",
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "invites"
+      "frontend_referenced": true
     },
     {
+      "name": "invoice_items",
+      "kind": "table",
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "invoice_items"
+      "frontend_referenced": true
     },
     {
+      "name": "invoices",
+      "kind": "table",
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "invoices"
+      "frontend_referenced": true
     },
     {
+      "name": "issues",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "issues"
+      "frontend_referenced": true
     },
     {
+      "name": "job_applications",
+      "kind": "table",
       "defined_in": "032_fix_plan_pricing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "job_applications"
+      "frontend_referenced": true
     },
     {
+      "name": "job_postings",
+      "kind": "table",
       "defined_in": "032_fix_plan_pricing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "job_postings"
+      "frontend_referenced": true
     },
     {
+      "name": "job_titles",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "job_titles"
+      "frontend_referenced": false
     },
     {
+      "name": "job_types",
+      "kind": "table",
       "defined_in": "026_job_types.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "job_types"
+      "frontend_referenced": true
     },
     {
+      "name": "jobs",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "jobs"
+      "frontend_referenced": true
     },
     {
+      "name": "journal_entries",
+      "kind": "table",
       "defined_in": "010_accounting.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "journal_entries"
+      "frontend_referenced": true
     },
     {
+      "name": "journal_lines",
+      "kind": "table",
       "defined_in": "010_accounting.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "journal_lines"
+      "frontend_referenced": true
     },
     {
+      "name": "kb_page_comments",
+      "kind": "table",
       "defined_in": "006_knowledge_base.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "kb_page_comments"
+      "frontend_referenced": false
     },
     {
+      "name": "kb_page_permissions",
+      "kind": "table",
       "defined_in": "006_knowledge_base.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "kb_page_permissions"
+      "frontend_referenced": false
     },
     {
+      "name": "kb_page_versions",
+      "kind": "table",
       "defined_in": "006_knowledge_base.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "kb_page_versions"
+      "frontend_referenced": true
     },
     {
+      "name": "kb_pages",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "kb_pages"
+      "frontend_referenced": true
     },
     {
+      "name": "kb_spaces",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "kb_spaces"
+      "frontend_referenced": true
     },
     {
+      "name": "kb_templates",
+      "kind": "table",
       "defined_in": "006_knowledge_base.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "kb_templates"
+      "frontend_referenced": false
     },
     {
+      "name": "key_results",
+      "kind": "table",
       "defined_in": "094_okr_engine.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "key_results"
+      "frontend_referenced": true
     },
     {
+      "name": "kpi_metrics",
+      "kind": "table",
       "defined_in": "019_reports_analytics.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "kpi_metrics"
+      "frontend_referenced": true
     },
     {
+      "name": "lab_samples",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "lab_samples"
+      "frontend_referenced": true
     },
     {
+      "name": "lab_tests",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "lab_tests"
+      "frontend_referenced": false
     },
     {
+      "name": "lead_requests",
+      "kind": "table",
       "defined_in": "zzzaaa_demand_capture.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "lead_requests"
+      "frontend_referenced": true
     },
     {
+      "name": "leads",
+      "kind": "table",
       "defined_in": "041_business_insert_policy.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "leads"
+      "frontend_referenced": true
     },
     {
+      "name": "lease_agreements",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "lease_agreements"
+      "frontend_referenced": true
     },
     {
+      "name": "leave_balances",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "leave_balances"
+      "frontend_referenced": true
     },
     {
+      "name": "leave_request_history",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "leave_request_history"
+      "frontend_referenced": false
     },
     {
+      "name": "leave_requests",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "leave_requests"
+      "frontend_referenced": true
     },
     {
+      "name": "leave_types",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "leave_types"
+      "frontend_referenced": true
     },
     {
+      "name": "legal_cases",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "legal_cases"
+      "frontend_referenced": true
     },
     {
+      "name": "legal_contracts",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "legal_contracts"
+      "frontend_referenced": true
     },
     {
+      "name": "legal_entities",
+      "kind": "table",
       "defined_in": "20260926224005_global_business_structure_v1.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "legal_entities"
+      "frontend_referenced": true
     },
     {
+      "name": "legal_obligations",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "legal_obligations"
+      "frontend_referenced": true
     },
     {
+      "name": "liabilities",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "liabilities"
+      "frontend_referenced": true
     },
     {
+      "name": "loan_repayments",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "loan_repayments"
+      "frontend_referenced": false
     },
     {
+      "name": "loans",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "loans"
+      "frontend_referenced": true
     },
     {
+      "name": "maintenance_records",
+      "kind": "table",
       "defined_in": "054_maintenance_unification.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "maintenance_records"
+      "frontend_referenced": false
     },
     {
+      "name": "maintenance_requests",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "maintenance_requests"
+      "frontend_referenced": true
     },
     {
+      "name": "maintenance_schedules",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "maintenance_schedules"
+      "frontend_referenced": false
     },
     {
+      "name": "market_benchmarks",
+      "kind": "table",
       "defined_in": "063_intelligence_domains.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "market_benchmarks"
+      "frontend_referenced": false
     },
     {
+      "name": "market_intelligence_signals",
+      "kind": "table",
       "defined_in": "20260818000000_create_market_intelligence_signals.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "market_intelligence_signals"
+      "frontend_referenced": true
     },
     {
+      "name": "market_voice_observations",
+      "kind": "table",
       "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "market_voice_observations"
+      "frontend_referenced": true
     },
     {
+      "name": "marketplace_fee_schedules",
+      "kind": "table",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "marketplace_fee_schedules"
+      "frontend_referenced": false
     },
     {
+      "name": "meeting_actions",
+      "kind": "table",
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meeting_actions"
+      "frontend_referenced": true
     },
     {
+      "name": "meeting_captures",
+      "kind": "table",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meeting_captures"
+      "frontend_referenced": true
     },
     {
+      "name": "meeting_chat_messages",
+      "kind": "table",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meeting_chat_messages"
+      "frontend_referenced": true
     },
     {
+      "name": "meeting_decisions",
+      "kind": "table",
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meeting_decisions"
+      "frontend_referenced": true
     },
     {
+      "name": "meeting_media",
+      "kind": "table",
       "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meeting_media"
+      "frontend_referenced": true
     },
     {
+      "name": "meeting_participant_events",
+      "kind": "table",
       "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meeting_participant_events"
+      "frontend_referenced": true
     },
     {
+      "name": "meeting_participants",
+      "kind": "table",
       "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meeting_participants"
+      "frontend_referenced": true
     },
     {
+      "name": "meeting_reports",
+      "kind": "table",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "meeting_reports"
+      "frontend_referenced": false
     },
     {
+      "name": "meeting_summaries",
+      "kind": "table",
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "meeting_summaries"
+      "frontend_referenced": false
     },
     {
+      "name": "meeting_transcripts",
+      "kind": "table",
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meeting_transcripts"
+      "frontend_referenced": true
     },
     {
+      "name": "meetings",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "meetings"
+      "frontend_referenced": true
     },
     {
+      "name": "merit_entries",
+      "kind": "table",
       "defined_in": "004_tasks_merit_cashflow.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "merit_entries"
+      "frontend_referenced": true
     },
     {
+      "name": "message_reactions",
+      "kind": "table",
       "defined_in": "005_chat.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "message_reactions"
+      "frontend_referenced": true
     },
     {
+      "name": "messages",
+      "kind": "table",
       "defined_in": "005_chat.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "messages"
+      "frontend_referenced": true
     },
     {
+      "name": "metric_definitions",
+      "kind": "table",
       "defined_in": "086_metric_registry_and_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "metric_definitions"
+      "frontend_referenced": false
     },
     {
+      "name": "migration_jobs",
+      "kind": "table",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "migration_jobs"
+      "frontend_referenced": true
     },
     {
+      "name": "module_plan_tiers",
+      "kind": "table",
       "defined_in": "20260101000005_two_flag_module_gate.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "module_plan_tiers"
+      "frontend_referenced": false
     },
     {
+      "name": "module_status",
+      "kind": "table",
       "defined_in": "20260101000005_two_flag_module_gate.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "module_status"
+      "frontend_referenced": false
     },
     {
+      "name": "module_value_propositions",
+      "kind": "table",
       "defined_in": "20260818190000_feature_discovery.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "module_value_propositions"
+      "frontend_referenced": false
     },
     {
+      "name": "monitor_checks",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "monitor_checks"
+      "frontend_referenced": false
     },
     {
+      "name": "monitors",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "monitors"
+      "frontend_referenced": true
     },
     {
+      "name": "notification_preferences",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "notification_preferences"
+      "frontend_referenced": true
     },
     {
+      "name": "notification_templates",
+      "kind": "table",
       "defined_in": "036_notifications_system.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "notification_templates"
+      "frontend_referenced": false
     },
     {
+      "name": "notifications",
+      "kind": "table",
       "defined_in": "20240101000001_automation_webhook_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "notifications"
+      "frontend_referenced": true
     },
     {
+      "name": "onboarding_progress",
+      "kind": "table",
       "defined_in": "011_gamification.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "onboarding_progress"
+      "frontend_referenced": false
     },
     {
+      "name": "operating_units",
+      "kind": "table",
       "defined_in": "20260926224005_global_business_structure_v1.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "operating_units"
+      "frontend_referenced": true
     },
     {
+      "name": "operational_intelligence_case_actions",
+      "kind": "table",
       "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "operational_intelligence_case_actions"
+      "frontend_referenced": true
     },
     {
+      "name": "operational_intelligence_cases",
+      "kind": "table",
       "defined_in": "20260914221000_operational_intelligence_desks.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "operational_intelligence_cases"
+      "frontend_referenced": true
     },
     {
+      "name": "operational_intelligence_escalation_rules",
+      "kind": "table",
       "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "operational_intelligence_escalation_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "operational_intelligence_escalations",
+      "kind": "table",
       "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "operational_intelligence_escalations"
+      "frontend_referenced": false
     },
     {
+      "name": "operational_intelligence_saved_views",
+      "kind": "table",
       "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "operational_intelligence_saved_views"
+      "frontend_referenced": false
     },
     {
+      "name": "organization_data_retention_policies",
+      "kind": "table",
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "organization_data_retention_policies"
+      "frontend_referenced": true
     },
     {
+      "name": "organization_legal_holds",
+      "kind": "table",
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "organization_legal_holds"
+      "frontend_referenced": true
     },
     {
+      "name": "organization_memberships",
+      "kind": "table",
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "organization_memberships"
+      "frontend_referenced": true
     },
     {
+      "name": "organizational_memory",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "organizational_memory"
+      "frontend_referenced": true
     },
     {
+      "name": "organizations",
+      "kind": "table",
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "organizations"
+      "frontend_referenced": true
     },
     {
+      "name": "organogram_nodes",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "organogram_nodes"
+      "frontend_referenced": false
     },
     {
+      "name": "otp_requests",
+      "kind": "table",
       "defined_in": "20260101000003_sms_tables.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "otp_requests"
+      "frontend_referenced": false
     },
     {
+      "name": "payment_gateways",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "payment_gateways"
+      "frontend_referenced": false
     },
     {
+      "name": "payment_links",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "payment_links"
+      "frontend_referenced": false
     },
     {
+      "name": "payment_providers",
+      "kind": "table",
       "defined_in": "057_multi_currency_and_payment_rails.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "payment_providers"
+      "frontend_referenced": false
     },
     {
+      "name": "payment_refunds",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "payment_refunds"
+      "frontend_referenced": false
     },
     {
+      "name": "payment_requests",
+      "kind": "table",
       "defined_in": "20260822125000_manual_payment_flow.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "payment_requests"
+      "frontend_referenced": false
     },
     {
+      "name": "payment_transactions",
+      "kind": "table",
       "defined_in": "20260822150000_payment_provider_ledger.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "payment_transactions"
+      "frontend_referenced": false
     },
     {
+      "name": "payment_webhook_events",
+      "kind": "table",
       "defined_in": "20260822150000_payment_provider_ledger.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "payment_webhook_events"
+      "frontend_referenced": false
     },
     {
+      "name": "payments",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "payments"
+      "frontend_referenced": true
     },
     {
+      "name": "payroll_entries_legacy_archive",
+      "kind": "table",
+      "defined_in": "20260818130000_reconcile_duplicate_tables.sql",
+      "frontend_referenced": false
+    },
+    {
+      "name": "payroll_items",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "payroll_items"
+      "frontend_referenced": true
     },
     {
+      "name": "payroll_records",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "payroll_records"
+      "frontend_referenced": true
     },
     {
+      "name": "payroll_runs",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "payroll_runs"
+      "frontend_referenced": true
     },
     {
+      "name": "paystack_plan_mappings",
+      "kind": "table",
       "defined_in": "20260927100000_paystack_plan_catalog.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "paystack_plan_mappings"
+      "frontend_referenced": false
     },
     {
+      "name": "performance_reviews",
+      "kind": "table",
       "defined_in": "032_fix_plan_pricing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "performance_reviews"
+      "frontend_referenced": true
     },
     {
+      "name": "persona_discovery_iterations",
+      "kind": "table",
       "defined_in": "069_four_reality_persona_intelligence.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "persona_discovery_iterations"
+      "frontend_referenced": true
     },
     {
+      "name": "persona_journeys",
+      "kind": "table",
       "defined_in": "069_four_reality_persona_intelligence.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "persona_journeys"
+      "frontend_referenced": true
     },
     {
+      "name": "persona_need_signals",
+      "kind": "table",
       "defined_in": "069_four_reality_persona_intelligence.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "persona_need_signals"
+      "frontend_referenced": true
     },
     {
+      "name": "persona_profiles",
+      "kind": "table",
       "defined_in": "069_four_reality_persona_intelligence.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "persona_profiles"
+      "frontend_referenced": true
     },
     {
+      "name": "pipeline_stages",
+      "kind": "table",
       "defined_in": "026_job_types.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "pipeline_stages"
+      "frontend_referenced": false
     },
     {
+      "name": "plan_pricing",
+      "kind": "table",
       "defined_in": "032_fix_plan_pricing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "plan_pricing"
+      "frontend_referenced": true
     },
     {
+      "name": "platform_activity_events",
+      "kind": "table",
       "defined_in": "20260821150000_riverways_activity_ops.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_activity_events"
+      "frontend_referenced": false
     },
     {
+      "name": "platform_admins",
+      "kind": "table",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_admins"
+      "frontend_referenced": false
     },
     {
+      "name": "platform_alert_thresholds",
+      "kind": "table",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_alert_thresholds"
+      "frontend_referenced": false
     },
     {
+      "name": "platform_error_events",
+      "kind": "table",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_error_events"
+      "frontend_referenced": false
     },
     {
+      "name": "platform_error_ingest_limits",
+      "kind": "table",
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "frontend_referenced": false
+    },
+    {
+      "name": "platform_feature_catalog",
+      "kind": "table",
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "frontend_referenced": false
+    },
+    {
+      "name": "platform_incident_investigations",
+      "kind": "table",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "platform_incident_investigations"
+      "frontend_referenced": true
     },
     {
+      "name": "platform_incidents",
+      "kind": "table",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_incidents"
+      "frontend_referenced": false
     },
     {
+      "name": "platform_integration_status",
+      "kind": "table",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_integration_status"
+      "frontend_referenced": false
     },
     {
+      "name": "platform_oncall_contacts",
+      "kind": "table",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_oncall_contacts"
+      "frontend_referenced": false
     },
     {
+      "name": "platform_pages",
+      "kind": "table",
       "defined_in": "20260818120100_platform_pager_tracking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_pages"
+      "frontend_referenced": false
     },
     {
+      "name": "platform_payment_instructions",
+      "kind": "table",
       "defined_in": "20260822125000_manual_payment_flow.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "platform_payment_instructions"
+      "frontend_referenced": false
     },
     {
+      "name": "poll_votes",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "poll_votes"
+      "frontend_referenced": true
     },
     {
+      "name": "polls",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "polls"
+      "frontend_referenced": true
     },
     {
+      "name": "portal_accounts",
+      "kind": "table",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "portal_accounts"
+      "frontend_referenced": true
     },
     {
+      "name": "portal_comments",
+      "kind": "table",
       "defined_in": "016_customer_portal.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "portal_comments"
+      "frontend_referenced": false
     },
     {
+      "name": "portal_invitations",
+      "kind": "table",
       "defined_in": "016_customer_portal.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "portal_invitations"
+      "frontend_referenced": true
     },
     {
+      "name": "portal_sessions",
+      "kind": "table",
       "defined_in": "016_customer_portal.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "portal_sessions"
+      "frontend_referenced": false
     },
     {
+      "name": "portal_tickets",
+      "kind": "table",
       "defined_in": "016_customer_portal.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "portal_tickets"
+      "frontend_referenced": false
     },
     {
+      "name": "portfolio_items",
+      "kind": "table",
       "defined_in": "022_business_branding.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "portfolio_items"
+      "frontend_referenced": false
     },
     {
+      "name": "portfolio_sections",
+      "kind": "table",
       "defined_in": "022_business_branding.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "portfolio_sections"
+      "frontend_referenced": false
     },
     {
+      "name": "portfolio_team",
+      "kind": "table",
       "defined_in": "022_business_branding.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "portfolio_team"
+      "frontend_referenced": false
     },
     {
+      "name": "positions",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "positions"
+      "frontend_referenced": false
     },
     {
+      "name": "pricing_tiers",
+      "kind": "table",
       "defined_in": "20260818200000_pricing_engine.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "pricing_tiers"
+      "frontend_referenced": false
     },
     {
+      "name": "privacy_processing_runs",
+      "kind": "table",
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "privacy_processing_runs"
+      "frontend_referenced": true
     },
     {
+      "name": "process_drift_findings",
+      "kind": "table",
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "process_drift_findings"
+      "frontend_referenced": true
     },
     {
+      "name": "process_workflows",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "process_workflows"
+      "frontend_referenced": true
     },
     {
+      "name": "products",
+      "kind": "table",
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "products"
+      "frontend_referenced": true
     },
     {
+      "name": "project_templates",
+      "kind": "table",
       "defined_in": "20260928230100_project_templates_closeout.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "project_templates"
+      "frontend_referenced": true
     },
     {
+      "name": "projects",
+      "kind": "table",
       "defined_in": "002_frontend_compat.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "projects"
+      "frontend_referenced": true
     },
     {
+      "name": "properties",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "properties"
+      "frontend_referenced": true
     },
     {
+      "name": "property_commissions",
+      "kind": "table",
       "defined_in": "044_property_vertical_completion.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "property_commissions"
+      "frontend_referenced": true
     },
     {
+      "name": "property_enquiries",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "property_enquiries"
+      "frontend_referenced": false
     },
     {
+      "name": "property_inspections",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "property_inspections"
+      "frontend_referenced": false
     },
     {
+      "name": "property_owners",
+      "kind": "table",
       "defined_in": "044_property_vertical_completion.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "property_owners"
+      "frontend_referenced": true
     },
     {
+      "name": "property_sales",
+      "kind": "table",
       "defined_in": "044_property_vertical_completion.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "property_sales"
+      "frontend_referenced": true
     },
     {
+      "name": "provider_cost_catalog",
+      "kind": "table",
       "defined_in": "20260824170000_cost_governor.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "provider_cost_catalog"
+      "frontend_referenced": false
     },
     {
+      "name": "provider_module_map",
+      "kind": "table",
       "defined_in": "20260824170000_cost_governor.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "provider_module_map"
+      "frontend_referenced": false
     },
     {
+      "name": "public_pages",
+      "kind": "table",
       "defined_in": "022_business_branding.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "public_pages"
+      "frontend_referenced": false
     },
     {
+      "name": "purchase_order_items",
+      "kind": "table",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "purchase_order_items"
+      "frontend_referenced": true
     },
     {
+      "name": "purchase_orders",
+      "kind": "table",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "purchase_orders"
+      "frontend_referenced": true
     },
     {
+      "name": "purchase_request_items",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "purchase_request_items"
+      "frontend_referenced": false
     },
     {
+      "name": "purchase_requests",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "purchase_requests"
+      "frontend_referenced": true
     },
     {
+      "name": "push_subscriptions",
+      "kind": "table",
       "defined_in": "042_push_subscriptions.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "push_subscriptions"
+      "frontend_referenced": false
     },
     {
+      "name": "qc_reports",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "qc_reports"
+      "frontend_referenced": false
     },
     {
+      "name": "quality_checks",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "quality_checks"
+      "frontend_referenced": false
     },
     {
+      "name": "quotes",
+      "kind": "table",
       "defined_in": "048_quotes_table.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "quotes"
+      "frontend_referenced": true
     },
     {
+      "name": "rate_limits",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "rate_limits"
+      "frontend_referenced": false
     },
     {
+      "name": "reality_gaps",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "reality_gaps"
+      "frontend_referenced": true
     },
     {
+      "name": "receipt_documents",
+      "kind": "table",
       "defined_in": "20260819025000_receipt_ocr.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "receipt_documents"
+      "frontend_referenced": true
     },
     {
+      "name": "recognition",
+      "kind": "table",
       "defined_in": "20240101000001_automation_webhook_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "recognition"
+      "frontend_referenced": true
     },
     {
+      "name": "reconciliation_runs",
+      "kind": "table",
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "reconciliation_runs"
+      "frontend_referenced": true
     },
     {
+      "name": "recruitment_stages",
+      "kind": "table",
       "defined_in": "032_fix_plan_pricing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "recruitment_stages"
+      "frontend_referenced": true
     },
     {
+      "name": "recurring_expenses",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "recurring_expenses"
+      "frontend_referenced": true
     },
     {
+      "name": "rent_payments",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "rent_payments"
+      "frontend_referenced": true
     },
     {
+      "name": "report_definitions",
+      "kind": "table",
       "defined_in": "019_reports_analytics.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "report_definitions"
+      "frontend_referenced": false
     },
     {
+      "name": "report_filters",
+      "kind": "table",
       "defined_in": "019_reports_analytics.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "report_filters"
+      "frontend_referenced": false
     },
     {
+      "name": "report_runs",
+      "kind": "table",
       "defined_in": "019_reports_analytics.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "report_runs"
+      "frontend_referenced": false
     },
     {
+      "name": "report_snapshots",
+      "kind": "table",
       "defined_in": "019_reports_analytics.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "report_snapshots"
+      "frontend_referenced": false
     },
     {
+      "name": "reporting_channels",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "reporting_channels"
+      "frontend_referenced": true
     },
     {
+      "name": "reporting_structure",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "reporting_structure"
+      "frontend_referenced": false
     },
     {
+      "name": "reporting_updates",
+      "kind": "table",
       "defined_in": "023_company_home_blocks.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "reporting_updates"
+      "frontend_referenced": false
     },
     {
+      "name": "requisition_categories",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "requisition_categories"
+      "frontend_referenced": true
     },
     {
+      "name": "requisition_follow_ups",
+      "kind": "table",
       "defined_in": "017_requisitions_approvals.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "requisition_follow_ups"
+      "frontend_referenced": false
     },
     {
+      "name": "requisitions",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "requisitions"
+      "frontend_referenced": true
     },
     {
+      "name": "resource_allocations",
+      "kind": "table",
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "resource_allocations"
+      "frontend_referenced": true
     },
     {
+      "name": "resource_availability",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "resource_availability"
+      "frontend_referenced": false
     },
     {
+      "name": "resource_bookings",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "resource_bookings"
+      "frontend_referenced": true
     },
     {
+      "name": "resource_capacity_profiles",
+      "kind": "table",
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "resource_capacity_profiles"
+      "frontend_referenced": true
     },
     {
+      "name": "resources",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "resources"
+      "frontend_referenced": true
     },
     {
+      "name": "retention_policies",
+      "kind": "table",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "retention_policies"
+      "frontend_referenced": false
     },
     {
+      "name": "rfq_line_items",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "rfq_line_items"
+      "frontend_referenced": false
     },
     {
+      "name": "rfqs",
+      "kind": "table",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "rfqs"
+      "frontend_referenced": true
     },
     {
+      "name": "riverways_account_types",
+      "kind": "table",
       "defined_in": "20260821160000_riverways_account_management.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "riverways_account_types"
+      "frontend_referenced": false
     },
     {
+      "name": "riverways_admins",
+      "kind": "table",
       "defined_in": "20260821000000_riverways_admin.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "riverways_admins"
+      "frontend_referenced": false
     },
     {
+      "name": "sales_orders",
+      "kind": "table",
       "defined_in": "zzzaaa_demand_capture.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "sales_orders"
+      "frontend_referenced": true
     },
     {
+      "name": "sales_targets",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "sales_targets"
+      "frontend_referenced": true
     },
     {
+      "name": "saml_metadata_cache",
+      "kind": "table",
       "defined_in": "014_sso_auth.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "saml_metadata_cache"
+      "frontend_referenced": false
     },
     {
+      "name": "sarah_action_approvals",
+      "kind": "table",
       "defined_in": "20260913030000_sarah_action_approval_layer.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sarah_action_approvals"
+      "frontend_referenced": false
     },
     {
+      "name": "sarah_action_runs",
+      "kind": "table",
       "defined_in": "20260913030000_sarah_action_approval_layer.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "sarah_action_runs"
+      "frontend_referenced": true
     },
     {
+      "name": "sarah_specialist_runs",
+      "kind": "table",
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sarah_specialist_runs"
+      "frontend_referenced": false
     },
     {
+      "name": "saved_searches",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "saved_searches"
+      "frontend_referenced": true
     },
     {
+      "name": "scheduled_reports",
+      "kind": "table",
       "defined_in": "019_reports_analytics.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "scheduled_reports"
+      "frontend_referenced": false
     },
     {
+      "name": "search_indexes",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "search_indexes"
+      "frontend_referenced": true
     },
     {
+      "name": "security_audit_log",
+      "kind": "table",
       "defined_in": "zzz_auth_protocol_repair.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "security_audit_log"
+      "frontend_referenced": false
     },
     {
+      "name": "self_audit_findings",
+      "kind": "table",
       "defined_in": "082_schema_drift_repair.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "self_audit_findings"
+      "frontend_referenced": true
     },
     {
+      "name": "separation_of_duties_rules",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "separation_of_duties_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "services",
+      "kind": "table",
       "defined_in": "043_signatures_appointments_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "services"
+      "frontend_referenced": true
     },
     {
+      "name": "session_registrations",
+      "kind": "table",
       "defined_in": "020_events.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "session_registrations"
+      "frontend_referenced": false
     },
     {
+      "name": "settings",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "settings"
+      "frontend_referenced": false
     },
     {
+      "name": "signature_requests",
+      "kind": "table",
       "defined_in": "043_signatures_appointments_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "signature_requests"
+      "frontend_referenced": true
     },
     {
+      "name": "signature_signers",
+      "kind": "table",
       "defined_in": "043_signatures_appointments_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "signature_signers"
+      "frontend_referenced": true
     },
     {
+      "name": "simulations",
+      "kind": "table",
       "defined_in": "062_simulation_compensation_affordability.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "simulations"
+      "frontend_referenced": true
     },
     {
+      "name": "sla_definitions",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sla_definitions"
+      "frontend_referenced": false
     },
     {
+      "name": "sla_policies",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sla_policies"
+      "frontend_referenced": false
     },
     {
+      "name": "sla_trackers",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sla_trackers"
+      "frontend_referenced": false
     },
     {
+      "name": "sms_campaigns",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sms_campaigns"
+      "frontend_referenced": false
     },
     {
+      "name": "sms_contacts",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sms_contacts"
+      "frontend_referenced": false
     },
     {
+      "name": "sms_integrations",
+      "kind": "table",
       "defined_in": "025_integrations.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sms_integrations"
+      "frontend_referenced": false
     },
     {
+      "name": "sms_logs",
+      "kind": "table",
       "defined_in": "20260101000003_sms_tables.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sms_logs"
+      "frontend_referenced": false
     },
     {
+      "name": "sms_messages",
+      "kind": "table",
       "defined_in": "025_integrations.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sms_messages"
+      "frontend_referenced": false
     },
     {
+      "name": "sms_templates",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sms_templates"
+      "frontend_referenced": false
     },
     {
+      "name": "social_integrations",
+      "kind": "table",
       "defined_in": "025_integrations.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "social_integrations"
+      "frontend_referenced": false
     },
     {
+      "name": "social_metrics",
+      "kind": "table",
       "defined_in": "003_social_media.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "social_metrics"
+      "frontend_referenced": true
     },
     {
+      "name": "social_posts",
+      "kind": "table",
       "defined_in": "003_social_media.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "social_posts"
+      "frontend_referenced": true
     },
     {
+      "name": "sso_audit_log",
+      "kind": "table",
       "defined_in": "014_sso_auth.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sso_audit_log"
+      "frontend_referenced": false
     },
     {
+      "name": "sso_connections",
+      "kind": "table",
       "defined_in": "014_sso_auth.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "sso_connections"
+      "frontend_referenced": true
     },
     {
+      "name": "sso_providers",
+      "kind": "table",
       "defined_in": "053_sso_providers.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "sso_providers"
+      "frontend_referenced": true
     },
     {
+      "name": "sso_sessions",
+      "kind": "table",
       "defined_in": "014_sso_auth.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "sso_sessions"
+      "frontend_referenced": false
     },
     {
+      "name": "staff",
+      "kind": "table",
       "defined_in": "041_business_insert_policy.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "staff"
+      "frontend_referenced": true
     },
     {
+      "name": "staff_assignments",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "staff_assignments"
+      "frontend_referenced": true
     },
     {
+      "name": "staff_benefits",
+      "kind": "table",
       "defined_in": "032_fix_plan_pricing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "staff_benefits"
+      "frontend_referenced": true
     },
     {
+      "name": "staff_branch_assignments",
+      "kind": "table",
       "defined_in": "031_business_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "staff_branch_assignments"
+      "frontend_referenced": false
     },
     {
+      "name": "staff_commissions",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "staff_commissions"
+      "frontend_referenced": true
     },
     {
+      "name": "staff_contracts",
+      "kind": "table",
       "defined_in": "032_fix_plan_pricing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "staff_contracts"
+      "frontend_referenced": true
     },
     {
+      "name": "staff_documents",
+      "kind": "table",
       "defined_in": "032_fix_plan_pricing.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "staff_documents"
+      "frontend_referenced": false
     },
     {
+      "name": "staff_functional_roles",
+      "kind": "table",
       "defined_in": "027_functional_roles.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "staff_functional_roles"
+      "frontend_referenced": true
     },
     {
+      "name": "staff_offboarding_cases",
+      "kind": "table",
       "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "staff_offboarding_cases"
+      "frontend_referenced": false
     },
     {
+      "name": "staff_offboarding_items",
+      "kind": "table",
       "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "staff_offboarding_items"
+      "frontend_referenced": false
     },
     {
+      "name": "staff_secondary_roles",
+      "kind": "table",
       "defined_in": "20260818250000_multi_role_switching.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "staff_secondary_roles"
+      "frontend_referenced": false
     },
     {
+      "name": "standard_procedures",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "standard_procedures"
+      "frontend_referenced": true
     },
     {
+      "name": "status_page_incidents",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "status_page_incidents"
+      "frontend_referenced": false
     },
     {
+      "name": "status_page_subscribers",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "status_page_subscribers"
+      "frontend_referenced": false
     },
     {
+      "name": "status_pages",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "status_pages"
+      "frontend_referenced": false
     },
     {
+      "name": "stock_movements",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "stock_movements"
+      "frontend_referenced": true
     },
     {
+      "name": "strategic_objectives",
+      "kind": "table",
       "defined_in": "063_intelligence_domains.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "strategic_objectives"
+      "frontend_referenced": true
     },
     {
+      "name": "subscription_invoices",
+      "kind": "table",
       "defined_in": "042_push_subscriptions.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "subscription_invoices"
+      "frontend_referenced": true
     },
     {
+      "name": "subscription_payments",
+      "kind": "table",
       "defined_in": "042_push_subscriptions.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "subscription_payments"
+      "frontend_referenced": true
     },
     {
+      "name": "subscription_provider_attempts",
+      "kind": "table",
       "defined_in": "20260821170000_payment_entitlement_sync.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "subscription_provider_attempts"
+      "frontend_referenced": false
     },
     {
+      "name": "subsidiary_profiles",
+      "kind": "table",
       "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "subsidiary_profiles"
+      "frontend_referenced": true
     },
     {
+      "name": "system_dependencies",
+      "kind": "table",
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "system_dependencies"
+      "frontend_referenced": false
     },
     {
+      "name": "task_comments",
+      "kind": "table",
       "defined_in": "084_task_management_enhancements.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "task_comments"
+      "frontend_referenced": true
     },
     {
+      "name": "task_time_logs",
+      "kind": "table",
       "defined_in": "084_task_management_enhancements.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "task_time_logs"
+      "frontend_referenced": true
     },
     {
+      "name": "tasks",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "tasks"
+      "frontend_referenced": true
     },
     {
+      "name": "tax_configurations",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "tax_configurations"
+      "frontend_referenced": false
     },
     {
+      "name": "tax_rules",
+      "kind": "table",
       "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "tax_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "teams",
+      "kind": "table",
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "teams"
+      "frontend_referenced": true
     },
     {
+      "name": "tenants",
+      "kind": "table",
       "defined_in": "044_property_vertical_completion.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "tenants"
+      "frontend_referenced": false
     },
     {
+      "name": "testimonials",
+      "kind": "table",
       "defined_in": "022_business_branding.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "testimonials"
+      "frontend_referenced": false
     },
     {
+      "name": "ticket_activity",
+      "kind": "table",
       "defined_in": "008_support_tickets.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "ticket_activity"
+      "frontend_referenced": false
     },
     {
+      "name": "ticket_attachments",
+      "kind": "table",
       "defined_in": "008_support_tickets.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "ticket_attachments"
+      "frontend_referenced": false
     },
     {
+      "name": "ticket_comments",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "ticket_comments"
+      "frontend_referenced": false
     },
     {
+      "name": "ticket_replies",
+      "kind": "table",
       "defined_in": "008_support_tickets.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "ticket_replies"
+      "frontend_referenced": true
     },
     {
+      "name": "ticket_tags",
+      "kind": "table",
       "defined_in": "008_support_tickets.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "ticket_tags"
+      "frontend_referenced": false
     },
     {
+      "name": "tickets",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "tickets"
+      "frontend_referenced": true
     },
     {
+      "name": "time_blocks",
+      "kind": "table",
       "defined_in": "018_time_tracking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "time_blocks"
+      "frontend_referenced": false
     },
     {
+      "name": "time_entries",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "time_entries"
+      "frontend_referenced": true
     },
     {
+      "name": "time_off_requests",
+      "kind": "table",
       "defined_in": "018_time_tracking.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "time_off_requests"
+      "frontend_referenced": false
     },
     {
+      "name": "timesheets",
+      "kind": "table",
       "defined_in": "055_timesheets_approval_cycle.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "timesheets"
+      "frontend_referenced": true
     },
     {
+      "name": "training_records",
+      "kind": "table",
       "defined_in": "046_missing_table_backfill.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "training_records"
+      "frontend_referenced": true
     },
     {
+      "name": "transaction_items",
+      "kind": "table",
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "transaction_items"
+      "frontend_referenced": false
     },
     {
+      "name": "transactional_email_templates",
+      "kind": "table",
       "defined_in": "20260822170000_resend_email_subsystem.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "transactional_email_templates"
+      "frontend_referenced": false
     },
     {
+      "name": "transactions",
+      "kind": "table",
       "defined_in": "001_initial_schema.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "transactions"
+      "frontend_referenced": true
     },
     {
+      "name": "transcript_segments",
+      "kind": "table",
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "transcript_segments"
+      "frontend_referenced": false
     },
     {
+      "name": "uptime_records",
+      "kind": "table",
       "defined_in": "021_monitoring.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "uptime_records"
+      "frontend_referenced": false
     },
     {
+      "name": "usage_events",
+      "kind": "table",
       "defined_in": "zz_live_console_drift_reconciliation.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "usage_events"
+      "frontend_referenced": true
     },
     {
+      "name": "usage_meter_monthly",
+      "kind": "table",
       "defined_in": "20260824170000_cost_governor.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "usage_meter_monthly"
+      "frontend_referenced": false
     },
     {
+      "name": "user_achievements",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_achievements"
+      "frontend_referenced": true
     },
     {
+      "name": "user_activity_daily",
+      "kind": "table",
       "defined_in": "037_analytics_events_system.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_activity_daily"
+      "frontend_referenced": false
     },
     {
+      "name": "user_ai_memory",
+      "kind": "table",
       "defined_in": "20260827000000_personal_experience_layer.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_ai_memory"
+      "frontend_referenced": true
     },
     {
+      "name": "user_engagement",
+      "kind": "table",
       "defined_in": "037_analytics_events_system.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "user_engagement"
+      "frontend_referenced": false
     },
     {
+      "name": "user_goals",
+      "kind": "table",
       "defined_in": "20260827000000_personal_experience_layer.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_goals"
+      "frontend_referenced": true
     },
     {
+      "name": "user_learning",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_learning"
+      "frontend_referenced": true
     },
     {
+      "name": "user_locale",
+      "kind": "table",
       "defined_in": "012_custom_branding.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "user_locale"
+      "frontend_referenced": false
     },
     {
+      "name": "user_mfa",
+      "kind": "table",
       "defined_in": "012_custom_branding.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_mfa"
+      "frontend_referenced": true
     },
     {
+      "name": "user_pinned_items",
+      "kind": "table",
       "defined_in": "20260827000000_personal_experience_layer.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_pinned_items"
+      "frontend_referenced": true
     },
     {
+      "name": "user_workspace_selections",
+      "kind": "table",
       "defined_in": "zz_live_console_drift_reconciliation.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_workspace_selections"
+      "frontend_referenced": true
     },
     {
+      "name": "user_xp",
+      "kind": "table",
       "defined_in": "998_create_all_missing_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "user_xp"
+      "frontend_referenced": true
     },
     {
+      "name": "validation_rules",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "validation_rules"
+      "frontend_referenced": false
     },
     {
+      "name": "vat_records",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "vat_records"
+      "frontend_referenced": true
     },
     {
+      "name": "vendor_invoices",
+      "kind": "table",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "vendor_invoices"
+      "frontend_referenced": false
     },
     {
+      "name": "vendors",
+      "kind": "table",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "vendors"
+      "frontend_referenced": true
     },
     {
+      "name": "webauthn_audit_log",
+      "kind": "table",
       "defined_in": "20260819030000_webauthn_passkeys.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "webauthn_audit_log"
+      "frontend_referenced": false
     },
     {
+      "name": "webauthn_challenges",
+      "kind": "table",
       "defined_in": "20260819030000_webauthn_passkeys.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "webauthn_challenges"
+      "frontend_referenced": false
     },
     {
+      "name": "webauthn_credentials",
+      "kind": "table",
       "defined_in": "20260819030000_webauthn_passkeys.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "webauthn_credentials"
+      "frontend_referenced": true
     },
     {
+      "name": "webhook_deliveries",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "webhook_deliveries"
+      "frontend_referenced": false
     },
     {
+      "name": "webhook_logs",
+      "kind": "table",
       "defined_in": "20240101000001_automation_webhook_tables.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "webhook_logs"
+      "frontend_referenced": true
     },
     {
+      "name": "webhooks",
+      "kind": "table",
       "defined_in": "015_api_webhooks.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "webhooks"
+      "frontend_referenced": true
     },
     {
+      "name": "whatsapp_messages",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "whatsapp_messages"
+      "frontend_referenced": false
     },
     {
+      "name": "whatsapp_optins",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "whatsapp_optins"
+      "frontend_referenced": false
     },
     {
+      "name": "whatsapp_templates",
+      "kind": "table",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "whatsapp_templates"
+      "frontend_referenced": false
     },
     {
+      "name": "wht_records",
+      "kind": "table",
       "defined_in": "034_sales_tax_banking.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "wht_records"
+      "frontend_referenced": true
     },
     {
+      "name": "work_dependencies",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "work_dependencies"
+      "frontend_referenced": true
     },
     {
+      "name": "work_routes",
+      "kind": "table",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "work_routes"
+      "frontend_referenced": false
     },
     {
+      "name": "workflow_instances",
+      "kind": "table",
       "defined_in": "033_process_workflow_hr.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "workflow_instances"
+      "frontend_referenced": false
     },
     {
+      "name": "workflow_runs",
+      "kind": "table",
       "defined_in": "20260924233000_processes_document_sharing.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "workflow_runs"
+      "frontend_referenced": true
     },
     {
+      "name": "workflows",
+      "kind": "table",
       "defined_in": "038_critical_infrastructure.sql",
-      "frontend_referenced": true,
-      "kind": "table",
-      "name": "workflows"
+      "frontend_referenced": true
     },
     {
+      "name": "xp_history",
+      "kind": "table",
       "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
-      "frontend_referenced": false,
-      "kind": "table",
-      "name": "xp_history"
+      "frontend_referenced": false
     },
     {
-      "defined_in": "011_gamification.sql",
-      "frontend_referenced": false,
+      "name": "xp_transactions",
       "kind": "table",
-      "name": "xp_transactions"
+      "defined_in": "011_gamification.sql",
+      "frontend_referenced": false
     }
   ],
   "views": [
     {
+      "name": "approval_requests",
+      "kind": "view",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "frontend_referenced": true,
-      "kind": "view",
-      "name": "approval_requests"
+      "frontend_referenced": true
     },
     {
+      "name": "entity_freshness_status",
+      "kind": "view",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "frontend_referenced": true,
-      "kind": "view",
-      "name": "entity_freshness_status"
+      "frontend_referenced": true
     },
     {
+      "name": "forecast_integrity",
+      "kind": "view",
       "defined_in": "20260819000000_crm_intelligence_views.sql",
-      "frontend_referenced": true,
-      "kind": "view",
-      "name": "forecast_integrity"
+      "frontend_referenced": true
     },
     {
+      "name": "pre_call_briefing",
+      "kind": "view",
       "defined_in": "20260819000000_crm_intelligence_views.sql",
-      "frontend_referenced": true,
-      "kind": "view",
-      "name": "pre_call_briefing"
+      "frontend_referenced": true
     },
     {
+      "name": "smart_call_list",
+      "kind": "view",
       "defined_in": "20260819000000_crm_intelligence_views.sql",
-      "frontend_referenced": true,
-      "kind": "view",
-      "name": "smart_call_list"
+      "frontend_referenced": true
     },
     {
+      "name": "unified_maintenance",
+      "kind": "view",
       "defined_in": "054_maintenance_unification.sql",
-      "frontend_referenced": false,
-      "kind": "view",
-      "name": "unified_maintenance"
+      "frontend_referenced": false
     }
-  ]
+  ],
+  "counts": {
+    "tables": 544,
+    "views": 6
+  }
 }
