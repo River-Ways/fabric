@@ -71,7 +71,7 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 
 export default function Tasks() {
   const { staff } = useAuth()
-  const { businessId, role: businessRole, loading: experienceLoading } = useExperienceContext()
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
   const requestId = useRef(0)
   const [tasks, setTasks] = useState<Task[]>([])
@@ -171,13 +171,13 @@ export default function Tasks() {
   }
 
   const addTask = async () => {
-    if (!newTitle.trim() || !businessId || !staff?.id) return
+    if (!newTitle.trim() || !businessId || !activeStaffId) return
     const est = newEstimate.trim() ? parseFloat(newEstimate) : null
     const payload = {
       title: newTitle.trim(),
       description: newDesc.trim() || null,
       business_id: businessId,
-      created_by: staff.id,
+      created_by: activeStaffId,
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
@@ -521,7 +521,7 @@ export default function Tasks() {
           teamMembers={teamMembers}
           memberName={memberName}
           canManage={canManage}
-          currentUserId={staff?.id}
+          currentUserId={activeStaffId ?? undefined}
           onClose={() => setSelectedTask(null)}
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
