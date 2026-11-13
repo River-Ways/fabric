@@ -36,12 +36,11 @@ describe('NRS IRN construction', () => {
   ])('rejects invalid inputs (%s, %s, %s)', (invoiceNumber, serviceId, issueDate, error) => {
     expect(() => buildNrsIrn({ invoiceNumber, serviceId, issueDate })).toThrow(error)
   })
-})
-
-it('enforces the NRS 80-character IRN limit', () => {
-  expect(() => buildNrsIrn({
-    invoiceNumber: 'A'.repeat(65),
-    serviceId: 'ABCDEFGH',
-    issueDate: '2024-06-11',
-  })).toThrow('NRS_IRN_EXCEEDS_MAX_LENGTH')
+  it('enforces the NRS 80-character IRN limit', () => {
+    expect(() => buildNrsIrn({
+      invoiceNumber: 'A'.repeat(65),
+      serviceId: 'ABCDEFGH',
+      issueDate: '2024-06-11',
+    })).toThrow('NRS_IRN_EXCEEDS_MAX_LENGTH')
+  })
 })
