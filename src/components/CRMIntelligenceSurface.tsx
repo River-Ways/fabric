@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Brain, CalendarClock, CheckCircle2, ChevronRight, Clock3, Flame, Phone, ShieldAlert, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
-import { useAuth } from '../lib/AuthContext'
 
 type CallItem = {
   deal_id: string
@@ -45,8 +44,7 @@ const daysAgo = (value?: string | null) => {
 
 export default function CRMIntelligenceSurface({ compact = false }: { compact?: boolean }) {
   const { activeBusinessId } = useBusiness()
-  const { staff } = useAuth()
-  const businessId = activeBusinessId ?? staff?.business_id ?? null
+  const businessId = activeBusinessId
   const [calls, setCalls] = useState<CallItem[]>([])
   const [briefings, setBriefings] = useState<Briefing[]>([])
   const [forecastIssues, setForecastIssues] = useState<any[]>([])
@@ -75,7 +73,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
     try {
       const [callResult, briefingResult, forecastResult] = await Promise.all([
         supabase.from('smart_call_list').select('*').eq('business_id', businessId).order('call_score', { ascending: false }).limit(compact ? 3 : 6),
-        supabase.from('pre_call_briefing').select('*').eq('business_id', activeBusinessId).order('last_activity_at', { ascending: false, nullsFirst: true }).limit(compact ? 3 : 6),
+        supabase.from('pre_call_briefing').select('*').eq('business_id', businessId).order('last_activity_at', { ascending: false, nullsFirst: true }).limit(compact ? 3 : 6),
         supabase.from('forecast_integrity').select('*').eq('business_id', activeBusinessId).not('discrepancy_type', 'is', null).limit(compact ? 3 : 6),
       ])
       const failed = [callResult.error, briefingResult.error, forecastResult.error].filter(Boolean)
