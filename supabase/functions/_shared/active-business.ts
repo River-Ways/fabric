@@ -34,7 +34,7 @@ export async function resolveActiveStaffMembership(
   }
 
   const accessible = Array.isArray(accessibleRows)
-    ? [...new Map(accessibleRows.map((row: any) => [row.business_id, row])).values()]
+    ? [...new Map<string, any>(accessibleRows.map((row: any) => [String(row.business_id), row] as [string, any])).values()]
     : []
   if (!accessible.length) {
     return { error: 'An active business membership is required.', status: 403 }
