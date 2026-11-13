@@ -81,8 +81,10 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: create_invite actor lookup is not target-business scoped';
   END IF;
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_member_kind)) = 0
-     OR position('V_ACTOR_COUNT <> 1' IN upper(v_member_kind)) = 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: set_member_kind actor lookup is not target-business scoped';
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_member_kind)) = 0
+     OR position('FROM PUBLIC.BUSINESSES B' IN upper(v_member_kind)) = 0
+     OR position('FOR UPDATE' IN upper(v_member_kind)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: set_member_kind actor lookup or per-business serialization is missing';
   END IF;
 END
 $contract$;
