@@ -1,0 +1,11 @@
+{
+ "issue": 709,
+ "run_id": "automation-b-20261113T0631Z",
+ "claimed_at": "2026-11-13T06:32:00Z",
+ "status": "in_progress",
+ "branch": "openhands/709-order-dependency-fail-closed",
+ "base": "reconcile/pre-ads-final-certification",
+ "mode": "REPAIR",
+ "candidate_sha": "fd451b4a285ed78f9ecb087201a02ee438704b85",
+ "note": "Recommended by .artifacts/engineering-queue-20261113.json rank 11 (the only unclaimed, uncovered, fully-local, non-production release-relevant item). Fail-CLOSED gate-integrity fix mirroring accepted #618/PR#619. No DB, no production contact, no merge."
+}
