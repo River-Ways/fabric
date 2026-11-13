@@ -189,7 +189,6 @@ export default function People() {
     currentStaff?.user_id,
     loadData,
     loadPendingInvites,
-    currentStaff?.user_id,
   ])
 
   const activeRoleCanManage = activeRole === 'owner'
@@ -266,9 +265,9 @@ export default function People() {
 
   const sendBulkInvites = async () => {
     const emails = bulkEmails
-      .split(/[\\n,;]+/)
+      .split(/[\n,;]+/)
       .map(e => e.trim())
-      .filter(e => e.length > 0 && /\\S+@\\S+\\.\\S+/.test(e))
+      .filter(e => e.length > 0 && /\S+@\S+\.\S+/.test(e))
     if (emails.length === 0) {
       showToast('Enter at least one valid email (one per line, or comma-separated).', 'error')
       return
