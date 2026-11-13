@@ -2,6 +2,8 @@ import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/for
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { businessDateKey } from '../lib/businessTimezone'
+import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import LeaveManagementPage from './LeaveManagement'
@@ -231,86 +233,93 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 }
 
 // Attendance Tab
-function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
+function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [checkingIn, setCheckingIn] = useState(false)
   const { showToast } = useToast()
+  const timezone = useAttendanceTimezone(businessId)
+  const todayKey = businessDateKey(new Date(), timezone)
 
-  useEffect(() => {
-    loadRecords()
-  }, [])
+  useEffect(() => { void loadRecords() }, [businessId, staffId, todayKey])
 
   async function loadRecords() {
+    if (!businessId || !staffId) {
+      setRecords([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    
-    const { data } = await supabase
-      .from('attendance_records')
-      .select('*')
-      .eq('staff_id', staffId)
-      .order('date', { ascending: false })
-      .limit(30)
-    setRecords(data || [])
+    const { data, error } = await supabase.from('attendance_records')
+      .select('*').eq('business_id', businessId).eq('staff_id', staffId)
+      .order('date', { ascending: false }).limit(30)
+    if (error) {
+      showToast('Attendance could not be loaded: ' + error.message, 'error')
+      setRecords([])
+    } else setRecords(data || [])
     setLoading(false)
   }
 
   async function handleCheckIn() {
+    if (!businessId || !staffId) {
+      showToast('Select an active business membership before checking in.', 'error')
+      return
+    }
     setCheckingIn(true)
-    const now = new Date()
-    const today = now.toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const { error } = await supabase.from('attendance_records').insert({
-      staff_id: staffId,
-      date: today,
-      check_in: time,
-      status: 'present',
-    })
-    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
-    showToast('Checked in successfully!', 'success')
-    loadRecords()
-    setCheckingIn(false)
+    try {
+      const now = new Date()
+      const { error } = await supabase.from('attendance_records').insert({
+        business_id: businessId, staff_id: staffId, date: todayKey,
+        check_in: now.toTimeString().split(' ')[0], status: 'present',
+      })
+      if (error) throw error
+      showToast('Checked in successfully!', 'success')
+      await loadRecords()
+    } catch (error) {
+      showToast('Could not check in: ' + (error instanceof Error ? error.message : 'Unknown error'), 'error')
+    } finally { setCheckingIn(false) }
   }
 
   async function handleCheckOut() {
-    const now = new Date()
-    const today = new Date().toISOString().split('T')[0]
-    const time = now.toTimeString().split(' ')[0]
-
-    const todayRecord = records.find(r => r.date === today)
-    if (todayRecord) {
-      const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id)
-      if (error) { showToast('Could not save: ' + error.message, 'error'); return }
-      showToast('Checked out successfully!', 'success')
-      loadRecords()
+    if (!businessId || !staffId) return
+    const todayRecord = records.find(record => record.date === todayKey)
+    if (!todayRecord || todayRecord.check_out) {
+      showToast('No open attendance record was found for today.', 'error')
+      return
     }
+    setCheckingIn(true)
+    try {
+      const now = new Date()
+      const { error } = await supabase.from('attendance_records')
+        .update({ check_out: now.toTimeString().split(' ')[0] })
+        .eq('id', todayRecord.id).eq('business_id', businessId).eq('staff_id', staffId)
+      if (error) throw error
+      showToast('Checked out successfully!', 'success')
+      await loadRecords()
+    } catch (error) {
+      showToast('Could not check out: ' + (error instanceof Error ? error.message : 'Unknown error'), 'error')
+    } finally { setCheckingIn(false) }
   }
 
-  const todayRecord = records[0]
-  const isCheckedIn = todayRecord?.date === new Date().toISOString().split('T')[0]
-  const isCheckedOut = isCheckedIn && todayRecord?.check_out
+  const todayRecord = records.find(record => record.date === todayKey)
+  const isCheckedIn = Boolean(todayRecord?.check_in)
+  const isCheckedOut = isCheckedIn && Boolean(todayRecord?.check_out)
 
   return (
     <div>
-      {/* Quick Check In/Out */}
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="text-center">
           <div className="text-4xl font-bold mb-2">{formatTime(new Date())}</div>
           <div className="text-[var(--av-text)] mb-4">{formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
           {!isCheckedIn ? (
-            <button
-              onClick={handleCheckIn}
-              disabled={checkingIn}
-              className="px-8 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50"
-            >
+            <button onClick={handleCheckIn} disabled={checkingIn || loading || !businessId || !staffId}
+              className="px-8 py-3 rounded-xl bg-[var(--av-primary)] text-white font-medium disabled:opacity-50">
               {checkingIn ? 'Checking in...' : 'Check In'}
             </button>
           ) : !isCheckedOut ? (
-            <button
-              onClick={handleCheckOut}
-              className="px-8 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium"
-            >
-              Check Out
+            <button onClick={handleCheckOut} disabled={checkingIn || loading}
+              className="px-8 py-3 rounded-xl bg-[var(--av-danger-soft)] text-white font-medium disabled:opacity-50">
+              {checkingIn ? 'Checking out...' : 'Check Out'}
             </button>
           ) : (
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--av-success-soft)] text-[var(--av-success)] rounded-full">
@@ -319,8 +328,6 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
           )}
         </div>
       </div>
-
-      {/* Today's Status */}
       {todayRecord && (
         <div className="grid grid-cols-3 gap-4 mb-6">
           <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-4 text-center">
@@ -341,27 +348,18 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
           </div>
         </div>
       )}
-
-      {/* Recent Records */}
       <h3 className="font-medium mb-3">Recent Attendance</h3>
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
+        <div className="py-8 text-center text-sm text-[var(--av-text-muted)]">Loading attendance…</div>
+      ) : records.length === 0 ? (
+        <div className="py-8 text-center text-sm text-[var(--av-text-muted)]">No attendance records yet.</div>
       ) : (
         <div className="space-y-2">
-          {records.slice(0, 14).map((record) => (
-            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-3 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Calendar size={16} className="text-[var(--av-text)]" />
-                <span className="text-sm font-medium">{formatDate(record.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-              </div>
-              <div className="flex items-center gap-4 text-sm text-[var(--av-text)]">
-                <span>In: {record.check_in || '--'}</span>
-                <span>Out: {record.check_out || '--'}</span>
-                <span className={`capitalize ${
-                  record.status === 'present' ? 'text-[var(--av-success)]' :
-                  record.status === 'late' ? 'text-[var(--av-warning)]' : 'text-[var(--av-danger)]'
-                }`}>{record.status}</span>
-              </div>
+          {records.map(record => (
+            <div key={record.id} className="flex items-center justify-between rounded-xl border border-black/[0.06] p-3">
+              <span className="text-sm">{formatDate(new Date(record.date + 'T00:00:00'), { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+              <span className="text-sm">{record.check_in || '--:--'} – {record.check_out || 'In progress'}</span>
+              <span className="text-sm capitalize">{record.status}</span>
             </div>
           ))}
         </div>
@@ -370,7 +368,6 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
   )
 }
 
-// Performance Tab
 function PerformanceTab(_props: { businessId?: string }) {
   const [reviews, setReviews] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
