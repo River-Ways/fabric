@@ -1,0 +1,99 @@
+-- Payroll reconciliation preservation and fail-closed contract.
+-- Runs after the full fresh migration chain on PostgreSQL 15/17.
+-- The legacy source must be retained, inaccessible to application roles,
+-- and exactly represented in the canonical payroll_items table.
+
+BEGIN;
+
+DO $payroll_archive$
+DECLARE
+  v_archive regclass := to_regclass('public.payroll_entries_legacy_archive');
+  v_source regclass := to_regclass('public.payroll_entries');
+  v_enabled boolean;
+  v_forced boolean;
+  v_mismatches bigint;
+  v_bad_grants boolean;
+  v_generated bigint;
+  v_unique boolean;
+BEGIN
+  IF v_archive IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: payroll_entries_legacy_archive is missing; source data was not retained';
+  END IF;
+
+  IF v_source IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: live payroll_entries table still exists after reconciliation';
+  END IF;
+
+  SELECT c.relrowsecurity, c.relforcerowsecurity
+    INTO v_enabled, v_forced
+  FROM pg_class c
+  WHERE c.oid = v_archive;
+
+  IF v_enabled IS NOT TRUE OR v_forced IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: payroll archive must have ENABLE and FORCE ROW LEVEL SECURITY';
+  END IF;
+
+  SELECT
+    has_table_privilege('anon', v_archive, 'SELECT')
+    OR has_table_privilege('authenticated', v_archive, 'SELECT')
+    OR has_table_privilege('service_role', v_archive, 'SELECT')
+    OR has_table_privilege('anon', v_archive, 'INSERT')
+    OR has_table_privilege('authenticated', v_archive, 'INSERT')
+    OR has_table_privilege('service_role', v_archive, 'INSERT')
+  INTO v_bad_grants;
+
+  IF v_bad_grants THEN
+    RAISE EXCEPTION 'TEST FAIL: an application role retains access to the payroll archive';
+  END IF;
+
+  SELECT count(*) INTO v_mismatches
+  FROM public.payroll_entries_legacy_archive pe
+  LEFT JOIN public.payroll_items pi ON pi.id = pe.id
+  WHERE pi.id IS NULL
+     OR pi.payroll_run_id IS DISTINCT FROM pe.payroll_run_id
+     OR pi.staff_id IS DISTINCT FROM pe.staff_id
+     OR pi.basic_salary IS DISTINCT FROM pe.basic_salary
+     OR pi.allowances IS DISTINCT FROM pe.allowances
+     OR pi.bonuses IS DISTINCT FROM pe.bonuses
+     OR pi.pension IS DISTINCT FROM pe.pension
+     OR pi.paye IS DISTINCT FROM pe.paye
+     OR pi.nhf IS DISTINCT FROM pe.nhf
+     OR pi.nsitf IS DISTINCT FROM pe.nsitf
+     OR pi.other_deductions IS DISTINCT FROM pe.other_deductions
+     OR pi.status IS DISTINCT FROM COALESCE(pe.status, 'pending')
+     OR pi.created_at IS DISTINCT FROM pe.created_at
+     OR pi.gross_salary IS DISTINCT FROM pe.gross_salary
+     OR pi.total_deductions IS DISTINCT FROM pe.total_deductions
+     OR pi.net_salary IS DISTINCT FROM pe.net_salary;
+
+  IF v_mismatches > 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: % archived payroll rows are not exactly represented in payroll_items', v_mismatches;
+  END IF;
+
+  SELECT count(*) INTO v_generated
+  FROM information_schema.columns
+  WHERE table_schema = 'public'
+    AND table_name = 'payroll_items'
+    AND column_name IN ('gross_salary', 'total_deductions', 'net_salary')
+    AND is_generated = 'ALWAYS';
+
+  IF v_generated <> 3 THEN
+    RAISE EXCEPTION 'TEST FAIL: expected three server-generated payroll totals, found %', v_generated;
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.payroll_items'::regclass
+      AND conname = 'payroll_items_run_staff_uniq'
+      AND contype = 'u'
+  ) INTO v_unique;
+
+  IF v_unique IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: canonical payroll_items lacks its run/staff uniqueness constraint';
+  END IF;
+
+  RAISE NOTICE 'ok: payroll source rows are preserved, reconciled, and archived behind deny-by-default access';
+END
+$payroll_archive$;
+
+ROLLBACK;
