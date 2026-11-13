@@ -135,6 +135,7 @@ export default function PayrollPage() {
         .from('staff')
         .select('id, full_name, email')
         .eq('business_id', requestedBusinessId)
+        .eq('active', true)
         .eq('is_active', true)
         .order('full_name')
 
