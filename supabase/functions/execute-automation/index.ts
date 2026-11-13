@@ -65,6 +65,8 @@ serve(async (req) => {
     const providedSecret = req.headers.get('X-Automation-Secret')
     const authorization = req.headers.get('Authorization') || ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    const body: AutomationPayload | null = await req.json().catch(() => null)
+    if (!body) return new Response(JSON.stringify({ error: 'Invalid JSON body' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
     // Trusted backend callers use the automation secret. Authenticated users may
     // manually run only an automation belonging to their own business.
@@ -78,18 +80,13 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const body: AutomationPayload = await req.json()
       const membership = await resolveBusinessMembership(userClient, user.id, body.business_id)
       callerBusinessId = membership?.business_id || null
       if (!callerBusinessId) {
         return new Response(JSON.stringify({ error: 'An unambiguous active business membership is required. Supply business_id for multi-business users.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      // Keep the parsed request for the common execution path below.
-      ;(req as Request & { __automationBody?: AutomationPayload }).__automationBody = body
     }
 
-    const body = (req as Request & { __automationBody?: AutomationPayload }).__automationBody
-      ?? await req.json()
     const { trigger, payload, automation_id }: AutomationPayload = body
     
     if (!trigger) {
