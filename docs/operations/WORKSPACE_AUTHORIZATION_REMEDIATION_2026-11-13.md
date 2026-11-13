@@ -189,6 +189,10 @@ The tool-access implementation also used the home membership's role and staff ID
 - `useEntitlement`, `useEntitlements`, `useTeamLimit` and marketplace commercial access now resolve against the active business; entitlement transition tracking is keyed per business.
 - `BrandingContext` loads and saves the selected business's branding, cancels pending debounced writes on workspace change and clears stale brand state before resolving the next tenant.
 - Functional Role Settings now loads roles and approval configuration for the active business with request invalidation; the primary CRM now derives permissions and owner filters from the active-business role and staff identity.
+- Payroll role checks, run lists, approvals and mutations now use the active business and active-business staff identity; stale payroll details are invalidated on workspace changes.
+- Data export history is now business-filtered; export reads, full-backup invocation, signed-download checks and export records use the verified active business. The shared `getUserExports` helper now requires a business ID.
+- SSO configuration, department/team administration, cash-flow reporting and quote lifecycle/invoice conversion now use active-business scope; writes include explicit business filters where supported.
+- Audit events snapshot the active business and user when queued, so a later workspace switch cannot reattribute queued records. The fallback identity resolver accepts a business only when exactly one active membership exists.
 - `useFeatureFlag` / `useFeatureFlags` now resolve per-business flags for the verified active workspace and never fall back to the home-business ID.
 - `useUsageTracking` attributes telemetry to the active business.
 - `useToolAccess` and `useAccessibleTools` now resolve the current authenticated membership for the selected business, use that membership's staff-row ID and role, and fail closed on membership/entitlement/role lookup failures. Assigned functional-role tools are intersected with plan tools.
@@ -211,7 +215,7 @@ The tool-access implementation also used the home membership's role and staff ID
 1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
 2. Build an adversarial tenant matrix for direct RLS, parent-FK rows, SECURITY DEFINER RPCs, storage object paths/signed URLs, Sarah actions/approvals, exports, and background/edge execution. Test same-tenant allowed paths and cross-tenant denied paths for owner/admin/manager/team_lead/staff.
 3. Reconcile all confirmed authorization defects against the canonical membership and role authority; do not introduce a second permission system.
-4. Reconcile payroll/finance sensitive-data paths and fail-closed calculations.
+4. Finish the remaining billing/subscription/payment-settings read paths and finance-sensitive calculations. Those surfaces remain intentionally deferred under the no-billing-changes boundary and need a separately authorized scoped-read pass.
 5. Close governance, CI, Worker, and release-verification blockers.
 6. Run full regression on the exact final candidate, obtain independent review, and report each item as fixed/test-confirmed, source-confirmed, blocked, or unresolved.
 
