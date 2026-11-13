@@ -227,7 +227,6 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
     const { data } = await supabase
       .from('leave_requests')
       .select('*')
-      .eq('business_id', businessId)
       .eq('staff_id', staffId)
       .order('created_at', { ascending: false })
     setRequests(data || [])
@@ -243,7 +242,6 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
 
     const { error } = await supabase.from('leave_requests').insert({
       staff_id: staffId,
-      business_id: businessId,
       leave_type_id: leaveTypes.find(l => l.id === form.leave_type)?.id || '',
       start_date: form.start_date,
       end_date: form.end_date,
@@ -457,7 +455,7 @@ function PerformanceTab({ businessId, staffId }: { businessId?: string; staffId?
   async function loadReviews() {
     if (!businessId || !staffId) { setReviews([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase.from('performance_reviews').select('*').eq('business_id', businessId).eq('staff_id', staffId).order('created_at', { ascending: false })
+    const { data } = await supabase.from('performance_reviews').select('*').eq('staff_id', staffId).order('created_at', { ascending: false })
     setReviews(data || [])
     setLoading(false)
   }
