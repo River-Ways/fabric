@@ -1,10 +1,12 @@
 export type ActiveStaffMembership = {
-  id: string
+  id: string | null
   business_id: string
   role: string
   active: boolean
   is_active: boolean
   membershipCount: number
+  access_reason: string
+  hasDirectStaffMembership: boolean
 }
 
 export type ActiveBusinessResolution =
@@ -12,43 +14,41 @@ export type ActiveBusinessResolution =
   | { membership?: never; error: string; status: 400 | 403 | 409 | 500 }
 
 /**
- * Resolve exactly one active direct staff membership for the business selected
- * by the user. Never infer a business by taking the first membership row.
+ * Resolve the user's explicitly selected business against the server-owned
+ * accessible-business resolver. A direct staff row is attached when present.
+ * Never infer a business by taking the first membership row.
  *
- * The direct staff row is required by the Sarah action RPCs, which bind
- * requester/approver identity to staff.id in the target business.
+ * Sarah action RPCs still require a direct staff.id in the selected business;
+ * read-only Sarah flows can use an organization-scope membership without
+ * pretending that a direct staff row exists.
  */
 export async function resolveActiveStaffMembership(
   client: any,
   userId: string,
   requestedBusinessId: unknown,
 ): Promise<ActiveBusinessResolution> {
-  const { data: rows, error } = await client
-    .from('staff')
-    .select('id,business_id,role,active,is_active')
-    .eq('user_id', userId)
-    .eq('active', true)
-    .eq('is_active', true)
-
-  if (error) {
-    console.error('[active-business:membership]', error)
-    return { error: 'Unable to resolve active business membership.', status: 500 }
+  const { data: accessibleRows, error: accessError } = await client.rpc('get_current_accessible_businesses')
+  if (accessError) {
+    console.error('[active-business:accessible]', accessError)
+    return { error: 'Unable to resolve accessible businesses.', status: 500 }
   }
 
-  const memberships = (Array.isArray(rows) ? rows : []) as ActiveStaffMembership[]
-  if (!memberships.length) {
+  const accessible = Array.isArray(accessibleRows)
+    ? [...new Map(accessibleRows.map((row: any) => [row.business_id, row])).values()]
+    : []
+  if (!accessible.length) {
     return { error: 'An active business membership is required.', status: 403 }
   }
 
   let businessId: string
   if (requestedBusinessId === undefined || requestedBusinessId === null || requestedBusinessId === '') {
-    if (memberships.length !== 1) {
+    if (accessible.length !== 1) {
       return {
         error: 'Select an active business before using this operation.',
         status: 409,
       }
     }
-    businessId = memberships[0].business_id
+    businessId = accessible[0].business_id
   } else {
     if (typeof requestedBusinessId !== 'string'
       || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedBusinessId)) {
@@ -57,13 +57,40 @@ export async function resolveActiveStaffMembership(
     businessId = requestedBusinessId
   }
 
-  const matches = memberships.filter(row => row.business_id === businessId)
-  if (matches.length === 0) {
-    return { error: 'You do not have an active membership in the selected business.', status: 403 }
+  const selected = accessible.find((row: any) => row.business_id === businessId)
+  if (!selected) {
+    return { error: 'You do not have access to the selected business.', status: 403 }
   }
-  if (matches.length > 1) {
+
+  const { data: staffRows, error: staffError } = await client
+    .from('staff')
+    .select('id,business_id,role,active,is_active')
+    .eq('user_id', userId)
+    .eq('business_id', businessId)
+    .eq('active', true)
+    .eq('is_active', true)
+
+  if (staffError) {
+    console.error('[active-business:staff]', staffError)
+    return { error: 'Unable to resolve the selected business membership.', status: 500 }
+  }
+
+  const directRows = Array.isArray(staffRows) ? staffRows : []
+  if (directRows.length > 1) {
     return { error: 'Multiple active staff memberships exist for this business; access is blocked pending reconciliation.', status: 409 }
   }
 
-  return { membership: { ...matches[0], membershipCount: memberships.length } }
+  const direct = directRows[0] ?? null
+  return {
+    membership: {
+      id: direct?.id ?? null,
+      business_id: businessId,
+      role: direct?.role ?? selected.access_role,
+      active: direct?.active ?? true,
+      is_active: direct?.is_active ?? true,
+      membershipCount: accessible.length,
+      access_reason: selected.access_reason ?? 'accessible_business',
+      hasDirectStaffMembership: Boolean(direct),
+    },
+  }
 }
