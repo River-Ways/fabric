@@ -60,6 +60,7 @@ DECLARE
   v_invalid_transition boolean := false;
   v_manager_denied boolean := false;
   v_missing_reference_denied boolean := false;
+  v_rows integer := 0;
 BEGIN
   -- Approval records the actual approver and cannot be replayed.
   v_claim := public.approve_expense_claim(
@@ -162,6 +163,40 @@ BEGIN
     RAISE EXCEPTION 'FAIL: manager was allowed to approve an expense claim';
   END IF;
   RAISE NOTICE 'PASS: manager cannot approve expense claims';
+
+  -- No role can bypass the audited transition RPC by directly changing status.
+  v_rows := 0;
+  BEGIN
+    UPDATE public.expense_claims
+       SET status = 'approved'
+     WHERE id = 'e6003000-0000-0000-0000-000000000001';
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_rows := 0;
+  END;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'FAIL: manager directly changed an expense claim status';
+  END IF;
+  RAISE NOTICE 'PASS: direct expense status updates are blocked';
+
+  -- A member cannot attach their own staff id to a claim in another tenant.
+  PERFORM tests.set_user('e6000000-0000-0000-0000-000000000002');
+  v_denied := false;
+  BEGIN
+    INSERT INTO public.expense_claims (
+      business_id, staff_id, amount, description, expense_date, status
+    ) VALUES (
+      'e6002000-0000-0000-0000-000000000002',
+      'e6000000-0000-0000-0000-000000000002',
+      100, 'Cross-tenant attempt', CURRENT_DATE, 'draft'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL: expense claim was created under another business';
+  END IF;
+  RAISE NOTICE 'PASS: expense creation enforces staff/business consistency';
 END
 $test$;
 
