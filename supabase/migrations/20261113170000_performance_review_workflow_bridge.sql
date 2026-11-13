@@ -160,6 +160,39 @@ BEGIN
     RAISE EXCEPTION 'REVIEW_UPDATE_FORBIDDEN' USING ERRCODE = '42501';
   END IF;
 
+  IF NEW.rating_overall IS DISTINCT FROM OLD.rating_overall THEN
+    NEW.overall_rating := NEW.rating_overall;
+  ELSE
+    NEW.rating_overall := NEW.overall_rating;
+  END IF;
+  NEW.ratings := COALESCE(OLD.ratings, '{}'::jsonb) ||
+    jsonb_strip_nulls(jsonb_build_object(
+      'quality', NEW.rating_quality,
+      'productivity', NEW.rating_productivity,
+      'communication', NEW.rating_communication,
+      'teamwork', NEW.rating_teamwork
+    ));
+  IF NEW.improvements IS DISTINCT FROM OLD.improvements THEN
+    NEW.areas_for_improvement := NEW.improvements;
+  ELSE
+    NEW.improvements := NEW.areas_for_improvement;
+  END IF;
+  IF NEW.goals_achieved IS DISTINCT FROM OLD.goals_achieved THEN
+    NEW.goals := NEW.goals_achieved;
+  ELSE
+    NEW.goals_achieved := NEW.goals;
+  END IF;
+  IF NEW.goals_next_period IS DISTINCT FROM OLD.goals_next_period THEN
+    NEW.development_plan := NEW.goals_next_period;
+  ELSE
+    NEW.goals_next_period := NEW.development_plan;
+  END IF;
+  IF NEW.overall_rating IS DISTINCT FROM OLD.overall_rating
+     OR NEW.ratings IS DISTINCT FROM OLD.ratings THEN
+    NEW.reviewer_signed_at := NOW();
+    IF NEW.status = 'pending' THEN NEW.status := 'manager_review'; END IF;
+  END IF;
+
   RETURN NEW;
 END;
 $$;
