@@ -588,29 +588,49 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- get_active_time_entry function
-CREATE OR REPLACE FUNCTION get_active_time_entry(p_staff_id UUID)
+CREATE OR REPLACE FUNCTION public.get_active_time_entry(p_staff_id UUID)
 RETURNS TABLE(
   id UUID,
   description TEXT,
   start_time TIMESTAMPTZ,
   task_id UUID,
   project_id UUID
-) AS $$
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_business_id uuid;
 BEGIN
+  IF auth.uid() IS NULL OR p_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Authenticated staff identity is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.business_id INTO v_business_id
+  FROM public.staff s
+  WHERE s.id = p_staff_id
+    AND s.user_id = auth.uid()
+    AND s.is_active IS TRUE;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Staff identity does not belong to the authenticated user'
+      USING ERRCODE = '42501';
+  END IF;
+
   RETURN QUERY
-  SELECT 
-    te.id,
-    te.description,
-    te.start_time,
-    te.task_id,
-    te.project_id
-  FROM time_entries te
+  SELECT te.id, te.description, te.start_time, te.task_id, te.project_id
+  FROM public.time_entries te
   WHERE te.staff_id = p_staff_id
+    AND te.business_id = v_business_id
+    AND te.status = 'active'
     AND te.end_time IS NULL
   ORDER BY te.start_time DESC
   LIMIT 1;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$function$;
 
 -- get_org_chart function
 CREATE OR REPLACE FUNCTION get_org_chart(p_business_id UUID)
