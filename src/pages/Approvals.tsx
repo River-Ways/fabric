@@ -1,7 +1,7 @@
 import { formatDate as formatDateLocale, formatCurrency as formatCurrencyLocale } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useToast } from '../components/Toast'
 import EmptyState from '../components/EmptyState'
 import { 
@@ -12,8 +12,9 @@ import type { ApprovalRequest } from '../lib/approvalWorkflow'
 import { APPROVAL_TYPE_LABELS } from '../lib/approvalWorkflow'
 
 export default function Approvals() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
   const [pending, setPending] = useState<ApprovalRequest[]>([])
   const [history, setHistory] = useState<ApprovalRequest[]>([])
   const [loading, setLoading] = useState(true)
@@ -24,12 +25,26 @@ export default function Approvals() {
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
-    loadApprovals()
-  }, [staff?.business_id, staff?.role])
+    const request = ++requestId.current
+    setPending([])
+    setHistory([])
+    setSelectedRequest(null)
+    setActionComment('')
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
+    }
+    if (!businessId || !businessRole || !activeStaffId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void loadApprovals()
+    return () => { requestId.current++ }
+  }, [businessId, businessRole, activeStaffId, experienceLoading])
 
   const loadApprovals = async () => {
-    if (!staff?.business_id || !staff?.role) return
-    
+    if (!businessId || !businessRole || !activeStaffId) return
+    const request = requestId.current
     setLoading(true)
     
     try {
@@ -37,7 +52,7 @@ export default function Approvals() {
       const { data: pendingData } = await supabase
         .from('approval_requests')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
       
@@ -45,21 +60,24 @@ export default function Approvals() {
       const { data: historyData } = await supabase
         .from('approval_requests')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .in('status', ['approved', 'rejected'])
         .order('updated_at', { ascending: false })
         .limit(20)
 
-      setPending(pendingData || [])
-      setHistory(historyData || [])
+      if (request === requestId.current) {
+        setPending(pendingData || [])
+        setHistory(historyData || [])
+      }
     } catch (error) {
       console.error('Failed to load approvals:', error)
     }
     
-    setLoading(false)
+    if (request === requestId.current) setLoading(false)
   }
 
   const handleApprove = async (request: ApprovalRequest) => {
+    if (!businessId || !activeStaffId || request.business_id !== businessId) return
     setProcessing(true)
     try {
       // §15/§22 Enforcement gate — pre-check before mutating.
@@ -69,7 +87,7 @@ export default function Approvals() {
         'enforce_approval',
         {
           p_business_id: request.business_id,
-          p_approver_id: staff?.id,
+          p_approver_id: activeStaffId,
           p_entity_type: request.entity_type || request.type,
           p_entity_id: request.entity_id,
           p_amount: request.amount ?? null,
@@ -91,7 +109,7 @@ export default function Approvals() {
       const { error: actionError } = await supabase.from('approval_actions').insert({
         approval_id: request.id,
         step: request.current_level,
-        approver_id: staff?.id,
+        approver_id: activeStaffId,
         action: 'approve',
         comment: actionComment,
       })
@@ -103,7 +121,7 @@ export default function Approvals() {
           status: request.current_level >= 2 ? 'approved' : 'pending',
           current_level: request.current_level + 1
         })
-        .eq('id', request.id)
+        .eq('id', request.id).eq('business_id', businessId)
 
       if (error) throw error
 
@@ -111,7 +129,7 @@ export default function Approvals() {
       await supabase.rpc('start_approval_protocol', {
         p_business_id: request.business_id,
         p_approval_id: request.id,
-        p_initiator_id: staff?.id,
+        p_initiator_id: activeStaffId,
       }).then(({ error }) => { if (error) console.warn('[protocol]', error.message) })
 
       await loadApprovals()
@@ -147,7 +165,7 @@ export default function Approvals() {
       const { error: auditError } = await supabase.from('approval_actions').insert({
         approval_id: request.id,
         step: request.current_level,
-        approver_id: staff?.id,
+        approver_id: activeStaffId,
         action: 'reject',
         comment: actionComment,
       })
