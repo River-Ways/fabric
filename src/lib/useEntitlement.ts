@@ -198,25 +198,39 @@ export function useEntitlement(feature: FeatureKey) {
   }
 }
 
-export function useTeamLimit() {
+export function useTeamLimit(businessIdOverride?: string | null) {
   const { staff } = useAuth()
+  const businessId = businessIdOverride !== undefined
+    ? businessIdOverride
+    : staff?.business_id ?? null
   const [currentCount, setCurrentCount] = useState(0)
   const [limit, setLimit] = useState(3)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (!staff?.business_id) { setLoading(false); return }
+    let cancelled = false
+    setCurrentCount(0)
+    setLimit(3)
+    setLoading(Boolean(businessId))
+
+    if (!businessId) return () => { cancelled = true }
+
     Promise.all([
       supabase.from('business_entitlements').select('team_limit')
-        .eq('business_id', staff.business_id).maybeSingle(),
+        .eq('business_id', businessId).maybeSingle(),
       supabase.from('staff').select('*', { count: 'exact', head: true })
-        .eq('business_id', staff.business_id),
+        .eq('business_id', businessId),
     ]).then(([ent, members]) => {
+      if (cancelled) return
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
       setCurrentCount(members.count || 0)
       setLoading(false)
-    }).catch(() => setLoading(false))
-  }, [staff?.business_id])
+    }).catch(() => {
+      if (!cancelled) setLoading(false)
+    })
+
+    return () => { cancelled = true }
+  }, [businessId])
 
   return { canAddMember: currentCount < limit, currentCount, limit, loading }
 }
