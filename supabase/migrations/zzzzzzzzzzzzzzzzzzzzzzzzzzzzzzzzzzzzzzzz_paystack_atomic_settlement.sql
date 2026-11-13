@@ -101,6 +101,8 @@ DECLARE
   v_tx public.payment_transactions%ROWTYPE;
   v_invoice public.invoices%ROWTYPE;
   v_subscription public.business_subscriptions%ROWTYPE;
+  v_subscription_payment public.subscription_payments%ROWTYPE;
+  v_existing_accounting public.payments%ROWTYPE;
   v_invoice_id UUID;
   v_payment_id UUID;
   v_paid_at TIMESTAMPTZ := COALESCE(p_paid_at, NOW());
@@ -113,7 +115,6 @@ DECLARE
   v_base_date TIMESTAMPTZ;
   v_next_billing TIMESTAMPTZ;
   v_base_amount_cents INTEGER;
-  v_existing_accounting_id UUID;
 BEGIN
   IF COALESCE(current_setting('request.jwt.claim.role', true), '') <> 'service_role'
      AND COALESCE(auth.role(), '') <> 'service_role' THEN
@@ -250,17 +251,28 @@ BEGIN
       updated_at = NOW()
     RETURNING * INTO v_subscription;
 
-    INSERT INTO public.subscription_payments (
-      business_id, subscription_id, provider, provider_payment_id,
-      amount_cents, currency, status, description, paid_at
-    ) VALUES (
-      v_tx.business_id, v_subscription.id, 'paystack', v_tx.provider_reference,
-      v_tx.amount_cents, v_tx.currency, 'successful',
-      v_plan_name || ' plan (' || v_cycle || ')', v_paid_at
-    )
-    ON CONFLICT (provider, provider_payment_id)
-      WHERE provider_payment_id IS NOT NULL
-      DO NOTHING;
+    SELECT * INTO v_subscription_payment
+    FROM public.subscription_payments
+    WHERE provider = 'paystack'
+      AND provider_payment_id = v_tx.provider_reference
+    FOR UPDATE;
+
+    IF FOUND THEN
+      IF v_subscription_payment.business_id IS DISTINCT FROM v_tx.business_id
+         OR v_subscription_payment.amount_cents IS DISTINCT FROM v_tx.amount_cents
+         OR upper(v_subscription_payment.currency) IS DISTINCT FROM upper(v_tx.currency) THEN
+        RAISE EXCEPTION 'subscription payment reference is already bound to different settlement data';
+      END IF;
+    ELSE
+      INSERT INTO public.subscription_payments (
+        business_id, subscription_id, provider, provider_payment_id,
+        amount_cents, currency, status, description, paid_at
+      ) VALUES (
+        v_tx.business_id, v_subscription.id, 'paystack', v_tx.provider_reference,
+        v_tx.amount_cents, v_tx.currency, 'successful',
+        v_plan_name || ' plan (' || v_cycle || ')', v_paid_at
+      );
+    END IF;
   ELSE
     v_invoice_id := NULLIF(v_tx.metadata->>'invoice_id', '')::UUID;
     IF v_invoice_id IS NULL THEN
@@ -292,7 +304,7 @@ BEGIN
   -- Existing provider accounting receipt means the old side effect was already
   -- applied. New writes use a unique idempotency key, so a retry cannot insert
   -- another receipt or increment the invoice twice.
-  SELECT id INTO v_existing_accounting_id
+  SELECT * INTO v_existing_accounting
   FROM public.payments
   WHERE business_id = v_tx.business_id
     AND provider = 'paystack'
@@ -301,7 +313,7 @@ BEGIN
   LIMIT 1
   FOR UPDATE;
 
-  IF v_existing_accounting_id IS NULL THEN
+  IF NOT FOUND THEN
     INSERT INTO public.payments (
       business_id, date, amount, type, method, description, reference,
       status, allocation_status, invoice_id, provider, currency,
@@ -348,10 +360,17 @@ BEGIN
         AND business_id = v_tx.business_id;
     END IF;
   ELSE
-    v_payment_id := v_existing_accounting_id;
+    IF v_existing_accounting.amount IS DISTINCT FROM v_amount
+       OR v_existing_accounting.invoice_id IS DISTINCT FROM v_invoice_id
+       OR upper(COALESCE(v_existing_accounting.currency, '')) IS DISTINCT FROM upper(v_tx.currency)
+       OR (v_existing_accounting.idempotency_key IS NOT NULL
+           AND v_existing_accounting.idempotency_key IS DISTINCT FROM 'paystack:' || v_tx.provider_reference) THEN
+      RAISE EXCEPTION 'accounting payment reference is already bound to different settlement data';
+    END IF;
+    v_payment_id := v_existing_accounting.id;
     UPDATE public.payments
     SET idempotency_key = COALESCE(idempotency_key, 'paystack:' || v_tx.provider_reference)
-    WHERE id = v_existing_accounting_id
+    WHERE id = v_existing_accounting.id
       AND idempotency_key IS NULL;
   END IF;
 
