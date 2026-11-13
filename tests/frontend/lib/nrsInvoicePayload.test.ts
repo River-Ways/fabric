@@ -94,6 +94,13 @@ describe('NRS invoice payload mapping', () => {
       .toThrow('NRS_BUSINESS_ID_REQUIRED')
   })
 
+  it('rejects taxpayer identifiers longer than the documented limit', () => {
+    expect(() => buildNrsInvoicePayload({
+      ...base,
+      supplier: { ...base.supplier, tin: '12345678901234' },
+    })).toThrow('NRS_SUPPLIER_DETAILS_REQUIRED')
+  })
+
   it('rejects malformed email addresses', () => {
     expect(() => buildNrsInvoicePayload({
       ...base,
