@@ -35,19 +35,19 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
-  const { activeBusinessId, accessibleBusinesses } = useBusiness()
+  const { activeBusinessId, accessibleBusinesses, loading: businessContextLoading } = useBusiness()
   const searchSeq = useRef(0)
 
   useEffect(() => {
     const q = query.trim()
     const seq = ++searchSeq.current
     if (q.length < 2) { setSearchHits([]); setSearching(false); setSearchScopeBlocked(false); return }
-    if (!activeBusinessId || accessibleBusinesses.length > 1) {
+    if (businessContextLoading || !activeBusinessId || accessibleBusinesses.length > 1) {
       // The legacy business_search RPC still infers a tenant from the first
       // staff row. Do not call it when the user can access multiple businesses.
       setSearchHits([])
       setSearching(false)
-      setSearchScopeBlocked(accessibleBusinesses.length > 1)
+      setSearchScopeBlocked(!businessContextLoading && accessibleBusinesses.length > 1)
       return
     }
     setSearchScopeBlocked(false)
@@ -59,7 +59,7 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
       setSearchHits(res?.authorized ? res.results : [])
     }, 200)
     return () => clearTimeout(t)
-  }, [query, activeBusinessId, accessibleBusinesses.length])
+  }, [query, activeBusinessId, accessibleBusinesses.length, businessContextLoading])
 
   const searchItems = useMemo<CommandItem[]>(() => searchHits.map((hit) => ({
     id: `search-${hit.type}-${hit.id}`, label: hit.title,
