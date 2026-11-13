@@ -21,7 +21,11 @@ serve(async (req) => {
   const { data: { user }, error: authError } = await admin.auth.getUser(auth)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
-  const body = await req.json().catch(() => ({}))
+  const parsedBody = await req.json().catch(() => null)
+  if (!parsedBody || typeof parsedBody !== 'object' || Array.isArray(parsedBody)) {
+    return json({ error: 'Request body must be a JSON object' }, 400, corsHeaders)
+  }
+  const body = parsedBody as Record<string, unknown>
   const requestedBusinessId = String(body.businessId ?? body.business_id ?? '').trim()
   if (requestedBusinessId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedBusinessId)) {
     return json({ error: 'businessId must be a valid UUID' }, 400, corsHeaders)
