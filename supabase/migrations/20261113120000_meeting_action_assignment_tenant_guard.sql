@@ -1,3 +1,65 @@
+-- Record decisions using the exact active staff membership for the
+-- business that owns the meeting; never attribute to an arbitrary membership.
+CREATE OR REPLACE FUNCTION public.save_meeting_decision(
+  p_meeting_id UUID,
+  p_decision_text TEXT,
+  p_rationale TEXT DEFAULT NULL,
+  p_status TEXT DEFAULT 'decided'
+) RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO public, pg_temp
+AS $
+DECLARE
+  v_staff RECORD;
+  v_business_id UUID;
+  v_actor_count INTEGER;
+  v_id UUID;
+BEGIN
+  SELECT m.business_id INTO v_business_id
+  FROM public.meetings m
+  WHERE m.id = p_meeting_id;
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Meeting not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized for this meeting' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.* INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+
+  IF NULLIF(BTRIM(p_decision_text), '') IS NULL THEN
+    RAISE EXCEPTION 'Decision text is required' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.meeting_decisions (
+    business_id, meeting_id, decision_text, rationale, decided_by, status
+  )
+  VALUES (
+    v_business_id, p_meeting_id, BTRIM(p_decision_text),
+    p_rationale, v_staff.id, p_status
+  )
+  RETURNING id INTO v_id;
+
+  RETURN v_id;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.save_meeting_decision(UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_meeting_decision(UUID, TEXT, TEXT, TEXT) TO authenticated;
+
 -- Meeting action assignment must be tenant-safe and task promotion must be
 -- idempotent. The UI now captures an owner, due date and priority; this
 -- migration makes those fields safe at the database boundary as well.
@@ -20,13 +82,35 @@ AS $$
 DECLARE
   v_staff RECORD;
   v_business_id UUID;
+  v_actor_count INTEGER;
   v_id UUID;
   v_priority TEXT := COALESCE(p_priority, 'medium');
 BEGIN
-  SELECT * INTO v_staff FROM public.get_current_staff() LIMIT 1;
-  IF v_staff.id IS NULL OR v_staff.business_id IS NULL THEN
-    RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
+  -- Resolve the actor in the meeting's business. get_current_staff() can
+  -- return an arbitrary home-business row for multi-business identities.
+  SELECT m.business_id INTO v_business_id
+  FROM public.meetings m
+  WHERE m.id = p_meeting_id;
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Meeting not found' USING ERRCODE = 'P0002';
   END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized for this meeting' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.* INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
 
   IF NULLIF(BTRIM(p_action_text), '') IS NULL THEN
     RAISE EXCEPTION 'Action text is required' USING ERRCODE = '22023';
@@ -34,19 +118,6 @@ BEGIN
 
   IF v_priority NOT IN ('low', 'medium', 'high', 'urgent') THEN
     RAISE EXCEPTION 'Invalid action priority' USING ERRCODE = '22023';
-  END IF;
-
-  SELECT m.business_id
-    INTO v_business_id
-    FROM public.meetings m
-   WHERE m.id = p_meeting_id;
-
-  IF v_business_id IS NULL THEN
-    RAISE EXCEPTION 'Meeting not found' USING ERRCODE = 'P0002';
-  END IF;
-
-  IF v_staff.business_id IS DISTINCT FROM v_business_id THEN
-    RAISE EXCEPTION 'Not authorized for this meeting' USING ERRCODE = '42501';
   END IF;
 
   IF p_assignee_id IS NOT NULL AND NOT EXISTS (
@@ -89,16 +160,38 @@ AS $$
 DECLARE
   v_staff RECORD;
   v_action RECORD;
+  v_business_id UUID;
+  v_actor_count INTEGER;
   v_task_id UUID;
   v_assignee_id UUID;
   v_due_date DATE;
   v_priority TEXT;
   v_title TEXT;
 BEGIN
-  SELECT * INTO v_staff FROM public.get_current_staff() LIMIT 1;
-  IF v_staff.id IS NULL OR v_staff.business_id IS NULL THEN
-    RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
+  -- Derive the target business from the action before resolving the actor.
+  SELECT ma.business_id INTO v_business_id
+  FROM public.meeting_actions ma
+  WHERE ma.id = p_action_id;
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Meeting action not found or not authorized' USING ERRCODE = '42501';
   END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Meeting action not found or not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.* INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
 
   -- Serialize promotion attempts for the same action. A second request sees
   -- the first task_id after the lock is released and returns it, not a duplicate.
@@ -106,7 +199,7 @@ BEGIN
     INTO v_action
     FROM public.meeting_actions
    WHERE id = p_action_id
-     AND business_id = v_staff.business_id
+     AND business_id = v_business_id
    FOR UPDATE;
 
   IF v_action.id IS NULL THEN
