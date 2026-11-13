@@ -165,6 +165,7 @@ export default function ProjectsNigeria() {
         return
       }
 
+      if (businessIdRef.current !== businessId) return
       if (data && data.length > 0) {
         setJobTypes(data)
       }
@@ -235,6 +236,7 @@ export default function ProjectsNigeria() {
   }, [loadJobTypes, loadJobs])
 
   const createJob = async () => {
+    const requestedBusinessId = businessId
     if (!businessId || !activeStaff?.id) return
     if (!newJob.title || !newJob.client_name) {
       showToast('Please fill required fields', 'error')
@@ -265,6 +267,7 @@ export default function ProjectsNigeria() {
         .single()
 
       if (error) throw error
+      if (businessIdRef.current !== requestedBusinessId) return
 
       setJobs(prev => [data as Job, ...prev])
       setShowNewJob(false)
@@ -280,6 +283,8 @@ export default function ProjectsNigeria() {
   }
 
   const updateJobStage = async (job: Job, newStage: PipelineStage) => {
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId || job.business_id !== requestedBusinessId) return
     try {
       const { error } = await supabase
         .from('jobs')
@@ -287,6 +292,7 @@ export default function ProjectsNigeria() {
         .eq('id', job.id).eq('business_id', businessId)
 
       if (error) throw error
+      if (businessIdRef.current !== requestedBusinessId) return
 
       setJobs(prev => prev.map(j => j.id === job.id ? { ...j, stage: newStage } : j))
       if (selectedJob?.id === job.id) {
@@ -300,14 +306,16 @@ export default function ProjectsNigeria() {
   }
 
   const deleteJob = async (id: string) => {
-    if (!businessId) return
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) return
     if (!confirm('Delete this job?')) return
     
     try {
       const { error } = await supabase.from('jobs').delete().eq('id', id).eq('business_id', businessId)
       if (error) throw error
+      if (businessIdRef.current !== requestedBusinessId) return
 
-      setJobs(prev => prev.filter(j => j.id !== id))
+      setJobs(prev => prev.filter(j => j.id !== id)
       if (selectedJob?.id === id) setSelectedJob(null)
       showToast('Job deleted', 'success')
     } catch (err) {
