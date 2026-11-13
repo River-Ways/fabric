@@ -110,6 +110,7 @@ export default function LeadsPage() {
   useEffect(() => {
     const request = ++workspaceRequestId.current
     setLeads([])
+    setLoadError(null)
     setStaffMembers([])
     setFunnel(null)
     setExpandedLeads(new Set())
@@ -134,8 +135,8 @@ export default function LeadsPage() {
 
   async function fetchLeads() {
     if (!businessId) return
+    const request = workspaceRequestId.current
     try {
-      const request = workspaceRequestId.current
       setLoading(true)
       setLoadError(null)
       const { data, error } = await supabase.from('leads').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
@@ -143,11 +144,11 @@ export default function LeadsPage() {
       if (request !== workspaceRequestId.current) return
       setLeads(data || [])
     } catch (error) {
-      if (workspaceRequestId.current < 0) return
+      if (request !== workspaceRequestId.current) return
       console.error('Error fetching leads:', error)
       setLoadError(error instanceof Error ? error.message : 'We could not load your leads.')
       showToast('Failed to load leads', 'error')
-    } finally { setLoading(false) }
+    } finally { if (request === workspaceRequestId.current) setLoading(false) }
   }
 
   async function fetchStaff() {
