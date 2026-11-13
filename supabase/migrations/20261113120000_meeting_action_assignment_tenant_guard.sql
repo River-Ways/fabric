@@ -1,3 +1,174 @@
+-- Meeting creation must attribute the actor to the exact active membership
+-- in the requested business. Never accept a caller-selected created_by row.
+CREATE OR REPLACE FUNCTION public.create_meeting(
+  p_business_id UUID,
+  p_title TEXT,
+  p_scheduled_start TIMESTAMPTZ DEFAULT NULL,
+  p_scheduled_end TIMESTAMPTZ DEFAULT NULL,
+  p_meeting_type TEXT DEFAULT 'internal',
+  p_visibility TEXT DEFAULT 'business',
+  p_description TEXT DEFAULT NULL,
+  p_created_by UUID DEFAULT NULL
+) RETURNS TABLE(meeting_id UUID, join_token TEXT)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO public, pg_temp
+AS $
+DECLARE
+  v_staff_id UUID;
+  v_actor_count INTEGER;
+  v_meeting_id UUID;
+  v_token TEXT;
+BEGIN
+  IF p_business_id IS NULL OR NULLIF(BTRIM(p_title), '') IS NULL THEN
+    RAISE EXCEPTION 'business_id and title are required' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized to create meetings for this business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+
+  IF p_created_by IS NOT NULL AND p_created_by IS DISTINCT FROM v_staff_id THEN
+    RAISE EXCEPTION 'Meeting creator must be the authenticated active business member' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.meetings (
+    business_id, staff_id, created_by, title, description,
+    meeting_type, scheduled_start, scheduled_end, visibility, status,
+    date, start_time, end_time
+  ) VALUES (
+    p_business_id, v_staff_id, v_staff_id, BTRIM(p_title), p_description,
+    COALESCE(p_meeting_type, 'internal'), p_scheduled_start, p_scheduled_end,
+    COALESCE(p_visibility, 'business'), 'scheduled',
+    COALESCE(p_scheduled_start, NOW())::DATE,
+    COALESCE(p_scheduled_start, NOW())::TIME,
+    COALESCE(p_scheduled_end, COALESCE(p_scheduled_start, NOW()) + INTERVAL '1 hour')::TIME
+  ) RETURNING id INTO v_meeting_id;
+
+  v_token := encode(gen_random_bytes(24), 'hex');
+  INSERT INTO public.meeting_participants (meeting_id, staff_id, user_id, role, status)
+  VALUES (v_meeting_id, v_staff_id, auth.uid(), 'host', 'invited');
+
+  PERFORM public.emit_business_event(
+    p_business_id := p_business_id,
+    p_event_type := 'meeting_created',
+    p_entity_type := 'meeting',
+    p_entity_id := v_meeting_id,
+    p_payload := jsonb_build_object('meeting_id', v_meeting_id, 'title', p_title, 'meeting_type', p_meeting_type),
+    p_actor_id := v_staff_id,
+    p_source := 'system'
+  );
+
+  RETURN QUERY SELECT v_meeting_id, v_token;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.create_meeting(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_meeting(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT, UUID) TO authenticated;
+
+-- Governance overload used by the current Meetings client.
+CREATE OR REPLACE FUNCTION public.create_meeting(
+  p_business_id UUID,
+  p_title TEXT,
+  p_scheduled_start TIMESTAMPTZ DEFAULT NULL,
+  p_scheduled_end TIMESTAMPTZ DEFAULT NULL,
+  p_meeting_type TEXT DEFAULT 'internal',
+  p_visibility TEXT DEFAULT 'business',
+  p_description TEXT DEFAULT NULL,
+  p_created_by UUID DEFAULT NULL,
+  p_board_committee_id UUID DEFAULT NULL
+) RETURNS TABLE(meeting_id UUID, join_token TEXT)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO public, pg_temp
+AS $
+DECLARE
+  v_staff_id UUID;
+  v_actor_count INTEGER;
+  v_meeting_id UUID;
+  v_token TEXT;
+BEGIN
+  IF p_business_id IS NULL OR NULLIF(BTRIM(p_title), '') IS NULL THEN
+    RAISE EXCEPTION 'business_id and title are required' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized to create meetings for this business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+
+  IF p_created_by IS NOT NULL AND p_created_by IS DISTINCT FROM v_staff_id THEN
+    RAISE EXCEPTION 'Meeting creator must be the authenticated active business member' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_board_committee_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.board_committees bc
+    WHERE bc.id = p_board_committee_id
+      AND bc.business_id = p_business_id
+      AND bc.is_active
+  ) THEN
+    RAISE EXCEPTION 'Committee not found in this business' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.meetings (
+    business_id, staff_id, created_by, title, description,
+    meeting_type, scheduled_start, scheduled_end, visibility, status,
+    board_committee_id, date
+  ) VALUES (
+    p_business_id, v_staff_id, v_staff_id, BTRIM(p_title), p_description,
+    COALESCE(p_meeting_type, 'internal'), p_scheduled_start,
+    p_scheduled_end, COALESCE(p_visibility, 'business'), 'scheduled',
+    p_board_committee_id, COALESCE(p_scheduled_start::DATE, CURRENT_DATE)
+  ) RETURNING id INTO v_meeting_id;
+
+  v_token := encode(gen_random_bytes(24), 'hex');
+  INSERT INTO public.meeting_participants (meeting_id, staff_id, user_id, role, status)
+  VALUES (v_meeting_id, v_staff_id, auth.uid(), 'host', 'invited');
+
+  PERFORM public.emit_business_event(
+    p_business_id := p_business_id,
+    p_event_type := 'meeting_created',
+    p_entity_type := 'meeting',
+    p_entity_id := v_meeting_id,
+    p_payload := jsonb_build_object(
+      'meeting_id', v_meeting_id, 'title', p_title,
+      'board_committee_id', p_board_committee_id, 'governance', true
+    ),
+    p_actor_id := v_staff_id
+  );
+
+  RETURN QUERY SELECT v_meeting_id, v_token;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.create_meeting(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT, UUID, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_meeting(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT, UUID, UUID) TO authenticated;
+
 -- Record decisions using the exact active staff membership for the
 -- business that owns the meeting; never attribute to an arbitrary membership.
 CREATE OR REPLACE FUNCTION public.save_meeting_decision(
