@@ -4,7 +4,7 @@
  * Combines: plan entitlements + functional role access
  */
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
@@ -83,7 +83,7 @@ function derivePlanTools(features: Record<string, boolean> | null | undefined): 
 }
 
 // Staff role that bypasses functional role filtering (sees everything)
-const PRIVILEGED_ROLES = ['owner', 'admin']
+const PRIVILEGED_ROLES = ['owner', 'admin', 'group_owner', 'group_admin']
 
 interface UseToolAccessResult {
   hasAccess: boolean
@@ -108,8 +108,10 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const requestRef = useRef(0)
 
   const checkAccess = useCallback(async () => {
+    const requestId = ++requestRef.current
     if (!businessId) {
       setHasAccess(false)
       setLoading(false)
@@ -131,6 +133,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         .select('features')
         .eq('business_id', businessId)
         .maybeSingle()
+      if (requestId !== requestRef.current) return
       const planTools = derivePlanTools(ent?.features as any)
 
       if (planTools.has(tool)) {
@@ -146,6 +149,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
           `)
           .eq('staff_id', activeStaff.id)
 
+        if (requestId !== requestRef.current) return
         if (roleError) {
           // Table might not exist yet - fall back to plan-only
           setHasAccess(true)
@@ -188,7 +192,8 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   }, [businessId, activeStaff?.id, accessRole, tool])
 
   useEffect(() => {
-    checkAccess()
+    void checkAccess()
+    return () => { requestRef.current += 1 }
   }, [checkAccess])
 
   return { hasAccess, loading, error }
@@ -205,17 +210,18 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
     if (!businessId) {
       setTools([])
       setLoading(false)
-      return
+      return () => { active = false }
     }
 
     // Owners and admins see everything
     if (PRIVILEGED_ROLES.includes(accessRole || '')) {
       setTools(TOOLS.map(t => t.key))
       setLoading(false)
-      return
+      return () => { active = false }
     }
 
     // Load the business's ACTUAL entitlements from the DB (single source of
@@ -226,6 +232,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         .select('features')
         .eq('business_id', businessId)
         .maybeSingle()
+      if (!active) return
       const planTools = derivePlanTools(ent?.features as any)
 
       // Without a direct staff row there is no functional-role identity; fail closed.
@@ -241,6 +248,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         `)
         .eq('staff_id', activeStaff.id)
         .then(({ data, error }) => {
+          if (!active) return
           if (error) {
             setTools(Array.from(planTools))
           } else {
@@ -259,6 +267,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
           setLoading(false)
         })
     })()
+    return () => { active = false }
   }, [businessId, activeStaff?.id, accessRole])
 
   return { tools, loading }
