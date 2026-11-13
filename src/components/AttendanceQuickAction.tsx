@@ -107,7 +107,8 @@ export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: 
       const { data: open, error: openError } = await supabase
         .from('attendance_records')
         .select('id,date,check_in_at,check_out_at,work_hours,verification_status')
-        .eq('staff_id', staffId)
+        .eq('business_id', requestedBusinessId)
+        .eq('staff_id', requestedStaffId)
         .not('check_in_at', 'is', null)
         .is('check_out_at', null)
         .order('date', { ascending: false })
@@ -117,13 +118,13 @@ export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: 
       if (businessIdRef.current !== requestedBusinessId) return
       setOpenSession((open as AttendanceRecord | null) ?? null)
     } catch (error) {
-      // If the session state is unknown, never leave stale actions enabled.
-      setToday(null)
-      setOpenSession(null)
-      setLoadError(true)
-      console.error('attendance.quick.load', error)
+      if (businessIdRef.current === requestedBusinessId) {
+        // If the session state is unknown, never leave stale actions enabled.
+        setToday(null); setOpenSession(null); setLoadError(true)
+        console.error('attendance.quick.load', error)
+      }
     } finally {
-      setLoading(false)
+      if (businessIdRef.current === requestedBusinessId) setLoading(false)
     }
   }, [businessId, activeStaff?.id, timezone])
 
