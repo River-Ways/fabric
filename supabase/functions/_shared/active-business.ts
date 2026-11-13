@@ -4,6 +4,7 @@ export type ActiveStaffMembership = {
   role: string
   active: boolean
   is_active: boolean
+  membershipCount: number
 }
 
 export type ActiveBusinessResolution =
@@ -64,5 +65,5 @@ export async function resolveActiveStaffMembership(
     return { error: 'Multiple active staff memberships exist for this business; access is blocked pending reconciliation.', status: 409 }
   }
 
-  return { membership: matches[0] }
+  return { membership: { ...matches[0], membershipCount: memberships.length } }
 }
