@@ -15,53 +15,90 @@ const base: BuildNrsInvoicePayloadInput = {
     tin: '12345678-0001',
     email: 'billing@example.test',
     telephone: '+2348000000000',
-    postalAddress: { streetName: '1 Test Road', cityName: 'Lagos', postalZone: '100001', country: 'NG' },
+    postalAddress: {
+      streetName: '1 Test Road', cityName: 'Lagos', postalZone: '100001',
+      lga: 'NG-LA-IKJ', state: 'NG-LA', country: 'NG',
+    },
   },
   customer: {
     partyName: 'Buyer Limited',
     tin: '87654321-0001',
     email: 'buyer@example.test',
     telephone: '+2348111111111',
-    postalAddress: { streetName: '2 Buyer Road', cityName: 'Abuja', postalZone: '900001', country: 'NG' },
+    postalAddress: {
+      streetName: '2 Buyer Road', cityName: 'Abuja', postalZone: '900001',
+      lga: 'NG-FC-ABJ', state: 'NG-FC', country: 'NG',
+    },
   },
   lines: [
-    { description: 'Service A', quantity: 2, unitPrice: 1000, priceUnit: 'EA' },
-    { description: 'Service B', quantity: 1, unitPrice: 500, priceUnit: 'EA' },
+    {
+      kind: 'service', description: 'Service A', quantity: 2,
+      unitPrice: 1000, priceUnit: 'E48', isicCode: '6201',
+      serviceCategory: 'Computer programming activities',
+    },
+    {
+      kind: 'goods', description: 'Service B', quantity: 1,
+      unitPrice: 500, priceUnit: 'EA', hsnCode: '1006.30',
+      productCategory: 'Cereals; rice',
+    },
   ],
   vatRatePercent: 7.5,
   taxCategoryId: 'STANDARD_VAT',
 }
 
 describe('NRS invoice payload mapping', () => {
-  it('maps required UBL fields and derives totals from invoice lines', () => {
+  it('maps the documented snake_case contract and derives totals from invoice lines', () => {
     const payload = buildNrsInvoicePayload(base)
     expect(payload.irn).toBe('INV001-94ND90NR-20261113')
-    expect(payload.businessID).toBe(base.nrsBusinessId)
-    expect(payload.legalMonetaryTotal).toEqual({
-      lineExtensionAmount: 2500,
-      taxExclusiveAmount: 2500,
-      taxInclusiveAmount: 2687.5,
-      payableAmount: 2687.5,
+    expect(payload.business_id).toBe(base.nrsBusinessId)
+    expect(payload.legal_monetary_total).toEqual({
+      line_extension_amount: 2500,
+      tax_exclusive_amount: 2500,
+      tax_inclusive_amount: 2687.5,
+      payable_amount: 2687.5,
     })
-    expect(payload.taxTotal[0].taxAmount).toBe(187.5)
-    expect(payload.invoiceLine).toHaveLength(2)
-    expect(payload.accountingSupplierParty.tin).toBe(base.supplier.tin)
-    expect(payload.accountingCustomerParty?.partyName).toBe('Buyer Limited')
+    expect(payload.tax_total[0].tax_amount).toBe(187.5)
+    expect(payload.invoice_line).toHaveLength(2)
+    expect(payload.invoice_line[0]).toHaveProperty('isic_code', '6201')
+    expect(payload.invoice_line[1]).toHaveProperty('hsn_code', '1006.30')
+    expect(payload.accounting_supplier_party.tin).toBe(base.supplier.tin)
+    expect(payload.accounting_customer_party?.party_name).toBe('Buyer Limited')
+    expect(payload.accounting_supplier_party.postal_address).toMatchObject({
+      lga: 'NG-LA-IKJ', state: 'NG-LA', country: 'NG',
+    })
   })
 
-  it('allows optional telephone while requiring the buyer postal zone', () => {
+  it('allows optional telephone while requiring buyer LGA, state and postal zone', () => {
     const customer = { ...base.customer!, telephone: undefined }
-    expect(buildNrsInvoicePayload({ ...base, customer }).accountingCustomerParty?.telephone).toBeUndefined()
-    expect(() => buildNrsInvoicePayload({ ...base, customer: { ...customer, postalAddress: { ...customer.postalAddress, postalZone: '' } } })).toThrow('NRS_CUSTOMER_DETAILS_REQUIRED')
+    expect(buildNrsInvoicePayload({ ...base, customer }).accounting_customer_party?.telephone).toBeUndefined()
+    expect(() => buildNrsInvoicePayload({
+      ...base,
+      customer: { ...customer, postalAddress: { ...customer.postalAddress, postalZone: '' } },
+    })).toThrow('NRS_CUSTOMER_DETAILS_REQUIRED')
+    expect(() => buildNrsInvoicePayload({
+      ...base,
+      customer: { ...customer, postalAddress: { ...customer.postalAddress, lga: '' } },
+    })).toThrow('NRS_CUSTOMER_DETAILS_REQUIRED')
+    expect(() => buildNrsInvoicePayload({
+      ...base,
+      customer: { ...customer, postalAddress: { ...customer.postalAddress, state: '' } },
+    })).toThrow('NRS_CUSTOMER_DETAILS_REQUIRED')
   })
 
   it('supports the documented G2B invoice classification', () => {
-    expect(buildNrsInvoicePayload({ ...base, invoiceKind: 'G2B' }).invoiceKind).toBe('G2B')
+    expect(buildNrsInvoicePayload({ ...base, invoiceKind: 'G2B' }).invoice_kind).toBe('G2B')
   })
 
   it('does not infer NRS BusinessID from an Avenize business id', () => {
     expect(() => buildNrsInvoicePayload({ ...base, nrsBusinessId: '' }))
       .toThrow('NRS_BUSINESS_ID_REQUIRED')
+  })
+
+  it('rejects malformed email addresses', () => {
+    expect(() => buildNrsInvoicePayload({
+      ...base,
+      supplier: { ...base.supplier, email: 'not-an-email' },
+    })).toThrow('NRS_SUPPLIER_DETAILS_REQUIRED')
   })
 
   it.each([
@@ -73,7 +110,9 @@ describe('NRS invoice payload mapping', () => {
     [{ ...base, invoiceTypeCode: '1234' }, 'NRS_INVALID_INVOICE_TYPE'],
     [{ ...base, currencyCode: 'N' }, 'NRS_INVALID_CURRENCY'],
     [{ ...base, lines: [] }, 'NRS_INVOICE_LINES_REQUIRED'],
-    [{ ...base, lines: [{ description: 'Bad', quantity: 0, unitPrice: 1, priceUnit: 'EA' }] }, 'NRS_INVALID_QUANTITY'],
+    [{ ...base, lines: [{ ...base.lines[0], quantity: 0 }] }, 'NRS_INVALID_QUANTITY'],
+    [{ ...base, lines: [{ ...base.lines[0], isicCode: '', serviceCategory: '' }] }, 'NRS_SERVICE_CLASSIFICATION_REQUIRED'],
+    [{ ...base, lines: [{ ...base.lines[1], hsnCode: '', productCategory: '' }] }, 'NRS_GOODS_CLASSIFICATION_REQUIRED'],
     [{ ...base, vatRatePercent: 101 }, 'NRS_INVALID_TAX_RATE'],
   ])('rejects incomplete or invalid invoice input', (input, error) => {
     expect(() => buildNrsInvoicePayload(input as BuildNrsInvoicePayloadInput)).toThrow(error as string)
