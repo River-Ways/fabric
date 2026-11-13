@@ -121,8 +121,8 @@ test.describe('Error and validation states', () => {
 
   test('[Validation] signup explains mismatched passwords and associates the error with the field', async ({ page }) => {
     await openWorkspaceSignup(page)
-    await page.getByLabel('Password', { exact: true }).fill('ValidPass123!')
-    const confirm = page.getByLabel('Confirm Password', { exact: true })
+    await page.locator('#signup-password').fill('ValidPass123!')
+    const confirm = page.locator('#confirm-password')
     await confirm.fill('DifferentPass123!')
     await confirm.blur()
 
