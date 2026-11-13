@@ -98,6 +98,31 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 - PostgreSQL execution, full migration replay, negative-control execution, and exact-head CI: **NOT RUN / BLOCKED** by the runner outage recorded above.
 - This migration is not in the reviewed convergence apply set; no production or convergence-set apply is authorized by this work.
 
+## Fourth confirmed defect: stale and unverified workspace state in the client
+
+### Evidence
+
+- `BusinessProvider` previously initialized `activeBusinessId` directly from `staff.business_id` before verifying the server-returned accessible-business set.
+- On logout/account change, the prior account's `accessibleBusinesses` and active business could remain in context until a later request completed; the no-user branch did not clear them.
+- An older in-flight request could complete after a newer identity/request and overwrite the newer workspace list.
+- `useActiveBusinessId` used nullish fallback to `staff.business_id` even when the provider existed but had no verified active business, defeating fail-closed behavior after an access-RPC error.
+- The accessible-business SQL `UNION` can return both direct-membership and organization-scope rows for one business; the client counted rows rather than unique business IDs, allowing duplicate switcher entries and an incorrect `canSwitch` state.
+
+### Remediation in this branch
+
+- The provider now exposes no active business until the server-side accessible-business RPC resolves for the current user.
+- Workspace state is hidden whenever its resolved user ID does not match the current identity; account changes clear prior state and request generations prevent stale async responses from winning.
+- Active selection is validated against the accessible set: saved choice, then authenticated staff default, then stable sorted fallback. If no business is verified, the selection remains null.
+- Membership lookup exceptions fail closed with an explicit error state. Display-name lookup failures do not alter the server-authorized access set.
+- Direct and organization-scope rows are deduplicated by business ID, preferring direct-membership role metadata. `canSwitch` counts unique business IDs.
+- `useActiveBusinessId` no longer falls back to the staff default when a provider is present but has no verified selection. Storage failures do not block workspace operation.
+- Added `tests/frontend/lib/businessContext.test.tsx` for deduplication, selection precedence, immediate account-switch isolation, and RPC-error fail-closed behavior.
+
+### Verification
+
+- Provider and regression source read back from the branch: **SOURCE-CONFIRMED**.
+- Vitest, typecheck, lint, and browser execution: **NOT RUN / BLOCKED** by the zero-step runner outage. The test is included in the existing Vitest test glob.
+
 ## Ordered remaining work
 
 1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
