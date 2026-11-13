@@ -6,7 +6,7 @@ import {
   ChevronDown, User, RefreshCw, X,
   Crown, Landmark, Globe2, ShieldCheck
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
@@ -37,12 +37,13 @@ interface Team {
 }
 
 export default function OrganizationPage() {
-  const { staff } = useAuth()
+  const { businessId, role: businessRole, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
+  const requestId = useRef(0)
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
   const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy' ? rawTab : 'structure'
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const isAdmin = businessRole === 'owner' || businessRole === 'admin'
   const [departments, setDepartments] = useState<Department[]>([])
   const [teams, setTeams] = useState<Team[]>([])
   const [loading, setLoading] = useState(true)
@@ -51,11 +52,27 @@ export default function OrganizationPage() {
   const [editingItem, setEditingItem] = useState<any>(null)
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+    const request = ++requestId.current
+    setDepartments([])
+    setTeams([])
+    setExpandedDepts(new Set())
+    setShowModal(null)
+    setEditingItem(null)
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
+    }
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void loadData()
+    return () => { requestId.current++ }
+  }, [businessId, experienceLoading])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
     setLoading(true)
 
     try {
@@ -63,7 +80,7 @@ export default function OrganizationPage() {
       const { data: depts } = await supabase
         .from('departments')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('name')
 
@@ -71,7 +88,7 @@ export default function OrganizationPage() {
       const { data: tm } = await supabase
         .from('teams')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('name')
 
@@ -79,6 +96,7 @@ export default function OrganizationPage() {
       const { data: assignments } = await supabase
         .from('staff_assignments')
         .select('*, staff:staff(id, full_name, email, avatar_url)')
+        .eq('business_id', businessId)
         .eq('is_active', true)
 
       // Group staff by department and team
@@ -103,12 +121,15 @@ export default function OrganizationPage() {
         teams: tm?.filter(t => t.department_id === d.id) || []
       })) || []
 
-      setDepartments(deptsWithStaff)
-      setTeams(tm || [])
+      if (request === requestId.current) {
+        setDepartments(deptsWithStaff)
+        setTeams(tm || [])
+      }
     } catch (e) {
+      if (request !== requestId.current) return
       console.error('Failed to load org data:', e)
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
@@ -123,16 +144,16 @@ export default function OrganizationPage() {
   }
 
   async function handleSaveDept(data: Partial<Department>) {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       if (editingItem) {
-        const { error } = await supabase.from('departments').update(data).eq('id', editingItem.id)
+        const { error } = await supabase.from('departments').update(data).eq('id', editingItem.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('departments').insert({
           ...data,
-          business_id: staff.business_id
+          business_id: businessId
         })
         if (error) throw error
       }
@@ -145,7 +166,7 @@ export default function OrganizationPage() {
   }
 
   async function handleSaveTeam(data: Partial<Team>) {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       if (editingItem) {
@@ -154,7 +175,7 @@ export default function OrganizationPage() {
       } else {
         const { error } = await supabase.from('teams').insert({
           ...data,
-          business_id: staff.business_id
+          business_id: businessId
         })
         if (error) throw error
       }
@@ -167,11 +188,12 @@ export default function OrganizationPage() {
   }
 
   async function handleDelete(type: 'dept' | 'team', id: string) {
+    if (!businessId) return
     if (!confirm(`Delete this ${type}? Staff will be unassigned.`)) return
 
     try {
       const table = type === 'dept' ? 'departments' : 'teams'
-      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id)
+      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {
