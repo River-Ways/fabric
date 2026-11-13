@@ -299,6 +299,8 @@ export default function Chat() {
       showToast('Could not join that channel. Please try again.', 'error')
       return
     }
+    const channel = channels.find((item) => item.id === channelId)
+    if (channel) setSelectedChannel(channel)
     await loadMessages(channelId)
   }
 
@@ -365,8 +367,7 @@ export default function Chat() {
             <button
               key={channel.id}
               onClick={() => {
-                setSelectedChannel(channel)
-                joinChannel(channel.id)
+                void joinChannel(channel.id)
               }}
               className={`w-full px-4 py-2 flex items-center gap-2 text-sm transition ${
                 selectedChannel?.id === channel.id
