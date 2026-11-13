@@ -219,6 +219,22 @@ CREATE POLICY performance_reviews_manager_read
        AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
        AND s.role IN ('owner', 'admin', 'manager')
   ));
+ 
+-- Employees may read only their own review once it is ready for acknowledgement
+-- or completed. Manager access remains business-wide through the policy above.
+DROP POLICY IF EXISTS performance_reviews_reviewee_read ON public.performance_reviews;
+CREATE POLICY performance_reviews_reviewee_read
+  ON public.performance_reviews FOR SELECT TO authenticated
+  USING (
+    status IN ('manager_review', 'completed')
+    AND reviewee_id IN (
+      SELECT s.id FROM public.staff s
+       WHERE s.user_id = (SELECT auth.uid())
+         AND s.business_id = performance_reviews.business_id
+         AND COALESCE(s.is_active, true)
+         AND COALESCE(s.active, true)
+    )
+  );
 
 CREATE POLICY performance_reviews_manager_insert
   ON public.performance_reviews FOR INSERT TO authenticated
