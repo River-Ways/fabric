@@ -136,6 +136,34 @@ describe('production crash and tenant-switch regressions', () => {
     }
   })
 
+  it('HR and operational administration follow active-business authority', () => {
+    const expenses = read('src/pages/ExpenseClaims.tsx')
+    expect(expenses).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(expenses).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(expenses).not.toMatch(/staff\??\.business_id/)
+
+    const leave = read('src/pages/LeaveManagement.tsx')
+    expect(leave).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(leave).toMatch(/p_staff_id: req\.staff_id/)
+    expect(leave).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(leave).not.toMatch(/staff\??\.business_id/)
+
+    const approvals = read('src/pages/Approvals.tsx')
+    expect(approvals).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(approvals).toMatch(/request\.business_id !== businessId/)
+    expect(approvals).not.toMatch(/staff\??\.business_id/)
+
+    const org = read('src/pages/Organization.tsx')
+    expect(org).toMatch(/role: businessRole/)
+    expect(org).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(org).not.toMatch(/staff\??\.business_id/)
+
+    for (const path of ['src/pages/PersonaHub.tsx', 'src/pages/Services.tsx', 'src/pages/Vendors.tsx', 'src/components/PresencePolicyCard.tsx']) {
+      const src = read(path)
+      expect(src).not.toMatch(/staff\??\.business_id/)
+    }
+  })
+
   it('security, governance and document hubs use active-business identity', () => {
     const apiKeys = read('src/pages/APIKeys.tsx')
     expect(apiKeys).toMatch(/staffId: activeStaffId, role: businessRole/)
