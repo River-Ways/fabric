@@ -215,6 +215,7 @@ if [ "$WITH_DB" = "1" ]; then
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
         45_staff_lifecycle_business_scope
+        46_invite_member_kind_business_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
