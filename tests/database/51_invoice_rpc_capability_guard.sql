@@ -84,7 +84,8 @@ BEGIN
   INSERT INTO auth.users (id, email)
   VALUES
     ('e5100000-0000-7000-8000-000000000003', 'invoice-staff@probe.test'),
-    ('e5100000-0000-7000-8000-000000000004', 'invoice-manager@probe.test')
+    ('e5100000-0000-7000-8000-000000000004', 'invoice-manager@probe.test'),
+    ('e5100000-0000-7000-8000-000000000009', 'invoice-subordinate@probe.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff (
@@ -106,6 +107,11 @@ BEGIN
      'e5100000-0000-7000-8000-000000000007',
      'e5100000-0000-7000-8000-000000000004',
      'Invoice Manager B', 'Invoice Manager B', 'invoice-manager-b@probe.test',
+     'staff', 'staff', true, true),
+    ('e5100000-0000-7000-8000-000000000010',
+     'e5100000-0000-7000-8000-000000000002',
+     'e5100000-0000-7000-8000-000000000009',
+     'Invoice Subordinate', 'Invoice Subordinate', 'invoice-subordinate@probe.test',
      'staff', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
 
@@ -169,7 +175,18 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: manager recorded an invoice payment through the direct RPC';
   END IF;
 
-  RAISE NOTICE 'PASS: direct invoice RPC denials and ambiguous workspace fail-closed';
+  v_result := public.create_invoice(
+    'Manager cross-employee attribution probe',
+    '[{"description":"probe","quantity":1,"unit_price":1}]'::jsonb,
+    0, false, 0.05, null, null, null, null, null, false, null, 'NGN',
+    'e5100000-0000-7000-8000-000000000010',
+    'e5100000-0000-7000-8000-000000000002'
+  );
+  IF v_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    RAISE EXCEPTION 'TEST FAIL: manager attributed an invoice to another staff member';
+  END IF;
+
+  RAISE NOTICE 'PASS: direct invoice RPC denials, attribution control, and ambiguous workspace fail-closed';
 END;
 $negative$;
 
