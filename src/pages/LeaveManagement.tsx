@@ -1,9 +1,9 @@
 import { formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays, X
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -50,8 +50,9 @@ interface PendingApproval {
 }
 
 export default function LeaveManagementPage() {
-  const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const { businessId, staffId: activeStaffId, role: businessRole, loading: experienceLoading } = useExperienceContext()
+  const isAdmin = businessRole === 'owner' || businessRole === 'admin'
+  const requestRef = useRef(0)
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -61,11 +62,27 @@ export default function LeaveManagementPage() {
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    const request = ++requestRef.current
+    setRequests([])
+    setLeaveTypes([])
+    setBalances([])
+    setPendingApprovals([])
+    setShowForm(false)
+    if (experienceLoading) {
+      setLoading(true)
+      return () => { requestRef.current++ }
+    }
+    if (!businessId || !activeStaffId) {
+      setLoading(false)
+      return () => { requestRef.current++ }
+    }
+    void loadData()
+    return () => { requestRef.current++ }
+  }, [businessId, activeStaffId, businessRole, experienceLoading])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
+    const request = requestRef.current
     setLoading(true)
 
     try {
@@ -75,7 +92,7 @@ export default function LeaveManagementPage() {
       const { data: types } = await supabase
         .from('leave_types')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('sort_order')
 
@@ -83,7 +100,7 @@ export default function LeaveManagementPage() {
       const { data: userBalances } = await supabase
         .from('leave_balances')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', activeStaffId)
         .eq('year', currentYear)
 
       // Combine balances with leave types
@@ -104,7 +121,7 @@ export default function LeaveManagementPage() {
       const { data: userRequests } = await supabase
         .from('leave_requests')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', activeStaffId)
         .order('created_at', { ascending: false })
         .limit(20)
 
@@ -135,7 +152,7 @@ export default function LeaveManagementPage() {
     } catch (e) {
       console.error('Failed to load leave data:', e)
     } finally {
-      setLoading(false)
+      if (request === requestRef.current) setLoading(false)
     }
   }
 
@@ -152,9 +169,9 @@ export default function LeaveManagementPage() {
 
       const { error: updateError } = await supabase.from('leave_requests').update({
         status: 'approved',
-        approved_by: staff?.id,
+        approved_by: activeStaffId,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      }).eq('id', requestId).eq('business_id', businessId)
 
       if (updateError) {
         showToast('Failed to approve request. Please try again.', 'error')
@@ -163,7 +180,7 @@ export default function LeaveManagementPage() {
 
       // Only decrement the balance once the approval has actually committed.
       const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
+        p_staff_id: req.staff_id,
         p_leave_type_id: req.leave_type_id,
         p_days: req.total_days,
         p_type: 'approve',
@@ -192,7 +209,7 @@ export default function LeaveManagementPage() {
       const { error: updateError } = await supabase.from('leave_requests').update({
         status: 'rejected',
         rejection_reason: reason,
-        approved_by: staff?.id,
+        approved_by: activeStaffId,
         approved_at: new Date().toISOString(),
       }).eq('id', requestId)
 
@@ -445,7 +462,7 @@ function LeaveRequestModal({
   onSuccess: () => void
 }) {
   const { showToast } = useToast()
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId } = useExperienceContext()
   const [form, setForm] = useState({
     leave_type_id: leaveTypes[0]?.id || '',
     start_date: '',
@@ -463,12 +480,13 @@ function LeaveRequestModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.id) return
+    if (!businessId || !activeStaffId) return
 
     setSubmitting(true)
     try {
       const { error } = await supabase.from('leave_requests').insert({
-        staff_id: staff.id,
+        staff_id: activeStaffId,
+        business_id: businessId,
         leave_type_id: form.leave_type_id,
         start_date: form.start_date,
         end_date: form.end_date,
@@ -483,7 +501,7 @@ function LeaveRequestModal({
       // Update pending balance
       if (selectedBalance) {
         const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
+          staff_id: activeStaffId,
           leave_type_id: form.leave_type_id,
           year: new Date().getFullYear(),
           pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
