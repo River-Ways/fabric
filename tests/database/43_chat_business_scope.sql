@@ -53,7 +53,7 @@ BEGIN
     AND policyname = 'messages_insert';
   IF v_policy NOT LIKE '%messages.sender_id%'
      OR v_policy NOT LIKE '%s.business_id = c.business_id%'
-     OR v_policy NOT LIKE '%channel_members%' THEN
+     OR v_policy NOT LIKE '%can_access_channel%' THEN
     RAISE EXCEPTION 'TEST FAIL: message insert policy is not membership-bound';
   END IF;
 
