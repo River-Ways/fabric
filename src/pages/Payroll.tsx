@@ -589,6 +589,30 @@ export default function PayrollPage() {
                 </div>
               </div>
 
+              {selectedRun.status === 'draft' && canManage && (
+                <form onSubmit={addPayrollItem} className="mb-6 rounded-xl border border-[var(--av-border)] p-4 space-y-3">
+                  <h3 className="text-sm font-semibold text-[var(--av-text)]">Add employee payroll line</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label className="text-xs text-[var(--av-text-muted)] sm:col-span-1">Employee
+                      <select required value={itemForm.staff_id} onChange={e => setItemForm(v => ({ ...v, staff_id: e.target.value }))} className="mt-1 w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] p-2 text-sm">
+                        <option value="">Select employee</option>
+                        {allStaff.map(person => <option key={person.id} value={person.id}>{person.full_name || person.email}</option>)}
+                      </select>
+                    </label>
+                    {([
+                      ['basic_salary','Basic salary'],['allowances','Allowances'],['overtime','Overtime'],['bonuses','Bonuses'],
+                      ['pension','Pension'],['paye','PAYE'],['nhf','NHF'],['nsitf','NSITF'],['other_deductions','Other deductions']
+                    ] as Array<[keyof typeof itemForm,string]>).map(([key,label]) => (
+                      <label key={key} className="text-xs text-[var(--av-text-muted)]">{label}
+                        <input required={key === 'basic_salary'} type="number" min="0" step="0.01" value={itemForm[key]} onChange={e => setItemForm(v => ({ ...v, [key]: e.target.value }))} className="mt-1 w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] p-2 text-sm" />
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-xs text-[var(--av-text-muted)]">Enter verified statutory deductions for the employee and period. Avenize records these amounts; it does not currently certify PAYE or pension calculations.</p>
+                  <button type="submit" disabled={savingItem} className="px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50">{savingItem ? 'Adding…' : 'Add employee to payroll'}</button>
+                </form>
+              )}
+
               {/* Items Table */}
               <h3 className="text-sm font-medium text-[var(--av-text-secondary)] mb-3">Employee Breakdown</h3>
               <div className="border border-[var(--av-border)] rounded-lg overflow-hidden">
