@@ -36,10 +36,36 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 BASELINE = Path(__file__).resolve().parent / "migration_apply_baseline.json"
 
 
-def apply_migrations() -> dict[str, str]:
-    """Apply each migration in filename order; return {filename: first error}."""
-    failures: dict[str, str] = {}
+# These two timestamped migrations are terminal security closures. The legacy
+# zzz_* files intentionally remain in the historical replay set, but their
+# older RPC definitions must not override the newer strict-membership closures.
+# Keep this list explicit: adding a terminal override requires a reviewed
+# explanation and a matching database regression test.
+FINAL_REPLAY_MIGRATIONS = (
+    "20261112235908_active_business_intelligence_membership.sql",
+    "20261112235909_shared_membership_helpers_strict.sql",
+)
+
+
+def migration_replay_order() -> list[Path]:
+    """Replay legacy files first, then the terminal active-membership closures."""
     files = sorted(MIGRATIONS.glob("*.sql"))
+    by_name = {path.name: path for path in files}
+    missing = [name for name in FINAL_REPLAY_MIGRATIONS if name not in by_name]
+    if missing:
+        raise RuntimeError(
+            "Required terminal migration(s) are missing: " + ", ".join(missing)
+        )
+    terminal = set(FINAL_REPLAY_MIGRATIONS)
+    return [path for path in files if path.name not in terminal] + [
+        by_name[name] for name in FINAL_REPLAY_MIGRATIONS
+    ]
+
+
+def apply_migrations() -> dict[str, str]:
+    """Apply the canonical replay order; return {filename: first error}."""
+    failures: dict[str, str] = {}
+    files = migration_replay_order()
     for path in files:
         result = subprocess.run(
             [
