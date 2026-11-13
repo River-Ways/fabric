@@ -55,6 +55,7 @@ export interface ExperienceContext {
   role: Staff['role'] | null
   isPrivileged: boolean
   businessId: string | null
+  staffId: string | null
   industry: string | null
   companySize: number
   complexity: ComplexityLevel
@@ -88,12 +89,14 @@ export function useExperienceContext(): ExperienceContext {
   )
   const [profileLoading, setProfileLoading] = useState(true)
   const [activeRole, setActiveRole] = useState<Staff['role'] | null>(null)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const [roleLoading, setRoleLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
     setProfile(null)
     setActiveRole(null)
+    setActiveStaffId(null)
     if (businessLoading) {
       setProfileLoading(true)
       setRoleLoading(true)
@@ -128,6 +131,7 @@ export function useExperienceContext(): ExperienceContext {
         const matching = memberships.filter((membership: { business_id?: string; is_active?: boolean }) =>
           membership.business_id === bid && membership.is_active === true)
         setActiveRole(matching.length === 1 ? matching[0].role as Staff['role'] : null)
+        setActiveStaffId(matching.length === 1 && typeof matching[0].id === 'string' ? matching[0].id : null)
         const nextProfile = {
           industry: (biz.data as any)?.industry ?? null,
           companySize: head.count ?? 0,
@@ -138,6 +142,7 @@ export function useExperienceContext(): ExperienceContext {
         if (cancelled) return
         console.warn('Active workspace experience context could not be fully resolved:', error)
         setActiveRole(null)
+        setActiveStaffId(null)
         if (!cached) {
           const fallback = { industry: null, companySize: 0 }
           businessProfileCache.set(bid, fallback)
@@ -176,6 +181,7 @@ export function useExperienceContext(): ExperienceContext {
     role: activeRole,
     isPrivileged,
     businessId: activeBusinessId,
+    staffId: activeStaffId,
     industry: profile?.industry ?? null,
     companySize,
     complexity,
