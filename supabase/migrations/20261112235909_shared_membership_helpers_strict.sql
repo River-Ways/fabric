@@ -42,8 +42,7 @@ BEGIN
   SELECT s.id, s.business_id, s.role
   FROM public.staff s
   WHERE s.user_id = auth.uid()
-    -- Fail closed: a member is active only when neither flag is false. Legacy
-    -- NULL is treated as unset, so whichever flag carries the value governs.
+    -- Fail closed: both active flags must be explicitly TRUE; NULL is inactive.
     AND s.is_active IS TRUE
     AND s.active IS TRUE;
 END;
