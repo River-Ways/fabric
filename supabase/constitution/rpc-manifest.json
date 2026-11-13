@@ -2923,7 +2923,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261113230000_chat_active_business_scope.sql",
+      "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": true,
       "name": "record_audit",
       "security_sensitive": true,
