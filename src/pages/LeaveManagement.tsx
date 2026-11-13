@@ -110,6 +110,7 @@ export default function LeaveManagementPage() {
         .from('leave_requests')
         .select('*')
         .eq('staff_id', activeStaff.id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(20) : { data: [] }
 
@@ -120,18 +121,15 @@ export default function LeaveManagementPage() {
       if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setRequests(requestsWithTypes)
 
-      // Leave requests have no business_id column. Scope them through the
-      // selected business's active staff identities instead.
+      // Leave requests are explicitly business-scoped in the live-schema
+      // reconciliation migration; retain the tenant predicate for approvals.
       if (isAdmin) {
-        const { data: businessStaff } = await supabase.from('staff').select('id')
-          .eq('business_id', businessId).eq('active', true).eq('is_active', true)
-        const staffIds = (businessStaff || []).map(row => row.id)
-        const { data: allRequests } = staffIds.length ? await supabase
+        const { data: allRequests } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
-          .in('staff_id', staffIds)
+          .eq('business_id', businessId)
           .eq('status', 'pending')
-          .order('created_at', { ascending: false }) : { data: [] }
+          .order('created_at', { ascending: false })
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
           id: req.id,
@@ -166,7 +164,7 @@ export default function LeaveManagementPage() {
         status: 'approved',
         approved_by: activeStaff.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('staff_id', req.staff_id)
+      }).eq('id', requestId).eq('business_id', businessId).eq('staff_id', req.staff_id)
 
       if (updateError) {
         showToast('Failed to approve request. Please try again.', 'error')
@@ -482,6 +480,7 @@ function LeaveRequestModal({
     try {
       const { error } = await supabase.from('leave_requests').insert({
         staff_id: activeStaff.id,
+        business_id: businessId,
         leave_type_id: form.leave_type_id,
         start_date: form.start_date,
         end_date: form.end_date,
