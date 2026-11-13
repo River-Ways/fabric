@@ -38,8 +38,7 @@ DECLARE
   v_days integer;
 BEGIN
   IF p_business_id IS NULL THEN
-    SELECT count(*), min(s.business_id)
-      INTO v_membership_count, v_business_id
+    SELECT count(*) INTO v_membership_count
     FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND COALESCE(s.is_active, true)
@@ -51,6 +50,13 @@ BEGIN
     IF v_membership_count <> 1 THEN
       RAISE EXCEPTION 'Business id is required for multi-business users.' USING ERRCODE='22023';
     END IF;
+
+    SELECT s.business_id INTO v_business_id
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND COALESCE(s.is_active, true)
+      AND COALESCE(s.active, true)
+    LIMIT 1;
   ELSE
     v_business_id := p_business_id;
   END IF;
