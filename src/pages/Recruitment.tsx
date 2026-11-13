@@ -492,6 +492,38 @@ export default function RecruitmentPage() {
               </select>
             )}
           </div>
+          {activeTab === 'applications' && (
+            <div className="px-4 pb-4 flex flex-wrap items-center gap-3">
+              <span className="text-xs font-medium text-[var(--av-text-muted)] uppercase">Pipeline stages</span>
+              {stages.length > 0 ? stages.map(stage => (
+                <span key={stage.id} className="px-2 py-1 rounded-md bg-[var(--av-surface-2)] text-xs text-[var(--av-text-secondary)]">
+                  {stage.stage_order}. {stage.name}
+                </span>
+              )) : (
+                <span className="text-xs text-[var(--av-text-muted)]">No stages configured yet</span>
+              )}
+              {canManage && (
+                <div className="flex items-center gap-2">
+                  <input
+                    value={newStageName}
+                    onChange={e => setNewStageName(e.target.value)}
+                    maxLength={80}
+                    placeholder="New stage name"
+                    aria-label="New recruitment stage name"
+                    className="px-3 py-1.5 border border-[var(--av-border)] rounded-lg text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={createRecruitmentStage}
+                    disabled={!newStageName.trim()}
+                    className="px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm disabled:opacity-50"
+                  >
+                    Add stage
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Content */}
@@ -663,6 +695,11 @@ export default function RecruitmentPage() {
                         <span className={`px-2 py-0.5 text-xs rounded-full ${APPLICATION_STATUS_COLORS[app.status]}`}>
                           {app.status}
                         </span>
+                        {app.stage_id && stages.find(stage => stage.id === app.stage_id) && (
+                          <span className="text-xs text-[var(--av-text-muted)]">
+                            {stages.find(stage => stage.id === app.stage_id)?.name}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-4 mt-1 text-sm text-[var(--av-text-muted)]">
                         {app.job_title && <span className="flex items-center gap-1"><Briefcase className="w-3 h-3" />{app.job_title}</span>}
@@ -701,6 +738,20 @@ export default function RecruitmentPage() {
                               </a>
                             </div>
                           )}
+                        </div>
+                        <div className="mb-4">
+                          <label className="block text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2" htmlFor={`recruitment-stage-${app.id}`}>
+                            Pipeline Stage
+                          </label>
+                          <select
+                            id={`recruitment-stage-${app.id}`}
+                            value={app.stage_id || ''}
+                            onChange={e => updateApplicationStage(app.id, e.target.value)}
+                            className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm"
+                          >
+                            <option value="">Unassigned</option>
+                            {stages.map(stage => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
+                          </select>
                         </div>
                         <div>
                           <h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Update Status</h4>
