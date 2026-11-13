@@ -39,7 +39,7 @@ const LEAVE_TYPES = [
 ]
 
 export default function TimeTracking() {
-  const { businessId, staffId: activeStaffId, role: activeRole, loading: membershipLoading } = useActiveStaffMembership()
+  const { businessId, staffId: activeStaffId, loading: membershipLoading } = useActiveStaffMembership()
   const { showToast } = useToast()
   const [,setLoading] = useState(true)
   const [activeEntry, setActiveEntry] = useState<TimeEntry | null>(null)
@@ -297,29 +297,6 @@ export default function TimeTracking() {
     }
   }
 
-  // Manager-side approve/reject (the action handler in Approvals calls the
-  // decide_timesheet RPC; this UI button is a convenience for managers).
-  async function decideTimesheet(decision: 'approved' | 'rejected') {
-    if (!businessId || !activeStaffId || !timesheet || !['owner', 'admin', 'manager'].includes(activeRole || '')) return
-    const reason = decision === 'rejected'
-      ? prompt('Reason for rejection?') || ''
-      : ''
-    setSubmitting(true)
-    try {
-      const { error } = await supabase.rpc('decide_timesheet', {
-        p_timesheet_id: timesheet.id, p_decision: decision,
-        p_approver_id: activeStaffId, p_reason: reason,
-      })
-      if (error) throw error
-      showToast(decision === 'approved' ? 'Timesheet approved' : 'Timesheet rejected', 'info')
-      loadData()
-    } catch (e) {
-      console.error('decideTimesheet failed', e)
-      showToast('Could not update timesheet', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000)
@@ -422,7 +399,7 @@ export default function TimeTracking() {
         </button>
       </div>
 
-      {/* Timesheet approval actions */}
+      {/* Timesheet submission is self-service; approvals are handled by authorized managers. */}
       <div className="flex items-center justify-end gap-2 mb-4">
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
           <button
@@ -434,22 +411,7 @@ export default function TimeTracking() {
             Submit Week for Approval
           </button>
         ) : timesheet.status === 'submitted' ? (
-          <>
-            <button
-              onClick={() => decideTimesheet('approved')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              <CheckCircle2 size={16} /> Approve
-            </button>
-            <button
-              onClick={() => decideTimesheet('rejected')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              Reject
-            </button>
-          </>
+          <span className="text-sm text-[var(--av-text-muted)]">Awaiting manager approval</span>
         ) : null}
       </div>
 
