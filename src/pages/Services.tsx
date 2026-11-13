@@ -1,7 +1,7 @@
 import { formatNumber, formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Clock, Tag, Edit, Trash2, Calendar } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -20,7 +20,9 @@ interface Service {
 const SERVICE_COLORS = ['#111111', '#157342', '#845400', '#52525B', '#71717A', '#3F3F46', '#B3261E', '#111111']
 
 export default function Services() {
-  const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
+  const requestId = useRef(0)
   const [services, setServices] = useState<Service[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -38,39 +40,43 @@ export default function Services() {
   })
 
   useEffect(() => {
-    fetchServices()
-  }, [staff])
-
-  useEffect(() => {
-    if (staff?.business_id) {
-      // The public booking page resolves a business by slug; surface the link
-      // so the admin can share it. Falls back to the default-booking URL.
-      supabase
-        .from('businesses')
-        .select('slug')
-        .eq('id', staff.business_id)
-        .maybeSingle()
-        .then(({ data }) => {
-          const slug = data?.slug
-          setBookingLink(slug ? `/book/${slug}` : '/book')
-        })
+    const request = ++requestId.current
+    setServices([])
+    setBookingLink('')
+    setShowModal(false)
+    setEditing(null)
+    if (businessLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
     }
-  }, [staff])
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void fetchServices()
+    supabase.from('businesses').select('slug').eq('id', businessId).maybeSingle()
+      .then(({ data }) => {
+        if (request !== requestId.current) return
+        setBookingLink(data?.slug ? `/book/${data.slug}` : '/book')
+      })
+    return () => { requestId.current++ }
+  }, [businessId, businessLoading])
 
   async function fetchServices() {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
     const { data, error } = await supabase
       .from('services')
       .select('*')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', businessId)
       .order('name')
     if (error) {
       console.error('Error loading services:', error)
-      setServices([])
+      if (request === requestId.current) setServices([])
     } else {
-      setServices(data || [])
+      if (request === requestId.current) setServices(data || [])
     }
-    setLoading(false)
+    if (request === requestId.current) setLoading(false)
   }
 
   function openCreate() {
@@ -94,9 +100,9 @@ export default function Services() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
     const payload = {
-      business_id: staff.business_id,
+      business_id: businessId,
       name: form.name,
       description: form.description || null,
       duration_minutes: Number(form.duration_minutes) || 60,
@@ -106,7 +112,7 @@ export default function Services() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('services').update(payload).eq('id', editing.id)
+        const { error } = await supabase.from('services').update(payload).eq('id', editing.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('services').insert(payload)
@@ -121,7 +127,7 @@ export default function Services() {
   }
 
   async function toggleActive(s: Service) {
-    const { error } = await supabase.from('services').update({ is_active: !s.is_active }).eq('id', s.id)
+    const { error } = await supabase.from('services').update({ is_active: !s.is_active }).eq('id', s.id).eq('business_id', businessId)
     if (error) {
       alert('Could not update the service.')
       return
