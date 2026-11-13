@@ -76,6 +76,10 @@ BEGIN
 
   v_year := EXTRACT(YEAR FROM p_start_date)::INTEGER;
 
+  -- Serialize all leave-type requests for this employee/year so concurrent
+  -- requests cannot both pass the overlap check on different balance rows.
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_staff.id::text || ':' || v_year::text, 0));
+
   INSERT INTO public.leave_balances (staff_id, leave_type_id, year, total_days, used_days, pending_days)
   VALUES (v_staff.id, v_type.id, v_year, COALESCE(v_type.days_per_year, 0), 0, 0)
   ON CONFLICT (staff_id, leave_type_id, year) DO NOTHING;
@@ -222,8 +226,6 @@ BEGIN
            rejection_reason = BTRIM(p_reason),
            rejected_by = v_actor.id,
            rejected_at = NOW(),
-           approved_by = v_actor.id,
-           approved_at = NOW(),
            updated_at = NOW()
      WHERE id = p_request_id
      RETURNING * INTO v_request;
