@@ -408,7 +408,7 @@ function ExpenseModal({
   onClose: () => void
   onSuccess: () => void
 }) {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, loading: membershipLoading } = useActiveStaffMembership()
   const [form, setForm] = useState({
     category_id: categories[0]?.id || '',
     amount: '',
@@ -420,7 +420,7 @@ function ExpenseModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!activeStaffId) return
+    if (!activeStaffId || !businessId || membershipLoading) return
 
     setSubmitting(true)
     try {
