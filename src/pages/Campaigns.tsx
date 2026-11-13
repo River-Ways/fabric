@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -19,10 +19,12 @@ const STATUS_CONFIG = {
 
 export default function Campaigns() {
   const { staff } = useAuth(); const { showToast } = useToast(); const businessId = useActiveBusinessId(staff)
+  const loadGenerationRef = useRef(0);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]); const [contacts, setContacts] = useState<Contact[]>([]); const [activeStaffId, setActiveStaffId] = useState<string | null>(null); const [loading, setLoading] = useState(true); const [activeTab, setActiveTab] = useState<'campaigns'|'contacts'|'templates'>('campaigns'); const [showBuilder, setShowBuilder] = useState(false)
   const [name, setName] = useState(''); const [subject, setSubject] = useState(''); const [preheader, setPreheader] = useState(''); const [content, setContent] = useState(''); const [selectedContacts, setSelectedContacts] = useState<string[]>([])
 
   const load = async () => {
+    const generation = ++loadGenerationRef.current
     if (!businessId || !staff?.user_id) { setCampaigns([]); setContacts([]); setActiveStaffId(null); setLoading(false); return }
     setLoading(true)
     const [{ data: campaignsData }, { data: contactsData }, { data: activeStaff }] = await Promise.all([
@@ -30,6 +32,7 @@ export default function Campaigns() {
       supabase.from('email_contacts').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
       supabase.from('staff').select('id').eq('user_id', staff.user_id).eq('business_id', businessId).eq('active', true).eq('is_active', true).maybeSingle(),
     ])
+    if (generation !== loadGenerationRef.current) return
     setCampaigns((campaignsData || []) as Campaign[]); setContacts((contactsData || []) as Contact[]); setActiveStaffId(activeStaff?.id ?? null); setLoading(false)
   }
   useEffect(() => { void load() }, [businessId, staff?.user_id])
