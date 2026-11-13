@@ -1845,7 +1845,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260818100000_fix_org_hierarchy_is_active.sql",
+      "defined_in": "20261112235909_shared_membership_helpers_strict.sql",
       "frontend_referenced": true,
       "name": "get_current_accessible_businesses",
       "security_sensitive": true,
@@ -1866,7 +1866,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008202000_staff_active_identity_repair.sql",
+      "defined_in": "20261112235909_shared_membership_helpers_strict.sql",
       "frontend_referenced": true,
       "name": "get_current_staff",
       "security_sensitive": true,
