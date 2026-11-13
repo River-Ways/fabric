@@ -114,7 +114,7 @@ function required(value: string, code: string, maxLength?: number): string {
 }
 
 function validDate(value: string, code: string): string {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value)
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) throw new Error(code)
   const [, y, m, d] = match
   const date = new Date(Number(y), Number(m) - 1, Number(d))
@@ -138,7 +138,7 @@ function fromCents(value: number): number {
 
 function validateParty(party: NrsPartyInput, code: string): NrsPartyPayload {
   const email = required(party.email, code, 100)
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error(code)
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error(code)
   const telephone = party.telephone?.trim()
   if (telephone && (!telephone.startsWith('+') || telephone.length > 100)) throw new Error(code)
 
@@ -184,7 +184,7 @@ export function buildNrsInvoicePayload(input: BuildNrsInvoicePayloadInput): NrsI
   if (dueDate && dueDate < issueDate) throw new Error('NRS_DUE_DATE_BEFORE_ISSUE_DATE')
 
   const invoiceTypeCode = required(input.invoiceTypeCode, 'NRS_INVOICE_TYPE_REQUIRED')
-  if (!/^\\d{3}$/.test(invoiceTypeCode)) throw new Error('NRS_INVALID_INVOICE_TYPE')
+  if (!/^\d{3}$/.test(invoiceTypeCode)) throw new Error('NRS_INVALID_INVOICE_TYPE')
   if (!['B2B', 'B2C', 'B2G', 'G2B'].includes(input.invoiceKind)) {
     throw new Error('NRS_INVALID_INVOICE_KIND')
   }
