@@ -123,6 +123,33 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 - Provider and regression source read back from the branch: **SOURCE-CONFIRMED**.
 - Vitest, typecheck, lint, and browser execution: **NOT RUN / BLOCKED** by the zero-step runner outage. The test is included in the existing Vitest test glob.
 
+## Fifth confirmed defect: invites and member-kind changes use an arbitrary actor business
+
+### Evidence
+
+- `create_invite` and `set_member_kind` selected an arbitrary active staff row for `auth.uid()` with `LIMIT 1`, then used that row's business ID for authorization.
+- A multi-business owner/admin/manager could be denied a valid action in a business where they hold the required role.
+- `create_invite` accepted an omitted business ID and silently defaulted to whichever active staff row the database returned first.
+- `People.tsx` read the directory, pending invites, seat count, invite targets, and management affordances using `currentStaff.business_id` and the home-business role, even when the user had switched to another accessible business.
+
+### Remediation in this branch
+
+- Added `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_invite_and_member_kind_business_scope.sql`.
+- `create_invite` now resolves the requested business first and requires exactly one active direct membership there. If no business ID is supplied, it proceeds only for a user with exactly one active membership; multi-business users must specify a business.
+- `set_member_kind` derives the target business from the target row, requires exactly one active actor membership in that business, and serializes owner-kind changes on the business row so concurrent changes cannot remove the last active owner.
+- Existing role restrictions, seat checks, invite expiry, duplicate-pending-invite checks, and execute grants are preserved. Null/invalid member-kind and invite-role inputs now fail closed.
+- Added `tests/database/46_invite_member_kind_business_scope.sql` for explicit business selection, multi-business omitted-ID rejection, cross-business negative controls, role-escalation denial, and owner-kind serialization contract.
+- Wired test 46 into local and GitHub CI.
+- `People.tsx` now loads staff, functional roles, pending invites, role authority, and invite targets for `activeBusinessId`; role authority comes from `get_current_membership()` filtered to the active business.
+- The People page clears workspace-specific lists/modals on business changes and ignores stale async responses. Member-kind controls are limited to active-business owner/admin roles.
+- `useTeamLimit` accepts an explicit business override and no longer falls back to the home business when the active business is unverified. Frontend tests cover this behavior.
+
+### Verification
+
+- Migration, database regression, People page, seat-limit hook, and CI wiring read back from the branch: **SOURCE-CONFIRMED**.
+- PostgreSQL execution, Vitest, typecheck, lint, migration replay, and browser journeys: **NOT RUN / BLOCKED** by the zero-step runner outage.
+- The new migration is outside the reviewed convergence apply set; no production or convergence-set apply is authorized.
+
 ## Ordered remaining work
 
 1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
