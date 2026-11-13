@@ -260,6 +260,7 @@ export default function TimeTracking() {
   // links entries, and creates an approvals-engine request.
   async function submitWeek() {
     if (!businessId || !activeStaffId) return
+    if (activeEntry) { showToast('Stop the active timer before submitting your week', 'error'); return }
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
