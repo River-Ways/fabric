@@ -152,7 +152,7 @@ export default function OrganizationPage() {
   }
 
   async function handleSaveTeam(data: Partial<Team>) {
-    if (!staff?.business_id) return
+    if (!businessId || !isAdmin) return
 
     try {
       if (editingItem) {
