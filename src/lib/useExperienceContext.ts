@@ -88,7 +88,7 @@ export function useExperienceContext(): ExperienceContext {
   const { activeBusinessId, accessibleBusinesses } = useBusiness()
   const businessId = activeBusinessId ?? staff?.business_id ?? null
   const activeMembership = accessibleBusinesses.find(b => b.business_id === businessId)
-  const activeRole = activeMembership?.access_role ?? staff?.role ?? null
+  const activeRole = activeMembership?.access_role ?? (businessId === staff?.business_id ? staff?.role ?? null : null)
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<BusinessProfile | null>(
