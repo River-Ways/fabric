@@ -92,12 +92,15 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   async function loadStats() {
     setLoading(true)
     try {
-      const [staffRes, leaveRes, recruitmentRes, contractRes] = await Promise.all([
-        supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId),
-        supabase.from('leave_requests').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'pending'),
+      const [staffRes, recruitmentRes] = await Promise.all([
+        supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId).eq('active', true).eq('is_active', true),
         supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
-        supabase.from('staff_contracts').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'active'),
       ])
+      const staffIds = (staffRes.data || []).map(row => row.id)
+      const [leaveRes, contractRes] = staffIds.length ? await Promise.all([
+        supabase.from('leave_requests').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'pending'),
+        supabase.from('staff_contracts').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'active'),
+      ]) : [{ count: 0 }, { count: 0 }]
       setStats({
         totalStaff: staffRes.count || 0,
         pendingLeave: leaveRes.count || 0,
