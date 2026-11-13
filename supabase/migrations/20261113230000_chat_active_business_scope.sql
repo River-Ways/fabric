@@ -371,7 +371,7 @@ CREATE POLICY "Channel members join"
       FROM public.channels c
       JOIN public.staff s ON s.id = channel_members.staff_id
       WHERE c.id = channel_members.channel_id
-        AND c.type = 'public'
+        AND (c.type = 'public' OR c.created_by = s.id)
         AND s.user_id = auth.uid()
         AND s.business_id = c.business_id
         AND s.is_active IS TRUE
