@@ -12,6 +12,8 @@ interface AuditLogEntry {
   oldValues?: Record<string, any>
   newValues?: Record<string, any>
   metadata?: Record<string, any>
+  businessId?: string | null
+  userId?: string | null
 }
 
 class AuditLogger {
@@ -22,6 +24,7 @@ class AuditLogger {
   private cachedUserId: string | null = null
   private cachedBusinessId: string | null = null
   private identityResolved = false
+  private cachedSelectionKey: string | null = null
 
   constructor() {
     this.startBatchProcessor()
@@ -35,26 +38,57 @@ class AuditLogger {
   // Lazily resolve the current user and their business_id from auth,
   // instead of relying on window globals that were never set.
   private async resolveIdentity(): Promise<void> {
-    if (this.identityResolved) return
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        this.cachedUserId = user.id
-        const { data: staff } = await supabase
-          .from('staff')
-          .select('business_id')
-          .eq('user_id', user.id)
-          .maybeSingle()
-        this.cachedBusinessId = staff?.business_id ?? null
+      if (!user) {
+        this.cachedUserId = null
+        this.cachedBusinessId = null
+        this.cachedSelectionKey = null
+        this.identityResolved = true
+        return
       }
+
+      const selectionKey = typeof window !== 'undefined'
+        ? localStorage.getItem(`avenize_active_business_${user.id}`)
+        : null
+
+      if (this.identityResolved &&
+          this.cachedUserId === user.id &&
+          this.cachedSelectionKey === selectionKey) return
+
+      this.cachedUserId = user.id
+      this.cachedSelectionKey = selectionKey
+
+      let membershipQuery = supabase
+        .from('staff')
+        .select('business_id')
+        .eq('user_id', user.id)
+      if (selectionKey) membershipQuery = membershipQuery.eq('business_id', selectionKey)
+
+      const { data: memberships, error } = await membershipQuery.limit(2)
+      if (error) {
+        this.cachedBusinessId = null
+      } else if (memberships?.length === 1) {
+        this.cachedBusinessId = memberships[0].business_id
+      } else {
+        // Never choose an arbitrary membership when the user has multiple
+        // businesses and no validated active-business selection.
+        this.cachedBusinessId = null
+      }
+      this.identityResolved = true
     } catch {
-      // leave nulls — audit logs recorded without attribution
+      this.cachedBusinessId = null
+      this.identityResolved = false
     }
-    this.identityResolved = true
   }
 
   async log(entry: AuditLogEntry) {
-    this.queue.push(entry)
+    await this.resolveIdentity()
+    this.queue.push({
+      ...entry,
+      businessId: this.cachedBusinessId,
+      userId: this.cachedUserId,
+    })
 
     if (this.queue.length >= this.BATCH_SIZE) {
       await this.flush()
@@ -102,16 +136,14 @@ class AuditLogger {
   async flush() {
     if (this.queue.length === 0) return
 
-    await this.resolveIdentity()
-
     const entries = [...this.queue]
     this.queue = []
 
     try {
       for (const entry of entries) {
         await supabase.rpc('record_audit', {
-          p_business_id: this.cachedBusinessId,
-          p_user_id: this.cachedUserId,
+          p_business_id: entry.businessId,
+          p_user_id: entry.userId,
           p_action: entry.action,
           p_entity_type: entry.entityType,
           p_entity_id: entry.entityId,
@@ -139,6 +171,8 @@ export const auditLogger = new AuditLogger()
 // ============================================
 
 import { useState, useEffect, useCallback } from 'react'
+import { useAuth } from './AuthContext'
+import { useActiveBusinessId } from './BusinessContext'
 
 export interface AuditLog {
   id: string
@@ -155,11 +189,14 @@ export interface AuditLog {
 }
 
 export function useAuditLogs(entityType?: string, entityId?: string, limit = 50) {
+  const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const [logs, setLogs] = useState<AuditLog[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const fetchLogs = useCallback(async () => {
+    if (!businessId) { setLogs([]); setLoading(false); return }
     setLoading(true)
     setError(null)
 
@@ -169,6 +206,8 @@ export function useAuditLogs(entityType?: string, entityId?: string, limit = 50)
         .select('*')
         .order('created_at', { ascending: false })
         .limit(limit)
+
+      query = query.eq('business_id', businessId)
 
       if (entityType) {
         query = query.eq('entity_type', entityType)
@@ -186,9 +225,10 @@ export function useAuditLogs(entityType?: string, entityId?: string, limit = 50)
     } finally {
       setLoading(false)
     }
-  }, [entityType, entityId, limit])
+  }, [entityType, entityId, limit, businessId])
 
   useEffect(() => {
+    setLogs([])
     fetchLogs()
   }, [fetchLogs])
 
