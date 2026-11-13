@@ -1820,37 +1820,45 @@ CREATE OR REPLACE FUNCTION public.record_audit(p_business_id UUID,
   p_new_values JSONB DEFAULT NULL)
 RETURNS UUID
 AS $guard$
-
 DECLARE
   v_changed_fields TEXT[];
   v_log_id UUID;
 BEGIN
--- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
-  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = p_business_id) THEN
-    RETURN NULL;
+  IF auth.uid() IS NULL OR p_user_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Audit actor must match the authenticated user'
+      USING ERRCODE = '42501';
   END IF;
 
-  -- Calculate changed fields
-  IF p_old_values IS NOT NULL AND p_new_values IS NOT NULL THEN
-    SELECT array_agg(key)
-    INTO v_changed_fields
-    FROM jsonb_object_keys(p_old_values) AS key
-    WHERE p_old_values->>key IS DISTINCT FROM p_new_values->>key;
+  IF p_business_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = p_business_id
+      AND s.is_active IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'Active membership in the audit business is required'
+      USING ERRCODE = '42501';
   END IF;
-  
-  INSERT INTO audit_logs (
+
+  IF p_old_values IS NOT NULL AND p_new_values IS NOT NULL THEN
+    SELECT array_agg(keys.key)
+      INTO v_changed_fields
+    FROM jsonb_object_keys(p_old_values) AS keys(key)
+    WHERE p_old_values ->> keys.key IS DISTINCT FROM p_new_values ->> keys.key;
+  END IF;
+
+  INSERT INTO public.audit_logs (
     business_id, user_id, action, entity_type, entity_id,
     old_values, new_values, changed_fields
   ) VALUES (
     p_business_id, p_user_id, p_action, p_entity_type, p_entity_id,
     p_old_values, p_new_values, v_changed_fields
-  ) RETURNING id INTO v_log_id;
-  
+  )
+  RETURNING id INTO v_log_id;
+
   RETURN v_log_id;
 END;
-
-$guard$ LANGUAGE plpgsql SECURITY DEFINER;
-
+$guard$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '';
+ 
 CREATE OR REPLACE FUNCTION public.record_reconciliation(p_business_id UUID, p_metric TEXT, p_sources JSONB, p_tolerance NUMERIC DEFAULT 0)
 RETURNS UUID
 AS $guard$
