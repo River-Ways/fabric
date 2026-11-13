@@ -49,11 +49,11 @@ export default function GovernanceHub() {
       </div>
 
       {tab === 'memory' && <MemoryTab bid={businessId} />}
-      {tab === 'authority' && <AuthorityTab bid={staff?.business_id} staffId={activeStaffId} />}
-      {tab === 'ai' && <AITab bid={staff?.business_id} />}
-      {tab === 'automation' && <AutomationTab bid={staff?.business_id} />}
-      {tab === 'convenience' && <ConvenienceTab bid={staff?.business_id} />}
-      {tab === 'continuity' && <ContinuityTab bid={staff?.business_id} />}
+      {tab === 'authority' && <AuthorityTab bid={businessId} staffId={activeStaffId} />}
+      {tab === 'ai' && <AITab bid={businessId} />}
+      {tab === 'automation' && <AutomationTab bid={businessId} />}
+      {tab === 'convenience' && <ConvenienceTab bid={businessId} />}
+      {tab === 'continuity' && <ContinuityTab bid={businessId} />}
     </div>
   )
 }
