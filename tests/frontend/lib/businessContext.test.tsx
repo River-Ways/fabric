@@ -1,0 +1,147 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import {
+  BusinessProvider,
+  normalizeAccessibleBusinesses,
+  resolveActiveBusinessId,
+  useActiveBusinessId,
+  useBusiness,
+  type AccessibleBusiness,
+} from '../../../src/lib/BusinessContext'
+
+const mocks = vi.hoisted(() => ({
+  staff: null as { user_id: string; business_id: string } | null,
+  rpc: vi.fn(),
+  from: vi.fn(),
+}))
+
+vi.mock('../../../src/lib/AuthContext', () => ({
+  useAuth: () => ({ staff: mocks.staff }),
+}))
+
+vi.mock('../../../src/lib/supabase', () => ({
+  supabase: { rpc: mocks.rpc, from: mocks.from },
+}))
+
+vi.mock('../../../src/lib/useExperienceContext', () => ({
+  clearExperienceContextCache: vi.fn(),
+}))
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <BusinessProvider>{children}</BusinessProvider>
+)
+
+function business(
+  business_id: string,
+  access_reason = 'direct_membership',
+  access_role = 'staff',
+): AccessibleBusiness {
+  return {
+    business_id,
+    organization_id: 'org-1',
+    access_role,
+    access_reason,
+  }
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => { resolve = done })
+  return { promise, resolve }
+}
+
+describe('BusinessContext access-set normalization', () => {
+  it('deduplicates direct and organization-scope rows and prefers the direct role', () => {
+    const rows = normalizeAccessibleBusinesses([
+      business('business-b', 'organization_scope', 'group_admin'),
+      business('business-a', 'direct_membership', 'owner'),
+      business('business-b', 'direct_membership', 'manager'),
+    ])
+
+    expect(rows.map((row) => row.business_id)).toEqual(['business-a', 'business-b'])
+    expect(rows[1].access_reason).toBe('direct_membership')
+    expect(rows[1].access_role).toBe('manager')
+  })
+
+  it('resolves saved choice, then default, then deterministic accessible fallback', () => {
+    const rows = [business('business-b'), business('business-a')]
+    const normalized = normalizeAccessibleBusinesses(rows)
+
+    expect(resolveActiveBusinessId(normalized, 'business-b', 'business-a')).toBe('business-b')
+    expect(resolveActiveBusinessId(normalized, 'not-accessible', 'business-a')).toBe('business-a')
+    expect(resolveActiveBusinessId(normalized, 'not-accessible', 'also-not-accessible')).toBe('business-a')
+    expect(resolveActiveBusinessId([], 'not-accessible', 'also-not-accessible')).toBeNull()
+  })
+})
+
+describe('BusinessContext account isolation', () => {
+  beforeEach(() => {
+    mocks.staff = null
+    mocks.rpc.mockReset()
+    mocks.from.mockReset()
+    mocks.from.mockImplementation(() => ({
+      select: () => ({
+        in: async () => ({ data: [] }),
+      }),
+    }))
+    window.localStorage.clear()
+  })
+
+  it('hides the previous account workspace immediately while the next membership resolves', async () => {
+    const first = deferred<{ data: AccessibleBusiness[]; error: null }>()
+    const second = deferred<{ data: AccessibleBusiness[]; error: null }>()
+    mocks.rpc.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+
+    mocks.staff = { user_id: 'user-a', business_id: 'business-a' }
+    const { result, rerender } = renderHook(
+      () => ({
+        context: useBusiness(),
+        activeBusinessId: useActiveBusinessId(mocks.staff as any),
+      }),
+      { wrapper },
+    )
+
+    expect(result.current.context.loading).toBe(true)
+    expect(result.current.context.activeBusinessId).toBeNull()
+    await act(async () => {
+      first.resolve({ data: [business('business-a')], error: null })
+    })
+    await waitFor(() => expect(result.current.context.activeBusinessId).toBe('business-a'))
+
+    act(() => {
+      mocks.staff = { user_id: 'user-b', business_id: 'business-b' }
+      rerender()
+    })
+
+    expect(result.current.context.accessibleBusinesses).toEqual([])
+    expect(result.current.context.activeBusinessId).toBeNull()
+    expect(result.current.activeBusinessId).toBeNull()
+    expect(result.current.context.loading).toBe(true)
+
+    await act(async () => {
+      second.resolve({ data: [business('business-b')], error: null })
+    })
+    await waitFor(() => expect(result.current.context.activeBusinessId).toBe('business-b'))
+    expect(result.current.context.accessibleBusinesses.map((row) => row.business_id)).toEqual(['business-b'])
+  })
+
+  it('fails closed on membership RPC errors instead of falling back to staff.business_id', async () => {
+    mocks.staff = { user_id: 'user-a', business_id: 'business-a' }
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: new Error('membership lookup failed') })
+
+    const { result } = renderHook(
+      () => ({
+        context: useBusiness(),
+        activeBusinessId: useActiveBusinessId(mocks.staff as any),
+      }),
+      { wrapper },
+    )
+
+    await waitFor(() => expect(result.current.context.loading).toBe(false))
+    expect(result.current.context.accessibleBusinesses).toEqual([])
+    expect(result.current.context.activeBusinessId).toBeNull()
+    expect(result.current.activeBusinessId).toBeNull()
+    expect(result.current.context.error).toMatch(/could not be verified/i)
+  })
+})
