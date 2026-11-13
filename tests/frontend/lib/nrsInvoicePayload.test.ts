@@ -49,6 +49,10 @@ describe('NRS invoice payload mapping', () => {
     expect(payload.accountingCustomerParty?.partyName).toBe('Buyer Limited')
   })
 
+  it('supports the documented G2B invoice classification', () => {
+    expect(buildNrsInvoicePayload({ ...base, invoiceKind: 'G2B' }).invoiceKind).toBe('G2B')
+  })
+
   it('does not infer NRS BusinessID from an Avenize business id', () => {
     expect(() => buildNrsInvoicePayload({ ...base, nrsBusinessId: '' }))
       .toThrow('NRS_BUSINESS_ID_REQUIRED')
