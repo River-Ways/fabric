@@ -31,7 +31,10 @@ describe('production crash and tenant-switch regressions', () => {
     expect(src).toMatch(/const \{ activeBusinessId, loading: businessLoading \} = useBusiness\(\)/)
     expect(src).toMatch(/getAdminAnalytics\(businessId, timeRange\)/)
     expect(src).toMatch(/currentRequest !== requestId\.current/)
-    expect(src).toMatch(/Choose a business workspace to view analytics/)
+    expect(src).toMatch(/Choose a business workspace to view analytics/) 
+    expect(src).toMatch(/get_current_membership/)
+    expect(src).toMatch(/membership\.business_id === businessId/)
+    expect(src).not.toMatch(/activeBusinessId \?\? staff\?\.business_id/)
   })
 
   it('analytics queries stay tenant-scoped and use the live event schema', () => {
