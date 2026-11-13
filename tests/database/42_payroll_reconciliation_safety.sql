@@ -17,6 +17,11 @@ DECLARE
   v_unique boolean;
   v_status_not_null boolean;
   v_policy_count bigint;
+  v_archive_rows bigint;
+  v_canonical_rows bigint;
+  v_gross numeric;
+  v_deductions numeric;
+  v_net numeric;
   v_recurring regclass := to_regclass('public.recurring_costs');
   v_constraint text;
 BEGIN
@@ -26,6 +31,25 @@ BEGIN
 
   IF v_archive IS NULL THEN
     RAISE EXCEPTION 'TEST FAIL: payroll_entries_legacy_archive is missing; source data was not retained';
+  END IF;
+
+  SELECT count(*) INTO v_archive_rows FROM public.payroll_entries_legacy_archive;
+  SELECT count(*) INTO v_canonical_rows FROM public.payroll_items
+  WHERE id = 'a1000000-0000-4000-8000-000000000006';
+  IF v_archive_rows <> 1 OR v_canonical_rows <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: expected one seeded source row in archive and canonical table; archive %, canonical %',
+      v_archive_rows, v_canonical_rows;
+  END IF;
+
+  SELECT gross_salary, total_deductions, net_salary
+    INTO v_gross, v_deductions, v_net
+  FROM public.payroll_items
+  WHERE id = 'a1000000-0000-4000-8000-000000000006';
+  IF v_gross IS DISTINCT FROM 115000.00
+     OR v_deductions IS DISTINCT FROM 14000.00
+     OR v_net IS DISTINCT FROM 101000.00 THEN
+    RAISE EXCEPTION 'TEST FAIL: payroll totals were not recomputed correctly (gross %, deductions %, net %)',
+      v_gross, v_deductions, v_net;
   END IF;
 
   IF v_source IS NOT NULL THEN
