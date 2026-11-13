@@ -1,6 +1,7 @@
 import { AvenizeState } from '../components/AvenizeState'
 import { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import {
@@ -29,6 +30,7 @@ const COLORS = [
 
 export default function ProjectSettings() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -39,18 +41,24 @@ export default function ProjectSettings() {
   const [showNewForm, setShowNewForm] = useState(false)
 
   useEffect(() => {
+    if (!businessId) {
+      setJobTypes([])
+      setLoading(false)
+      return
+    }
+    setJobTypes([])
     loadJobTypes()
-  }, [])
+  }, [businessId])
 
   const loadJobTypes = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     setLoading(true)
     try {
       const { data, error } = await supabase
         .from('job_types')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('sort_order', { ascending: true })
 
       if (error) throw error
@@ -64,14 +72,14 @@ export default function ProjectSettings() {
   }
 
   const addJobType = async () => {
-    if (!staff?.business_id || !newLabel.trim()) return
+    if (!businessId || !newLabel.trim()) return
 
     setSaving(true)
     try {
       const { error } = await supabase
         .from('job_types')
         .insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           label: newLabel.trim(),
           color: newColor,
           sort_order: jobTypes.length,
@@ -94,7 +102,7 @@ export default function ProjectSettings() {
   }
 
   const updateJobType = async (id: string, label: string, color: string) => {
-    if (!staff?.business_id || !label.trim()) return
+    if (!businessId || !label.trim()) return
 
     setSaving(true)
     try {
@@ -102,7 +110,7 @@ export default function ProjectSettings() {
         .from('job_types')
         .update({ label: label.trim(), color })
         .eq('id', id)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
 
       if (error) throw error
 
@@ -118,7 +126,7 @@ export default function ProjectSettings() {
   }
 
   const deleteJobType = async (id: string) => {
-    if (!staff?.business_id) return
+    if (!businessId) return
     if (!confirm('Are you sure you want to delete this job type?')) return
 
     setSaving(true)
@@ -127,7 +135,7 @@ export default function ProjectSettings() {
         .from('job_types')
         .delete()
         .eq('id', id)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
 
       if (error) throw error
 
@@ -142,7 +150,7 @@ export default function ProjectSettings() {
   }
 
   const toggleActive = async (jobType: JobType) => {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     setSaving(true)
     try {
@@ -150,7 +158,7 @@ export default function ProjectSettings() {
         .from('job_types')
         .update({ is_active: !jobType.is_active })
         .eq('id', jobType.id)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
 
       if (error) throw error
 
