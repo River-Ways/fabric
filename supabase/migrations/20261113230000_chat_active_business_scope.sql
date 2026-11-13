@@ -32,6 +32,8 @@ AS $function$
   ORDER BY c.created_at ASC;
 $function$;
 
+DROP FUNCTION IF EXISTS public.get_my_channels(uuid);
+
 CREATE OR REPLACE FUNCTION public.get_my_channels(p_business_id uuid)
 RETURNS TABLE (
   id uuid,
