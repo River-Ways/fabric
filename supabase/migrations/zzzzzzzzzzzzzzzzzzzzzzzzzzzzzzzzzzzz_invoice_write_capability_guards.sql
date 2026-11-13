@@ -135,6 +135,7 @@ DECLARE
   v_bid UUID;
   v_invoice RECORD;
   v_existing RECORD;
+  v_ledger RECORD;
   v_new_paid NUMERIC(12,2);
   v_new_balance NUMERIC(12,2);
   v_new_status TEXT;
@@ -172,6 +173,29 @@ BEGIN
 
   IF p_amount IS NULL OR p_amount <= 0 THEN
     RETURN jsonb_build_object('ok', false, 'error', 'INVALID_AMOUNT');
+  END IF;
+
+  IF p_payment_method = 'paystack' THEN
+    SELECT * INTO v_ledger
+      FROM public.payment_transactions
+     WHERE provider = 'paystack'
+       AND provider_reference = BTRIM(p_reference)
+       AND business_id = v_bid
+       AND status = 'success'
+     FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_NOT_VERIFIED');
+    END IF;
+    IF v_ledger.metadata->>'invoice_id' IS DISTINCT FROM p_invoice_id::text THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_INVOICE_MISMATCH');
+    END IF;
+    IF v_ledger.amount_cents::numeric IS DISTINCT FROM p_amount * 100 THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_AMOUNT_MISMATCH');
+    END IF;
+    IF COALESCE(v_invoice.currency, 'NGN') IS DISTINCT FROM COALESCE(v_ledger.currency, 'NGN') THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_CURRENCY_MISMATCH');
+    END IF;
   END IF;
 
   IF NULLIF(BTRIM(p_reference), '') IS NOT NULL THEN
