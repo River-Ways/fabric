@@ -24,11 +24,11 @@ BEGIN
   v_create_definition := upper(pg_get_functiondef(v_create_oid));
   v_payment_definition := upper(pg_get_functiondef(v_payment_oid));
 
-  IF position('V_STAFF.ROLE NOT IN (''OWNER'', ''ADMIN'', ''MANAGER'')' IN v_create_definition) = 0 THEN
+  IF position('COALESCE(V_STAFF.ROLE, '''') NOT IN (''OWNER'', ''ADMIN'', ''MANAGER'')' IN v_create_definition) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: create_invoice does not enforce invoices.create capability';
   END IF;
 
-  IF position('V_STAFF.ROLE NOT IN (''OWNER'', ''ADMIN'')' IN v_payment_definition) = 0 THEN
+  IF position('COALESCE(V_STAFF.ROLE, '''') NOT IN (''OWNER'', ''ADMIN'')' IN v_payment_definition) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: record_invoice_payment does not enforce invoices.approve capability';
   END IF;
 
