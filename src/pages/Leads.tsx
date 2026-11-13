@@ -5,6 +5,7 @@ import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { convertLeadToContact, getLeadStats, LEAD_SOURCES, PRODUCT_INTERESTS } from '../lib/crm'
@@ -89,6 +90,7 @@ export default function LeadsPage() {
   const { staff } = useAuth()
   const { activeBusinessId, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId
+  const { staffId: activeStaffId } = useExperienceContext()
   const { showToast } = useToast()
   const workspaceRequestId = useRef(0)
   const importInputRef = useRef<HTMLInputElement>(null)
@@ -203,10 +205,10 @@ export default function LeadsPage() {
   }
 
   async function handleConvert(lead: Lead) {
-    if (!businessId || !staff?.id) return
+    if (!businessId || !activeStaffId) return
     setConvertingLead(lead.id)
     try {
-      const result = await convertLeadToContact(lead, businessId, staff.id)
+      const result = await convertLeadToContact(lead, businessId, activeStaffId)
       if (result.success) {
         logPlatformActivity('lead.converted', {
           feature: 'crm',
