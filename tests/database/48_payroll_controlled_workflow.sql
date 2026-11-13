@@ -82,6 +82,18 @@ INSERT INTO public.payroll_items (
 ON CONFLICT DO NOTHING;
 
 SET LOCAL ROLE authenticated;
+
+DO $payslip_contract$
+BEGIN
+  IF to_regprocedure('public.get_my_paid_payslips()') IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: cross-business zero-argument payslip RPC remains available';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.get_my_paid_payslips(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL: active-business payslip RPC is not executable by authenticated users';
+  END IF;
+END
+$payslip_contract$;
+
 SELECT tests.set_user('a8000000-0000-0000-0000-000000000001');
 
 DO $test$
@@ -259,7 +271,7 @@ BEGIN
   RAISE NOTICE 'PASS: payslip RPC does not expose other employees';
 
   PERFORM tests.set_user('a8000000-0000-0000-0000-000000000003');
-  IF EXISTS (SELECT 1 FROM public.get_my_paid_payslips('a8002000-0000-0000-0000-000000000001')) THEN
+  IF EXISTS (SELECT 1 FROM public.get_my_paid_payslips('a8002000-0000-0000-0000-000000000002')) THEN
     RAISE EXCEPTION 'FAIL: cross-tenant user can retrieve a payslip';
   END IF;
   RAISE NOTICE 'PASS: cross-tenant payslip access is denied';
