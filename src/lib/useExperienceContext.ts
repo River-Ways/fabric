@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
 import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
+import { useBusiness } from './BusinessContext'
 
 /**
  * Experience Context — the single authoritative context the whole app should
@@ -84,20 +85,24 @@ const businessProfileCache = new Map<string, BusinessProfile>()
 
 export function useExperienceContext(): ExperienceContext {
   const { staff } = useAuth()
+  const { activeBusinessId, accessibleBusinesses } = useBusiness()
+  const businessId = activeBusinessId ?? staff?.business_id ?? null
+  const activeMembership = accessibleBusinesses.find(b => b.business_id === businessId)
+  const activeRole = activeMembership?.access_role ?? staff?.role ?? null
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<BusinessProfile | null>(
-    staff?.business_id ? businessProfileCache.get(staff.business_id) ?? null : null,
+    businessId ? businessProfileCache.get(businessId) ?? null : null,
   )
   const [profileLoading, setProfileLoading] = useState(!profile)
 
   useEffect(() => {
-    if (!staff?.business_id) {
+    if (!businessId) {
       setProfile(null)
       setProfileLoading(false)
       return
     }
-    const bid = staff.business_id
+    const bid = businessId
     const cached = businessProfileCache.get(bid)
     if (cached) {
       setProfile(cached)
@@ -132,9 +137,9 @@ export function useExperienceContext(): ExperienceContext {
       }
     })()
     return () => { cancelled = true }
-  }, [staff?.business_id])
+  }, [businessId])
 
-  const isPrivileged = staff?.role === 'owner' || staff?.role === 'admin'
+  const isPrivileged = activeRole === 'owner' || activeRole === 'admin'
   const companySize = profile?.companySize ?? 0
 
   // active = authorized ∩ selected. If the user hasn't curated (or cleared),
@@ -154,9 +159,9 @@ export function useExperienceContext(): ExperienceContext {
 
   return {
     staff,
-    role: staff?.role ?? null,
+    role: activeRole,
     isPrivileged,
-    businessId: staff?.business_id ?? null,
+    businessId,
     industry: profile?.industry ?? null,
     companySize,
     complexity,
