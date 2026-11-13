@@ -208,7 +208,7 @@ export default function WebhooksPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const webhookData = {
@@ -271,12 +271,13 @@ export default function WebhooksPage() {
   }
 
   async function toggleWebhook(webhook: WebhookEndpoint) {
+    if (!businessId) return
     try {
       const newStatus = webhook.is_active ? false : true
       const { error } = await supabase
         .from('webhooks')
         .update({ is_active: newStatus })
-        .eq('id', webhook.id)
+        .eq('id', webhook.id).eq('business_id', businessId)
 
       if (error) throw error
       showToast(newStatus ? 'Webhook enabled' : 'Webhook disabled', 'success')
