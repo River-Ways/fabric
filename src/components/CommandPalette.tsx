@@ -40,6 +40,7 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
 
   useEffect(() => {
     const q = query.trim()
+    const seq = ++searchSeq.current
     if (q.length < 2) { setSearchHits([]); setSearching(false); setSearchScopeBlocked(false); return }
     if (!activeBusinessId || accessibleBusinesses.length > 1) {
       // The legacy business_search RPC still infers a tenant from the first
@@ -51,7 +52,6 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
     }
     setSearchScopeBlocked(false)
     setSearching(true)
-    const seq = ++searchSeq.current
     const t = setTimeout(async () => {
       const res = await businessSearch(q)
       if (seq !== searchSeq.current) return
