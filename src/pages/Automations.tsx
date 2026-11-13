@@ -112,15 +112,29 @@ const [automations, setAutomations] = useState<Automation[]>([])
     const request = requestId.current
     setLoading(true)
     try {
-      const [{ data: autoData, error: autoError }, { data: runsData, error: runsError }] = await Promise.all([
-        supabase.from('automations').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
-        supabase.from('automation_runs').select('*').eq('business_id', businessId).order('executed_at', { ascending: false }).limit(50),
-      ])
+      const { data: autoData, error: autoError } = await supabase
+        .from('automations')
+        .select('*')
+        .eq('business_id', businessId)
+        .order('created_at', { ascending: false })
       if (autoError) throw autoError
-      if (runsError) throw runsError
+
+      const automationIds = (autoData || []).map((automation: Automation) => automation.id)
+      let runsData: Run[] = []
+      if (automationIds.length) {
+        const { data, error: runsError } = await supabase
+          .from('automation_runs')
+          .select('*')
+          .in('automation_id', automationIds)
+          .order('executed_at', { ascending: false })
+          .limit(50)
+        if (runsError) throw runsError
+        runsData = (data || []) as Run[]
+      }
+
       if (request === requestId.current) {
         setAutomations((autoData || []) as Automation[])
-        setRuns((runsData || []) as Run[])
+        setRuns(runsData)
       }
     } catch {
       if (request === requestId.current) {
