@@ -4,6 +4,8 @@ import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays, X
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
+import { hasPermission, type Role } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -51,7 +53,12 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = ['owner', 'admin', 'manager'].includes(staff?.role || '')
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
+  const [activeStaff, setActiveStaff] = useState<any | null>(null)
+  const [membershipResolved, setMembershipResolved] = useState(false)
+  const [resolvedBusinessId, setResolvedBusinessId] = useState<string | null>(null)
+  const isAdmin = activeStaff ? hasPermission(activeStaff.role as Role, 'leave', 'approve') : false
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -61,32 +68,65 @@ export default function LeaveManagementPage() {
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   useEffect(() => {
-    loadData()
-  }, [staff?.business_id, staff?.id])
+    let cancelled = false
+    setLoading(true)
+    setActiveStaff(null)
+    setMembershipResolved(false)
+    setResolvedBusinessId(null)
+    setBalances([])
+    setRequests([])
+    setPendingApprovals([])
 
-  async function loadData() {
-    if (!staff?.business_id) return
+    if (!businessId || !staff?.user_id) {
+      setResolvedBusinessId(businessId ?? null)
+      setMembershipResolved(true)
+      setLoading(false)
+      return () => { cancelled = true }
+    }
+
+    const resolveWorkspace = async () => {
+      const { data, error } = await supabase.from('staff').select('*')
+        .eq('user_id', staff.user_id).eq('business_id', businessId)
+        .eq('active', true).eq('is_active', true).limit(2)
+      if (cancelled) return
+      if (error || data?.length !== 1) {
+        setResolvedBusinessId(businessId)
+        setMembershipResolved(true)
+        setLoading(false)
+        return
+      }
+      setActiveStaff(data[0])
+      setResolvedBusinessId(businessId)
+      setMembershipResolved(true)
+      await loadData(data[0], businessId)
+    }
+    void resolveWorkspace()
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
+
+  async function loadData(actor = activeStaff, targetBusinessId = businessId) {
+    if (!actor?.id || !targetBusinessId) return
     setLoading(true)
 
     try {
       const currentYear = new Date().getFullYear()
+      const actorCanApprove = hasPermission(actor.role as Role, 'leave', 'approve')
 
-      // Load leave types
-      const { data: types } = await supabase
+      const { data: types, error: typesError } = await supabase
         .from('leave_types')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', targetBusinessId)
         .eq('is_active', true)
         .order('sort_order')
+      if (typesError) throw typesError
 
-      // Load user's balances
-      const { data: userBalances } = await supabase
+      const { data: userBalances, error: balanceError } = await supabase
         .from('leave_balances')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', actor.id)
         .eq('year', currentYear)
+      if (balanceError) throw balanceError
 
-      // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
         const bal = userBalances?.find(b => b.leave_type_id === type.id)
         return {
@@ -100,13 +140,13 @@ export default function LeaveManagementPage() {
       })
       setBalances(balancesWithTypes)
 
-      // Load user's requests
-      const { data: userRequests } = await supabase
+      const { data: userRequests, error: requestError } = await supabase
         .from('leave_requests')
         .select('*')
-        .eq('staff_id', staff.id)
+        .eq('staff_id', actor.id)
         .order('created_at', { ascending: false })
         .limit(20)
+      if (requestError) throw requestError
 
       const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
         ...req,
@@ -114,14 +154,14 @@ export default function LeaveManagementPage() {
       }))
       setRequests(requestsWithTypes)
 
-      // Load pending approvals (for managers/admins)
-      if (isAdmin) {
-        const { data: allRequests } = await supabase
+      if (actorCanApprove) {
+        const { data: allRequests, error: approvalError } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
+          .eq('business_id', targetBusinessId)
           .eq('status', 'pending')
-          .eq('staff.business_id', staff.business_id)
           .order('created_at', { ascending: false })
+        if (approvalError) throw approvalError
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
           id: req.id,
@@ -132,9 +172,12 @@ export default function LeaveManagementPage() {
           requester: req.staff,
         }))
         setPendingApprovals(pending)
+      } else {
+        setPendingApprovals([])
       }
     } catch (e) {
       console.error('Failed to load leave data:', e)
+      showToast('Could not load leave records for the selected business', 'error')
     } finally {
       setLoading(false)
     }
@@ -177,6 +220,13 @@ export default function LeaveManagementPage() {
     approved: { bg: 'bg-[var(--av-success-soft)]', text: 'text-[var(--av-success)]', icon: CheckCircle },
     rejected: { bg: 'bg-[var(--av-danger-soft)]', text: 'text-[var(--av-danger)]', icon: XCircle },
     cancelled: { bg: 'bg-white', text: 'text-black', icon: XCircle },
+  }
+
+  if (businessLoading || !membershipResolved || resolvedBusinessId !== (businessId ?? null)) {
+    return <div className="flex justify-center py-12"><RefreshCw size={24} className="animate-spin" /></div>
+  }
+  if (!businessId || !activeStaff) {
+    return <div className="max-w-6xl mx-auto rounded-2xl border border-black/10 p-6 text-sm text-black/60" role="alert">Your active business membership could not be verified.</div>
   }
 
   return (
