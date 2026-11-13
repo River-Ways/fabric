@@ -2,12 +2,12 @@
 // Manage job postings and applications pipeline
 
 import { formatDate } from '../lib/format'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { hasPermission } from '../lib/permissions'
+import { hasPermission, type Role } from '../lib/permissions'
 import {
   Briefcase, Users, Plus, Search, ChevronDown, ChevronUp,
   Mail, Phone, MapPin, FileText, ExternalLink, CheckCircle2, XCircle,
@@ -81,6 +81,7 @@ export default function RecruitmentPage() {
   const businessId = activeBusinessId
   const { showToast } = useToast()
   const [activeStaff, setActiveStaff] = useState<{ id: string; role: string } | null>(null)
+  const workspaceGeneration = useRef(0)
 
   const [activeTab, setActiveTab] = useState<'postings' | 'applications'>('postings')
   const [postings, setPostings] = useState<JobPosting[]>([])
@@ -107,10 +108,12 @@ export default function RecruitmentPage() {
     status: 'draft' as JobPosting['status'],
   })
 
-  const canManage = activeStaff ? hasPermission(activeStaff.role as any, 'staff', 'manage') : false
+  const canManage = activeStaff ? hasPermission(activeStaff.role as Role, 'staff', 'manage') : false
 
   useEffect(() => {
+    const generation = ++workspaceGeneration.current
     let cancelled = false
+    const isCurrent = () => !cancelled && workspaceGeneration.current === generation
     setLoading(true)
     setActiveStaff(null)
     setPostings([])
@@ -120,14 +123,17 @@ export default function RecruitmentPage() {
 
     if (!businessId || !staff?.user_id) {
       setLoading(false)
-      return () => { cancelled = true }
+      return () => {
+        cancelled = true
+        if (workspaceGeneration.current === generation) workspaceGeneration.current++
+      }
     }
 
     const loadWorkspace = async () => {
       const { data: rows, error } = await supabase.from('staff').select('id,role')
         .eq('user_id', staff.user_id).eq('business_id', businessId)
         .eq('active', true).eq('is_active', true).limit(2)
-      if (cancelled) return
+      if (!isCurrent()) return
       if (error || rows?.length !== 1) {
         showToast('Your active recruitment workspace could not be verified', 'error')
         setLoading(false)
@@ -136,17 +142,20 @@ export default function RecruitmentPage() {
       const actor = rows[0] as { id: string; role: string }
       setActiveStaff(actor)
       await Promise.all([
-        fetchPostings(),
-        hasPermission(actor.role as any, 'staff', 'manage') ? fetchApplications() : Promise.resolve(),
-        fetchStages(),
+        fetchPostings(generation),
+        hasPermission(actor.role as Role, 'staff', 'manage') ? fetchApplications(generation) : Promise.resolve(),
+        fetchStages(generation),
       ])
     }
 
     void loadWorkspace()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      if (workspaceGeneration.current === generation) workspaceGeneration.current++
+    }
   }, [businessId, staff?.user_id])
 
-  async function fetchPostings() {
+  async function fetchPostings(generation = workspaceGeneration.current) {
     if (!businessId) return
 
     try {
@@ -159,6 +168,7 @@ export default function RecruitmentPage() {
         .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
+      if (generation !== workspaceGeneration.current) return
       if (error) throw error
 
       const postingsWithCount = (data || []).map(posting => ({
@@ -171,11 +181,11 @@ export default function RecruitmentPage() {
       console.error('Error fetching postings:', error)
       showToast('Failed to load job postings', 'error')
     } finally {
-      setLoading(false)
+      if (generation === workspaceGeneration.current) setLoading(false)
     }
   }
 
-  async function fetchApplications() {
+  async function fetchApplications(generation = workspaceGeneration.current) {
     if (!businessId) return
 
     try {
@@ -188,6 +198,7 @@ export default function RecruitmentPage() {
         .eq('job_postings.business_id', businessId)
         .order('created_at', { ascending: false })
 
+      if (generation !== workspaceGeneration.current) return
       if (error) throw error
 
       const appsWithJobTitle = (data || []).map(app => ({
@@ -201,7 +212,7 @@ export default function RecruitmentPage() {
     }
   }
 
-  async function fetchStages() {
+  async function fetchStages(generation = workspaceGeneration.current) {
     if (!businessId) return
 
     try {
@@ -211,7 +222,7 @@ export default function RecruitmentPage() {
         .eq('business_id', businessId)
         .order('stage_order')
 
-      if (data) setStages(data.sort((a, b) => a.stage_order - b.stage_order))
+      if (generation === workspaceGeneration.current && data) setStages(data.sort((a, b) => a.stage_order - b.stage_order))
     } catch (error) {
       console.error('Error fetching stages:', error)
     }
@@ -289,7 +300,7 @@ export default function RecruitmentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId) return
+    if (!businessId || !activeStaff?.id || !canManage) return
 
     try {
       if (editingPosting) {
@@ -307,7 +318,7 @@ export default function RecruitmentPage() {
           .insert({
             ...formData,
             business_id: businessId,
-            created_by: activeStaff?.id,
+            created_by: activeStaff.id,
           })
 
         if (error) throw error
@@ -323,6 +334,7 @@ export default function RecruitmentPage() {
   }
 
   async function deletePosting(id: string) {
+    if (!businessId || !canManage) return
     if (!confirm('Are you sure you want to delete this job posting?')) return
 
     try {
