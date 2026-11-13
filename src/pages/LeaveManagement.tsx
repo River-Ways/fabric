@@ -174,6 +174,7 @@ export default function LeaveManagementPage() {
           .select('*, staff:staff(full_name, email, avatar_url)')
           .eq('business_id', activeBusinessId)
           .eq('status', 'pending')
+          .neq('staff_id', activeStaff.id)
           .order('created_at', { ascending: false })
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
