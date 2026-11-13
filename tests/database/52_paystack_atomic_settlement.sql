@@ -71,6 +71,7 @@ DECLARE
   v_subscription_retry jsonb;
   v_paid numeric;
   v_balance numeric;
+  v_state text;
   v_count integer;
 BEGIN
   PERFORM set_config(
@@ -152,6 +153,13 @@ BEGIN
 
   -- A success row produced by the former split-write handlers is ambiguous.
   -- The new path must quarantine it rather than applying a second credit.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e5200000-0000-7000-8000-000000000003', 'role', 'authenticated')::text,
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+
   v_invoice_result := public.create_invoice(
     'Legacy ambiguous invoice',
     '[{"description":"Probe item","quantity":1,"unit_price":25}]'::jsonb,
@@ -160,6 +168,13 @@ BEGIN
     'e5200000-0000-7000-8000-000000000002'
   );
   v_invoice_id := (v_invoice_result->>'invoice_id')::uuid;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'service-role-probe', 'role', 'service_role')::text,
+    true
+  );
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
 
   INSERT INTO public.payment_transactions (
     business_id, user_id, provider, provider_reference, kind, amount_cents,
@@ -184,9 +199,12 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: ambiguous legacy payment was automatically credited';
   END IF;
 
-  SELECT settlement_state INTO STRICT v_balance
+  SELECT settlement_state INTO STRICT v_state
   FROM public.payment_transactions
   WHERE provider_reference = 'avz-legacy-success-probe';
+  IF v_state IS DISTINCT FROM 'needs_reconciliation' THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy success was not moved to needs_reconciliation';
+  END IF;
 
   -- Subscription settlement uses the same idempotent ledger and accounting path.
   INSERT INTO public.payment_transactions (
