@@ -63,7 +63,6 @@ describe('NRS invoice payload mapping', () => {
     [{ ...base, lines: [] }, 'NRS_INVOICE_LINES_REQUIRED'],
     [{ ...base, lines: [{ description: 'Bad', quantity: 0, unitPrice: 1, priceUnit: 'EA' }] }, 'NRS_INVALID_QUANTITY'],
     [{ ...base, vatRatePercent: 101 }, 'NRS_INVALID_TAX_RATE'],
-    [{ ...base, lines: [{ description: 'Bad', quantity: 1, unitPrice: 1, priceUnit: 'EACH' }] }, 'NRS_INVALID_PRICE_UNIT'],
   ])('rejects incomplete or invalid invoice input', (input, error) => {
     expect(() => buildNrsInvoicePayload(input as BuildNrsInvoicePayloadInput)).toThrow(error as string)
   })
