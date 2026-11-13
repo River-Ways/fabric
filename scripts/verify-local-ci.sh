@@ -214,7 +214,6 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
-        49_invoice_write_capability_guards
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -225,6 +224,9 @@ if [ "$WITH_DB" = "1" ]; then
         run_gate "db:$spec" "db-$spec" \
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
+
+      run_gate "db:49_invoice_write_capability_guards" "db-49_invoice_write_capability_guards" \
+        psql -v ON_ERROR_STOP=1 -q -f "tests/database/49_invoice_write_capability_guards.sql"
 
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
