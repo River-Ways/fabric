@@ -13,6 +13,9 @@ ALTER TABLE public.payroll_runs
 -- all writes now go through the guarded SECURITY DEFINER workflow RPCs.
 DROP POLICY IF EXISTS "Staff can access payroll" ON public.payroll_runs;
 DROP POLICY IF EXISTS "Payroll viewable by owners" ON public.payroll_runs;
+DROP POLICY IF EXISTS payroll_runs_owner_admin_read ON public.payroll_runs;
+DROP POLICY IF EXISTS payroll_runs_owner_admin_insert ON public.payroll_runs;
+DROP POLICY IF EXISTS payroll_runs_owner_admin_delete_draft ON public.payroll_runs;
 CREATE POLICY payroll_runs_owner_admin_read
   ON public.payroll_runs FOR SELECT TO authenticated
   USING (EXISTS (
@@ -44,6 +47,7 @@ CREATE POLICY payroll_runs_owner_admin_delete_draft
 
 DROP POLICY IF EXISTS "payroll_items business read" ON public.payroll_items;
 DROP POLICY IF EXISTS "payroll_items business write" ON public.payroll_items;
+DROP POLICY IF EXISTS payroll_items_owner_admin_read ON public.payroll_items;
 CREATE POLICY payroll_items_owner_admin_read
   ON public.payroll_items FOR SELECT TO authenticated
   USING (EXISTS (
@@ -57,6 +61,7 @@ CREATE POLICY payroll_items_owner_admin_read
   ));
 
 DROP POLICY IF EXISTS "Staff can access payroll entries" ON public.payroll_entries;
+DROP POLICY IF EXISTS payroll_entries_owner_admin_read ON public.payroll_entries;
 CREATE POLICY payroll_entries_owner_admin_read
   ON public.payroll_entries FOR SELECT TO authenticated
   USING (EXISTS (
