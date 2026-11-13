@@ -3,7 +3,6 @@
 
 import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
@@ -87,7 +86,6 @@ function parseCsv(text: string) {
 }
 
 export default function LeadsPage() {
-  const { staff } = useAuth()
   const { activeBusinessId, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId
   const { staffId: activeStaffId } = useExperienceContext()
