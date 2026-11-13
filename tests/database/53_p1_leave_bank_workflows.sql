@@ -71,8 +71,7 @@ DECLARE
   v_account_id UUID;
   v_count INTEGER;
 BEGIN
-  IF NOT has_function_privilege('anon', 'public.create_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)', 'EXECUTE')
-     AND has_function_privilege('authenticated', 'public.create_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)', 'EXECUTE') IS FALSE THEN
+  IF NOT has_function_privilege('authenticated', 'public.create_leave_request(uuid,uuid,date,date,numeric,boolean,text,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: authenticated cannot submit a leave request';
   END IF;
   IF has_function_privilege('anon', 'public.create_bank_account(uuid,text,text,text,text,numeric,text)', 'EXECUTE') THEN
