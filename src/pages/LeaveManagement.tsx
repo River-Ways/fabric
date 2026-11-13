@@ -543,7 +543,6 @@ export default function LeaveManagementPage() {
       {showModal && (
         <LeaveRequestModal
           leaveTypes={balances.map(b => b.leave_type)}
-          balances={balances}
           businessId={activeBusinessId ?? ''}
           staffId={activeStaff?.id ?? ''}
           onClose={() => setShowModal(false)}
@@ -555,10 +554,9 @@ export default function LeaveManagementPage() {
 }
 
 function LeaveRequestModal({
-  leaveTypes, balances, businessId, staffId, onClose, onSuccess
+  leaveTypes, businessId, staffId, onClose, onSuccess
 }: {
   leaveTypes: LeaveType[]
-  balances: LeaveBalance[]
   businessId: string
   staffId: string
   onClose: () => void
@@ -587,6 +585,14 @@ function LeaveRequestModal({
     }
     if (!form.start_date || !form.end_date || !Number.isFinite(totalDays) || totalDays <= 0 || new Date(form.end_date) < new Date(form.start_date)) {
       showToast('Choose a valid leave date range.', 'error')
+      return
+    }
+    if (form.half_day && form.start_date !== form.end_date) {
+      showToast('A half-day request must use a single date.', 'error')
+      return
+    }
+    if (form.start_date.slice(0, 4) !== form.end_date.slice(0, 4)) {
+      showToast('A leave request must stay within one calendar year.', 'error')
       return
     }
 
