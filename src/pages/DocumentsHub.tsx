@@ -245,7 +245,6 @@ export default function DocumentsHub() {
   const handleUpload = async (files: FileList | null) => {
     const targetBusinessId = businessId
     if (!targetBusinessId || !files?.length) return
-    const request = requestId.current
     setLoading(true)
     try {
       for (const file of Array.from(files)) {
