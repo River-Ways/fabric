@@ -488,6 +488,91 @@ CREATE POLICY timesheets_select_manager
 REVOKE INSERT, UPDATE, DELETE ON public.timesheets FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.timesheets TO authenticated;
 
+-- Keep tenant and staff identity immutable across timekeeping updates,
+-- and validate every optional relation against the same business.
+CREATE OR REPLACE FUNCTION public.guard_timekeeping_scope()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND (NEW.business_id IS DISTINCT FROM OLD.business_id
+       OR NEW.staff_id IS DISTINCT FROM OLD.staff_id) THEN
+    RAISE EXCEPTION 'Timekeeping business and staff identity are immutable'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = NEW.staff_id
+      AND s.business_id = NEW.business_id
+  ) THEN
+    RAISE EXCEPTION 'Timekeeping staff member must belong to the row business'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF TG_TABLE_NAME IN ('time_entries', 'time_blocks') THEN
+    IF NEW.task_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.tasks t
+      WHERE t.id = NEW.task_id AND t.business_id = NEW.business_id
+    ) THEN
+      RAISE EXCEPTION 'Timekeeping task must belong to the row business'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.project_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.projects p
+      WHERE p.id = NEW.project_id AND p.business_id = NEW.business_id
+    ) THEN
+      RAISE EXCEPTION 'Timekeeping project must belong to the row business'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  IF TG_TABLE_NAME = 'time_entries' AND NEW.timesheet_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM public.timesheets ts
+       WHERE ts.id = NEW.timesheet_id
+         AND ts.business_id = NEW.business_id
+         AND ts.staff_id = NEW.staff_id
+     ) THEN
+    RAISE EXCEPTION 'Time entry timesheet must belong to the same staff member and business'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF TG_TABLE_NAME = 'time_off_requests' AND NEW.approved_by IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM public.staff approver
+       WHERE approver.id = NEW.approved_by
+         AND approver.business_id = NEW.business_id
+     ) THEN
+    RAISE EXCEPTION 'Time-off approver must belong to the request business'
+      USING ERRCODE = '23514';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS time_entries_scope_guard ON public.time_entries;
+CREATE TRIGGER time_entries_scope_guard
+  BEFORE INSERT OR UPDATE ON public.time_entries
+  FOR EACH ROW EXECUTE FUNCTION public.guard_timekeeping_scope();
+
+DROP TRIGGER IF EXISTS time_blocks_scope_guard ON public.time_blocks;
+CREATE TRIGGER time_blocks_scope_guard
+  BEFORE INSERT OR UPDATE ON public.time_blocks
+  FOR EACH ROW EXECUTE FUNCTION public.guard_timekeeping_scope();
+
+DROP TRIGGER IF EXISTS time_off_requests_scope_guard ON public.time_off_requests;
+CREATE TRIGGER time_off_requests_scope_guard
+  BEFORE INSERT OR UPDATE ON public.time_off_requests
+  FOR EACH ROW EXECUTE FUNCTION public.guard_timekeeping_scope();
+
+REVOKE ALL ON FUNCTION public.guard_timekeeping_scope() FROM PUBLIC, anon, authenticated;
+
 -- Resolve the active timer only for the exact staff identity supplied by the
 -- authenticated user. The legacy no-argument overload fails closed when the
 -- caller has multiple active business memberships.
