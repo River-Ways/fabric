@@ -136,6 +136,17 @@ describe('production crash and tenant-switch regressions', () => {
     }
   })
 
+  it('audit events retain the workspace active when the event was queued', () => {
+    const audit = read('src/lib/auditLogger.ts')
+    expect(audit).toMatch(/setBusinessContext\(businessId: string \| null, userId: string \| null\)/)
+    expect(audit).toMatch(/businessId: entry\.businessId !== undefined/)
+    expect(audit).toMatch(/p_business_id: entry\.businessId !== undefined \? entry\.businessId : this\.cachedBusinessId/)
+    expect(audit).not.toMatch(/\.maybeSingle\(\)[\s\S]{0,100}cachedBusinessId = staff\?\.business_id/)
+
+    const context = read('src/lib/BusinessContext.tsx')
+    expect(context).toMatch(/auditLogger\.setBusinessContext\(visibleActiveBusinessId, userId\)/)
+  })
+
   it('sensitive HR, export, SSO and finance pages follow the active business', () => {
     const payroll = read('src/pages/Payroll.tsx')
     expect(payroll).toMatch(/staffId: activeStaffId, role: businessRole/)
