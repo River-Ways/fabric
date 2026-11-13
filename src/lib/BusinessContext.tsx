@@ -66,6 +66,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const [accessible, setAccessible] = useState<AccessibleBusiness[]>([])
   const [activeBusinessId, setActiveBusinessId] = useState<string | null>(defaultBid)
   const [loading, setLoading] = useState(true)
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null)
 
   const loadAccessible = async (_uid: string): Promise<AccessibleBusiness[]> => {
     const { data, error } = await supabase.rpc('get_current_accessible_businesses')
@@ -88,8 +89,10 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   }
 
   const refresh = async () => {
-    if (!userId) return
-    const list = await loadAccessible(userId)
+    if (!userId || loadedUserId !== userId) return
+    const refreshUserId = userId
+    const list = await loadAccessible(refreshUserId)
+    if (refreshUserId !== userId) return
     setAccessible(list)
     // If the active id is no longer accessible (e.g. removed), reset to default.
     if (activeBusinessId && !list.some(b => b.business_id === activeBusinessId)) {
@@ -98,13 +101,22 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    if (!userId || !defaultBid) { setLoading(false); return }
+    if (!userId || !defaultBid) {
+      setAccessible([])
+      setActiveBusinessId(defaultBid)
+      setLoadedUserId(userId)
+      setLoading(false)
+      return
+    }
     let active = true
+    setAccessible([])
+    setActiveBusinessId(defaultBid)
     setLoading(true);
     (async () => {
       const list = await loadAccessible(userId)
       if (!active) return
       setAccessible(list)
+      setLoadedUserId(userId)
       // Restore a previously-chosen subsidiary if still accessible.
       const saved = localStorage.getItem(STORAGE_KEY(userId))
       if (saved && list.some(b => b.business_id === saved)) {
@@ -119,6 +131,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   }, [userId, defaultBid])
 
   const setActiveBusiness = (businessId: string) => {
+    if (loadedUserId !== userId) return
     if (!accessible.some(b => b.business_id === businessId)) return
     setActiveBusinessId(businessId)
     if (userId) localStorage.setItem(STORAGE_KEY(userId), businessId)
@@ -127,14 +140,19 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     clearExperienceContextCache()
   }
 
+  const contextReady = loadedUserId === userId
+  const visibleAccessible = contextReady ? accessible : []
+  const visibleActiveBusinessId = contextReady ? activeBusinessId : defaultBid
+  const visibleLoading = Boolean(userId) && (!contextReady || loading)
+
   const value = useMemo<BusinessContextValue>(() => ({
-    activeBusinessId,
-    accessibleBusinesses: accessible,
-    canSwitch: accessible.length > 1,
+    activeBusinessId: visibleActiveBusinessId,
+    accessibleBusinesses: visibleAccessible,
+    canSwitch: visibleAccessible.length > 1,
     setActiveBusiness,
     refresh,
-    loading,
-  }), [activeBusinessId, accessible, loading])
+    loading: visibleLoading,
+  }), [visibleActiveBusinessId, visibleAccessible, visibleLoading])
 
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>
 }
