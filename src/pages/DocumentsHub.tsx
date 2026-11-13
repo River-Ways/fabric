@@ -1,10 +1,10 @@
 import { formatDate as formatDateLocale } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { 
   Folder, File, FileText, Image, FileSpreadsheet, Upload,
   Download, Search, MoreVertical, Eye, FolderPlus, Grid, List, Star, Pencil, Trash2
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
@@ -114,7 +114,9 @@ const formatDate = (date: string) => {
 }
 
 export default function DocumentsHub() {
-  const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
+  const requestId = useRef(0)
   const { showToast } = useToast()
   const [documents, setDocuments] = useState<Document[]>([])
   const [folders, setFolders] = useState<FolderItem[]>([])
@@ -128,45 +130,63 @@ export default function DocumentsHub() {
   const [selectedDocuments, setSelectedDocuments] = useState<string[]>([])
 
   useEffect(() => {
-    fetchDocuments()
-    fetchFolders()
-  }, [staff, currentFolder])
+    const request = ++requestId.current
+    setDocuments([])
+    setFolders([])
+    setSelectedDocuments([])
+    setCurrentFolder(null)
+    setShowUploadModal(false)
+    setShowNewFolderModal(false)
+    if (businessLoading) {
+      setLoading(true)
+      return () => { requestId.current++ }
+    }
+    if (!businessId) {
+      setLoading(false)
+      return () => { requestId.current++ }
+    }
+    void fetchDocuments()
+    void fetchFolders()
+    return () => { requestId.current++ }
+  }, [businessId, businessLoading, currentFolder])
 
   const fetchDocuments = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
 
     const { data, error } = await supabase
       .from('documents')
       .select('*')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', businessId)
       .match(currentFolder ? { folder_id: currentFolder } : {})
       .order('is_starred', { ascending: false })
       .order('updated_at', { ascending: false })
 
     if (error) {
       console.error('Error loading documents:', error)
-      setDocuments([])
+      if (request === requestId.current) setDocuments([])
     } else {
-      setDocuments(data || [])
+      if (request === requestId.current) setDocuments(data || [])
     }
-    setLoading(false)
+    if (request === requestId.current) setLoading(false)
   }
 
   const fetchFolders = async () => {
-    if (!staff?.business_id) return
+    if (!businessId) return
+    const request = requestId.current
 
     const { data, error } = await supabase
       .from('document_folders')
       .select('*')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', businessId)
       .match(currentFolder ? { parent_id: currentFolder } : {})
       .order('name')
 
     if (error) {
       console.error('Error loading folders:', error)
-      setFolders([])
+      if (request === requestId.current) setFolders([])
     } else {
-      setFolders(data || [])
+      if (request === requestId.current) setFolders(data || [])
     }
   }
 
@@ -176,12 +196,12 @@ export default function DocumentsHub() {
 
   const handleCreateFolder = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!staff?.business_id || !newFolderName.trim()) return
+    if (!businessId || !newFolderName.trim()) return
 
     try {
       const newFolder = {
         name: newFolderName,
-        business_id: staff.business_id,
+        business_id: businessId,
         parent_id: currentFolder,
       }
 
@@ -204,7 +224,8 @@ export default function DocumentsHub() {
     const doc = documents.find(d => d.id === docId)
     if (!doc) return
     const next = !doc.is_starred
-    const { error } = await supabase.from('documents').update({ is_starred: next }).eq('id', docId).eq('business_id', staff?.business_id)
+    if (!businessId || doc.business_id !== businessId) return
+    const { error } = await supabase.from('documents').update({ is_starred: next }).eq('id', docId).eq('business_id', businessId)
     if (error) {
       console.error('Error updating document:', error)
       showToast('That star could not be saved — please try again.', 'error')
@@ -214,13 +235,14 @@ export default function DocumentsHub() {
   }
 
   const handleUpload = async (files: FileList | null) => {
-    if (!staff?.business_id || !files?.length) return
+    if (!businessId || !files?.length) return
+    const request = requestId.current
     setLoading(true)
     try {
       for (const file of Array.from(files)) {
         if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} is larger than the 50MB limit.`)
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-        const path = `${staff.business_id}/${crypto.randomUUID()}-${safeName}`
+        const path = `${businessId}/${crypto.randomUUID()}-${safeName}`
         const { error: uploadError } = await supabase.storage.from('documents').upload(path, file, {
           contentType: file.type || 'application/octet-stream',
           upsert: false,
@@ -228,7 +250,7 @@ export default function DocumentsHub() {
         if (uploadError) throw uploadError
         const documentType = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'file' : 'file'
         const { data: insertedDocument, error: insertError } = await supabase.from('documents').insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           name: file.name,
           type: documentType,
           size: file.size,
@@ -246,14 +268,14 @@ export default function DocumentsHub() {
 
         // Keep uploaded business files available to the person-to-person document sharing flow.
         const { error: shareableInsertError } = await supabase.from('company_documents').insert({
-          business_id: staff.business_id,
+          business_id: businessId,
           title: file.name,
           document_type: documentType,
           file_url: path,
           status: 'active',
         })
         if (shareableInsertError) {
-          const { error: rollbackError } = await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', staff.business_id)
+          const { error: rollbackError } = await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', businessId)
           const { error: storageError } = await supabase.storage.from('documents').remove([path])
           if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
           if (rollbackError) {
@@ -268,11 +290,12 @@ export default function DocumentsHub() {
       console.error('Document upload failed:', error)
       showToast(error instanceof Error ? error.message : 'Could not upload the document.', 'error')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
   const openDocument = async (doc: Document) => {
+    if (!businessId || doc.business_id !== businessId) return
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300)
     if (error || !data?.signedUrl) {
       console.error('Could not open document:', error)
@@ -283,6 +306,7 @@ export default function DocumentsHub() {
   }
 
   const downloadDocument = async (doc: Document) => {
+    if (!businessId || doc.business_id !== businessId) return
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300, { download: doc.name })
     if (error || !data?.signedUrl) {
       console.error('Could not download document:', error)
@@ -311,13 +335,13 @@ export default function DocumentsHub() {
    * would leave a row pointing at nothing.
    */
   const deleteDocument = async (doc: Document) => {
-    if (!staff?.business_id) return
+    if (!businessId || doc.business_id !== businessId) return
     if (!window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) return
     const { error } = await supabase
       .from('documents')
       .delete()
       .eq('id', doc.id)
-      .eq('business_id', staff.business_id)
+      .eq('business_id', businessId)
     if (error) {
       console.error('Document delete failed:', error)
       showToast('Could not delete the document. Please try again.', 'error')
@@ -338,7 +362,7 @@ export default function DocumentsHub() {
 
   /** Rename a document in place; the name is the only editable field. */
   const renameDocument = async (doc: Document) => {
-    if (!staff?.business_id) return
+    if (!businessId || doc.business_id !== businessId) return
     const next = window.prompt('Rename document', doc.name)
     if (next === null) return
     const name = next.trim()
@@ -347,7 +371,7 @@ export default function DocumentsHub() {
       .from('documents')
       .update({ name })
       .eq('id', doc.id)
-      .eq('business_id', staff.business_id)
+      .eq('business_id', businessId)
     if (error) {
       console.error('Document rename failed:', error)
       showToast('Could not rename the document. Please try again.', 'error')
@@ -363,13 +387,13 @@ export default function DocumentsHub() {
    * destroyed along with the folder.
    */
   const deleteFolder = async (folder: FolderItem) => {
-    if (!staff?.business_id) return
+    if (!businessId || folder.business_id !== businessId) return
     if (!window.confirm(`Delete folder "${folder.name}"? Its subfolders are removed; documents inside are kept.`)) return
     const { error } = await supabase
       .from('document_folders')
       .delete()
       .eq('id', folder.id)
-      .eq('business_id', staff.business_id)
+      .eq('business_id', businessId)
     if (error) {
       console.error('Folder delete failed:', error)
       showToast('Could not delete the folder. Please try again.', 'error')
@@ -381,7 +405,7 @@ export default function DocumentsHub() {
 
   /** Rename a folder in place. */
   const renameFolder = async (folder: FolderItem) => {
-    if (!staff?.business_id) return
+    if (!businessId || folder.business_id !== businessId) return
     const next = window.prompt('Rename folder', folder.name)
     if (next === null) return
     const name = next.trim()
@@ -390,7 +414,7 @@ export default function DocumentsHub() {
       .from('document_folders')
       .update({ name })
       .eq('id', folder.id)
-      .eq('business_id', staff.business_id)
+      .eq('business_id', businessId)
     if (error) {
       console.error('Folder rename failed:', error)
       showToast('Could not rename the folder. Please try again.', 'error')
