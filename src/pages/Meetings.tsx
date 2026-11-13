@@ -1,6 +1,5 @@
 import { formatDate } from '../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
@@ -21,7 +20,7 @@ const time12=(v:string)=>{if(!v)return '';const [hh,mm]=v.split(':');const h=Num
 const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'numeric',month:'short',year:'numeric'})
 
 export default function Meetings(){
- const {staff}=useAuth(); const {activeBusinessId,businessLoading}=useBusiness(); const {staffId:activeStaffId}=useExperienceContext(); const {showToast}=useToast(); const businessId=activeBusinessId
+ const {activeBusinessId,businessLoading}=useBusiness(); const {staffId:activeStaffId}=useExperienceContext(); const {showToast}=useToast(); const businessId=activeBusinessId
  const [meetings,setMeetings]=useState<Meeting[]>([]); const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState<string|null>(null); const [mode,setMode]=useState<Mode>('list'); const [selected,setSelected]=useState<Meeting|null>(null); const [query,setQuery]=useState(''); const [staffList,setStaffList]=useState<any[]>([]); const [invitees,setInvitees]=useState<Attendee[]>([]); const [agenda,setAgenda]=useState<AgendaItem[]>([])
  const [form,setForm]=useState({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''})
  const requestId=useRef(0)
