@@ -1,7 +1,7 @@
 import { formatCurrency as formatCurrencyI18n, formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import AvenizeState from '../components/AvenizeState'
@@ -17,38 +17,50 @@ type CashFlowEntry = {
 }
 
 export default function CashFlow() {
-  const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
+  const requestId = useRef(0)
   const [entries, setEntries] = useState<CashFlowEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
-    const loadData = async () => {
-      if (!staff?.business_id) {
-        setLoading(false)
-        return
-      }
+    const request = ++requestId.current
+    setEntries([])
+    if (businessLoading) {
+      setLoading(true)
+      setLoadError(null)
+      return () => { requestId.current++ }
+    }
+    if (!businessId) {
+      setLoading(false)
+      setLoadError('Choose a verified business workspace to view cash flow.')
+      return () => { requestId.current++ }
+    }
 
+    const loadData = async () => {
       setLoading(true)
       setLoadError(null)
       try {
         const { data, error } = await supabase
           .from('cashflow')
           .select('*')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('date', { ascending: false })
 
         if (error) throw error
-        setEntries(data || [])
+        if (request === requestId.current) setEntries(data || [])
       } catch (error) {
+        if (request !== requestId.current) return
         console.error('Failed to load cashflow:', error)
         setLoadError(error instanceof Error ? error.message : 'Cash flow data could not be loaded.')
       } finally {
-        setLoading(false)
+        if (request === requestId.current) setLoading(false)
       }
     }
-    loadData()
-  }, [staff?.business_id])
+    void loadData()
+    return () => { requestId.current++ }
+  }, [businessId, businessLoading])
 
   const totalIncome = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + (e.amount || 0), 0)
   const totalExpenses = entries.filter(e => e.type === 'expense').reduce((sum, e) => sum + (e.amount || 0), 0)
