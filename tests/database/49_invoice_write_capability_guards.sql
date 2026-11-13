@@ -45,19 +45,20 @@ SET LOCAL ROLE authenticated;
 
 SELECT tests.invoice_set_user('a4900000-0000-0000-0000-000000000003');
 SELECT tests.invoice_assert_true(
-  (public.create_invoice('Staff forbidden','[{"description":"test","quantity":1,"unit_price":100}]'::jsonb)->>'ok')::boolean IS NOT TRUE,
+  (public.create_invoice('Staff forbidden','[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,p_invoice_number => 'CAP-STAFF-001')->>'ok')::boolean IS NOT TRUE,
   'staff cannot create an invoice through the SECURITY DEFINER RPC');
 
 SELECT tests.invoice_set_user('a4900000-0000-0000-0000-000000000002');
 SELECT tests.invoice_assert_true(
-  (public.create_invoice('Manager allowed','[{"description":"test","quantity":1,"unit_price":100}]'::jsonb)->>'ok')::boolean,
+  (public.create_invoice('Manager allowed','[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,p_invoice_number => 'CAP-MANAGER-001')->>'ok')::boolean,
   'manager retains invoice-create capability');
 
 SELECT tests.invoice_set_user('a4900000-0000-0000-0000-000000000001');
 CREATE TEMP TABLE invoice_capability_fixture AS
 SELECT (public.create_invoice(
   'Owner payment fixture',
-  '[{"description":"test","quantity":1,"unit_price":100}]'::jsonb
+  '[{"description":"test","quantity":1,"unit_price":100}]'::jsonb,
+  p_invoice_number => 'CAP-OWNER-001'
 )->>'invoice_id')::uuid AS invoice_id;
 
 SELECT tests.invoice_assert_true((SELECT invoice_id IS NOT NULL FROM invoice_capability_fixture),
