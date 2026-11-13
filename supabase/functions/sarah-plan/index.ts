@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 import { evaluateNativeChoice } from '../_shared/native-decision.ts'
 
 const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
@@ -33,9 +34,11 @@ Deno.serve(async req=>{
  const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
  try{
   const {data:userData}=await client.auth.getUser();const user=userData?.user;if(!user)return reply({error:'Unauthorized'},401)
-  const {data:staff}=await client.from('staff').select('id,business_id').eq('user_id',user.id).limit(1).maybeSingle();if(!staff?.business_id)return reply({error:'No business membership.'},403)
   let body:any;try{body=await req.json()}catch{return reply({error:'Invalid JSON'},400)}
   const question=String(body.question||'').trim();if(!question)return reply({error:'Ask Sarah what you want to accomplish.'},400);if(question.length>2000)return reply({error:'Question too long.'},400)
+  const resolution=await resolveActiveStaffMembership(client,user.id,body.business_id)
+  if(!resolution.membership)return reply({error:resolution.error},resolution.status)
+  const staff=resolution.membership
   const q=question.toLowerCase(),sp=specialist(q),skill=skillFor(sp,q)
   const terms=q.split(/[^a-z0-9]+/).filter(Boolean).slice(0,8)
   let mq:any=client.from('ai_memory_entries').select('id,subject_type,subject_id,predicate,object_text,object_id,source_type,source_id,confidence,valid_from,valid_to,metadata,created_at').eq('business_id',staff.business_id).is('deleted_at',null).order('created_at',{ascending:false}).limit(20)
