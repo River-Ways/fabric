@@ -580,6 +580,39 @@ mod tests {
     }
 
     #[test]
+    fn every_section_has_complete_metrics_and_attention_contracts() {
+        for section in DesktopSection::ALL {
+            let metrics = section_metrics(section);
+            let attention_title = section_attention_title(section);
+            let attention_copy = section_attention_copy(section);
+            let attention_rows = section_attention_rows(section);
+
+            assert!(
+                metrics.iter().all(|(label, detail)| {
+                    !label.trim().is_empty() && !detail.trim().is_empty()
+                }),
+                "{section:?} has an incomplete metric"
+            );
+            assert!(
+                !attention_title.trim().is_empty(),
+                "{section:?} has no attention title"
+            );
+            assert!(
+                !attention_copy.trim().is_empty(),
+                "{section:?} has no attention description"
+            );
+
+            for (index, label) in attention_rows.iter().enumerate() {
+                assert!(!label.trim().is_empty(), "{section:?} has an empty attention row");
+                assert!(
+                    !attention_rows[..index].contains(label),
+                    "{section:?} has a duplicate attention row: {label}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn workspace_sections_have_distinct_titles() {
         let titles: Vec<_> = DesktopSection::ALL
             .into_iter()
