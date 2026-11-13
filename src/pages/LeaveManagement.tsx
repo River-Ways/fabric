@@ -479,7 +479,8 @@ function LeaveRequestModal({
     setSubmitting(true)
     try {
       const { error } = await supabase.from('leave_requests').insert({
-        staff_id: activeStaff?.id,
+        staff_id: activeStaff.id,
+        business_id: businessId,
         leave_type_id: form.leave_type_id,
         start_date: form.start_date,
         end_date: form.end_date,
