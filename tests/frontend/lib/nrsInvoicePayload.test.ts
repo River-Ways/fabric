@@ -22,7 +22,7 @@ const base: BuildNrsInvoicePayloadInput = {
     tin: '87654321-0001',
     email: 'buyer@example.test',
     telephone: '+2348111111111',
-    postalAddress: { streetName: '2 Buyer Road', cityName: 'Abuja', country: 'NG' },
+    postalAddress: { streetName: '2 Buyer Road', cityName: 'Abuja', postalZone: '900001', country: 'NG' },
   },
   lines: [
     { description: 'Service A', quantity: 2, unitPrice: 1000, priceUnit: 'EA' },
@@ -47,6 +47,12 @@ describe('NRS invoice payload mapping', () => {
     expect(payload.invoiceLine).toHaveLength(2)
     expect(payload.accountingSupplierParty.tin).toBe(base.supplier.tin)
     expect(payload.accountingCustomerParty?.partyName).toBe('Buyer Limited')
+  })
+
+  it('allows optional telephone while requiring the buyer postal zone', () => {
+    const customer = { ...base.customer!, telephone: undefined }
+    expect(buildNrsInvoicePayload({ ...base, customer }).accountingCustomerParty?.telephone).toBeUndefined()
+    expect(() => buildNrsInvoicePayload({ ...base, customer: { ...customer, postalAddress: { ...customer.postalAddress, postalZone: '' } } })).toThrow('NRS_CUSTOMER_DETAILS_REQUIRED')
   })
 
   it('supports the documented G2B invoice classification', () => {
