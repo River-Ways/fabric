@@ -55,6 +55,7 @@ DECLARE
   v_rejected_id uuid;
   v_foreign_id uuid;
   v_balance public.leave_balances%ROWTYPE;
+  v_used_days INTEGER;
   v_denied boolean := false;
   v_invalid boolean := false;
 BEGIN
