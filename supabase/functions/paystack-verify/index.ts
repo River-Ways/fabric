@@ -165,7 +165,13 @@ Deno.serve(async (req) => {
       claimed = Boolean(processingClaim.data?.length)
     }
 
-    if (claimed) {
+    const shouldSettle = claimed || (
+      ledger.status === 'success' &&
+      ledger.kind !== 'subscription' &&
+      ledger.kind !== 'subscription_checkout'
+    )
+
+    if (shouldSettle) {
       if (ledger.kind === 'subscription' || ledger.kind === 'subscription_checkout') {
         const planName = String(
           (ledger.metadata as Record<string, unknown> | null)?.plan_name ||
@@ -228,26 +234,22 @@ Deno.serve(async (req) => {
           (ledger.metadata as Record<string, unknown> | null)?.invoice_id || '',
         )
         if (invoiceId) {
-          const { data: invoice } = await admin
-            .from('invoices')
-            .select('id,total,amount_paid')
-            .eq('id', invoiceId)
-            .eq('business_id', ledger.business_id)
-            .maybeSingle()
-          if (invoice) {
-            const paid = Number(invoice.amount_paid || 0) + Number(ledger.amount_cents) / 100
-            const balance = Math.max(0, Number(invoice.total) - paid)
-            const { error } = await admin
-              .from('invoices')
-              .update({
-                amount_paid: paid,
-                balance,
-                status: balance <= 0.01 ? 'paid' : 'partially_paid',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', invoiceId)
-              .eq('business_id', ledger.business_id)
-            if (error) return json({ error: 'Could not update invoice' }, 500, origin)
+          const { data: settlement, error: settlementError } = await admin.rpc(
+            'record_invoice_payment',
+            {
+              p_invoice_id: invoiceId,
+              p_amount: Number(ledger.amount_cents) / 100,
+              p_payment_method: 'paystack',
+              p_reference: reference,
+              p_business_id: ledger.business_id,
+            },
+          )
+          if (settlementError || !settlement?.ok) {
+            return json(
+              { error: settlementError?.message || settlement?.error || 'Could not settle invoice' },
+              500,
+              origin,
+            )
           }
         }
 
