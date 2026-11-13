@@ -8,6 +8,55 @@ ALTER TABLE public.expense_claims
   ADD COLUMN IF NOT EXISTS rejected_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
 
+-- Replace the legacy FOR ALL admin policy. Approval/rejection/reimbursement
+-- must only happen through the audited transition RPCs, never direct updates.
+DROP POLICY IF EXISTS "Admins can manage all expenses" ON public.expense_claims;
+DROP POLICY IF EXISTS "Staff can create own expenses" ON public.expense_claims;
+DROP POLICY IF EXISTS "Staff can update own pending expenses" ON public.expense_claims;
+
+CREATE POLICY expense_claims_owner_admin_read
+  ON public.expense_claims FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+     WHERE s.user_id = auth.uid()
+       AND s.business_id = expense_claims.business_id
+       AND COALESCE(s.is_active, s.active, true)
+       AND s.role IN ('owner', 'admin')
+  ));
+
+CREATE POLICY expense_claims_staff_create_own
+  ON public.expense_claims FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.staff s
+     WHERE s.id = expense_claims.staff_id
+       AND s.user_id = auth.uid()
+       AND s.business_id = expense_claims.business_id
+       AND COALESCE(s.is_active, s.active, true)
+  ));
+
+CREATE POLICY expense_claims_staff_update_own_draft
+  ON public.expense_claims FOR UPDATE TO authenticated
+  USING (
+    status = 'draft'
+    AND EXISTS (
+      SELECT 1 FROM public.staff s
+       WHERE s.id = expense_claims.staff_id
+         AND s.user_id = auth.uid()
+         AND s.business_id = expense_claims.business_id
+         AND COALESCE(s.is_active, s.active, true)
+    )
+  )
+  WITH CHECK (
+    status = 'draft'
+    AND EXISTS (
+      SELECT 1 FROM public.staff s
+       WHERE s.id = expense_claims.staff_id
+         AND s.user_id = auth.uid()
+         AND s.business_id = expense_claims.business_id
+         AND COALESCE(s.is_active, s.active, true)
+    )
+  );
+
 CREATE OR REPLACE FUNCTION public.approve_expense_claim(
   p_claim_id UUID,
   p_approved_by UUID,
