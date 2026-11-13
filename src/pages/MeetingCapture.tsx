@@ -192,7 +192,7 @@ export default function MeetingCapture(){
    if(finalizeError){showToast('Recording uploaded, but it could not be registered — it may not appear in your recordings.','error');recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
    recordingFinalizePromiseRef.current=Promise.resolve(storagePath);showToast('Meeting recording saved','success')
    try{const {data:sessionData}=await supabase.auth.getSession();const token=sessionData.session?.access_token
-    if(token){const res=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/transcribe-meeting`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({meeting_id:meeting.id,storage_path:storagePath,duration_seconds:duration})});if(!res.ok)console.warn('Post-meeting transcription request failed',await res.text())}
+    if(token){const res=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/transcribe-meeting`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({meeting_id:meeting.id,storage_path:storagePath,duration_seconds:duration,business_id:meeting.business_id})});if(!res.ok)console.warn('Post-meeting transcription request failed',await res.text())}
    }catch(e){console.warn('Post-meeting transcription request failed',e)}
    recordingStopResolverRef.current?.();recordingStopResolverRef.current=null
   }
