@@ -2,6 +2,7 @@ import { formatDate, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useToast } from '../components/Toast'
 import {
   Calendar, Plus, Clock, MapPin, Users, Video, ChevronRight,
@@ -30,6 +31,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export default function Events() {
   const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
   const [,setLoading] = useState(true)
   const [events, setEvents] = useState<Event[]>([])
@@ -58,7 +60,7 @@ export default function Events() {
 
   useEffect(() => {
     loadData()
-  }, [staff?.business_id])
+  }, [businessId, activeStaffId, experienceLoading])
 
   async function loadData() {
     setLoading(true)
@@ -66,7 +68,7 @@ export default function Events() {
     const { data } = await supabase
       .from('events')
       .select('*')
-      .eq('business_id', staff?.business_id)
+      .eq('business_id', businessId)
       .order('start_date', { ascending: true })
 
     if (data) {
@@ -88,8 +90,8 @@ export default function Events() {
     const endDateTime = `${formData.endDate || formData.startDate}T${formData.endTime}:00`
 
     const { error } = await supabase.from('events').insert({
-      business_id: staff?.business_id,
-      organizer_id: staff?.id,
+      business_id: businessId,
+      organizer_id: activeStaffId,
       title: formData.title,
       description: formData.description,
       start_date: startDateTime,
