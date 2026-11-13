@@ -41,12 +41,12 @@ export const REGIONAL_ADAPTERS: readonly RegionalAdapterDescriptor[] = [
     id: 'ng-nrs-einvoicing',
     jurisdiction: 'NG',
     name: 'Nigeria Revenue Service e-invoicing',
-    capabilities: ['e-invoice-submission'],
+    capabilities: ['invoice-format', 'e-invoice-submission'],
     readiness: 'planned',
     documentationUrl: 'https://www.nrs.gov.ng/',
     limitations: [
-      'A deterministic local IRN constructor is implemented; it does not submit, sign, validate, or register invoices.',
-      'NRS BusinessID, taxpayer Service ID, invoice schema mapping, digital signing, transport, acknowledgements, and sandbox verification remain unimplemented.',
+      'Deterministic IRN construction and a local UBL-JSON core payload mapper are implemented; neither submits, signs, remotely validates, nor registers invoices.',
+      'NRS BusinessID and taxpayer Service ID must be configured from the NRS onboarding process; credentials, complete schema/resource lookups, digital signing, transport, acknowledgements, and sandbox verification remain unimplemented.',
       'Production use requires the applicable NRS/SI/APP onboarding, credentials, technical contract tests, and approval.'
     ],
   },
