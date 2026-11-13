@@ -264,17 +264,17 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
-      - name: Inventory categories fresh-order repair
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_inventory_categories_fresh_order_repair.sql
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
         run: |
           pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
+      - name: Inventory categories fresh-order repair
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_inventory_categories_fresh_order_repair.sql
       - name: Validate migration convergence plan
         run: |
           python3 scripts/validate_convergence_plan.py
