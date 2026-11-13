@@ -151,6 +151,30 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 - PostgreSQL execution, Vitest, typecheck, lint, migration replay, and browser journeys: **NOT RUN / BLOCKED** by the zero-step runner outage.
 - The new migration is outside the reviewed convergence apply set; no production or convergence-set apply is authorized.
 
+## Sixth confirmed defect: HR/expense approvals choose an arbitrary actor business
+
+### Evidence
+
+- `approve_leave_request` and `approve_expense_claim` selected the first active staff row for `auth.uid()` before reading the target request/claim.
+- Both functions already checked that the target employee belonged to the selected actor business, so this was **not a cross-tenant write bypass**.
+- For a user with different roles across businesses, the arbitrary first row could be from the wrong business and reject a valid approval even when the user was an owner/admin/manager in the target business.
+- The approval parameter `p_approved_by` was compared against the arbitrary row, compounding the false denial.
+
+### Remediation in this branch
+
+- Added `zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql`.
+- Both functions now derive the business from the target leave request/expense claim and its employee row before resolving the actor.
+- They require exactly one active direct actor membership in that target business, enforce the existing owner/admin/manager role matrix, and require `p_approved_by` to match that business's actor row.
+- A mismatched leave-request business/employee relationship fails closed. Existing pending-state and leave-balance updates are preserved.
+- Anonymous/public execution is revoked; authenticated execution remains available.
+- Added `tests/database/47_approval_business_scope.sql` with a manager-in-B/staff-in-A positive case, persisted leave-balance and expense-approval assertions, and cross-business negative controls.
+- Wired test 47 into local and GitHub CI.
+
+### Verification
+
+- Approval migration and regression source read back from the branch: **SOURCE-CONFIRMED**.
+- PostgreSQL execution, migration replay, negative controls, and exact-head CI: **NOT RUN / BLOCKED** by the zero-step runner issue.
+
 ## Ordered remaining work
 
 1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
