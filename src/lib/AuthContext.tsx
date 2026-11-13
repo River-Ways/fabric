@@ -157,9 +157,9 @@ export function selectCanonicalStaffIdentity(rows: CurrentStaffIdentity[]): Curr
     .slice()
     .sort((a, b) => {
       const activeOrder = Number(b.is_active === true) - Number(a.is_active === true)
-      return activeOrder
-        || a.business_id.localeCompare(b.business_id)
-        || a.id.localeCompare(b.id)
+      const businessOrder = a.business_id < b.business_id ? -1 : a.business_id > b.business_id ? 1 : 0
+      const staffOrder = a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+      return activeOrder || businessOrder || staffOrder
     })
 
   return candidates[0] ?? null
