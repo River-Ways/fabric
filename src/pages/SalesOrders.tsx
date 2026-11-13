@@ -22,7 +22,8 @@ export default function SalesOrders() {
   const [filter, setFilter] = useState<string>('all')
 
   useEffect(() => {
-    if (!businessId) return
+    setOrders([])
+    if (!businessId) { setLoading(false); return }
     setLoading(true)
     fetchOrders(businessId).then((o) => { setOrders(o); setLoading(false) })
   }, [businessId])
