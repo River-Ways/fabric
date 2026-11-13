@@ -24,6 +24,7 @@ DECLARE
   v_reviewee_business_id uuid;
   v_actor public.staff%ROWTYPE;
   v_assigned_reviewer public.staff%ROWTYPE;
+  v_actor_count INTEGER;
 BEGIN
   IF TG_OP = 'INSERT' THEN
     NEW.reviewee_id := COALESCE(NEW.reviewee_id, NEW.staff_id);
@@ -50,16 +51,23 @@ BEGIN
     END IF;
     NEW.business_id := v_reviewee_business_id;
 
+    SELECT COUNT(*) INTO v_actor_count
+      FROM public.staff s
+     WHERE s.user_id = auth.uid()
+       AND s.business_id = NEW.business_id
+       AND COALESCE(s.is_active, true)
+       AND COALESCE(s.active, true);
+    IF v_actor_count <> 1 THEN
+      RAISE EXCEPTION 'REVIEW_CREATE_FORBIDDEN' USING ERRCODE = '42501';
+    END IF;
+
     SELECT s.*
       INTO v_actor
       FROM public.staff s
      WHERE s.user_id = auth.uid()
        AND s.business_id = NEW.business_id
        AND COALESCE(s.is_active, true)
-       AND COALESCE(s.active, true)
-     ORDER BY CASE s.role
-       WHEN 'owner' THEN 5 WHEN 'admin' THEN 4 WHEN 'manager' THEN 3 ELSE 1 END DESC
-     LIMIT 1;
+       AND COALESCE(s.active, true);
 
     IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin', 'manager') THEN
       RAISE EXCEPTION 'REVIEW_CREATE_FORBIDDEN' USING ERRCODE = '42501';
@@ -120,16 +128,23 @@ BEGIN
   END IF;
 
   -- The reviewee may only acknowledge their own completed manager review.
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = OLD.business_id
+     AND COALESCE(s.is_active, true)
+     AND COALESCE(s.active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'REVIEW_UPDATE_FORBIDDEN' USING ERRCODE = '42501';
+  END IF;
+
   SELECT s.*
     INTO v_actor
     FROM public.staff s
    WHERE s.user_id = auth.uid()
      AND s.business_id = OLD.business_id
      AND COALESCE(s.is_active, true)
-     AND COALESCE(s.active, true)
-   ORDER BY CASE s.role
-     WHEN 'owner' THEN 5 WHEN 'admin' THEN 4 WHEN 'manager' THEN 3 ELSE 1 END DESC
-   LIMIT 1;
+     AND COALESCE(s.active, true);
 
   IF FOUND AND v_actor.id = OLD.reviewee_id
      AND NEW.reviewee_acknowledged IS TRUE
@@ -309,6 +324,7 @@ AS $$
 DECLARE
   v_review public.performance_reviews%ROWTYPE;
   v_actor_id UUID;
+  v_actor_count INTEGER;
 BEGIN
   SELECT * INTO v_review
     FROM public.performance_reviews
@@ -318,13 +334,22 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'REVIEW_NOT_FOUND');
   END IF;
 
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = v_review.business_id
+     AND COALESCE(s.is_active, true)
+     AND COALESCE(s.active, true);
+  IF v_actor_count <> 1 THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
+  END IF;
+
   SELECT s.id INTO v_actor_id
     FROM public.staff s
    WHERE s.user_id = auth.uid()
      AND s.business_id = v_review.business_id
      AND COALESCE(s.is_active, true)
-     AND COALESCE(s.active, true)
-   LIMIT 1;
+     AND COALESCE(s.active, true);
   IF v_actor_id IS DISTINCT FROM v_review.reviewee_id THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
@@ -363,6 +388,7 @@ AS $$
 DECLARE
   v_review public.performance_reviews%ROWTYPE;
   v_actor public.staff%ROWTYPE;
+  v_actor_count INTEGER;
 BEGIN
   SELECT * INTO v_review
     FROM public.performance_reviews
@@ -372,13 +398,22 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'REVIEW_NOT_FOUND');
   END IF;
 
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND s.business_id = v_review.business_id
+     AND COALESCE(s.is_active, true)
+     AND COALESCE(s.active, true);
+  IF v_actor_count <> 1 THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
+  END IF;
+
   SELECT s.* INTO v_actor
     FROM public.staff s
    WHERE s.user_id = auth.uid()
      AND s.business_id = v_review.business_id
      AND COALESCE(s.is_active, true)
-     AND COALESCE(s.active, true)
-   LIMIT 1;
+     AND COALESCE(s.active, true);
   IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin', 'manager')
      OR (v_actor.id NOT IN (v_review.reviewer_id, v_review.created_by)
          AND v_actor.role NOT IN ('owner', 'admin')) THEN
