@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/avenize-core"]
+members = ["crates/avenize-core", "crates/avenize-mobile-bridge"]
 
 [workspace.package]
 edition = "2024"
