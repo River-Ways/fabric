@@ -238,6 +238,7 @@ export default function AskAvenize() {
       .from('copilot_messages')
       .select('role,content,provider,sources')
       .eq('user_id', staff.user_id)
+      .eq('business_id', businessId)
       .order('created_at', { ascending: false })
       .limit(20)
       .then(({ data }) => {
