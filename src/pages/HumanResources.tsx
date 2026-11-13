@@ -97,10 +97,10 @@ function OverviewTab({ businessId }: { businessId?: string }) {
         supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
       ])
       const staffIds = (staffRes.data || []).map(row => row.id)
-      const [leaveRes, contractRes] = staffIds.length ? await Promise.all([
-        supabase.from('leave_requests').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'pending'),
-        supabase.from('staff_contracts').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'active'),
-      ]) : [{ count: 0 }, { count: 0 }]
+      const [leaveRes, contractRes] = await Promise.all([
+        supabase.from('leave_requests').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'pending'),
+        staffIds.length ? supabase.from('staff_contracts').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'active') : Promise.resolve({ count: 0 }),
+      ])
       setStats({
         totalStaff: staffRes.count || 0,
         pendingLeave: leaveRes.count || 0,
@@ -231,6 +231,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
       .from('leave_requests')
       .select('*')
       .eq('staff_id', staffId)
+      .eq('business_id', businessId)
       .order('created_at', { ascending: false })
     setRequests(data || [])
     setLoading(false)
@@ -245,6 +246,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
 
     const { error } = await supabase.from('leave_requests').insert({
       staff_id: staffId,
+      business_id: businessId,
       leave_type_id: leaveTypes.find(l => l.id === form.leave_type)?.id || '',
       start_date: form.start_date,
       end_date: form.end_date,
