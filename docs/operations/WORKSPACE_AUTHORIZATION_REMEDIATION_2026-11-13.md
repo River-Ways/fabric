@@ -175,6 +175,34 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 - Approval migration and regression source read back from the branch: **SOURCE-CONFIRMED**.
 - PostgreSQL execution, migration replay, negative controls, and exact-head CI: **NOT RUN / BLOCKED** by the zero-step runner issue.
 
+## Fifth confirmed defect family: downstream modules bypassed the active workspace
+
+### Evidence
+
+The first remediation pass fixed the workspace provider and People page, but a repository-wide scan found additional consumers still using `staff.business_id`. That home-business fallback bypassed the selected subsidiary for module entitlements, feature flags, usage telemetry, tool permissions, experience context, dashboard metrics, tasks, leads, reports, demand inboxes, sales orders, meetings, CRM intelligence and route error-boundary identity.
+
+The tool-access implementation also used the home membership's role and staff ID. On errors it could grant access permissively, and the aggregate tool resolver did not consistently enforce the documented plan/role intersection.
+
+### Remediation in this branch
+
+- `useModuleAccess` and `useAccessibleModules` now resolve against `BusinessContext.activeBusinessId`, key results by business, and fail closed while a workspace change is unresolved.
+- `useFeatureFlag` / `useFeatureFlags` now resolve per-business flags for the verified active workspace and never fall back to the home-business ID.
+- `useUsageTracking` attributes telemetry to the active business.
+- `useToolAccess` and `useAccessibleTools` now resolve the current authenticated membership for the selected business, use that membership's staff-row ID and role, and fail closed on membership/entitlement/role lookup failures. Assigned functional-role tools are intersected with plan tools.
+- The experience context now uses active-business role, staff-row identity, industry and headcount; its cache was moved into a cycle-free module so hooks can safely consume BusinessContext.
+- Dashboard metrics, privileged digest/discovery surfaces and decision review now follow the active business and active-business role.
+- Tasks now load and mutate against the active business and use the active-business staff-row ID for task ownership and review context.
+- Leads, Reports, Requests and Sales Orders now follow the active business. Lead updates are explicitly business-scoped.
+- Meetings, CRM Intelligence, CRM Sales OS and route error-boundary identity no longer fall back to the home business. Meeting loads invalidate stale requests, clear prior tenant data and scope meeting mutations.
+- Regression assertions were added for module access, feature flags, usage telemetry, active-business tool/experience roles, dashboard/task/demand pages and meeting isolation.
+
+### Verification
+
+- Updated source files and regression tests read back from the branch: **SOURCE-CONFIRMED**.
+- Static regression assertions are present in `tests/frontend/lib/productionCrashRegression.test.ts`; execution remains **NOT RUN** because the GitHub Actions jobs still fail before their first step.
+- No typecheck, lint, Vitest, browser journey or database execution is claimed as passed.
+- No production writes, migration execution, deployment, merge, billing change or live payment transaction.
+
 ## Ordered remaining work
 
 1. Finish identity/workspace correctness: user/session changes, saved workspace restoration, stale membership revocation, group-level membership lifecycle, and deterministic requested-business selection.
