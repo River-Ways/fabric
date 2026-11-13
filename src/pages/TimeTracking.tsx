@@ -279,7 +279,7 @@ export default function TimeTracking() {
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
     try {
-      const ws = weekStart.toISOString().split('T')[0]
+      const ws = toLocalDateString(weekStart)
       const weekEnd = new Date(weekStart.getTime() + 6 * 86400000)
       const we = toLocalDateString(weekEnd)
       const startAt = localMidnightUtc(weekStart)
@@ -318,7 +318,7 @@ export default function TimeTracking() {
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000)
-    const summary = summaries.find((s) => s.date === date.toISOString().split('T')[0])
+    const summary = summaries.find((s) => s.date === toLocalDateString(date))
     return { date, summary, isToday: date.toDateString() === new Date().toDateString() }
   })
 
