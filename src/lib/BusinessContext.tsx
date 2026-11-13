@@ -13,6 +13,7 @@ import { createContext, useContext, useEffect, useState, useMemo, useRef, useCal
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
 import { clearExperienceContextCache } from './experienceContextCache'
+import { auditLogger } from './auditLogger'
 
 export interface AccessibleBusiness {
   business_id: string
@@ -192,6 +193,10 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const visibleActiveBusinessId = userId && identityResolved ? activeBusinessId : null
   const visibleLoading = userId ? (!identityResolved || loading) : false
   const visibleError = userId && identityResolved ? error : null
+
+  useEffect(() => {
+    auditLogger.setBusinessContext(visibleActiveBusinessId, userId)
+  }, [visibleActiveBusinessId, userId])
 
   const setActiveBusiness = useCallback((businessId: string) => {
     if (!userId || !identityResolved || !accessible.some((business) => business.business_id === businessId)) return
