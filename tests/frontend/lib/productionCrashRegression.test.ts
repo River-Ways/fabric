@@ -164,6 +164,11 @@ describe('production crash and tenant-switch regressions', () => {
     expect(audit).toMatch(/getUserExports\(businessId: string, limit = 20\)/)
     expect(audit).toMatch(/\.eq\('business_id', businessId\)/)
 
+    const roleSettings = read('src/pages/RoleSettings.tsx')
+    expect(roleSettings).toMatch(/activeBusinessId, loading: businessLoading/)
+    expect(roleSettings).toMatch(/saveBusinessApprovalConfig\(businessId, approvalCfg\)/)
+    expect(roleSettings).not.toMatch(/staff\??\.business_id/)
+
     const sso = read('src/pages/SSOSettings.tsx')
     expect(sso).toMatch(/activeBusinessId, loading: businessLoading/)
     expect(sso).not.toMatch(/staff\??\.business_id/)
