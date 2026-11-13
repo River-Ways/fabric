@@ -83,7 +83,7 @@ export default function PropertiesPage() {
 
   const canManage = !!businessId && hasPermission(permissionRole || 'staff', 'projects', 'manage')
 
-  useEffect(() => { setProperties([]); void fetchProperties() }, [businessId])
+  useEffect(() => { setProperties([]); setEditingProperty(null); setSelectedProperty(null); setShowModal(false); void fetchProperties() }, [businessId])
 
   async function fetchProperties() {
     const generation = ++loadGenerationRef.current
@@ -215,7 +215,7 @@ export default function PropertiesPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId || !canManage) return
+    if (!businessId || !canManage || (editingProperty && !properties.some(p => p.id === editingProperty.id))) return
 
     try {
       const propertyData = {
