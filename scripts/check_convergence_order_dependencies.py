@@ -26,7 +26,21 @@ This checker makes it explicit and fail-closed:
     the target database; that is reported as INFO (not a failure), because it is
     the normal case for a production-already-has-it column.
 
-Static analysis only: no database contact, no writes. Exits 0 when safe.
+Static analysis only: no database contact, no writes.
+
+FAIL-CLOSED INPUT HANDLING
+--------------------------
+"Nothing to check" is not "everything passed". A missing, unreadable, malformed,
+structurally wrong or EMPTY set is a refusal, never a pass — an empty set means
+the plan failed to build, which is not the same as a converged database. This is
+the same gate-integrity shape fixed for the sibling checker
+`check_reviewed_set_table_coverage.py` (issue #618) and mirrors the distinction
+`validate_convergence_plan.py` draws at exit 10.
+
+Exit codes:
+  0  the set is non-empty and has no unsafe ordering dependency
+  1  the set has an unsafe ALTER-before-CREATE (or forward SQL-body) dependency
+  2  the plan is missing, unreadable, malformed, structurally wrong or empty
 
 Usage:
   python3 scripts/check_convergence_order_dependencies.py            # approved plan
@@ -284,16 +298,66 @@ def reads(sql: str) -> tuple[set[tuple[str, str]], set[tuple[str, str]], set[tup
     return adds, alters, guarded
 
 
-def load_plan(path: Path) -> list[str]:
-    data = json.loads(path.read_text())
+def load_plan(path: Path) -> tuple[list[str], str | None]:
+    """Read and validate the plan. Returns (files, error).
+
+    `error` is a human-readable refusal or None. Every structural problem is a
+    refusal, never a pass: a missing, unreadable, malformed, non-object or EMPTY
+    set means the plan failed to build, which is not the same as a converged
+    database. This mirrors `check_reviewed_set_table_coverage.py` (issue #618).
+    """
+    if not path.exists():
+        return [], f"plan not found: {path}"
+    try:
+        raw = path.read_text()
+    except OSError as exc:
+        return [], f"plan could not be read: {path} ({exc})"
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return [], f"plan is not valid JSON: {path} ({exc})"
+
     if isinstance(data, dict):
         for key in ("reviewed_apply_set", "apply_set", "migrations"):
             if key in data:
-                return list(data[key])
-        raise SystemExit(f"{path}: no reviewed set found")
+                entries = data[key]
+                if not isinstance(entries, list):
+                    return [], (
+                        f"{key!r} must be a list, got {type(entries).__name__}: {path}"
+                    )
+                if not entries:
+                    return [], (
+                        f"reviewed set is EMPTY: {path}\n"
+                        f"  An empty set is refused rather than reported as OK — it "
+                        f"cannot be distinguished from a plan that failed to build. "
+                        f"If the database is genuinely converged, prove it with "
+                        f"`validate_convergence_plan.py --verify-live`."
+                    )
+                bad = [f for f in entries if not isinstance(f, str)]
+                if bad:
+                    return [], (
+                        f"{key!r} entries must be migration filenames, got "
+                        f"{[type(f).__name__ for f in bad][:5]}: {path}"
+                    )
+                return list(entries), None
+        return [], f"plan has no reviewed set key: {path}"
     if isinstance(data, list):
-        return list(data)
-    raise SystemExit(f"{path}: unrecognised plan shape")
+        if not data:
+            return [], (
+                f"reviewed set is EMPTY: {path}\n"
+                f"  An empty set is refused rather than reported as OK — it cannot "
+                f"be distinguished from a plan that failed to build. If the database "
+                f"is genuinely converged, prove it with "
+                f"`validate_convergence_plan.py --verify-live`."
+            )
+        bad = [f for f in data if not isinstance(f, str)]
+        if bad:
+            return [], (
+                f"plan entries must be migration filenames, got "
+                f"{[type(f).__name__ for f in bad][:5]}: {path}"
+            )
+        return list(data), None
+    return [], f"plan must be a JSON object or list, got {type(data).__name__}: {path}"
 
 
 def check(files: list[str], label: str, target_tables: set[str] | None = None) -> int:
@@ -434,10 +498,11 @@ def main() -> int:
         files = sorted(p.name for p in MIGRATIONS.glob("*.sql"))
         return check(files, "full chain", target)
 
-    if not args.plan.exists():
-        print(f"FAIL  plan not found: {args.plan}", file=sys.stderr)
-        return 1
-    return check(load_plan(args.plan), f"apply set ({args.plan.name})", target)
+    files, err = load_plan(args.plan)
+    if err:
+        print(f"REFUSED: {err}", file=sys.stderr)
+        return 2
+    return check(files, f"apply set ({args.plan.name})", target)
 
 
 if __name__ == "__main__":
