@@ -38,6 +38,8 @@ export function useMarketplaceCommercials() {
     }
 
     setLoading(true)
+    setPrices([])
+    setHasAccess(false)
     try {
       const [priceResult, accessResult] = await Promise.all([
         supabase
