@@ -581,7 +581,13 @@ REVOKE ALL ON FUNCTION public.guard_timekeeping_scope() FROM PUBLIC, anon, authe
 -- authenticated user. The legacy no-argument overload fails closed when the
 -- caller has multiple active business memberships.
 CREATE OR REPLACE FUNCTION public.get_active_time_entry()
-RETURNS public.time_entries
+RETURNS TABLE (
+  id uuid,
+  description text,
+  start_time timestamptz,
+  task_id uuid,
+  project_id uuid
+)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
@@ -590,7 +596,7 @@ AS $function$
 DECLARE
   v_count bigint;
   v_staff_id uuid;
-  v_entry public.time_entries%rowtype;
+  v_business_id uuid;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -601,21 +607,22 @@ BEGIN
   WHERE s.user_id = auth.uid() AND s.is_active IS TRUE;
 
   IF v_count <> 1 THEN
-    RETURN NULL;
+    RETURN;
   END IF;
 
-  SELECT s.id INTO v_staff_id
+  SELECT s.id, s.business_id
+    INTO v_staff_id, v_business_id
   FROM public.staff s
   WHERE s.user_id = auth.uid() AND s.is_active IS TRUE;
 
-  SELECT te.* INTO v_entry
+  RETURN QUERY
+  SELECT te.id, te.description, te.start_time, te.task_id, te.project_id
   FROM public.time_entries te
   WHERE te.staff_id = v_staff_id
+    AND te.business_id = v_business_id
     AND te.status = 'active'
   ORDER BY te.start_time DESC
   LIMIT 1;
-
-  RETURN v_entry;
 END;
 $function$;
 
