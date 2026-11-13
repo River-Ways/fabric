@@ -93,7 +93,7 @@ export default function Tasks() {
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
   // this gate was over-restrictive and left staff users with no way to start.
-  const canCreate = !!staff && !!businessId && !experienceLoading
+  const canCreate = !!activeStaffId && !!businessId && !experienceLoading
   const canManage =
     businessRole === 'owner' ||
     businessRole === 'admin' ||
