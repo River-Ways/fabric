@@ -21,6 +21,8 @@ class AuditLogger {
   private readonly FLUSH_INTERVAL = 3000
   private cachedUserId: string | null = null
   private cachedBusinessId: string | null = null
+  private activeBusinessId: string | null = null
+  private activeBusinessContextResolved = false
   private identityResolved = false
 
   constructor() {
@@ -32,20 +34,33 @@ class AuditLogger {
     }
   }
 
-  // Lazily resolve the current user and their business_id from auth,
-  // instead of relying on window globals that were never set.
+  setBusinessContext(businessId: string | null, userId: string | null): void {
+    this.activeBusinessId = businessId
+    this.activeBusinessContextResolved = true
+    if (this.cachedUserId !== userId) {
+      this.cachedUserId = userId
+      this.identityResolved = !!userId
+      this.cachedBusinessId = null
+    }
+  }
+
+  // Fallback only when the logger is used outside BusinessProvider. Never
+  // choose an arbitrary membership for a multi-business identity.
   private async resolveIdentity(): Promise<void> {
     if (this.identityResolved) return
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
         this.cachedUserId = user.id
-        const { data: staff } = await supabase
+        const { data: memberships, error } = await supabase
           .from('staff')
           .select('business_id')
           .eq('user_id', user.id)
-          .maybeSingle()
-        this.cachedBusinessId = staff?.business_id ?? null
+          .eq('is_active', true)
+          .eq('active', true)
+        this.cachedBusinessId = !error && memberships?.length === 1
+          ? memberships[0].business_id
+          : null
       }
     } catch {
       // leave nulls — audit logs recorded without attribution
@@ -110,7 +125,7 @@ class AuditLogger {
     try {
       for (const entry of entries) {
         await supabase.rpc('record_audit', {
-          p_business_id: this.cachedBusinessId,
+          p_business_id: this.activeBusinessContextResolved ? this.activeBusinessId : this.cachedBusinessId,
           p_user_id: this.cachedUserId,
           p_action: entry.action,
           p_entity_type: entry.entityType,
