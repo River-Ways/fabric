@@ -216,6 +216,13 @@ Deno.serve(async (req) => {
     // idempotent settlement path so the browser return can recover it safely.
     const shouldSettle = claimed || latestLedgerStatus === 'success'
 
+    if (!shouldSettle) {
+      if (latestLedgerStatus === 'failed') {
+        return json({ error: 'Payment is marked failed and requires reconciliation', reference }, 409, origin)
+      }
+      return json({ error: 'Payment settlement is still being processed', reference, status: latestLedgerStatus }, 202, origin)
+    }
+
     if (shouldSettle) {
       if (ledger.kind === 'subscription' || ledger.kind === 'subscription_checkout') {
         const planName = String(
