@@ -62,6 +62,7 @@ $fixture$;
 
 DO $test$
 DECLARE
+  v_settlement_oid oid;
   v_invoice_result jsonb;
   v_invoice_id uuid;
   v_first jsonb;
@@ -74,6 +75,18 @@ DECLARE
   v_state text;
   v_count integer;
 BEGIN
+  v_settlement_oid := to_regprocedure(
+    'public.settle_paystack_payment(text,bigint,bigint,text,timestamptz,jsonb,text)'
+  );
+  IF v_settlement_oid IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: atomic settlement RPC signature is missing';
+  END IF;
+  IF has_function_privilege('anon', v_settlement_oid, 'EXECUTE')
+     OR has_function_privilege('authenticated', v_settlement_oid, 'EXECUTE')
+     OR NOT has_function_privilege('service_role', v_settlement_oid, 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: atomic settlement RPC grants are not service-role-only';
+  END IF;
+
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', 'e5200000-0000-7000-8000-000000000003', 'role', 'authenticated')::text,
