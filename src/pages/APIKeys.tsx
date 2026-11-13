@@ -199,6 +199,7 @@ export default function APIKeysPage() {
   }
 
   async function deleteAPIKey(id: string) {
+    if (!businessId) return
     if (!confirm('Are you sure you want to delete this API key? This action cannot be undone.')) return
 
     try {
@@ -217,6 +218,7 @@ export default function APIKeysPage() {
   }
 
   async function toggleAPIKey(apiKey: APIKey) {
+    if (!businessId) return
     try {
       const { error } = await supabase
         .from('api_keys')
