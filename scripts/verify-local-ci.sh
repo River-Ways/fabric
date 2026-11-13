@@ -214,7 +214,6 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
-        50_inventory_categories_fresh_order_repair
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -229,6 +228,8 @@ if [ "$WITH_DB" = "1" ]; then
       # Keep focused regressions in the same zero-cost local database gate.
       run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
         psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
+      run_gate "db:50_inventory_categories_fresh_order_repair" "db-50_inventory_categories_fresh_order_repair" \
+        psql -v ON_ERROR_STOP=1 -q -f "tests/database/50_inventory_categories_fresh_order_repair.sql"
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi
