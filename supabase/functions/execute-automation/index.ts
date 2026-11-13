@@ -22,6 +22,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -32,6 +33,7 @@ interface AutomationPayload {
   trigger: string
   payload: Record<string, unknown>
   automation_id?: string // Optional: execute specific automation only
+  business_id?: string // Required for users with multiple accessible businesses
 }
 
 interface Automation {
@@ -64,8 +66,12 @@ serve(async (req) => {
     const authorization = req.headers.get('Authorization') || ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // Trusted backend callers use the automation secret. Authenticated users may
-    // manually run only an automation belonging to their own business.
+    const body: AutomationPayload = await req.json()
+    const { trigger, payload, automation_id } = body
+
+    // Trusted backend callers use the automation secret. Authenticated users
+    // must resolve the explicitly selected business through the server-owned
+    // accessible-business resolver; no arbitrary first membership is used.
     let callerBusinessId: string | null = null
     if (!automationSecret || providedSecret !== automationSecret) {
       if (!authorization.startsWith('Bearer ')) {
@@ -76,14 +82,12 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
-      callerBusinessId = membership?.[0]?.business_id || null
-      if (!callerBusinessId) {
-        return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      const resolution = await resolveActiveStaffMembership(userClient, user.id, body.business_id)
+      if (!resolution.membership) {
+        return new Response(JSON.stringify({ error: resolution.error }), { status: resolution.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
+      callerBusinessId = resolution.membership.business_id
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
     
     if (!trigger) {
       return new Response(
