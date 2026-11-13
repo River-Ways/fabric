@@ -16,7 +16,8 @@
 -- than just dropping the duplicate, we bring that design INTO the canonical
 -- table (payroll_items) so the §0.4 + data-integrity properties survive.
 --
--- Idempotent throughout. All drops are guarded so re-running is safe.
+-- Payroll reconciliation is fail-closed and runs atomically inside one DO block.
+-- Conflicts abort before source removal; verified source rows are archived.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -67,7 +68,6 @@ DECLARE
   v_mismatches bigint := 0;
   v_generation text;
   v_bad boolean;
-  v_policy record;
 BEGIN
   LOCK TABLE public.payroll_items IN ACCESS EXCLUSIVE MODE;
 
