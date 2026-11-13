@@ -91,7 +91,7 @@ export default function AnnouncementsPage() {
   }
 
   async function handleCreate(data: Partial<Announcement>) {
-    if (!staff?.business_id) return
+    if (!businessId || !isAdmin) return
 
     try {
       if (editing) {
