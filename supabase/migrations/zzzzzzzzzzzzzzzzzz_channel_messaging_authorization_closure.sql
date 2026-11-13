@@ -98,6 +98,9 @@ CREATE POLICY channel_members_select ON public.channel_members
 DROP POLICY IF EXISTS "Messages visible" ON public.messages;
 DROP POLICY IF EXISTS "Messages send" ON public.messages;
 DROP POLICY IF EXISTS "Messages update own" ON public.messages;
+DROP POLICY IF EXISTS messages_insert ON public.messages;
+DROP POLICY IF EXISTS messages_update_own ON public.messages;
+DROP POLICY IF EXISTS messages_delete ON public.messages;
 
 CREATE POLICY messages_select ON public.messages
   FOR SELECT
@@ -161,6 +164,8 @@ CREATE POLICY messages_delete ON public.messages
 -- ---------- message_reactions ----------
 DROP POLICY IF EXISTS "Reactions add" ON public.message_reactions;
 DROP POLICY IF EXISTS "Reactions visible" ON public.message_reactions;
+DROP POLICY IF EXISTS message_reactions_insert ON public.message_reactions;
+DROP POLICY IF EXISTS message_reactions_select ON public.message_reactions;
 
 CREATE POLICY message_reactions_insert ON public.message_reactions
   FOR INSERT
