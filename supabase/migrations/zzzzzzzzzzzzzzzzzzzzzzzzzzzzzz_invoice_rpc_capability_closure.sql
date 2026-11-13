@@ -75,8 +75,10 @@ BEGIN
   IF COALESCE(p_client_name, '') = '' THEN
     RETURN jsonb_build_object('ok', false, 'error', 'CLIENT_REQUIRED');
   END IF;
-  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array'
-     OR jsonb_array_length(p_items) = 0 THEN
+  IF p_items IS NULL OR jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'ITEMS_REQUIRED');
+  END IF;
+  IF jsonb_array_length(p_items) = 0 THEN
     RETURN jsonb_build_object('ok', false, 'error', 'ITEMS_REQUIRED');
   END IF;
 
@@ -180,6 +182,13 @@ BEGIN
 
   v_method := COALESCE(NULLIF(btrim(p_payment_method), ''), 'manual');
   v_ref := NULLIF(btrim(p_reference), '');
+  IF v_ref IS NOT NULL THEN
+    -- Serialize retries for the same business/invoice/provider reference so
+    -- two concurrent RPC calls cannot both pass the idempotency lookup.
+    PERFORM pg_advisory_xact_lock(
+      hashtextextended(v_bid::text || ':' || p_invoice_id::text || ':' || v_ref, 0)
+    );
+  END IF;
 
   SELECT * INTO v_invoice
   FROM public.invoices
