@@ -147,7 +147,7 @@ mod tests {
 /// each client UI. Keep variants stable so persisted preferences and telemetry
 /// do not depend on display labels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum DesktopSection {
+pub enum WorkspaceSection {
     Overview,
     Finance,
     Customers,
@@ -156,7 +156,7 @@ pub enum DesktopSection {
     Inventory,
 }
 
-impl DesktopSection {
+impl WorkspaceSection {
     /// Canonical navigation order used by desktop clients.
     pub const ALL: [Self; 6] = [
         Self::Overview,
@@ -208,35 +208,39 @@ impl DesktopSection {
     }
 }
 
+/// Backwards-compatible name for the desktop client while all clients migrate
+/// to the shared workspace navigation contract.
+pub type DesktopSection = WorkspaceSection;
+
 #[cfg(test)]
 mod navigation_tests {
-    use super::DesktopSection;
+    use super::WorkspaceSection;
 
     #[test]
     fn exposes_all_sections_in_canonical_order() {
         assert_eq!(
-            DesktopSection::ALL.map(DesktopSection::key),
+            WorkspaceSection::ALL.map(WorkspaceSection::key),
             ["overview", "finance", "customers", "projects", "people", "inventory"]
         );
     }
 
     #[test]
     fn section_keys_round_trip() {
-        for section in DesktopSection::ALL {
-            assert_eq!(DesktopSection::from_key(section.key()), section);
+        for section in WorkspaceSection::ALL {
+            assert_eq!(WorkspaceSection::from_key(section.key()), section);
         }
     }
 
     #[test]
     fn unknown_or_malformed_keys_fall_back_to_overview() {
         for key in ["", "Finance", "payroll", "../finance", "unknown"] {
-            assert_eq!(DesktopSection::from_key(key), DesktopSection::Overview);
+            assert_eq!(WorkspaceSection::from_key(key), WorkspaceSection::Overview);
         }
     }
 
     #[test]
     fn labels_are_not_used_as_machine_keys() {
-        assert_eq!(DesktopSection::Finance.label(), "Finance");
-        assert_eq!(DesktopSection::Finance.key(), "finance");
+        assert_eq!(WorkspaceSection::Finance.label(), "Finance");
+        assert_eq!(WorkspaceSection::Finance.key(), "finance");
     }
 }
