@@ -8,8 +8,11 @@ use gpui::{
     actions, App, Bounds, Context, FocusHandle, KeyBinding, Render, Role, SharedString, Window,
     WindowBounds, WindowOptions, div, prelude::*, px, rgb, size,
 };
-mod design_tokens;
-use design_tokens::*;
+pub mod design_tokens;
+use design_tokens::{
+    BRAND_ACCENT, CHROME_HOVER, CHROME_SURFACE, CHROME_TEXT_SECONDARY, LIGHT_PAGE,
+    LIGHT_SURFACE, LIGHT_TEXT, LIGHT_TEXT_MUTED, LIGHT_TEXT_SECONDARY,
+};
 use gpui_platform::application;
 
 actions!(avenize_desktop, [Tab, TabPrev]);
