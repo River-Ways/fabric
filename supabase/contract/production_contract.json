@@ -6887,7 +6887,7 @@
     {
       "kind": "function",
       "name": "expire_recordings",
-      "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
+      "defined_in": "20261113220000_export_multi_membership_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
