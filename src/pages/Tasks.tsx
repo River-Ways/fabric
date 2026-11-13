@@ -109,6 +109,10 @@ export default function Tasks() {
   const loadData = useCallback(async () => {
     const request = ++requestId.current
     if (experienceLoading) {
+      setTasks([])
+      setTeamMembers([])
+      setSelectedTask(null)
+      setDependencyTasks([])
       setLoading(true)
       return
     }
