@@ -4,6 +4,7 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { convertLeadToContact, getLeadStats, LEAD_SOURCES, PRODUCT_INTERESTS } from '../lib/crm'
@@ -86,6 +87,7 @@ function parseCsv(text: string) {
 
 export default function LeadsPage() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
   const { showToast } = useToast()
   const importInputRef = useRef<HTMLInputElement>(null)
   
@@ -104,22 +106,28 @@ export default function LeadsPage() {
   const [stats, setStats] = useState({ total: 0, new: 0, contacted: 0, qualified: 0, converted: 0, lost: 0 })
 
   useEffect(() => {
-    if (staff?.business_id) {
+    if (businessId) {
       fetchLeads()
       fetchStaff()
       fetchStats()
-      fetchDemandFunnel(staff.business_id).then((f) => {
+      fetchDemandFunnel(businessId).then((f) => {
         if (f && f.authorized !== false) setFunnel(f)
       })
+    } else {
+      setLeads([])
+      setStaffMembers([])
+      setStats({ total: 0, new: 0, contacted: 0, qualified: 0, converted: 0, lost: 0 })
+      setFunnel(null)
+      setLoading(false)
     }
-  }, [staff?.business_id])
+  }, [businessId])
 
   async function fetchLeads() {
-    if (!staff?.business_id) return
+    if (!businessId) return
     try {
       setLoading(true)
       setLoadError(null)
-      const { data, error } = await supabase.from('leads').select('*').eq('business_id', staff.business_id).order('created_at', { ascending: false })
+      const { data, error } = await supabase.from('leads').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
       if (error) throw error
       setLeads(data || [])
     } catch (error) {
@@ -130,14 +138,14 @@ export default function LeadsPage() {
   }
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
-    const { data } = await supabase.from('staff').select('id, full_name').eq('business_id', staff.business_id).eq('active', true)
+    if (!businessId) return
+    const { data } = await supabase.from('staff').select('id, full_name').eq('business_id', businessId).eq('active', true)
     setStaffMembers(data || [])
   }
 
   async function fetchStats() {
-    if (!staff?.business_id) return
-    setStats(await getLeadStats(staff.business_id))
+    if (!businessId) return
+    setStats(await getLeadStats(businessId))
   }
 
   const filteredLeads = useMemo(() => leads.filter(lead => {
@@ -176,14 +184,14 @@ export default function LeadsPage() {
   }
 
   async function handleConvert(lead: Lead) {
-    if (!staff?.business_id) return
+    if (!businessId) return
     setConvertingLead(lead.id)
     try {
-      const result = await convertLeadToContact(lead, staff.business_id, staff.id)
+      const result = await convertLeadToContact(lead, businessId, staff.id)
       if (result.success) {
         logPlatformActivity('lead.converted', {
           feature: 'crm',
-          businessId: staff.business_id,
+          businessId: businessId,
           result: 'completed',
         })
         setLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: 'converted' as const } : l))
@@ -207,14 +215,14 @@ export default function LeadsPage() {
   }
 
   async function importLeads(file: File) {
-    if (!staff?.business_id) return
+    if (!businessId) return
     setImporting(true)
     try {
       const rows = parseCsv(await file.text())
       if (!rows.length) throw new Error('The CSV file is empty')
       const validStatuses = new Set(['new', 'contacted', 'qualified', 'converted', 'lost'])
       const payload = rows.map((row, _index) => ({
-        business_id: staff.business_id,
+        business_id: businessId,
         full_name: row.full_name?.trim(),
         email: row.email?.trim(),
         phone: row.phone?.trim() || null,
@@ -230,7 +238,7 @@ export default function LeadsPage() {
       if (error) throw error
       logPlatformActivity('lead.imported', {
         feature: 'crm',
-        businessId: staff?.business_id,
+        businessId: businessId,
         result: 'completed',
         payload: { count: payload.length },
       })
