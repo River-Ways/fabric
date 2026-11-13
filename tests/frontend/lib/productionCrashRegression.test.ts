@@ -37,6 +37,30 @@ describe('production crash and tenant-switch regressions', () => {
     expect(src).not.toMatch(/activeBusinessId \?\? staff\?\.business_id/)
   })
 
+  it('module access, feature flags and usage telemetry follow the verified workspace', () => {
+    const moduleAccess = read('src/lib/useModuleAccess.ts')
+    expect(moduleAccess).toMatch(/const \{ activeBusinessId, loading: businessLoading \} = useBusiness\(\)/)
+    expect(moduleAccess).toMatch(/p_business_id: activeBusinessId/)
+    expect(moduleAccess).not.toMatch(/staff\??\.business_id/)
+
+    const featureFlags = read('src/lib/useFeatureFlag.ts')
+    expect(featureFlags).toMatch(/p_business_id: activeBusinessId/)
+    expect(featureFlags).not.toMatch(/staff\.business_id/)
+
+    const usage = read('src/lib/useUsageTracking.ts')
+    expect(usage).toMatch(/business_id: activeBusinessId/)
+    expect(usage).not.toMatch(/staff\.business_id/)
+  })
+
+  it('Meetings clears old tenant data and scopes all meeting mutations', () => {
+    const src = read('src/pages/Meetings.tsx')
+    expect(src).toMatch(/const businessId=activeBusinessId/)
+    expect(src).not.toMatch(/activeBusinessId\s*\?\?\s*staff\?\.business_id/)
+    expect(src).toMatch(/setMeetings\(\[\]\)/)
+    expect(src).toMatch(/\.eq\('business_id',businessId\)/)
+    expect(src).toMatch(/m\.business_id!==businessId/)
+  })
+
   it('analytics queries stay tenant-scoped and use the live event schema', () => {
     const src = read('src/lib/eventTracker.ts')
     expect(src).toMatch(/from\('analytics_events'\)[\s\S]{0,300}\.eq\('business_id', businessId\)/)
