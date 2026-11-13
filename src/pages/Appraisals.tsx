@@ -89,7 +89,6 @@ export default function AppraisalsPage() {
           staff:staff_id(full_name),
           reviewer:reviewer_id(full_name)
         `)
-        .eq('business_id', requestedBusinessId)
         .in('staff_id', await getStaffIds())
         .order('created_at', { ascending: false })
 
@@ -213,7 +212,6 @@ export default function AppraisalsPage() {
     try {
       const reviewData = {
         staff_id: formData.staff_id,
-        business_id: businessId,
         reviewer_id: activeStaff.id,
         review_period: formData.review_period || null,
         rating_overall: formData.rating_overall,
@@ -231,7 +229,7 @@ export default function AppraisalsPage() {
         const { error } = await supabase
           .from('performance_reviews')
           .update(reviewData)
-          .eq('id', editingReview.id).eq('business_id', businessId)
+          .eq('id', editingReview.id).eq('staff_id', editingReview.staff_id)
 
         if (error) throw error
         showToast('Review updated', 'success')
@@ -253,7 +251,8 @@ export default function AppraisalsPage() {
   }
 
   async function deleteReview(id: string) {
-    if (!businessId || !canManage || !reviews.some(r => r.id === id)) return
+    const reviewToDelete = reviews.find(r => r.id === id)
+    if (!businessId || !canManage || !reviewToDelete) return
     if (!confirm('Are you sure you want to delete this review?')) return
 
     try {
@@ -261,7 +260,7 @@ export default function AppraisalsPage() {
         .from('performance_reviews')
         .delete()
         .eq('id', id)
-        .eq('business_id', businessId)
+        .eq('staff_id', reviewToDelete.staff_id)
 
       if (error) throw error
       showToast('Review deleted', 'success')
