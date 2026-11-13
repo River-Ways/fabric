@@ -1,31 +1,15 @@
 /**
  * BusinessContext — the active-subsidiary context.
  *
- * The org hierarchy (migration 20260817150000) lets one user belong to
- * multiple businesses under one organization (a group owner/admin can see
- * every subsidiary). But the frontend had no concept of "which subsidiary am
- * I viewing right now" — every page read `staff.business_id` as a single
- * fixed context, so a group owner was stuck on the subsidiary their staff row
- * belonged to.
+ * The org hierarchy allows one user to belong to multiple businesses under one
+ * organization. This context exposes the selected business for UI query
+ * scoping; Postgres RLS and the canonical membership RPCs remain authoritative.
  *
- * This context provides `activeBusinessId` — the subsidiary the user is
- * currently operating in. It defaults to `staff.business_id` (so
- * single-business users see ZERO behavior change), and becomes switchable
- * when `get_current_accessible_businesses()` returns >1 business.
- *
- * SECURITY: the context only switches which business_id the UI READS. RLS
- * remains the authority — `get_current_accessible_businesses()` is the
- * server-side gate that decides which businesses the user may access at all.
- * A user cannot switch to a business they are not a member of; the switcher
- * only offers businesses the RPC returned. Setting `activeBusinessId` to an
- * inaccessible business yields empty data (RLS denies the reads) — no leak.
- *
- * Migration path: pages adopt `useBusiness().activeBusinessId` incrementally.
- * Pages that haven't migrated keep reading `staff.business_id` (their
- * original subsidiary) — no breakage. The home + CRM adopt it first (the
- * user's explicit per-subsidiary examples).
+ * SECURITY: this context never grants access. Every selected id must be present
+ * in the server-returned accessible-business set, and the database independently
+ * enforces membership for every read/write.
  */
-import { createContext, useContext, useEffect, useState, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, useMemo, useRef, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
 import { clearExperienceContextCache } from './useExperienceContext'
@@ -41,22 +25,58 @@ export interface AccessibleBusiness {
 }
 
 interface BusinessContextValue {
-  /** The subsidiary the user is currently operating in. */
+  /** The subsidiary the user is currently operating in; null until verified. */
   activeBusinessId: string | null
-  /** All businesses the user may access (from get_current_accessible_businesses). */
+  /** Unique businesses returned by the server-side access resolver. */
   accessibleBusinesses: AccessibleBusiness[]
-  /** Whether the switcher should be shown (>1 accessible business). */
+  /** Whether the switcher should be shown (>1 unique accessible business). */
   canSwitch: boolean
-  /** Switch the active subsidiary. No-op if the id isn't in accessibleBusinesses. */
+  /** Switch only to a business in the current server-resolved accessible set. */
   setActiveBusiness: (businessId: string) => void
   /** Reload the accessible list (after creating a subsidiary). */
   refresh: () => Promise<void>
   loading: boolean
+  error: string | null
 }
 
 const BusinessContext = createContext<BusinessContextValue | null>(null)
 
 const STORAGE_KEY = (userId: string) => `avenize_active_business_${userId}`
+
+function compareIds(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+/**
+ * The SQL UNION may return both a direct-membership row and an organization-
+ * scope row for the same business. Collapse those rows before exposing the
+ * switcher; prefer the direct role for the business-level display.
+ */
+export function normalizeAccessibleBusinesses(rows: AccessibleBusiness[]): AccessibleBusiness[] {
+  const byBusiness = new Map<string, AccessibleBusiness>()
+  for (const row of rows) {
+    if (!row?.business_id) continue
+    const current = byBusiness.get(row.business_id)
+    if (!current
+      || (current.access_reason !== 'direct_membership' && row.access_reason === 'direct_membership')
+      || (current.access_reason === row.access_reason && compareIds(row.access_role, current.access_role) < 0)) {
+      byBusiness.set(row.business_id, row)
+    }
+  }
+  return [...byBusiness.values()].sort((a, b) => compareIds(a.business_id, b.business_id))
+}
+
+/** Saved choice > authenticated staff default > stable accessible fallback. */
+export function resolveActiveBusinessId(
+  businesses: AccessibleBusiness[],
+  savedBusinessId: string | null,
+  defaultBusinessId: string | null,
+): string | null {
+  const available = new Set(businesses.map((business) => business.business_id))
+  if (savedBusinessId && available.has(savedBusinessId)) return savedBusinessId
+  if (defaultBusinessId && available.has(defaultBusinessId)) return defaultBusinessId
+  return businesses[0]?.business_id ?? null
+}
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
   const { staff } = useAuth()
@@ -64,77 +84,120 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const defaultBid = staff?.business_id ?? null
 
   const [accessible, setAccessible] = useState<AccessibleBusiness[]>([])
-  const [activeBusinessId, setActiveBusinessId] = useState<string | null>(defaultBid)
+  const [activeBusinessId, setActiveBusinessId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const loadGeneration = useRef(0)
 
-  const loadAccessible = async (_uid: string): Promise<AccessibleBusiness[]> => {
-    const { data, error } = await supabase.rpc('get_current_accessible_businesses')
-    if (error || !data) return []
-    const rows = data as Array<Omit<AccessibleBusiness, 'name' | 'entity_type'>>
-    if (!rows.length) return []
-    // Join business names for display (RLS lets the user read businesses they
-    // are a member of — the same set the RPC returned).
-    const ids = rows.map(r => r.business_id)
-    const { data: biz } = await supabase
+  const loadAccessible = async (): Promise<{ rows: AccessibleBusiness[]; error: string | null }> => {
+    const { data, error: rpcError } = await supabase.rpc('get_current_accessible_businesses')
+    if (rpcError) {
+      console.error('Accessible business lookup failed:', rpcError)
+      return { rows: [], error: 'Your business memberships could not be verified. Retry before continuing.' }
+    }
+    const rawRows = (Array.isArray(data) ? data : []) as AccessibleBusiness[]
+    const rows = normalizeAccessibleBusinesses(rawRows)
+    if (!rows.length) return { rows, error: null }
+
+    // Business names are display metadata only. The access set comes solely
+    // from the authenticated server-side RPC above.
+    const ids = rows.map((row) => row.business_id)
+    const { data: businesses } = await supabase
       .from('businesses')
       .select('id, name, entity_type')
       .in('id', ids)
-    const nameMap = new Map((biz ?? []).map((b: any) => [b.id, b] as const))
-    return rows.map(r => ({
-      ...r,
-      name: nameMap.get(r.business_id)?.name,
-      entity_type: nameMap.get(r.business_id)?.entity_type,
-    }))
+    const nameMap = new Map((businesses ?? []).map((business: any) => [business.id, business] as const))
+    return {
+      rows: rows.map((row) => ({
+        ...row,
+        name: nameMap.get(row.business_id)?.name,
+        entity_type: nameMap.get(row.business_id)?.entity_type,
+      })),
+      error: null,
+    }
   }
 
   const refresh = async () => {
     if (!userId) return
-    const list = await loadAccessible(userId)
-    setAccessible(list)
-    // If the active id is no longer accessible (e.g. removed), reset to default.
-    if (activeBusinessId && !list.some(b => b.business_id === activeBusinessId)) {
-      setActiveBusinessId(defaultBid)
+    const generation = ++loadGeneration.current
+    setLoading(true)
+    const result = await loadAccessible()
+    if (generation !== loadGeneration.current) return
+    setAccessible(result.rows)
+    setError(result.error)
+    let saved: string | null = null
+    try {
+      saved = window.localStorage.getItem(STORAGE_KEY(userId))
+    } catch {
+      // Storage is optional; the server membership set remains authoritative.
     }
+    setActiveBusinessId(resolveActiveBusinessId(result.rows, saved, defaultBid))
+    setLoading(false)
   }
 
   useEffect(() => {
-    if (!userId || !defaultBid) { setLoading(false); return }
-    let active = true
-    setLoading(true);
-    (async () => {
-      const list = await loadAccessible(userId)
-      if (!active) return
-      setAccessible(list)
-      // Restore a previously-chosen subsidiary if still accessible.
-      const saved = localStorage.getItem(STORAGE_KEY(userId))
-      if (saved && list.some(b => b.business_id === saved)) {
-        setActiveBusinessId(saved)
-      } else {
-        setActiveBusinessId(defaultBid)
+    const generation = ++loadGeneration.current
+    let mounted = true
+
+    // Clear the previous account's workspace immediately. Never leave the
+    // previous user's businesses visible while the next identity is resolving.
+    setAccessible([])
+    setActiveBusinessId(null)
+    setError(null)
+
+    if (!userId || !defaultBid) {
+      setLoading(false)
+      return () => {
+        mounted = false
+        if (loadGeneration.current === generation) loadGeneration.current++
       }
+    }
+
+    setLoading(true)
+    ;(async () => {
+      const result = await loadAccessible()
+      if (!mounted || generation !== loadGeneration.current) return
+      setAccessible(result.rows)
+      setError(result.error)
+
+      let saved: string | null = null
+      try {
+        saved = window.localStorage.getItem(STORAGE_KEY(userId))
+      } catch {
+        // Storage is optional; the server membership set remains authoritative.
+      }
+      setActiveBusinessId(resolveActiveBusinessId(result.rows, saved, defaultBid))
       setLoading(false)
     })()
-    return () => { active = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    return () => {
+      mounted = false
+      if (loadGeneration.current === generation) loadGeneration.current++
+    }
   }, [userId, defaultBid])
 
   const setActiveBusiness = (businessId: string) => {
-    if (!accessible.some(b => b.business_id === businessId)) return
+    if (!accessible.some((business) => business.business_id === businessId)) return
     setActiveBusinessId(businessId)
-    if (userId) localStorage.setItem(STORAGE_KEY(userId), businessId)
-    // The experience context caches by business_id; switching subsidiaries
-    // invalidates that cache so the home adapts to the new business.
+    if (userId) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY(userId), businessId)
+      } catch {
+        // A failed preference write must not block an authorized workspace switch.
+      }
+    }
     clearExperienceContextCache()
   }
 
   const value = useMemo<BusinessContextValue>(() => ({
     activeBusinessId,
     accessibleBusinesses: accessible,
-    canSwitch: accessible.length > 1,
+    canSwitch: new Set(accessible.map((business) => business.business_id)).size > 1,
     setActiveBusiness,
     refresh,
     loading,
-  }), [activeBusinessId, accessible, loading])
+    error,
+  }), [activeBusinessId, accessible, loading, error])
 
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>
 }
@@ -146,14 +209,11 @@ export function useBusiness(): BusinessContextValue {
 }
 
 /**
- * Resolve the effective business id for a page. Falls back to the staff's
- * own business_id when the BusinessProvider isn't mounted (backward compat
- * for pages that haven't migrated). Pages that HAVE migrated should call
- * useBusiness() directly.
+ * Resolve the effective business id for a page. If the provider is mounted,
+ * its verified selection is authoritative even while null/loading; only pages
+ * outside the provider retain the legacy staff.business_id fallback.
  */
 export function useActiveBusinessId(staff: Staff | null | undefined): string | null {
-  // Called unconditionally so hook order stays stable; a missing provider
-  // yields null (no throw) and we fall back to the staff row.
   const ctx = useContext(BusinessContext)
-  return ctx?.activeBusinessId ?? staff?.business_id ?? null
+  return ctx ? ctx.activeBusinessId : staff?.business_id ?? null
 }
