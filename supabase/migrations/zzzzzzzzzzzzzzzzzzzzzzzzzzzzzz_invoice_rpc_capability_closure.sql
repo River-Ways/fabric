@@ -35,6 +35,7 @@ AS $$
 DECLARE
   v_staff RECORD;
   v_bid UUID;
+  v_membership_count INTEGER;
   v_item JSONB;
   v_subtotal NUMERIC(12,2) := 0;
   v_vat_amount NUMERIC(12,2) := 0;
@@ -46,16 +47,49 @@ DECLARE
   v_unit_price NUMERIC(12,2);
   v_line_total NUMERIC(12,2);
 BEGIN
-  SELECT * INTO v_staff FROM public.get_current_staff();
+  -- Resolve identity inside the requested business. get_current_staff()
+  -- returns every active membership; SELECT INTO without a target-business
+  -- predicate silently picks an arbitrary subsidiary for multi-business users.
+  IF p_business_id IS NULL THEN
+    SELECT COUNT(*) INTO v_membership_count
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true);
+    IF v_membership_count <> 1 THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'BUSINESS_CONTEXT_REQUIRED');
+    END IF;
+    SELECT s.* INTO v_staff
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true)
+    ORDER BY s.id
+    LIMIT 1;
+  ELSE
+    SELECT COUNT(*) INTO v_membership_count
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = p_business_id
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true);
+    IF v_membership_count <> 1 THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
+    END IF;
+    SELECT s.* INTO v_staff
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = p_business_id
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true);
+  END IF;
+
   IF NOT FOUND OR v_staff.business_id IS NULL
      OR v_staff.role NOT IN ('owner', 'admin', 'manager') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
 
   v_bid := v_staff.business_id;
-  IF p_business_id IS NOT NULL AND p_business_id IS DISTINCT FROM v_bid THEN
-    RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
-  END IF;
 
   -- A manager may create for themselves. Cross-employee attribution is a
   -- delegation capability reserved to owner/admin, not a caller-controlled ID.
@@ -157,6 +191,7 @@ AS $$
 DECLARE
   v_staff RECORD;
   v_bid UUID;
+  v_membership_count INTEGER;
   v_invoice RECORD;
   v_existing RECORD;
   v_new_paid NUMERIC(12,2);
@@ -166,16 +201,48 @@ DECLARE
   v_ref TEXT;
   v_method TEXT;
 BEGIN
-  SELECT * INTO v_staff FROM public.get_current_staff();
+  -- Resolve the actor against the invoice business, never an arbitrary
+  -- membership returned by get_current_staff().
+  IF p_business_id IS NULL THEN
+    SELECT COUNT(*) INTO v_membership_count
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true);
+    IF v_membership_count <> 1 THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'BUSINESS_CONTEXT_REQUIRED');
+    END IF;
+    SELECT s.* INTO v_staff
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true)
+    ORDER BY s.id
+    LIMIT 1;
+  ELSE
+    SELECT COUNT(*) INTO v_membership_count
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = p_business_id
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true);
+    IF v_membership_count <> 1 THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
+    END IF;
+    SELECT s.* INTO v_staff
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = p_business_id
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true);
+  END IF;
+
   IF NOT FOUND OR v_staff.business_id IS NULL
      OR v_staff.role NOT IN ('owner', 'admin') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
 
   v_bid := v_staff.business_id;
-  IF p_business_id IS NOT NULL AND p_business_id IS DISTINCT FROM v_bid THEN
-    RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
-  END IF;
   IF p_amount IS NULL OR p_amount <= 0 OR p_amount > 999999999999.99 THEN
     RETURN jsonb_build_object('ok', false, 'error', 'INVALID_AMOUNT');
   END IF;
