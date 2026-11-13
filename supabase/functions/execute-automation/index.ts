@@ -258,11 +258,35 @@ async function executeSendNotification(
   const notificationTitle = interpolate(title || getDefaultNotificationTitle(automation.trigger_type, payload), payload)
   const notificationMessage = interpolate(message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
-  // Get user from payload or use specified user
-  const targetUserId = user_id || (payload.user_id as string) || (payload.staff_id as string)
+  // Resolve recipients only inside the automation's business. A staff_id
+  // is not a user_id and must never be written directly into notifications.
+  let targetUserId = user_id || (payload.user_id as string) || null
+  const targetStaffId = payload.staff_id as string | undefined
+
+  if (!targetUserId && targetStaffId) {
+    const { data: targetStaff, error: targetStaffError } = await supabase
+      .from('staff').select('user_id')
+      .eq('id', targetStaffId)
+      .eq('business_id', automation.business_id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (targetStaffError) throw targetStaffError
+    targetUserId = targetStaff?.user_id ?? null
+  }
 
   if (!targetUserId) {
     throw new Error('No target user specified for notification')
+  }
+
+  const { data: recipientRows, error: recipientError } = await supabase
+    .from('staff').select('id')
+    .eq('user_id', targetUserId)
+    .eq('business_id', automation.business_id)
+    .eq('is_active', true)
+    .limit(2)
+  if (recipientError) throw recipientError
+  if (recipientRows?.length !== 1) {
+    throw new Error('Notification recipient must have exactly one active membership in the automation business')
   }
 
   const { error } = await supabase.from('notifications').insert({
@@ -355,9 +379,33 @@ async function executeAwardMerit(
     reason?: string
   }
 
-  const targetUserId = (payload.user_id || payload.staff_id) as string
+  let targetUserId = payload.user_id as string | undefined
+  const targetStaffId = payload.staff_id as string | undefined
+
+  if (!targetUserId && targetStaffId) {
+    const { data: targetStaff, error: targetStaffError } = await supabase
+      .from('staff').select('user_id')
+      .eq('id', targetStaffId)
+      .eq('business_id', automation.business_id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (targetStaffError) throw targetStaffError
+    targetUserId = targetStaff?.user_id ?? undefined
+  }
+
   if (!targetUserId) {
     throw new Error('No target user for merit award')
+  }
+
+  const { data: recipientRows, error: recipientError } = await supabase
+    .from('staff').select('id')
+    .eq('user_id', targetUserId)
+    .eq('business_id', automation.business_id)
+    .eq('is_active', true)
+    .limit(2)
+  if (recipientError) throw recipientError
+  if (recipientRows?.length !== 1) {
+    throw new Error('Merit recipient must have exactly one active membership in the automation business')
   }
 
   const { error } = await supabase.from('recognition').insert({
