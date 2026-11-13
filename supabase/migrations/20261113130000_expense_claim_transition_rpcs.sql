@@ -28,6 +28,16 @@ CREATE POLICY expense_claims_owner_admin_read
        AND s.role IN ('owner', 'admin')
   ));
 
+CREATE POLICY expense_claims_staff_read_own
+  ON public.expense_claims FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+     WHERE s.id = expense_claims.staff_id
+       AND s.user_id = auth.uid()
+       AND s.business_id = expense_claims.business_id
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
+  ));
+
 CREATE POLICY expense_claims_staff_create_own
   ON public.expense_claims FOR INSERT TO authenticated
   WITH CHECK (EXISTS (
