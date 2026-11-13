@@ -1,5 +1,5 @@
 import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useActiveStaff } from '../lib/BusinessContext'
@@ -85,33 +85,36 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!businessId) return
-    loadStats()
-  }, [businessId])
-
-  async function loadStats() {
+    let cancelled = false
     setLoading(true)
-    try {
-      const [staffRes, recruitmentRes] = await Promise.all([
-        supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId).eq('active', true).eq('is_active', true),
-        supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
-      ])
-      const staffIds = (staffRes.data || []).map(row => row.id)
-      const [leaveRes, contractRes] = await Promise.all([
-        supabase.from('leave_requests').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'pending'),
-        staffIds.length ? supabase.from('staff_contracts').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'active') : Promise.resolve({ count: 0 }),
-      ])
-      setStats({
-        totalStaff: staffRes.count || 0,
-        pendingLeave: leaveRes.count || 0,
-        openPositions: recruitmentRes.count || 0,
-        activeContracts: contractRes.count || 0,
-      })
-    } catch (err) {
-      console.error(err)
-    }
-    setLoading(false)
-  }
+    setStats({ totalStaff: 0, onLeave: 0, pendingLeave: 0, openPositions: 0, activeContracts: 0 })
+    if (!businessId) { setLoading(false); return }
+    void (async () => {
+      try {
+        const [staffRes, recruitmentRes] = await Promise.all([
+          supabase.from('staff').select('id', { count: 'exact' }).eq('business_id', businessId).eq('active', true).eq('is_active', true),
+          supabase.from('job_postings').select('id', { count: 'exact' }).eq('status', 'open').eq('business_id', businessId),
+        ])
+        const staffIds = (staffRes.data || []).map(row => row.id)
+        const [leaveRes, contractRes] = await Promise.all([
+          supabase.from('leave_requests').select('id', { count: 'exact' }).eq('business_id', businessId).eq('status', 'pending'),
+          staffIds.length ? supabase.from('staff_contracts').select('id', { count: 'exact' }).in('staff_id', staffIds).eq('status', 'active') : Promise.resolve({ count: 0 }),
+        ])
+        if (cancelled) return
+        setStats({
+          totalStaff: staffRes.count || 0,
+          pendingLeave: leaveRes.count || 0,
+          openPositions: recruitmentRes.count || 0,
+          activeContracts: contractRes.count || 0,
+        })
+      } catch (err) {
+        if (!cancelled) console.error('Failed to load HR overview:', err)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [businessId])
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
 
