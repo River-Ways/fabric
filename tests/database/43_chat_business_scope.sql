@@ -1,0 +1,95 @@
+-- Chat RPC and RLS must resolve the caller's membership inside the
+-- requested channel business; they must not select an arbitrary staff row.
+BEGIN;
+
+DO $chat_scope$
+DECLARE
+  v_def text;
+  v_policy text;
+  v_count bigint;
+  v_secdef boolean;
+  v_config text;
+BEGIN
+  SELECT pg_get_functiondef('public.get_my_channels(uuid)'::regprocedure)
+    INTO v_def;
+  IF v_def NOT LIKE '%p_business_id%'
+     OR v_def NOT LIKE '%auth.uid()%'
+     OR v_def NOT LIKE '%v_membership_count <> 1%' THEN
+    RAISE EXCEPTION 'TEST FAIL: business-scoped get_my_channels does not validate one active caller membership';
+  END IF;
+
+  SELECT pg_get_functiondef('public.get_my_channels()'::regprocedure)
+    INTO v_def;
+  IF v_def NOT LIKE '%s.user_id = auth.uid()%'
+     OR v_def NOT LIKE '%s.business_id = c.business_id%'
+     OR v_def LIKE '%SELECT id FROM staff WHERE user_id = auth.uid()%' THEN
+    RAISE EXCEPTION 'TEST FAIL: no-argument get_my_channels retains an ambiguous scalar staff resolver';
+  END IF;
+
+  FOREACH v_policy IN ARRAY ARRAY['Channel members join', 'Messages send', 'Messages update own', 'Reactions add', 'Channel reads own', 'Channels update']
+  LOOP
+    SELECT count(*) INTO v_count
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND policyname = v_policy;
+    IF v_count <> 1 THEN
+      RAISE EXCEPTION 'TEST FAIL: expected exactly one % policy, found %', v_policy, v_count;
+    END IF;
+  END LOOP;
+
+  SELECT with_check INTO v_policy
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'channel_members'
+    AND policyname = 'Channel members join';
+  IF v_policy NOT LIKE '%auth.uid()%'
+     OR v_policy NOT LIKE '%s.business_id = c.business_id%'
+     OR v_policy NOT LIKE '%c.type = ''public''%' THEN
+    RAISE EXCEPTION 'TEST FAIL: channel join policy does not bind self membership to public channel business';
+  END IF;
+
+  SELECT with_check INTO v_policy
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'messages'
+    AND policyname = 'Messages send';
+  IF v_policy NOT LIKE '%messages.sender_id%'
+     OR v_policy NOT LIKE '%s.business_id = c.business_id%'
+     OR v_policy NOT LIKE '%channel_members%' THEN
+    RAISE EXCEPTION 'TEST FAIL: message send policy is not membership-bound';
+  END IF;
+
+  SELECT prosecdef, COALESCE(array_to_string(proconfig, ','), '')
+    INTO v_secdef, v_config
+  FROM pg_proc
+  WHERE oid = 'public.join_channel(uuid)'::regprocedure;
+  IF v_secdef IS NOT TRUE OR v_config NOT LIKE '%search_path=""%' THEN
+    RAISE EXCEPTION 'TEST FAIL: join_channel must be SECURITY DEFINER with an empty search_path';
+  END IF;
+
+  SELECT prosecdef, COALESCE(array_to_string(proconfig, ','), '')
+    INTO v_secdef, v_config
+  FROM pg_proc
+  WHERE oid = 'public.leave_channel(uuid)'::regprocedure;
+  IF v_secdef IS NOT TRUE OR v_config NOT LIKE '%search_path=""%' THEN
+    RAISE EXCEPTION 'TEST FAIL: leave_channel must be SECURITY DEFINER with an empty search_path';
+  END IF;
+
+  SELECT prosecdef, COALESCE(array_to_string(proconfig, ','), '')
+    INTO v_secdef, v_config
+  FROM pg_proc
+  WHERE oid = 'public.create_direct_channel(uuid)'::regprocedure;
+  IF v_secdef IS NOT TRUE OR v_config NOT LIKE '%search_path=""%' THEN
+    RAISE EXCEPTION 'TEST FAIL: create_direct_channel must be SECURITY DEFINER with an empty search_path';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.get_my_channels(uuid)'::regprocedure, 'EXECUTE')
+     OR has_function_privilege('anon', 'public.join_channel(uuid)'::regprocedure, 'EXECUTE')
+     OR has_function_privilege('anon', 'public.leave_channel(uuid)'::regprocedure, 'EXECUTE')
+     OR has_function_privilege('anon', 'public.create_direct_channel(uuid)'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anonymous role can execute a chat membership RPC';
+  END IF;
+
+  RAISE NOTICE 'ok: chat RPCs and write policies are scoped to the authenticated user's business membership';
+END
+$chat_scope$;
+
+ROLLBACK;
