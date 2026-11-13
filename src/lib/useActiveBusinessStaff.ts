@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { useBusiness } from './BusinessContext'
 import { supabase } from './supabase'
+import type { Role } from './permissions'
 
 export interface ActiveBusinessStaff {
   id: string
   business_id: string
   user_id: string
-  role: string
+  role: Role
   full_name?: string | null
   name?: string | null
   email?: string | null
