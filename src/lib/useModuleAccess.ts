@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useActiveBusinessId } from './BusinessContext'
 
 export type ModuleKey =
   | 'finance' | 'chat' | 'crm' | 'tasks' | 'reports' | 'hr' | 'projects'
@@ -31,7 +32,7 @@ function isRpcMissing(error: any): boolean {
 
 export function useModuleAccess(module: ModuleKey) {
   const { staff } = useAuth()
-  const bid = staff?.business_id
+  const bid = useActiveBusinessId(staff)
   const key = bid ? `${bid}:${module}` : ''
   const [access, setAccess] = useState<ModuleAccess>(key ? (cache.get(key) ?? CLOSED) : CLOSED)
   const [loading, setLoading] = useState(Boolean(bid && !cache.has(key)))
