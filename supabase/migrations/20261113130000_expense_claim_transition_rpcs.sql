@@ -20,7 +20,7 @@ CREATE POLICY expense_claims_owner_admin_read
     SELECT 1 FROM public.staff s
      WHERE s.user_id = auth.uid()
        AND s.business_id = expense_claims.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
        AND s.role IN ('owner', 'admin')
   ));
 
@@ -31,7 +31,7 @@ CREATE POLICY expense_claims_staff_create_own
      WHERE s.id = expense_claims.staff_id
        AND s.user_id = auth.uid()
        AND s.business_id = expense_claims.business_id
-       AND COALESCE(s.is_active, s.active, true)
+       AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
   ));
 
 CREATE POLICY expense_claims_staff_update_own_draft
@@ -43,7 +43,7 @@ CREATE POLICY expense_claims_staff_update_own_draft
        WHERE s.id = expense_claims.staff_id
          AND s.user_id = auth.uid()
          AND s.business_id = expense_claims.business_id
-         AND COALESCE(s.is_active, s.active, true)
+         AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
     )
   )
   WITH CHECK (
@@ -53,7 +53,7 @@ CREATE POLICY expense_claims_staff_update_own_draft
        WHERE s.id = expense_claims.staff_id
          AND s.user_id = auth.uid()
          AND s.business_id = expense_claims.business_id
-         AND COALESCE(s.is_active, s.active, true)
+         AND COALESCE(s.is_active, true) AND COALESCE(s.active, true)
     )
   );
 
