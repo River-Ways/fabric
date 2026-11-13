@@ -9,7 +9,7 @@ const access = (business_id: string, access_role = 'owner') => ({
   business_id, organization_id: 'org-1', access_role, access_reason: 'direct_membership',
 })
 const staff = (business_id: string, id = 'staff-1') => ({
-  id, business_id, role: 'owner', active: true, is_active: true,
+  id, user_id: 'user-1', business_id, role: 'owner', active: true, is_active: true,
 })
 
 function clientWith(accessibleRows: any[], staffRows: any[] = [], accessError: unknown = null, staffError: unknown = null) {
