@@ -104,17 +104,30 @@ DECLARE
   v_item_id UUID;
   v_gross NUMERIC(15,2);
   v_deductions NUMERIC(15,2);
+  v_actor_count INTEGER;
 BEGIN
-  SELECT * INTO v_actor FROM public.staff
-   WHERE user_id = auth.uid() AND COALESCE(is_active, active, true)
-   LIMIT 1;
-  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin') THEN
-    RAISE EXCEPTION 'Not authorized to manage payroll' USING ERRCODE = '42501';
+  -- Resolve the target run first; membership/role must be checked in its
+  -- business, not whichever staff row PostgreSQL happens to return first.
+  SELECT * INTO v_run FROM public.payroll_runs WHERE id = p_payroll_run_id FOR UPDATE;
+  IF v_run.id IS NULL THEN
+    RAISE EXCEPTION 'Payroll run not found' USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO v_run FROM public.payroll_runs WHERE id = p_payroll_run_id FOR UPDATE;
-  IF v_run.id IS NULL OR v_run.business_id IS DISTINCT FROM v_actor.business_id THEN
-    RAISE EXCEPTION 'Payroll run not found in this business' USING ERRCODE = '42501';
+  SELECT COUNT(*) INTO v_actor_count FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_run.business_id
+     AND COALESCE(is_active, true) AND COALESCE(active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target payroll business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_run.business_id
+     AND COALESCE(is_active, true) AND COALESCE(active, true)
+   FOR UPDATE;
+  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin') THEN
+    RAISE EXCEPTION 'Not authorized to manage payroll' USING ERRCODE = '42501';
   END IF;
   IF v_run.status <> 'draft' THEN
     RAISE EXCEPTION 'Payroll items can only be changed while the run is draft' USING ERRCODE = '55000';
@@ -176,17 +189,28 @@ DECLARE
   v_actor public.staff%ROWTYPE;
   v_run public.payroll_runs%ROWTYPE;
   v_item_count INTEGER;
+  v_actor_count INTEGER;
 BEGIN
-  SELECT * INTO v_actor FROM public.staff
-   WHERE user_id = auth.uid() AND COALESCE(is_active, active, true)
-   LIMIT 1;
-  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin') THEN
-    RAISE EXCEPTION 'Not authorized to transition payroll' USING ERRCODE = '42501';
+  SELECT * INTO v_run FROM public.payroll_runs WHERE id = p_payroll_run_id FOR UPDATE;
+  IF v_run.id IS NULL THEN
+    RAISE EXCEPTION 'Payroll run not found' USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO v_run FROM public.payroll_runs WHERE id = p_payroll_run_id FOR UPDATE;
-  IF v_run.id IS NULL OR v_run.business_id IS DISTINCT FROM v_actor.business_id THEN
-    RAISE EXCEPTION 'Payroll run not found in this business' USING ERRCODE = '42501';
+  SELECT COUNT(*) INTO v_actor_count FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_run.business_id
+     AND COALESCE(is_active, true) AND COALESCE(active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target payroll business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor FROM public.staff
+   WHERE user_id = auth.uid()
+     AND business_id = v_run.business_id
+     AND COALESCE(is_active, true) AND COALESCE(active, true)
+   FOR UPDATE;
+  IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner', 'admin') THEN
+    RAISE EXCEPTION 'Not authorized to transition payroll' USING ERRCODE = '42501';
   END IF;
 
   IF p_transition = 'calculate' THEN
