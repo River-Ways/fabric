@@ -51,11 +51,11 @@ export default function ControlAuditHub() {
       </div>
 
       {tab === 'audit' && <AuditTab bid={businessId} />}
-      {tab === 'reconciliation' && <ReconTab bid={staff?.business_id} />}
-      {tab === 'incidents' && <IncidentsTab bid={staff?.business_id} />}
-      {tab === 'anomalies' && <AnomaliesTab bid={staff?.business_id} />}
-      {tab === 'flags' && <FlagsTab bid={staff?.business_id} />}
-      {tab === 'drift' && <DriftTab bid={staff?.business_id} />}
+      {tab === 'reconciliation' && <ReconTab bid={businessId} />}
+      {tab === 'incidents' && <IncidentsTab bid={businessId} />}
+      {tab === 'anomalies' && <AnomaliesTab bid={businessId} />}
+      {tab === 'flags' && <FlagsTab bid={businessId} />}
+      {tab === 'drift' && <DriftTab bid={businessId} />}
     </div>
   )
 }
