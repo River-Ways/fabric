@@ -53,6 +53,7 @@ DO $test$
 DECLARE
   v_approved_id uuid;
   v_rejected_id uuid;
+  v_foreign_id uuid;
   v_balance public.leave_balances%ROWTYPE;
   v_denied boolean := false;
   v_invalid boolean := false;
@@ -148,18 +149,30 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS: duplicate approval is refused';
 
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'f7000000-0000-0000-0000-000000000003', 'role', 'authenticated')::text,
+    true
+  );
+  v_foreign_id := public.submit_leave_request(
+    'f7003000-0000-0000-0000-000000000002',
+    CURRENT_DATE + 40, CURRENT_DATE + 40, 1, false, null, 'Tenant B request'
+  );
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'f7000000-0000-0000-0000-000000000001', 'role', 'authenticated')::text,
+    true
+  );
   v_denied := false;
   BEGIN
-    PERFORM public.transition_leave_request(
-      'ffffffff-0000-0000-0000-000000000001', 'approve', null
-    );
+    PERFORM public.transition_leave_request(v_foreign_id, 'approve', null);
   EXCEPTION WHEN insufficient_privilege THEN
     v_denied := true;
   END;
   IF NOT v_denied THEN
-    RAISE EXCEPTION 'FAIL: invalid/cross-tenant leave transition was accepted';
+    RAISE EXCEPTION 'FAIL: cross-tenant leave transition was accepted';
   END IF;
-  RAISE NOTICE 'PASS: unauthorized leave transition is denied';
+  RAISE NOTICE 'PASS: cross-tenant leave transition is denied';
 END
 $test$;
 
