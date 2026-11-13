@@ -62,6 +62,16 @@ describe('production crash and tenant-switch regressions', () => {
     expect(marketplace).toMatch(/p_business_id: activeBusinessId/)
     expect(marketplace).toMatch(/request !== requestId\.current/)
     expect(marketplace).not.toMatch(/staff\.business_id/)
+
+    const branding = read('src/lib/BrandingContext.tsx')
+    expect(branding).toMatch(/activeBusinessId, loading: businessLoading/)
+    expect(branding).toMatch(/\.eq\('business_id', businessId\)/)
+    expect(branding).not.toMatch(/staff\.business_id/)
+
+    const crm = read('src/pages/CRM.tsx')
+    expect(crm).toMatch(/role: businessRole, staffId: activeStaffId/)
+    expect(crm).not.toMatch(/staff\?\.business_id/)
+    expect(crm).not.toMatch(/staff\?\.id/)
   })
 
   it('tool access is resolved from the active business membership and fails closed', () => {
