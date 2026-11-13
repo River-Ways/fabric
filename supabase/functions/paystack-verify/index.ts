@@ -165,11 +165,10 @@ Deno.serve(async (req) => {
       claimed = Boolean(processingClaim.data?.length)
     }
 
-    const shouldSettle = claimed || (
-      ledger.status === 'success' &&
-      ledger.kind !== 'subscription' &&
-      ledger.kind !== 'subscription_checkout'
-    )
+    // A success ledger row may have been committed before a prior caller
+    // failed during accounting/subscription side effects. Re-run the shared
+    // idempotent settlement path so the browser return can recover it safely.
+    const shouldSettle = claimed || ledger.status === 'success'
 
     if (shouldSettle) {
       if (ledger.kind === 'subscription' || ledger.kind === 'subscription_checkout') {
@@ -178,8 +177,13 @@ Deno.serve(async (req) => {
             ledger.plan_code ||
             'Subscription',
         )
-        const days = ledger.billing_cycle === 'yearly' ? 365 : 30
-        const next = new Date(Date.now() + days * 86400000).toISOString()
+        const nextDate = new Date(paidAt)
+        if (ledger.billing_cycle === 'yearly') {
+          nextDate.setFullYear(nextDate.getFullYear() + 1)
+        } else {
+          nextDate.setMonth(nextDate.getMonth() + 1)
+        }
+        const next = nextDate.toISOString()
         const baseAmountCents = Number(
           (ledger.metadata as Record<string, unknown> | null)?.base_amount_cents ||
             ledger.amount_cents,
