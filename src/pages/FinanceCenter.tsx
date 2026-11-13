@@ -13,7 +13,7 @@ type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditor
 
 export default function FinanceCenter() {
   const { activeBusinessId } = useBusiness()
-  const businessId = activeBusinessId
+  const businessId = activeBusinessId ?? undefined
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
   
 
