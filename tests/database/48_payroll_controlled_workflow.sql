@@ -81,6 +81,23 @@ BEGIN
 
   v_denied := false;
   BEGIN
+    INSERT INTO public.payroll_items (
+      payroll_run_id, staff_id, basic_salary, allowances, overtime, bonuses,
+      gross_salary, pension, paye, nhf, nsitf, other_deductions,
+      total_deductions, net_salary
+    ) VALUES (
+      'a8003000-0000-0000-0000-000000000001',
+      'a8000000-0000-0000-0000-000000000002',
+      100000, 0, 0, 0, 100000, 0, 0, 0, 0, 0, 0, 100000
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: manager was allowed to write payroll_items directly'; END IF;
+  RAISE NOTICE 'PASS: direct payroll item writes are revoked';
+
+  v_denied := false;
+  BEGIN
     PERFORM public.add_payroll_item(
       'a8003000-0000-0000-0000-000000000001',
       'a8000000-0000-0000-0000-000000000002',
