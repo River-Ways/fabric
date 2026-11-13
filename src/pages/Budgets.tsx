@@ -83,7 +83,8 @@ export default function Budgets() {
       const { data: membership } = await supabase.from('staff').select('id')
         .eq('user_id', staff.user_id).eq('business_id', businessId).eq('is_active', true).maybeSingle()
       if (cancelled) return
-      setActiveStaffId(membership?.id ?? null)
+      if (!membership?.id) { setLoading(false); return }
+      setActiveStaffId(membership.id)
       await loadData()
     })()
     return () => { cancelled = true }
@@ -201,7 +202,7 @@ export default function Budgets() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!businessId) return
+    if (!businessId || !activeStaffId) return
 
     try {
       const budgetData = {
