@@ -1,7 +1,6 @@
 import { formatDate } from '../lib/format'
 import { useCallback, useEffect, useState } from 'react'
-import { useAuth } from '../lib/AuthContext'
-import { useBusiness } from '../lib/BusinessContext'
+import { useActiveBusinessStaff } from '../lib/useActiveBusinessStaff'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
@@ -20,16 +19,16 @@ const time12=(v:string)=>{if(!v)return '';const [hh,mm]=v.split(':');const h=Num
 const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'numeric',month:'short',year:'numeric'})
 
 export default function Meetings(){
- const {staff}=useAuth(); const {activeBusinessId}=useBusiness(); const {showToast}=useToast(); const businessId=activeBusinessId??staff?.business_id??null
+ const {businessId,activeStaff,loading:membershipLoading}=useActiveBusinessStaff(); const {showToast}=useToast()
  const [meetings,setMeetings]=useState<Meeting[]>([]); const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState<string|null>(null); const [mode,setMode]=useState<Mode>('list'); const [selected,setSelected]=useState<Meeting|null>(null); const [query,setQuery]=useState(''); const [staffList,setStaffList]=useState<any[]>([]); const [invitees,setInvitees]=useState<Attendee[]>([]); const [agenda,setAgenda]=useState<AgendaItem[]>([])
  const [form,setForm]=useState({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''})
- const load=useCallback(async()=>{if(!businessId){setLoading(false);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,showToast])
- useEffect(()=>{void load()},[load]); useEffect(()=>{if(businessId)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data})=>setStaffList(data||[]))},[businessId])
+ const load=useCallback(async()=>{if(membershipLoading){setLoading(true);return}if(!businessId||!activeStaff){setMeetings([]);setLoading(false);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,activeStaff?.id,membershipLoading,showToast])
+ useEffect(()=>{void load()},[load]); useEffect(()=>{if(!membershipLoading&&businessId&&activeStaff)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data})=>setStaffList(data||[]))},[businessId,activeStaff?.id,membershipLoading])
  const reset=()=>{setForm({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''});setInvitees([]);setAgenda([])}
  const openCreate=()=>{reset();setMode('create')}; const openEdit=(m:Meeting)=>{setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(m.attendees||[]);setAgenda(m.agenda?JSON.parse(m.agenda):[]);setMode('edit')}
- const create=async()=>{if(!businessId||!staff?.id||!form.title.trim()){showToast('Meeting title is required','error');return}
+ const create=async()=>{if(!businessId||!activeStaff?.id||!form.title.trim()){showToast('Meeting title is required','error');return}
   const scheduledStart=`${form.date}T${form.start_time}:00`;const scheduledEnd=form.end_time?`${form.date}T${form.end_time}:00`:undefined
-  const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:staff.id})
+  const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:activeStaff.id})
   if(!created){showToast('Failed to schedule meeting','error');return}
   const mid=created.meeting_id
   // Persist the extended fields the RPC doesn't take (location, agenda, notes)
