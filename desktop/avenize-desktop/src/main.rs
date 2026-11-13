@@ -231,7 +231,7 @@ fn sidebar_item(
         .py_3()
         .rounded_md()
         .border_2()
-        .border_color(rgb(background))
+        .border_color(rgb(if selected { BRAND_ACCENT } else { CHROME_SURFACE }))
         .bg(rgb(if selected { BRAND_ACCENT } else { background }))
         .text_color(rgb(foreground))
         .child(section.label())
