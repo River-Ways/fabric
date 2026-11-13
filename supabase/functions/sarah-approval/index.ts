@@ -19,6 +19,7 @@ Deno.serve(async req=>{
     const resolution=await resolveActiveStaffMembership(client,u.user.id,body?.business_id)
     if(!resolution.membership)return reply({error:resolution.error},resolution.status)
     const staff=resolution.membership
+    if(!staff.id) return reply({error:'Sarah action approval requires a direct active staff membership in the selected business.'},403)
 
     if(operation==='request'){
       const question=String(body?.question||'').trim(),nodeId=String(body?.node_id||'').trim(),action=body?.action,intent=body?.intent
