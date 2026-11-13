@@ -43,6 +43,7 @@ export default function Campaigns() {
   }
 
   const sendCampaign = async (campaignId: string) => {
+    if (!businessId || !activeStaffId) return showToast('Select a business with an active staff membership first', 'error')
     showToast('Sending campaign...', 'info')
     const { data, error } = await supabase.functions.invoke('campaign-send', { body: { campaignId, business_id: businessId } })
     if (error || data?.error) return showToast(data?.error || error?.message || 'Failed to send campaign', 'error')
