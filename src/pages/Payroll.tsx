@@ -118,6 +118,7 @@ export default function PayrollPage() {
       if (businessIdRef.current !== requestedBusinessId) return
       setPayrollRuns(data || [])
     } catch (error) {
+      if (businessIdRef.current !== requestedBusinessId) return
       console.error('Error fetching payroll runs:', error)
       showToast('Failed to load payroll runs', 'error')
     } finally {
@@ -144,6 +145,8 @@ export default function PayrollPage() {
   }
 
   async function fetchPayrollItems(runId: string) {
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) return
     try {
       const { data, error } = await supabase
         .from('payroll_items')
@@ -154,6 +157,7 @@ export default function PayrollPage() {
         .eq('payroll_run_id', runId)
 
       if (error) throw error
+      if (businessIdRef.current !== requestedBusinessId) return
 
       const itemsWithNames = (data || []).map(item => ({
         ...item,
@@ -199,6 +203,7 @@ export default function PayrollPage() {
   }
 
   async function viewRunDetails(run: PayrollRun) {
+    if (!businessId || run.business_id !== businessId) return
     setSelectedRun(run)
     await fetchPayrollItems(run.id)
     setShowDetailModal(true)
@@ -206,7 +211,7 @@ export default function PayrollPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId) return
+    if (!businessId || !canManage) return
 
     try {
       const { error } = await supabase
@@ -229,7 +234,7 @@ export default function PayrollPage() {
   }
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
-    if (!businessId || run.business_id !== businessId) return
+    if (!businessId || !canApprove || run.business_id !== businessId) return
     try {
       const updateData: any = { status: newStatus }
 
@@ -258,7 +263,7 @@ export default function PayrollPage() {
   }
 
   async function deleteRun(id: string) {
-    if (!businessId) return
+    if (!businessId || !canManage) return
     if (!confirm('Are you sure you want to delete this payroll run?')) return
 
     try {
