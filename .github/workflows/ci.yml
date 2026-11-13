@@ -260,6 +260,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_invoice_rpc_capability_guard.sql
 
+      - name: Atomic Paystack settlement and retry recovery
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/52_paystack_atomic_settlement.sql
+
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
           PGPASSWORD: postgres
