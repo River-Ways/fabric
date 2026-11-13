@@ -2,8 +2,8 @@ import { formatNumber, formatCurrency } from '../lib/format'
 // Sales Orders — committed demand moving through fulfilment to revenue.
 
 import { formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useEffect, useRef, useState } from 'react'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { fetchOrders, transitionDemand, ORDER_STATUS, type SalesOrder } from '../lib/demand'
 import EmptyState from '../components/EmptyState'
@@ -13,17 +13,44 @@ import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 const FILTERS = ['all', 'confirmed', 'in_fulfilment', 'fulfilled', 'completed', 'cancelled'] as const
 
 export default function SalesOrders() {
-  const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
   const { showToast } = useToast()
-  const [orders, setOrders] = useState<SalesOrder[]>([])
+  const [orders, setSalesOrders(] = useState<SalesOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<string>('all')
+  const requestId = useRef(0)
+
+  const refresh = async (targetBusinessId: string) => {
+    const request = ++requestId.current
+    setLoading(true)
+    const rows = await fetchOrders(targetBusinessId)
+    if (request !== requestId.current) return
+    setSalesOrders(rows)
+    setLoading(false)
+  }
 
   useEffect(() => {
-    if (!staff?.business_id) return
+    const request = ++requestId.current
+    if (businessLoading) {
+      setLoading(true)
+      return
+    }
+    if (!businessId) {
+      setSalesOrders([])
+      setLoading(false)
+      return
+    }
+    setSalesOrders([])
     setLoading(true)
-    fetchOrders(staff.business_id).then((o) => { setOrders(o); setLoading(false) })
-  }, [staff?.business_id])
+    void fetchOrders(businessId).then((rows) => {
+      if (request !== requestId.current) return
+      setSalesOrders(rows)
+      setLoading(false)
+    })
+    return () => { requestId.current++ }
+  }, [businessId, businessLoading])
+
 
   const shown = filter === 'all' ? orders : orders.filter((o) => o.status === filter)
   const revenue = orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + Number(o.total), 0)
@@ -96,7 +123,7 @@ export default function SalesOrders() {
                           onClick={async () => {
                             const ok = await transitionDemand('order', o.id, s)
                             showToast(ok ? `Moved to ${s.replace('_', ' ')}` : 'Transition failed', ok ? 'success' : 'error')
-                            if (ok && staff?.business_id) fetchOrders(staff.business_id).then(setOrders)
+                            if (ok && businessId) fetchOrders(businessId).then(setOrders)
                           }}
                           className="rounded-md bg-[var(--av-surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)]"
                         >
