@@ -93,6 +93,7 @@ CREATE POLICY time_entries_update_own
           AND ts.business_id = time_entries.business_id
           AND ts.staff_id = time_entries.staff_id
           AND ts.status IN ('draft', 'reopened')
+          AND time_entries.start_time::date BETWEEN ts.week_start AND ts.week_end
       )
     )
   )
@@ -537,6 +538,7 @@ BEGIN
       WHERE ts.id = NEW.timesheet_id
         AND ts.business_id = NEW.business_id
         AND ts.staff_id = NEW.staff_id
+        AND NEW.start_time::date BETWEEN ts.week_start AND ts.week_end
     ) THEN
       RAISE EXCEPTION 'Time entry timesheet must belong to the same staff member and business'
         USING ERRCODE = '23514';
@@ -1080,7 +1082,8 @@ DECLARE
 BEGIN
   IF auth.uid() IS NULL OR p_staff_id IS NULL
      OR p_week_start IS NULL OR p_week_end IS NULL
-     OR p_week_end < p_week_start THEN
+     OR p_week_end <> p_week_start + 6
+     OR EXTRACT(ISODOW FROM p_week_start) <> 1 THEN
     RAISE EXCEPTION 'Valid staff identity and timesheet period are required'
       USING ERRCODE = '42501';
   END IF;
@@ -1242,9 +1245,11 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.time_entries te
     WHERE te.timesheet_id = p_timesheet_id
-      AND (te.staff_id <> v_timesheet.staff_id OR te.business_id <> v_timesheet.business_id)
+      AND (te.staff_id <> v_timesheet.staff_id
+        OR te.business_id <> v_timesheet.business_id
+        OR te.start_time::date NOT BETWEEN v_timesheet.week_start AND v_timesheet.week_end)
   ) THEN
-    RAISE EXCEPTION 'Timesheet contains an entry from another staff member or business'
+    RAISE EXCEPTION 'Timesheet contains an entry outside its staff, business, or week'
       USING ERRCODE = '42501';
   END IF;
 
