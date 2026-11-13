@@ -3,7 +3,7 @@
 
 import { formatDate } from '../lib/format'
 import { useState, useEffect, useMemo } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessStaff } from '../lib/useActiveBusinessStaff'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -43,7 +43,7 @@ interface Staff {
 }
 
 export default function AppraisalsPage() {
-  const { staff } = useAuth()
+  const { businessId, activeStaff, loading: membershipLoading } = useActiveBusinessStaff()
   const { showToast } = useToast()
 
   const [reviews, setReviews] = useState<PerformanceReview[]>([])
@@ -55,7 +55,7 @@ export default function AppraisalsPage() {
   const [editingReview, setEditingReview] = useState<PerformanceReview | null>(null)
   const [expandedReview, setExpandedReview] = useState<string | null>(null)
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+  const canManage = activeStaff ? hasPermission(activeStaff.role || 'staff', 'staff', 'manage') : false
 
   // Form state
   const [formData, setFormData] = useState({
@@ -74,14 +74,19 @@ export default function AppraisalsPage() {
   })
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchReviews()
-      if (canManage) fetchStaff()
+    if (membershipLoading) return
+    if (businessId && activeStaff) {
+      void fetchReviews()
+      if (canManage) void fetchStaff()
+    } else {
+      setLoading(false)
+      setReviews([])
+      setAllStaff([])
     }
-  }, [staff?.business_id])
+  }, [businessId, activeStaff?.id, canManage, membershipLoading])
 
   async function fetchReviews() {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       setLoading(true)
@@ -92,7 +97,7 @@ export default function AppraisalsPage() {
           staff:staff_id(full_name),
           reviewer:reviewer_id(full_name)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -114,13 +119,13 @@ export default function AppraisalsPage() {
 
 
   async function fetchStaff() {
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       const { data } = await supabase
         .from('staff')
         .select('id, full_name, email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('is_active', true)
         .order('full_name')
 
@@ -168,7 +173,7 @@ export default function AppraisalsPage() {
       setEditingReview(review)
       setFormData({
         staff_id: review.staff_id,
-        reviewer_id: review.reviewer_id || staff?.id || '',
+        reviewer_id: review.reviewer_id || activeStaff?.id || '',
         review_period: review.review_period || '',
         rating_overall: review.rating_overall || 3,
         rating_quality: review.rating_quality || 3,
@@ -184,7 +189,7 @@ export default function AppraisalsPage() {
       setEditingReview(null)
       setFormData({
         staff_id: '',
-        reviewer_id: staff?.id || '',
+        reviewer_id: activeStaff?.id || '',
         review_period: '',
         rating_overall: 3,
         rating_quality: 3,
@@ -202,7 +207,7 @@ export default function AppraisalsPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
 
     try {
       const reviewData = {
@@ -563,7 +568,7 @@ export default function AppraisalsPage() {
                           </button>
                         </>
                       )}
-                      {staff?.id === review.staff_id && review.status === 'manager_review' && !review.reviewee_acknowledged && (
+                      {activeStaff?.id === review.staff_id && review.status === 'manager_review' && !review.reviewee_acknowledged && (
                         <button
                           onClick={() => acknowledgeReview(review.id)}
                           className="px-3 py-2 bg-[var(--av-primary)] text-white rounded-lg text-sm"
