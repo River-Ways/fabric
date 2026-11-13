@@ -1122,6 +1122,11 @@ AS $function$
   ORDER BY c.created_at ASC;
 $function$;
 
+REVOKE ALL ON FUNCTION public.get_my_channels(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_my_channels() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_my_channels(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_channels() TO authenticated;
+
 -- Function to record analytics event
 CREATE OR REPLACE FUNCTION record_analytics_event(
   p_business_id UUID,
