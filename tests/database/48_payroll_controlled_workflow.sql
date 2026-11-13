@@ -55,6 +55,32 @@ INSERT INTO public.payroll_runs (
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- This identity is staff in business B as well as owner in A. Its B payslip
+-- must never appear when the active payroll workspace is A.
+INSERT INTO public.payroll_runs (
+  id, business_id, period_start, period_end, status, created_by,
+  total_gross, total_deductions, total_net, paid_at, paid_by, payment_reference
+) VALUES (
+  'a8003000-0000-0000-0000-000000000002',
+  'a8002000-0000-0000-0000-000000000002',
+  DATE '2026-10-01', DATE '2026-10-31', 'paid',
+  'a8000000-0000-0000-0000-000000000005',
+  123000, 0, 123000, NOW(),
+  'a8000000-0000-0000-0000-000000000003', 'BANK-REF-TENANT-B'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.payroll_items (
+  payroll_run_id, staff_id, basic_salary, allowances, overtime, bonuses,
+  gross_salary, pension, paye, nhf, nsitf, other_deductions,
+  total_deductions, net_salary
+) VALUES (
+  'a8003000-0000-0000-0000-000000000002',
+  'a8000000-0000-0000-0000-000000000005',
+  123000, 0, 0, 0, 123000, 0, 0, 0, 0, 0, 0, 123000
+)
+ON CONFLICT DO NOTHING;
+
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('a8000000-0000-0000-0000-000000000001');
 
@@ -202,7 +228,7 @@ BEGIN
   -- Employees can retrieve only their own paid payslip through the narrow RPC.
   PERFORM tests.set_user('a8000000-0000-0000-0000-000000000002');
   IF NOT EXISTS (
-    SELECT 1 FROM public.get_my_paid_payslips()
+    SELECT 1 FROM public.get_my_paid_payslips('a8002000-0000-0000-0000-000000000001')
      WHERE net_salary = 310500
        AND payment_reference = 'BANK-REF-TEST-001'
   ) THEN
@@ -210,14 +236,30 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS: employee can retrieve own paid payslip';
 
+  -- Multi-business owner must explicitly select B to see their B payslip.
+  PERFORM tests.set_user('a8000000-0000-0000-0000-000000000001');
+  IF EXISTS (
+    SELECT 1 FROM public.get_my_paid_payslips('a8002000-0000-0000-0000-000000000001')
+    WHERE payment_reference = 'BANK-REF-TENANT-B'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: business B payslip leaked into active business A';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.get_my_paid_payslips('a8002000-0000-0000-0000-000000000002')
+    WHERE net_salary = 123000 AND payment_reference = 'BANK-REF-TENANT-B'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: employee cannot retrieve their own business B payslip';
+  END IF;
+  RAISE NOTICE 'PASS: multi-business payslips follow the selected business';
+
   PERFORM tests.set_user('a8000000-0000-0000-0000-000000000004');
-  IF EXISTS (SELECT 1 FROM public.get_my_paid_payslips()) THEN
+  IF EXISTS (SELECT 1 FROM public.get_my_paid_payslips('a8002000-0000-0000-0000-000000000001')) THEN
     RAISE EXCEPTION 'FAIL: manager can retrieve another employee payslip';
   END IF;
   RAISE NOTICE 'PASS: payslip RPC does not expose other employees';
 
   PERFORM tests.set_user('a8000000-0000-0000-0000-000000000003');
-  IF EXISTS (SELECT 1 FROM public.get_my_paid_payslips()) THEN
+  IF EXISTS (SELECT 1 FROM public.get_my_paid_payslips('a8002000-0000-0000-0000-000000000001')) THEN
     RAISE EXCEPTION 'FAIL: cross-tenant user can retrieve a payslip';
   END IF;
   RAISE NOTICE 'PASS: cross-tenant payslip access is denied';
