@@ -203,7 +203,7 @@ export default function LeaveManagementPage() {
       const { error: updateError } = await supabase.from('leave_requests').update({
         status: 'rejected',
         rejection_reason: reason,
-        approved_by: staff?.id,
+        approved_by: activeStaff.id,
         approved_at: new Date().toISOString(),
       }).eq('id', requestId)
 
