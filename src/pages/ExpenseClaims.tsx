@@ -34,7 +34,7 @@ interface ExpenseClaim {
 
 export default function ExpenseClaimsPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const isAdmin = ['owner', 'admin', 'manager'].includes(staff?.role || '')
   const [claims, setClaims] = useState<ExpenseClaim[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<ExpenseClaim[]>([])
@@ -81,6 +81,7 @@ export default function ExpenseClaimsPage() {
         const { data: pending } = await supabase
           .from('expense_claims')
           .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+          .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
 
@@ -97,12 +98,15 @@ export default function ExpenseClaimsPage() {
   }
 
   async function handleApprove(claimId: string) {
+    if (!staff?.id) return
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'approved',
-      }).eq('id', claimId)
+      const { error } = await supabase.rpc('approve_expense_claim', {
+        p_claim_id: claimId,
+        p_approved_by: staff.id,
+        p_comments: null,
+      })
       if (error) throw error
-      loadData()
+      await loadData()
     } catch (e) {
       alert('Failed to approve: ' + (e instanceof Error ? e.message : String(e)))
     }
@@ -110,28 +114,31 @@ export default function ExpenseClaimsPage() {
 
   async function handleReject(claimId: string) {
     const reason = prompt('Rejection reason:')
-    if (!reason) return
+    if (!reason?.trim() || !staff?.id) return
 
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'rejected',
-      }).eq('id', claimId)
+      const { error } = await supabase.rpc('reject_expense_claim', {
+        p_claim_id: claimId,
+        p_rejected_by: staff.id,
+        p_comments: reason.trim(),
+      })
       if (error) throw error
-      loadData()
+      await loadData()
     } catch (e) {
       alert('Failed to reject: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
   async function handleMarkReimbursed(claimId: string) {
+    if (!staff?.id) return
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'reimbursed',
-        reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
-      }).eq('id', claimId)
+      const { error } = await supabase.rpc('reimburse_expense_claim', {
+        p_claim_id: claimId,
+        p_reimbursed_by: staff.id,
+        p_payment_reference: null,
+      })
       if (error) throw error
-      loadData()
+      await loadData()
     } catch (e) {
       alert('Failed to mark reimbursed: ' + (e instanceof Error ? e.message : String(e)))
     }
