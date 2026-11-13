@@ -12,7 +12,7 @@
 import { createContext, useContext, useEffect, useState, useMemo, useRef, useCallback, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
-import { clearExperienceContextCache } from './useExperienceContext'
+import { clearExperienceContextCache } from './experienceContextCache'
 
 export interface AccessibleBusiness {
   business_id: string
