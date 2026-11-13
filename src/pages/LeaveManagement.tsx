@@ -439,8 +439,8 @@ function LeaveRequestModal({
         p_half_day: form.half_day,
         p_half_day_period: form.half_day ? form.half_day_period : null,
         p_reason: form.reason || null,
-        p_handover_notes: form.handover_notes || null,
-        p_handover_to: form.handover_to || null,
+        p_handover_notes: null,
+        p_handover_to: null,
       })
       if (error) { showToast('Failed to submit leave: ' + error.message, 'error'); return }
 
