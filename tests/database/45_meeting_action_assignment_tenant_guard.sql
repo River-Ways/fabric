@@ -20,7 +20,8 @@ GRANT EXECUTE ON FUNCTION tests.set_user(uuid) TO authenticated;
 INSERT INTO auth.users (id, email) VALUES
   ('d5000000-0000-0000-0000-000000000001', 'meeting-owner-a@tenant.test'),
   ('d5000000-0000-0000-0000-000000000002', 'meeting-staff-a@tenant.test'),
-  ('d5000000-0000-0000-0000-000000000003', 'meeting-owner-b@tenant.test')
+  ('d5000000-0000-0000-0000-000000000003', 'meeting-owner-b@tenant.test'),
+  ('d5000000-0000-0000-0000-000000000004', 'meeting-multi-business@tenant.test')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.organizations (id, name) VALUES
@@ -38,7 +39,12 @@ INSERT INTO public.staff (
 ) VALUES
   ('d5000000-0000-0000-0000-000000000001', 'd5002000-0000-0000-0000-000000000001', 'd5000000-0000-0000-0000-000000000001', 'Owner A', 'Owner A', 'meeting-owner-a@tenant.test', 'owner', 'owner', true, true),
   ('d5000000-0000-0000-0000-000000000002', 'd5002000-0000-0000-0000-000000000001', 'd5000000-0000-0000-0000-000000000002', 'Staff A', 'Staff A', 'meeting-staff-a@tenant.test', 'staff', 'staff', true, true),
-  ('d5000000-0000-0000-0000-000000000003', 'd5002000-0000-0000-0000-000000000002', 'd5000000-0000-0000-0000-000000000003', 'Owner B', 'Owner B', 'meeting-owner-b@tenant.test', 'owner', 'owner', true, true)
+  ('d5000000-0000-0000-0000-000000000003', 'd5002000-0000-0000-0000-000000000002', 'd5000000-0000-0000-0000-000000000003', 'Owner B', 'Owner B', 'meeting-owner-b@tenant.test', 'owner', 'owner', true, true),
+  -- This identity is deliberately staff in A and owner in B. The SQL must
+  -- attribute decisions/tasks to its B membership, not get_current_staff()'s
+  -- arbitrary first membership.
+  ('d5000000-0000-0000-0000-000000000005', 'd5002000-0000-0000-0000-000000000001', 'd5000000-0000-0000-0000-000000000004', 'Multi Staff A', 'Multi Staff A', 'multi-a@tenant.test', 'staff', 'staff', true, true),
+  ('d5000000-0000-0000-0000-000000000006', 'd5002000-0000-0000-0000-000000000002', 'd5000000-0000-0000-0000-000000000004', 'Multi Owner B', 'Multi Owner B', 'multi-b@tenant.test', 'owner', 'owner', true, true)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.meetings (
@@ -49,6 +55,17 @@ INSERT INTO public.meetings (
   'd5000000-0000-0000-0000-000000000001',
   'Meeting action tenant guard regression',
   CURRENT_DATE, TIME '10:00', 'completed'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.meetings (
+  id, business_id, staff_id, title, date, start_time, status
+) VALUES (
+  'd5003000-0000-0000-0000-000000000002',
+  'd5002000-0000-0000-0000-000000000002',
+  'd5000000-0000-0000-0000-000000000003',
+  'Multi-business meeting B',
+  CURRENT_DATE, TIME '11:00', 'completed'
 )
 ON CONFLICT (id) DO NOTHING;
 
@@ -158,5 +175,67 @@ BEGIN
   RAISE NOTICE 'PASS: task promotion is idempotent and linked to the source action';
 END
 $test$;
+
+-- Multi-business actor: target-business staff identity must drive both the
+-- decision attribution and action/task writes, independent of home membership.
+SELECT tests.set_user('d5000000-0000-0000-0000-000000000004');
+
+DO $multi_business$
+DECLARE
+  v_decision_id uuid;
+  v_action_id uuid;
+  v_task_id uuid;
+BEGIN
+  v_decision_id := public.save_meeting_decision(
+    'd5003000-0000-0000-0000-000000000002',
+    'Approve the subsidiary launch',
+    'Approved by the subsidiary owner',
+    'decided'
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.meeting_decisions
+    WHERE id = v_decision_id
+      AND business_id = 'd5002000-0000-0000-0000-000000000002'
+      AND decided_by = 'd5000000-0000-0000-0000-000000000006'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: decision attribution used the wrong business membership';
+  END IF;
+
+  v_action_id := public.save_meeting_action(
+    'd5003000-0000-0000-0000-000000000002',
+    'Prepare subsidiary launch pack',
+    'd5000000-0000-0000-0000-000000000006',
+    CURRENT_DATE + 2,
+    'high'
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.meeting_actions
+    WHERE id = v_action_id
+      AND business_id = 'd5002000-0000-0000-0000-000000000002'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: action was not saved in the selected business';
+  END IF;
+
+  v_task_id := public.create_action_task(
+    v_action_id,
+    'Prepare subsidiary launch pack',
+    'd5000000-0000-0000-0000-000000000006',
+    CURRENT_DATE + 2,
+    'high'
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tasks
+    WHERE id = v_task_id
+      AND business_id = 'd5002000-0000-0000-0000-000000000002'
+      AND created_by = 'd5000000-0000-0000-0000-000000000006'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: promoted task used the wrong business or actor identity';
+  END IF;
+END
+$multi_business$;
+
 
 ROLLBACK;
