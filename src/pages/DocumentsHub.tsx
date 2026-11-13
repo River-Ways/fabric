@@ -119,6 +119,8 @@ export default function DocumentsHub() {
   const { activeBusinessId, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId
   const requestId = useRef(0)
+  const businessIdRef = useRef<string | null>(businessId)
+  businessIdRef.current = businessId
   const { showToast } = useToast()
   const [documents, setDocuments] = useState<Document[]>([])
   const [folders, setFolders] = useState<FolderItem[]>([])
@@ -170,7 +172,7 @@ export default function DocumentsHub() {
     } else {
       if (request === requestId.current) setDocuments(data || [])
     }
-    if (request === requestId.current) setLoading(false)
+    if (businessIdRef.current === targetBusinessId) setLoading(false)
   }
 
   const fetchFolders = async () => {
@@ -198,12 +200,13 @@ export default function DocumentsHub() {
 
   const handleCreateFolder = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!businessId || !newFolderName.trim()) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId || !newFolderName.trim()) return
 
     try {
       const newFolder = {
         name: newFolderName,
-        business_id: businessId,
+        business_id: targetBusinessId,
         parent_id: currentFolder,
       }
 
@@ -213,6 +216,7 @@ export default function DocumentsHub() {
         alert('That folder could not be created — please try again.')
         return
       }
+      if (businessIdRef.current !== targetBusinessId) return
       setShowNewFolderModal(false)
       setNewFolderName('')
       await fetchFolders()
@@ -223,28 +227,29 @@ export default function DocumentsHub() {
   }
 
   const toggleStar = async (docId: string) => {
+    const targetBusinessId = businessId
     const doc = documents.find(d => d.id === docId)
-    if (!doc) return
+    if (!targetBusinessId || !doc || doc.business_id !== targetBusinessId) return
     const next = !doc.is_starred
     if (!businessId || doc.business_id !== businessId) return
-    const { error } = await supabase.from('documents').update({ is_starred: next }).eq('id', docId).eq('business_id', businessId)
+    const { error } = await supabase.from('documents').update({ is_starred: next }).eq('id', docId).eq('business_id', targetBusinessId)
     if (error) {
       console.error('Error updating document:', error)
       showToast('That star could not be saved — please try again.', 'error')
       return
     }
+    if (businessIdRef.current !== targetBusinessId) return
     setDocuments(prev => prev.map(d => d.id === docId ? { ...d, is_starred: next } : d))
   }
 
   const handleUpload = async (files: FileList | null) => {
     if (!businessId || !files?.length) return
-    const request = requestId.current
     setLoading(true)
     try {
       for (const file of Array.from(files)) {
         if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} is larger than the 50MB limit.`)
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-        const path = `${businessId}/${crypto.randomUUID()}-${safeName}`
+        const path = `${targetBusinessId}/${crypto.randomUUID()}-${safeName}`
         const { error: uploadError } = await supabase.storage.from('documents').upload(path, file, {
           contentType: file.type || 'application/octet-stream',
           upsert: false,
@@ -252,7 +257,7 @@ export default function DocumentsHub() {
         if (uploadError) throw uploadError
         const documentType = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'file' : 'file'
         const { data: insertedDocument, error: insertError } = await supabase.from('documents').insert({
-          business_id: businessId,
+          business_id: targetBusinessId,
           name: file.name,
           type: documentType,
           size: file.size,
@@ -277,7 +282,7 @@ export default function DocumentsHub() {
           status: 'active',
         })
         if (shareableInsertError) {
-          const { error: rollbackError } = await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', businessId)
+          const { error: rollbackError } = await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', targetBusinessId)
           const { error: storageError } = await supabase.storage.from('documents').remove([path])
           if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
           if (rollbackError) {
@@ -286,8 +291,10 @@ export default function DocumentsHub() {
           throw shareableInsertError
         }
       }
-      setShowUploadModal(false)
-      await fetchDocuments()
+      if (businessIdRef.current === targetBusinessId) {
+        setShowUploadModal(false)
+        await fetchDocuments()
+      }
     } catch (error) {
       console.error('Document upload failed:', error)
       showToast(error instanceof Error ? error.message : 'Could not upload the document.', 'error')
@@ -297,24 +304,28 @@ export default function DocumentsHub() {
   }
 
   const openDocument = async (doc: Document) => {
-    if (!businessId || doc.business_id !== businessId) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId || doc.business_id !== targetBusinessId) return
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300)
     if (error || !data?.signedUrl) {
       console.error('Could not open document:', error)
       showToast('This document could not be opened. Please try again.', 'error')
       return
     }
+    if (businessIdRef.current !== targetBusinessId) return
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
   const downloadDocument = async (doc: Document) => {
-    if (!businessId || doc.business_id !== businessId) return
+    const targetBusinessId = businessId
+    if (!targetBusinessId || doc.business_id !== targetBusinessId) return
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300, { download: doc.name })
     if (error || !data?.signedUrl) {
       console.error('Could not download document:', error)
       showToast('This document could not be downloaded. Please try again.', 'error')
       return
     }
+    if (businessIdRef.current !== targetBusinessId) return
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
