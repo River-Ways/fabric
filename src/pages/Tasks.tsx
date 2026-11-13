@@ -107,7 +107,7 @@ export default function Tasks() {
   )
 
   const loadData = useCallback(async () => {
-    if (!staff?.business_id) {
+    if (!businessId) {
       setTasks([])
       setLoading(false)
       return
@@ -161,7 +161,7 @@ export default function Tasks() {
       title: newTitle.trim(),
       description: newDesc.trim() || null,
       business_id: staff.business_id,
-      created_by: staff.id,
+      created_by: activeStaff.id,
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
@@ -193,7 +193,7 @@ export default function Tasks() {
         .from('tasks')
         .update(patch)
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId)
       if (error) throw error
     } catch (error) {
       console.warn('Could not update task:', (error as any)?.message)
@@ -217,7 +217,7 @@ export default function Tasks() {
         .from('tasks')
         .delete()
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId)
       if (error) throw error
       showToast('Task deleted', 'info')
     } catch (error) {
@@ -503,7 +503,7 @@ export default function Tasks() {
           teamMembers={teamMembers}
           memberName={memberName}
           canManage={canManage}
-          currentUserId={staff?.id}
+          currentUserId={activeStaff?.id}
           onClose={() => setSelectedTask(null)}
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
