@@ -207,7 +207,7 @@ export default function AppraisalsPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!businessId) return
+    if (!businessId || !activeStaff?.id || !canManage) return
 
     try {
       const reviewData = {
