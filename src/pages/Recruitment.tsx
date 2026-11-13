@@ -283,7 +283,7 @@ export default function RecruitmentPage() {
         const { error } = await supabase
           .from('job_postings')
           .update(formData)
-          .eq('id', editingPosting.id)
+          .eq('id', editingPosting.id).eq('business_id', businessId)
 
         if (error) throw error
         showToast('Job posting updated', 'success')
@@ -309,6 +309,7 @@ export default function RecruitmentPage() {
   }
 
   async function deletePosting(id: string) {
+    if (!businessId || !canManage) return
     if (!confirm('Are you sure you want to delete this job posting?')) return
 
     try {
@@ -316,6 +317,7 @@ export default function RecruitmentPage() {
         .from('job_postings')
         .delete()
         .eq('id', id)
+        .eq('business_id', businessId)
 
       if (error) throw error
       showToast('Job posting deleted', 'success')
@@ -327,11 +329,15 @@ export default function RecruitmentPage() {
   }
 
   async function updateApplicationStatus(id: string, status: string) {
+    if (!businessId || !canManage) return
+    const application = applications.find((item) => item.id === id)
+    if (!application || !postings.some((posting) => posting.id === application.job_id)) return
     try {
       const { error } = await supabase
         .from('job_applications')
         .update({ status })
         .eq('id', id)
+        .eq('job_id', application.job_id)
 
       if (error) throw error
       showToast('Status updated', 'success')
@@ -553,7 +559,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to publish posting', 'error'); return }
                                     showToast('Posting published', 'success')
                                     fetchPostings()
@@ -567,7 +573,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to close posting', 'error'); return }
                                     showToast('Posting closed', 'success')
                                     fetchPostings()
