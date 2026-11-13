@@ -274,8 +274,14 @@ export default function PayrollPage() {
       showToast(newStatus === 'paid' ? 'Payroll marked paid with payment reference' : `Payroll ${newStatus}`, 'success')
       await fetchPayrollRuns()
       if (selectedRun?.id === run.id) {
-        const refreshed = { ...run, status: newStatus as PayrollRun['status'] }
-        setSelectedRun(refreshed)
+        const { data: refreshed, error: refreshError } = await supabase
+          .from('payroll_runs')
+          .select('*')
+          .eq('id', run.id)
+          .eq('business_id', staff?.business_id)
+          .single()
+        if (!refreshError && refreshed) setSelectedRun(refreshed as PayrollRun)
+        await fetchPayrollItems(run.id)
       }
     } catch (error) {
       console.error('Error updating payroll run:', error)
