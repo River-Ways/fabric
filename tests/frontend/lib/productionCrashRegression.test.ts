@@ -52,6 +52,18 @@ describe('production crash and tenant-switch regressions', () => {
     expect(usage).not.toMatch(/staff\.business_id/)
   })
 
+  it('entitlements and marketplace commercial access follow the active business', () => {
+    const entitlements = read('src/lib/useEntitlement.ts')
+    expect(entitlements).toMatch(/const \{ activeBusinessId, loading: businessLoading \} = useBusiness\(\)/)
+    expect(entitlements).not.toMatch(/staff\??\.business_id/)
+    expect(entitlements).toMatch(/emitEntitlementGranted\(normalizePlan\(next\.plan\), businessId\)/)
+
+    const marketplace = read('src/lib/useMarketplaceCommercials.ts')
+    expect(marketplace).toMatch(/p_business_id: activeBusinessId/)
+    expect(marketplace).toMatch(/request !== requestId\.current/)
+    expect(marketplace).not.toMatch(/staff\.business_id/)
+  })
+
   it('tool access is resolved from the active business membership and fails closed', () => {
     const access = read('src/lib/useToolAccess.ts')
     expect(access).toMatch(/supabase\.rpc\('get_current_membership'\)/)
