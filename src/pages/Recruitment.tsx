@@ -2,11 +2,12 @@
 // Manage job postings and applications pipeline
 
 import { formatDate } from '../lib/format'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { hasPermission } from '../lib/permissions'
+import { hasPermission, type Role } from '../lib/permissions'
 import {
   Briefcase, Users, Plus, Search, ChevronDown, ChevronUp,
   Mail, Phone, MapPin, FileText, ExternalLink, CheckCircle2, XCircle,
@@ -76,12 +77,17 @@ const APPLICATION_STATUS_COLORS = {
 
 export default function RecruitmentPage() {
   const { staff } = useAuth()
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = activeBusinessId
   const { showToast } = useToast()
+  const [activeStaff, setActiveStaff] = useState<{ id: string; role: string } | null>(null)
+  const workspaceGeneration = useRef(0)
 
   const [activeTab, setActiveTab] = useState<'postings' | 'applications'>('postings')
   const [postings, setPostings] = useState<JobPosting[]>([])
   const [applications, setApplications] = useState<JobApplication[]>([])
-  const [,setStages] = useState<RecruitmentStage[]>([])
+  const [stages, setStages] = useState<RecruitmentStage[]>([])
+  const [newStageName, setNewStageName] = useState('')
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -102,18 +108,62 @@ export default function RecruitmentPage() {
     status: 'draft' as JobPosting['status'],
   })
 
-  const canManage = staff ? hasPermission(staff.role || 'staff', 'staff', 'manage') : false
+  const canManage = activeStaff ? hasPermission(activeStaff.role as Role, 'staff', 'manage') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchPostings()
-      fetchApplications()
-      fetchStages()
-    }
-  }, [staff?.business_id])
+    const generation = ++workspaceGeneration.current
+    let cancelled = false
+    const isCurrent = () => !cancelled && workspaceGeneration.current === generation
+    setLoading(true)
+    setActiveStaff(null)
+    setPostings([])
+    setApplications([])
+    setStages([])
+    setActiveTab('postings')
 
-  async function fetchPostings() {
-    if (!staff?.business_id) return
+    if (businessLoading) {
+      return () => {
+        cancelled = true
+        if (workspaceGeneration.current === generation) workspaceGeneration.current++
+      }
+    }
+
+    if (!businessId || !staff?.user_id) {
+      setLoading(false)
+      return () => {
+        cancelled = true
+        if (workspaceGeneration.current === generation) workspaceGeneration.current++
+      }
+    }
+
+    const loadWorkspace = async () => {
+      const { data: rows, error } = await supabase.from('staff').select('id,role')
+        .eq('user_id', staff.user_id).eq('business_id', businessId)
+        .eq('active', true).eq('is_active', true).limit(2)
+      if (!isCurrent()) return
+      if (error || rows?.length !== 1) {
+        showToast('Your active recruitment workspace could not be verified', 'error')
+        setLoading(false)
+        return
+      }
+      const actor = rows[0] as { id: string; role: string }
+      setActiveStaff(actor)
+      await Promise.all([
+        fetchPostings(generation),
+        hasPermission(actor.role as Role, 'staff', 'manage') ? fetchApplications(generation) : Promise.resolve(),
+        fetchStages(generation),
+      ])
+    }
+
+    void loadWorkspace()
+    return () => {
+      cancelled = true
+      if (workspaceGeneration.current === generation) workspaceGeneration.current++
+    }
+  }, [businessId, businessLoading, staff?.user_id])
+
+  async function fetchPostings(generation = workspaceGeneration.current) {
+    if (!businessId) return
 
     try {
       const { data, error } = await supabase
@@ -122,9 +172,10 @@ export default function RecruitmentPage() {
           *,
           job_applications(count)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
+      if (generation !== workspaceGeneration.current) return
       if (error) throw error
 
       const postingsWithCount = (data || []).map(posting => ({
@@ -137,12 +188,12 @@ export default function RecruitmentPage() {
       console.error('Error fetching postings:', error)
       showToast('Failed to load job postings', 'error')
     } finally {
-      setLoading(false)
+      if (generation === workspaceGeneration.current) setLoading(false)
     }
   }
 
-  async function fetchApplications() {
-    if (!staff?.business_id) return
+  async function fetchApplications(generation = workspaceGeneration.current) {
+    if (!businessId) return
 
     try {
       const { data, error } = await supabase
@@ -151,9 +202,10 @@ export default function RecruitmentPage() {
           *,
           job_postings(title)
         `)
-        .eq('job_postings.business_id', staff.business_id)
+        .eq('job_postings.business_id', businessId)
         .order('created_at', { ascending: false })
 
+      if (generation !== workspaceGeneration.current) return
       if (error) throw error
 
       const appsWithJobTitle = (data || []).map(app => ({
@@ -167,17 +219,17 @@ export default function RecruitmentPage() {
     }
   }
 
-  async function fetchStages() {
-    if (!staff?.business_id) return
+  async function fetchStages(generation = workspaceGeneration.current) {
+    if (!businessId) return
 
     try {
       const { data } = await supabase
         .from('recruitment_stages')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('stage_order')
 
-      if (data) setStages(data)
+      if (generation === workspaceGeneration.current && data) setStages(data.sort((a, b) => a.stage_order - b.stage_order))
     } catch (error) {
       console.error('Error fetching stages:', error)
     }
@@ -255,7 +307,7 @@ export default function RecruitmentPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaff?.id || !canManage) return
 
     try {
       if (editingPosting) {
@@ -263,6 +315,7 @@ export default function RecruitmentPage() {
           .from('job_postings')
           .update(formData)
           .eq('id', editingPosting.id)
+          .eq('business_id', businessId)
 
         if (error) throw error
         showToast('Job posting updated', 'success')
@@ -271,8 +324,8 @@ export default function RecruitmentPage() {
           .from('job_postings')
           .insert({
             ...formData,
-            business_id: staff.business_id,
-            created_by: staff.id,
+            business_id: businessId,
+            created_by: activeStaff.id,
           })
 
         if (error) throw error
@@ -288,6 +341,7 @@ export default function RecruitmentPage() {
   }
 
   async function deletePosting(id: string) {
+    if (!businessId || !canManage) return
     if (!confirm('Are you sure you want to delete this job posting?')) return
 
     try {
@@ -295,6 +349,7 @@ export default function RecruitmentPage() {
         .from('job_postings')
         .delete()
         .eq('id', id)
+        .eq('business_id', businessId)
 
       if (error) throw error
       showToast('Job posting deleted', 'success')
@@ -305,16 +360,83 @@ export default function RecruitmentPage() {
     }
   }
 
+  async function createRecruitmentStage() {
+    if (!businessId || !canManage) return
+    const name = newStageName.trim()
+    if (!name || name.length > 80) {
+      showToast('Enter a stage name of 1–80 characters', 'error')
+      return
+    }
+    if (stages.some(stage => stage.name.trim().toLowerCase() === name.toLowerCase())) {
+      showToast('That recruitment stage already exists', 'error')
+      return
+    }
+    try {
+      const { error } = await supabase.from('recruitment_stages').insert({
+        business_id: businessId,
+        name,
+        stage_order: stages.reduce((max, stage) => Math.max(max, stage.stage_order), 0) + 1,
+      })
+      if (error) throw error
+      setNewStageName('')
+      await fetchStages()
+      showToast('Recruitment stage created', 'success')
+    } catch (error) {
+      console.error('Error creating recruitment stage:', error)
+      showToast('Failed to create recruitment stage', 'error')
+    }
+  }
+
+  async function updateApplicationStage(id: string, stageId: string) {
+    if (!canManage) {
+      showToast('You do not have permission to manage recruitment stages', 'error')
+      return
+    }
+    const application = applications.find(item => item.id === id)
+    const allowedJobIds = postings.map(posting => posting.id)
+    if (!application || !allowedJobIds.includes(application.job_id) ||
+        (stageId && !stages.some(stage => stage.id === stageId))) {
+      showToast('Application or requested stage is not valid for this business', 'error')
+      return
+    }
+    try {
+      const { error } = await supabase
+        .from('job_applications')
+        .update({ stage_id: stageId || null })
+        .eq('id', id)
+        .eq('job_id', application.job_id)
+      if (error) throw error
+      showToast('Recruitment pipeline stage updated', 'success')
+      await fetchApplications()
+    } catch (error) {
+      console.error('Error updating application stage:', error)
+      showToast('Failed to update recruitment stage', 'error')
+    }
+  }
+
   async function updateApplicationStatus(id: string, status: string) {
+    if (!canManage) {
+      showToast('You do not have permission to manage applications', 'error')
+      return
+    }
+    const allowedStatuses: JobApplication['status'][] = ['new', 'screening', 'interview', 'offer', 'hired', 'rejected']
+    const application = applications.find(item => item.id === id)
+    const allowedJobIds = postings.map(posting => posting.id)
+    if (!application || !allowedJobIds.includes(application.job_id) || !allowedStatuses.includes(status as JobApplication['status'])) {
+      showToast('Application or requested stage is not valid for this business', 'error')
+      return
+    }
+
     try {
       const { error } = await supabase
         .from('job_applications')
         .update({ status })
         .eq('id', id)
+        .eq('job_id', application.job_id)
 
       if (error) throw error
-      showToast('Status updated', 'success')
-      fetchApplications()
+      showToast('Application status updated', 'success')
+      await fetchApplications()
     } catch (error) {
       console.error('Error updating application:', error)
       showToast('Failed to update status', 'error')
@@ -374,16 +496,18 @@ export default function RecruitmentPage() {
               >
                 Job Postings
               </button>
-              <button
-                onClick={() => setActiveTab('applications')}
-                className={`px-6 py-3 text-sm font-medium border-b-2 ${
-                  activeTab === 'applications'
-                    ? 'border-[var(--av-primary)] text-[var(--av-primary)]'
-                    : 'border-transparent text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'
-                }`}
-              >
-                Applications
-              </button>
+              {canManage && (
+                <button
+                  onClick={() => setActiveTab('applications')}
+                  className={`px-6 py-3 text-sm font-medium border-b-2 ${
+                    activeTab === 'applications'
+                      ? 'border-[var(--av-primary)] text-[var(--av-primary)]'
+                      : 'border-transparent text-[var(--av-text-muted)] hover:text-[var(--av-text-secondary)]'
+                  }`}
+                >
+                  Applications
+                </button>
+              )}
             </div>
           </div>
 
@@ -430,6 +554,38 @@ export default function RecruitmentPage() {
               </select>
             )}
           </div>
+          {activeTab === 'applications' && (
+            <div className="px-4 pb-4 flex flex-wrap items-center gap-3">
+              <span className="text-xs font-medium text-[var(--av-text-muted)] uppercase">Pipeline stages</span>
+              {stages.length > 0 ? stages.map(stage => (
+                <span key={stage.id} className="px-2 py-1 rounded-md bg-[var(--av-surface-2)] text-xs text-[var(--av-text-secondary)]">
+                  {stage.stage_order}. {stage.name}
+                </span>
+              )) : (
+                <span className="text-xs text-[var(--av-text-muted)]">No stages configured yet</span>
+              )}
+              {canManage && (
+                <div className="flex items-center gap-2">
+                  <input
+                    value={newStageName}
+                    onChange={e => setNewStageName(e.target.value)}
+                    maxLength={80}
+                    placeholder="New stage name"
+                    aria-label="New recruitment stage name"
+                    className="px-3 py-1.5 border border-[var(--av-border)] rounded-lg text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={createRecruitmentStage}
+                    disabled={!newStageName.trim()}
+                    className="px-3 py-1.5 bg-[var(--av-primary)] text-white rounded-lg text-sm disabled:opacity-50"
+                  >
+                    Add stage
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Content */}
@@ -532,7 +688,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to publish posting', 'error'); return }
                                     showToast('Posting published', 'success')
                                     fetchPostings()
@@ -546,7 +702,7 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id)
+                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id).eq('business_id', businessId)
                                     if (error) { showToast('Failed to close posting', 'error'); return }
                                     showToast('Posting closed', 'success')
                                     fetchPostings()
@@ -601,6 +757,11 @@ export default function RecruitmentPage() {
                         <span className={`px-2 py-0.5 text-xs rounded-full ${APPLICATION_STATUS_COLORS[app.status]}`}>
                           {app.status}
                         </span>
+                        {app.stage_id && stages.find(stage => stage.id === app.stage_id) && (
+                          <span className="text-xs text-[var(--av-text-muted)]">
+                            {stages.find(stage => stage.id === app.stage_id)?.name}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-4 mt-1 text-sm text-[var(--av-text-muted)]">
                         {app.job_title && <span className="flex items-center gap-1"><Briefcase className="w-3 h-3" />{app.job_title}</span>}
@@ -640,6 +801,21 @@ export default function RecruitmentPage() {
                             </div>
                           )}
                         </div>
+                        <div className="mb-4">
+                          <label className="block text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2" htmlFor={`recruitment-stage-${app.id}`}>
+                            Pipeline Stage
+                          </label>
+                          <select
+                            id={`recruitment-stage-${app.id}`}
+                            value={app.stage_id || ''}
+                            onChange={e => updateApplicationStage(app.id, e.target.value)}
+                            disabled={!canManage}
+                            className="w-full px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm"
+                          >
+                            <option value="">Unassigned</option>
+                            {stages.map(stage => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
+                          </select>
+                        </div>
                         <div>
                           <h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Update Status</h4>
                           <div className="flex flex-wrap gap-2">
@@ -647,7 +823,7 @@ export default function RecruitmentPage() {
                               <button
                                 key={status}
                                 onClick={() => updateApplicationStatus(app.id, status)}
-                                disabled={app.status === status}
+                                disabled={!canManage || app.status === status}
                                 className={`px-3 py-1.5 text-xs rounded-lg border ${
                                   app.status === status
                                     ? `${APPLICATION_STATUS_COLORS[status]} border-transparent`
