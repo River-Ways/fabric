@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { useActiveBusinessId } from './BusinessContext'
@@ -26,8 +26,10 @@ export function useMarketplaceCommercials() {
   const [prices, setPrices] = useState<CommercialPrice[]>([])
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
+  const refreshGenerationRef = useRef(0)
 
   const refresh = useCallback(async () => {
+    const generation = ++refreshGenerationRef.current
     if (!businessId) {
       setPrices([])
       setHasAccess(false)
@@ -50,15 +52,17 @@ export function useMarketplaceCommercials() {
         }),
       ])
 
+      if (generation !== refreshGenerationRef.current) return
       if (priceResult.error) throw priceResult.error
       setPrices((priceResult.data || []) as CommercialPrice[])
       setHasAccess(accessResult.data === true)
     } catch (error) {
+      if (generation !== refreshGenerationRef.current) return
       console.warn('Marketplace commercial state unavailable:', error)
       setPrices([])
       setHasAccess(false)
     } finally {
-      setLoading(false)
+      if (generation === refreshGenerationRef.current) setLoading(false)
     }
   }, [businessId])
 
