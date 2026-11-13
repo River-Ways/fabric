@@ -85,7 +85,7 @@ export function useExperienceContext(): ExperienceContext {
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<{ industry: string | null; companySize: number } | null>(
-    () => activeBusinessId ? businessProfileCache.get(activeBusinessId) ?? null : null,
+    () => activeBusinessId ? businessProfileCache.get(activeBusinessId) as { industry: string | null; companySize: number } | null ?? null : null,
   )
   const [profileLoading, setProfileLoading] = useState(true)
   const [activeRole, setActiveRole] = useState<Staff['role'] | null>(null)
@@ -109,7 +109,7 @@ export function useExperienceContext(): ExperienceContext {
     }
 
     const bid = activeBusinessId
-    const cached = businessProfileCache.get(bid)
+    const cached = businessProfileCache.get(bid) as { industry: string | null; companySize: number } | undefined
     if (cached) {
       setProfile(cached)
       setProfileLoading(false)
