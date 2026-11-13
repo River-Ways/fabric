@@ -201,6 +201,8 @@ The tool-access implementation also used the home membership's role and staff ID
 - Document folders, file storage paths, uploads, signed access, rename/star/delete operations and rollback cleanup now remain within the active business; stale document/folder state is cleared on switch and post-await UI updates are rejected after a tenant switch.
 - Project job-type settings now load and mutate against the active business with request invalidation.
 - Audit events snapshot the active business and user when queued, so a later workspace switch cannot reattribute queued records. The fallback identity resolver accepts a business only when exactly one active membership exists.
+- Sarah's native assistant, plan, execution, approval, adjudication, decision, delegation and specialist edge functions now resolve one active membership through a shared fail-closed resolver. Multi-business requests must supply the selected `business_id`; duplicate or ambiguous actor rows are denied.
+- Sarah's client carries the verified business through planning, execution, approval, adjudication and conversation history. The native assistant's overdue-invoice signal is explicitly business-filtered, and in-flight conversations are invalidated on workspace switches.
 - `useFeatureFlag` / `useFeatureFlags` now resolve per-business flags for the verified active workspace and never fall back to the home-business ID.
 - `useUsageTracking` attributes telemetry to the active business.
 - `useToolAccess` and `useAccessibleTools` now resolve the current authenticated membership for the selected business, use that membership's staff-row ID and role, and fail closed on membership/entitlement/role lookup failures. Assigned functional-role tools are intersected with plan tools.
