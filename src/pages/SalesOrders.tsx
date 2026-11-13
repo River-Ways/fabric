@@ -16,7 +16,7 @@ export default function SalesOrders() {
   const { activeBusinessId, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId
   const { showToast } = useToast()
-  const [orders, setOrders(] = useState<SalesOrder[]>([])
+  const [orders, setOrders] = useState<SalesOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<string>('all')
   const requestId = useRef(0)
@@ -123,7 +123,7 @@ export default function SalesOrders() {
                           onClick={async () => {
                             const ok = await transitionDemand('order', o.id, s)
                             showToast(ok ? `Moved to ${s.replace('_', ' ')}` : 'Transition failed', ok ? 'success' : 'error')
-                            if (ok && businessId) fetchOrders(businessId).then(setOrders)
+                            if (ok && businessId) void refresh(businessId)
                           }}
                           className="rounded-md bg-[var(--av-surface-2)] px-2 py-1 text-[11px] font-medium text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)]"
                         >
