@@ -86,7 +86,8 @@
     "20261112235905_metric_target_membership_scope.sql",
     "20261112235906_business_search_workspace_scope.sql",
     "20261112235907_meeting_analytics_workspace_scope.sql",
-    "20261112235908_active_business_intelligence_membership.sql"
+    "20261112235908_active_business_intelligence_membership.sql",
+    "20261112235909_shared_membership_helpers_strict.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
