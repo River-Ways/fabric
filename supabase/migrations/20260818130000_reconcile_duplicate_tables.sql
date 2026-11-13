@@ -21,34 +21,27 @@
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 1. recurring_costs → drop (canonical = recurring_expenses)
---    No frontend consumer, no data to migrate. Drop policies/triggers first.
--- ----------------------------------------------------------------------------
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_all ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_select ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_insert ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_update ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP POLICY IF EXISTS recurring_costs_delete ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
--- Drop any audit triggers on the table before dropping it.
-DO $$ BEGIN
-  EXECUTE 'DROP TRIGGER IF EXISTS recurring_costs_audit ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP TRIGGER IF EXISTS recurring_costs_updated_at ON public.recurring_costs';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
-DO $$ BEGIN
-  EXECUTE 'DROP TABLE IF EXISTS public.recurring_costs CASCADE';
-EXCEPTION WHEN OTHERS THEN NULL; END $$;
+-- 1. recurring_costs → drop only after proving it is empty.
+--    If any rows exist, abort and preserve the source for a separate
+--    reconciliation; never infer that no frontend consumer means no data.
+DO $recurring_costs_reconciliation$
+DECLARE
+  v_exists boolean := to_regclass('public.recurring_costs') IS NOT NULL;
+  v_rows bigint := 0;
+BEGIN
+  IF v_exists THEN
+    LOCK TABLE public.recurring_costs IN ACCESS EXCLUSIVE MODE;
+    SELECT count(*) INTO v_rows FROM public.recurring_costs;
+    IF v_rows > 0 THEN
+      RAISE EXCEPTION
+        'Recurring-cost reconciliation stopped: recurring_costs contains % rows. Preserve and reconcile this data before removing the table.',
+        v_rows;
+    END IF;
+    -- No CASCADE: dependent objects abort the migration instead of vanishing.
+    DROP TABLE public.recurring_costs;
+  END IF;
+END
+$recurring_costs_reconciliation$;
 
 COMMENT ON TABLE public.recurring_expenses IS 'Canonical recurring-cost table (Section 1 reconciliation). recurring_costs was a duplicate with zero frontend consumers — dropped; this is the one BusinessInfrastructure.tsx uses.';
 
