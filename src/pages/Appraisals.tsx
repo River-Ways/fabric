@@ -225,8 +225,10 @@ export default function AppraisalsPage() {
     if (!businessId || !activeStaffId || !canManage) return
 
     try {
+      const scopedStaffIds = await getStaffIds()
+      if (!scopedStaffIds.includes(formData.staff_id)) throw new Error('The selected employee is outside the active business.')
+      if (formData.reviewer_id && !scopedStaffIds.includes(formData.reviewer_id)) throw new Error('The selected reviewer is outside the active business.')
       const reviewData = {
-        business_id: businessId,
         staff_id: formData.staff_id,
         reviewer_id: formData.reviewer_id || null,
         review_period: formData.review_period || null,
@@ -245,7 +247,7 @@ export default function AppraisalsPage() {
         const { error } = await supabase
           .from('performance_reviews')
           .update(reviewData)
-          .eq('id', editingReview.id).eq('business_id', businessId)
+          .eq('id', editingReview.id).in('staff_id', scopedStaffIds)
 
         if (error) throw error
         showToast('Review updated', 'success')
@@ -273,7 +275,7 @@ export default function AppraisalsPage() {
       const { error } = await supabase
         .from('performance_reviews')
         .delete()
-        .eq('id', id).eq('business_id', businessId)
+        .eq('id', id).in('staff_id', await getStaffIds())
 
       if (error) throw error
       showToast('Review deleted', 'success')
