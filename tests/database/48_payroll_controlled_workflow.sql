@@ -64,6 +64,22 @@ DECLARE
 BEGIN
   -- The UI permission matrix grants managers view-only payroll access.
   PERFORM tests.set_user('a8000000-0000-0000-0000-000000000004');
+
+  IF EXISTS (SELECT 1 FROM public.payroll_runs WHERE id = 'a8003000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL: manager can read confidential payroll runs';
+  END IF;
+  RAISE NOTICE 'PASS: manager cannot read payroll runs';
+
+  BEGIN
+    INSERT INTO public.payroll_runs (business_id, period_start, period_end, status, created_by)
+    VALUES ('a8002000-0000-0000-0000-000000000001', DATE '2026-11-01', DATE '2026-11-30', 'draft', 'a8000000-0000-0000-0000-000000000004');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: manager was allowed to create a payroll run'; END IF;
+  RAISE NOTICE 'PASS: manager cannot create payroll runs';
+
+  v_denied := false;
   BEGIN
     PERFORM public.add_payroll_item(
       'a8003000-0000-0000-0000-000000000001',
