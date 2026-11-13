@@ -11,7 +11,7 @@ UPDATE public.leave_requests lr
    SET business_id = s.business_id
   FROM public.staff s
  WHERE lr.staff_id = s.id
-   AND lr.business_id IS NULL;
+   AND lr.business_id IS DISTINCT FROM s.business_id;
 
 DO $
 BEGIN
@@ -203,7 +203,7 @@ BEGIN
 
   SELECT * INTO v_owner FROM public.staff WHERE id = v_request.staff_id;
   IF v_owner.id IS NULL
-     OR (v_request.business_id IS NOT NULL AND v_request.business_id IS DISTINCT FROM v_owner.business_id) THEN
+     OR v_request.business_id IS DISTINCT FROM v_owner.business_id THEN
     RAISE EXCEPTION 'Leave request tenant does not match its employee' USING ERRCODE = '42501';
   END IF;
 
