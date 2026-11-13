@@ -275,3 +275,12 @@ jobs:
         run: |
           pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
+      - name: Validate migration convergence plan
+        run: |
+          python3 scripts/validate_convergence_plan.py
+      - name: Migration convergence guard regressions
+        run: |
+          bash scripts/test_convergence_guards.sh
+      - name: Migration verifier negative controls
+        run: |
+          bash scripts/test_verifier_negatives.sh
