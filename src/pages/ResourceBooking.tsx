@@ -1,10 +1,10 @@
 import { formatDate, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Users, RefreshCw,
   ChevronLeft, ChevronRight, Monitor, Car, Building
 } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 
 interface Resource {
@@ -54,14 +54,18 @@ export default function ResourceBookingPage() {
   }, [staff?.business_id])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    const requestedStaffId = activeStaff?.id
+    if (!requestedBusinessId || !requestedStaffId) { setResources([]); setBookings([]); setLoading(false); return }
+    setLoading(true)
     setLoading(true)
 
     try {
       const { data: res } = await supabase
         .from('resources')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .eq('is_active', true)
 
       // Get bookings for selected date range
@@ -116,7 +120,7 @@ export default function ResourceBookingPage() {
     {
       const { error } = await supabase.from('resource_bookings').insert({
         resource_id: resourceId,
-        booked_by: staff.id,
+        booked_by: activeStaff.id,
         start_time: startTime.toISOString(),
         end_time: endTime.toISOString(),
         status: 'confirmed',
