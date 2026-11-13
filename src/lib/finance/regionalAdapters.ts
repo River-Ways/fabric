@@ -45,8 +45,9 @@ export const REGIONAL_ADAPTERS: readonly RegionalAdapterDescriptor[] = [
     readiness: 'planned',
     documentationUrl: 'https://www.nrs.gov.ng/',
     limitations: [
-      'No production submission adapter is registered here.',
-      'Confirm current NRS technical specifications, access, and accreditation requirements before implementation.',
+      'A deterministic local IRN constructor is implemented; it does not submit, sign, validate, or register invoices.',
+      'NRS BusinessID, taxpayer Service ID, invoice schema mapping, digital signing, transport, acknowledgements, and sandbox verification remain unimplemented.',
+      'Production use requires the applicable NRS/SI/APP onboarding, credentials, technical contract tests, and approval.'
     ],
   },
   {
