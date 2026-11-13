@@ -161,8 +161,9 @@ export function useEntitlement(feature: FeatureKey) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!businessId) { setLoading(false); return }
+    if (!businessId) { setEntitlement(null); setTeamCount(0); setLoading(false); return }
     let cancelled = false
+    setEntitlement(null); setTeamCount(0); setLoading(true)
     const load = async () => {
       try {
         const { data } = await supabase.from('business_entitlements').select('*')
@@ -176,6 +177,7 @@ export function useEntitlement(feature: FeatureKey) {
           setTeamCount(count || 0)
         }
       } catch (err) {
+        if (!cancelled) { setEntitlement(null); setTeamCount(0) }
         console.warn('Entitlements not available:', (err as any)?.message)
       } finally {
         if (!cancelled) setLoading(false)
@@ -208,17 +210,21 @@ export function useTeamLimit() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!businessId) { setLoading(false); return }
+    if (!businessId) { setCurrentCount(0); setLimit(3); setLoading(false); return }
+    let cancelled = false
+    setCurrentCount(0); setLimit(3); setLoading(true)
     Promise.all([
       supabase.from('business_entitlements').select('team_limit')
         .eq('business_id', businessId).maybeSingle(),
       supabase.from('staff').select('*', { count: 'exact', head: true })
         .eq('business_id', businessId),
     ]).then(([ent, members]) => {
+      if (cancelled) return
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
       setCurrentCount(members.count || 0)
       setLoading(false)
-    }).catch(() => setLoading(false))
+    }).catch(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
   }, [businessId])
 
   return { canAddMember: currentCount < limit, currentCount, limit, loading }
@@ -231,8 +237,9 @@ export function useEntitlements() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!businessId) { setLoading(false); return }
+    if (!businessId) { setEntitlement(null); setLoading(false); return }
     let cancelled = false
+    setEntitlement(null); setLoading(true)
     supabase.from('business_entitlements').select('*')
       .eq('business_id', businessId).maybeSingle()
       .then(({ data, error }) => {
