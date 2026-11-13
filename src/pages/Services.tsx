@@ -99,7 +99,7 @@ export default function Services() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
     const payload = {
       business_id: businessId,
       name: form.name,
