@@ -34,7 +34,7 @@ Linux builds need the GPUI platform dependencies for Wayland/X11. macOS builds r
 ## Release gates still open
 
 1. Generate, review and commit the resolved `Cargo.lock` using the supported Rust toolchain.
-2. Add executable CI coverage for formatting, tests, Clippy and compilation.
+2. Complete the owner-only Windows x64 self-hosted CI run for formatting, tests, Clippy and compilation; preserve and review its generated lockfile.
 3. Compile and smoke-test on Windows, macOS and Linux.
 4. Verify keyboard navigation and AccessKit accessibility semantics in a running application.
 5. Validate layout behavior at supported window sizes and display scaling settings.
