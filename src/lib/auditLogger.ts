@@ -84,6 +84,12 @@ class AuditLogger {
 
   async log(entry: AuditLogEntry) {
     await this.resolveIdentity()
+    if (!this.cachedUserId || !this.cachedBusinessId) {
+      // Do not misattribute an audit event to an arbitrary membership. The
+      // next event retries identity resolution after the active business loads.
+      console.warn('Audit event skipped: no validated active business context')
+      return
+    }
     this.queue.push({
       ...entry,
       businessId: this.cachedBusinessId,
