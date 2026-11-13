@@ -80,6 +80,25 @@ describe('production crash and tenant-switch regressions', () => {
     expect(src).toMatch(/m\.business_id!==businessId/)
   })
 
+  it('core business dashboards and demand workflows use active workspace identity', () => {
+    const dashboard = read('src/pages/Dashboard.tsx')
+    expect(dashboard).toMatch(/businessId, role: businessRole, loading: experienceLoading/)
+    expect(dashboard).toMatch(/composeBusinessDigest\(businessId/)
+    expect(dashboard).not.toMatch(/staff\??\.business_id/)
+
+    const tasks = read('src/pages/Tasks.tsx')
+    expect(tasks).toMatch(/staffId: activeStaffId, role: businessRole/)
+    expect(tasks).toMatch(/created_by: activeStaffId/)
+    expect(tasks).toMatch(/\.eq\('business_id', businessId!\)/)
+    expect(tasks).not.toMatch(/staff\??\.business_id/)
+
+    for (const path of ['src/pages/Reports.tsx', 'src/pages/SalesOrders.tsx', 'src/pages/Requests.tsx', 'src/pages/Leads.tsx']) {
+      const src = read(path)
+      expect(src).toMatch(/activeBusinessId/)
+      expect(src).not.toMatch(/staff\??\.business_id/)
+    }
+  })
+
   it('analytics queries stay tenant-scoped and use the live event schema', () => {
     const src = read('src/lib/eventTracker.ts')
     expect(src).toMatch(/from\('analytics_events'\)[\s\S]{0,300}\.eq\('business_id', businessId\)/)
