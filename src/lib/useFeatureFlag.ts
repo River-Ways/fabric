@@ -37,6 +37,8 @@ export function useFeatureFlag(key: string): boolean {
 
   useEffect(() => {
     let cancelled = false
+    setEnabled(false)
+    setLoading(true)
 
     const checkFlag = async () => {
       // If no auth yet, assume disabled
@@ -91,6 +93,8 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
 
   useEffect(() => {
     let cancelled = false
+    setFlags(Object.fromEntries(keys.map((k) => [k, false])))
+    setLoading(true)
 
     const checkFlags = async () => {
       if (!staff || !businessId) {
