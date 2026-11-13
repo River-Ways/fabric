@@ -157,3 +157,39 @@ export function useActiveBusinessId(staff: Staff | null | undefined): string | n
   const ctx = useContext(BusinessContext)
   return ctx?.activeBusinessId ?? staff?.business_id ?? null
 }
+
+/**
+ * Resolve the authenticated user's direct staff row for the selected business.
+ * Organization-scope access may legitimately have no direct staff row; callers
+ * that require staff.id must fail closed when activeStaff is null.
+ */
+export function useActiveStaff() {
+  const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const [activeStaff, setActiveStaff] = useState<Staff | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!businessId || !staff?.user_id) {
+      setActiveStaff(null)
+      setLoading(false)
+      return
+    }
+    let cancelled = false
+    setLoading(true)
+    supabase.from('staff').select('*')
+      .eq('user_id', staff.user_id)
+      .eq('business_id', businessId)
+      .eq('active', true)
+      .eq('is_active', true)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return
+        setActiveStaff(error ? null : (data as Staff | null))
+        setLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
+
+  return { activeStaff, businessId, loading }
+}
