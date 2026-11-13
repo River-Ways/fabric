@@ -414,6 +414,40 @@ expect_code "approved apply set has no unsafe ordering" 0 $rc
 out=$(python3 scripts/check_convergence_order_dependencies.py --all 2>&1); rc=$?
 expect_code "full migration chain has no unsafe ordering" 0 $rc
 
+# -- order-dependency preflight must REFUSE an empty/unbuilt plan (#709) --
+# "Nothing to check" is not "everything passed": an empty set means the plan
+# failed to build, which is not the same as a converged database. This mirrors
+# the accepted #618 fix for check_reviewed_set_table_coverage.py (exit 2). Each
+# fixture must be a NAMED refusal (exit 2, no traceback) — never `ok`, never a
+# crash — so the sibling of the #618 gate-integrity defect cannot regress.
+printf '%s' '{"reviewed_apply_set": []}' >"$TMP/order_empty_obj.json"
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/order_empty_obj.json" 2>&1); rc=$?
+expect_refusal "order checker refuses an EMPTY reviewed_apply_set" 2 $rc "$out"
+
+printf '%s' '[]' >"$TMP/order_empty_list.json"
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/order_empty_list.json" 2>&1); rc=$?
+expect_refusal "order checker refuses an EMPTY bare list" 2 $rc "$out"
+
+printf '%s' '{not json' >"$TMP/order_malformed.json"
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/order_malformed.json" 2>&1); rc=$?
+expect_refusal "order checker refuses malformed JSON (no traceback)" 2 $rc "$out"
+
+printf '%s' '{"summary": {}}' >"$TMP/order_no_key.json"
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/order_no_key.json" 2>&1); rc=$?
+expect_refusal "order checker refuses a plan with no reviewed set key" 2 $rc "$out"
+
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/order_missing.json" 2>&1); rc=$?
+expect_refusal "order checker refuses a missing plan file" 2 $rc "$out"
+
+# Negative control: a NON-empty set that resolves must still pass, so the guard
+# above cannot be satisfied by a checker that refuses everything.
+python3 - >"$TMP/order_nonempty.json" <<'PY'
+import json
+print(json.dumps({"reviewed_apply_set": ["20261008200500_shadowed_column_repair.sql"]}))
+PY
+out=$(python3 scripts/check_convergence_order_dependencies.py --plan "$TMP/order_nonempty.json" 2>&1); rc=$?
+expect_code "order checker still accepts a non-empty safe set" 0 $rc
+
 
 # A migration applied with --single-transaction must not contain transaction
 # control. An in-file COMMIT ends the wrapping transaction, so a statement after
