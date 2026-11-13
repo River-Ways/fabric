@@ -198,13 +198,29 @@ BEGIN
         USING ERRCODE = '23514';
     END IF;
   ELSE
-    SELECT COUNT(*), MIN(s.id) INTO v_actor_count, v_actor_id
+    IF auth.uid() IS NULL THEN
+      RETURN NEW;
+    END IF;
+
+    SELECT COUNT(*) INTO v_actor_count
     FROM public.staff s
     WHERE s.user_id = auth.uid()
       AND s.business_id = NEW.business_id
       AND COALESCE(s.active, true) AND COALESCE(s.is_active, true)
       AND s.role IN ('owner', 'admin', 'manager');
-    IF v_actor_count <> 1 OR NEW.created_by IS DISTINCT FROM v_actor_id THEN
+    IF v_actor_count <> 1 THEN
+      RAISE EXCEPTION 'Recruitment posting creator must be the active manager in its business'
+        USING ERRCODE = '42501';
+    END IF;
+
+    SELECT s.id INTO v_actor_id
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = NEW.business_id
+      AND COALESCE(s.active, true) AND COALESCE(s.is_active, true)
+      AND s.role IN ('owner', 'admin', 'manager');
+
+    IF NEW.created_by IS DISTINCT FROM v_actor_id THEN
       RAISE EXCEPTION 'Recruitment posting creator must be the active manager in its business'
         USING ERRCODE = '42501';
     END IF;
