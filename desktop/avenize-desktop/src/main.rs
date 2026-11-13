@@ -10,8 +10,9 @@ use gpui::{
 };
 pub mod design_tokens;
 use design_tokens::{
-    BRAND_ACCENT, CHROME_HOVER, CHROME_SURFACE, CHROME_TEXT_SECONDARY, LIGHT_PAGE,
-    LIGHT_SURFACE, LIGHT_TEXT, LIGHT_TEXT_MUTED, LIGHT_TEXT_SECONDARY,
+    BRAND_ACCENT, BRAND_PRIMARY, CHROME_BACKGROUND, CHROME_HOVER, CHROME_SURFACE, CHROME_TEXT,
+    CHROME_TEXT_SECONDARY, LIGHT_BORDER, LIGHT_PAGE, LIGHT_SURFACE, LIGHT_TEXT,
+    LIGHT_TEXT_MUTED, LIGHT_TEXT_SECONDARY,
 };
 use gpui_platform::application;
 
@@ -76,7 +77,7 @@ impl Render for AvenizeDesktop {
                     .w(px(244.0))
                     .gap_3()
                     .p_5()
-                    .bg(rgb(CHROME_SURFACE))
+                    .bg(rgb(CHROME_BACKGROUND))
                     .child(
                         div()
                             .text_xl()
@@ -209,8 +210,8 @@ fn sidebar_item(
     selected: bool,
     cx: &mut Context<AvenizeDesktop>,
 ) -> impl IntoElement {
-    let background = if selected { 0x29372B } else { 0x171F1A };
-    let foreground = if selected { 0xD7FB69 } else { 0xB6C0B8 };
+    let background = if selected { BRAND_PRIMARY } else { CHROME_SURFACE };
+    let foreground = if selected { CHROME_TEXT } else { CHROME_TEXT_SECONDARY };
 
     div()
         .id(section.key())
@@ -361,6 +362,8 @@ fn metric_card(label: &'static str, value: &'static str, detail: &'static str) -
         .flex_1()
         .gap_3()
         .bg(rgb(LIGHT_SURFACE))
+        .border_1()
+        .border_color(rgb(LIGHT_BORDER))
         .rounded_lg()
         .p_4()
         .child(
