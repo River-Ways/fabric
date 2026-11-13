@@ -71,10 +71,8 @@ export default function LeaveManagementPage() {
     let cancelled = false
     async function resolveActiveStaff() {
       if (businessLoading) return
-      if (!activeBusinessId || !staff?.user_id) {
-        setActiveStaff(null)
-        return
-      }
+      setActiveStaff(null)
+      if (!activeBusinessId || !staff?.user_id) return
       const { data, error } = await supabase
         .from('staff')
         .select('id,role')
@@ -181,11 +179,16 @@ export default function LeaveManagementPage() {
           id: req.id,
           request: {
             ...req,
-            leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
+            leave_type: types?.find(t => t.id === req.leave_type_id) || {
+            id: req.leave_type_id, name: 'Unknown', code: 'unknown', color: '#666',
+            days_per_year: null, requires_approval: true, is_paid: true, icon: 'calendar',
+          },
           },
           requester: req.staff,
         }))
         setPendingApprovals(pending)
+      } else {
+        setPendingApprovals([])
       }
     } catch (e) {
       console.error('Failed to load leave data:', e)
@@ -497,11 +500,11 @@ export default function LeaveManagementPage() {
 
       {/* Request Leave Modal */}
       {showTypeModal && (
-        <AvenizeOverlay onClose={() => setShowTypeModal(false)}>
+        <AvenizeOverlay open onOpenChange={(open) => { if (!open) setShowTypeModal(false) }} kind="modal" side="center" ariaLabel="Add Leave Type">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-bold">Add Leave Type</h2>
-              <button onClick={() => setShowTypeModal(false)} aria-label="Close"><X size={18} /></button>
+              <button type="button" onClick={() => setShowTypeModal(false)} aria-label="Close"><X size={18} /></button>
             </div>
             <label className="block text-sm font-medium mb-1">Name</label>
             <input
