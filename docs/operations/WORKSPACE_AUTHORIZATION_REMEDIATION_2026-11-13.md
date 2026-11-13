@@ -68,11 +68,11 @@ For each confirmed issue: reproduce from source/tests → implement on this isol
 ### Exact-head workflow evidence — 2026-11-13
 
 - Exact base: `main` at `fd451b4a285ed78f9ecb087201a02ee438704b85`; base tree `ba1a710bb08a93023801343d4499a2c8db7d9785`.
-- Current branch head: `9df13566fc37b288712660072f131ed00e1a2bda`.
-- Exact comparison: 36 commits ahead / 0 behind; 15 changed files; merge base remains the stated main SHA.
-- The latest PR-triggered workflow set for this head contains 17 runs. Three have already failed before any job step ran: Capability Foundation (`43515193385`), Launch Performance (`43515193965`), and Dependency Review (`43515193902`). Fourteen are still queued, including CI (`43515193889`), Schema Drift (`43515193903`), Chain Verification (`43515193940`), Free Security Certification (`43515193921`), ASAL-5 (`43515193885`), Launch Security (`43515194067`), Cloudflare PR Preview (`43515193916`), and UX (`43515193881`).
-- On the immediately preceding exact head (`9040893f26afa119cfb631901c14991ed254f08d`), all 18 associated workflow runs completed with failed jobs showing zero steps; this included CI Type Check, Unit Tests, Migrations Apply Clean, Schema Drift, CodeQL, launch security, chain verification, mobile build, and Cloudflare preview. No job produced test logs.
-- The repeated zero-step failures plus queued successors are recorded as **runner/dispatch infrastructure BLOCKED**, not code/test failures and not passes. The latest head has not yet produced a typecheck, unit, database, migration, browser, or security test result.
+- Current branch / draft PR #723 head: `c68234d0e0963bcf4d2f6d49b68b79c55100ea20`.
+- Exact comparison: 37 commits ahead / 0 behind; 15 changed files; merge base remains the stated main SHA.
+- GitHub created 18 PR-triggered workflow runs for this exact head. Every run completed with failure, and every associated job had **zero steps**: Cloudflare PR Preview (`43515263426`), Dependency Review (`43515263412`), Operationalization (`43515263399`), CI (`43515263403`), Capability Foundation (`43515263096`), Launch Performance (`43515263000`), CodeQL (`43515263154`), Launch Security (`43515263084`), Feature Completeness (`43515263235`), Free Adversarial Security Battery (`43515263089`), ASAL-5 (`43515263262`), Chain Verification (`43515263201`), Free Security Certification (`43515263249`), Agent Harness (`43515263190`), Schema Drift (`43515263113`), Mobile Native Build (`43515263172`), Brand Constitution (`43515263232`), and UX Tests (`43515263282`).
+- The immediately preceding head (`9040893f26afa119cfb631901c14991ed254f08d`) showed the same zero-step pattern. No job produced test logs.
+- This is recorded as **runner/dispatch infrastructure BLOCKED**, not code/test failures and not passes. The current candidate has no executed typecheck, unit, database, migration, browser, or security test result.
 - Independent review remains pending; self-review is not accepted. The draft PR is not merged.
 
 ## Third confirmed defect: staff lifecycle RPCs use an arbitrary business role
