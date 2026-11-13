@@ -12,6 +12,7 @@ pub mod design_tokens;
 use design_tokens::{
     BRAND_ACCENT, BRAND_PRIMARY, CHROME_BACKGROUND, CHROME_HOVER, CHROME_SURFACE, CHROME_TEXT,
     CHROME_TEXT_SECONDARY, LIGHT_BORDER, LIGHT_PAGE, LIGHT_SURFACE, LIGHT_TEXT,
+    METAL_GOLD, METAL_SILVER,
     LIGHT_TEXT_MUTED, LIGHT_TEXT_SECONDARY,
 };
 use gpui_platform::application;
@@ -87,14 +88,14 @@ impl Render for AvenizeDesktop {
                     .child(
                         div()
                             .text_sm()
-                            .text_color(rgb(LIGHT_TEXT_SECONDARY))
+                            .text_color(rgb(METAL_SILVER))
                             .child("Business OS"),
                     )
                     .child(
                         div()
                             .mt_6()
                             .text_sm()
-                            .text_color(rgb(BRAND_ACCENT))
+                            .text_color(rgb(METAL_GOLD))
                             .child("Workspace"),
                     )
                     .children(DesktopSection::ALL.into_iter().map(|section| {
@@ -153,7 +154,9 @@ impl Render for AvenizeDesktop {
                                     .rounded_lg()
                                     .p_3()
                                     .text_sm()
-                                    .text_color(rgb(BRAND_ACCENT))
+                                    .text_color(rgb(METAL_GOLD))
+                                    .border_1()
+                                    .border_color(rgb(METAL_GOLD))
                                     .child("Preview · Not connected"),
                             ),
                     )
@@ -211,7 +214,7 @@ fn sidebar_item(
     cx: &mut Context<AvenizeDesktop>,
 ) -> impl IntoElement {
     let background = if selected { BRAND_PRIMARY } else { CHROME_SURFACE };
-    let foreground = if selected { CHROME_TEXT } else { CHROME_TEXT_SECONDARY };
+    let foreground = if selected { CHROME_BACKGROUND } else { CHROME_TEXT_SECONDARY };
 
     div()
         .id(section.key())
@@ -229,7 +232,7 @@ fn sidebar_item(
         .rounded_md()
         .border_2()
         .border_color(rgb(background))
-        .bg(rgb(background))
+        .bg(rgb(if selected { BRAND_ACCENT } else { background }))
         .text_color(rgb(foreground))
         .child(section.label())
         // GPUI routes pointer, Enter, and Space activation through on_click.
