@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
 
 // All available tools in the system. `description` is a short, plain-language
 // summary of what the tool does — shown in onboarding + workspace settings so
@@ -99,20 +100,24 @@ type RoleToolAssignment = {
 }
 
 export function useToolAccess(tool: ToolKey): UseToolAccessResult {
-  const { staff } = useAuth()
+  const { staff: authStaff } = useAuth()
+  const businessId = useActiveBusinessId(authStaff)
+  const { activeStaff } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role ?? (businessId === authStaff?.business_id ? authStaff?.role : null)
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const checkAccess = useCallback(async () => {
-    if (!staff) {
+    if (!businessId) {
       setHasAccess(false)
       setLoading(false)
       return
     }
 
     // Owners and admins see everything
-    if (PRIVILEGED_ROLES.includes(staff.role || '')) {
+    if (PRIVILEGED_ROLES.includes(accessRole || '')) {
       setHasAccess(true)
       setLoading(false)
       return
@@ -124,12 +129,13 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       const { data: ent } = await supabase
         .from('business_entitlements')
         .select('features')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .maybeSingle()
       const planTools = derivePlanTools(ent?.features as any)
 
       if (planTools.has(tool)) {
         // Plan allows this tool - check functional role
+        if (!activeStaff?.id) { setHasAccess(false); setLoading(false); return }
         const { data: roleData, error: roleError } = await supabase
           .from('staff_functional_roles')
           .select(`
@@ -138,7 +144,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
               functional_role_tools (tool_key)
             )
           `)
-          .eq('staff_id', staff.id)
+          .eq('staff_id', activeStaff.id)
 
         if (roleError) {
           // Table might not exist yet - fall back to plan-only
@@ -173,13 +179,13 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       setError(null)
     } catch (err) {
       console.error('Error checking tool access:', err)
-      // On error, be permissive (staff can see tools) - safer for UX
-      setHasAccess(true)
+      // Fail closed when active-business authorization cannot be resolved.
+      setHasAccess(false)
       setError('Failed to check tool access')
     } finally {
       setLoading(false)
     }
-  }, [staff, tool])
+  }, [businessId, activeStaff?.id, accessRole, tool])
 
   useEffect(() => {
     checkAccess()
@@ -190,19 +196,23 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
 
 // Hook to get all tools the current user can access
 export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
-  const { staff } = useAuth()
+  const { staff: authStaff } = useAuth()
+  const businessId = useActiveBusinessId(authStaff)
+  const { activeStaff } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role ?? (businessId === authStaff?.business_id ? authStaff?.role : null)
   const [tools, setTools] = useState<ToolKey[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!staff) {
+    if (!businessId) {
       setTools([])
       setLoading(false)
       return
     }
 
     // Owners and admins see everything
-    if (PRIVILEGED_ROLES.includes(staff.role || '')) {
+    if (PRIVILEGED_ROLES.includes(accessRole || '')) {
       setTools(TOOLS.map(t => t.key))
       setLoading(false)
       return
@@ -214,9 +224,12 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
       const { data: ent } = await supabase
         .from('business_entitlements')
         .select('features')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .maybeSingle()
       const planTools = derivePlanTools(ent?.features as any)
+
+      // Without a direct staff row there is no functional-role identity; fail closed.
+      if (!activeStaff?.id) { setTools([]); setLoading(false); return }
 
       // Get functional role tools
       supabase
@@ -226,7 +239,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
             functional_role_tools (tool_key)
           )
         `)
-        .eq('staff_id', staff.id)
+        .eq('staff_id', activeStaff.id)
         .then(({ data, error }) => {
           if (error) {
             setTools(Array.from(planTools))
@@ -246,7 +259,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
           setLoading(false)
         })
     })()
-  }, [staff])
+  }, [businessId, activeStaff?.id, accessRole])
 
   return { tools, loading }
 }
