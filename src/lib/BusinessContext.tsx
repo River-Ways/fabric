@@ -79,30 +79,35 @@ export function resolveActiveBusinessId(
 }
 
 async function loadAccessibleBusinesses(): Promise<{ rows: AccessibleBusiness[]; error: string | null }> {
-  const { data, error: rpcError } = await supabase.rpc('get_current_accessible_businesses')
-  if (rpcError) {
-    console.error('Accessible business lookup failed:', rpcError)
+  try {
+    const { data, error: rpcError } = await supabase.rpc('get_current_accessible_businesses')
+    if (rpcError) throw rpcError
+
+    const rows = normalizeAccessibleBusinesses((Array.isArray(data) ? data : []) as AccessibleBusiness[])
+    if (!rows.length) return { rows, error: null }
+
+    // Business names are display metadata only. The access set comes solely
+    // from the authenticated server-side RPC above.
+    const ids = rows.map((row) => row.business_id)
+    const { data: businesses, error: businessError } = await supabase
+      .from('businesses')
+      .select('id, name, entity_type')
+      .in('id', ids)
+    if (businessError) {
+      console.warn('Business display metadata lookup failed:', businessError)
+    }
+    const nameMap = new Map((businesses ?? []).map((business: any) => [business.id, business] as const))
+    return {
+      rows: rows.map((row) => ({
+        ...row,
+        name: nameMap.get(row.business_id)?.name,
+        entity_type: nameMap.get(row.business_id)?.entity_type,
+      })),
+      error: null,
+    }
+  } catch (lookupError) {
+    console.error('Accessible business lookup failed:', lookupError)
     return { rows: [], error: 'Your business memberships could not be verified. Retry before continuing.' }
-  }
-
-  const rows = normalizeAccessibleBusinesses((Array.isArray(data) ? data : []) as AccessibleBusiness[])
-  if (!rows.length) return { rows, error: null }
-
-  // Business names are display metadata only. The access set comes solely
-  // from the authenticated server-side RPC above.
-  const ids = rows.map((row) => row.business_id)
-  const { data: businesses } = await supabase
-    .from('businesses')
-    .select('id, name, entity_type')
-    .in('id', ids)
-  const nameMap = new Map((businesses ?? []).map((business: any) => [business.id, business] as const))
-  return {
-    rows: rows.map((row) => ({
-      ...row,
-      name: nameMap.get(row.business_id)?.name,
-      entity_type: nameMap.get(row.business_id)?.entity_type,
-    })),
-    error: null,
   }
 }
 
