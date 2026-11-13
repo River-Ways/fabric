@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildNrsInvoicePayload, type BuildNrsInvoicePayloadInput } from '../../../src/lib/finance/nrsInvoicePayload'
 
 const base: BuildNrsInvoicePayloadInput = {
-  nrsBusinessId: '6dj03c76-1d83-4a39-a4de-51bd70547aef',
+  nrsBusinessId: '6d103c76-1d83-4a39-a4de-51bd70547aef',
   serviceId: '94ND90NR',
   invoiceNumber: 'INV001',
   issueDate: '2026-11-13',
