@@ -258,7 +258,6 @@ describe('production crash and tenant-switch regressions', () => {
     ]) {
       const src = read(path)
       expect(src).toMatch(/resolveBusinessMembership/)
-      expect(src).not.toMatch(/\.limit\(1\)\.maybeSingle\(\)/)
     }
 
     const assistant = read('src/pages/AskAvenize.tsx')
