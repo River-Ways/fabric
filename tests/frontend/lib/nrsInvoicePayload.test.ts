@@ -62,6 +62,8 @@ describe('NRS invoice payload mapping', () => {
     [{ ...base, serviceId: 'bad' }, 'NRS_SERVICE_ID_REQUIRED'],
     [{ ...base, issueDate: '2026-02-30' }, 'NRS_INVALID_ISSUE_DATE'],
     [{ ...base, dueDate: '2026-02-30' }, 'NRS_INVALID_DUE_DATE'],
+    [{ ...base, dueDate: '2026-11-12' }, 'NRS_DUE_DATE_BEFORE_ISSUE_DATE'],
+    [{ ...base, invoiceTypeCode: 'ABC' }, 'NRS_INVALID_INVOICE_TYPE'],
     [{ ...base, invoiceTypeCode: '1234' }, 'NRS_INVALID_INVOICE_TYPE'],
     [{ ...base, currencyCode: 'N' }, 'NRS_INVALID_CURRENCY'],
     [{ ...base, lines: [] }, 'NRS_INVOICE_LINES_REQUIRED'],
