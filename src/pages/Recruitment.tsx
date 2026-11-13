@@ -81,7 +81,8 @@ export default function RecruitmentPage() {
   const [activeTab, setActiveTab] = useState<'postings' | 'applications'>('postings')
   const [postings, setPostings] = useState<JobPosting[]>([])
   const [applications, setApplications] = useState<JobApplication[]>([])
-  const [,setStages] = useState<RecruitmentStage[]>([])
+  const [stages, setStages] = useState<RecruitmentStage[]>([])
+  const [newStageName, setNewStageName] = useState('')
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -177,7 +178,7 @@ export default function RecruitmentPage() {
         .eq('business_id', staff.business_id)
         .order('stage_order')
 
-      if (data) setStages(data)
+      if (data) setStages(data.sort((a, b) => a.stage_order - b.stage_order))
     } catch (error) {
       console.error('Error fetching stages:', error)
     }
@@ -304,6 +305,56 @@ export default function RecruitmentPage() {
     } catch (error) {
       console.error('Error deleting posting:', error)
       showToast('Failed to delete posting', 'error')
+    }
+  }
+
+  async function createRecruitmentStage() {
+    if (!staff?.business_id || !canManage) return
+    const name = newStageName.trim()
+    if (!name || name.length > 80) {
+      showToast('Enter a stage name of 1–80 characters', 'error')
+      return
+    }
+    if (stages.some(stage => stage.name.trim().toLowerCase() === name.toLowerCase())) {
+      showToast('That recruitment stage already exists', 'error')
+      return
+    }
+    try {
+      const { error } = await supabase.from('recruitment_stages').insert({
+        business_id: staff.business_id,
+        name,
+        stage_order: stages.reduce((max, stage) => Math.max(max, stage.stage_order), 0) + 1,
+      })
+      if (error) throw error
+      setNewStageName('')
+      await fetchStages()
+      showToast('Recruitment stage created', 'success')
+    } catch (error) {
+      console.error('Error creating recruitment stage:', error)
+      showToast('Failed to create recruitment stage', 'error')
+    }
+  }
+
+  async function updateApplicationStage(id: string, stageId: string) {
+    const application = applications.find(item => item.id === id)
+    const allowedJobIds = postings.map(posting => posting.id)
+    if (!application || !allowedJobIds.includes(application.job_id) ||
+        (stageId && !stages.some(stage => stage.id === stageId))) {
+      showToast('Application or requested stage is not valid for this business', 'error')
+      return
+    }
+    try {
+      const { error } = await supabase
+        .from('job_applications')
+        .update({ stage_id: stageId || null })
+        .eq('id', id)
+        .eq('job_id', application.job_id)
+      if (error) throw error
+      showToast('Recruitment pipeline stage updated', 'success')
+      await fetchApplications()
+    } catch (error) {
+      console.error('Error updating application stage:', error)
+      showToast('Failed to update recruitment stage', 'error')
     }
   }
 
