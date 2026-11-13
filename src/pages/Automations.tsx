@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useActiveBusinessId } from '../lib/BusinessContext'
@@ -83,6 +83,7 @@ export default function Automations() {
     // Feature flag gating - automations are behind a flag, defaulted off for beta
   const automationsEnabled = useFeatureFlag(FEATURE_FLAG_KEYS.AUTOMATIONS)
 
+const loadGenerationRef = useRef(0)
 const [automations, setAutomations] = useState<Automation[]>([])
   const [runs, setRuns] = useState<Run[]>([])
   const [loading, setLoading] = useState(true)
@@ -106,6 +107,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
   }, [showBuilder, businessId])
 
   const load = async () => {
+    const generation = ++loadGenerationRef.current
     if (!businessId || !staff?.user_id) {
       setAutomations([])
       setRuns([])
@@ -122,9 +124,11 @@ const [automations, setAutomations] = useState<Automation[]>([])
       const scopedAutomations = (autoData || []) as Automation[]
       setAutomations(scopedAutomations)
       setActiveStaffId(activeStaff?.id ?? null)
+      if (generation !== loadGenerationRef.current) return
       const automationIds = scopedAutomations.map(a => a.id)
       if (automationIds.length) {
         const { data: runsData } = await supabase.from('automation_runs').select('*').in('automation_id', automationIds).order('executed_at', { ascending: false }).limit(50)
+        if (generation !== loadGenerationRef.current) return
         setRuns((runsData || []) as Run[])
       } else {
         setRuns([])
