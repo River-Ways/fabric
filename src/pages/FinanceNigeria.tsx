@@ -154,7 +154,7 @@ export default function FinanceNigeria() {
       const { data: payData, error: payError } = await supabase
         .from('payments')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', activeBusinessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
@@ -187,7 +187,7 @@ export default function FinanceNigeria() {
   }
 
   const createInvoice = async () => {
-    if (!activeBusinessId || !staff?.id) return
+    if (!activeBusinessId || !staff) return
     if (!canCreateInvoice) {
       showToast('You do not have permission to create invoices', 'error')
       return
