@@ -36,16 +36,15 @@ serve(async (req) => {
   const { data: userData, error: userError } = await userClient.auth.getUser()
   if (userError || !userData.user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
-  const { data: staffRows, error: staffError } = await admin.from('staff').select('id,business_id,is_active,active,role').eq('user_id', userData.user.id).limit(1)
-  if (staffError) return json({ error: 'Unable to resolve membership' }, 500, corsHeaders)
-  const staff = staffRows?.[0]
-  if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, corsHeaders)
-  if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can send campaigns' }, 403, corsHeaders)
-
   const parsedBody = await parseStrictJsonObject(req)
   if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, corsHeaders)
   const body = parsedBody.value
-  if (rejectUnknownFields(body, ['campaignId']).length) return json({ error: 'Unknown request fields' }, 400, corsHeaders)
+  if (rejectUnknownFields(body, ['campaignId', 'business_id']).length) return json({ error: 'Unknown request fields' }, 400, corsHeaders)
+
+  const resolution = await resolveActiveStaffMembership(userClient, userData.user.id, body.business_id)
+  if (!resolution.membership) return json({ error: resolution.error }, resolution.status, corsHeaders)
+  const staff = resolution.membership
+  if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can send campaigns' }, 403, corsHeaders)
   const campaignId = typeof body.campaignId === 'string' ? body.campaignId.trim() : ''
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(campaignId)) return json({ error: 'campaignId is invalid' }, 400, corsHeaders)
 
