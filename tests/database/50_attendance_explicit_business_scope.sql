@@ -86,6 +86,8 @@ DECLARE
   v_stale_b uuid := 'ea000000-0000-7000-8000-000000000009';
   v_stale_a uuid := 'ea000000-0000-7000-8000-000000000010';
   v_stale_b_2 uuid := 'ea000000-0000-7000-8000-000000000011';
+  v_stale_b_3 uuid := 'ea000000-0000-7000-8000-000000000021';
+  v_stale_b_4 uuid := 'ea000000-0000-7000-8000-000000000022';
   v_closed_at timestamptz;
   v_repaired integer;
 BEGIN
@@ -120,11 +122,29 @@ BEGIN
       RAISE NOTICE 'PASS: multi-business stale recovery requires explicit business id';
   END;
 
+  -- Seed multiple abandoned sessions to prove check-in repairs all of them,
+  -- not merely the newest row, before opening today's session.
+  INSERT INTO public.attendance_records(
+    id, staff_id, business_id, date, check_in_at, check_in, status, check_out_at
+  ) VALUES
+    (v_stale_b_3, 'ea000000-0000-7000-8000-000000000007', 'ea000000-0000-7000-8000-000000000003',
+     current_date - 5, now() - interval '40 hours', time '06:00', 'present', NULL),
+    (v_stale_b_4, 'ea000000-0000-7000-8000-000000000007', 'ea000000-0000-7000-8000-000000000003',
+     current_date - 6, now() - interval '50 hours', time '05:00', 'present', NULL)
+  ON CONFLICT (id) DO NOTHING;
+
   v_result := public.clock_in_staff(
     p_client_event_id => 'ea000000-0000-7000-8000-000000000013',
     p_business_id => 'ea000000-0000-7000-8000-000000000003'
   );
   v_attendance_id := (v_result->>'attendance_id')::uuid;
+  IF EXISTS (
+    SELECT 1 FROM public.attendance_records
+    WHERE id IN (v_stale_b_3, v_stale_b_4) AND check_out_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: check-in left a historical abandoned session open';
+  END IF;
+
   IF v_attendance_id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.attendance_records ar
     WHERE ar.id = v_attendance_id
