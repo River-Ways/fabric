@@ -440,3 +440,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'
       - name: Require risk, customer impact, compatibility, verification and recovery
         run: python3 scripts/check_pr_change_contract.py
+      - name: Test repository engineering governance contract
+        run: python3 -m unittest discover -s tests -p 'test_engineering_governance.py'
+      - name: Enforce repository engineering governance contract
+        run: python3 scripts/governance/avenize_governance.py engineering
