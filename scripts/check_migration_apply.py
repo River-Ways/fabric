@@ -58,7 +58,10 @@ SELECT CASE WHEN
     FROM pg_type t
     JOIN pg_namespace n ON n.oid = t.typnamespace
     WHERE n.nspname = 'public'
-      AND t.typtype IN ('d', 'e', 'r', 'm')
+      AND t.typtype IN ('b', 'c', 'd', 'e', 'r', 'm')
+      -- Ignore automatically generated array types, but catch user-defined base
+      -- and standalone composite types.
+      AND (t.typelem = 0 OR t.typtype <> 'b')
       AND NOT EXISTS (
         SELECT 1 FROM pg_depend d
         WHERE d.classid = 'pg_type'::regclass
@@ -70,11 +73,35 @@ SELECT CASE WHEN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.proname <> 'update_updated_at_column'
+      -- Exclude only the exact zero-argument CI shim, not arbitrary overloads
+      -- that happen to share its name.
+      AND p.oid IS DISTINCT FROM to_regprocedure('public.update_updated_at_column()')
       AND NOT EXISTS (
         SELECT 1 FROM pg_depend d
         WHERE d.classid = 'pg_proc'::regclass
           AND d.objid = p.oid AND d.deptype = 'e'
+      )
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM pg_collation c
+    JOIN pg_namespace n ON n.oid = c.collnamespace
+    WHERE n.nspname = 'public'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_collation'::regclass
+          AND d.objid = c.oid AND d.deptype = 'e'
+      )
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM pg_operator o
+    JOIN pg_namespace n ON n.oid = o.oprnamespace
+    WHERE n.nspname = 'public'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_operator'::regclass
+          AND d.objid = o.oid AND d.deptype = 'e'
       )
   )
 THEN 1 ELSE 0 END
@@ -136,9 +163,9 @@ def assert_fresh_database() -> None:
     """Refuse to run against a database containing pre-existing app objects.
 
     Checking only two sentinel tables misses partial/foreign schemas that have
-    created another table, enum/domain, or routine. Inspect public relations,
-    application types and non-extension routines instead. The CI shim's one
-    helper function is explicitly excluded.
+    created another relation, type, collation, operator, or routine. Inspect
+    public application objects and exclude only extension-owned objects plus
+    the exact zero-argument helper installed by the CI shim.
     """
     result = subprocess.run(
         ["psql", "-tAc", FRESHNESS_QUERY],
