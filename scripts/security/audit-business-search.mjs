@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 
 const migration = readFileSync('supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_search_explicit_scope.sql', 'utf8')
+const membershipResolver = readFileSync('supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_accessible_businesses_active_flags.sql', 'utf8')
 const palette = readFileSync('src/components/CommandPalette.tsx', 'utf8')
 const wrapper = readFileSync('src/lib/businessOS.ts', 'utf8')
 const ask = readFileSync('supabase/functions/ask-avenize/index.ts', 'utf8')
@@ -20,6 +21,10 @@ if (!/p_business_id\s+UUID\s+DEFAULT\s+NULL/i.test(migration)
 if (!/REVOKE ALL ON FUNCTION public\.business_search\(text,text\[\],integer,uuid\) FROM PUBLIC, anon/i.test(migration)
   || !/GRANT EXECUTE ON FUNCTION public\.business_search\(text,text\[\],integer,uuid\) TO authenticated/i.test(migration)) {
   failures.push('search RPC must be authenticated-only')
+}
+if (!/COALESCE\(s\.active, true\)/i.test(membershipResolver)
+  || !/COALESCE\(s\.is_active, true\)/i.test(membershipResolver)) {
+  failures.push('accessible-business resolver must match nullable active-flag semantics')
 }
 if (!/p_business_id:\s*businessId\s*\?\?\s*null/.test(wrapper)
   || !/businessSearch\(q,\s*undefined,\s*20,\s*activeBusinessId\)/.test(palette)) {
