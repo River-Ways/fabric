@@ -170,6 +170,21 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: target-business leave approval or balance update did not persist';
   END IF;
 
+  -- Negative state-transition control: an approved leave request cannot
+  -- be approved twice or increment the balance a second time.
+  BEGIN
+    PERFORM public.approve_leave_request(
+      'e7000000-0000-7000-8000-000000000013',
+      'e7000000-0000-7000-8000-000000000008',
+      'duplicate approval attempt'
+    );
+    RAISE EXCEPTION 'TEST FAIL: already-approved leave request was approved again'
+      USING ERRCODE='P0001';
+  EXCEPTION
+    WHEN SQLSTATE '23514' THEN
+      RAISE NOTICE 'PASS: non-pending leave approval is rejected';
+  END;
+
   PERFORM public.approve_expense_claim(
     'e7000000-0000-7000-8000-000000000014',
     'e7000000-0000-7000-8000-000000000008',
