@@ -52,7 +52,7 @@ Deno.test('organization-scope access works without fabricating a staff row', asy
   assertEquals('membership' in result ? result.membership.hasDirectStaffMembership : true, false)
 })
 
-Deno.test('organization authority wins when direct and organization scopes duplicate one business', async () => {
+Deno.test('organization-scope metadata wins when both scopes cover one business', async () => {
   const rows = [access(a, 'staff', 'direct_membership'), access(a, 'group_admin', 'organization_scope')]
   const forward = await resolveActiveStaffMembership(clientWith(rows, [staff(a)]), 'user-1', a)
   const reverse = await resolveActiveStaffMembership(clientWith([...rows].reverse(), [staff(a)]), 'user-1', a)
