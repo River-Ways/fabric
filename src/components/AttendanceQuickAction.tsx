@@ -237,7 +237,7 @@ export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: 
           showToast('This session exceeded the 24-hour maximum. Resolve the stale session to stop the timer.', 'error')
           await load()
         } else {
-          showToast(message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
+          showToast(message.includes('BUSINESS_ID_REQUIRED') || message.includes('AMBIGUOUS_STAFF_MEMBERSHIP') ? 'Select one of your active businesses and try again.' : message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
         }
       }
     } finally {
