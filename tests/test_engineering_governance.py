@@ -49,11 +49,11 @@ FIXTURES = {
         "test_recovery_must_be_addressed\n"
     ),
     "tests/test_engineering_governance.py": (
-        "class EngineeringChangeContractTests\\n"
-        "test_complete_contract_passes\\n"
-        "test_missing_required_asset_fails_closed\\n"
-        "test_missing_ci_enforcement_fails_closed\\n"
-        "test_missing_enforcement_registry_rule_fails_closed\\n"
+        "class EngineeringChangeContractTests "
+        "test_complete_contract_passes "
+        "test_missing_required_asset_fails_closed "
+        "test_missing_ci_enforcement_fails_closed "
+        "test_missing_enforcement_registry_rule_fails_closed "
     ),
     ".github/workflows/ci.yml": (
         "change-contract:\n"
