@@ -57,14 +57,20 @@ def validate_body(body: str) -> list[str]:
 
     for field in ("Accountable owner:", "Implementing author/agent:"):
         if classification and not re.search(
-            rf"(?im)^\s*-?\s*{re.escape(field)}\s*(?!<!--)(?:\S.*)$",
+            rf"(?im)^[ \t]*-?[ \t]*{re.escape(field)}[ \t]*\S.*$",
             classification,
         ):
             errors.append(f"Change classification must provide {field}.")
 
     verification = meaningful(found.get("Verification performed", ""))
-    if verification and not re.search(r"(?i)\b(PASS|FAIL|BLOCKED|NOT RUN|UNKNOWN|NOT APPLICABLE)\b", verification):
-        errors.append("Verification performed must state explicit evidence status (PASS/FAIL/BLOCKED/NOT RUN/UNKNOWN/NOT APPLICABLE).")
+    verification_rows = [
+        line for line in verification.splitlines()
+        if re.search(r"(?i)\b(PASS|FAIL|BLOCKED|NOT RUN|UNKNOWN|NOT APPLICABLE)\b", line)
+        and not re.search(r"(?i)\b(Result|status)\b", line)
+        and not re.match(r"^\s*\|?\s*:?-{3,}", line)
+    ]
+    if verification and not verification_rows:
+        errors.append("Verification performed must include at least one evidence row with an explicit status (PASS/FAIL/BLOCKED/NOT RUN/UNKNOWN/NOT APPLICABLE).")
 
     recovery = meaningful(found.get("Rollout and recovery", ""))
     if recovery and not re.search(r"(?i)\b(rollback|forward.recover|not applicable|not required)\b", recovery):
