@@ -34,7 +34,7 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
-  const { activeBusinessId, accessibleBusinesses, loading: businessContextLoading } = useBusiness()
+  const { activeBusinessId, loading: businessContextLoading } = useBusiness()
   const searchSeq = useRef(0)
 
   useEffect(() => {
