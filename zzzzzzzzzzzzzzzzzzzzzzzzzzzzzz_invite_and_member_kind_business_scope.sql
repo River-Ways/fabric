@@ -259,6 +259,7 @@ BEGIN
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.create_invite(text,text,text,uuid,integer)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.set_member_kind(uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.create_invite(text,text,text,uuid,integer)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.set_member_kind(uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated invite/member-kind execute grants were lost';
   END IF;
