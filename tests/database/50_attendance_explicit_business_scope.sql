@@ -155,6 +155,16 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: clock-in did not write to the selected business staff row';
   END IF;
 
+  IF (
+    SELECT count(*) FROM public.attendance_records
+    WHERE staff_id = 'ea000000-0000-7000-8000-000000000007'
+      AND business_id = 'ea000000-0000-7000-8000-000000000003'
+      AND check_in_at IS NOT NULL
+      AND check_out_at IS NULL
+  ) <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: check-in did not restore the single-open-session invariant';
+  END IF;
+
   INSERT INTO public.attendance_records(
     id, staff_id, business_id, date, check_in_at, check_in, status, check_out_at
   ) VALUES
