@@ -200,12 +200,13 @@ export function useActiveStaff() {
     supabase.from('staff').select('*')
       .eq('user_id', staff.user_id)
       .eq('business_id', businessId)
-      .eq('active', true)
-      .eq('is_active', true)
-      .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return
-        setActiveStaff(error ? null : (data as Staff | null))
+        // Match SQL's COALESCE(active, true) AND COALESCE(is_active, true)
+        // contract for legacy rows; duplicate active rows remain fail-closed.
+        const activeRows = (Array.isArray(data) ? data : [])
+          .filter((row: any) => row.active !== false && row.is_active !== false)
+        setActiveStaff(error || activeRows.length !== 1 ? null : (activeRows[0] as Staff))
         setLoading(false)
       })
     return () => { cancelled = true }
