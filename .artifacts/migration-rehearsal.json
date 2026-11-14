@@ -1,0 +1,582 @@
+{
+  "schema": "avenize.migration-rehearsal.v1",
+  "automation": "C",
+  "run_date_utc": "2026-11-14",
+  "run_started_epoch": 1794639761,
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "candidate_branch": "main",
+  "clone": "depth-1 clone of https://github.com/akinsify00511-cpu/fabric.git",
+  "verdict": "NOT CERTIFIED",
+  "claim_status": "blocked",
+  "tool_versions": {
+    "python": "3.13.15",
+    "bash": "5.2.37",
+    "git": "2.47.3",
+    "docker_cli": "29.9.3",
+    "postgres_image": "postgres:15",
+    "postgres_server": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1)"
+  },
+  "database": {
+    "engine": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1), postgres:15 docker image",
+    "provision": "disposable local container 'avenize-rehearsal', host port 55432; scratch databases 'avenize_reh_main' (fresh apply then replay), 'avenize_reh_fresh' (fresh surface), 'avenize_reh_missing' (missing-object fixture); repo mounted read-only",
+    "production_contact": false,
+    "production_credential_read": false,
+    "note": "No production database or Supabase project was contacted. SUPABASE_DB_URL and all production credentials were deliberately not read or used."
+  },
+  "input_hashes_sha256": {
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee"
+  },
+  "migration_count": 466,
+  "steps": {
+    "probe_database_presence": {
+      "result": "PASS",
+      "detail": "pg_isready/psql absent from sandbox; Docker CLI present; a bounded `sudo -n dockerd` started the daemon in-sandbox and psql was supplied from the postgres:15 image via a sudo docker-exec wrapper (no client package installed).",
+      "class": "TEST-CONFIRMED"
+    },
+    "provision_disposable_pg15": {
+      "result": "PASS",
+      "version": "15.20 (Debian 15.20-1.pgdg13+1)",
+      "class": "TEST-CONFIRMED"
+    },
+    "shim_apply": {
+      "result": "PASS",
+      "exit": 0,
+      "file": "tests/database/ci_shim.sql",
+      "sha256": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+      "class": "TEST-CONFIRMED"
+    },
+    "fresh_apply": {
+      "result": "PASS",
+      "exit": 0,
+      "applied": "466/466",
+      "command": "python3 scripts/check_migration_apply.py",
+      "stdout_tail": "Applied 466/466 migrations cleanly. PASS: every migration applies cleanly.",
+      "class": "TEST-CONFIRMED"
+    },
+    "idempotency_replay": {
+      "result": "FAIL",
+      "total": 466,
+      "failures": 92,
+      "command": "psql -v ON_ERROR_STOP=1 -q -f <each migration> (second apply of the same chain)",
+      "class": "TEST-CONFIRMED"
+    },
+    "grant_surface_fresh_vs_replayed": {
+      "result": "FAIL",
+      "detail": "a second apply mutates the privilege surface (service_role grants +704, authenticated grants -54, policies -2)",
+      "class": "TEST-CONFIRMED"
+    },
+    "missing_object_baseline": {
+      "result": "CONFIRMED",
+      "class": "TEST-CONFIRMED"
+    },
+    "prerequisites_privileges": {
+      "result": "PASS",
+      "detail": "extensions ltree, pgcrypto, plpgsql present; roles anon, authenticated, service_role present before dependent objects; 543/543 public tables have RLS enabled",
+      "class": "TEST-CONFIRMED"
+    },
+    "scope_match": {
+      "result": "PASS",
+      "exit": 0,
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "reviewed_entries": 13,
+      "order_and_hashes_match": true,
+      "independent_check": "13==13, order identical, every sha256 re-computed and matched",
+      "class": "TEST-CONFIRMED"
+    },
+    "negative_controls": {
+      "result": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "independent_controls": {
+        "reorder": "exit 5",
+        "drop_one": "exit 5",
+        "hash_mutate": "exit 8",
+        "duplicate": "exit 4",
+        "unapproved_entry": "exit 5",
+        "control_unchanged": "exit 0"
+      },
+      "class": "TEST-CONFIRMED"
+    },
+    "convergence_guards": {
+      "result": "PASS",
+      "passed": 21,
+      "failed": 0,
+      "command": "bash scripts/test_convergence_guards.sh",
+      "class": "TEST-CONFIRMED"
+    },
+    "verifier_negatives": {
+      "result": "PASS",
+      "passed": 8,
+      "failed": 0,
+      "command": "bash scripts/test_verifier_negatives.sh",
+      "class": "TEST-CONFIRMED"
+    },
+    "shadowed_table_definitions": {
+      "result": "PASS",
+      "detail": "74 tables declared more than once; 0 shadowed columns; no new shadowed table definitions",
+      "command": "python3 scripts/check_shadowed_table_definitions.py",
+      "class": "TEST-CONFIRMED"
+    },
+    "shadowed_repair_coverage": {
+      "result": "PASS",
+      "detail": "baseline 330 == committed 330 repair columns; no baseline column removed",
+      "command": "python3 scripts/check_shadowed_repair_coverage.py",
+      "class": "TEST-CONFIRMED"
+    },
+    "schema_drift": {
+      "result": "PASS",
+      "detail": "261 tables, 26 RPCs, 5 storage buckets - all have backing migrations",
+      "command": "python3 scripts/check_schema_drift.py",
+      "class": "TEST-CONFIRMED"
+    },
+    "database_sql_suites": {
+      "result": "BLOCKED",
+      "reason": "tests/database/*.sql suites not run per the environment contract",
+      "class": "BLOCKED"
+    },
+    "github_actions_runner": {
+      "result": "BLOCKED",
+      "reason": "runner_id=0, zero steps = infrastructure BLOCKED, never PASS",
+      "class": "BLOCKED"
+    }
+  },
+  "idempotency": {
+    "total": 466,
+    "clean": 374,
+    "failed": 92,
+    "categories": {
+      "already exists": 87,
+      "not unique": 1,
+      "return type": 3,
+      "SECURITY DEFINER": 1
+    },
+    "failures": [
+      {
+        "migration": "001_initial_schema.sql",
+        "error": "relation \"businesses\" already exists"
+      },
+      {
+        "migration": "002_frontend_compat.sql",
+        "error": "policy \"Projects same business\" for table \"projects\" already exists"
+      },
+      {
+        "migration": "003_social_media.sql",
+        "error": "policy \"Social posts same business\" for table \"social_posts\" already exists"
+      },
+      {
+        "migration": "004_tasks_merit_cashflow.sql",
+        "error": "policy \"Tasks same business\" for table \"tasks\" already exists"
+      },
+      {
+        "migration": "005_chat.sql",
+        "error": "policy \"Channels create\" for table \"channels\" already exists"
+      },
+      {
+        "migration": "006_knowledge_base.sql",
+        "error": "policy \"Spaces visible to business\" for table \"kb_spaces\" already exists"
+      },
+      {
+        "migration": "007_automations.sql",
+        "error": "policy \"Automations view\" for table \"automations\" already exists"
+      },
+      {
+        "migration": "008_support_tickets.sql",
+        "error": "policy \"Tickets visible\" for table \"tickets\" already exists"
+      },
+      {
+        "migration": "009_email_campaigns.sql",
+        "error": "policy \"Contacts view\" for table \"email_contacts\" already exists"
+      },
+      {
+        "migration": "010_accounting.sql",
+        "error": "type \"account_type\" already exists"
+      },
+      {
+        "migration": "011_gamification.sql",
+        "error": "policy \"XP transactions own\" for table \"xp_transactions\" already exists"
+      },
+      {
+        "migration": "012_custom_branding.sql",
+        "error": "policy \"Domains view\" for table \"custom_domains\" already exists"
+      },
+      {
+        "migration": "013_notifications_calendar.sql",
+        "error": "policy \"Preferences own\" for table \"notification_preferences\" already exists"
+      },
+      {
+        "migration": "014_sso_auth.sql",
+        "error": "policy \"SSO Providers view\" for table \"sso_providers\" already exists"
+      },
+      {
+        "migration": "015_api_webhooks.sql",
+        "error": "policy \"Webhooks view\" for table \"webhooks\" already exists"
+      },
+      {
+        "migration": "016_customer_portal.sql",
+        "error": "policy \"Invitations manage\" for table \"portal_invitations\" already exists"
+      },
+      {
+        "migration": "017_requisitions_approvals.sql",
+        "error": "policy \"Categories view\" for table \"requisition_categories\" already exists"
+      },
+      {
+        "migration": "018_time_tracking.sql",
+        "error": "policy \"Time entries view own\" for table \"time_entries\" already exists"
+      },
+      {
+        "migration": "019_reports_analytics.sql",
+        "error": "policy \"Reports view\" for table \"report_definitions\" already exists"
+      },
+      {
+        "migration": "020_events.sql",
+        "error": "policy \"Event types view\" for table \"event_types\" already exists"
+      },
+      {
+        "migration": "021_monitoring.sql",
+        "error": "policy \"Monitors view\" for table \"monitors\" already exists"
+      },
+      {
+        "migration": "022_business_branding.sql",
+        "error": "policy \"Portfolio sections view\" for table \"portfolio_sections\" already exists"
+      },
+      {
+        "migration": "023_company_home_blocks.sql",
+        "error": "relation \"company_home_blocks\" already exists"
+      },
+      {
+        "migration": "025_integrations.sql",
+        "error": "policy \"Users can view own business social integrations\" for table \"social_integrations\" already exists"
+      },
+      {
+        "migration": "026_job_types.sql",
+        "error": "policy \"Users can view own business job types\" for table \"job_types\" already exists"
+      },
+      {
+        "migration": "027_functional_roles.sql",
+        "error": "policy \"Users can view own business functional roles\" for table \"functional_roles\" already exists"
+      },
+      {
+        "migration": "028_business_entitlements.sql",
+        "error": "policy \"Staff can read own business entitlements\" for table \"business_entitlements\" already exists"
+      },
+      {
+        "migration": "029_beta_testing_infrastructure.sql",
+        "error": "policy \"Feature flags readable\" for table \"feature_flags\" already exists"
+      },
+      {
+        "migration": "031_business_infrastructure.sql",
+        "error": "policy \"Staff can access their business branches\" for table \"branches\" already exists"
+      },
+      {
+        "migration": "032_fix_plan_pricing.sql",
+        "error": "policy \"Staff access leave_types\" for table \"leave_types\" already exists"
+      },
+      {
+        "migration": "033_process_workflow_hr.sql",
+        "error": "policy \"Staff access departments\" for table \"departments\" already exists"
+      },
+      {
+        "migration": "034_sales_tax_banking.sql",
+        "error": "policy \"Staff access sales_targets\" for table \"sales_targets\" already exists"
+      },
+      {
+        "migration": "036_notifications_system.sql",
+        "error": "type \"notification_category\" already exists"
+      },
+      {
+        "migration": "037_analytics_events_system.sql",
+        "error": "type \"event_category\" already exists"
+      },
+      {
+        "migration": "038_critical_infrastructure.sql",
+        "error": "policy \"Admins can view audit logs\" for table \"audit_logs\" already exists"
+      },
+      {
+        "migration": "039_operations_backbone.sql",
+        "error": "relation \"idx_teams_business\" already exists"
+      },
+      {
+        "migration": "040_payments_email_whatsapp.sql",
+        "error": "relation \"idx_payment_gateways_business\" already exists"
+      },
+      {
+        "migration": "041_business_insert_policy.sql",
+        "error": "relation \"idx_leads_status\" already exists"
+      },
+      {
+        "migration": "042_push_subscriptions.sql",
+        "error": "relation \"idx_push_subscriptions_user\" already exists"
+      },
+      {
+        "migration": "043_signatures_appointments_schema.sql",
+        "error": "policy \"clients_business_select\" for table \"clients\" already exists"
+      },
+      {
+        "migration": "044_property_vertical_completion.sql",
+        "error": "policy \"owners_business_all\" for table \"property_owners\" already exists"
+      },
+      {
+        "migration": "045_purchase_vendor_workflow.sql",
+        "error": "policy \"vendors_business_all\" for table \"vendors\" already exists"
+      },
+      {
+        "migration": "046_missing_table_backfill.sql",
+        "error": "policy \"e_invoices_business_all\" for table \"e_invoices\" already exists"
+      },
+      {
+        "migration": "053_sso_providers.sql",
+        "error": "policy \"sso_business_select\" for table \"sso_providers\" already exists"
+      },
+      {
+        "migration": "055_timesheets_approval_cycle.sql",
+        "error": "policy \"timesheets_viewable_by_business\" for table \"timesheets\" already exists"
+      },
+      {
+        "migration": "057_multi_currency_and_payment_rails.sql",
+        "error": "policy \"payment_providers_viewable\" for table \"payment_providers\" already exists"
+      },
+      {
+        "migration": "058_business_event_bus.sql",
+        "error": "policy \"business_events_viewable\" for table \"business_events\" already exists"
+      },
+      {
+        "migration": "059_event_emitter_triggers.sql",
+        "error": "trigger \"evt_payment_received_insert\" for relation \"payments\" already exists"
+      },
+      {
+        "migration": "060_context_graph_ontology_trust.sql",
+        "error": "policy \"entity_relationships_viewable\" for table \"entity_relationships\" already exists"
+      },
+      {
+        "migration": "061_observer_exceptions_indexes.sql",
+        "error": "policy \"attention_viewable\" for table \"attention_exceptions\" already exists"
+      },
+      {
+        "migration": "062_simulation_compensation_affordability.sql",
+        "error": "policy \"simulations_viewable\" for table \"simulations\" already exists"
+      },
+      {
+        "migration": "063_intelligence_domains.sql",
+        "error": "trigger \"strategic_objectives_updated_at\" for relation \"strategic_objectives\" already exists"
+      },
+      {
+        "migration": "064_org_memory_authority_multicompany.sql",
+        "error": "policy \"decisions_viewable\" for table \"decisions\" already exists"
+      },
+      {
+        "migration": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+        "error": "policy \"ai_agents_viewable\" for table \"ai_agents\" already exists"
+      },
+      {
+        "migration": "066_control_plane_work_routing_action_protocol.sql",
+        "error": "policy \"control_plane_viewable\" for table \"control_plane_objects\" already exists"
+      },
+      {
+        "migration": "067_ai_guardrails_drift_config_impact.sql",
+        "error": "policy \"aicap_viewable\" for table \"ai_capability_authorities\" already exists"
+      },
+      {
+        "migration": "068_self_audit_reconciliation_incidents_flags.sql",
+        "error": "policy \"audit_viewable\" for table \"self_audit_findings\" already exists"
+      },
+      {
+        "migration": "069_four_reality_persona_intelligence.sql",
+        "error": "policy \"four_reality_viewable\" for table \"four_reality_assessments\" already exists"
+      },
+      {
+        "migration": "070_enforcement_gate.sql",
+        "error": "policy \"enforcement_log_viewable\" for table \"approval_enforcement_logs\" already exists"
+      },
+      {
+        "migration": "072_rls_backfill_cross_tenant_tables.sql",
+        "error": "policy \"recognition business read\" for table \"recognition\" already exists"
+      },
+      {
+        "migration": "074_critical_rls_fix.sql",
+        "error": "policy \"businesses_own_select\" for table \"businesses\" already exists"
+      },
+      {
+        "migration": "075_leads_business_id_and_rls.sql",
+        "error": "policy \"leads_public_insert\" for table \"leads\" already exists"
+      },
+      {
+        "migration": "078_enable_rls_unprotected_tables.sql",
+        "error": "policy \"commission_plans_business\" for table \"commission_plans\" already exists"
+      },
+      {
+        "migration": "084_task_management_enhancements.sql",
+        "error": "policy \"task_comments same business read\" for table \"task_comments\" already exists"
+      },
+      {
+        "migration": "086_metric_registry_and_engine.sql",
+        "error": "policy \"metric_definitions_read\" for table \"metric_definitions\" already exists"
+      },
+      {
+        "migration": "094_okr_engine.sql",
+        "error": "trigger \"key_results_updated_at\" for relation \"key_results\" already exists"
+      },
+      {
+        "migration": "095_risk_register.sql",
+        "error": "trigger \"business_risks_before_insert\" for relation \"business_risks\" already exists"
+      },
+      {
+        "migration": "20260101000001_email_templates.sql",
+        "error": "policy \"Business owners can manage email templates\" for table \"email_templates\" already exists"
+      },
+      {
+        "migration": "20260101000003_sms_tables.sql",
+        "error": "relation \"sms_logs\" already exists"
+      },
+      {
+        "migration": "20260101000004_gap_fill_modules.sql",
+        "error": "policy \"staff_access_legal_contracts\" for table \"legal_contracts\" already exists"
+      },
+      {
+        "migration": "20260101000005_two_flag_module_gate.sql",
+        "error": "policy \"Authenticated read module_plan_tiers\" for table \"module_plan_tiers\" already exists"
+      },
+      {
+        "migration": "20260101000007_usage_telemetry.sql",
+        "error": "policy \"usage_events_read_own\" for table \"usage_events\" already exists"
+      },
+      {
+        "migration": "20260818150000_proactive_digest_alerts.sql",
+        "error": "policy \"business_digest_log_business_all\" for table \"business_digest_log\" already exists"
+      },
+      {
+        "migration": "20260818170000_business_approval_config.sql",
+        "error": "policy \"business_approval_config_read\" for table \"business_approval_config\" already exists"
+      },
+      {
+        "migration": "20260818200000_pricing_engine.sql",
+        "error": "policy \"pricing_tiers_read\" for table \"pricing_tiers\" already exists"
+      },
+      {
+        "migration": "20260818260000_profitability_decomposition.sql",
+        "error": "function name \"profitability_leakage\" is not unique"
+      },
+      {
+        "migration": "20260903150000_production_contract_reconciliation.sql",
+        "error": "cannot change return type of existing function"
+      },
+      {
+        "migration": "20260909234000_thick_core_workflows.sql",
+        "error": "policy \"avenize_workflow_steps_select\" for table \"avenize_workflow_steps\" already exists"
+      },
+      {
+        "migration": "20260909234500_thick_core_finance_governance.sql",
+        "error": "policy \"avenize_bank_accounts_select\" for table \"avenize_bank_accounts\" already exists"
+      },
+      {
+        "migration": "20260909235000_thick_core_migration_and_localization.sql",
+        "error": "policy \"avenize_import_jobs_select\" for table \"avenize_import_jobs\" already exists"
+      },
+      {
+        "migration": "20260909235500_thick_core_hr_payroll_compliance.sql",
+        "error": "policy \"avenize_payroll_runs_select\" for table \"avenize_payroll_runs\" already exists"
+      },
+      {
+        "migration": "20260914175438_20260914190000_harden_storage_object_boundaries.sql",
+        "error": "policy \"documents_business_read\" for table \"objects\" already exists"
+      },
+      {
+        "migration": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
+        "error": "policy \"meeting_chat_member_select\" for table \"meeting_chat_messages\" already exists"
+      },
+      {
+        "migration": "20260927051301_live_chat_management_boundary.sql",
+        "error": "policy \"chat_conversations_update_manager\" for table \"chat_conversations\" already exists"
+      },
+      {
+        "migration": "20260927051326_live_chat_message_edit_boundary.sql",
+        "error": "policy \"chat_messages_update_own_or_manager\" for table \"chat_messages\" already exists"
+      },
+      {
+        "migration": "20261003150600_native_decision_audit_log.sql",
+        "error": "policy \"decision_audit_log_viewable\" for table \"decision_audit_log\" already exists"
+      },
+      {
+        "migration": "20261007120000_twenty_structural_crm_primitives.sql",
+        "error": "policy \"Business staff can view object metadata\" for table \"business_objects\" already exists"
+      },
+      {
+        "migration": "998_create_all_missing_tables.sql",
+        "error": "cannot change return type of existing function"
+      },
+      {
+        "migration": "zz_rpc_role_authorization_closure.sql",
+        "error": "cannot change return type of existing function"
+      },
+      {
+        "migration": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+        "error": "policy \"handoffs_insert\" for table \"handoffs\" already exists"
+      },
+      {
+        "migration": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+        "error": "policy \"channels_select\" for table \"channels\" already exists"
+      },
+      {
+        "migration": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+        "error": "tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard"
+      }
+    ]
+  },
+  "rls_surface_before_after": {
+    "fresh_db": "avenize_reh_fresh (full chain, first apply)",
+    "replayed_db": "avenize_reh_main (full chain replayed)",
+    "policies": {
+      "fresh": 1093,
+      "replayed": 1091
+    },
+    "tables_rls_on": {
+      "fresh": 543,
+      "replayed": 543
+    },
+    "grants_service_role": {
+      "fresh": 1521,
+      "replayed": 2225
+    },
+    "grants_authenticated": {
+      "fresh": 1997,
+      "replayed": 1943
+    },
+    "deltas": {
+      "grants_service_role": 704,
+      "grants_authenticated": -54,
+      "policies": -2
+    }
+  },
+  "missing_object_scenario": {
+    "description": "an existing table declared with CREATE TABLE IF NOT EXISTS is a silent no-op and never adds the missing columns",
+    "fixture": "CREATE TABLE demo_widgets(id,name); then CREATE TABLE IF NOT EXISTS demo_widgets(id,name,category,created_at)",
+    "result": "AFTER_IF_NOT_EXISTS=id,name (columns category,created_at NOT created - silent no-op CONFIRMED); AFTER_ALTER=id,name,category,created_at (ALTER TABLE ADD COLUMN IF NOT EXISTS repairs)",
+    "class": "TEST-CONFIRMED"
+  },
+  "scope_match": {
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit": 0,
+    "reviewed_apply_set": [
+      "20260824200000_meeting_lifecycle_compliance.sql",
+      "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "20261008200000_shadowed_schema_column_repair.sql",
+      "20261008200500_shadowed_column_repair.sql",
+      "20261010100000_email_events_processing_claim.sql",
+      "20261016120000_convergence_residual_column_repair.sql",
+      "zzzaaa_demand_capture.sql",
+      "zzzc_my_security_events.sql",
+      "zzzzzz_capture_emitter.sql",
+      "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+      "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql",
+      "zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql"
+    ]
+  },
+  "blocker": {
+    "summary": "Migration chain is NOT idempotent: a second apply of the same chain fails on 92/466 migrations and mutates the privilege surface (service_role grants +704, authenticated grants -54, policies -2). The missing-object silent-no-op defect is confirmed. Neither is repaired here (the chain is the artifact under test, not the thing to fix).",
+    "independent_of": "No production contact; no migration or approved-plan edit."
+  }
+}
