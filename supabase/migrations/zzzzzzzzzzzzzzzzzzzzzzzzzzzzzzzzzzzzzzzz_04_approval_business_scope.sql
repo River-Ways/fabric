@@ -78,7 +78,7 @@ BEGIN
   FOR UPDATE;
 
   IF v_request.id IS NULL OR v_request.status IS DISTINCT FROM 'pending' THEN
-    RAISE EXCEPTION 'Leave request is not pending';
+    RAISE EXCEPTION 'Leave request is not pending' USING ERRCODE='23514';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.staff s
