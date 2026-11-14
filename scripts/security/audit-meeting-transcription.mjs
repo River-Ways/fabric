@@ -10,6 +10,8 @@ if (!/from\(['"]meeting_media['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq
 if (!/from\(['"]meetings['"]\).*?eq\(['"]business_id['"],\s*staff\.business_id\)/s.test(source)) failures.push('transcription must verify meeting tenant ownership')
 if (!/select\(['"]id,business_id,staff_id['"]\)/.test(source) || !/meeting\.staff_id\s*!==\s*staff\.id/.test(source)) failures.push('transcription must identify and authorize the meeting organizer')
 if (!/from\(['"]meeting_participants['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq\(['"]staff_id['"],\s*staff\.id\)/s.test(source)) failures.push('non-organizer transcription requests must prove explicit staff participation')
+if (!/update\(\{transcript_status:\s*['"]processing['"]\}\)[\s\S]*?\.eq\(['"]business_id['"],\s*staff\.business_id\)[\s\S]*?\.or\(['"]transcript_status\.is\.null,transcript_status\.in\.\(none,queued,pending,failed\)['"]\)/.test(source)) failures.push('transcription must atomically claim an eligible meeting in the selected business')
+if (!/if\(saveError\)\s*\{[\s\S]*?transcript_status:\s*['"]failed['"][\s\S]*?return json/.test(source)) failures.push('failed transcript persistence must release the processing state')
 
 if (failures.length) {
   console.error('SECURITY: meeting transcription audit failed:')
