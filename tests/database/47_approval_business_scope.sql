@@ -169,6 +169,21 @@ BEGIN
      OR v_expense_approver IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008' THEN
     RAISE EXCEPTION 'TEST FAIL: target-business expense approval did not persist';
   END IF;
+
+  -- Negative state-transition control: an approved claim cannot be approved
+  -- again, even by a currently authorized manager.
+  BEGIN
+    PERFORM public.approve_expense_claim(
+      'e7000000-0000-7000-8000-000000000014',
+      'e7000000-0000-7000-8000-000000000008',
+      'duplicate approval attempt'
+    );
+    RAISE EXCEPTION 'TEST FAIL: already-approved expense claim was approved again'
+      USING ERRCODE='P0001';
+  EXCEPTION
+    WHEN SQLSTATE '23514' THEN
+      RAISE NOTICE 'PASS: non-pending expense claim approval is rejected';
+  END;
 END
 $positive$;
 
