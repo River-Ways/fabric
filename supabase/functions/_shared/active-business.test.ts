@@ -57,6 +57,15 @@ Deno.test('a business outside the accessible set is denied', async () => {
   assertEquals('error' in result ? result.status : null, 403)
 })
 
+Deno.test('nullable legacy active flags follow the database COALESCE(true) contract', async () => {
+  const legacy = { ...staff(a), active: null, is_active: true }
+  const legacyIsActive = { ...staff(b, 'staff-2'), active: true, is_active: null }
+  const resultA = await resolveActiveStaffMembership(clientWith([access(a)], [legacy]), 'user-1', a)
+  const resultB = await resolveActiveStaffMembership(clientWith([access(b)], [legacyIsActive]), 'user-1', b)
+  assertEquals('membership' in resultA ? resultA.membership.id : null, 'staff-1')
+  assertEquals('membership' in resultB ? resultB.membership.id : null, 'staff-2')
+})
+
 Deno.test('duplicate direct staff rows for one business fail closed', async () => {
   const result = await resolveActiveStaffMembership(clientWith([access(a)], [staff(a, 'staff-1'), staff(a, 'staff-2')]), 'user-1', a)
   assertEquals('error' in result ? result.status : null, 409)
