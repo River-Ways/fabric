@@ -57,7 +57,7 @@ No status may be upgraded from BLOCKED, NOT VERIFIED or OPEN based on documentat
 
 | ID | Task | Priority | Acceptance criteria | Status |
 |---|---|---:|---|---|
-| SEC-01 | Reconcile attack surface and trust boundaries | P0 | Existing threat model, SECURITY DEFINER inventory and RPC attack matrix provide partial coverage; complete route/table/policy/storage/Worker/identity ingress mapping and live reconciliation remain required | PARTIAL; live reconciliation pending |
+| SEC-01 | Reconcile attack surface and trust boundaries | P0 | Existing threat model, SECURITY DEFINER inventory and RPC attack matrix provide partial coverage; complete route/table/policy/storage/Worker/identity ingress mapping and live reconciliation remain required | PARTIAL; source review found inventory heuristics overstate assurance: grant/revoke state is not effective privilege calculation; signature-level grant mapping is absent; identity-pattern matches are not proof of authorization. Generator labels corrected on working branch; catalog-level reconciliation and independent validation remain open |
 | SEC-02 | Tenant isolation regression matrix | P0 | Positive and negative tests across UI/API/RPC/Edge/storage/search/jobs/exports/AI; cross-tenant access denied | PARTIAL; PR #726 requires independent validation |
 | SEC-03 | Privileged identity and secrets lifecycle | P0 | Least privilege, MFA, service identity inventory, rotation/revocation and exposure scans evidenced | PARTIAL |
 | SEC-04 | Red-team authorization and safe test plan | P1 | Written scope, synthetic identities/data, allowed techniques, rate ceilings, stop conditions, evidence handling and production boundary | IMPLEMENTED IN SOURCE; independent review and campaign authorization pending |
@@ -109,6 +109,16 @@ No status may be upgraded from BLOCKED, NOT VERIFIED or OPEN based on documentat
 **Never** merge, deploy, apply production migrations, write production data, change billing or initiate live payment transactions as part of this register without the explicit authorization required by the operating constraints.
 
 ## Evidence ledger
+
+### SEC-01 source review update — 2026-11-14
+
+- Reviewed `scripts/security_inventory.py`, generated `supabase/security/RPC_ATTACK_MATRIX.md`, and `tests/database/04_rls_attack_suite.sql` on `main`.
+- Confirmed scanner limitations: grant and revoke statements are not replayed into effective privilege state; grants are grouped by function name rather than full signature; broad identity-token patterns can produce false assurance; SQL regex parsing is not a PostgreSQL catalog substitute.
+- Working-branch correction removes the generic `token` identity signal and labels output as heuristic triage rather than confirmed vulnerability/authorization proof.
+- This correction does not yet implement signature-accurate privilege reconstruction. Effective grants must be verified from PostgreSQL catalogs on an isolated target before any revoke/grant remediation.
+- CI run `43575373891` and security runs `43575373920`, `43575374028`, `43575373905`: jobs returned `steps: null`; execution not demonstrated. Security battery's Nuclei and ZAP jobs were skipped; no live scan is evidenced.
+- Production database, production data, live attack campaign, main branch and deployment were not touched.
+
 
 For every closed item, append:
 - item ID and acceptance criteria;
