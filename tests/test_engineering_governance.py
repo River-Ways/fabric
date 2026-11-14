@@ -20,6 +20,12 @@ FIXTURES = {
         "## 14. Release stop conditions\n"
     ),
     "governance/AVENIZE-ENGINEERING-IMPLEMENTATION-REGISTER.md": "GOV-06\n",
+    "governance/enforcement-registry.json": (
+        '{"rules":[{"rule_id":"engineering.change.contract","layer":"governing",'
+        '"severity":"P0","blocking":true,'
+        '"validator":"scripts/governance/checks.py::check_engineering_change_contract",'
+        '"verification":"avenize_governance.py:engineering.change.contract"}]}'
+    ),
     ".github/PULL_REQUEST_TEMPLATE.md": (
         "## Change classification\n"
         "## Customer experience protection\n"
@@ -69,7 +75,7 @@ class EngineeringChangeContractTests(unittest.TestCase):
         result = checks.check_engineering_change_contract()
         self.assertEqual(result.status, "PASS")
         self.assertTrue(result.blocking)
-        self.assertEqual(result.detail["files_checked"], 6)
+        self.assertEqual(result.detail["files_checked"], 7)
 
     def test_missing_required_asset_fails_closed(self) -> None:
         (self.root / ".github" / "PULL_REQUEST_TEMPLATE.md").unlink()
@@ -77,6 +83,15 @@ class EngineeringChangeContractTests(unittest.TestCase):
         self.assertEqual(result.status, "FAIL")
         self.assertTrue(result.blocking)
         self.assertIn(".github/PULL_REQUEST_TEMPLATE.md", result.detail["missing_files"])
+
+
+    def test_missing_enforcement_registry_rule_fails_closed(self) -> None:
+        registry = self.root / "governance" / "enforcement-registry.json"
+        registry.write_text('{"rules": []}', encoding="utf-8")
+        result = checks.check_engineering_change_contract()
+        self.assertEqual(result.status, "FAIL")
+        self.assertTrue(result.blocking)
+        self.assertTrue(result.detail["incomplete_files"])
 
     def test_missing_ci_enforcement_fails_closed(self) -> None:
         workflow = self.root / ".github" / "workflows" / "ci.yml"
