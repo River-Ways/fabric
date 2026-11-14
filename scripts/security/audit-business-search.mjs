@@ -6,6 +6,7 @@ const palette = readFileSync('src/components/CommandPalette.tsx', 'utf8')
 const wrapper = readFileSync('src/lib/businessOS.ts', 'utf8')
 const ask = readFileSync('supabase/functions/ask-avenize/index.ts', 'utf8')
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8')
+const securityWorkflow = readFileSync('.github/workflows/asal5-security.yml', 'utf8')
 const failures = []
 
 if (!/DROP FUNCTION IF EXISTS public\.business_search\(text,text\[\],integer\)/i.test(migration)) {
@@ -29,6 +30,9 @@ if (!/p_business_id:\s*staff\.business_id/.test(ask)) {
 }
 if (!workflow.includes('tests/database/52_business_search_explicit_business_scope.sql')) {
   failures.push('explicit business search database regression must run in CI')
+}
+if (!securityWorkflow.includes('scripts/security/audit-business-search.mjs')) {
+  failures.push('business search tenant-boundary audit must run in the ASAL-5 workflow')
 }
 
 if (failures.length) {
