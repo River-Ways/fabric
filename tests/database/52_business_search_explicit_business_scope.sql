@@ -29,8 +29,13 @@ BEGIN
     ('ec000000-0000-7000-8000-000000000005', 'search-multi@probe.test'),
     ('ec000000-0000-7000-8000-000000000006', 'search-single@probe.test'),
     ('ec000000-0000-7000-8000-000000000010', 'search-null-flags@probe.test'),
-    ('ec000000-0000-7000-8000-000000000012', 'search-explicit-inactive@probe.test')
+    ('ec000000-0000-7000-8000-000000000012', 'search-explicit-inactive@probe.test'),
+    ('ec000000-0000-7000-8000-000000000014', 'search-org-only@probe.test')
   ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.organization_memberships (organization_id, user_id, role, is_active)
+  VALUES ('ec000000-0000-7000-8000-000000000001', 'ec000000-0000-7000-8000-000000000014', 'group_admin', true)
+  ON CONFLICT (organization_id, user_id) DO NOTHING;
 
   INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
   VALUES
@@ -121,6 +126,19 @@ BEGIN
      OR jsonb_array_length(v_results) <> 1
      OR v_results->0->>'title' <> 'Search Single' THEN
     RAISE EXCEPTION 'TEST FAIL: single-business legacy search fallback did not resolve uniquely';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'ec000000-0000-7000-8000-000000000014', 'role', 'authenticated')::text,
+    false
+  );
+  v_result := public.business_search('Search Target', ARRAY['staff'], 20, 'ec000000-0000-7000-8000-000000000003');
+  v_results := v_result->'results';
+  IF COALESCE((v_result->>'authorized')::boolean,false) IS NOT TRUE
+     OR jsonb_array_length(v_results) <> 1
+     OR v_results->0->>'title' <> 'Search Target B' THEN
+    RAISE EXCEPTION 'TEST FAIL: organization-scope user could not search an explicitly selected accessible subsidiary';
   END IF;
 
   PERFORM set_config(
