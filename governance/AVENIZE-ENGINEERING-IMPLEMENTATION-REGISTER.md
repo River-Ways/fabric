@@ -47,7 +47,7 @@ No status may be upgraded from BLOCKED, NOT VERIFIED or OPEN based on documentat
 |---|---|---:|---|---|
 | GOV-01 | Publish parent Engineering Excellence Standard | P0 | Approved scope, authority boundaries, risk tiers, lifecycle, evidence vocabulary and links to canonical standards | IMPLEMENTED on working branch; PR review pending |
 | GOV-02 | Establish protected main rules | P0 | Require PRs; block force pushes/deletion; require current review and named status checks; verify settings by read-back | OPEN · repository settings action |
-| GOV-03 | Add CODEOWNERS and risk-aware PR template | P0 | Sensitive paths have accountable owners; PR template requires impact, tier, tests, compatibility, recovery and evidence | OPEN |
+| GOV-03 | Reconcile CODEOWNERS and risk-aware PR template | P0 | Existing `.github/CODEOWNERS` assigns repository-wide and sensitive-path ownership; PR template now requires impact, tier, tests, compatibility, recovery and evidence. Branch protection is still required for enforcement. | PARTIAL |
 | GOV-04 | Add change/risk register schema | P1 | Machine-readable record validates owner, tier, affected surfaces, tests, rollback and exceptions | OPEN |
 | GOV-05 | Map standards into existing governance engine | P0 | Deterministic checks fail closed on missing release evidence; no duplicate verdict system | OPEN |
 
