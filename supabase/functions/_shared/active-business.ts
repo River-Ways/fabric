@@ -33,9 +33,20 @@ export async function resolveActiveStaffMembership(
     return { error: 'Unable to resolve accessible businesses.', status: 500 }
   }
 
-  const accessible = Array.isArray(accessibleRows)
-    ? [...new Map<string, any>(accessibleRows.map((row: any) => [String(row.business_id), row] as [string, any])).values()]
-    : []
+  const accessibleByBusiness = new Map<string, any>()
+  if (Array.isArray(accessibleRows)) {
+    for (const row of accessibleRows) {
+      const key = String(row.business_id)
+      const current = accessibleByBusiness.get(key)
+      // When direct and organization scope both cover the same business,
+      // preserve the organization role instead of whichever UNION row happens
+      // to arrive last. This keeps group authority deterministic.
+      if (!current || (row.access_reason === 'organization_scope' && current.access_reason !== 'organization_scope')) {
+        accessibleByBusiness.set(key, row)
+      }
+    }
+  }
+  const accessible = [...accessibleByBusiness.values()]
   if (!accessible.length) {
     return { error: 'An active business membership is required.', status: 403 }
   }
