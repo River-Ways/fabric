@@ -81,6 +81,77 @@ def check_governing_constitution() -> CheckResult:
     return CheckResult("PASS", detail={"layers": len(registry["layers"])})
 
 
+def check_engineering_change_contract() -> CheckResult:
+    """Fail closed when the engineering change-control contract is incomplete."""
+    required = {
+        "governance/AVENIZE-ENGINEERING-EXCELLENCE-STANDARD.md": (
+            "## 5. Customer Experience Protection Contract",
+            "## 7. Security and privacy assurance",
+            "## 14. Release stop conditions",
+        ),
+        "governance/AVENIZE-ENGINEERING-IMPLEMENTATION-REGISTER.md": (
+            "GOV-06",
+        ),
+        ".github/PULL_REQUEST_TEMPLATE.md": (
+            "## Change classification",
+            "## Customer experience protection",
+            "## Data and compatibility",
+            "## Security and privacy",
+            "## Verification performed",
+            "## Rollout and recovery",
+        ),
+        "scripts/check_pr_change_contract.py": (
+            "REQUIRED_SECTIONS",
+            "def validate_body(",
+            "BLOCKED: GITHUB_EVENT_PATH",
+        ),
+        "tests/test_pr_change_contract.py": (
+            "class ChangeContractTests",
+            "test_missing_required_section_fails",
+            "test_missing_risk_tier_fails",
+            "test_missing_owner_fails",
+            "test_verification_must_use_explicit_status",
+            "test_recovery_must_be_addressed",
+        ),
+        ".github/workflows/ci.yml": (
+            "change-contract:",
+            "python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'",
+            "python3 scripts/check_pr_change_contract.py",
+            "python3 scripts/governance/avenize_governance.py engineering",
+        ),
+    }
+    missing = []
+    incomplete = []
+    for relative, markers in required.items():
+        path = ROOT / relative
+        if not path.is_file():
+            missing.append(relative)
+            continue
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            incomplete.append({"file": relative, "error": str(exc)})
+            continue
+        absent = [marker for marker in markers if marker not in content]
+        if absent:
+            incomplete.append({"file": relative, "missing_markers": absent})
+
+    if missing or incomplete:
+        return CheckResult(
+            "FAIL",
+            "P0",
+            True,
+            {"missing_files": missing, "incomplete_files": incomplete},
+            "human",
+        )
+    return CheckResult(
+        "PASS",
+        "P0",
+        True,
+        {"files_checked": len(required), "contract": "engineering-change-control"},
+    )
+
+
 def check_hierarchy_consistency() -> CheckResult:
     registry = _load_json(GOVERNANCE_DIR / "constitution-registry.json")
     if not isinstance(registry, dict):
@@ -737,5 +808,12 @@ CHECKS = {
         "blocking": False,
         "fn": check_canonical_primitives,
         "summary": "First-class system primitives have a canonical object",
+    },
+    "engineering.change.contract": {
+        "layer": "governing",
+        "severity": "P0",
+        "blocking": True,
+        "fn": check_engineering_change_contract,
+        "summary": "Engineering standard, customer-safe PR contract, validator tests and CI enforcement are present",
     },
 }
