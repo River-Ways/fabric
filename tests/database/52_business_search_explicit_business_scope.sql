@@ -27,7 +27,9 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('ec000000-0000-7000-8000-000000000005', 'search-multi@probe.test'),
-    ('ec000000-0000-7000-8000-000000000006', 'search-single@probe.test')
+    ('ec000000-0000-7000-8000-000000000006', 'search-single@probe.test'),
+    ('ec000000-0000-7000-8000-000000000010', 'search-null-flags@probe.test'),
+    ('ec000000-0000-7000-8000-000000000012', 'search-explicit-inactive@probe.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
@@ -37,7 +39,11 @@ BEGIN
     ('ec000000-0000-7000-8000-000000000008', 'ec000000-0000-7000-8000-000000000003',
      'ec000000-0000-7000-8000-000000000005', 'Search Target B', 'Search Target B', 'search.b@probe.test', 'staff', 'staff', true, true),
     ('ec000000-0000-7000-8000-000000000009', 'ec000000-0000-7000-8000-000000000002',
-     'ec000000-0000-7000-8000-000000000006', 'Search Single', 'Search Single', 'search.single@probe.test', 'staff', 'staff', true, true)
+     'ec000000-0000-7000-8000-000000000006', 'Search Single', 'Search Single', 'search.single@probe.test', 'staff', 'staff', true, true),
+    ('ec000000-0000-7000-8000-000000000011', 'ec000000-0000-7000-8000-000000000004',
+     'ec000000-0000-7000-8000-000000000010', 'Search Nullable', 'Search Nullable', 'search.nullable@probe.test', 'staff', 'staff', NULL, NULL),
+    ('ec000000-0000-7000-8000-000000000013', 'ec000000-0000-7000-8000-000000000004',
+     'ec000000-0000-7000-8000-000000000012', 'Search Inactive', 'Search Inactive', 'search.inactive@probe.test', 'staff', 'staff', false, true)
   ON CONFLICT (id) DO NOTHING;
 
   FOR t IN
@@ -115,6 +121,46 @@ BEGIN
      OR jsonb_array_length(v_results) <> 1
      OR v_results->0->>'title' <> 'Search Single' THEN
     RAISE EXCEPTION 'TEST FAIL: single-business legacy search fallback did not resolve uniquely';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'ec000000-0000-7000-8000-000000000010', 'role', 'authenticated')::text,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.get_current_accessible_businesses()
+    WHERE business_id = 'ec000000-0000-7000-8000-000000000004'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: nullable active flags were not treated as active by the accessible-business resolver';
+  END IF;
+  v_result := public.business_search('Search Nullable', ARRAY['staff'], 20, NULL);
+  v_results := v_result->'results';
+  IF COALESCE((v_result->>'authorized')::boolean,false) IS NOT TRUE
+     OR jsonb_array_length(v_results) <> 1
+     OR v_results->0->>'title' <> 'Search Nullable' THEN
+    RAISE EXCEPTION 'TEST FAIL: nullable active membership could not use the single-business search fallback';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'ec000000-0000-7000-8000-000000000012', 'role', 'authenticated')::text,
+    false
+  );
+  IF EXISTS (
+    SELECT 1 FROM public.get_current_accessible_businesses()
+    WHERE business_id = 'ec000000-0000-7000-8000-000000000004'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: explicitly inactive membership was treated as accessible';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='organizations'
+      AND policyname='organizations_select_member'
+      AND lower(qual) LIKE '%coalesce%'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: organization visibility policy does not match nullable active flags';
   END IF;
 END
 $contract$;
