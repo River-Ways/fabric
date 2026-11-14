@@ -50,6 +50,7 @@ No status may be upgraded from BLOCKED, NOT VERIFIED or OPEN based on documentat
 | GOV-03 | Reconcile CODEOWNERS and risk-aware PR template | P0 | Existing `.github/CODEOWNERS` assigns repository-wide and sensitive-path ownership; PR template now requires impact, tier, tests, compatibility, recovery and evidence. Branch protection is still required for enforcement. | PARTIAL |
 | GOV-04 | Add change/risk register schema | P1 | Machine-readable record validates owner, tier, affected surfaces, tests, rollback and exceptions | OPEN |
 | GOV-05 | Map standards into existing governance engine | P0 | Deterministic checks fail closed on missing release evidence; no duplicate verdict system | OPEN |
+| GOV-06 | Enforce PR change contract in CI | P0 | PR body must declare risk, owner, scope, customer impact, data compatibility, security, executed evidence status and recovery; validator has unit tests and a CI job | IMPLEMENTED IN SOURCE; EXECUTION PENDING |
 
 ### Workstream B — Security and adversarial assurance
 
