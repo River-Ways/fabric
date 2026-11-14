@@ -1,0 +1,11 @@
+{
+ "issue": 730,
+ "run_id": "automation-b-20261114T0646Z",
+ "claimed_at": "2026-11-14T06:46:25Z",
+ "status": "in_progress",
+ "branch": "openhands/730-migration-location-guard",
+ "base": "main",
+ "mode": "REPAIR",
+ "scope": "Independent in-authority part only: add a fail-closed guard (scripts/check_migration_locations.py) + regression test detecting *.sql migrations outside supabase/migrations/. The primary repair (moving the root-level security migration into the canonical dir) is BLOCKED: it would expand the applied migration set (human scope decision) and needs a DB to verify ordering/necessity.",
+ "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85"
+}
