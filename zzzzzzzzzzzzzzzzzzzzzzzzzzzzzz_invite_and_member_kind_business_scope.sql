@@ -234,9 +234,9 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.create_invite(text,text,text,uuid,integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.create_invite(text,text,text,uuid,integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_invite(text,text,text,uuid,integer) TO authenticated;
-REVOKE ALL ON FUNCTION public.set_member_kind(uuid,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.set_member_kind(uuid,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_member_kind(uuid,text) TO authenticated;
 
 DO $verify$
@@ -258,7 +258,8 @@ BEGIN
     RAISE EXCEPTION 'set_member_kind is not scoped to a unique target-business membership';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.create_invite(text,text,text,uuid,integer)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.set_member_kind(uuid,text)', 'EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated', 'public.set_member_kind(uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.set_member_kind(uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated invite/member-kind execute grants were lost';
   END IF;
 END
