@@ -83,6 +83,26 @@ def collect_explicit_privilege_events(filelist):
             })
     return events
 
+def collect_unmodeled_acl_statements(filelist):
+    """Surface privilege/lifecycle syntax this text inventory does not model."""
+    patterns = [
+        re.compile(r'\\bALTER\\s+DEFAULT\\s+PRIVILEGES\\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\\b(?:GRANT|REVOKE)\\b[^;]*\\bON\\s+ALL\\s+FUNCTIONS\\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\\bALTER\\s+FUNCTION\\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\\bDROP\\s+FUNCTION\\b[^;]*;', re.IGNORECASE | re.DOTALL),
+    ]
+    findings = []
+    for path in filelist:
+        with open(path, encoding='utf-8', errors='replace') as source:
+            sql = source.read()
+        for pattern in patterns:
+            for match in pattern.finditer(sql):
+                findings.append({
+                    'migration': path.rsplit('/', 1)[-1],
+                    'statement': re.sub(r'\\s+', ' ', match.group(0)).strip(),
+                })
+    return findings
+
 def main():
     latest = {}
     filelist = sorted(glob.glob('supabase/migrations/*.sql'))
@@ -103,6 +123,7 @@ def main():
     business_id_candidates = [function for function in functions
                               if 'BUSINESS_ID_NO_SIGNAL_CANDIDATE' in function['flags']]
     events = collect_explicit_privilege_events(filelist)
+    unmodeled_acl = collect_unmodeled_acl_statements(filelist)
 
     lines = ['# SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)', '']
     lines += [
@@ -112,6 +133,7 @@ def main():
             len(PUBLIC_BY_DESIGN & {function['name'] for function in functions})),
         '- Heuristic candidates (not confirmed vulnerabilities): **{}**'.format(len(flagged)),
         '- Business-ID/no-identity-signal candidates: **{}**'.format(len(business_id_candidates)),
+        '- Unmodeled privilege/function-lifecycle statements surfaced for manual review: **{}**'.format(len(unmodeled_acl)),
         '',
         '> This parser is approximate. Argument declarations are not canonical PostgreSQL identity arguments. '
         'A text match is not proof of authorization; absence of a match is not proof of vulnerability. '
@@ -144,6 +166,11 @@ def main():
         lines.append("| `{}` | {} | {} | `{}` | {} |".format(
             event['migration'], event['operation'], event['privilege'],
             event['signature'].replace('|', '\\|'), event['roles'].replace('|', '\\|')))
+    lines += ['', '## Unmodeled privilege and function-lifecycle statements', '',
+              'These constructs are surfaced but NOT interpreted. Review them manually; their presence means this inventory is incomplete for the affected migration.',
+              '', '| Migration | Statement (truncated) |', '|---|---|']
+    for finding in unmodeled_acl:
+        lines.append('| `{}` | `{}` |'.format(finding['migration'], finding['statement'].replace('|', '\\\\|')[:240]))
     with open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w', encoding='utf-8') as output:
         output.write('\n'.join(lines) + '\n')
 
