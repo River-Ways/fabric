@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Avenize security inventory — generated from migrations.
+"""Avenize SECURITY DEFINER triage inventory — static migration heuristics only.
+
+IMPORTANT: This output is not an effective-privilege calculation or proof of
+caller authorization. It does not model PostgreSQL default privileges, role
+inheritance, ownership, dynamic SQL, or the complete ordered GRANT/REVOKE state.
+Treat every flag and identity signal as a review lead requiring catalog-level
+verification and adversarial testing before remediation decisions.
 
 Outputs:
   supabase/security/SECURITY_DEFINER_INVENTORY.md — every function, its
@@ -9,11 +15,12 @@ Outputs:
 Definitions:
   - SECURITY DEFINER is detected in the function OPTION TAIL (after the body):
       AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path ...
-  - GUARDED: the body references the caller's identity/tenant membership
+  - IDENTITY SIGNAL: the body contains one of several broad text patterns;
+    this is NOT proof of caller or tenant authorization.
     (get_current_staff / auth.uid() / is_platform_admin / raw staff check /
     a *_id = auth.uid() comparison / token-based public access by design).
-  - Public/token-gated helpers (signing, invites, rate limits, api verify,
-    SSO options) are an intentional exception class, tagged PUBLIC_BY_DESIGN.
+  - PUBLIC_BY_DESIGN is a manually maintained name allowlist, not proof that
+    the public contract is safe or least-privilege.
 """
 import re
 import glob
@@ -109,7 +116,7 @@ def main():
     lines.append(f'- Public/token-gated by design: **{len(PUBLIC_BY_DESIGN & {f["name"] for f in funcs})}**')
     lines.append(f'- Flagged: **{len(flagged)}** (BIZID_UNGUARDED: **{len(bizid_unguarded)}**)')
     lines.append('')
-    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |')
+    lines.append('| Function | Params | DEFINER | Identity signal (heuristic) | biz_id | search_path text | Migration GRANT mentions (not effective privileges) | Candidate flags |')
     lines.append('|---|---|---|---|---|---|---|---|')
     for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
         g = sorted(grants.get(f['name'], set()))
@@ -117,17 +124,17 @@ def main():
             f"| `{f['name']}` | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
             f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{', '.join(g) or 'default'} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            f"{', '.join(g) or 'not computed'} | {', '.join(f['flags']) if f['flags'] else ''} |"
         )
     open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
 
     m = ['# RPC Attack Matrix (generated — scripts/security_inventory.py)', '']
     m.append('Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant / '
              'correct-tenant-wrong-role / removed member / sibling business / null params / '
-             'duplicate calls / replay / extreme input. P0 = SECURITY DEFINER + business_id param + '
-             'no caller guard (real cross-tenant leak class). P1 = SECURITY DEFINER + no guard.')
+             'duplicate calls / replay / extreme input. P0 candidate = SECURITY DEFINER + business_id param + '
+             'no detected identity signal. P1 candidate = SECURITY DEFINER + no detected signal. These are triage candidates, not confirmed vulnerabilities.')
     m.append('')
-    m.append('| RPC | biz_id param | caller guard | grants | class | priority |')
+    m.append('| RPC | biz_id param | identity signal (heuristic) | migration GRANT mentions only | triage class | triage priority |')
     m.append('|---|---|---|---|---|---|')
     for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
         g = sorted(grants.get(f['name'], set()))
@@ -138,12 +145,12 @@ def main():
         elif not f['guarded']:
             cls, pri = 'NO_CALLER_GUARD', 'P1'
         else:
-            cls, pri = 'guarded', 'P2'
+            cls, pri = 'identity-signal-only', 'P2 candidate'
         m.append(f"| `{f['name']}` | {'yes' if f['has_bizid'] else ''} | "
                  f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'default'} | {cls} | {pri} |")
     open('supabase/security/RPC_ATTACK_MATRIX.md', 'w').write('\n'.join(m) + '\n')
 
-    print(f'scanned={len(funcs)} secdef={len(secdef)} flagged={len(flagged)} bizid_unguarded={len(bizid_unguarded)}')
+    print(f'scanned={len(funcs)} secdef={len(secdef)} candidate_flags={len(flagged)} bizid_unguarded_candidates={len(bizid_unguarded)}')
     for f in sorted(flagged, key=lambda x: x['name'])[:40]:
         if f['flags'] != ['NO_SEARCH_PATH']:
             print(f"  {','.join(f['flags'])}: {f['name']}")
