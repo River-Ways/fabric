@@ -65,6 +65,11 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: business_search grants are not authenticated-only';
   END IF;
 
+  IF position('GET_CURRENT_ACCESSIBLE_BUSINESSES' IN upper(pg_get_functiondef('public.business_search(text,text[],integer,uuid)'::regprocedure))) = 0
+     OR position('GET_CURRENT_STAFF' IN upper(pg_get_functiondef('public.business_search(text,text[],integer,uuid)'::regprocedure))) > 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: business_search does not use the explicit accessible-business boundary';
+  END IF;
+
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', 'ec000000-0000-7000-8000-000000000005', 'role', 'authenticated')::text,
