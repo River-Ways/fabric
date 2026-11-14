@@ -77,7 +77,7 @@ BEGIN
     AND COALESCE(lr.business_id, v_target_business_id) = v_target_business_id
   FOR UPDATE;
 
-  IF v_request.id IS NULL OR v_request.status <> 'pending' THEN
+  IF v_request.id IS NULL OR v_request.status IS DISTINCT FROM 'pending' THEN
     RAISE EXCEPTION 'Leave request is not pending';
   END IF;
   IF NOT EXISTS (
