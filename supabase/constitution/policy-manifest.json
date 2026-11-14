@@ -1229,7 +1229,7 @@
       "table": "organization_memberships"
     },
     {
-      "defined_in": "20260818100000_fix_org_hierarchy_is_active.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_accessible_businesses_active_flags.sql",
       "policy": "organizations_select_member",
       "table": "organizations"
     },
