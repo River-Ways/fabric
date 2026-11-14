@@ -48,6 +48,26 @@ class SecurityInventoryTests(unittest.TestCase):
             ],
         )
 
+    def test_unmodeled_privilege_and_function_lifecycle_statements_are_surfaced(self):
+        sql = """
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated;
+        GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon;
+        ALTER FUNCTION public.lookup(uuid) SECURITY DEFINER;
+        DROP FUNCTION public.old_lookup(uuid);
+        GRANT EXECUTE ON FUNCTION public.lookup(uuid) TO authenticated;
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            migration = Path(directory) / "202611140002_acl_edges.sql"
+            migration.write_text(sql, encoding="utf-8")
+            findings = security_inventory.collect_unmodeled_acl_statements([str(migration)])
+
+        statements = [finding["statement"] for finding in findings]
+        self.assertEqual(len(statements), 4)
+        self.assertTrue(any("ALTER DEFAULT PRIVILEGES" in item for item in statements))
+        self.assertTrue(any("ON ALL FUNCTIONS" in item for item in statements))
+        self.assertTrue(any("ALTER FUNCTION" in item for item in statements))
+        self.assertTrue(any("DROP FUNCTION" in item for item in statements))
+
     def test_overloaded_function_declarations_remain_separate_textual_candidates(self):
         sql = """
         CREATE OR REPLACE FUNCTION public.lookup(p_business_id uuid)
