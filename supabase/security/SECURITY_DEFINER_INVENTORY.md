@@ -90,8 +90,8 @@
 | `cleanup_expired_rate_limits` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `cleanup_golden_datasets` |  | YES | no |  | NO | authenticated, service_role | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `clear_active_role` | p_staff_id UUID | YES | yes |  | NO | authenticated | NO_SEARCH_PATH |
-| `clock_in_staff` | p_lat numeric default null,p_lng numeric default null,p_accu |  | yes |  | NO | authenticated |  |
-| `clock_out_staff` | p_lat numeric default null,p_lng numeric default null,p_accu |  | yes |  | NO | authenticated |  |
+| `clock_in_staff` | p_lat,p_lng,p_accuracy_meters,p_device,p_network_state,p_client_event_id,p_business_id |  | yes |  | NO | authenticated |  |
+| `clock_out_staff` | p_lat,p_lng,p_accuracy_meters,p_device,p_network_state,p_client_event_id,p_business_id |  | yes |  | NO | authenticated |  |
 | `col_text` | r RECORD, c TEXT |  | no |  | NO | default |  |
 | `company_tree` | p_business_id UUID, p_root_id UUID DEFAULT NULL | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `compensation_review_recommendation` | p_business_id UUID, p_staff_id UUID | YES | yes | yes | NO | default | NO_SEARCH_PATH |
