@@ -132,6 +132,13 @@ def main() -> int:
         print(f"No migrations directory at {MIGRATIONS}")
         return 1
 
+    root_sql = sorted(ROOT.glob("*.sql"))
+    if root_sql:
+        print("FAIL: SQL migration files must live under supabase/migrations, not the repository root.")
+        for path in root_sql:
+            print(f"  - {path.name}")
+        return 1
+
     assert_fresh_database()
 
     total = len(sorted(MIGRATIONS.glob("*.sql")))
