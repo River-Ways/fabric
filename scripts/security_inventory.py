@@ -199,8 +199,8 @@ def main():
     with open('supabase/security/RPC_ATTACK_MATRIX.md', 'w', encoding='utf-8') as output:
         output.write('\n'.join(matrix) + '\n')
 
-    print('scanned={} secdef={} triage_candidates={} business_id_candidates={} explicit_privilege_events={}'.format(
-        len(functions), len(secdef), len(flagged), len(business_id_candidates), len(events)))
+    print('scanned={} secdef={} triage_candidates={} business_id_candidates={} explicit_privilege_events={} unmodeled_acl_statements={}'.format(
+        len(functions), len(secdef), len(flagged), len(business_id_candidates), len(events), len(unmodeled_acl)))
 
 if __name__ == '__main__':
     main()
