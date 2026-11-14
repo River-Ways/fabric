@@ -205,7 +205,7 @@ serve(async (req) => {
           // Log the failure
           await supabase.from('automation_runs').insert({
             automation_id: automation.id,
-            trigger_event: { trigger, payload },
+            trigger_event: { trigger, payload: executionPayload },
             status: 'failed',
             error_message: errorMsg,
             duration_ms: duration,
