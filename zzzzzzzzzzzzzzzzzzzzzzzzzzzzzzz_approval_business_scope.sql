@@ -175,12 +175,17 @@ BEGIN
     AND COALESCE(ec.business_id, v_target_business_id) = v_target_business_id
   FOR UPDATE;
 
-  IF v_claim.id IS NULL
-     OR NOT EXISTS (
-       SELECT 1 FROM public.staff s
-       WHERE s.id = v_claim.staff_id
-         AND s.business_id = v_target_business_id
-     ) THEN
+  IF v_claim.id IS NULL THEN
+    RAISE EXCEPTION 'Expense claim is not available.' USING ERRCODE='P0002';
+  END IF;
+  IF v_claim.status <> 'pending' THEN
+    RAISE EXCEPTION 'Expense claim is not pending.' USING ERRCODE='23514';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = v_claim.staff_id
+      AND s.business_id = v_target_business_id
+  ) THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
   END IF;
 
