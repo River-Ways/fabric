@@ -110,10 +110,6 @@ class EngineeringChangeContractTests(unittest.TestCase):
         self.assertTrue(result.detail["incomplete_files"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class GovernanceSeverityAccountingTests(unittest.TestCase):
     def test_severity_counts_are_attributed_to_each_rule(self) -> None:
         metadata = {
@@ -144,6 +140,10 @@ class GovernanceSeverityAccountingTests(unittest.TestCase):
             [warning["severity"] for warning in verdict["warnings"]],
             ["P3", "P4"],
         )
+
+if __name__ == "__main__":
+    unittest.main()
+
 
 if __name__ == "__main__":
     unittest.main()
