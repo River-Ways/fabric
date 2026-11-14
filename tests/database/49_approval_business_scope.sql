@@ -108,7 +108,7 @@ BEGIN
   SELECT pg_get_functiondef('public.transition_leave_request(uuid,text,text)'::regprocedure) INTO v_leave;
   SELECT pg_get_functiondef('public.approve_expense_claim(uuid,uuid,text)'::regprocedure) INTO v_expense;
 
-  IF position('BUSINESS_ID = V_OWNER.BUSINESS_ID' IN upper(v_leave)) = 0
+  IF position('V_REQUEST.BUSINESS_ID IS DISTINCT FROM V_OWNER.BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
