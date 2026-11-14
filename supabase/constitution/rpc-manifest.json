@@ -3210,6 +3210,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_sarah_action_active_membership_contract.sql",
+      "frontend_referenced": false,
+      "name": "resolve_sarah_actor_staff",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
       "frontend_referenced": false,
       "name": "resolve_tax_rule",
