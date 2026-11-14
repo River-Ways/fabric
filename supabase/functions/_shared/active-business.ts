@@ -67,15 +67,16 @@ export async function resolveActiveStaffMembership(
     .select('id,business_id,role,active,is_active')
     .eq('user_id', userId)
     .eq('business_id', businessId)
-    .eq('active', true)
-    .eq('is_active', true)
 
   if (staffError) {
     console.error('[active-business:staff]', staffError)
     return { error: 'Unable to resolve the selected business membership.', status: 500 }
   }
 
-  const directRows = Array.isArray(staffRows) ? staffRows : []
+  // Match the database's COALESCE(flag, true) contract: legacy NULL
+  // active flags remain active unless either flag is explicitly false.
+  const directRows = (Array.isArray(staffRows) ? staffRows : [])
+    .filter((row: any) => row.active !== false && row.is_active !== false)
   if (directRows.length > 1) {
     return { error: 'Multiple active staff memberships exist for this business; access is blocked pending reconciliation.', status: 409 }
   }
