@@ -75,15 +75,23 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     if (error || !data) return []
     const rows = data as Array<Omit<AccessibleBusiness, 'name' | 'entity_type'>>
     if (!rows.length) return []
+    const byBusiness = new Map<string, Omit<AccessibleBusiness, 'name' | 'entity_type'>>()
+    for (const row of rows) {
+      const current = byBusiness.get(row.business_id)
+      if (!current || (row.access_reason === 'organization_scope' && current.access_reason !== 'organization_scope')) {
+        byBusiness.set(row.business_id, row)
+      }
+    }
+    const uniqueRows = [...byBusiness.values()]
     // Join business names for display (RLS lets the user read businesses they
     // are a member of — the same set the RPC returned).
-    const ids = rows.map(r => r.business_id)
+    const ids = uniqueRows.map(r => r.business_id)
     const { data: biz } = await supabase
       .from('businesses')
       .select('id, name, entity_type')
       .in('id', ids)
     const nameMap = new Map((biz ?? []).map((b: any) => [b.id, b] as const))
-    return rows.map(r => ({
+    return uniqueRows.map(r => ({
       ...r,
       name: nameMap.get(r.business_id)?.name,
       entity_type: nameMap.get(r.business_id)?.entity_type,
