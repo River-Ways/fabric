@@ -131,3 +131,13 @@ For every closed item, append:
 - residual risks and follow-up issue.
 
 A PR description is an author report until its evidence is independently reproduced. A CI run with zero steps is not execution. A local result is not production proof.
+
+
+### SEC-01 implementation follow-through — 2026-11-14
+
+- Reworked `scripts/security_inventory.py` to report static triage only, remove generic token-text identity matching, retain ordered explicit EXECUTE/ALL GRANT and REVOKE statements with exact textual signatures, and stop presenting name-level migration grants as effective privileges.
+- Explicit privilege statements are deliberately not joined to function definitions because the parser does not yet canonicalize PostgreSQL identity argument types. Default privileges, role inheritance, ownership and schema privileges remain outside this static report.
+- Added `tests/test_security_inventory.py` covering token false-signals, identity-signal semantics, ordered grant/revoke event retention and overload separation.
+- Existing generated inventory and attack matrix are marked stale pending execution of the revised generator. They must not be used for access decisions until regenerated and reviewed.
+- Verification status: source read-back only. The new four tests have NOT RUN; GitHub Actions execution is still not demonstrated. No catalog query or effective-privilege assertion is claimed.
+- Next required step: run the focused tests and generator against a clean repository checkout; compare outputs; then query `pg_proc`, `pg_namespace`, `pg_roles`, `pg_auth_members`, `pg_default_acl`, `pg_class`/schema ACLs and `has_function_privilege` on an isolated PostgreSQL 15/17 database. Do not remediate grants until the catalog evidence is reconciled.
