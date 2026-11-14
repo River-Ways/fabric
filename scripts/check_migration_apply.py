@@ -87,6 +87,21 @@ def write_baseline(names: list[str]) -> None:
     )
 
 
+def assert_migrations_registered() -> None:
+    """Fail closed if SQL is placed outside the migration runner's path.
+
+    The runner intentionally enumerates only supabase/migrations; root-level
+    SQL files would never execute in fresh-database replay or CI.
+    """
+    misplaced = sorted(path.name for path in ROOT.glob("*.sql") if path.is_file())
+    if misplaced:
+        print("Unregistered SQL files found at repository root:")
+        for name in misplaced:
+            print(f"  - {name}")
+        print("Move migration SQL into supabase/migrations/ so replay and CI apply it.")
+        raise SystemExit(1)
+
+
 def assert_fresh_database() -> None:
     """Refuse to run against a database that already has migrations applied.
 
@@ -132,13 +147,7 @@ def main() -> int:
         print(f"No migrations directory at {MIGRATIONS}")
         return 1
 
-    root_sql = sorted(ROOT.glob("*.sql"))
-    if root_sql:
-        print("FAIL: SQL migration files must live under supabase/migrations, not the repository root.")
-        for path in root_sql:
-            print(f"  - {path.name}")
-        return 1
-
+    assert_migrations_registered()
     assert_fresh_database()
 
     total = len(sorted(MIGRATIONS.glob("*.sql")))
