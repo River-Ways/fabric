@@ -9,7 +9,7 @@ verification and adversarial testing before remediation decisions.
 
 Outputs:
   supabase/security/SECURITY_DEFINER_INVENTORY.md — every function, its
-    privilege model, caller guard, grants, flags.
+    privilege-related migration mentions and heuristic triage flags.
   supabase/security/RPC_ATTACK_MATRIX.md — the prioritized adversarial list.
 
 Definitions:
@@ -124,7 +124,7 @@ def main():
             f"| `{f['name']}` | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
             f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{', '.join(g) or 'not computed'} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            f"{', '.join(g) or 'no GRANT mention found (not effective)'} | {', '.join(f['flags']) if f['flags'] else ''} |"
         )
     open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
 
@@ -141,13 +141,13 @@ def main():
         if f['public_ok']:
             cls, pri = 'PUBLIC_BY_DESIGN', 'documented'
         elif not f['guarded'] and f['has_bizid']:
-            cls, pri = 'BIZID_UNGUARDED', 'P0'
+            cls, pri = 'BIZID_UNGUARDED_CANDIDATE', 'P0 candidate'
         elif not f['guarded']:
-            cls, pri = 'NO_CALLER_GUARD', 'P1'
+            cls, pri = 'NO_CALLER_GUARD_CANDIDATE', 'P1 candidate'
         else:
             cls, pri = 'identity-signal-only', 'P2 candidate'
         m.append(f"| `{f['name']}` | {'yes' if f['has_bizid'] else ''} | "
-                 f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'default'} | {cls} | {pri} |")
+                 f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'no GRANT mention found (not effective)'} | {cls} | {pri} |")
     open('supabase/security/RPC_ATTACK_MATRIX.md', 'w').write('\n'.join(m) + '\n')
 
     print(f'scanned={len(funcs)} secdef={len(secdef)} candidate_flags={len(flagged)} bizid_unguarded_candidates={len(bizid_unguarded)}')
