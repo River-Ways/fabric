@@ -143,6 +143,11 @@ begin
      where id=v_open.id;
   end if;
 
+  -- Historical data may already contain more than one abandoned open row.
+  -- Close every remaining stale row before creating today's session; otherwise
+  -- the one-open-session invariant is still violated after a successful check-in.
+  perform public.supersede_abandoned_attendance_sessions(v_staff.id, v_staff.business_id, null);
+
   select * into v_record from public.attendance_records where staff_id=v_staff.id and date=v_local_date for update;
 
   if v_record.id is not null and v_record.check_in_at is not null then
