@@ -54,8 +54,23 @@ Deno.serve(async (req)=>{
   const {data:media,error:mediaError}=await admin.from('meeting_media').select('id').eq('meeting_id',meetingId).eq('storage_path',storagePath).maybeSingle()
   if(mediaError||!media) return json({error:'Recording not found'},404)
 
+  // Claim transcription atomically so repeated requests or concurrent clients
+  // cannot create duplicate paid provider jobs for the same meeting.
+  const {data:claimed,error:claimError}=await admin.from('meetings')
+    .update({transcript_status:'processing'})
+    .eq('id',meetingId)
+    .eq('business_id',staff.business_id)
+    .or('transcript_status.is.null,transcript_status.in.(none,queued,pending,failed)')
+    .select('id')
+    .maybeSingle()
+  if(claimError) return json({error:'Meeting transcription could not be claimed'},500)
+  if(!claimed) return json({error:'Meeting transcription is already processing or has completed'},409)
+
   const {data:file,error:downloadError}=await admin.storage.from('meeting-recordings').download(storagePath)
-  if(downloadError||!file) return json({error:'Recording could not be read'},404)
+  if(downloadError||!file) {
+    await admin.from('meetings').update({transcript_status:'failed'}).eq('id',meetingId).eq('business_id',staff.business_id).eq('transcript_status','processing').eq('business_id',staff.business_id).eq('transcript_status','processing')
+    return json({error:'Recording could not be read'},404)
+  }
 
   const audioBody=new FormData()
   audioBody.append('file',file,'meeting.webm')
@@ -114,9 +129,12 @@ Deno.serve(async (req)=>{
     p_summary:summary,
     p_key_points:keyPoints,
   })
-  if(saveError) return json({error:'Transcript was generated but could not be stored'},500)
+  if(saveError) {
+    await admin.from('meetings').update({transcript_status:'failed'}).eq('id',meetingId).eq('business_id',staff.business_id).eq('transcript_status','processing')
+    return json({error:'Transcript was generated but could not be stored'},500)
+  }
 
-  await admin.from('meetings').update({transcript_status:'completed',transcript:String(transcription.text),summary:summary||null}).eq('id',meetingId)
+  await admin.from('meetings').update({transcript_status:'completed',transcript:String(transcription.text),summary:summary||null}).eq('id',meetingId).eq('business_id',staff.business_id)
 
   let report=null
   try{
