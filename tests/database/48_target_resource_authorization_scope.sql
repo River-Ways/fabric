@@ -410,6 +410,51 @@ BEGIN
      OR NOT has_function_privilege('service_role', 'public.expire_recordings()', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: expire_recordings is not service-role only';
   END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.update_leave_balance(uuid,uuid,numeric,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.update_leave_balance(uuid,uuid,numeric,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: update_leave_balance(uuid,uuid,numeric,text) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.start_field_visit(uuid,numeric,numeric,numeric,text,text,uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.start_field_visit(uuid,numeric,numeric,numeric,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: start_field_visit(uuid,numeric,numeric,numeric,text,text,uuid) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.complete_field_visit(uuid,text,text,numeric,numeric,numeric,text,text,uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.complete_field_visit(uuid,text,text,numeric,numeric,numeric,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: complete_field_visit(uuid,text,text,numeric,numeric,numeric,text,text,uuid) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.finalize_receipt_extraction(uuid,text,jsonb)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.finalize_receipt_extraction(uuid,text,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: finalize_receipt_extraction(uuid,text,jsonb) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.confirm_receipt(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.confirm_receipt(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: confirm_receipt(uuid) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.reject_receipt(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.reject_receipt(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: reject_receipt(uuid) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.create_recording_upload_path(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.create_recording_upload_path(uuid,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: create_recording_upload_path(uuid,uuid,text) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.create_capture(text,text,text,uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.create_capture(text,text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: create_capture(text,text,text,uuid) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.finalize_recording(text,integer,bigint,uuid,uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.finalize_recording(text,integer,bigint,uuid,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: finalize_recording(text,integer,bigint,uuid,uuid) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.generate_recording_signed_url(text,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.generate_recording_signed_url(text,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: generate_recording_signed_url(text,integer) must be authenticated-only';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.list_recordings(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.list_recordings(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: list_recordings(uuid) must be authenticated-only';
+  END IF;
 END
 $privileges$;
 
