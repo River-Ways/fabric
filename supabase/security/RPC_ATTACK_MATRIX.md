@@ -1,5 +1,7 @@
 # RPC Attack Matrix (generated — scripts/security_inventory.py)
 
+> **STALE GENERATED SNAPSHOT — DO NOT USE FOR ACCESS DECISIONS.** The generator was corrected on the working branch; this file has not yet been regenerated or validated by executable tests. Its previous name-level grant labels and heuristic P0/P1 labels are not effective privilege evidence or confirmed vulnerability severity. Regenerate and independently inspect before use.
+
 Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant / correct-tenant-wrong-role / removed member / sibling business / null params / duplicate calls / replay / extreme input. P0 = SECURITY DEFINER + business_id param + no caller guard (real cross-tenant leak class). P1 = SECURITY DEFINER + no guard.
 
 | RPC | biz_id param | caller guard | grants | class | priority |
