@@ -56,7 +56,8 @@ DO $contract$
 BEGIN
   IF to_regprocedure('public.clock_in_staff(numeric,numeric,numeric,text,text,uuid,uuid)') IS NULL
      OR to_regprocedure('public.clock_out_staff(numeric,numeric,numeric,text,text,uuid,uuid)') IS NULL
-     OR to_regprocedure('public.resolve_stale_attendance_session(uuid,uuid)') IS NULL THEN
+     OR to_regprocedure('public.resolve_stale_attendance_session(uuid,uuid)') IS NULL
+     OR to_regprocedure('public.supersede_abandoned_attendance_sessions(uuid,uuid,uuid)') IS NULL THEN
     RAISE EXCEPTION 'TEST FAIL: explicit-business attendance RPC signatures are missing';
   END IF;
   IF to_regprocedure('public.clock_in_staff(numeric,numeric,numeric,text,text,uuid)') IS NOT NULL
@@ -69,7 +70,9 @@ BEGIN
      OR NOT has_function_privilege('authenticated', 'public.clock_out_staff(numeric,numeric,numeric,text,text,uuid,uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.clock_out_staff(numeric,numeric,numeric,text,text,uuid,uuid)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.resolve_stale_attendance_session(uuid,uuid)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.resolve_stale_attendance_session(uuid,uuid)', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.resolve_stale_attendance_session(uuid,uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.supersede_abandoned_attendance_sessions(uuid,uuid,uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.supersede_abandoned_attendance_sessions(uuid,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: attendance RPC grants are not authenticated-only';
   END IF;
 END
