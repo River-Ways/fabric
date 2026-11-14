@@ -167,7 +167,7 @@ export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: 
       await load()
     } catch (error: any) {
       const message = String(error?.message || '')
-      showToast(message.includes('SESSION_NOT_STALE') ? 'This session is no longer stale. Refreshing its current state.' : message.includes('NOT_CLOCKED_IN') ? 'There is no open work session to recover.' : 'The stale work session could not be recovered. Try again.', 'error')
+      showToast(message.includes('BUSINESS_ID_REQUIRED') || message.includes('AMBIGUOUS_STAFF_MEMBERSHIP') ? 'Select one of your active businesses and try again.' : message.includes('SESSION_NOT_STALE') ? 'This session is no longer stale. Refreshing its current state.' : message.includes('NOT_CLOCKED_IN') ? 'There is no open work session to recover.' : 'The stale work session could not be recovered. Try again.', 'error')
       await load()
     } finally {
       setBusy(false)
