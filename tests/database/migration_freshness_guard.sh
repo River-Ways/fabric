@@ -15,7 +15,7 @@ expect_blocked() {
   fi
   if [[ "$output" != *"already contains application objects"* ]]; then
     echo "FAIL: freshness guard did not reject ${fixture} for the expected reason"
-    printf '%s\\n' "$output"
+    printf '%s\n' "$output"
     exit 1
   fi
   echo "PASS: freshness guard rejected pre-existing ${fixture}"
