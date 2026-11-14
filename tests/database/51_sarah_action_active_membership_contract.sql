@@ -62,6 +62,14 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: authenticated Sarah action lifecycle grants were not preserved';
   END IF;
 
+  IF position('resolve_sarah_actor_staff' IN pg_get_functiondef('public.create_sarah_action_run(uuid,text,text,text,jsonb,text,boolean)'::regprocedure)) = 0
+     OR position('resolve_sarah_actor_staff' IN pg_get_functiondef('public.approve_sarah_action(uuid)'::regprocedure)) = 0
+     OR position('resolve_sarah_actor_staff' IN pg_get_functiondef('public.reject_sarah_action(uuid,text)'::regprocedure)) = 0
+     OR position('resolve_sarah_actor_staff' IN pg_get_functiondef('public.claim_sarah_action(uuid,jsonb)'::regprocedure)) = 0
+     OR position('resolve_sarah_actor_staff' IN pg_get_functiondef('public.complete_sarah_action(uuid,text,jsonb,text)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: a Sarah action lifecycle RPC still uses the legacy membership lookup';
+  END IF;
+
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', 'eb000000-0000-7000-8000-000000000003', 'role', 'authenticated')::text,
