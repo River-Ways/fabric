@@ -627,14 +627,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
       "frontend_referenced": true,
       "name": "clock_in_staff",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
       "frontend_referenced": true,
       "name": "clock_out_staff",
       "security_sensitive": true,
@@ -3203,7 +3203,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
       "frontend_referenced": true,
       "name": "resolve_stale_attendance_session",
       "security_sensitive": true,
@@ -3910,7 +3910,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
       "frontend_referenced": false,
       "name": "supersede_abandoned_attendance_sessions",
       "security_sensitive": true,
