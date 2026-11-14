@@ -1,0 +1,33 @@
+{
+  "automation": "C",
+  "kind": "migration-safety-rehearsal",
+  "run_id": "automation-c-20261114T0702Z",
+  "claimed_at": "2026-11-14T07:02:41Z",
+  "completed_at": "2026-11-14T07:22:00Z",
+  "status": "completed",
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "base": "main",
+  "branch": "automation-c/migration-rehearsal-2026-11-14",
+  "verdict": "NOT_CERTIFIED",
+  "claim_status": "blocked",
+  "database": "disposable postgres:15 (PG 15.20) container only; production_contact=false; production_credential_read=false",
+  "results": {
+    "fresh_apply": "PASS 466/466",
+    "idempotency_replay": "FAIL 92/466 (privilege surface mutated: service_role +704, authenticated -54, policies -2)",
+    "missing_object_baseline": "CONFIRMED silent no-op",
+    "prerequisites_privileges": "PASS (ext + roles present; 543/543 tables RLS)",
+    "scope_match": "PASS 13==13 order+sha256",
+    "negative_controls": "PASS (reorder/drop/mutate all fail closed)",
+    "convergence_guards": "PASS 21/0",
+    "verifier_negatives": "PASS 8/0",
+    "tests_database_sql_suites": "BLOCKED (per environment contract)",
+    "github_actions_runner": "BLOCKED (runner_id=0, zero steps)"
+  },
+  "blockers": [
+    "Migration chain is not idempotent (92/466 fail on second apply; privilege surface mutates) - pre-existing, reproduced across runs.",
+    "Missing-object silent no-op confirmed (CREATE TABLE IF NOT EXISTS never adds missing columns)."
+  ],
+  "evidence_path": ".artifacts/migration-rehearsal.json",
+  "evidence_doc": "docs/operations/MIGRATION_REHEARSAL_2026-11-14.md",
+  "note": "No production contact; no migration or approved-plan edited; no plan->report->plan reconstruction. DB checks ran against a disposable postgres:15 container (psql supplied from the image; no client package installed). Chain is the artifact under test, not the thing to fix."
+}
