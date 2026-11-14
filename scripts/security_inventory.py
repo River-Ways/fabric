@@ -18,7 +18,7 @@ Definitions:
   - IDENTITY SIGNAL: the body contains one of several broad text patterns;
     this is NOT proof of caller or tenant authorization.
     (get_current_staff / auth.uid() / is_platform_admin / raw staff check /
-    a *_id = auth.uid() comparison / token-based public access by design).
+    a *_id = auth.uid() comparison). Token text is not an identity signal.
   - PUBLIC_BY_DESIGN is a manually maintained name allowlist, not proof that
     the public contract is safe or least-privilege.
 """
@@ -119,12 +119,11 @@ def main():
     lines.append('| Function | Params | DEFINER | Identity signal (heuristic) | biz_id | search_path text | Migration GRANT mentions (not effective privileges) | Candidate flags |')
     lines.append('|---|---|---|---|---|---|---|---|')
     for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
-        g = sorted(grants.get(f['name'], set()))
         lines.append(
             f"| `{f['name']}` | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
             f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{', '.join(g) or 'no GRANT mention found (not effective)'} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            f"not calculated (catalog required) | {', '.join(f['flags']) if f['flags'] else ''} |"
         )
     open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
 
@@ -134,10 +133,9 @@ def main():
              'duplicate calls / replay / extreme input. P0 candidate = SECURITY DEFINER + business_id param + '
              'no detected identity signal. P1 candidate = SECURITY DEFINER + no detected signal. These are triage candidates, not confirmed vulnerabilities.')
     m.append('')
-    m.append('| RPC | biz_id param | identity signal (heuristic) | migration GRANT mentions only | triage class | triage priority |')
+    m.append('| RPC | biz_id param | identity signal (heuristic) | effective EXECUTE privilege | triage class | triage priority |')
     m.append('|---|---|---|---|---|---|')
     for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
-        g = sorted(grants.get(f['name'], set()))
         if f['public_ok']:
             cls, pri = 'PUBLIC_BY_DESIGN', 'documented'
         elif not f['guarded'] and f['has_bizid']:
