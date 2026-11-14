@@ -31,7 +31,6 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [searchHits, setSearchHits] = useState<BusinessSearchHit[]>([])
   const [searching, setSearching] = useState(false)
-  const [searchScopeBlocked, setSearchScopeBlocked] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
@@ -41,25 +40,21 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
   useEffect(() => {
     const q = query.trim()
     const seq = ++searchSeq.current
-    if (q.length < 2) { setSearchHits([]); setSearching(false); setSearchScopeBlocked(false); return }
-    if (businessContextLoading || !activeBusinessId || accessibleBusinesses.length > 1) {
-      // The legacy business_search RPC still infers a tenant from the first
-      // staff row. Do not call it when the user can access multiple businesses.
+    if (q.length < 2) { setSearchHits([]); setSearching(false); return }
+    if (businessContextLoading || !activeBusinessId) {
       setSearchHits([])
       setSearching(false)
-      setSearchScopeBlocked(!businessContextLoading && accessibleBusinesses.length > 1)
       return
     }
-    setSearchScopeBlocked(false)
     setSearching(true)
     const t = setTimeout(async () => {
-      const res = await businessSearch(q)
+      const res = await businessSearch(q, undefined, 20, activeBusinessId)
       if (seq !== searchSeq.current) return
       setSearching(false)
       setSearchHits(res?.authorized ? res.results : [])
     }, 200)
     return () => clearTimeout(t)
-  }, [query, activeBusinessId, accessibleBusinesses.length, businessContextLoading])
+  }, [query, activeBusinessId, businessContextLoading])
 
   const searchItems = useMemo<CommandItem[]>(() => searchHits.map((hit) => ({
     id: `search-${hit.type}-${hit.id}`, label: hit.title,
@@ -98,7 +93,7 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
           <kbd className="hidden rounded-md bg-[var(--av-surface-muted)] px-2 py-1 text-xs text-[var(--av-text-secondary)] sm:inline-flex">ESC</kbd>
         </div>
         <div ref={listRef} role="listbox" aria-label="Command results" className="max-h-[60vh] overflow-y-auto p-2">
-          {filteredItems.length === 0 ? <div className="px-4 py-10 text-center text-sm text-[var(--av-text-secondary)]">{searching ? `Searching your business for “${query}”…` : searchScopeBlocked ? 'Record search is temporarily disabled for multi-business accounts while the database search is being scoped to the selected subsidiary.' : `No results found for “${query}”`}</div> : Object.entries(grouped).map(([category, categoryItems]) => (
+          {filteredItems.length === 0 ? <div className="px-4 py-10 text-center text-sm text-[var(--av-text-secondary)]">{searching ? `Searching your business for “${query}”…` : `No results found for “${query}”`}</div> : Object.entries(grouped).map(([category, categoryItems]) => (
             <div key={category}>
               <div className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-[var(--av-text-secondary)]">{category}</div>
               {categoryItems.map((item) => { globalIndex++; const index = globalIndex; return (
