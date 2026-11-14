@@ -62,6 +62,16 @@
       "verification": "avenize_governance.py:edge.source.integrity"
     },
     {
+      "blocking": true,
+      "escalation": "human_decision",
+      "layer": "governing",
+      "requirement": "Engineering standard, customer-safe PR contract, validator tests and CI enforcement are present",
+      "rule_id": "engineering.change.contract",
+      "severity": "P0",
+      "validator": "scripts/governance/checks.py::check_engineering_change_contract",
+      "verification": "avenize_governance.py:engineering.change.contract"
+    },
+    {
       "blocking": false,
       "escalation": "incident",
       "layer": "product",
@@ -230,16 +240,6 @@
       "severity": "P1",
       "validator": "scripts/governance/checks.py::check_dead_ui",
       "verification": "avenize_governance.py:ux.no_dead_ui"
-    },
-    {
-      "blocking": true,
-      "escalation": "human_decision",
-      "layer": "governing",
-      "requirement": "Engineering standard, customer-safe PR contract, validator tests and CI enforcement are present",
-      "rule_id": "engineering.change.contract",
-      "severity": "P0",
-      "validator": "scripts/governance/checks.py::check_engineering_change_contract",
-      "verification": "avenize_governance.py:engineering.change.contract"
     }
   ],
   "severity_ladder": {
