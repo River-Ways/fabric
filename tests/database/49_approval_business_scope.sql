@@ -105,20 +105,29 @@ DECLARE
   v_leave text;
   v_expense text;
 BEGIN
-  SELECT pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure) INTO v_leave;
+  SELECT pg_get_functiondef('public.transition_leave_request(uuid,text,text)'::regprocedure) INTO v_leave;
   SELECT pg_get_functiondef('public.approve_expense_claim(uuid,uuid,text)'::regprocedure) INTO v_expense;
 
-  IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
+  IF position('BUSINESS_ID = V_OWNER.BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
+    RAISE EXCEPTION 'TEST FAIL: active approval RPCs are not target-business scoped';
+  END IF;
+
+  IF to_regprocedure('public.approve_leave_request(uuid,uuid,text)') IS NOT NULL
+     AND has_function_privilege(
+       'authenticated',
+       'public.approve_leave_request(uuid,uuid,text)',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy leave approval RPC remains executable by authenticated';
   END IF;
 END
 $contract$;
 
--- Positive: manager in B can approve B's leave and expense even though the
--- same identity is ordinary staff in A.
+-- Positive: manager in B can approve B's leave even though the same identity
+-- is ordinary staff in A; expense approval remains owner/admin only.
 DO $positive$
 DECLARE
   v_leave_status text;
@@ -134,9 +143,9 @@ BEGIN
     false
   );
 
-  PERFORM public.approve_leave_request(
+  PERFORM public.transition_leave_request(
     'e7000000-0000-7000-8000-000000000013',
-    'e7000000-0000-7000-8000-000000000008',
+    'approve',
     'approved in target business'
   );
 
@@ -181,7 +190,7 @@ BEGIN
 END
 $positive$;
 
--- Negative: a manager who belongs only to A cannot approve B's rows.
+-- Negative: a manager who belongs only to A cannot approve B's leave or expense.
 DO $negative$
 BEGIN
   PERFORM set_config(
@@ -191,9 +200,9 @@ BEGIN
   );
 
   BEGIN
-    PERFORM public.approve_leave_request(
+    PERFORM public.transition_leave_request(
       'e7000000-0000-7000-8000-000000000013',
-      'e7000000-0000-7000-8000-000000000010',
+      'approve',
       'foreign approval'
     );
     RAISE EXCEPTION 'TEST FAIL: foreign user unexpectedly approved leave in business B';
