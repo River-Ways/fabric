@@ -112,7 +112,7 @@ BEGIN
   SELECT qual INTO v_approvals FROM pg_policies
    WHERE schemaname='public' AND tablename='sarah_action_approvals' AND policyname='sarah_action_approvals_read';
   IF v_runs IS NULL OR v_approvals IS NULL
-     OR v_runs NOT LIKE '%COALESCE%' OR v_approvals NOT LIKE '%COALESCE%' THEN
+     OR lower(v_runs) NOT LIKE '%coalesce%' OR lower(v_approvals) NOT LIKE '%coalesce%' THEN
     RAISE EXCEPTION 'TEST FAIL: Sarah read policies do not use the nullable active-flag contract';
   END IF;
 END
