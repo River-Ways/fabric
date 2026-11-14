@@ -57,10 +57,10 @@ No status may be upgraded from BLOCKED, NOT VERIFIED or OPEN based on documentat
 
 | ID | Task | Priority | Acceptance criteria | Status |
 |---|---|---:|---|---|
-| SEC-01 | Reconcile attack surface and trust boundaries | P0 | Inventory apps, APIs, RPCs, tables, policies, storage, jobs, Workers, identities and external ingress | OPEN |
+| SEC-01 | Reconcile attack surface and trust boundaries | P0 | Existing threat model, SECURITY DEFINER inventory and RPC attack matrix provide partial coverage; complete route/table/policy/storage/Worker/identity ingress mapping and live reconciliation remain required | PARTIAL; live reconciliation pending |
 | SEC-02 | Tenant isolation regression matrix | P0 | Positive and negative tests across UI/API/RPC/Edge/storage/search/jobs/exports/AI; cross-tenant access denied | PARTIAL; PR #726 requires independent validation |
 | SEC-03 | Privileged identity and secrets lifecycle | P0 | Least privilege, MFA, service identity inventory, rotation/revocation and exposure scans evidenced | PARTIAL |
-| SEC-04 | Red-team authorization and safe test plan | P1 | Written scope, test accounts/data, allowed techniques, rate limits, stop conditions and evidence handling | OPEN |
+| SEC-04 | Red-team authorization and safe test plan | P1 | Written scope, synthetic identities/data, allowed techniques, rate ceilings, stop conditions, evidence handling and production boundary | IMPLEMENTED IN SOURCE; independent review and campaign authorization pending |
 | SEC-05 | Vulnerability remediation lifecycle | P1 | Severity, owner, SLA, exception expiry, fix and retest tracked end-to-end | OPEN |
 | SEC-06 | Supply-chain provenance | P1 | Lockfile, pinned actions, dependency review, SBOM and artifact provenance checks | PARTIAL |
 
