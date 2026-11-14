@@ -116,14 +116,14 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_04_approval_business_scope.sql",
       "frontend_referenced": false,
       "name": "approve_expense_claim",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_04_approval_business_scope.sql",
       "frontend_referenced": false,
       "name": "approve_leave_request",
       "security_sensitive": true,
