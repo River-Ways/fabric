@@ -2,10 +2,16 @@
  "issue": 730,
  "run_id": "automation-b-20261114T0646Z",
  "claimed_at": "2026-11-14T06:46:25Z",
- "status": "in_progress",
+ "completed_at": "2026-11-14T06:56:00Z",
+ "status": "completed",
  "branch": "openhands/730-migration-location-guard",
  "base": "main",
  "mode": "REPAIR",
- "scope": "Independent in-authority part only: add a fail-closed guard (scripts/check_migration_locations.py) + regression test detecting *.sql migrations outside supabase/migrations/. The primary repair (moving the root-level security migration into the canonical dir) is BLOCKED: it would expand the applied migration set (human scope decision) and needs a DB to verify ordering/necessity.",
- "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85"
+ "pr": 731,
+ "pr_head": "70070bc1a9cc1634134bfe7db429f9717a5db2e7",
+ "verdict": "PARTIAL_REPAIR_SHIPPED__PRIMARY_MOVE_BLOCKED_HUMAN_SCOPE",
+ "summary": "Shipped the independent in-authority part: a fail-closed migration-location guard (scripts/check_migration_locations.py) + baseline + 10 hermetic regression tests + CI wiring, so a *.sql migration outside supabase/migrations/ can never ship silently again. The primary repair (moving zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql into supabase/migrations/) is BLOCKED: it would expand the applied migration set (human scope decision under the charter) and needs a database to verify necessity/order. Filed as issue #730. TEST-CONFIRMED: guard RED(exit1)/GREEN(exit0), 10/10 unit tests, convergence guards 21/0, schema drift 0. UNRESOLVED: DB-backed tests/database/47_approval_business_scope.sql BLOCKED (no DB); CI INFRASTRUCTURE-BLOCKED (runner_id=0, zero steps). No production contact. No merge.",
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261114T0646Z-issue-730.json",
+ "new_issues": [730],
+ "safety": "no production writes, no migration application, no deployment, no credentials, no merge"
 }

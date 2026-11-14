@@ -1,0 +1,30 @@
+{
+  "timestamp": "2026-11-14T06:48:56Z",
+  "run_id": "automation-b-20261114T0646Z",
+  "issue": 730,
+  "pr": 731,
+  "branch": "openhands/730-migration-location-guard",
+  "base": "main",
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "head_sha": "70070bc1a9cc1634134bfe7db429f9717a5db2e7",
+  "mode": "REPAIR (independent in-authority part only; primary move BLOCKED)",
+  "tool_versions": {"python3": "3.13.15", "node": "v24.22.2", "git": "2.47.3"},
+  "deliverable": "scripts/check_migration_locations.py + scripts/migration_location_baseline.json + tests/test_migration_locations.py + ci.yml wiring",
+  "commands": [
+    {"cmd": "python3 scripts/check_migration_locations.py", "exit": 0, "note": "baselined stray reported, no NEW stray"},
+    {"cmd": "python3 scripts/check_migration_locations.py --baseline /nonexistent.json", "exit": 1, "note": "RED: known stray classified [NEW] -> fails closed"},
+    {"cmd": "python3 -m unittest tests.test_migration_locations", "exit": 0, "note": "10/10 OK"},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "exit": 0, "note": "21 passed / 0 failed"},
+    {"cmd": "python3 scripts/check_schema_drift.py", "exit": 0, "note": "261 tables/26 RPCs/5 buckets backed"}
+  ],
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": "root sql is the only *.sql outside supabase/migrations; referenced by nothing; all three migration tools glob supabase/migrations only",
+    "TEST-CONFIRMED": "guard RED/GREEN + 10 unit tests + convergence guards 21/0 + schema drift 0",
+    "BROWSER-CONFIRMED": "n/a",
+    "SECURITY-CONFIRMED": "n/a",
+    "INFERRED": "moving the file would expand the applied migration set (apply_migrations_live.sh applies supabase/migrations/*.sql) -> human scope decision",
+    "UNRESOLVED": "DB-backed tests/database/47_approval_business_scope.sql BLOCKED (no database in sandbox); replay order/necessity of the root migration UNRESOLVED (needs DB + human decision); CI execution INFRASTRUCTURE-BLOCKED (runner_id=0, zero steps)"
+  },
+  "blocked": "Primary repair (git mv into supabase/migrations/) requires explicit review: it changes the applied migration set. No production contact. No merge.",
+  "safety": "no production writes, no migration application, no deployment, no credentials, no paid service"
+}
