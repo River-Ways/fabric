@@ -116,6 +116,7 @@ def check_engineering_change_contract() -> CheckResult:
         ".github/workflows/ci.yml": (
             "change-contract:",
             "python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'",
+            "python3 -m unittest discover -s tests -p 'test_engineering_governance.py'",
             "python3 scripts/check_pr_change_contract.py",
             "python3 scripts/governance/avenize_governance.py engineering",
         ),
