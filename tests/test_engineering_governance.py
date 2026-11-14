@@ -47,6 +47,13 @@ FIXTURES = {
         "test_verification_must_use_explicit_status\n"
         "test_recovery_must_be_addressed\n"
     ),
+    "tests/test_engineering_governance.py": (
+        "class EngineeringChangeContractTests\\n"
+        "test_complete_contract_passes\\n"
+        "test_missing_required_asset_fails_closed\\n"
+        "test_missing_ci_enforcement_fails_closed\\n"
+        "test_missing_enforcement_registry_rule_fails_closed\\n"
+    ),
     ".github/workflows/ci.yml": (
         "change-contract:\n"
         "python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'\n"
@@ -75,7 +82,7 @@ class EngineeringChangeContractTests(unittest.TestCase):
         result = checks.check_engineering_change_contract()
         self.assertEqual(result.status, "PASS")
         self.assertTrue(result.blocking)
-        self.assertEqual(result.detail["files_checked"], 7)
+        self.assertEqual(result.detail["files_checked"], 8)
 
     def test_missing_required_asset_fails_closed(self) -> None:
         (self.root / ".github" / "PULL_REQUEST_TEMPLATE.md").unlink()
