@@ -1,0 +1,177 @@
+-- A tenant member without a finance approval role must not record payments.
+-- This guards the role regression introduced when the 2026-10-03 replacement
+-- retained business scope but dropped the owner/admin/manager authorization.
+BEGIN;
+
+DO $fixture$
+DECLARE
+  trigger_row record;
+BEGIN
+  FOR trigger_row IN
+    SELECT t.tgname
+      FROM pg_trigger t
+      JOIN pg_class c ON c.oid = t.tgrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public'
+       AND c.relname = 'businesses'
+       AND NOT t.tgisinternal
+       AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+
+  INSERT INTO public.organizations (id, name)
+  VALUES ('e9000000-0000-7000-8000-000000000001', 'Invoice Payment Role Org')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.businesses (id, name, organization_id)
+  VALUES ('e9000000-0000-7000-8000-000000000002', 'Invoice Payment Role Business',
+          'e9000000-0000-7000-8000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO auth.users (id, email)
+  VALUES
+    ('e9000000-0000-7000-8000-000000000003', 'invoice-manager@probe.test'),
+    ('e9000000-0000-7000-8000-000000000004', 'invoice-staff@probe.test')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.staff (
+    id, business_id, user_id, name, full_name, email,
+    role, member_kind, active, is_active
+  )
+  VALUES
+    ('e9000000-0000-7000-8000-000000000005',
+     'e9000000-0000-7000-8000-000000000002',
+     'e9000000-0000-7000-8000-000000000003',
+     'Invoice Manager', 'Invoice Manager', 'invoice-manager@probe.test',
+     'manager', 'staff', true, true),
+    ('e9000000-0000-7000-8000-000000000006',
+     'e9000000-0000-7000-8000-000000000002',
+     'e9000000-0000-7000-8000-000000000004',
+     'Invoice Staff', 'Invoice Staff', 'invoice-staff@probe.test',
+     'staff', 'staff', true, true)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.invoices (
+    id, business_id, client_name, total, amount_paid, balance,
+    status, issue_date, invoice_number
+  )
+  VALUES (
+    'e9000000-0000-7000-8000-000000000007',
+    'e9000000-0000-7000-8000-000000000002',
+    'Payment Role Probe', 100, 0, 100, 'sent', CURRENT_DATE, 'PAYROLE-001'
+  )
+  ON CONFLICT (id) DO NOTHING;
+
+  FOR trigger_row IN
+    SELECT t.tgname
+      FROM pg_trigger t
+      JOIN pg_class c ON c.oid = t.tgrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public'
+       AND c.relname = 'businesses'
+       AND NOT t.tgisinternal
+       AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+END
+$fixture$;
+
+-- Ordinary staff must be denied before any invoice or payment mutation.
+SET LOCAL ROLE authenticated;
+DO $denied$
+DECLARE
+  v_result JSONB;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e9000000-0000-7000-8000-000000000004',
+                      'role', 'authenticated')::text,
+    false
+  );
+
+  v_result := public.record_invoice_payment(
+    'e9000000-0000-7000-8000-000000000007',
+    10,
+    'manual',
+    'PAYROLE-STAFF-1'
+  );
+
+  IF COALESCE((v_result->>'ok')::boolean, false)
+     OR v_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff payment attempt was not denied: %', v_result;
+  END IF;
+END
+$denied$;
+RESET ROLE;
+
+DO $no_staff_mutation$
+DECLARE
+  v_paid NUMERIC;
+  v_count INTEGER;
+BEGIN
+  SELECT amount_paid INTO v_paid
+    FROM public.invoices
+   WHERE id = 'e9000000-0000-7000-8000-000000000007';
+
+  SELECT count(*) INTO v_count
+    FROM public.payments
+   WHERE reference = 'PAYROLE-STAFF-1';
+
+  IF v_paid IS DISTINCT FROM 0::numeric OR v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: denied staff attempt changed finance state';
+  END IF;
+END
+$no_staff_mutation$;
+
+-- The intended manager role remains able to record a valid payment.
+SET LOCAL ROLE authenticated;
+DO $manager_allowed$
+DECLARE
+  v_result JSONB;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e9000000-0000-7000-8000-000000000003',
+                      'role', 'authenticated')::text,
+    false
+  );
+
+  v_result := public.record_invoice_payment(
+    'e9000000-0000-7000-8000-000000000007',
+    25,
+    'manual',
+    'PAYROLE-MANAGER-1'
+  );
+
+  IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager payment was refused: %', v_result;
+  END IF;
+END
+$manager_allowed$;
+RESET ROLE;
+
+DO $manager_persisted$
+DECLARE
+  v_paid NUMERIC;
+  v_balance NUMERIC;
+  v_count INTEGER;
+BEGIN
+  SELECT amount_paid, balance INTO v_paid, v_balance
+    FROM public.invoices
+   WHERE id = 'e9000000-0000-7000-8000-000000000007';
+
+  SELECT count(*) INTO v_count
+    FROM public.payments
+   WHERE reference = 'PAYROLE-MANAGER-1';
+
+  IF v_paid IS DISTINCT FROM 25::numeric
+     OR v_balance IS DISTINCT FROM 75::numeric
+     OR v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: manager payment did not persist exactly once';
+  END IF;
+END
+$manager_persisted$;
+
+ROLLBACK;
