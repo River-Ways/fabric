@@ -177,9 +177,9 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.deactivate_staff(uuid,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.deactivate_staff(uuid,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.deactivate_staff(uuid,text) TO authenticated;
-REVOKE ALL ON FUNCTION public.reactivate_staff(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.reactivate_staff(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.reactivate_staff(uuid) TO authenticated;
 
 DO $verify$
@@ -198,7 +198,8 @@ BEGIN
   END IF;
 
   IF NOT has_function_privilege('authenticated', 'public.deactivate_staff(uuid,text)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.reactivate_staff(uuid)', 'EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated', 'public.reactivate_staff(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.reactivate_staff(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated staff lifecycle execute grants were lost';
   END IF;
 END
