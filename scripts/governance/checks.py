@@ -113,6 +113,13 @@ def check_engineering_change_contract() -> CheckResult:
             "test_verification_must_use_explicit_status",
             "test_recovery_must_be_addressed",
         ),
+        "tests/test_engineering_governance.py": (
+            "class EngineeringChangeContractTests",
+            "test_complete_contract_passes",
+            "test_missing_required_asset_fails_closed",
+            "test_missing_ci_enforcement_fails_closed",
+            "test_missing_enforcement_registry_rule_fails_closed",
+        ),
         ".github/workflows/ci.yml": (
             "change-contract:",
             "python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'",
