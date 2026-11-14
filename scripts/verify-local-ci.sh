@@ -149,6 +149,7 @@ fi
 if [ -n "$deno_path" ]; then
   export PATH="$(dirname "$deno_path"):$PATH"
   run_gate "edge functions" "edge-functions" bash scripts/check_edge_functions.sh
+  run_gate "active-business unit tests" "active-business-tests" "$deno_path" test supabase/functions/_shared/active-business.test.ts
 else
   blocked "edge functions" "deno not installed (set DENO_BIN, or 'npm i deno'; CI uses denoland/setup-deno@v2)"
 fi
@@ -214,6 +215,7 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        24_sso_provider_lookup_return
         47_approval_business_scope
         49_meeting_transcript_status_contract
         50_attendance_explicit_business_scope
@@ -230,9 +232,6 @@ if [ "$WITH_DB" = "1" ]; then
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
 
-      # Keep focused regressions in the same zero-cost local database gate.
-      run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
-        psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi
