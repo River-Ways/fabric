@@ -270,6 +270,7 @@ DO $positive$
 DECLARE
   v_result jsonb;
   v_path text;
+  v_capture_path text;
   v_capture jsonb;
   v_kind text;
   v_used numeric;
@@ -304,6 +305,24 @@ BEGIN
   );
   IF v_capture->>'capture_id' IS NULL THEN
     RAISE EXCEPTION 'TEST FAIL: active B member could not create B capture';
+  END IF;
+
+  v_capture_path := public.create_recording_upload_path(
+    NULL, (v_capture->>'capture_id')::uuid, 'capture'
+  );
+  IF v_capture_path IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM public.meeting_captures c
+       WHERE c.id = (v_capture->>'capture_id')::uuid
+         AND c.business_id = 'e8000000-0000-8000-8000-000000000003'
+         AND c.storage_path = v_capture_path
+     ) THEN
+    RAISE EXCEPTION 'TEST FAIL: capture upload path was not persisted to its tenant-owned row';
+  END IF;
+  IF public.finalize_recording(
+    v_capture_path, 15, 4096, NULL, (v_capture->>'capture_id')::uuid
+  ) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: persisted capture upload path could not be finalized';
   END IF;
 
   IF public.finalize_recording(v_path, 10, 1024, 'e8000000-0000-8000-8000-000000000010', NULL)
