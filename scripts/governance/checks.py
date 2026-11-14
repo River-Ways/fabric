@@ -136,6 +136,32 @@ def check_engineering_change_contract() -> CheckResult:
         if absent:
             incomplete.append({"file": relative, "missing_markers": absent})
 
+    registry = _load_json(GOVERNANCE_DIR / "enforcement-registry.json")
+    if not isinstance(registry, dict) or not isinstance(registry.get("rules"), list):
+        incomplete.append({"file": "governance/enforcement-registry.json", "error": "invalid enforcement registry"})
+    else:
+        entry = next(
+            (rule for rule in registry["rules"] if rule.get("rule_id") == "engineering.change.contract"),
+            None,
+        )
+        expected = {
+            "layer": "governing",
+            "severity": "P0",
+            "blocking": True,
+            "validator": "scripts/governance/checks.py::check_engineering_change_contract",
+            "verification": "avenize_governance.py:engineering.change.contract",
+        }
+        if entry is None:
+            incomplete.append({"file": "governance/enforcement-registry.json", "error": "engineering.change.contract is not registered"})
+        else:
+            mismatches = {
+                key: {"expected": value, "actual": entry.get(key)}
+                for key, value in expected.items()
+                if entry.get(key) != value
+            }
+            if mismatches:
+                incomplete.append({"file": "governance/enforcement-registry.json", "mismatches": mismatches})
+
     if missing or incomplete:
         return CheckResult(
             "FAIL",
@@ -148,7 +174,7 @@ def check_engineering_change_contract() -> CheckResult:
         "PASS",
         "P0",
         True,
-        {"files_checked": len(required), "contract": "engineering-change-control"},
+        {"files_checked": len(required) + 1, "contract": "engineering-change-control"},
     )
 
 
