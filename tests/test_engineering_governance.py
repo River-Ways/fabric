@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "governance"))
 
 import checks  # noqa: E402
+import avenize_governance  # noqa: E402
 
 
 FIXTURES = {
@@ -111,3 +112,37 @@ class EngineeringChangeContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GovernanceSeverityAccountingTests(unittest.TestCase):
+    def test_severity_counts_are_attributed_to_each_rule(self) -> None:
+        metadata = {
+            "a.critical": {"severity": "P0", "summary": "critical", "blocking": True},
+            "b.high": {"severity": "P1", "summary": "high", "blocking": True},
+            "c.medium": {"severity": "P2", "summary": "medium", "blocking": False},
+            "d.low": {"severity": "P3", "summary": "low", "blocking": False},
+            "e.info": {"severity": "P4", "summary": "info", "blocking": False},
+        }
+        results = {
+            "a.critical": {"status": "FAIL", "blocking": True},
+            "b.high": {"status": "UNKNOWN", "blocking": True},
+            "c.medium": {"status": "PASS", "blocking": False},
+            "d.low": {"status": "FAIL", "blocking": False},
+            "e.info": {"status": "UNKNOWN", "blocking": False},
+        }
+
+        with patch.object(avenize_governance, "CHECKS", metadata):
+            verdict = avenize_governance.compute(results)
+
+        self.assertEqual(
+            verdict["severity_counts"],
+            {"P0": 1, "P1": 1, "P2": 0, "P3": 1, "P4": 1},
+        )
+        self.assertEqual(verdict["blocking_failures"][0]["severity"], "P0")
+        self.assertEqual(verdict["blocking_unknown"][0]["severity"], "P1")
+        self.assertEqual(
+            [warning["severity"] for warning in verdict["warnings"]],
+            ["P3", "P4"],
+        )
+
+
