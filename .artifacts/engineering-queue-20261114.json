@@ -1,0 +1,320 @@
+{
+  "artifact": "engineering-queue.json",
+  "stage": "Automation A - daily engineering queue (read + investigate only)",
+  "repository": "akinsify00511-cpu/fabric",
+  "default_branch": "main",
+  "generated_at": "2026-11-14T06:13:56Z",
+  "run_started_epoch": 1794636175,
+  "run_elapsed_seconds_at_write": 661,
+  "authority": "read + investigate only. No branch, no code push, no PR. This run modifies nothing outside .artifacts/.",
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "candidate_sha_source": "git rev-parse HEAD after `git clone --depth 1` of main (SETUP). Subject: 'refactor(workspace): isolate experience profile cache'.",
+  "candidate_commit_subject": "refactor(workspace): isolate experience profile cache",
+  "tool_versions": {
+    "git": "2.47.3",
+    "gh": "2.103.3",
+    "jq": "1.7",
+    "python": "3.13.15",
+    "node": "v24.22.2",
+    "npm": "12.2.2"
+  },
+  "evidence_legend": {
+    "SOURCE-CONFIRMED": "read directly from the committed tree / GitHub API at the candidate SHA",
+    "TEST-CONFIRMED": "executed locally in this sandbox; command + exit code recorded",
+    "BROWSER-CONFIRMED": "observed in a browser session",
+    "SECURITY-CONFIRMED": "confirmed by an independent security control",
+    "INFERRED": "reasoned from evidence, not directly executed",
+    "UNRESOLVED": "could not be determined in this run"
+  },
+  "infrastructure_truth": {
+    "method": "GET /repos/{repo}/actions/runs?branch=main&per_page=40, then GET /actions/runs/{id}/jobs for all 40 runs; inspected runner_id, runner_name, steps[]",
+    "runs_on_main_last_40": {
+      "failure": 40,
+      "success": 0,
+      "cancelled": 0
+    },
+    "jobs_inspected": 109,
+    "jobs_runner_id_0_zero_steps": 109,
+    "jobs_of_which_conclusion_skipped": 7,
+    "jobs_that_actually_executed": 0,
+    "runs_with_at_least_one_executed_job": 0,
+    "verdict": "INFRASTRUCTURE_BLOCKED",
+    "statement": "Every failed job in every inspected run reports runner_id=0, runner_name='', steps=[] (zero steps) - the runner-never-allocated signature. 0 jobs executed. No workflow is reported as PASS anywhere in this queue. GitHub Actions cannot allocate runners on this account; this is an account-level condition, not a code signal.",
+    "no_pass_claimed": true
+  },
+  "infrastructure_blocked_runs": {
+    "count": "40/40 recent main runs failed; 109/109 jobs runner_id=0 with zero steps; 0 executed",
+    "never_a_pass": true,
+    "class": "infrastructure-blocked"
+  },
+  "prior_stage_outputs_consumed": [
+    ".artifacts/engineering-queue.json (2026-11-13, candidate fd451b4a)",
+    ".artifacts/blockers.json",
+    ".artifacts/claims/*.json (12 claims; all status=completed)",
+    ".artifacts/repair-runs/*.json (25 files)",
+    ".artifacts/launch-gate.json, .artifacts/release-gate.json"
+  ],
+  "delta_since_prior_queue": {
+    "prior_candidate_sha": "fd451b4a285ed78f9ecb087201a02ee438704b85",
+    "compare": "GET /repos/akinsify00511-cpu/fabric/compare/fd451b4a...ac47415d",
+    "commits_added": [
+      "b9f2fd01 fix(authz): resolve approval authority from target business",
+      "be4c0a05 test(authz): cover multi-business HR and expense approvals",
+      "ac47415d refactor(workspace): isolate experience profile cache"
+    ],
+    "files_added": [
+      "src/lib/experienceContextCache.ts (+8)",
+      "tests/database/47_approval_business_scope.sql (+210)",
+      "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql (+232, REPO ROOT)"
+    ],
+    "material_change": "The prior queue's rank-1 P0 (dompurify critical) is now RESOLVED on main: package.json overrides.dompurify=^3.4.17 and package-lock dompurify=3.4.17; `npm audit --omit=dev` now exits 0 (0 vulnerabilities). PR #627/#657 are now redundant for main (a human may still want them for other branches).",
+    "new_defect_introduced": "The three new commits add a security migration at the REPOSITORY ROOT instead of supabase/migrations/, where no tooling applies it (see queue rank 1). It also redefines two already-defined tenant RPCs, extending the #636/#640 replay-hazard surface.",
+    "new_issues_since_prior_queue": [
+      714
+    ],
+    "closed_since_prior_queue": "(none observed in the open-PR set)"
+  },
+  "deduplication": {
+    "open_prs_total": 157,
+    "open_prs_non_draft": 13,
+    "open_issues_total": 30,
+    "method": "GET /pulls?state=open (paginated, 157) + GET /issues?state=open (30 non-PR). Searched every PR title/body and every open branch name for the issue numbers and for the new-defect signatures.",
+    "result_for_rank1": "NO open PR, NO branch, and NO claim covers the root-level placement defect. Searches for 'approval_business_scope', 'repo root', 'misplaced', 'dead migration' returned no covering PR/issue. Open PRs #723 and #728 also place `_approval_business_scope.sql` at the repo root, so they are NOT a covering fix - they are the same defect.",
+    "result_for_709": "Open draft PR #712 (head 6f3c7d54, base reconcile/pre-ads-final-certification) already implements the #709 fail-closed fix; do NOT write a competing fix.",
+    "result_for_626": "Resolved on main this cycle; PRs #627/#657 are now redundant for main."
+  },
+  "local_check_results": [
+    {
+      "check": "npm audit --omit=dev (candidate ac47415d)",
+      "result": "PASS",
+      "detail": "found 0 vulnerabilities (exit 0). dompurify is now 3.4.17 via overrides ^3.4.17.",
+      "evidence": "TEST-CONFIRMED",
+      "exit_code": 0,
+      "needs_database": false
+    },
+    {
+      "check": "bash scripts/test_convergence_guards.sh (candidate ac47415d)",
+      "result": "PASS",
+      "detail": "guards passed: 46 | failed: 0 (fail-closed, no database, no network). Includes order-dependency preflight controls.",
+      "evidence": "TEST-CONFIRMED",
+      "exit_code": 0,
+      "needs_database": false
+    },
+    {
+      "check": "scripts/check_convergence_order_dependencies.py --plan <empty> (candidate ac47415d)",
+      "result": "FAIL-OPEN (defect #709 still present on main)",
+      "detail": "{'reviewed_apply_set': []} -> exit 0 'ok ... 0 migrations'; [] -> exit 0; malformed JSON -> exit 1 via unhandled JSONDecodeError traceback; missing file -> exit 1 'FAIL plan not found'. Fix lives only in open draft PR #712.",
+      "evidence": "TEST-CONFIRMED",
+      "exit_code": 0,
+      "needs_database": false
+    },
+    {
+      "check": "NEW P0: root-level security migration is never applied",
+      "result": "FAIL (defect confirmed)",
+      "detail": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql is tracked at the REPO ROOT. All migration tooling (check_migration_apply.py, plan_migration_convergence.py, check_rpc_authorization.py, generate_contract_manifest.py, generate_supabase_manifests.py, audit_rpc_signatures.py, governance/checks.py) globs ROOT/'supabase'/'migrations'/*.sql only. `git ls-files` shows it is the ONLY *.sql at repo root. 0 references to the filename anywhere; not in migration_apply_baseline.json; not in SCHEMA_MANIFEST.md. tests/database/47_approval_business_scope.sql is not referenced by any workflow (ci.yml wires only 04,06,08,09,17,18,19,20,21,36,40,41,42). Net: the multi-business approval authorization hardening exists in git but is applied by NOTHING.",
+      "evidence": "SOURCE-CONFIRMED",
+      "exit_code": null,
+      "needs_database": false
+    },
+    {
+      "check": "Replay-hazard scanner (.artifacts/proposed/check_migration_replay_guards.py, ROOT-corrected) against candidate ac47415d",
+      "result": "FAIL (defect reproduced)",
+      "detail": "scanned 161 SECURITY DEFINER p_business_id definitions, 37 multiply-defined functions, 45 unguarded written forms. 6 functions have their LAST definition in apply order unguarded: country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary. (The new root file redefines two more multiply-defined tenant RPCs, approve_leave_request and approve_expense_claim, compounding #640.)",
+      "evidence": "TEST-CONFIRMED",
+      "exit_code": 1,
+      "needs_database": false
+    },
+    {
+      "check": "convergence-guard harness CI wiring (candidate ac47415d)",
+      "result": "GAP",
+      "detail": "grep -rn 'test_convergence_guards' .github/workflows/ -> NO MATCH. The fail-closed harness is referenced by NO workflow on main (open PR #656/#643).",
+      "evidence": "SOURCE-CONFIRMED",
+      "exit_code": null,
+      "needs_database": false
+    },
+    {
+      "check": "PostgreSQL availability probe",
+      "result": "BLOCKED (no database in sandbox)",
+      "detail": "Per the environment contract, no database install is attempted. DB-backed suites (tests/database/*.sql, migration replay, #697 exploit reproduction) are recorded as BLOCKED, never a pass.",
+      "evidence": "TEST-CONFIRMED",
+      "exit_code": null,
+      "needs_database": true
+    }
+  ],
+  "residual_verification_gaps": [
+    "No database in the sandbox: every DB-backed check (migration second-apply replay #636/#645, RLS attack suites, #697 exploit reproduction, tests/database/47_approval_business_scope.sql) is BLOCKED here, never PASS.",
+    "No CI execution: 0 jobs executed (runner_id=0). No code change in this repository can be CI-confirmed this cycle.",
+    "The root-level migration defect is SOURCE-CONFIRMED (path + tooling globs); its runtime consequence (approval authorization absent in a real DB) is INFERRED and cannot be executed here.",
+    "Live gates (production Supabase/Vercel/Cloudflare/Paystack, Google OAuth, one controlled Paystack transaction) are BLOCKED - no production contact authorized."
+  ],
+  "queue": [
+    {
+      "rank": 1,
+      "id": "NEW - no issue, no PR, no branch, no claim",
+      "title": "P0 (dead control): a security migration is committed at the REPOSITORY ROOT, outside supabase/migrations/, so NO tooling applies it - the multi-business approval authorization hardening is silently absent",
+      "severity": "P0",
+      "class": "code-defect",
+      "why_it_matters": "Commit ac47415d adds zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql at the repo root (232 lines, CREATE OR REPLACE approve_leave_request + approve_expense_claim). Every migration tool applies ROOT/'supabase'/'migrations'/*.sql only; `git ls-files` confirms it is the ONLY *.sql at the repo root; it is referenced by nothing, is not in migration_apply_baseline.json, and tests/database/47_approval_business_scope.sql is not wired into any workflow. Effect: the fix for the multi-business approval authority defect (#728/#723 lineage) is dead code - a tenant-role authorization repair that CI, the convergence planner, the contract manifest, and every RPC-authorization checker are blind to. A control that never runs is indistinguishable from no control. It also redefines two already-defined tenant RPCs, compounding the #636/#640 replay hazard. This is new this cycle and no open PR covers it.",
+      "next_permitted_action": "REPAIR on an isolated branch off main: `git mv zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql supabase/migrations/` (content unchanged) and wire tests/database/47_approval_business_scope.sql into the CI database-tests job (ci.yml) so it actually executes. Add a guard that fails when a *.sql migration exists outside supabase/migrations/. Verify with the no-DB tooling that the file is now in the convergence plan and the contract manifest; the DB-backed test stays BLOCKED (no database). Do NOT weaken any check. No merge, no production contact."
+    },
+    {
+      "rank": 2,
+      "id": "636 (PRs 638, 641, 643, 644, 650)",
+      "title": "P0: migration chain is not idempotent - tenant RPC authorization closure does not hold on replay (intelligence_capacity left unguarded)",
+      "severity": "P0",
+      "class": "security",
+      "why_it_matters": "On a second apply the guarded zz_ definition loses to an earlier unguarded one, re-opening a tenant SECURITY DEFINER RPC to anon/authenticated. Release blocker; the P0 'Tenant & security isolation' launch-gate row cannot hold on replay. Re-confirmed this cycle by the no-DB scanner (45 unguarded written forms; 6 last-definition-unguarded RPCs).",
+      "next_permitted_action": "VERIFY-ONLY. The DB-backed second-apply replay is a human scope decision and a verification gap here (no database in sandbox). Do NOT write a competing fix."
+    },
+    {
+      "rank": 3,
+      "id": "640 / PR 641",
+      "title": "P1 (security): systemic replay hazard - the LAST definition of 6 tenant SECURITY DEFINER RPCs is unguarded (follow-up to #636)",
+      "severity": "P1",
+      "class": "security",
+      "why_it_matters": "country_market_analysis, current_metrics, diagnose_business, is_business_in_trial, log_platform_error, payment_funnel_summary each end on an unguarded definition, so a clean-chain replay can re-open an anon/authenticated reachable writer. Reproduced this cycle (scanner exit 1).",
+      "next_permitted_action": "DEDUP_VERIFY open draft PR #641 - do NOT write a competing PR. Confirm the no-DB static scanner + regression test still reproduce the class."
+    },
+    {
+      "rank": 4,
+      "id": "645 (also 662, 674, 681, 691, 707, 711, 714)",
+      "title": "P0 (security): first migration replay mutates the RLS surface and re-opens public.user_xp to anon",
+      "severity": "P0",
+      "class": "security",
+      "why_it_matters": "A replay of the chain re-opens an anon-reachable RLS surface on user_xp. Release blocker; confirmed live by the Automation C rehearsals (#711/#714 'chain not idempotent, grant surface mutates').",
+      "next_permitted_action": "NO competing fix is authorized unattended: any repair edits the reviewed migration/RLS surface = SCOPE DECISION for a human. Permitted no-DB work is already handled by the guard lineage."
+    },
+    {
+      "rank": 5,
+      "id": "PR 697 (no tracking issue)",
+      "title": "P0 (security): anonymous cross-tenant invite acceptance + cross-tenant invite-token read + roleless-claims fail-open (Ads Gate blocker)",
+      "severity": "P0",
+      "class": "security",
+      "why_it_matters": "Account-takeover surface: an unauthenticated caller with any pending invite token can join a tenant. Highest-value NEW security finding; unchanged this cycle. Its repair edits the reviewed migration/RLS surface.",
+      "next_permitted_action": "DEDUP_VERIFY PR #697 on its own branch (head ce7c06a6, base closeout/ads-gate-execution-20261109) - do NOT write a competing fix. Exploit reproduction needs a disposable PostgreSQL -> BLOCKED here. A fix targeting main would edit the reviewed migration/RLS surface = human scope decision."
+    },
+    {
+      "rank": 6,
+      "id": "622 / PR 656 (also 643, 630, 617)",
+      "title": "P0 ads gate: convergence guards do not run on release/pre-ads-* or reconcile/pre-ads-* branches",
+      "severity": "P0",
+      "class": "code-defect",
+      "why_it_matters": "Re-confirmed this cycle: grep -rn test_convergence_guards .github/workflows/ -> NO MATCH. The fail-closed harness (46/0 locally) and the approved-snapshot validator are referenced by no workflow on main, so the ads gate can go green by absence.",
+      "next_permitted_action": "DEDUP_VERIFY open PR #656 (non-draft, head a5380aec, base main, mergeable=True). A prior run already pushed a wiring regression test to its SAME branch. If a gap is found, push a minimal commit to the SAME branch. Do not open a second PR."
+    },
+    {
+      "rank": 7,
+      "id": "614 / PR 617",
+      "title": "P0 ads gate: make convergence-plan provenance independently reproducible (plan -> report -> plan defect)",
+      "severity": "P0",
+      "class": "scope-change",
+      "why_it_matters": "The provenance report must be recomputable from the plan, not reconstructed from it. Open draft PR #617 implements #614; verified COMPLETE with no gap in scope by run automation-b-20261110T0631Z.",
+      "next_permitted_action": "VERIFY-ONLY (PR #617, head d0a7bc04, base release/pre-ads-combined). Any candidate repair touches the provenance contract = human scope decision. No competing fix."
+    },
+    {
+      "rank": 8,
+      "id": "635",
+      "title": "P0 ads gate: convergence provenance candidate binding breaks under the repo's squash-merge convention (PR #617 GAP-C)",
+      "severity": "P0",
+      "class": "scope-change",
+      "why_it_matters": "GAP-C reproduced: the provenance candidate SHA cannot be reconstructed after a squash merge. Release blocker for ads certification.",
+      "next_permitted_action": "SCOPE DECISION for a human (provenance contract change). No unattended fix."
+    },
+    {
+      "rank": 9,
+      "id": "709 / PR 712",
+      "title": "P1 gate integrity: check_convergence_order_dependencies.py fails open on an empty/unbuilt plan (sibling of #618)",
+      "severity": "P1",
+      "class": "code-defect",
+      "why_it_matters": "Re-reproduced this cycle on main: empty reviewed set -> exit 0 'ok'; malformed JSON -> exit 1 via traceback. A fail-open preflight on the certification path. Fix already implemented in open draft PR #712 (head 6f3c7d54, base reconcile/pre-ads-final-certification).",
+      "next_permitted_action": "DEDUP_VERIFY PR #712 (modified check_convergence_order_dependencies.py + test_convergence_guards.sh + schema-drift.yml). Do NOT write a competing fix. Note the checker is ABSENT on main, so a fix branched from main would be a no-op - it must target the certification lineage."
+    },
+    {
+      "rank": 10,
+      "id": "689 / PR 617",
+      "title": "P1 (convergence): verify_convergence_reproducible.py fails on a shallow checkout and misreports it as a provenance failure (PR #617 GAP-D)",
+      "severity": "P1",
+      "class": "code-defect",
+      "why_it_matters": "The charter's own SETUP is a --depth 1 clone, on which the script exits 13 and misreports a provenance/evidence failure. Filed as #689. The script itself is added by PR #617 and is absent on main.",
+      "next_permitted_action": "VERIFY-ONLY within PR #617 (which adds scripts/verify_convergence_reproducible.py). A fix changes a provenance control = human scope decision. No competing fix."
+    },
+    {
+      "rank": 11,
+      "id": "618 / PR 619",
+      "title": "P1 gate integrity: check_reviewed_set_table_coverage defaults to the UNAPPROVED plan and fails open on an empty set",
+      "severity": "P1",
+      "class": "code-defect",
+      "why_it_matters": "A coverage checker that inspects the wrong plan and passes on an empty set. Open draft PR #619 verified COMPLETE with no gap in scope by run automation-b-20261112T0631Z.",
+      "next_permitted_action": "VERIFY-ONLY (PR #619, head efa3f881, base reconcile/pre-ads-final-certification). Adjacent finding #709 is the sibling and is handled at rank 9. No competing fix."
+    },
+    {
+      "rank": 12,
+      "id": "651 / PR 652",
+      "title": "P0 (CI): MobSFscan StrandHogg findings are a false positive - AndroidManifest.xml omits <uses-sdk> (real target 36)",
+      "severity": "P0",
+      "class": "code-defect",
+      "why_it_matters": "A security scanner reports a false positive that can only be silenced by declaring targetSdk; the fix must declare it, not suppress the check. Bounded, no DB, no credentials.",
+      "next_permitted_action": "DEDUP_VERIFY open draft PR #652 (base main): confirm it declares targetSdk in AndroidManifest.xml so mobsfscan reads 36 and does NOT suppress or delete the check. Runner-up if rank 1 is taken."
+    },
+    {
+      "rank": 13,
+      "id": "596 / PR 599",
+      "title": "P0 ads gate: bootstrap missing security_audit_log in reviewed production convergence",
+      "severity": "P0",
+      "class": "security",
+      "why_it_matters": "The reviewed production convergence can omit the security_audit_log bootstrap. Prior verification found #596 already implemented on its base branch via a more robust migration, and PR #599 superseded/dirty.",
+      "next_permitted_action": "HUMAN action: close superseded PR #599. No new code."
+    },
+    {
+      "rank": 14,
+      "id": "693, 694, 695",
+      "title": "P0/P1 Owner decisions: release authorization for the security branch, independent human review, Cloudflare account assurance",
+      "severity": "P0",
+      "class": "external-evidence-required",
+      "why_it_matters": "The Ads Gate stays NO-GO until the owner authorizes the release, an independent human reviews the security branch, and Cloudflare account assurance is obtained. None of these can be produced by an agent.",
+      "next_permitted_action": "BLOCKED - owner decision. Record and continue with independent safe work."
+    },
+    {
+      "rank": 15,
+      "id": "662, 674, 681, 691, 707, 711, 714",
+      "title": "P0 external-evidence-required: Automation C migration-safety rehearsals (2026-11-07..13) - NOT CERTIFIED",
+      "severity": "P0",
+      "class": "external-evidence-required",
+      "why_it_matters": "The rehearsals report the chain is not idempotent and the grant/RLS surface mutates on replay. They are DB-backed and cannot be reproduced in this sandbox.",
+      "next_permitted_action": "BLOCKED (no database; and a production-credentialed rehearsal is a human scope decision). Preserve as evidence; do not treat as PASS."
+    },
+    {
+      "rank": 16,
+      "id": "large draft-PR body (663,664,665,666,667,668,669,670,672,675,676,692,697,699,700,701,703,705,708,721..728)",
+      "title": "P0/P1: a large body of draft PRs with no tracking issue (payroll/HR/receipt privacy, staff privacy, MFA, fiscal-period close, portal/alert authz, Cloudflare, invite closure, business integrity, redesign, workspace authz, finance settlement)",
+      "severity": "P0",
+      "class": "scope-change",
+      "why_it_matters": "Many security-relevant draft PRs with no issue and no verification. They cannot be merged (human-only) and cannot be CI-verified (runner_id=0). Several (e.g. #723, #728) also repeat the rank-1 root-level migration placement defect.",
+      "next_permitted_action": "TRIAGE for a human: assign tracking issues and pick canonical PRs. Agents may DEDUP_VERIFY individual ones on request, but must not create competing fixes."
+    },
+    {
+      "rank": 17,
+      "id": "679, 678, 677, 629, 537, 536, 464",
+      "title": "P2 Dependabot dependency PRs (dev-dependencies group; production-dependencies group; setup-java; setup-python; scorecard-action; upload-artifact)",
+      "severity": "P2",
+      "class": "code-defect",
+      "why_it_matters": "Routine dependency bumps. The production-dependencies group (#678) can affect the production tree and should be reviewed before the dev group. None is a release blocker on its own.",
+      "next_permitted_action": "REVIEW / merge decision for a human. Do not auto-merge. Re-run `npm audit --omit=dev` after any production-dependency bump."
+    }
+  ],
+  "recommended_for_repair_loop": {
+    "rank": 1,
+    "id": "NEW - root-level security migration (no issue/PR/branch/claim)",
+    "task": "On an isolated branch off main: `git mv zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql supabase/migrations/` (content byte-identical), wire tests/database/47_approval_business_scope.sql into the CI database-tests job in .github/workflows/ci.yml, and add a cheap guard (script + test) that fails when a *.sql migration exists outside supabase/migrations/. Prove with the no-DB tooling (plan_migration_convergence.py, check_migration_apply.py, generate_contract_manifest.py) that the file is now planned and manifested. The DB-backed test remains BLOCKED (no database in sandbox) - report it as a gap, never a pass. No check weakened. No merge. No production contact.",
+    "rationale": "This is the ONLY release-relevant item this cycle that is genuinely UNCLAIMED, UNCOVERED and fully local: no open PR, no branch and no claim implement it, it needs no database and no credentials, and the defect is SOURCE-CONFIRMED (the file is at the repo root and every tool globs supabase/migrations). The fix strengthens a control (a security migration that currently never runs) and cannot weaken one. It is a `git mv` plus a CI wiring line, so it survives a short budget.",
+    "runner_up": {
+      "id": "709 / PR 712",
+      "task": "DEDUP_VERIFY open draft PR #712 on the reconcile/pre-ads-final-certification lineage: confirm check_convergence_order_dependencies.py now refuses a missing/unreadable/malformed/non-object/EMPTY reviewed set with a NAMED exit 2, and that the new controls in scripts/test_convergence_guards.sh are load-bearing (fail before / pass after). No competing fix."
+    },
+    "top_new_security_finding_for_human": {
+      "id": "PR 697",
+      "note": "Highest-value NEW security finding (SOURCE-CONFIRMED account-takeover surface) but its repair edits the reviewed migration/RLS surface and its verification needs a database -> human scope decision, not an unattended repair."
+    },
+    "note_on_rank2_former_rank1": "The prior queue's rank-1 P0 (dompurify) is RESOLVED on main this cycle (npm audit exit 0). Re-handing #627/#657 yields only 'already fixed, verified'."
+  }
+}
