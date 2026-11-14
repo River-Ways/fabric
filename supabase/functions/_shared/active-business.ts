@@ -39,8 +39,8 @@ export async function resolveActiveStaffMembership(
       const key = String(row.business_id)
       const current = accessibleByBusiness.get(key)
       // When direct and organization scope both cover the same business,
-      // preserve the organization role instead of whichever UNION row happens
-      // to arrive last. This keeps group authority deterministic.
+      // preserve organization-scope metadata instead of whichever UNION row
+      // happens to arrive last. This keeps the selected scope deterministic.
       if (!current || (row.access_reason === 'organization_scope' && current.access_reason !== 'organization_scope')) {
         accessibleByBusiness.set(key, row)
       }
