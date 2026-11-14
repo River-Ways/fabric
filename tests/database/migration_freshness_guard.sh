@@ -34,4 +34,14 @@ expect_blocked "function"
 psql -v ON_ERROR_STOP=1 -c 'DROP FUNCTION public.__migration_freshness_probe();'
 
 python3 scripts/check_migration_apply.py --check-only
+psql -v ON_ERROR_STOP=1 -c 'CREATE TYPE public.__migration_freshness_probe AS (value integer);'
+expect_blocked "standalone composite type"
+psql -v ON_ERROR_STOP=1 -c 'DROP TYPE public.__migration_freshness_probe;'
+
+# Only the exact zero-argument shim function is exempt.
+psql -v ON_ERROR_STOP=1 -c 'CREATE FUNCTION public.update_updated_at_column(integer) RETURNS integer LANGUAGE sql IMMUTABLE AS $ SELECT $1 $;'
+expect_blocked "overloaded shim-name function"
+psql -v ON_ERROR_STOP=1 -c 'DROP FUNCTION public.update_updated_at_column(integer);'
+
+python3 scripts/check_migration_apply.py --check-only
 echo "PASS: migration freshness guard accepted the clean database after fixture cleanup."
