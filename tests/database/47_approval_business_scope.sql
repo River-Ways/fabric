@@ -114,6 +114,7 @@ BEGIN
 
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
+     OR position('V_REQUEST.STATUS IS DISTINCT FROM ''PENDING''' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
      OR position('V_CLAIM.STATUS IS DISTINCT FROM ''PENDING''' IN upper(v_expense)) = 0
