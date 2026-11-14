@@ -1,0 +1,6 @@
+{
+  "description": "Known *.sql migrations that live outside supabase/migrations/ and are awaiting a human placement decision. The migration-location guard fails closed on any NEW stray and fails if an entry here no longer matches a real file, so this list cannot rot. Remove an entry once the file is moved or deleted.",
+  "known_stray_migrations": [
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql"
+  ]
+}
