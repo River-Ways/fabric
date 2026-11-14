@@ -115,7 +115,9 @@ BEGIN
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
-     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
+     OR position('V_CLAIM.STATUS IS DISTINCT FROM ''PENDING''' IN upper(v_expense)) = 0
+     OR position('YEAR = EXTRACT(YEAR FROM V_REQUEST.START_DATE)::INTEGER' IN upper(v_leave)) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
   END IF;
 END
