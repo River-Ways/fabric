@@ -8,8 +8,14 @@ python3 scripts/check_migration_apply.py --check-only
 
 expect_blocked() {
   local fixture="$1"
-  if python3 scripts/check_migration_apply.py --check-only; then
+  local output
+  if output=$(python3 scripts/check_migration_apply.py --check-only 2>&1); then
     echo "FAIL: freshness guard accepted pre-existing ${fixture}"
+    exit 1
+  fi
+  if [[ "$output" != *"already contains application objects"* ]]; then
+    echo "FAIL: freshness guard did not reject ${fixture} for the expected reason"
+    printf '%s\\n' "$output"
     exit 1
   fi
   echo "PASS: freshness guard rejected pre-existing ${fixture}"
