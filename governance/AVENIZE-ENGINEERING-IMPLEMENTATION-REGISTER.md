@@ -141,3 +141,14 @@ A PR description is an author report until its evidence is independently reprodu
 - Existing generated inventory and attack matrix are marked stale pending execution of the revised generator. They must not be used for access decisions until regenerated and reviewed.
 - Verification status: source read-back only. The new four tests have NOT RUN; GitHub Actions execution is still not demonstrated. No catalog query or effective-privilege assertion is claimed.
 - Next required step: run the focused tests and generator against a clean repository checkout; compare outputs; then query `pg_proc`, `pg_namespace`, `pg_roles`, `pg_auth_members`, `pg_default_acl`, `pg_class`/schema ACLs and `has_function_privilege` on an isolated PostgreSQL 15/17 database. Do not remediate grants until the catalog evidence is reconciled.
+
+
+## SEC-01 follow-on implementation — 2026-11-14
+
+- Extended `scripts/security_inventory.py` to surface, without interpreting, ACL/function-lifecycle constructs outside its supported explicit-function GRANT/REVOKE model: `ALTER DEFAULT PRIVILEGES`, `GRANT/REVOKE ... ON ALL FUNCTIONS`, `ALTER FUNCTION`, and `DROP FUNCTION`.
+- The generated SECURITY DEFINER inventory now includes a separate manual-review section and count for these unmodeled statements. This reduces silent omission; it does not calculate effective privileges or prove coverage of dynamic SQL, non-migration changes, role inheritance, ownership, schema ACLs, or default privileges.
+- Added a fifth focused regression test asserting that all four unsupported construct families are surfaced and that a normal explicit-function GRANT is not misclassified.
+- Source read-back confirmed the detector patterns, generated-report section, summary count, and regression-test presence at head `79b24af3bbc9539622a3abdee2c4d1e403d57a4b`.
+- Test execution: NOT RUN. The latest exact-head CI run `43576058978` returned 15 jobs with zero steps and no runner assignment; security/CodeQL jobs also report zero steps. This is infrastructure execution failure, not a code pass or a security finding.
+- The PR remains draft and unmerged. No generated reports were regenerated because the generator could not be executed. No database/catalog access, privilege changes, production activity, or main-branch changes occurred.
+- Next: obtain a real execution environment for Python tests and generator run; then reconcile surfaced statements and inspect PostgreSQL 15/17 catalogs in an isolated database before making any authorization change.
