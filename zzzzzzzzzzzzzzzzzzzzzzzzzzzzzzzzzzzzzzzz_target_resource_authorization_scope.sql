@@ -615,6 +615,20 @@ BEGIN
   ELSE
     v_path := 'meetings/capture-' || p_capture_id::text || '/' ||
       extract(epoch FROM now())::bigint::text || '-' || gen_random_uuid()::text;
+
+    -- Keep the generated object path attached to the capture row. Otherwise
+    -- finalize_recording() cannot resolve the path back to its tenant-owned
+    -- resource and will reject a legitimate capture upload.
+    UPDATE public.meeting_captures
+    SET storage_path = v_path,
+        processing_status = 'pending'
+    WHERE id = p_capture_id
+      AND business_id = v_target_business_id
+      AND deleted_at IS NULL;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Capture not found or not authorized' USING ERRCODE='42501';
+    END IF;
   END IF;
 
   RETURN v_path;
