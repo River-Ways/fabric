@@ -199,6 +199,7 @@ BEGIN
 
   IF NOT has_function_privilege('authenticated', 'public.deactivate_staff(uuid,text)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.reactivate_staff(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.deactivate_staff(uuid,text)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.reactivate_staff(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated staff lifecycle execute grants were lost';
   END IF;
