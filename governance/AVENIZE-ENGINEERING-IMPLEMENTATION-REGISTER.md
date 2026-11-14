@@ -49,8 +49,9 @@ No status may be upgraded from BLOCKED, NOT VERIFIED or OPEN based on documentat
 | GOV-02 | Establish protected main rules | P0 | Require PRs; block force pushes/deletion; require current review and named status checks; verify settings by read-back | OPEN · repository settings action |
 | GOV-03 | Reconcile CODEOWNERS and risk-aware PR template | P0 | Existing `.github/CODEOWNERS` assigns repository-wide and sensitive-path ownership; PR template now requires impact, tier, tests, compatibility, recovery and evidence. Branch protection is still required for enforcement. | PARTIAL |
 | GOV-04 | Add change/risk register schema | P1 | Machine-readable record validates owner, tier, affected surfaces, tests, rollback and exceptions | OPEN |
-| GOV-05 | Map standards into existing governance engine | P0 | Deterministic checks fail closed on missing release evidence; no duplicate verdict system | OPEN |
-| GOV-06 | Add PR change-contract CI check | P0 | PR body must declare risk, owner, scope, customer impact, data compatibility, security, executed evidence status and recovery; validator has seven unit tests and a CI job. It cannot block merges until branch protection requires its status. | SOURCE-VERIFIED; 7/7 ISOLATED TESTS PASS; CI JOB NOT EXECUTED; NOT MERGE-ENFORCED |
+| GOV-05 | Map standards into existing governance engine | P0 | Deterministic checks fail closed on missing release evidence; no duplicate verdict system | SOURCE IMPLEMENTED; EXECUTION PENDING |
+| GOV-06 | Add PR change-contract CI check | P0 | PR body declares risk, owner, scope, customer impact, data compatibility, security, evidence status and recovery; validator has seven tests and a CI job. Merge enforcement still requires branch protection. | SOURCE-VERIFIED; 7/7 ISOLATED TESTS PASS; CI JOB NOT EXECUTED; NOT MERGE-ENFORCED |
+| GOV-07 | Add fail-closed engineering governance regression tests | P0 | Missing standard, PR contract, validator tests or CI wiring fails the existing governance engine; negative controls cover missing assets and missing CI enforcement | SOURCE IMPLEMENTED; EXECUTION PENDING |
 
 ### Workstream B — Security and adversarial assurance
 
