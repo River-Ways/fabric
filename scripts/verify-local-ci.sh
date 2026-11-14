@@ -218,6 +218,7 @@ if [ "$WITH_DB" = "1" ]; then
         49_meeting_transcript_status_contract
         50_attendance_explicit_business_scope
         51_sarah_action_active_membership_contract
+        52_business_search_explicit_business_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
