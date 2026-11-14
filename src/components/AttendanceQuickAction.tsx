@@ -53,8 +53,8 @@ async function getPosition() {
 export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: string }) {
   const { showToast } = useToast()
   const { activeStaff, businessId } = useActiveStaff()
-  const { accessibleBusinesses, loading: businessContextLoading } = useBusiness()
-  const scopeAmbiguous = businessContextLoading || accessibleBusinesses.length !== 1
+  const { loading: businessContextLoading } = useBusiness()
+  const scopeUnavailable = businessContextLoading || !businessId || !activeStaff?.id
   const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const timezone = useAttendanceTimezone(businessId)
   const [today, setToday] = useState<AttendanceRecord | null>(null)
@@ -158,10 +158,10 @@ export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: 
   const completed = display.state === 'completed'
   const stale = display.stale
   const recoverStale = async () => {
-    if (!businessId || !activeStaff?.id || scopeAmbiguous) { showToast('Stale-session recovery is paused until attendance RPCs support explicit business scope.', 'error'); return }
+    if (!businessId || !activeStaff?.id || scopeUnavailable) { showToast('Select a business with an active staff membership before recovering attendance.', 'error'); return }
     setBusy(true)
     try {
-      const { data, error } = await supabase.rpc('resolve_stale_attendance_session', { p_client_event_id: crypto.randomUUID() })
+      const { data, error } = await supabase.rpc('resolve_stale_attendance_session', { p_client_event_id: crypto.randomUUID(), p_business_id: businessId })
       if (error) throw error
       showToast(`Stale work session closed at the ${Number(data?.work_hours || 24).toFixed(2)}h maximum.`, 'success')
       await load()
@@ -198,7 +198,7 @@ export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: 
 
   const perform = async (kind: 'clock_in' | 'clock_out') => {
     if (!businessId || !activeStaff?.id || !activeStaff.user_id) { showToast('An active staff membership is required.', 'error'); return }
-    if (scopeAmbiguous) { showToast('Clock actions are paused for multi-business accounts until attendance RPCs support explicit business scope.', 'error'); return }
+    if (scopeUnavailable) { showToast('Select a business with an active staff membership before using attendance.', 'error'); return }
     setBusy(true)
     const clientEventId = crypto.randomUUID()
     let position: GeolocationPosition | null = null
@@ -210,6 +210,7 @@ export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: 
       p_device: navigator.userAgent.slice(0, 240),
       p_network_state: presenceNetworkState(),
       p_client_event_id: clientEventId,
+      p_business_id: businessId,
     }
 
     if (!navigator.onLine) {
@@ -271,9 +272,9 @@ export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: 
         </div>
 
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:min-w-[190px]">
-          {display.canCheckIn && <MotionButton onClick={() => void perform('clock_in')} disabled={busy || scopeAmbiguous} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogIn size={17} /> {busy ? 'Starting…' : 'Check in & start work'}</MotionButton>}
-          {stale && <MotionButton onClick={() => void recoverStale()} disabled={busy || scopeAmbiguous} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-warning)] px-5 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"><LogOut size={17} /> {busy ? 'Resolving…' : 'Resolve stale session'}</MotionButton>}
-          {!stale && checkedIn && <MotionButton onClick={() => void perform('clock_out')} disabled={busy || scopeAmbiguous} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogOut size={17} /> {busy ? 'Closing…' : display.overnight ? 'Check out & finish overnight shift' : 'Check out & finish'}</MotionButton>}
+          {display.canCheckIn && <MotionButton onClick={() => void perform('clock_in')} disabled={busy || scopeUnavailable} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogIn size={17} /> {busy ? 'Starting…' : 'Check in & start work'}</MotionButton>}
+          {stale && <MotionButton onClick={() => void recoverStale()} disabled={busy || scopeUnavailable} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-warning)] px-5 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"><LogOut size={17} /> {busy ? 'Resolving…' : 'Resolve stale session'}</MotionButton>}
+          {!stale && checkedIn && <MotionButton onClick={() => void perform('clock_out')} disabled={busy || scopeUnavailable} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogOut size={17} /> {busy ? 'Closing…' : display.overnight ? 'Check out & finish overnight shift' : 'Check out & finish'}</MotionButton>}
           {completed && <div className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 text-sm font-semibold text-[var(--av-text)]"><CheckCircle2 size={17} className="text-[var(--av-success)]" /> Workday complete</div>}
         </div>
       </div>
