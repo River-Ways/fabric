@@ -104,6 +104,22 @@ BEGIN
       RAISE NOTICE 'PASS: multi-business clock-in requires explicit business id';
   END;
 
+  BEGIN
+    PERFORM public.clock_out_staff(p_client_event_id => 'ea000000-0000-7000-8000-000000000017');
+    RAISE EXCEPTION 'TEST FAIL: unscoped multi-business clock-out was accepted' USING ERRCODE='P0001';
+  EXCEPTION
+    WHEN SQLSTATE '22023' THEN
+      RAISE NOTICE 'PASS: multi-business clock-out requires explicit business id';
+  END;
+
+  BEGIN
+    PERFORM public.resolve_stale_attendance_session(p_client_event_id => 'ea000000-0000-7000-8000-000000000018');
+    RAISE EXCEPTION 'TEST FAIL: unscoped multi-business stale recovery was accepted' USING ERRCODE='P0001';
+  EXCEPTION
+    WHEN SQLSTATE '22023' THEN
+      RAISE NOTICE 'PASS: multi-business stale recovery requires explicit business id';
+  END;
+
   v_result := public.clock_in_staff(
     p_client_event_id => 'ea000000-0000-7000-8000-000000000013',
     p_business_id => 'ea000000-0000-7000-8000-000000000003'
@@ -180,6 +196,28 @@ BEGIN
   EXCEPTION
     WHEN SQLSTATE '42501' THEN
       RAISE NOTICE 'PASS: clock-in for a non-member business is denied';
+  END;
+
+  BEGIN
+    PERFORM public.clock_out_staff(
+      p_client_event_id => 'ea000000-0000-7000-8000-000000000019',
+      p_business_id => 'ea000000-0000-7000-8000-000000000003'
+    );
+    RAISE EXCEPTION 'TEST FAIL: foreign business clock-out was accepted' USING ERRCODE='P0001';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN
+      RAISE NOTICE 'PASS: clock-out for a non-member business is denied';
+  END;
+
+  BEGIN
+    PERFORM public.resolve_stale_attendance_session(
+      p_client_event_id => 'ea000000-0000-7000-8000-000000000020',
+      p_business_id => 'ea000000-0000-7000-8000-000000000003'
+    );
+    RAISE EXCEPTION 'TEST FAIL: foreign business stale recovery was accepted' USING ERRCODE='P0001';
+  EXCEPTION
+    WHEN SQLSTATE '42501' THEN
+      RAISE NOTICE 'PASS: stale recovery for a non-member business is denied';
   END;
 END
 $negative$;
