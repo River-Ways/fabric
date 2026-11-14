@@ -137,7 +137,7 @@ def check_engineering_change_contract() -> CheckResult:
         if absent:
             incomplete.append({"file": relative, "missing_markers": absent})
 
-    registry = _load_json(GOVERNANCE_DIR / "enforcement-registry.json")
+    registry = _load_json(ROOT / "governance" / "enforcement-registry.json")
     if not isinstance(registry, dict) or not isinstance(registry.get("rules"), list):
         incomplete.append({"file": "governance/enforcement-registry.json", "error": "invalid enforcement registry"})
     else:
