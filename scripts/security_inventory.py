@@ -86,10 +86,10 @@ def collect_explicit_privilege_events(filelist):
 def collect_unmodeled_acl_statements(filelist):
     """Surface privilege/lifecycle syntax this text inventory does not model."""
     patterns = [
-        re.compile(r'\\bALTER\\s+DEFAULT\\s+PRIVILEGES\\b[^;]*;', re.IGNORECASE | re.DOTALL),
-        re.compile(r'\\b(?:GRANT|REVOKE)\\b[^;]*\\bON\\s+ALL\\s+FUNCTIONS\\b[^;]*;', re.IGNORECASE | re.DOTALL),
-        re.compile(r'\\bALTER\\s+FUNCTION\\b[^;]*;', re.IGNORECASE | re.DOTALL),
-        re.compile(r'\\bDROP\\s+FUNCTION\\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\bALTER\s+DEFAULT\s+PRIVILEGES\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\b(?:GRANT|REVOKE)\b[^;]*\bON\s+ALL\s+FUNCTIONS\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\bALTER\s+FUNCTION\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\bDROP\s+FUNCTION\b[^;]*;', re.IGNORECASE | re.DOTALL),
     ]
     findings = []
     for path in filelist:
@@ -99,7 +99,7 @@ def collect_unmodeled_acl_statements(filelist):
             for match in pattern.finditer(sql):
                 findings.append({
                     'migration': path.rsplit('/', 1)[-1],
-                    'statement': re.sub(r'\\s+', ' ', match.group(0)).strip(),
+                    'statement': re.sub(r'\s+', ' ', match.group(0)).strip(),
                 })
     return findings
 
