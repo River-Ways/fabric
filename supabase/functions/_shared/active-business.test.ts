@@ -5,8 +5,8 @@ const a = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const b = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const c = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 
-const access = (business_id: string, access_role = 'owner') => ({
-  business_id, organization_id: 'org-1', access_role, access_reason: 'direct_membership',
+const access = (business_id: string, access_role = 'owner', access_reason = 'direct_membership') => ({
+  business_id, organization_id: 'org-1', access_role, access_reason,
 })
 const staff = (business_id: string, id = 'staff-1') => ({
   id, user_id: 'user-1', business_id, role: 'owner', active: true, is_active: true,
@@ -50,6 +50,16 @@ Deno.test('organization-scope access works without fabricating a staff row', asy
   assertEquals('membership' in result ? result.membership.id : 'error', null)
   assertEquals('membership' in result ? result.membership.role : null, 'group_admin')
   assertEquals('membership' in result ? result.membership.hasDirectStaffMembership : true, false)
+})
+
+Deno.test('organization authority wins when direct and organization scopes duplicate one business', async () => {
+  const rows = [access(a, 'staff', 'direct_membership'), access(a, 'group_admin', 'organization_scope')]
+  const forward = await resolveActiveStaffMembership(clientWith(rows, [staff(a)]), 'user-1', a)
+  const reverse = await resolveActiveStaffMembership(clientWith([...rows].reverse(), [staff(a)]), 'user-1', a)
+  assertEquals('membership' in forward ? forward.membership.role : null, 'owner')
+  assertEquals('membership' in forward ? forward.membership.access_reason : null, 'organization_scope')
+  assertEquals('membership' in reverse ? reverse.membership.access_reason : null, 'organization_scope')
+  assertEquals('membership' in forward ? forward.membership.membershipCount : null, 1)
 })
 
 Deno.test('a business outside the accessible set is denied', async () => {
