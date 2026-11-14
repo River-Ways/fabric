@@ -396,7 +396,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_search_explicit_scope.sql",
       "frontend_referenced": true,
       "name": "business_search",
       "security_sensitive": true,
