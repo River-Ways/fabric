@@ -179,7 +179,7 @@ BEGIN
   IF v_claim.id IS NULL THEN
     RAISE EXCEPTION 'Expense claim is not available.' USING ERRCODE='P0002';
   END IF;
-  IF v_claim.status <> 'pending' THEN
+  IF v_claim.status IS DISTINCT FROM 'pending' THEN
     RAISE EXCEPTION 'Expense claim is not pending.' USING ERRCODE='23514';
   END IF;
   IF NOT EXISTS (
