@@ -283,12 +283,6 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
 
-      - name: Payment E2E closeout contract
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
-
       - name: Security event isolation (own-account only)
         env:
           PGPASSWORD: postgres
@@ -347,6 +341,12 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_attendance_explicit_business_scope.sql
+
+      - name: Payment E2E closeout contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
 
   edge-functions:
     name: Edge Functions Type Check
