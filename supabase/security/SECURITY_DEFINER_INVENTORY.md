@@ -1,5 +1,7 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
+> **STALE GENERATED SNAPSHOT — DO NOT USE FOR ACCESS DECISIONS.** The generator was corrected on the working branch; this file has not yet been regenerated or validated by executable tests. Its previous name-level grant labels and heuristic P0/P1 labels are not effective privilege evidence or confirmed vulnerability severity. Regenerate and independently inspect before use.
+
 - Functions scanned (latest definition): **417**
 - SECURITY DEFINER: **271**
 - Public/token-gated by design: **12**
