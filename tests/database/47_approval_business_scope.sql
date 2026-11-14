@@ -60,7 +60,11 @@ BEGIN
   VALUES ('e7000000-0000-7000-8000-000000000012',
           'e7000000-0000-7000-8000-000000000009',
           'e7000000-0000-7000-8000-000000000011',
-          EXTRACT(YEAR FROM current_date)::integer, 20, 0, 2)
+          EXTRACT(YEAR FROM current_date)::integer, 20, 0, 2),
+         ('e7000000-0000-7000-8000-000000000015',
+          'e7000000-0000-7000-8000-000000000009',
+          'e7000000-0000-7000-8000-000000000011',
+          EXTRACT(YEAR FROM current_date)::integer + 1, 20, 3, 4)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.leave_requests (
@@ -127,6 +131,8 @@ DECLARE
   v_expense_approver uuid;
   v_used_days numeric;
   v_pending_days numeric;
+  v_next_year_used_days numeric;
+  v_next_year_pending_days numeric;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -148,10 +154,16 @@ BEGIN
   FROM public.leave_balances
   WHERE id = 'e7000000-0000-7000-8000-000000000012';
 
+  SELECT used_days, pending_days INTO v_next_year_used_days, v_next_year_pending_days
+  FROM public.leave_balances
+  WHERE id = 'e7000000-0000-7000-8000-000000000015';
+
   IF v_leave_status IS DISTINCT FROM 'approved'
      OR v_leave_approver IS DISTINCT FROM 'e7000000-0000-7000-8000-000000000008'
      OR v_used_days IS DISTINCT FROM 2
-     OR v_pending_days IS DISTINCT FROM 0 THEN
+     OR v_pending_days IS DISTINCT FROM 0
+     OR v_next_year_used_days IS DISTINCT FROM 3
+     OR v_next_year_pending_days IS DISTINCT FROM 4 THEN
     RAISE EXCEPTION 'TEST FAIL: target-business leave approval or balance update did not persist';
   END IF;
 
