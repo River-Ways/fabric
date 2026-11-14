@@ -336,6 +336,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      - name: Meeting transcript status lifecycle contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_meeting_transcript_status_contract.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
