@@ -68,6 +68,8 @@ serve(async (req) => {
 
     const body: AutomationPayload = await req.json()
     const { trigger, payload, automation_id } = body
+    let executionPayload: Record<string, unknown> =
+      payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}
 
     // Trusted backend callers use the automation secret. Authenticated users
     // must resolve the explicitly selected business through the server-owned
@@ -86,10 +88,16 @@ serve(async (req) => {
       if (!resolution.membership) {
         return new Response(JSON.stringify({ error: resolution.error }), { status: resolution.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
+      if (typeof automation_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(automation_id)) {
+        return new Response(JSON.stringify({ error: 'Authenticated manual runs require a valid automation_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
       callerBusinessId = resolution.membership.business_id
+      // The UI's manual-run contract supplies only the actor. Never trust a
+      // browser payload to impersonate a payment, deal, payroll, or other event.
+      executionPayload = { user_id: user.id }
     }
-    
-    if (!trigger) {
+
+    if (typeof trigger !== 'string' || !trigger.trim()) {
       return new Response(
         JSON.stringify({ error: 'Missing trigger parameter' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -138,27 +146,27 @@ serve(async (req) => {
           // Execute the action based on type
           switch (automation.action_type) {
             case 'send_notification':
-              await executeSendNotification(supabase, automation, payload)
+              await executeSendNotification(supabase, automation, executionPayload)
               break
               
             case 'create_task':
-              await executeCreateTask(supabase, automation, payload)
+              await executeCreateTask(supabase, automation, executionPayload)
               break
               
             case 'post_to_chat':
-              await executePostToChat(supabase, automation, payload)
+              await executePostToChat(supabase, automation, executionPayload)
               break
               
             case 'award_merit':
-              await executeAwardMerit(supabase, automation, payload)
+              await executeAwardMerit(supabase, automation, executionPayload)
               break
 
             case 'add_to_cashflow':
-              await executeAddToCashflow(supabase, automation, payload)
+              await executeAddToCashflow(supabase, automation, executionPayload)
               break
               
             case 'update_deal':
-              await executeUpdateDeal(supabase, automation, payload)
+              await executeUpdateDeal(supabase, automation, executionPayload)
               break
               
             default:
@@ -171,7 +179,7 @@ serve(async (req) => {
           // Log the execution
           await supabase.from('automation_runs').insert({
             automation_id: automation.id,
-            trigger_event: { trigger, payload },
+            trigger_event: { trigger, payload: executionPayload },
             status,
             error_message: errorMessage,
             duration_ms: duration,
