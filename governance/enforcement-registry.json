@@ -5,7 +5,7 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "autonomy",
-      "requirement": "Autonomy policies complete (precondition\u2192rollback\u2192escalation)",
+      "requirement": "Autonomy policies complete (precondition→rollback→escalation)",
       "rule_id": "autonomy.registry",
       "severity": "P2",
       "validator": "scripts/governance/checks.py::check_autonomy_registry",
@@ -165,7 +165,7 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "supabase",
-      "requirement": "Zero frontend\u2194schema drift",
+      "requirement": "Zero frontend↔schema drift",
       "rule_id": "supabase.drift",
       "severity": "P1",
       "validator": "scripts/governance/checks.py::check_schema_drift",
@@ -230,14 +230,24 @@
       "severity": "P1",
       "validator": "scripts/governance/checks.py::check_dead_ui",
       "verification": "avenize_governance.py:ux.no_dead_ui"
+    },
+    {
+      "blocking": true,
+      "escalation": "human_decision",
+      "layer": "governing",
+      "requirement": "Engineering standard, customer-safe PR contract, validator tests and CI enforcement are present",
+      "rule_id": "engineering.change.contract",
+      "severity": "P0",
+      "validator": "scripts/governance/checks.py::check_engineering_change_contract",
+      "verification": "avenize_governance.py:engineering.change.contract"
     }
   ],
   "severity_ladder": {
-    "P0": "catastrophic \u2014 immediate containment",
-    "P1": "critical \u2014 release/production blocked",
-    "P2": "major \u2014 incident created, prioritized remediation",
-    "P3": "minor \u2014 tracked defect",
-    "P4": "improvement \u2014 optimization"
+    "P0": "catastrophic — immediate containment",
+    "P1": "critical — release/production blocked",
+    "P2": "major — incident created, prioritized remediation",
+    "P3": "minor — tracked defect",
+    "P4": "improvement — optimization"
   },
   "version": 1
 }
