@@ -27,7 +27,7 @@ BEGIN
 
   IF NOT FOUND
      OR v_staff.business_id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin', 'manager') THEN
+     OR COALESCE(v_staff.role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
 
