@@ -81,7 +81,7 @@ function derivePlanTools(features: Record<string, boolean> | null | undefined): 
   return set
 }
 
-// Staff role that bypasses functional role filtering (sees everything)
+// Owner/admin bypass functional-role filtering, but never business-plan entitlements.
 const PRIVILEGED_ROLES = ['owner', 'admin']
 
 interface UseToolAccessResult {
