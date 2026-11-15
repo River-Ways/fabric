@@ -5,8 +5,8 @@
  * this runs after build so each Cloudflare-served HTML route has the same
  * navigation, footer, viewport, language, and shared design stylesheet.
  */
-import { readdir, readFile, writeFile } from 'node:fs/promises'
-import path from 'node:path'
+import { readFile, writeFile } from 'node:fs/promises'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const roots = [
   'dist/pricing',
@@ -18,17 +18,9 @@ const roots = [
   'dist/resources',
 ]
 const pages = []
-async function walk(dir) {
-  let entries
-  try { entries = await readdir(dir, { withFileTypes: true }) }
-  catch (error) { if (error?.code === 'ENOENT') return; throw error }
-  for (const entry of entries) {
-    const file = path.join(dir, entry.name)
-    if (entry.isDirectory()) await walk(file)
-    else if (entry.isFile() && entry.name === 'index.html') pages.push(file)
-  }
+for (const root of roots) {
+  pages.push(...await walkFiles(root, (_file, entry) => entry.name === 'index.html', { ignoreMissing: true }))
 }
-for (const root of roots) await walk(root)
 
 const header = `<header class="nav site-header"><div class="wrap navin"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><nav class="navlinks site-navlinks" aria-label="Main navigation"><a href="/features/crm">Platform</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/answers">Answers</a><a href="/login">Sign in</a><a class="button site-header-cta" href="/signup">Get started</a></nav></div></header>`
 const footer = `<footer class="site-footer"><div class="wrap site-footer-inner"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><p>One connected place for customers, money, people and work.</p><nav aria-label="Footer navigation"><a href="/features/crm">Platform</a><a href="/features/people">People</a><a href="/features/finance">Finance</a><a href="/features/projects">Projects</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><small>© 2026 Avenize. All rights reserved.</small></div></footer>`
