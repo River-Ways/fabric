@@ -20,6 +20,7 @@ BEGIN
   IF position('LIMIT 1' IN upper(v_definition)) > 0
      OR position('meeting_participants' IN v_definition) = 0
      OR position('m.staff_id = v_staff_id' IN v_definition) = 0
+     OR position('mp.status IN (''invited'', ''joined'', ''left'')' IN v_definition) = 0
      OR position('COALESCE(s.active, true)' IN v_definition) = 0
      OR position('COALESCE(s.is_active, true)' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: transcript RPC lacks organizer/participant authorization, uses arbitrary membership, or drops legacy active-flag semantics';
