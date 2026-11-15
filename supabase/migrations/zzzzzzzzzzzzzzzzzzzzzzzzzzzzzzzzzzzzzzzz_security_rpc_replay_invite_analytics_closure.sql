@@ -159,7 +159,7 @@ BEGIN
     business_id, user_id, event_name, category,
     page, component, action, metadata, duration_ms, session_id
   ) VALUES (
-    p_business_id, p_user_id, p_event_name, p_legacy_category,
+    p_business_id, p_user_id, p_event_name, p_legacy_category::text,
     p_page, p_component, p_action, p_metadata, p_duration_ms, p_session_id
   )
   RETURNING id INTO v_event_id;
