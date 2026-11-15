@@ -96,7 +96,9 @@ BEGIN
        'public.process_approval_decision(uuid,text,text)','EXECUTE')
      OR has_function_privilege('anon',
        'public.process_approval_decision(uuid,text,text)','EXECUTE')
-     OR has_table_privilege('authenticated','public.approval_requests','UPDATE') THEN
+     OR has_table_privilege('authenticated','public.approval_requests','UPDATE')
+     OR has_table_privilege('authenticated','public.approvals','UPDATE')
+     OR has_table_privilege('authenticated','public.approval_actions','INSERT') THEN
     RAISE EXCEPTION 'TEST FAIL: approval RPC or compatibility-view grants violate the caller-bound contract';
   END IF;
 END
@@ -113,6 +115,13 @@ BEGIN
     json_build_object('sub','e8000000-0000-8000-8000-000000000004','role','authenticated')::text,
     false
   );
+
+  SELECT count(*) INTO v_visible_count
+  FROM public.approval_requests
+  WHERE id = 'e8000000-0000-8000-8000-000000000020';
+  IF v_visible_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: configured approver cannot see the pending approval in the invoker-rights view';
+  END IF;
 
   v_result := public.process_approval_decision(
     'e8000000-0000-8000-8000-000000000020','approve','first approval step'
@@ -169,6 +178,12 @@ BEGIN
     json_build_object('sub','e8000000-0000-8000-8000-000000000006','role','authenticated')::text,
     false
   );
+  IF EXISTS (
+    SELECT 1 FROM public.approval_requests
+    WHERE id = 'e8000000-0000-8000-8000-000000000022'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: foreign actor can see another business approval';
+  END IF;
   BEGIN
     PERFORM public.process_approval_decision(
       'e8000000-0000-8000-8000-000000000022','approve','foreign business attempt'
