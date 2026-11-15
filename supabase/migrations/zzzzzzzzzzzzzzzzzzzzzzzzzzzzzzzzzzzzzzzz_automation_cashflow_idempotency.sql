@@ -1124,8 +1124,20 @@ BEGIN
   IF has_function_privilege('authenticated',
        'public.reprocess_failed_automations()', 'EXECUTE')
      OR NOT has_function_privilege('service_role',
-       'public.reprocess_failed_automations()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'Automation retry sweeper grants are not restricted to trusted backend roles';
+       'public.reprocess_failed_automations()', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.mark_automation_run_failed(uuid,text)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.mark_automation_run_success(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.increment_automation_stats(uuid,integer)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role',
+       'public.mark_automation_run_failed(uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role',
+       'public.mark_automation_run_success(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role',
+       'public.increment_automation_stats(uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Automation run-management RPC grants are not restricted to trusted backend roles';
   END IF;
 END
 $verify$;
