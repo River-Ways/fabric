@@ -184,7 +184,7 @@ BEGIN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
   END IF;
 
-  IF v_claim.status <> 'pending' THEN
+  IF v_claim.status IS DISTINCT FROM 'pending' THEN
     RAISE EXCEPTION 'Expense claim is not pending';
   END IF;
 
