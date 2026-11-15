@@ -111,7 +111,7 @@ export function useUsageTracking() {
   const location = useLocation()
 
   useEffect(() => {
-    if (!businessId || activeStaffLoading) return
+    if (!businessId || activeStaffLoading || !activeStaff?.id) return
     // Match the longest prefix that maps to a module (e.g. /app/crm/123 → crm)
     const path = location.pathname
     const match = Object.keys(ROUTE_MODULE)
