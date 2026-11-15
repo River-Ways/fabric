@@ -179,3 +179,10 @@ A PR description is an author report until its evidence is independently reprodu
 - Generated security reports remain stale until the revised generator is actually run and its outputs reviewed. No test, scan, SQL execution, effective-privilege reconciliation, independent review, or production verification is claimed.
 - No production database, customer data, grants, roles, deployment, main branch, merge, billing, or payment operation was touched.
 - Next acceptance steps remain: obtain a zero-cost execution environment; run the six focused tests plus governance/PR-contract tests; run and review the generator outputs; execute the catalog query on isolated PostgreSQL 15 and 17; reconcile effective access and tenant authorization; remediate only catalog-confirmed defects; obtain independent review.
+
+
+### SEC-01 catalog-query evidence wording hardening — 2026-11-15
+
+The read-only PostgreSQL catalog query now labels its `pg_auth_members` output precisely as direct role-membership edges touching the application roles, not a transitive membership closure. The query comment directs reviewers to treat `has_function_privilege`, `has_schema_privilege` and `has_database_privilege` as the effective access checks for the named application roles. This avoids overstating the diagnostic membership listing across PostgreSQL 15/17 membership semantics.
+
+Source commit: `68672b8480c7db3daeec845ad86084a262bcb90a`. File read-back confirms the wording. Query remains NOT EXECUTED on PostgreSQL 15 or 17; this is documentation/source-quality correction only.
