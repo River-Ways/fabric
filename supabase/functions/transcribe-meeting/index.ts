@@ -125,7 +125,7 @@ Deno.serve(async (req)=>{
       method:'POST',
       headers:{Authorization:`Bearer ${openaiKey}`,'Content-Type':'application/json'},
       body:JSON.stringify({
-        model:'gpt-5.6-luna',
+        model:'gpt-6-luna',
         input:[
           {role:'system',content:[{type:'input_text',text:'Summarize a business meeting transcript. Return concise JSON with summary and key_points. Do not invent facts, decisions, owners, dates, or numbers not present in the transcript.'}]},
           {role:'user',content:[{type:'input_text',text:transcription.text}]},
