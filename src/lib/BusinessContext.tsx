@@ -59,8 +59,8 @@ const BusinessContext = createContext<BusinessContextValue | null>(null)
 const STORAGE_KEY = (userId: string) => `avenize_active_business_${userId}`
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
-  const { staff } = useAuth()
-  const userId = staff?.user_id ?? null
+  const { staff, session } = useAuth()
+  const userId = staff?.user_id ?? session?.user?.id ?? null
   const userIdRef = useRef<string | null>(userId)
   userIdRef.current = userId
   const defaultBid = staff?.business_id ?? null
@@ -113,7 +113,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   }, [loadedUserId, activeBusinessId, defaultBid])
 
   useEffect(() => {
-    if (!userId || !defaultBid) {
+    if (!userId) {
       setAccessible([])
       setActiveBusinessId(defaultBid)
       setLoadedUserId(userId)
