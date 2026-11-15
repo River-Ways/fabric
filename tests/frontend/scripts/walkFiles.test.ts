@@ -22,8 +22,8 @@ describe('walkFiles', () => {
     const files = await walkFiles(root, (_file, entry) => entry.name === 'index.html')
 
     expect(files.map((file) => relative(root!, file).split(sep).join('/')).sort()).toEqual([
-      '/index.html',
-      '/nested/index.html',
+      'index.html',
+      'nested/index.html',
     ])
   })
 
