@@ -809,9 +809,11 @@ BEGIN
   v_scheduler := pg_get_functiondef('public.execute_due_automations()'::regprocedure);
   IF position('idempotency_key' IN v_executor) = 0
      OR position('source_event_key' IN v_executor) = 0
+     OR position('notifications' IN v_executor) = 0
+     OR position('channel_members' IN v_executor) = 0
      OR position('schedule:' IN v_scheduler) = 0
      OR position('date_trunc' IN v_scheduler) = 0 THEN
-    RAISE EXCEPTION 'Canonical SQL automation executor or recurring scheduler lost idempotency/recurrence contract';
+    RAISE EXCEPTION 'Canonical SQL automation executor or recurring scheduler lost idempotency, tenant validation or recurrence contract';
   END IF;
 
   IF EXISTS (
