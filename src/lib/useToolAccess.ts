@@ -7,7 +7,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { useActiveBusinessId, useActiveStaff } from './BusinessContext'
+import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
 import { hasDirectStaffIdentityForBusiness, isPrivilegedBusinessRole, resolveEffectiveToolSet } from './toolAccessPolicy'
 
 // All available tools in the system. `description` is a short, plain-language
@@ -102,6 +102,7 @@ type RoleToolAssignment = {
 export function useToolAccess(tool: ToolKey): UseToolAccessResult {
   const { staff: authStaff } = useAuth()
   const businessId = useActiveBusinessId(authStaff)
+  const { loading: businessLoading } = useBusiness()
   const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
   // Organization-scope roles are not operational staff identities. Only the
   // verified direct staff row for the selected business may authorize tools.
@@ -117,6 +118,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
     setError(null)
     setLoading(true)
 
+    if (businessLoading) return
     if (!businessId) {
       setLoading(false)
       return
@@ -178,7 +180,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
     } finally {
       if (requestId === requestRef.current) setLoading(false)
     }
-  }, [businessId, activeStaff?.id, activeStaff?.business_id, activeStaffLoading, accessRole, tool])
+  }, [businessId, businessLoading, activeStaff?.id, activeStaff?.business_id, activeStaffLoading, accessRole, tool])
 
   useEffect(() => {
     void checkAccess()
@@ -192,6 +194,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
 export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
   const { staff: authStaff } = useAuth()
   const businessId = useActiveBusinessId(authStaff)
+  const { loading: businessLoading } = useBusiness()
   const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
   const accessRole = activeStaff?.role ?? null
   const [tools, setTools] = useState<ToolKey[]>([])
@@ -201,6 +204,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
     let active = true
     setTools([])
     setLoading(true)
+    if (businessLoading) return () => { active = false }
     if (!businessId) {
       setLoading(false)
       return () => { active = false }
@@ -224,7 +228,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         if (entitlementError) throw entitlementError
         const planTools = derivePlanTools(ent?.features as any)
 
-        if (PRIVILEGED_ROLES.includes(accessRole || '')) {
+        if (isPrivilegedBusinessRole(accessRole)) {
           setTools(Array.from(planTools))
           setLoading(false)
           return
@@ -261,7 +265,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
       }
     })()
     return () => { active = false }
-  }, [businessId, activeStaff?.id, activeStaff?.business_id, activeStaffLoading, accessRole])
+  }, [businessId, businessLoading, activeStaff?.id, activeStaff?.business_id, activeStaffLoading, accessRole])
 
   return { tools, loading }
 }
