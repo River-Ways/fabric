@@ -77,7 +77,11 @@ WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
   AND acl.privilege_type = 'USAGE'
 ORDER BY n.nspname, grantee;
 
-\echo '=== Role memberships relevant to effective privilege inheritance ==='
+\echo '=== Direct role-membership edges touching the application roles (not transitive closure) ==='
+-- This is a diagnostic edge listing only. It intentionally does not claim to
+-- compute transitive membership closure across PostgreSQL 15/17 semantics.
+-- The effective has_function_privilege/has_schema_privilege checks above are
+-- the authoritative role-effective results for each named application role.
 SELECT
   parent.rolname AS granted_role,
   member.rolname AS member_role,
