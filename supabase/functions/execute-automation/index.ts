@@ -230,7 +230,7 @@ serve(async (req) => {
               return { automation_id: automation.id, status: 'skipped', error: 'Duplicate event already claimed or completed' }
             }
 
-            const { data: claimedRun, error: claimError } = await supabase
+            let claimQuery = supabase
               .from('automation_runs')
               .update({
                 status: 'running',
@@ -240,9 +240,10 @@ serve(async (req) => {
               })
               .eq('id', existingRun.id)
               .eq('status', existingRun.status)
-              .eq('last_attempted_at', existingRun.last_attempted_at)
-              .select('id')
-              .maybeSingle()
+            claimQuery = existingRun.last_attempted_at
+              ? claimQuery.eq('last_attempted_at', existingRun.last_attempted_at)
+              : claimQuery.is('last_attempted_at', null)
+            const { data: claimedRun, error: claimError } = await claimQuery.select('id').maybeSingle()
             if (claimError) throw claimError
             if (!claimedRun) {
               return { automation_id: automation.id, status: 'skipped', error: 'Duplicate event is already being processed' }
