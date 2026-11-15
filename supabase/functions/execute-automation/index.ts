@@ -175,62 +175,128 @@ serve(async (req) => {
       )
     }
 
-    // Execute each automation
+    // Claim the shared automation/event key before any side effect. SQL and
+    // Edge execution paths use the same unique ledger, so duplicate delivery
+    // cannot execute the same automation twice.
     const results = await Promise.allSettled(
       automations.map(async (automation: Automation) => {
         const startTime = Date.now()
+        const nowIso = new Date().toISOString()
+        const eventKey = typeof executionPayload.event_key === 'string'
+          ? executionPayload.event_key.trim()
+          : ''
+        let runId: string | null = null
+        let retryCount = 0
+        let maxRetries = 3
         let status: 'success' | 'failed' | 'skipped' = 'success'
         let errorMessage: string | null = null
 
         try {
-          // Execute the action based on type
+          const { data: insertedRun, error: insertError } = await supabase
+            .from('automation_runs')
+            .insert({
+              automation_id: automation.id,
+              trigger_event: { trigger, payload: executionPayload },
+              status: 'running',
+              idempotency_key: eventKey || null,
+              last_attempted_at: nowIso,
+            })
+            .select('id')
+            .maybeSingle()
+
+          if (insertError?.code === '23505' && eventKey) {
+            const { data: existingRun, error: existingError } = await supabase
+              .from('automation_runs')
+              .select('id,status,retry_count,max_retries,dead_lettered,next_retry_at,last_attempted_at')
+              .eq('automation_id', automation.id)
+              .eq('idempotency_key', eventKey)
+              .maybeSingle()
+            if (existingError) throw existingError
+            if (!existingRun) throw insertError
+
+            retryCount = existingRun.retry_count ?? 0
+            maxRetries = existingRun.max_retries ?? 3
+            const retryDue = !existingRun.next_retry_at
+              || new Date(existingRun.next_retry_at).getTime() <= Date.now()
+            const retryableFailure = existingRun.status === 'failed'
+              && !existingRun.dead_lettered
+              && retryCount < maxRetries
+              && retryDue
+            const staleRunning = existingRun.status === 'running'
+              && (!existingRun.last_attempted_at
+                || new Date(existingRun.last_attempted_at).getTime() < Date.now() - 15 * 60 * 1000)
+
+            if (!retryableFailure && !staleRunning) {
+              return { automation_id: automation.id, status: 'skipped', error: 'Duplicate event already claimed or completed' }
+            }
+
+            const { data: claimedRun, error: claimError } = await supabase
+              .from('automation_runs')
+              .update({
+                status: 'running',
+                error_message: null,
+                next_retry_at: null,
+                last_attempted_at: nowIso,
+              })
+              .eq('id', existingRun.id)
+              .eq('status', existingRun.status)
+              .select('id')
+              .maybeSingle()
+            if (claimError) throw claimError
+            if (!claimedRun) {
+              return { automation_id: automation.id, status: 'skipped', error: 'Duplicate event is already being processed' }
+            }
+            runId = claimedRun.id
+          } else if (insertError) {
+            throw insertError
+          } else {
+            runId = insertedRun?.id ?? null
+          }
+
+          if (!runId) throw new Error('Unable to claim automation run')
+
           switch (automation.action_type) {
             case 'send_notification':
               await executeSendNotification(supabase, automation, executionPayload)
               break
-              
             case 'create_task':
               await executeCreateTask(supabase, automation, executionPayload)
               break
-              
             case 'post_to_chat':
               await executePostToChat(supabase, automation, executionPayload)
               break
-              
             case 'award_merit':
               await executeAwardMerit(supabase, automation, executionPayload)
               break
-
             case 'add_to_cashflow':
               await executeAddToCashflow(supabase, automation, executionPayload)
               break
-              
             case 'update_deal':
               await executeUpdateDeal(supabase, automation, executionPayload)
               break
-              
             default:
               status = 'skipped'
               errorMessage = `Unknown action type: ${automation.action_type}`
           }
 
           const duration = Date.now() - startTime
+          const { error: completeError } = await supabase
+            .from('automation_runs')
+            .update({
+              status,
+              error_message: errorMessage,
+              duration_ms: duration,
+              executed_at: new Date().toISOString(),
+              last_attempted_at: new Date().toISOString(),
+              next_retry_at: null,
+            })
+            .eq('id', runId)
+          if (completeError) throw completeError
 
-          // Log the execution
-          await supabase.from('automation_runs').insert({
-            automation_id: automation.id,
-            trigger_event: { trigger, payload: executionPayload },
-            status,
-            error_message: errorMessage,
-            duration_ms: duration,
-          })
-
-          // Update automation stats
           await Promise.resolve(supabase.rpc('increment_automation_stats', {
             auto_id: automation.id,
             run_duration: duration,
           })).catch(() => {
-            // Fallback if RPC doesn't exist
             supabase.from('automations').update({
               run_count: automation.run_count + 1,
               last_run_at: new Date().toISOString(),
@@ -242,14 +308,20 @@ serve(async (req) => {
           const duration = Date.now() - startTime
           const errorMsg = error instanceof Error ? error.message : 'Unknown error'
 
-          // Log the failure
-          await supabase.from('automation_runs').insert({
-            automation_id: automation.id,
-            trigger_event: { trigger, payload: executionPayload },
-            status: 'failed',
-            error_message: errorMsg,
-            duration_ms: duration,
-          })
+          if (runId) {
+            const nextRetryCount = retryCount + 1
+            const deadLettered = nextRetryCount >= maxRetries
+            const delaySeconds = nextRetryCount === 1 ? 30 : nextRetryCount === 2 ? 120 : 480
+            await supabase.from('automation_runs').update({
+              status: 'failed',
+              error_message: errorMsg,
+              duration_ms: duration,
+              retry_count: nextRetryCount,
+              dead_lettered: deadLettered,
+              next_retry_at: deadLettered ? null : new Date(Date.now() + delaySeconds * 1000).toISOString(),
+              last_attempted_at: new Date().toISOString(),
+            }).eq('id', runId)
+          }
 
           return { automation_id: automation.id, status: 'failed', error: errorMsg }
         }
