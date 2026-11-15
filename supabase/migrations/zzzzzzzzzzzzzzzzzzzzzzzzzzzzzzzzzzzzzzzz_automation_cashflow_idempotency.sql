@@ -732,7 +732,8 @@ BEGIN
     IF v_status = 'success' THEN
       UPDATE public.automations
          SET run_count = COALESCE(run_count, 0) + 1,
-             last_run_at = now()
+             last_run_at = now(),
+             last_run_status = 'success'
        WHERE id = p_automation_id;
     END IF;
 
@@ -772,6 +773,11 @@ BEGIN
            last_attempted_at = now(),
            duration_ms = v_duration_ms
      WHERE id = v_run_id;
+
+    UPDATE public.automations
+       SET last_run_at = now(),
+           last_run_status = 'failed'
+     WHERE id = p_automation_id;
 
     INSERT INTO public.automation_logs(automation_id, run_id, level, message)
     VALUES (p_automation_id, v_run_id, 'error', v_error);
