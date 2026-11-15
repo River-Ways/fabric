@@ -76,7 +76,7 @@ class ChangeContractTests(unittest.TestCase):
         self.assertTrue(any("explicit status" in item for item in validate_body(body)))
 
     def test_duplicate_required_heading_is_rejected(self) -> None:
-        body = VALID_BODY + "\\n## Summary\\nTBD\\n"
+        body = VALID_BODY + "\n## Summary\nTBD\n"
         self.assertTrue(any("duplicate required section: ## Summary" in item for item in validate_body(body)))
 
     def test_placeholder_only_section_is_rejected(self) -> None:
