@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
 import { useActiveBusinessId, useActiveStaff } from './BusinessContext'
+import { hasDirectStaffIdentityForBusiness, isPrivilegedBusinessRole, resolveEffectiveToolSet } from './toolAccessPolicy'
 
 // All available tools in the system. `description` is a short, plain-language
 // summary of what the tool does — shown in onboarding + workspace settings so
@@ -83,7 +84,6 @@ function derivePlanTools(features: Record<string, boolean> | null | undefined): 
 }
 
 // Staff role that bypasses functional role filtering (sees everything)
-const PRIVILEGED_ROLES = ['owner', 'admin']
 
 interface UseToolAccessResult {
   hasAccess: boolean
@@ -124,7 +124,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
     // Wait for the direct membership lookup; do not infer identity from the
     // organization-level accessible-business list or the home-business row.
     if (activeStaffLoading) return
-    if (!activeStaff?.id || activeStaff.business_id !== businessId) {
+    if (!hasDirectStaffIdentityForBusiness(activeStaff, businessId)) {
       setLoading(false)
       return
     }
@@ -143,7 +143,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
 
       // A direct business owner/admin bypasses functional-role filtering, not
       // the plan entitlement boundary.
-      if (PRIVILEGED_ROLES.includes(accessRole || '')) {
+      if (isPrivilegedBusinessRole(accessRole)) {
         setHasAccess(true)
         return
       }
@@ -170,7 +170,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       }
       // Preserve the legacy plan-only default when no functional role is
       // assigned; otherwise require the tool in both the plan and role.
-      setHasAccess(allowedTools.size === 0 || allowedTools.has(tool))
+      setHasAccess(resolveEffectiveToolSet(planTools, allowedTools).has(tool))
     } catch (err) {
       console.error('Error checking tool access:', err)
       setHasAccess(false)
@@ -251,9 +251,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
         }
         // No functional-role assignments retain the documented legacy
         // plan-only behavior; otherwise role access is intersected with plan.
-        const effective = allowedTools.size === 0
-          ? planTools
-          : new Set(Array.from(planTools).filter((item) => allowedTools.has(item)))
+        const effective = resolveEffectiveToolSet(planTools, allowedTools)
         setTools(Array.from(effective))
       } catch (err) {
         console.error('Error resolving accessible tools:', err)
