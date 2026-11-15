@@ -101,10 +101,11 @@ jobs:
       - name: Build web assets
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ github.event_name == 'pull_request' && '' || secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ github.event_name == 'pull_request' && '' || secrets.VITE_SUPABASE_ANON_KEY }}
 
       - name: Verify the build carries a real Supabase project (not the placeholder)
+        if: github.event_name != 'pull_request'
         run: node scripts/verify-native-bundle-env.mjs
 
       - name: Sync Capacitor
