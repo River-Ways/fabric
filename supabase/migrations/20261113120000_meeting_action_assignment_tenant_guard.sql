@@ -13,7 +13,7 @@ CREATE OR REPLACE FUNCTION public.create_meeting(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO public, pg_temp
-AS $
+AS $$
 DECLARE
   v_staff_id UUID;
   v_actor_count INTEGER;
@@ -74,7 +74,7 @@ BEGIN
 
   RETURN QUERY SELECT v_meeting_id, v_token;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.create_meeting(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_meeting(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT, UUID) TO authenticated;
@@ -94,7 +94,7 @@ CREATE OR REPLACE FUNCTION public.create_meeting(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO public, pg_temp
-AS $
+AS $$
 DECLARE
   v_staff_id UUID;
   v_actor_count INTEGER;
@@ -164,7 +164,7 @@ BEGIN
 
   RETURN QUERY SELECT v_meeting_id, v_token;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.create_meeting(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT, UUID, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_meeting(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT, TEXT, UUID, UUID) TO authenticated;
@@ -180,7 +180,7 @@ CREATE OR REPLACE FUNCTION public.save_meeting_decision(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO public, pg_temp
-AS $
+AS $$
 DECLARE
   v_staff RECORD;
   v_business_id UUID;
@@ -226,7 +226,7 @@ BEGIN
 
   RETURN v_id;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.save_meeting_decision(UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_meeting_decision(UUID, TEXT, TEXT, TEXT) TO authenticated;
