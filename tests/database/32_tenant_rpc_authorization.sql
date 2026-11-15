@@ -123,6 +123,21 @@ SELECT tests.assert_call_ok(
 SELECT tests.assert_call_ok(
   'SELECT public.run_scenario_rehearsal(''c1111111-1111-1111-1111-111111111113'', ''headcount_change'', ''{}''::jsonb)',
   'group owner can run a rehearsal for an organization business');
+DO $no_contract_salary$
+BEGIN
+  BEGIN
+    PERFORM public.run_simulation(
+      'c1111111-1111-1111-1111-111111111113',
+      'mass_hire',
+      '{"count":1}'::jsonb
+    );
+    RAISE EXCEPTION 'TEST FAIL: mass_hire fabricated an average salary with no contracts';
+  EXCEPTION
+    WHEN invalid_parameter_value THEN
+      RAISE NOTICE 'ok: mass_hire requires an explicit salary when no priced contracts exist';
+  END;
+END
+$no_contract_salary$;
 
 SELECT tests.set_user('d1000000-0000-0000-0000-000000000005');
 SELECT tests.assert_call_denied(
@@ -150,15 +165,20 @@ DECLARE
   v_baseline numeric;
   v_raise_delta numeric;
   v_hire_delta numeric;
+  v_projected_payroll numeric;
 BEGIN
   v_rehearsal := public.run_scenario_rehearsal(
     'a1111111-1111-1111-1111-111111111111',
     'headcount_change',
-    '{}'::jsonb
+    '{"headcount_change":1}'::jsonb
   );
   v_baseline := (v_rehearsal #>> '{baseline,monthly_payroll_minor}')::numeric;
   IF round(v_baseline, 2) <> 271666.67 THEN
     RAISE EXCEPTION 'contract payroll normalization mismatch: expected 271666.67, got %', v_baseline;
+  END IF;
+  v_projected_payroll := (v_rehearsal #>> '{projected,monthly_payroll_minor}')::numeric;
+  IF round(v_projected_payroll, 2) <> 362222.22 THEN
+    RAISE EXCEPTION 'contract-derived headcount salary mismatch: expected 362222.22, got %', v_projected_payroll;
   END IF;
 
   v_simulation := public.run_simulation(
