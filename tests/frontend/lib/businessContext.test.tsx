@@ -327,3 +327,76 @@ describe('active-business tool entitlements', () => {
     expect(result.current.hasAccess).toBe(false)
   })
 })
+
+
+describe('organization-scope workspace access boundary', () => {
+  beforeEach(() => {
+    mocks.staff = { user_id: 'group-user', business_id: 'parent-business' }
+    mocks.rpc.mockReset().mockImplementation(async (name: string) => {
+      if (name === 'get_current_accessible_businesses') {
+        return {
+          data: [
+            business('parent-business', 'direct_membership', 'owner'),
+            business('subsidiary-business', 'organization_scope', 'group_admin'),
+          ],
+          error: null,
+        }
+      }
+      if (name === 'get_current_membership') {
+        // Organization authority is not a direct staff membership in the subsidiary.
+        return {
+          data: [{
+            id: 'parent-staff',
+            business_id: 'parent-business',
+            role: 'owner',
+            is_active: true,
+          }],
+          error: null,
+        }
+      }
+      return { data: [], error: null }
+    })
+    mocks.from.mockReset().mockImplementation((table: string) => {
+      if (table === 'businesses') {
+        return { select: () => ({ in: async () => ({ data: [] }) }) }
+      }
+      if (table === 'business_entitlements') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { features: { crm: true } }, error: null }),
+            }),
+          }),
+        }
+      }
+      throw new Error(`Unexpected table lookup: ${table}`)
+    })
+  })
+
+  it('shows organization-scope subsidiaries in the switcher without granting operational CRM access', async () => {
+    const { result } = renderHook(() => ({
+      context: useBusiness(),
+      crm: useToolAccess('crm'),
+    }), { wrapper })
+
+    await waitFor(() => {
+      expect(result.current.context.loading).toBe(false)
+      expect(result.current.context.canSwitch).toBe(true)
+      expect(result.current.crm.loading).toBe(false)
+    })
+    expect(result.current.context.accessibleBusinesses).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          business_id: 'subsidiary-business',
+          access_reason: 'organization_scope',
+          access_role: 'group_admin',
+        }),
+      ]),
+    )
+
+    act(() => result.current.context.setActiveBusiness('subsidiary-business'))
+    await waitFor(() => expect(result.current.crm.loading).toBe(false))
+    expect(result.current.context.activeBusinessId).toBe('subsidiary-business')
+    expect(result.current.crm.hasAccess).toBe(false)
+  })
+})
