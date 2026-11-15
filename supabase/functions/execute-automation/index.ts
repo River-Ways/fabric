@@ -23,6 +23,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -30,8 +31,8 @@ const corsHeaders = {
 }
 
 interface AutomationPayload {
-  trigger: string
-  payload: Record<string, unknown>
+  trigger?: string
+  payload?: Record<string, unknown>
   automation_id?: string // Optional: execute specific automation only
   business_id?: string // Required for users with multiple accessible businesses
 }
@@ -66,16 +67,33 @@ serve(async (req) => {
     const authorization = req.headers.get('Authorization') || ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const body: AutomationPayload = await req.json()
-    const { trigger, payload, automation_id } = body
+    const parsedBody = await parseStrictJsonObject(req)
+    if (!parsedBody.ok) {
+      return new Response(JSON.stringify({ error: parsedBody.error }), { status: parsedBody.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    const body = parsedBody.value as AutomationPayload
+    if (rejectUnknownFields(parsedBody.value, ['trigger', 'payload', 'automation_id', 'business_id']).length) {
+      return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    const automation_id = body.automation_id
+    let trigger = typeof body.trigger === 'string' ? body.trigger.trim() : ''
+    const payload = body.payload
     let executionPayload: Record<string, unknown> =
       payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}
 
-    // Trusted backend callers use the automation secret. Authenticated users
-    // must resolve the explicitly selected business through the server-owned
-    // accessible-business resolver; no arbitrary first membership is used.
+    // Trusted backend callers use the automation secret. The database
+    // scheduler's established contract is {automation_id,business_id}; infer
+    // the schedule trigger only for that authenticated backend-only shape.
+    const trustedBackendCaller = Boolean(automationSecret && providedSecret === automationSecret)
+    const scheduledBackendRun = trustedBackendCaller && !trigger
+      && typeof automation_id === 'string'
+      && typeof body.business_id === 'string'
+    if (scheduledBackendRun) trigger = 'schedule'
+
+    // Authenticated users must resolve the explicitly selected business
+    // through the server-owned accessible-business resolver.
     let callerBusinessId: string | null = null
-    if (!automationSecret || providedSecret !== automationSecret) {
+    if (!trustedBackendCaller) {
       if (!authorization.startsWith('Bearer ')) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
@@ -109,6 +127,12 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+    if (scheduledBackendRun && (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(automation_id || '')
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.business_id || '')
+    )) {
+      return new Response(JSON.stringify({ error: 'Scheduled automation identifiers are invalid' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
 
     // Find matching automations
     let query = supabase
@@ -122,6 +146,9 @@ serve(async (req) => {
     }
     if (callerBusinessId) {
       query = query.eq('business_id', callerBusinessId)
+    }
+    if (scheduledBackendRun) {
+      query = query.eq('business_id', body.business_id).eq('trigger_type', 'schedule')
     }
 
     const { data: automations, error: autoError } = await query
