@@ -557,45 +557,19 @@ async function executeUpdateDeal(
   }
 
   const dealId = payload.deal_id as string
-  if (!dealId) {
-    throw new Error('No deal ID in payload')
-  }
+  const eventKey = typeof payload.event_key === 'string' ? payload.event_key.trim() : ''
+  if (!dealId) throw new Error('No deal ID in payload')
+  if (!eventKey) throw new Error('Deal update automation requires a stable event key')
 
-  const updates: Record<string, unknown> = {}
-  
-  if (config.stage) {
-    updates.stage = config.stage
-  }
-  if (config.notes) {
-    updates.notes = interpolate(config.notes, payload)
-  }
-  if (config.value_change) {
-    const { data: current } = await supabase
-      .from('deals')
-      .select('value')
-      .eq('id', dealId)
-      .eq('business_id', automation.business_id)
-      .single()
-    
-    if (current) {
-      updates.value = current.value + config.value_change
-    }
-  }
-
-  if (Object.keys(updates).length === 0) {
-    throw new Error('Update deal action requires at least one field to change')
-  }
-
-  const { data: deal, error: dealLookupError } = await supabase
-    .from('deals')
-    .select('id, business_id')
-    .eq('id', dealId)
-    .eq('business_id', automation.business_id)
-    .maybeSingle()
-  if (dealLookupError) throw dealLookupError
-  if (!deal) throw new Error('Deal not found in the automation business')
-
-  const { error } = await supabase.from('deals').update(updates).eq('id', dealId).eq('business_id', automation.business_id)
+  const { error } = await supabase.rpc('apply_automation_deal_update', {
+    p_automation_id: automation.id,
+    p_business_id: automation.business_id,
+    p_deal_id: dealId,
+    p_event_key: eventKey,
+    p_stage: config.stage ?? null,
+    p_notes: config.notes ? interpolate(config.notes, payload) : null,
+    p_value_change: config.value_change ?? null,
+  })
   if (error) throw error
 }
 
