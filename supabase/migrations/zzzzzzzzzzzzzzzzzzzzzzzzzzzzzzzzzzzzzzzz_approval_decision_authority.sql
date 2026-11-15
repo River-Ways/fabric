@@ -31,7 +31,7 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
-  IF p_action NOT IN ('approve', 'reject') THEN
+  IF p_action IS NULL OR p_action NOT IN ('approve', 'reject') THEN
     RAISE EXCEPTION 'Approval action must be approve or reject' USING ERRCODE = '22023';
   END IF;
 
@@ -159,6 +159,95 @@ $function$;
 ALTER VIEW public.approval_requests
   SET (security_barrier = true, security_invoker = true);
 
+-- Make pending approvals visible to the actual approvers configured in the
+-- authority graph, not only to requesters, prior action-row approvers and
+-- owner/admin roles. This keeps the queue usable without widening it to all
+-- business staff.
+CREATE OR REPLACE FUNCTION public.current_visible_approval_ids()
+RETURNS SETOF uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, extensions, auth, pg_temp
+AS $visible$
+  SELECT a.id
+  FROM public.approvals a
+  WHERE a.requester_id IN (
+          SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid()
+        )
+     OR EXISTS (
+          SELECT 1 FROM public.approval_actions aa
+          WHERE aa.approval_id = a.id
+            AND aa.approver_id IN (
+                  SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid()
+                )
+        )
+     OR EXISTS (
+          SELECT 1 FROM public.staff s
+          WHERE s.user_id = auth.uid()
+            AND s.business_id = a.business_id
+            AND COALESCE(s.active, true)
+            AND COALESCE(s.is_active, true)
+            AND EXISTS (
+              SELECT 1
+              FROM public.can_approve(
+                a.business_id, s.id, a.entity_type, COALESCE(a.amount, 0)
+              ) authority
+              WHERE authority.can
+            )
+        )
+     OR EXISTS (
+          SELECT 1 FROM public.staff s
+          WHERE s.id = a.requester_id
+            AND s.business_id IN (
+                  SELECT cs.business_id FROM public.get_current_staff() cs
+                  WHERE cs.role IN ('owner', 'admin')
+                )
+        );
+$visible$;
+
+DROP POLICY IF EXISTS "Staff can view approvals they're involved in" ON public.approvals;
+CREATE POLICY "Staff can view approvals they're involved in"
+  ON public.approvals FOR SELECT
+  USING (
+    requester_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid())
+    OR EXISTS (
+      SELECT 1 FROM public.approval_actions aa
+      WHERE aa.approval_id = approvals.id
+        AND aa.approver_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid())
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.user_id = auth.uid()
+        AND s.business_id = approvals.business_id
+        AND COALESCE(s.active, true)
+        AND COALESCE(s.is_active, true)
+        AND EXISTS (
+          SELECT 1
+          FROM public.can_approve(
+            approvals.business_id, s.id, approvals.entity_type, COALESCE(approvals.amount, 0)
+          ) authority
+          WHERE authority.can
+        )
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = approvals.requester_id
+        AND s.business_id IN (
+          SELECT cs.business_id FROM public.get_current_staff() cs
+          WHERE cs.role IN ('owner', 'admin')
+        )
+    )
+  );
+
+-- Decision writes are available only through process_approval_decision().
+-- The SECURITY DEFINER RPC performs the same actor/business checks itself.
+REVOKE UPDATE ON public.approvals FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.approval_actions FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.approvals, public.approval_actions TO authenticated;
+GRANT UPDATE ON public.approvals TO service_role;
+GRANT INSERT, UPDATE, DELETE ON public.approval_actions TO service_role;
+
 DROP TRIGGER IF EXISTS approval_requests_update ON public.approval_requests;
 DROP FUNCTION IF EXISTS public.approval_requests_update();
 
@@ -206,7 +295,9 @@ BEGIN
     RAISE EXCEPTION 'legacy owner-rights approval_requests update trigger remains installed';
   END IF;
 
-  IF has_function_privilege('authenticated',
+  IF has_table_privilege('authenticated', 'public.approvals', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.approval_actions', 'INSERT')
+     OR has_function_privilege('authenticated',
        'public.enforce_approval(uuid,uuid,text,uuid,numeric,boolean)', 'EXECUTE')
      OR has_function_privilege('anon',
        'public.enforce_approval(uuid,uuid,text,uuid,numeric,boolean)', 'EXECUTE')
