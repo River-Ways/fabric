@@ -22,6 +22,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { hasDirectStaffIdentity, resolveActiveStaffMembership } from '../_shared/active-business.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -32,6 +33,7 @@ interface AutomationPayload {
   trigger: string
   payload: Record<string, unknown>
   automation_id?: string // Optional: execute specific automation only
+  business_id?: string // Required for users with multiple accessible businesses
 }
 
 interface Automation {
@@ -64,8 +66,14 @@ serve(async (req) => {
     const authorization = req.headers.get('Authorization') || ''
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // Trusted backend callers use the automation secret. Authenticated users may
-    // manually run only an automation belonging to their own business.
+    const body: AutomationPayload = await req.json()
+    const { trigger, payload, automation_id } = body
+    let executionPayload: Record<string, unknown> =
+      payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}
+
+    // Trusted backend callers use the automation secret. Authenticated users
+    // must resolve the explicitly selected business through the server-owned
+    // accessible-business resolver; no arbitrary first membership is used.
     let callerBusinessId: string | null = null
     if (!automationSecret || providedSecret !== automationSecret) {
       if (!authorization.startsWith('Bearer ')) {
@@ -76,16 +84,26 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
-      callerBusinessId = membership?.[0]?.business_id || null
-      if (!callerBusinessId) {
-        return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      const resolution = await resolveActiveStaffMembership(userClient, user.id, body.business_id)
+      if (!resolution.membership) {
+        return new Response(JSON.stringify({ error: resolution.error }), { status: resolution.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
+      if (!hasDirectStaffIdentity(resolution.membership)) {
+        return new Response(
+          JSON.stringify({ error: 'Manual automation execution requires a direct active staff membership in the selected business.' }),
+          { status:  403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+      if (typeof automation_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(automation_id)) {
+        return new Response(JSON.stringify({ error: 'Authenticated manual runs require a valid automation_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }
+      callerBusinessId = resolution.membership.business_id
+      // The UI's manual-run contract supplies only the actor. Never trust a
+      // browser payload to impersonate a payment, deal, payroll, or other event.
+      executionPayload = { user_id: user.id }
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
-    
-    if (!trigger) {
+
+    if (typeof trigger !== 'string' || !trigger.trim()) {
       return new Response(
         JSON.stringify({ error: 'Missing trigger parameter' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -134,27 +152,27 @@ serve(async (req) => {
           // Execute the action based on type
           switch (automation.action_type) {
             case 'send_notification':
-              await executeSendNotification(supabase, automation, payload)
+              await executeSendNotification(supabase, automation, executionPayload)
               break
               
             case 'create_task':
-              await executeCreateTask(supabase, automation, payload)
+              await executeCreateTask(supabase, automation, executionPayload)
               break
               
             case 'post_to_chat':
-              await executePostToChat(supabase, automation, payload)
+              await executePostToChat(supabase, automation, executionPayload)
               break
               
             case 'award_merit':
-              await executeAwardMerit(supabase, automation, payload)
+              await executeAwardMerit(supabase, automation, executionPayload)
               break
 
             case 'add_to_cashflow':
-              await executeAddToCashflow(supabase, automation, payload)
+              await executeAddToCashflow(supabase, automation, executionPayload)
               break
               
             case 'update_deal':
-              await executeUpdateDeal(supabase, automation, payload)
+              await executeUpdateDeal(supabase, automation, executionPayload)
               break
               
             default:
@@ -167,7 +185,7 @@ serve(async (req) => {
           // Log the execution
           await supabase.from('automation_runs').insert({
             automation_id: automation.id,
-            trigger_event: { trigger, payload },
+            trigger_event: { trigger, payload: executionPayload },
             status,
             error_message: errorMessage,
             duration_ms: duration,
@@ -193,7 +211,7 @@ serve(async (req) => {
           // Log the failure
           await supabase.from('automation_runs').insert({
             automation_id: automation.id,
-            trigger_event: { trigger, payload },
+            trigger_event: { trigger, payload: executionPayload },
             status: 'failed',
             error_message: errorMsg,
             duration_ms: duration,
@@ -395,6 +413,7 @@ async function executeUpdateDeal(
       .from('deals')
       .select('value')
       .eq('id', dealId)
+      .eq('business_id', automation.business_id)
       .single()
     
     if (current) {
