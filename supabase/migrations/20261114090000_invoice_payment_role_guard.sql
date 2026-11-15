@@ -246,11 +246,12 @@ BEGIN
      AND business_id = v_bid;
 
   INSERT INTO public.payments (
-    business_id, invoice_id, amount, payment_method, reference, date
+    business_id, invoice_id, amount, payment_method, reference, date,
+    status, paid_at
   )
   VALUES (
     v_bid, p_invoice_id, p_amount, v_method,
-    v_ref, CURRENT_DATE
+    v_ref, CURRENT_DATE, 'successful', NOW()
   )
   RETURNING id INTO v_payment_id;
 
