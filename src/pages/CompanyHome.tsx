@@ -180,7 +180,7 @@ export default function CompanyHome() {
 
         // Month/day projection only; the raw date_of_birth column is not readable
         // by ordinary members.
-        const { data: staffData } = accessibleBusinesses.length === 1 ? await supabase.rpc('staff_visible_birthdays') : { data: [] }
+        const { data: staffData } = accessibleBusinesses.length === 1 ? await supabase.rpc('staff_visible_birthdays', { p_business_id: bid }) : { data: [] }
 
         if (staffData) {
           setBirthdays((staffData as StaffVisibleBirthday[])
