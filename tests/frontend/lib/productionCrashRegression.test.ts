@@ -52,6 +52,27 @@ describe('production crash and tenant-switch regressions', () => {
     expect(migration).toMatch(/COALESCE\(s\.is_active, true\)/)
   })
 
+  it('workspace-derived plan, flag, branding and marketplace state waits for business verification', () => {
+    const businessContext = read('src/lib/BusinessContext.tsx')
+    expect(businessContext).toMatch(/return ctx \? ctx\.activeBusinessId : staff\?\.business_id/)
+    expect(businessContext).toMatch(/visibleActiveBusinessId = contextReady \? activeBusinessId : null/)
+    expect(businessContext).toMatch(/auditLogger\.setBusinessContext\(visibleActiveBusinessId, userId\)/)
+
+    for (const path of [
+      'src/lib/useEntitlement.ts',
+      'src/lib/useFeatureFlag.ts',
+      'src/lib/useMarketplaceCommercials.ts',
+      'src/lib/BrandingContext.tsx',
+    ]) {
+      const source = read(path)
+      expect(source).toContain('businessLoading')
+      expect(source).toContain('useBusiness()')
+    }
+
+    const usage = read('src/lib/useUsageTracking.ts')
+    expect(usage).toMatch(/!activeStaff\?\.id/)
+  })
+
   it('analytics queries stay tenant-scoped and use the live event schema', () => {
     const src = read('src/lib/eventTracker.ts')
     expect(src).toMatch(/from\('analytics_events'\)[\s\S]{0,300}\.eq\('business_id', businessId\)/)
