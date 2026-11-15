@@ -4,8 +4,8 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 // Naira (₦), VAT, WHT, Multi-bank, Nigerian payment methods
 // ============================================
 
-import { useState, useEffect, useCallback } from 'react'
-import { useAuth } from '../lib/AuthContext'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useActiveBusinessStaff } from '../lib/useActiveBusinessStaff'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -92,7 +92,7 @@ const WHT_RATE_RESIDENT = 0.05 // 5% for resident companies
 const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function FinanceNigeria() {
-  const { staff } = useAuth()
+  const { businessId, activeStaff, loading: membershipLoading } = useActiveBusinessStaff()
   const { showToast } = useToast()
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -127,40 +127,63 @@ export default function FinanceNigeria() {
     notes: '',
   })
 
+  const financeRequestGeneration = useRef(0)
+
   const loadFinance = useCallback(async () => {
-    if (!staff?.business_id) return
-    
+    const generation = ++financeRequestGeneration.current
+    if (membershipLoading) {
+      setLoading(true)
+      return
+    }
+    if (!businessId || !activeStaff?.id) {
+      setInvoices([])
+      setPayments([])
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
     try {
       const { data: invData, error: invError } = await supabase
         .from('invoices')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
 
       const { data: payData, error: payError } = await supabase
         .from('payments')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
       if (invError) throw invError
       if (payError) throw payError
+      if (generation !== financeRequestGeneration.current) return
 
       setInvoices((invData as Invoice[]) ?? [])
       setPayments((payData as Payment[]) ?? [])
     } catch (err) {
+      if (generation !== financeRequestGeneration.current) return
       console.error('Failed to load finance:', err)
       showToast('Failed to load finance data', 'error')
     } finally {
-      setLoading(false)
+      if (generation === financeRequestGeneration.current) setLoading(false)
     }
-  }, [staff?.business_id, showToast])
+  }, [businessId, activeStaff?.id, membershipLoading, showToast])
 
   useEffect(() => {
-    loadFinance()
+    void loadFinance()
+    return () => { financeRequestGeneration.current += 1 }
   }, [loadFinance])
+
+  useEffect(() => {
+    setInvoices([])
+    setPayments([])
+    setSelectedInvoice(null)
+    setShowRecordPayment(false)
+    setShowNewInvoice(false)
+  }, [businessId])
 
   const calculateTotals = (items: InvoiceItem[], vatRate: number, applyWht: boolean) => {
     const subtotal = items.reduce((sum, item) => sum + item.total, 0)
@@ -171,7 +194,7 @@ export default function FinanceNigeria() {
   }
 
   const createInvoice = async () => {
-    if (!staff?.business_id || !staff?.id) return
+    if (!businessId || !activeStaff?.id) return
     if (!newInvoice.client_name || newInvoice.items.length === 0) {
       showToast('Client and items required', 'error')
       return
@@ -199,8 +222,8 @@ export default function FinanceNigeria() {
         p_is_proforma: newInvoice.is_proforma,
         p_notes: newInvoice.notes || null,
         p_currency: null,
-        p_staff_id: staff.id,
-        p_business_id: staff.business_id,
+        p_staff_id: activeStaff.id,
+        p_business_id: businessId,
       })
 
       if (rpcError) throw rpcError
@@ -230,7 +253,7 @@ export default function FinanceNigeria() {
   }
 
   const recordPayment = async () => {
-    if (!staff?.business_id || !staff?.id || !selectedInvoice) return
+    if (!businessId || !activeStaff?.id || !selectedInvoice) return
     if (newPayment.amount <= 0) {
       showToast('Enter valid amount', 'error')
       return
@@ -246,7 +269,7 @@ export default function FinanceNigeria() {
         p_amount: newPayment.amount,
         p_payment_method: newPayment.method,
         p_reference: newPayment.reference,
-        p_business_id: staff.business_id,
+        p_business_id: businessId,
       })
 
       if (payError) throw payError
@@ -484,7 +507,7 @@ export default function FinanceNigeria() {
                       <button
                         onClick={async (e) => {
                           e.stopPropagation()
-                          await generateInvoicePDF({ ...inv, business_id: staff?.business_id })
+                          await generateInvoicePDF({ ...inv, business_id: businessId })
                         }}
                         className="flex items-center gap-1 px-2 py-1 text-xs bg-white hover:bg-white rounded transition"
                       >
