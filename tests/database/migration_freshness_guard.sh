@@ -15,7 +15,7 @@ expect_blocked() {
   fi
   if [[ "$output" != *"already contains application objects"* ]]; then
     echo "FAIL: freshness guard did not reject ${fixture} for the expected reason"
-    printf '%s\n' "$output"
+    printf '%s\\n' "$output"
     exit 1
   fi
   echo "PASS: freshness guard rejected pre-existing ${fixture}"
@@ -39,7 +39,7 @@ expect_blocked "standalone composite type"
 psql -v ON_ERROR_STOP=1 -c 'DROP TYPE public.__migration_freshness_probe;'
 
 # Only the exact zero-argument shim function is exempt.
-psql -v ON_ERROR_STOP=1 -c 'CREATE FUNCTION public.update_updated_at_column(integer) RETURNS integer LANGUAGE sql IMMUTABLE AS $ SELECT $1 $;'
+psql -v ON_ERROR_STOP=1 -c 'CREATE FUNCTION public.update_updated_at_column(integer) RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT $1 $$;'
 expect_blocked "overloaded shim-name function"
 psql -v ON_ERROR_STOP=1 -c 'DROP FUNCTION public.update_updated_at_column(integer);'
 
