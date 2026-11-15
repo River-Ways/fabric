@@ -53,7 +53,7 @@ def classify(function):
     secdef = bool(re.search(r'SECURITY\s+DEFINER', function['tail'], re.IGNORECASE))
     identity_signal = any(re.search(pattern, function['body'], re.IGNORECASE)
                           for pattern in GUARD_PATTERNS)
-    has_business_id = bool(re.search(r'\bbusiness_id\b', function['params'], re.IGNORECASE))
+    has_business_id = bool(re.search(r'business_id\b', function['params'], re.IGNORECASE))
     has_search_path = bool(re.search(r'\bsearch_path\b', function['tail'], re.IGNORECASE))
     public_allowlisted = function['name'] in PUBLIC_BY_DESIGN
     flags = []
