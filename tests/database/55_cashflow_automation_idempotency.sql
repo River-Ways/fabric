@@ -101,7 +101,8 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
   END LOOP;
-  ALTER TABLE public.deals ENABLE TRIGGER deal_automation_trigger;
+  -- Keep deal event delivery disabled for the remainder of this test; the
+  -- transaction rollback restores it after the RPC idempotency assertions.
   ALTER TABLE public.staff ENABLE TRIGGER staff_automation_trigger;
 END
 $fixtures$;
