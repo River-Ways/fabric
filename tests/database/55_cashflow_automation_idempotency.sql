@@ -31,7 +31,9 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO auth.users(id,email)
-  VALUES ('f1000000-0000-8000-8000-000000000003','cashflow-automation@probe.test')
+  VALUES
+    ('f1000000-0000-8000-8000-000000000003','cashflow-automation@probe.test'),
+    ('f1000000-0000-8000-8000-000000000008','cashflow-foreign@probe.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff(id,business_id,user_id,name,full_name,email,role,member_kind,active,is_active)
@@ -41,6 +43,13 @@ BEGIN
     'f1000000-0000-8000-8000-000000000003',
     'Cashflow Automation Owner','Cashflow Automation Owner',
     'cashflow-automation@probe.test','owner','owner',true,true
+  ),
+  (
+    'f1000000-0000-8000-8000-000000000009',
+    'f1000000-0000-8000-8000-000000000007',
+    'f1000000-0000-8000-8000-000000000008',
+    'Cashflow Foreign User','Cashflow Foreign User',
+    'cashflow-foreign@probe.test','staff','staff',true,true
   )
   ON CONFLICT (id) DO NOTHING;
 
@@ -51,6 +60,14 @@ BEGIN
      'f1000000-0000-8000-8000-000000000004',true),
     ('f1000000-0000-8000-8000-000000000006','f1000000-0000-8000-8000-000000000002',
      'Cashflow Idempotency B','deal_won','add_to_cashflow','{"type":"income","amount":500}'::jsonb,
+     'f1000000-0000-8000-8000-000000000004',true),
+    ('f1000000-0000-8000-8000-000000000010','f1000000-0000-8000-8000-000000000002',
+     'Scheduled Notification A','schedule','send_notification',
+     '{"user_id":"f1000000-0000-8000-8000-000000000003","title":"Automation Notice","message":"Hello from schedule"}'::jsonb,
+     'f1000000-0000-8000-8000-000000000004',true),
+    ('f1000000-0000-8000-8000-000000000011','f1000000-0000-8000-8000-000000000002',
+     'Scheduled Notification Foreign','schedule','send_notification',
+     '{"user_id":"f1000000-0000-8000-8000-000000000008","title":"Foreign Notice","message":"Must not be delivered"}'::jsonb,
      'f1000000-0000-8000-8000-000000000004',true)
   ON CONFLICT (id) DO NOTHING;
 
@@ -133,6 +150,55 @@ BEGIN
   END IF;
 END
 $assert_run_claims$;
+
+DO $scheduled_actions$
+DECLARE
+  v_first_run uuid;
+  v_second_run uuid;
+  v_run_status text;
+  v_notification_count integer;
+BEGIN
+  v_first_run := public.execute_automation_action(
+    'f1000000-0000-8000-8000-000000000010',
+    '{"event_key":"schedule:f1000000-0000-8000-8000-000000000010:2026-11-15T10:00:00Z"}'::jsonb
+  );
+  v_second_run := public.execute_automation_action(
+    'f1000000-0000-8000-8000-000000000010',
+    '{"event_key":"schedule:f1000000-0000-8000-8000-000000000010:2026-11-15T10:00:00Z"}'::jsonb
+  );
+  IF v_first_run IS DISTINCT FROM v_second_run THEN
+    RAISE EXCEPTION 'TEST FAIL: duplicate scheduled event did not reuse the same automation run';
+  END IF;
+
+  SELECT count(*) INTO v_notification_count
+  FROM public.notifications
+  WHERE business_id = 'f1000000-0000-8000-8000-000000000002'
+    AND user_id = 'f1000000-0000-8000-8000-000000000003'
+    AND title = 'Automation Notice';
+  IF v_notification_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: scheduled notification was not delivered exactly once';
+  END IF;
+
+  v_first_run := public.execute_automation_action(
+    'f1000000-0000-8000-8000-000000000011',
+    '{"event_key":"schedule:f1000000-0000-8000-8000-000000000011:2026-11-15T10:00:00Z"}'::jsonb
+  );
+  SELECT status INTO v_run_status FROM public.automation_runs WHERE id = v_first_run;
+  IF v_run_status IS DISTINCT FROM 'failed' THEN
+    RAISE EXCEPTION 'TEST FAIL: cross-business notification recipient was not rejected';
+  END IF;
+
+  SELECT count(*) INTO v_notification_count
+  FROM public.notifications
+  WHERE business_id = 'f1000000-0000-8000-8000-000000000002'
+    AND title = 'Foreign Notice';
+  IF v_notification_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: cross-business notification was delivered';
+  END IF;
+
+  RAISE NOTICE 'PASS: scheduled notifications are idempotent and tenant-bound';
+END
+$scheduled_actions$;
 
 DO $assert_unique$
 DECLARE
