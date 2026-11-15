@@ -95,7 +95,7 @@ BEGIN
     p_full_text,
     p_language,
     p_duration_seconds,
-    array_length(regexp_split_to_array(p_full_text, '\\s+'), 1),
+    array_length(regexp_split_to_array(p_full_text, '[[:space:]]+'), 1),
     'completed'
   )
   RETURNING id INTO v_transcript_id;
