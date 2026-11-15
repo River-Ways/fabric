@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs'
 const source = readFileSync('supabase/functions/execute-automation/index.ts', 'utf8')
 const failures = []
 
+if (!/parseStrictJsonObject\(req\)/.test(source)) failures.push('automation requests must be bounded strict JSON objects')
+if (!/const scheduledBackendRun = trustedBackendCaller && !trigger/.test(source)) failures.push('the trusted database scheduler contract must support automation_id/business_id without a trigger field')
+if (!/query = query\.eq\(['"]business_id['"],\s*body\.business_id\)\.eq\(['"]trigger_type['"],\s*['"]schedule['"]\)/.test(source)) failures.push('scheduled backend runs must be restricted to the requested business and schedule automations')
 if (!/Authenticated manual runs require a valid automation_id/.test(source)) {
   failures.push('authenticated manual runs must select exactly one automation')
 }
