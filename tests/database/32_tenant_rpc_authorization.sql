@@ -1,22 +1,13 @@
 -- ============================================
 -- Tenant RPC authorization closure
 -- ============================================
--- Proves the missing membership guard is restored and the cross-tenant RPC
--- leaks it left behind are closed.
+-- Proves tenant guard behavior, organization-level membership scope, and
+-- Simulation RPC runtime contracts against the current staff_contracts model.
+-- The regression covers direct staff access, group-owner access, denial for
+-- ordinary group members, cross-tenant refusal, and payroll normalization.
 --
--- Defects under test:
---   1. `public.assert_business_access(uuid)` was referenced by 34 live functions
---      (and injected by 20260916193000_security_business_rpc_authorization_
---      hardening.sql) but never defined, so those functions fail at runtime and
---      the authorization injection no-opped.
---   2. SECURITY DEFINER RPCs that read or write tenant tables from a
---      caller-supplied id stayed authenticated-callable with no membership
---      check: cost_governor_compute_ledger, cost_governor_rollup,
---      assess_four_reality_discrepancy, run_report, reconcile_email_campaign,
---      verify_full_app_readiness, get_alert_actions.
---
--- Negative control: dropping `assert_business_access` makes GROUP 1 fail; running
--- the pre-fix bodies (or re-granting EXECUTE) makes GROUPs 2-4 fail.
+-- Negative control: removing the guard or restoring unguarded RPC execution
+-- makes the cross-tenant assertions fail.
 --
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
 -- ============================================
@@ -80,7 +71,7 @@ BEGIN
 
   INSERT INTO public.businesses (id, name, organization_id) VALUES
     ('a1111111-1111-1111-1111-111111111111', 'Business A Tnt', 'aaa10000-0000-0000-0000-000000000001'),
-    ('b1111111-1111-1111-1111-111111111111', 'Business B Tnt', 'bbb10000-0000-0000-0000-000000000002'),
+    ('b1111111-1111-1111-1111-111111111111', 'Business B Tnt', 'bbb10000-0000-0000-0000-000000000001'),
     ('c1111111-1111-1111-1111-111111111113', 'Business C Tnt', 'aaa10000-0000-0000-0000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 
