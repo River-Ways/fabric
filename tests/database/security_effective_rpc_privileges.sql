@@ -1,8 +1,9 @@
 -- Read-only PostgreSQL catalog evidence for SECURITY DEFINER RPC exposure.
 -- Run ONLY against an isolated/rehearsal database (PostgreSQL 15 and 17).
 -- This file performs SELECTs only; it does not change grants, roles, or data.
--- Effective EXECUTE is reported separately from schema USAGE. A callable path
--- requires both. has_function_privilege includes inherited role privileges.
+-- Effective EXECUTE, schema USAGE, and database CONNECT are reported separately.
+-- The combined callable-path indicator requires all three. has_function_privilege
+-- and has_database_privilege account for privileges inherited by the checked role.
 -- Review owner, PUBLIC ACLs, role membership, schema ACLs, and default ACLs
 -- together before proposing any privilege remediation.
 
@@ -23,9 +24,11 @@ SELECT
   r.rolinherit AS role_inherit_enabled,
   has_function_privilege(r.rolname, p.oid, 'EXECUTE') AS effective_execute,
   has_schema_privilege(r.rolname, n.oid, 'USAGE') AS effective_schema_usage,
+  has_database_privilege(r.rolname, current_database(), 'CONNECT') AS effective_database_connect,
   (
     has_function_privilege(r.rolname, p.oid, 'EXECUTE')
     AND has_schema_privilege(r.rolname, n.oid, 'USAGE')
+    AND has_database_privilege(r.rolname, current_database(), 'CONNECT')
   ) AS effective_callable_path,
   COALESCE(array_to_string(p.proconfig, ', '), '') AS routine_settings
 FROM pg_proc AS p
