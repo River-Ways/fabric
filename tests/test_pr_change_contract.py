@@ -63,6 +63,29 @@ class ChangeContractTests(unittest.TestCase):
         body = body.replace("- Runtime tests: NOT APPLICABLE", "- Runtime tests: not performed")
         self.assertTrue(any("explicit evidence status" in item for item in validate_body(body)))
 
+    def test_placeholder_owner_is_rejected(self) -> None:
+        body = VALID_BODY.replace("Accountable owner: Avenize engineering owner", "Accountable owner: TBD")
+        self.assertTrue(any("real value for Accountable owner" in item for item in validate_body(body)))
+
+    def test_status_word_without_a_result_value_is_rejected(self) -> None:
+        body = VALID_BODY.replace(
+            "- Documentation read-back: PASS",
+            "- Documentation read-back: The PASS keyword appears but the check was not run",
+        )
+        body = body.replace("- Runtime tests: NOT APPLICABLE", "- Runtime tests: not performed")
+        self.assertTrue(any("explicit status" in item for item in validate_body(body)))
+
+    def test_duplicate_required_heading_is_rejected(self) -> None:
+        body = VALID_BODY + "\\n## Summary\\nTBD\\n"
+        self.assertTrue(any("duplicate required section: ## Summary" in item for item in validate_body(body)))
+
+    def test_placeholder_only_section_is_rejected(self) -> None:
+        body = VALID_BODY.replace(
+            "Documentation-only governance update.",
+            "TBD",
+        )
+        self.assertTrue(any("section has no substantive content: ## Summary" in item for item in validate_body(body)))
+
     def test_recovery_must_be_addressed(self) -> None:
         body = VALID_BODY.replace("Revert the documentation commit if needed; rollback is not required for runtime services.", "Nothing to do.")
         self.assertTrue(any("rollback/forward recovery" in item for item in validate_body(body)))
