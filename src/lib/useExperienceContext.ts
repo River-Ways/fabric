@@ -126,6 +126,8 @@ export function useExperienceContext(): ExperienceContext {
           supabase.rpc('get_current_membership'),
         ])
         if (cancelled) return
+        if (biz.error) throw biz.error
+        if (head.error) throw head.error
         if (membershipResult.error) throw membershipResult.error
         const memberships = Array.isArray(membershipResult.data) ? membershipResult.data : []
         const matching = memberships.filter((membership: { business_id?: string; is_active?: boolean }) =>
@@ -144,8 +146,10 @@ export function useExperienceContext(): ExperienceContext {
         setActiveRole(null)
         setActiveStaffId(null)
         if (!cached) {
+          // Keep the UI usable, but never cache a failed read as real business
+          // metadata. A later mount can retry instead of inheriting a false
+          // zero-headcount profile indefinitely.
           const fallback = { industry: null, companySize: 0 }
-          businessProfileCache.set(bid, fallback)
           setProfile(fallback)
         }
       } finally {
