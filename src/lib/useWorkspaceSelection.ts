@@ -174,23 +174,23 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
   }, [userId, businessId, activeStaff?.id, activeStaff?.business_id])
 
   const toggleTool = useCallback(async (tool: string) => {
-    setSelectedToolsState((previous) => {
-      const wasSelected = previous.includes(tool)
-      const next = wasSelected ? previous.filter((item) => item !== tool) : [...previous, tool]
-      void persist(next, true)
-      if (businessId && activeStaff?.id) {
-        logUsageEvent({
-          businessId,
-          staffId: activeStaff.id,
-          moduleKey: 'workspace',
-          action: wasSelected ? 'tool_deselect' : 'tool_select',
-          context: { tool },
-        })
-      }
-      return next
-    })
+    const wasSelected = selectedTools.includes(tool)
+    const next = wasSelected ? selectedTools.filter((item) => item !== tool) : [...selectedTools, tool]
+    // Keep React state updaters pure: persistence and telemetry run once per
+    // user action, not inside an updater that StrictMode may invoke twice.
+    setSelectedToolsState(next)
     setSelectionCompletedState(true)
-  }, [persist, businessId, activeStaff?.id])
+    await persist(next, true)
+    if (businessId && activeStaff?.id) {
+      logUsageEvent({
+        businessId,
+        staffId: activeStaff.id,
+        moduleKey: 'workspace',
+        action: wasSelected ? 'tool_deselect' : 'tool_select',
+        context: { tool },
+      })
+    }
+  }, [selectedTools, persist, businessId, activeStaff?.id])
 
   const setSelectedTools = useCallback(async (tools: string[], completed = true) => {
     setSelectedToolsState(tools)
