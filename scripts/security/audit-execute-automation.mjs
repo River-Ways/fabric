@@ -12,6 +12,7 @@ if (!/idempotency_key/.test(source) || !/event_key/.test(source)) failures.push(
 if (!/from\(['"]automation_runs['"]\)[\s\S]*?idempotency_key:\s*eventKey/.test(source)) failures.push('automation execution must claim the shared event ledger before actions')
 if (!/status:\s*['"]running['"]/.test(source) || !/Duplicate event already claimed/.test(source)) failures.push('automation event claims must prevent concurrent/replayed side effects')
 if (!/rpc\(['"]apply_automation_deal_update['"]/.test(source)) failures.push('deal update actions must use the transactional effect-idempotency RPC')
+if (!/from\(['"]merit_entries['"]\)/.test(source)) failures.push('merit awards must write to the canonical staff-linked merit ledger')
 
 if (!/parseStrictJsonObject\(req\)/.test(source)) failures.push('automation requests must be bounded strict JSON objects')
 if (!/const scheduledBackendRun = trustedBackendCaller && !trigger/.test(source)) failures.push('the trusted database scheduler contract must support automation_id/business_id without a trigger field')
