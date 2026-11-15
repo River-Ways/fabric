@@ -190,8 +190,13 @@ BEGIN
     RAISE EXCEPTION 'authenticated Simulation RPC grants are missing';
   END IF;
   IF has_function_privilege('anon', 'public.run_simulation(uuid,text,jsonb)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.run_scenario_rehearsal(uuid,text,jsonb)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute a Simulation RPC';
+     OR has_function_privilege('anon', 'public.run_scenario_rehearsal(uuid,text,jsonb)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.assert_business_access(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute a tenant guard or Simulation RPC';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'internal contract payroll aggregate is client-executable';
   END IF;
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_simulation(uuid,text,jsonb)'::regprocedure)
      OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure) THEN
@@ -200,13 +205,12 @@ BEGIN
 END
 $simulation_acl$;
 
--- The 34 functions that call the helper must actually work now. Before the fix
--- each of these raised `function public.assert_business_access(uuid) does not
--- exist`, so reaching a normal result is itself the regression assertion.
+-- Existing tenant RPCs that call the helper must remain callable for the
+-- owning business. Reaching a normal result is the regression assertion.
 SELECT tests.set_user('a1000000-0000-0000-0000-000000000001');
 SELECT tests.assert_call_ok(
   'SELECT public.owner_intelligence(''a1111111-1111-1111-1111-111111111111'')',
-  'owner_intelligence runs for the owning business (was: missing helper error)');
+  'owner_intelligence runs for the owning business (tenant-scoped execution)');
 
 SELECT tests.assert_call_ok(
   'SELECT public.automation_health(''a1111111-1111-1111-1111-111111111111'')',
