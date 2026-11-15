@@ -21,8 +21,7 @@ DO $preflight$
 BEGIN
   IF to_regclass('public.staff') IS NULL
      OR to_regclass('public.staff_contracts') IS NULL
-     OR to_regclass('public.invoices') IS NULL
-     OR to_regprocedure('public.assert_business_access(uuid)') IS NULL THEN
+     OR to_regclass('public.invoices') IS NULL THEN
     RAISE EXCEPTION 'simulation payroll closure prerequisites are missing';
   END IF;
 
@@ -75,10 +74,36 @@ $preflight$;
 CREATE INDEX IF NOT EXISTS idx_staff_contracts_staff_status_dates
   ON public.staff_contracts (staff_id, status, start_date DESC, created_at DESC NULLS LAST);
 
--- Preserve the shared helper body: it is used by many production RPCs.
--- Do not widen its direct-business membership semantics in this migration.
-REVOKE EXECUTE ON FUNCTION public.assert_business_access(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.assert_business_access(uuid) TO authenticated, service_role;
+-- Narrow Simulation-only guard. The shared assert_business_access helper is
+-- deliberately left untouched because it is used by many unrelated RPCs.
+CREATE OR REPLACE FUNCTION public.assert_simulation_business_access(p_business_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, extensions, auth, storage, pg_temp
+AS $function$
+BEGIN
+  IF p_business_id IS NULL OR auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.staff AS s
+    WHERE s.business_id = p_business_id
+      AND s.user_id = auth.uid()
+      AND COALESCE(s.is_active, s.active, true) = true
+  ) THEN
+    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  END IF;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.assert_simulation_business_access(uuid)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.assert_simulation_business_access(uuid)
+  TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.internal_business_contract_payroll(p_business_id uuid)
 RETURNS TABLE (
@@ -173,7 +198,7 @@ DECLARE
   v_projected_payroll numeric;
   v_projected_gp numeric;
 BEGIN
-  PERFORM public.assert_business_access(p_business_id);
+  PERFORM public.assert_simulation_business_access(p_business_id);
 
   SELECT COALESCE(SUM(CASE WHEN status = 'paid' THEN total ELSE 0 END), 0),
          COALESCE(COUNT(CASE WHEN status = 'paid' THEN id END), 0)
@@ -507,12 +532,13 @@ BEGIN
 
   IF has_function_privilege('anon', 'public.run_scenario_rehearsal(uuid,text,jsonb)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.run_simulation(uuid,text,jsonb)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.assert_business_access(uuid)', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.assert_simulation_business_access(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute a tenant guard or Simulation RPC';
   END IF;
 
-  IF NOT has_function_privilege('authenticated', 'public.assert_business_access(uuid)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'authenticated cannot invoke the membership guard';
+  IF NOT has_function_privilege('authenticated', 'public.assert_simulation_business_access(uuid)', 'EXECUTE')
+     OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.assert_simulation_business_access(uuid)'::regprocedure) THEN
+    RAISE EXCEPTION 'Simulation direct-staff guard is not correctly secured';
   END IF;
 
   IF (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure)
