@@ -83,6 +83,7 @@ SET LOCAL ROLE authenticated;
 DO $denied$
 DECLARE
   v_result JSONB;
+  v_create_result JSONB;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -102,6 +103,16 @@ BEGIN
      OR v_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
     RAISE EXCEPTION 'TEST FAIL: ordinary staff payment attempt was not denied: %', v_result;
   END IF;
+
+  v_create_result := public.create_invoice(
+    p_client_name => 'Unauthorized Invoice Probe',
+    p_items => '[{"description":"probe","quantity":1,"unit_price":10}]'::jsonb,
+    p_invoice_number => 'PAYROLE-CREATE-001'
+  );
+  IF COALESCE((v_create_result->>'ok')::boolean, false)
+     OR v_create_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff invoice creation was not denied: %', v_create_result;
+  END IF;
 END
 $denied$;
 RESET ROLE;
@@ -110,6 +121,7 @@ DO $no_staff_mutation$
 DECLARE
   v_paid NUMERIC;
   v_count INTEGER;
+  v_invoice_count INTEGER;
 BEGIN
   SELECT amount_paid INTO v_paid
     FROM public.invoices
@@ -119,7 +131,11 @@ BEGIN
     FROM public.payments
    WHERE reference = 'PAYROLE-STAFF-1';
 
-  IF v_paid IS DISTINCT FROM 0::numeric OR v_count <> 0 THEN
+  SELECT count(*) INTO v_invoice_count
+    FROM public.invoices
+   WHERE invoice_number = 'PAYROLE-CREATE-001';
+
+  IF v_paid IS DISTINCT FROM 0::numeric OR v_count <> 0 OR v_invoice_count <> 0 THEN
     RAISE EXCEPTION 'TEST FAIL: denied staff attempt changed finance state';
   END IF;
 END
@@ -176,6 +192,7 @@ SET LOCAL ROLE authenticated;
 DO $manager_allowed$
 DECLARE
   v_result JSONB;
+  v_create_result JSONB;
   v_retry JSONB;
   v_conflict JSONB;
 BEGIN
@@ -195,6 +212,15 @@ BEGIN
 
   IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'TEST FAIL: manager payment was refused: %', v_result;
+  END IF;
+
+  v_create_result := public.create_invoice(
+    p_client_name => 'Authorized Manager Invoice',
+    p_items => '[{"description":"consulting","quantity":1,"unit_price":10}]'::jsonb,
+    p_invoice_number => 'PAYROLE-CREATE-001'
+  );
+  IF COALESCE((v_create_result->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: manager invoice creation was refused: %', v_create_result;
   END IF;
 
   v_retry := public.record_invoice_payment(
@@ -228,6 +254,8 @@ DECLARE
   v_count INTEGER;
   v_method TEXT;
   v_reference_length INTEGER;
+  v_created_total NUMERIC;
+  v_created_items INTEGER;
 BEGIN
   SELECT amount_paid, balance INTO v_paid, v_balance
     FROM public.invoices
@@ -245,6 +273,21 @@ BEGIN
      OR v_method IS DISTINCT FROM 'bank_transfer'
      OR v_reference_length IS DISTINCT FROM 255 THEN
     RAISE EXCEPTION 'TEST FAIL: manager payment did not persist exactly once';
+  END IF;
+
+  SELECT total INTO v_created_total
+    FROM public.invoices
+   WHERE invoice_number = 'PAYROLE-CREATE-001'
+     AND business_id = 'e9000000-0000-7000-8000-000000000002';
+
+  SELECT count(*) INTO v_created_items
+    FROM public.invoice_items ii
+    JOIN public.invoices i ON i.id = ii.invoice_id
+   WHERE i.invoice_number = 'PAYROLE-CREATE-001'
+     AND i.business_id = 'e9000000-0000-7000-8000-000000000002';
+
+  IF v_created_total IS DISTINCT FROM 10::numeric OR v_created_items <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: manager invoice and line item did not persist correctly';
   END IF;
 END
 $manager_persisted$;
