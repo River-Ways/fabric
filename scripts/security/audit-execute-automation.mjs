@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs'
 const source = readFileSync('supabase/functions/execute-automation/index.ts', 'utf8')
 const failures = []
 
+if (!/source_automation_id:\s*automation\.id/.test(source)) failures.push('cashflow entries must retain their source automation identity')
+if (!/source_event_key:\s*eventKey/.test(source)) failures.push('cashflow entries must persist the stable source event key')
+if (!/onConflict:\s*['"]source_automation_id,source_event_key['"]/.test(source)) failures.push('cashflow posting must ignore duplicate automation event deliveries')
+if (!/Cashflow automation requires a stable event key/.test(source)) failures.push('cashflow posting must fail closed without an idempotency key')
 if (!/parseStrictJsonObject\(req\)/.test(source)) failures.push('automation requests must be bounded strict JSON objects')
 if (!/const scheduledBackendRun = trustedBackendCaller && !trigger/.test(source)) failures.push('the trusted database scheduler contract must support automation_id/business_id without a trigger field')
 if (!/query = query\.eq\(['"]business_id['"],\s*body\.business_id\)\.eq\(['"]trigger_type['"],\s*['"]schedule['"]\)/.test(source)) failures.push('scheduled backend runs must be restricted to the requested business and schedule automations')
