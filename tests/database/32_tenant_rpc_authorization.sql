@@ -121,8 +121,8 @@ SELECT tests.assert_call_ok(
   'SELECT public.assert_business_access(''c1111111-1111-1111-1111-111111111113'')',
   'group owner can access a business in the managed organization');
 SELECT tests.assert_call_ok(
-  'SELECT public.run_scenario_rehearsal(''c1111111-1111-1111-1111-111111111113'', ''headcount_change'', ''{}''::jsonb)',
-  'group owner can run a rehearsal for an organization business');
+  'SELECT public.run_simulation(''c1111111-1111-1111-1111-111111111113'', ''revenue_change'', ''{"delta_pct":5}''::jsonb)',
+  'group owner can run a guarded simulation for an organization business');
 DO $no_contract_salary$
 BEGIN
   BEGIN
@@ -143,6 +143,9 @@ SELECT tests.set_user('d1000000-0000-0000-0000-000000000005');
 SELECT tests.assert_call_denied(
   'SELECT public.assert_business_access(''c1111111-1111-1111-1111-111111111113'')',
   'ordinary group member cannot access a sibling business');
+SELECT tests.assert_call_denied(
+  'SELECT public.run_simulation(''c1111111-1111-1111-1111-111111111113'', ''revenue_change'', ''{"delta_pct":5}''::jsonb)',
+  'ordinary group member cannot simulate a sibling business');
 
 SELECT tests.set_user('a1000000-0000-0000-0000-000000000001');
 SELECT tests.assert_call_ok(
@@ -219,8 +222,12 @@ BEGIN
     RAISE EXCEPTION 'internal contract payroll aggregate is client-executable';
   END IF;
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_simulation(uuid,text,jsonb)'::regprocedure)
-     OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure) THEN
-    RAISE EXCEPTION 'Simulation RPCs are not SECURITY DEFINER';
+     OR (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure) THEN
+    RAISE EXCEPTION 'run_simulation must be guarded definer and run_scenario_rehearsal must remain invoker';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'contract payroll helper grants do not match RLS-scoped invoker use';
   END IF;
 END
 $simulation_acl$;
