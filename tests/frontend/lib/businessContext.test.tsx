@@ -144,6 +144,7 @@ describe('useTeamLimit active-business scoping', () => {
 describe('BusinessContext account isolation', () => {
   beforeEach(() => {
     mocks.staff = null
+    mocks.session = null
     mocks.rpc.mockReset()
     mocks.from.mockReset()
     mocks.filters = []
@@ -376,6 +377,7 @@ describe('organization-scope workspace access boundary', () => {
 
   it('resolves organization scope for a signed-in group admin with no direct staff row', async () => {
     mocks.staff = null
+    mocks.session = null
     mocks.session = { user: { id: 'group-only-user' } }
     window.localStorage.clear()
     mocks.rpc.mockReset().mockImplementation(async (name: string) => {
