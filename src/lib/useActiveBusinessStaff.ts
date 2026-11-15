@@ -17,8 +17,9 @@ export interface ActiveBusinessStaff {
 
 /**
  * Resolves the authenticated user's direct staff membership in the selected
- * business. A missing or ambiguous row fails closed; callers must not fall
- * back to the home-business staff identity for writes in another business.
+ * business. A missing, ambiguous, or failed lookup fails closed; callers must
+ * not fall back to the home-business staff identity for writes in another
+ * business.
  */
 export function useActiveBusinessStaff() {
   const { staff: authStaff } = useAuth()
@@ -44,19 +45,33 @@ export function useActiveBusinessStaff() {
     }
 
     const resolve = async () => {
-      const { data, error } = await supabase
-        .from('staff')
-        .select('id,business_id,user_id,role,full_name,name,email,avatar_url')
-        .eq('user_id', authStaff.user_id)
-        .eq('business_id', activeBusinessId)
-        .eq('active', true)
-        .eq('is_active', true)
-        .limit(2)
+      try {
+        const { data, error } = await supabase
+          .from('staff')
+          .select('id,business_id,user_id,role,full_name,name,email,avatar_url')
+          .eq('user_id', authStaff.user_id)
+          .eq('business_id', activeBusinessId)
+          .eq('active', true)
+          .eq('is_active', true)
+          .limit(2)
 
-      if (cancelled) return
-      setActiveStaff(!error && data?.length === 1 ? data[0] as ActiveBusinessStaff : null)
-      setResolvedBusinessId(activeBusinessId)
-      setMembershipLoading(false)
+        if (cancelled) return
+        setActiveStaff(!error && data?.length === 1 ? data[0] as ActiveBusinessStaff : null)
+        if (error) {
+          console.error('Failed to resolve active-business membership:', error)
+        }
+      } catch (error) {
+        if (cancelled) return
+        // Network/client exceptions are authorization failures too: do not
+        // leave the workspace spinner running or reuse another business actor.
+        console.error('Active-business membership lookup failed:', error)
+        setActiveStaff(null)
+      } finally {
+        if (!cancelled) {
+          setResolvedBusinessId(activeBusinessId)
+          setMembershipLoading(false)
+        }
+      }
     }
 
     void resolve()
