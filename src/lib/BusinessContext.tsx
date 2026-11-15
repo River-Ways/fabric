@@ -113,8 +113,8 @@ async function loadAccessibleBusinesses(): Promise<{ rows: AccessibleBusiness[];
 }
 
 export function BusinessProvider({ children }: { children: ReactNode }) {
-  const { staff } = useAuth()
-  const userId = staff?.user_id ?? null
+  const { staff, session } = useAuth()
+  const userId = staff?.user_id ?? session?.user?.id ?? null
   const defaultBid = staff?.business_id ?? null
 
   const [accessible, setAccessible] = useState<AccessibleBusiness[]>([])
@@ -125,7 +125,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const loadGeneration = useRef(0)
 
   const refresh = useCallback(async () => {
-    if (!userId || !defaultBid) return
+    if (!userId) return
     const generation = ++loadGeneration.current
     setLoading(true)
     const result = await loadAccessibleBusinesses()
@@ -155,7 +155,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     setResolvedUserId(null)
     setError(null)
 
-    if (!userId || !defaultBid) {
+    if (!userId) {
       setResolvedUserId(userId)
       setLoading(false)
       return () => {
