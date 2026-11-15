@@ -15,9 +15,6 @@ CREATE OR REPLACE FUNCTION public.save_transcript(
   p_key_points text[] DEFAULT NULL
 )
 RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
 AS $function$
 DECLARE
   v_business_id uuid;
@@ -163,7 +160,10 @@ BEGIN
     'summary_id', v_summary_id
   );
 END;
-$function$;
+$function$
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp;
 
 -- This function now requires auth.uid(); do not leave the former service-role
 -- execution grant in place.
