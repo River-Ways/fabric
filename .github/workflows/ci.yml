@@ -235,6 +235,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Verify migration freshness guard against partial schemas
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+        run: bash tests/database/migration_freshness_guard.sh
       - name: Apply every migration and fail on any NEW migration error
         env:
           PGHOST: localhost
