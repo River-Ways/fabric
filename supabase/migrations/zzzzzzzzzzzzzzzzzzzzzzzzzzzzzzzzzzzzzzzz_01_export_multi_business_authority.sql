@@ -33,6 +33,16 @@ AS $function$
   WHERE s.user_id = p_user_id
     AND COALESCE(s.is_active, true)
     AND COALESCE(s.active, true)
+    -- Duplicate active staff identities for the same business are ambiguous;
+    -- do not let any one duplicate row confer export authority.
+    AND 1 = (
+      SELECT count(*)
+      FROM public.staff duplicate_staff
+      WHERE duplicate_staff.user_id = s.user_id
+        AND duplicate_staff.business_id = s.business_id
+        AND COALESCE(duplicate_staff.is_active, true)
+        AND COALESCE(duplicate_staff.active, true)
+    )
   ORDER BY s.business_id, s.id;
 $function$;
 
@@ -51,6 +61,10 @@ BEGIN
 
   IF position('LIMIT 1' IN upper(v_definition)) > 0 THEN
     RAISE EXCEPTION 'export_authority_for_user() must not truncate multi-business memberships';
+  END IF;
+
+  IF position('SELECT COUNT(*)' IN upper(v_definition)) = 0 THEN
+    RAISE EXCEPTION 'export_authority_for_user() must reject duplicate active staff identities';
   END IF;
 
   IF NOT has_function_privilege('authenticated', 'public.can_export_business_data(uuid)', 'EXECUTE')
