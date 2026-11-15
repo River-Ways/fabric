@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { useActiveBusinessId } from './BusinessContext'
+import { useActiveBusinessId, useBusiness } from './BusinessContext'
 import { trackEntitlementGranted } from './ga4'
 
 export const FEATURES = {
@@ -156,11 +156,13 @@ function emitEntitlementGranted(plan: PlanKey): void {
 export function useEntitlement(feature: FeatureKey) {
   const { staff } = useAuth()
   const businessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const [entitlement, setEntitlement] = useState<BusinessEntitlement | null>(null)
   const [teamCount, setTeamCount] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (businessLoading) { setLoading(true); return }
     if (!businessId) { setEntitlement(null); setTeamCount(0); setLoading(false); return }
     let cancelled = false
     setEntitlement(null); setTeamCount(0); setLoading(true)
@@ -185,7 +187,7 @@ export function useEntitlement(feature: FeatureKey) {
     }
     void load()
     return () => { cancelled = true }
-  }, [businessId])
+  }, [businessId, businessLoading])
 
   const plan = normalizePlan(entitlement?.plan)
   const features = effectiveFeatures(entitlement)
@@ -205,6 +207,7 @@ export function useEntitlement(feature: FeatureKey) {
 export function useTeamLimit(businessIdOverride?: string | null) {
   const { staff } = useAuth()
   const activeBusinessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const businessId = businessIdOverride !== undefined ? businessIdOverride : activeBusinessId
   const [currentCount, setCurrentCount] = useState(0)
   const [limit, setLimit] = useState(3)
@@ -212,6 +215,7 @@ export function useTeamLimit(businessIdOverride?: string | null) {
 
   useEffect(() => {
     let cancelled = false
+    if (businessLoading) { setLoading(true); return () => { cancelled = true } }
     setCurrentCount(0)
     setLimit(3)
     setLoading(Boolean(businessId))
@@ -231,7 +235,7 @@ export function useTeamLimit(businessIdOverride?: string | null) {
       if (!cancelled) setLoading(false)
     })
     return () => { cancelled = true }
-  }, [businessId])
+  }, [businessId, businessLoading])
 
   return { canAddMember: currentCount < limit, currentCount, limit, loading }
 }
@@ -239,10 +243,12 @@ export function useTeamLimit(businessIdOverride?: string | null) {
 export function useEntitlements() {
   const { staff } = useAuth()
   const businessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const [entitlement, setEntitlement] = useState<BusinessEntitlement | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (businessLoading) { setLoading(true); return }
     if (!businessId) { setEntitlement(null); setLoading(false); return }
     let cancelled = false
     setEntitlement(null); setLoading(true)
@@ -256,7 +262,7 @@ export function useEntitlements() {
         }
       })
     return () => { cancelled = true }
-  }, [businessId])
+  }, [businessId, businessLoading])
 
   const plan = normalizePlan(entitlement?.plan)
   const features = effectiveFeatures(entitlement)
