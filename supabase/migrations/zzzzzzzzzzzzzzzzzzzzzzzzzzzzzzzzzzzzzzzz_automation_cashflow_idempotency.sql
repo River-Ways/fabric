@@ -1018,8 +1018,10 @@ BEGIN
 
   IF position('event_key' IN pg_get_functiondef('public.trigger_deal_automation()'::regprocedure)) = 0
      OR position('event_key' IN pg_get_functiondef('public.trigger_task_automation()'::regprocedure)) = 0
-     OR position('SECURITY DEFINER' IN pg_get_functiondef('public.trigger_invoice_automation()'::regprocedure)) = 0
-     OR position('SECURITY DEFINER' IN pg_get_functiondef('public.trigger_staff_automation()'::regprocedure)) = 0 THEN
+     OR position('search_path' IN pg_get_functiondef('public.trigger_invoice_automation()'::regprocedure)) = 0
+     OR position('search_path' IN pg_get_functiondef('public.trigger_staff_automation()'::regprocedure)) = 0
+     OR position('SECURITY DEFINER' IN pg_get_functiondef('public.trigger_invoice_automation()'::regprocedure)) > 0
+     OR position('SECURITY DEFINER' IN pg_get_functiondef('public.trigger_staff_automation()'::regprocedure)) > 0 THEN
     RAISE EXCEPTION 'Edge event triggers must emit stable keys and run with the hardened definer context';
   END IF;
 
