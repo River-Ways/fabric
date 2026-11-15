@@ -8,7 +8,18 @@ DECLARE
   v_text_oid oid;
   v_enum_oid oid;
   v_argnames text[];
+  v_category_type text;
 BEGIN
+  SELECT format_type(a.atttypid, a.atttypmod)
+    INTO v_category_type
+  FROM pg_attribute a
+  WHERE a.attrelid = 'public.analytics_events'::regclass
+    AND a.attname = 'category'
+    AND NOT a.attisdropped;
+
+  IF v_category_type IS DISTINCT FROM 'text' THEN
+    RAISE EXCEPTION 'TEST FAIL: canonical analytics_events.category must be text, found %', v_category_type;
+  END IF;
   SELECT p.oid, p.proargnames
     INTO v_text_oid, v_argnames
   FROM pg_proc p
@@ -142,6 +153,26 @@ BEGIN
 
   IF v_event_id IS NOT NULL THEN
     RAISE EXCEPTION 'TEST FAIL: analytics RPC accepted a sibling business';
+  END IF;
+
+  -- Exercise the positional compatibility path used by update_user_engagement.
+  PERFORM public.update_user_engagement(
+    'e8000000-0000-8000-8000-000000000004',
+    'analytics-compat-session',
+    'session_start',
+    12
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.analytics_events
+    WHERE business_id = 'e8000000-0000-8000-8000-000000000002'
+      AND user_id = 'e8000000-0000-8000-8000-000000000004'
+      AND event_name = 'session_start'
+      AND category = 'engagement'
+      AND metadata->>'session_id' = 'analytics-compat-session'
+      AND duration_ms = 12000
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: update_user_engagement positional analytics compatibility path failed';
   END IF;
 END
 $behavior$;
