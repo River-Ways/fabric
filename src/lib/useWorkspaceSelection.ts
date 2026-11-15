@@ -180,7 +180,7 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
     // user action, not inside an updater that StrictMode may invoke twice.
     setSelectedToolsState(next)
     setSelectionCompletedState(true)
-    await persist(next, true)
+    void persist(next, true)
     if (businessId && activeStaff?.id) {
       logUsageEvent({
         businessId,
