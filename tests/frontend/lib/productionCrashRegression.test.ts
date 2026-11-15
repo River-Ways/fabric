@@ -352,4 +352,10 @@ describe('production crash and tenant-switch regressions', () => {
     expect(boundary).toMatch(/\.catch\(\(reportingError\) =>/)
     expect(boundary).toMatch(/Please try again\. If this keeps happening, share the reference ID/)
   })
+  it('experience tool helpers cannot bypass the active business plan for privileged roles', () => {
+    const src = read('src/lib/useExperienceContext.ts')
+    expect(src).toContain('authorizedTools.includes(key)')
+    expect(src).not.toContain('isPrivileged || authorizedTools.includes(key)')
+  })
+
 })
