@@ -162,7 +162,7 @@ export function useEntitlement(feature: FeatureKey) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (businessLoading) { setLoading(true); return }
+    if (businessLoading) { setEntitlement(null); setTeamCount(0); setLoading(true); return }
     if (!businessId) { setEntitlement(null); setTeamCount(0); setLoading(false); return }
     let cancelled = false
     setEntitlement(null); setTeamCount(0); setLoading(true)
@@ -215,9 +215,10 @@ export function useTeamLimit(businessIdOverride?: string | null) {
 
   useEffect(() => {
     let cancelled = false
-    if (businessLoading) { setLoading(true); return () => { cancelled = true } }
     setCurrentCount(0)
     setLimit(3)
+    setLoading(true)
+    if (businessLoading) return () => { cancelled = true }
     setLoading(Boolean(businessId))
     if (!businessId) return () => { cancelled = true }
 
@@ -248,7 +249,7 @@ export function useEntitlements() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (businessLoading) { setLoading(true); return }
+    if (businessLoading) { setEntitlement(null); setLoading(true); return }
     if (!businessId) { setEntitlement(null); setLoading(false); return }
     let cancelled = false
     setEntitlement(null); setLoading(true)
