@@ -22,7 +22,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS cashflow_entries_automation_event_uidx
 CREATE OR REPLACE FUNCTION public.validate_cashflow_automation_source()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, auth, pg_temp
 AS $function$
 DECLARE
@@ -69,7 +68,6 @@ CREATE TRIGGER cashflow_automation_source_guard
 CREATE OR REPLACE FUNCTION public.trigger_deal_automation()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, net, pg_temp
 AS $function$
 DECLARE
@@ -138,7 +136,6 @@ $function$;
 CREATE OR REPLACE FUNCTION public.trigger_task_automation()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, net, pg_temp
 AS $function$
 DECLARE
@@ -345,7 +342,6 @@ CREATE OR REPLACE FUNCTION public.apply_automation_deal_update(
 )
 RETURNS boolean
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, auth, pg_temp
 AS $deal_update$
 DECLARE
@@ -448,6 +444,11 @@ DECLARE
   v_status text := 'success';
   v_error text;
 BEGIN
+  IF COALESCE(auth.role(), session_user::text) NOT IN ('service_role', 'postgres', 'supabase_admin') THEN
+    RAISE EXCEPTION 'Trusted backend role required for automation execution'
+      USING ERRCODE = '42501';
+  END IF;
+
   SELECT *
     INTO v_automation
   FROM public.automations a
@@ -798,6 +799,11 @@ AS $scheduler$
 DECLARE
   due record;
 BEGIN
+  IF COALESCE(auth.role(), session_user::text) NOT IN ('service_role', 'postgres', 'supabase_admin') THEN
+    RAISE EXCEPTION 'Trusted backend role required for automation execution'
+      USING ERRCODE = '42501';
+  END IF;
+
   FOR due IN
     SELECT id, business_id, trigger_type, trigger_config, next_run_at
     FROM public.automations
@@ -854,6 +860,11 @@ DECLARE
   v_status text;
   v_count integer := 0;
 BEGIN
+  IF COALESCE(auth.role(), session_user::text) NOT IN ('service_role', 'postgres', 'supabase_admin') THEN
+    RAISE EXCEPTION 'Trusted backend role required for automation execution'
+      USING ERRCODE = '42501';
+  END IF;
+
   FOR v_run IN
     SELECT *
     FROM public.automation_runs
