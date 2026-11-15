@@ -240,6 +240,7 @@ serve(async (req) => {
               })
               .eq('id', existingRun.id)
               .eq('status', existingRun.status)
+              .eq('last_attempted_at', existingRun.last_attempted_at)
               .select('id')
               .maybeSingle()
             if (claimError) throw claimError
