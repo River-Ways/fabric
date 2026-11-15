@@ -94,7 +94,7 @@ export default function PaymentSettingsPage() {
         />
         <StatCard
           title="Successful"
-          value={payments.filter(p => p.status === 'successful').length.toString()}
+          value={payments.filter(p => p.status === 'successful' || p.status === 'completed').length.toString()}
           icon={<CheckCircle size={18} />}
           color="bg-emerald-500"
         />
