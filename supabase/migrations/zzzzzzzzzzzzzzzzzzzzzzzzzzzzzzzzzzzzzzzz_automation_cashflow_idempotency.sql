@@ -118,7 +118,9 @@ EXCEPTION WHEN OTHERS THEN
   RAISE WARNING 'Deal automation trigger failed: %', SQLERRM;
   RETURN NEW;
 END;
-$function$;
+$function$
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, extensions, net, pg_temp;
 
 CREATE OR REPLACE FUNCTION public.trigger_task_automation()
 RETURNS trigger
@@ -178,6 +180,114 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $function$;
 
+
+-- Invoice and staff events also use the authenticated Edge automation path.
+CREATE OR REPLACE FUNCTION public.trigger_invoice_automation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, extensions, net, pg_temp
+AS $invoice$
+DECLARE
+  v_trigger_type text;
+  v_webhook_url text;
+  v_secret text;
+  v_event_key text;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    v_trigger_type := 'invoice_created';
+  ELSIF TG_OP = 'UPDATE' AND NEW.status = 'paid' AND OLD.status IS DISTINCT FROM 'paid' THEN
+    v_trigger_type := 'invoice_paid';
+  ELSE
+    RETURN NEW;
+  END IF;
+
+  v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
+  v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+  v_event_key := 'invoice:' || NEW.id::text || ':' ||
+    COALESCE(to_jsonb(NEW)->>'updated_at', to_jsonb(NEW)->>'created_at', 'unknown');
+
+  PERFORM net.http_post(
+    url := v_webhook_url || '/functions/v1/execute-automation',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'X-Automation-Secret', v_secret
+    ),
+    body := jsonb_build_object(
+      'trigger', v_trigger_type,
+      'payload', jsonb_build_object(
+        'invoice_id', NEW.id,
+        'client_name', NEW.client_name,
+        'total', NEW.total,
+        'event_key', v_event_key
+      )
+    )
+  );
+  RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'Invoice automation trigger failed: %', SQLERRM;
+  RETURN NEW;
+END;
+$invoice$;
+
+CREATE OR REPLACE FUNCTION public.trigger_staff_automation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, extensions, net, pg_temp
+AS $staff$
+DECLARE
+  v_webhook_url text;
+  v_secret text;
+  v_event_key text;
+BEGIN
+  v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
+  v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+  v_event_key := 'staff:' || NEW.id::text || ':' ||
+    COALESCE(to_jsonb(NEW)->>'created_at', to_jsonb(NEW)->>'updated_at', 'unknown');
+
+  PERFORM net.http_post(
+    url := v_webhook_url || '/functions/v1/execute-automation',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'X-Automation-Secret', v_secret
+    ),
+    body := jsonb_build_object(
+      'trigger', 'staff_joined',
+      'payload', jsonb_build_object(
+        'staff_id', NEW.id,
+        'staff_name', NEW.full_name,
+        'role', NEW.role,
+        'event_key', v_event_key
+      )
+    )
+  );
+  RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'Staff automation trigger failed: %', SQLERRM;
+  RETURN NEW;
+END;
+$staff$;
+
+DROP TRIGGER IF EXISTS on_deal_updated_automation ON public.deals;
+DROP TRIGGER IF EXISTS on_invoice_updated_automation ON public.invoices;
+DROP TRIGGER IF EXISTS on_task_updated_automation ON public.tasks;
+DROP TRIGGER IF EXISTS on_staff_created_automation ON public.staff;
+
+DROP TRIGGER IF EXISTS invoice_automation_trigger ON public.invoices;
+CREATE TRIGGER invoice_automation_trigger
+  AFTER INSERT OR UPDATE ON public.invoices
+  FOR EACH ROW EXECUTE FUNCTION public.trigger_invoice_automation();
+
+DROP TRIGGER IF EXISTS staff_automation_trigger ON public.staff;
+CREATE TRIGGER staff_automation_trigger
+  AFTER INSERT ON public.staff
+  FOR EACH ROW EXECUTE FUNCTION public.trigger_staff_automation();
+
+REVOKE ALL ON FUNCTION public.trigger_deal_automation() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_task_automation() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_invoice_automation() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_staff_automation() FROM PUBLIC, anon, authenticated;
 
 -- The SQL executor is the canonical path for scheduled automations and retries.
 -- It claims a shared idempotency key before performing side effects. Event-driven
