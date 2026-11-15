@@ -2,6 +2,10 @@
 <!-- What changed and why? -->
 
 ## Required evidence
+- [ ] Simplification considered: duplicate logic, stale assumptions, unnecessary abstractions/configuration, and dependencies were checked.
+- [ ] Existing authoritative source(s) were reused; no competing registry/list/policy was added without a named need.
+- [ ] Any removed code was proven unused or redundant across direct, indirect, generated, and runtime consumers.
+- [ ] The smallest behaviour-preserving change was chosen; distinct contracts and security boundaries remain distinct.
 - [ ] Scope is limited to the stated task; unrelated work is excluded.
 - [ ] Tests were run against the final commit being proposed (not only an earlier branch state).
 - [ ] Test commands and exact PASS/FAIL/BLOCKED counts are recorded below.
