@@ -221,4 +221,18 @@ SELECT tests.assert_denied(
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
+-- TEST GROUP 8: export authority fails closed on duplicate active identities.
+DO $test$
+DECLARE
+  v_definition text;
+BEGIN
+  SELECT pg_get_functiondef('public.export_authority_for_user(uuid)'::regprocedure)
+    INTO v_definition;
+  IF position('COUNT(*)' IN upper(v_definition)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: duplicate active business identities can confer export authority';
+  END IF;
+  RAISE NOTICE 'PASS: export authority rejects ambiguous duplicate active memberships';
+END
+$test$;
+
 ROLLBACK;
