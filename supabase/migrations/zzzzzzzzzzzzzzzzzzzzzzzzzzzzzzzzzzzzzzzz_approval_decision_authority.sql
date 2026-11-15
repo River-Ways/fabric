@@ -176,21 +176,21 @@ STABLE
 SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, auth, pg_temp
 AS $approver$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.staff s
-    WHERE s.user_id = auth.uid()
-      AND s.business_id = p_business_id
-      AND COALESCE(s.active, true)
-      AND COALESCE(s.is_active, true)
-      AND EXISTS (
-        SELECT 1
-        FROM public.can_approve(
-          p_business_id, s.id, p_entity_type, COALESCE(p_amount, 0)
-        ) authority
-        WHERE authority.can
-      )
-  );
+  SELECT count(*) = 1
+     AND COALESCE(bool_or(
+       EXISTS (
+         SELECT 1
+         FROM public.can_approve(
+           p_business_id, s.id, p_entity_type, COALESCE(p_amount, 0)
+         ) authority
+         WHERE authority.can
+       )
+     ), false)
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = p_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
 $approver$;
 
 REVOKE ALL ON FUNCTION public.is_current_user_approver(uuid,text,numeric)
