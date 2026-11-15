@@ -171,10 +171,13 @@ export function useExperienceContext(): ExperienceContext {
 
   const complexity = deriveComplexity(companySize, activeTools.length)
 
+  // authorizedTools already represents plan entitlement intersected with
+  // functional-role access (with owner/admin role filtering handled upstream).
+  // Privileged roles must not bypass the business plan's feature entitlement.
   const isToolActive = (key: ToolKey) =>
-    (isPrivileged || authorizedTools.includes(key)) &&
+    authorizedTools.includes(key) &&
     (!selectionCompleted || selectedTools.length === 0 || selectedTools.includes(key))
-  const isToolAuthorized = (key: ToolKey) => isPrivileged || authorizedTools.includes(key)
+  const isToolAuthorized = (key: ToolKey) => authorizedTools.includes(key)
 
   return {
     staff,
