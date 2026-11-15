@@ -17,6 +17,7 @@ if (!/\.eq\(['"]business_id['"],businessId\)[\s\S]*?\.eq\(['"]transcript_status[
 if (/update\(\{transcript_status:\s*['"]failed['"]\}\)[\s\S]{0,160}\.eq\(['"]id['"],meetingId\)(?![\s\S]{0,100}\.eq\(['"]business_id['"])/.test(source)) failures.push('unscoped failure status updates are forbidden')
 
 
+if (!/model:\s*['"]gpt-6-luna['"]/.test(source)) failures.push('meeting summary generation must use a supported Responses API model identifier')
 if (!/userClient\.rpc\(['"]save_transcript['"]/.test(source)) failures.push('transcript persistence must use the authenticated caller context')
 if (!/\.eq\(['"]business_id['"],\s*staff\.business_id\)/.test(source)) failures.push('the selected business must be verified before transcript persistence')
 if (/admin\.rpc\(['"]save_transcript['"]/.test(source)) failures.push('service-role transcript RPC calls bypass the caller identity contract')
