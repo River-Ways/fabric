@@ -232,115 +232,49 @@ export async function getPendingApprovals(
 // Approve a request
 export async function approveRequest(
   requestId: string,
-  approverId: string,
+  _approverId: string,
   comment?: string
 ): Promise<ApprovalRequest> {
-  // Get the request
-  const { data: request, error: reqError } = await supabase
-    .from('approval_requests')
-    .select('*, rule:approval_rules(required_approvers)')
-    .eq('id', requestId)
-    .single()
+  const { error } = await supabase.rpc('process_approval_decision', {
+    p_approval_id: requestId,
+    p_action: 'approve',
+    p_comment: comment ?? null,
+  })
+  if (error) throw error
 
-  if (reqError) throw reqError
-
-  const approvers: { level: number; role: string }[] = request.rule?.required_approvers || []
-  const currentLevel = request.current_level
-  const nextLevel = currentLevel + 1
-
-  // Check if there are more levels
-  const hasMoreLevels = approvers.some((a: { level: number }) => a.level === nextLevel)
-
-  if (hasMoreLevels) {
-    // Move to next level
-    const { data, error } = await supabase
-      .from('approval_requests')
-      .update({ current_level: nextLevel, updated_at: new Date().toISOString() })
-      .eq('id', requestId)
-      .select()
-      .single()
-
-    if (error) throw error
-
-    // Record decision
-    const { error: decisionError } = await supabase.from('approval_decisions').insert({
-      requisition_id: requestId,
-      approver_id: approverId,
-      level: currentLevel,
-      decision: 'approved',
-      comment,
-    })
-    // The request is already marked approved above; without the decision row the
-    // audit trail shows an approval nobody decided.
-    if (decisionError) throw decisionError
-
-    return data
-  } else {
-    // Final approval
-    const { data, error } = await supabase
-      .from('approval_requests')
-      .update({ status: 'approved', updated_at: new Date().toISOString() })
-      .eq('id', requestId)
-      .select()
-      .single()
-
-    if (error) throw error
-
-    // Record decision
-    const { error: decisionError } = await supabase.from('approval_decisions').insert({
-      requisition_id: requestId,
-      approver_id: approverId,
-      level: currentLevel,
-      decision: 'approved',
-      comment,
-    })
-    // The request is already marked approved above; without the decision row the
-    // audit trail shows an approval nobody decided.
-    if (decisionError) throw decisionError
-
-    // Update the original entity (e.g., approve expense, complete leave approval)
-    await executePostApprovalActions(request)
-
-    return data
-  }
-}
-
-// Reject a request
-export async function rejectRequest(
-  requestId: string,
-  approverId: string,
-  comment: string
-): Promise<ApprovalRequest> {
-  const { data: request } = await supabase
+  const { data, error: readError } = await supabase
     .from('approval_requests')
     .select('*')
     .eq('id', requestId)
     .single()
+  if (readError) throw readError
 
-  if (!request) throw new Error('Request not found')
+  if (data.status === 'approved') await executePostApprovalActions(data)
+  return data
+}
 
-  const { data, error } = await supabase
-    .from('approval_requests')
-    .update({ status: 'rejected', updated_at: new Date().toISOString() })
-    .eq('id', requestId)
-    .select()
-    .single()
-
+// Reject a request. Actor identity and authorization are derived by the
+// database RPC; the caller-supplied approver ID is intentionally ignored.
+export async function rejectRequest(
+  requestId: string,
+  _approverId: string,
+  comment: string
+): Promise<ApprovalRequest> {
+  const { error } = await supabase.rpc('process_approval_decision', {
+    p_approval_id: requestId,
+    p_action: 'reject',
+    p_comment: comment,
+  })
   if (error) throw error
 
-  // Record decision
-  const { error: decisionError } = await supabase.from('approval_decisions').insert({
-    requisition_id: requestId,
-    approver_id: approverId,
-    level: request.current_level,
-    decision: 'rejected',
-    comment,
-  })
-  if (decisionError) throw decisionError
+  const { data, error: readError } = await supabase
+    .from('approval_requests')
+    .select('*')
+    .eq('id', requestId)
+    .single()
+  if (readError) throw readError
 
-  // Execute post-rejection actions
-  await executePostRejectionActions(request)
-
+  await executePostRejectionActions(data)
   return data
 }
 
