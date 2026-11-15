@@ -125,7 +125,8 @@ DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.cashflow_entries
-  WHERE source_automation_id IS NULL AND source_event_key IS NULL
+  WHERE business_id = 'f1000000-0000-8000-8000-000000000002'
+    AND source_automation_id IS NULL AND source_event_key IS NULL
     AND category = 'Manual';
   IF v_count <> 2 THEN
     RAISE EXCEPTION 'TEST FAIL: legacy/manual cashflow entries with NULL provenance were not preserved';
