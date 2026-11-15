@@ -503,10 +503,11 @@ async function executeAwardMerit(
     automation.business_id,
     targetStaffId || targetUserId!,
   )
-  if (!recipient?.user_id) throw new Error('Merit recipient must be an active staff member of the automation business')
+  if (!recipient?.id || !recipient.user_id) throw new Error('Merit recipient must be an active staff member of the automation business')
 
-  const { error } = await supabase.from('recognition').insert({
-    user_id: recipient.user_id,
+  // merit_entries is the canonical staff-linked ledger used by the HR UI.
+  const { error } = await supabase.from('merit_entries').insert({
+    staff_id: recipient.id,
     business_id: automation.business_id,
     points: config.points || 10,
     reason: interpolate(config.reason || getDefaultNotificationTitle(automation.trigger_type, payload), payload),
