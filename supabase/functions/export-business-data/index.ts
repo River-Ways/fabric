@@ -106,7 +106,7 @@ async function handle(req: Request): Promise<Response> {
 
   const { data: membershipRows, error: membershipError } = await userClient
     .from("staff")
-    .select("business_id")
+    .select("business_id, active, is_active")
     .eq("user_id", userId);
 
   if (membershipError) {
@@ -114,8 +114,24 @@ async function handle(req: Request): Promise<Response> {
     return Response.json({ ok: false, error: "membership_lookup_failed" }, { status: 500 });
   }
 
-  const memberBusinessIds = (membershipRows ?? []).map((r: { business_id: string }) => r.business_id);
-  const businessId = requestedBusinessId ?? memberBusinessIds[0] ?? staff.business_id;
+  // Match the shared membership resolver's COALESCE(flag, true) semantics.
+  // Do not let an inactive historical row select a business or satisfy scope.
+  const memberBusinessIds = [...new Set((membershipRows ?? [])
+    .filter((row: { active?: boolean | null; is_active?: boolean | null }) =>
+      row.active !== false && row.is_active !== false)
+    .map((row: { business_id: string }) => row.business_id))];
+
+  if (!memberBusinessIds.length) {
+    return Response.json({ ok: false, error: "active_business_membership_required" }, { status: 403 });
+  }
+
+  // A multi-business caller must name the target explicitly. Never let row
+  // order choose which tenant a privileged service-role export will read.
+  if (!requestedBusinessId && memberBusinessIds.length > 1) {
+    return Response.json({ ok: false, error: "business_selection_required" }, { status: 400 });
+  }
+
+  const businessId = requestedBusinessId ?? memberBusinessIds[0];
 
   if (!memberBusinessIds.includes(businessId)) {
     return Response.json({ ok: false, error: "not_a_member_of_business" }, { status: 403 });
