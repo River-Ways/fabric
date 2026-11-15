@@ -6,13 +6,14 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useActiveBusinessStaff } from '../lib/useActiveBusinessStaff'
+import { isRecognizedPaymentStatus } from '../lib/finance/paymentLedger'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { generateInvoicePDF } from '../lib/PDFGenerator'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import {
-  Plus, Search, Receipt, FileText, CheckCircle2, Download,
+  Plus, Search, Receipt, FileText, CheckCircle2, Clock3, AlertCircle, Download,
   CreditCard, Building2, Smartphone, Banknote, X
 } from 'lucide-react'
 
@@ -58,7 +59,8 @@ interface Payment {
   invoice_id?: string
   invoice_number?: string
   amount: number
-  method: PaymentMethod
+  method?: string | null
+  status?: string | null
   bank?: PaymentBank
   reference?: string
   date: string
@@ -343,7 +345,7 @@ export default function FinanceNigeria() {
     overdueAmount: invoices.filter(i => i.status === 'overdue').reduce((sum, i) => sum + i.balance, 0),
     totalPaid: invoices.reduce((sum, i) => sum + i.amount_paid, 0),
     thisMonth: payments
-      .filter(p => new Date(p.date).getMonth() === new Date().getMonth())
+      .filter(p => Boolean(p.invoice_id) && isRecognizedPaymentStatus(p.status) && p.date.startsWith(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`))
       .reduce((sum, p) => sum + p.amount, 0),
   }
 
@@ -381,7 +383,7 @@ export default function FinanceNigeria() {
           <p className="text-xl font-bold text-[var(--av-success)]">{formatCurrency(stats.totalPaid)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <p className="text-xs text-black mb-1">This Month</p>
+          <p className="text-xs text-black mb-1">Invoice Payments This Month</p>
           <p className="text-xl font-bold">{formatCurrency(stats.thisMonth)}</p>
         </div>
       </div>
@@ -539,18 +541,23 @@ export default function FinanceNigeria() {
               <p className="text-black">No payments recorded yet</p>
             </div>
           ) : (
-            payments.map((pay) => (
+            payments.map((pay) => {
+              const confirmed = pay.status != null && isRecognizedPaymentStatus(pay.status)
+              const pending = pay.status === 'pending' || pay.status === 'processing'
+              const method = pay.method ? METHOD_LABELS[pay.method as PaymentMethod] : null
+              return (
               <div key={pay.id} className="p-4 flex items-center gap-3">
-                <span className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
-                  <CheckCircle2 size={14} className="text-[var(--av-success)]" />
+                <span className={`w-8 h-8 rounded-full flex items-center justify-center ${confirmed ? 'bg-green-100' : pending ? 'bg-amber-100' : 'bg-black/5'}`}>
+                  {confirmed ? <CheckCircle2 size={14} className="text-[var(--av-success)]" /> : pending ? <Clock3 size={14} className="text-[var(--av-warning)]" /> : <AlertCircle size={14} className="text-black/50" />}
                 </span>
                 <div className="flex-1">
                   <p className="font-medium">{formatCurrency(pay.amount)}</p>
                   <p className="text-xs text-black flex items-center gap-1">
-                    {METHOD_LABELS[pay.method].icon}
-                    {METHOD_LABELS[pay.method].label}
+                    {method?.icon ?? <CreditCard size={14} />}
+                    {method?.label ?? pay.method?.replaceAll('_', ' ') ?? 'Method unavailable'}
                     {pay.reference && ` • ${pay.reference}`}
                   </p>
+                  <p className="text-xs text-black/60">{pay.status ?? 'Legacy · status unavailable'}</p>
                 </div>
                 <div className="text-right">
                   {pay.invoice_number && (
@@ -561,7 +568,8 @@ export default function FinanceNigeria() {
                   </p>
                 </div>
               </div>
-            ))
+              )
+            })
           )}
         </div>
       )}
