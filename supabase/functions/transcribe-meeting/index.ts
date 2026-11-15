@@ -63,7 +63,7 @@ Deno.serve(async (req)=>{
   // Tenant membership alone is not permission to access every recording in that tenant.
   // Restrict transcription to the meeting organizer or an explicitly listed staff participant.
   if (meeting.staff_id !== staff.id) {
-    const {data:participation,error:participationError}=await admin.from('meeting_participants').select('id').eq('meeting_id',meetingId).eq('staff_id',staff.id).maybeSingle()
+    const {data:participation,error:participationError}=await admin.from('meeting_participants').select('id').eq('meeting_id',meetingId).eq('staff_id',staff.id).in('status',['invited','joined','left']).maybeSingle()
     if (participationError || !participation) return json({error:'Not authorized for this meeting'},403)
   }
 
