@@ -166,3 +166,16 @@ A PR description is an author report until its evidence is independently reprodu
 
 - Refined `tests/database/security_effective_rpc_privileges.sql` to report database CONNECT independently and require all three conditions—database CONNECT, schema USAGE, and routine EXECUTE—for its combined callable-path indicator.
 - This avoids overstating routine reachability based on EXECUTE plus schema USAGE alone. The query remains read-only and is still source-reviewed only; PostgreSQL 15/17 execution and result reconciliation remain NOT VERIFIED.
+
+
+
+### SEC-01 exact-head follow-through — 2026-11-15 (repository read-back)
+
+- PR #733 remains open, draft and unmerged. At evidence capture, branch `governance/engineering-excellence-v1` was at `27b871b5a18fcbe3c60a6d6fc1ad27cf8b10f379`, compared with base `ac47415d0a2173cb35f27fc6c0da735d28c5ee85`: 56 commits ahead, 0 behind. This entry records the inspected predecessor; subsequent evidence-ledger commits necessarily advance the branch.
+- The latest source contains six focused tests in `tests/test_security_inventory.py`, including the added assertion that `business_id` parameter detection is surfaced by the static classifier. All six remain NOT RUN; source read-back is not execution.
+- Latest exact-head CI run `43674306780` returned 17 jobs, all with `steps: null`; build and Playwright were skipped. Latest security certification run `43674306866` returned seven jobs with `steps: null`. Latest adversarial battery `43674306785` returned zero-step failures for repository/source checks and skipped both Nuclei and OWASP ZAP. CodeQL run `43674306792` also returned `steps: null`. These are runner-allocation/execution failures, not code-test outcomes or vulnerability findings.
+- Read-only SQL artifact `tests/database/security_effective_rpc_privileges.sql` now includes effective database CONNECT, schema USAGE and routine EXECUTE checks, combined into `effective_callable_path`. The SQL remains source-reviewed only; PostgreSQL 15/17 execution and result reconciliation are NOT VERIFIED.
+- Evidence-quality limitation: the role-membership query lists membership edges directly touching `anon`, `authenticated`, or `service_role`; it does not enumerate every transitive membership path. Treat that result as a direct-edge diagnostic only. The `has_function_privilege` and `has_database_privilege` checks are the effective privilege outputs; role-closure completeness still requires separate review.
+- Generated security reports remain stale until the revised generator is actually run and its outputs reviewed. No test, scan, SQL execution, effective-privilege reconciliation, independent review, or production verification is claimed.
+- No production database, customer data, grants, roles, deployment, main branch, merge, billing, or payment operation was touched.
+- Next acceptance steps remain: obtain a zero-cost execution environment; run the six focused tests plus governance/PR-contract tests; run and review the generator outputs; execute the catalog query on isolated PostgreSQL 15 and 17; reconcile effective access and tenant authorization; remediate only catalog-confirmed defects; obtain independent review.
