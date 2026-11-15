@@ -97,7 +97,9 @@ BEGIN
     ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Manager A', 'manager-a@biz-a.test',  'manager',  'staff', true, true),
     ('aa000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '55555555-5555-5555-5555-555555555555', 'Lead A',    'lead-a@biz-a.test',     'team_lead','staff', true, true),
     ('aa000000-0000-0000-0000-000000000006', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '66666666-6666-6666-6666-666666666666', 'Inactive A','inactive-a@biz-a.test', 'owner',    'owner', false, false),
-    ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B',   'owner-b@biz-b.test',    'owner',    'owner', true, true)
+    ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B',   'owner-b@biz-b.test',    'owner',    'owner', true, true),
+    -- Owner A also owns Business B: one identity must resolve authority for both.
+    ('bb000000-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '11111111-1111-1111-1111-111111111111', 'Owner A in B', 'owner-a-b@biz-b.test', 'owner', 'owner', true, true)
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
@@ -192,7 +194,25 @@ SELECT tests.assert_results_eq(
   'SELECT public.can_export_business_data(''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'')::text',
   ARRAY['true'], 'Owner B retains authority over Business B');
 
--- TEST GROUP 6: the authority resolver is not reachable by authenticated users.
+-- TEST GROUP 6: one user retains authority for every direct active business membership.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM (VALUES
+     (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''::uuid),
+     (''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''::uuid)
+   ) AS requested(business_id)
+   WHERE public.can_export_business_data(requested.business_id)',
+  ARRAY['2'], 'multi-business owner has full-export authority in both businesses');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM (VALUES
+     (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''::uuid),
+     (''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''::uuid)
+   ) AS requested(business_id)
+   WHERE public.can_export_scoped_data(requested.business_id)',
+  ARRAY['2'], 'multi-business owner has scoped-export authority in both businesses');
+
+
+-- TEST GROUP 7: the authority resolver is not reachable by authenticated users.
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_denied(
   'SELECT * FROM public.export_authority_for_user(''11111111-1111-1111-1111-111111111111'')',
