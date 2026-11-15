@@ -20,6 +20,7 @@ import { useBranding } from '../lib/BrandingContext'
 import { useAccessibleModules, type ModuleKey } from '../lib/useModuleAccess'
 import { deriveFunction, type BusinessFunction } from '../lib/functionHome'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useWorkspaceSelection } from '../lib/useWorkspaceSelection'
 import { useUsageTracking } from '../lib/useUsageTracking'
 import { useBusinessPulse } from '../lib/useBusinessPulse'
@@ -166,6 +167,10 @@ export default function Shell() {
   }
   const { branding } = useBranding()
   const { isPrivileged, isToolAuthorized, isToolActive, activeTools } = useExperienceContext()
+  const { accessibleBusinesses } = useBusiness()
+  const hasOrganizationScopeAccess = accessibleBusinesses.some((business) =>
+    business.access_reason === 'organization_scope' && ['group_owner', 'group_admin'].includes(business.access_role),
+  )
   const { modules: accessibleModules, loading: modulesLoading } = useAccessibleModules()
   const { loading: roleSelLoading } = useWorkspaceSelection()
   useUsageTracking()
@@ -209,6 +214,7 @@ export default function Shell() {
   }, [businessFunction])
 
   const itemVisible = (item: NavItem) => {
+    if (item.to === '/app/organization' && hasOrganizationScopeAccess) return true
     if (item.ownerOnly && !(staff?.role === 'owner' || staff?.role === 'admin')) return false
     if (roleSelLoading || modulesLoading) return true
     if (!item.toolKey || item.toolKey === 'settings' || item.toolKey === 'dashboard') return true
