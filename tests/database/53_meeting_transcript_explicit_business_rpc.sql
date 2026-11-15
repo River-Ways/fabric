@@ -45,6 +45,8 @@ RETURNS void LANGUAGE sql AS $claims$
     false
   );
 $claims$;
+GRANT USAGE ON SCHEMA tests TO authenticated;
+GRANT EXECUTE ON FUNCTION tests.set_transcript_claims(uuid) TO authenticated;
 
 DO $fixtures$
 DECLARE
@@ -54,8 +56,10 @@ DECLARE
   v_host uuid := 'c0000000-0000-4000-8000-000000000004';
   v_participant uuid := 'c0000000-0000-4000-8000-000000000005';
   v_outsider uuid := 'c0000000-0000-4000-8000-000000000006';
+  v_other_owner uuid := 'c0000000-0000-4000-8000-000000000007';
   v_host_staff uuid := 'c0000000-0000-4000-8000-000000000010';
   v_participant_staff uuid := 'c0000000-0000-4000-8000-000000000011';
+  v_other_staff uuid := 'c0000000-0000-4000-8000-000000000012';
   v_host_meeting uuid := 'c0000000-0000-4000-8000-000000000020';
   v_joined_meeting uuid := 'c0000000-0000-4000-8000-000000000021';
   v_removed_meeting uuid := 'c0000000-0000-4000-8000-000000000022';
@@ -75,13 +79,15 @@ BEGIN
   VALUES
     (v_host,'transcript.host@probe.test','{"full_name":"Transcript Host"}'::jsonb),
     (v_participant,'transcript.participant@probe.test','{"full_name":"Transcript Participant"}'::jsonb),
-    (v_outsider,'transcript.outsider@probe.test','{"full_name":"Transcript Outsider"}'::jsonb)
+    (v_outsider,'transcript.outsider@probe.test','{"full_name":"Transcript Outsider"}'::jsonb),
+    (v_other_owner,'transcript.other-owner@probe.test','{"full_name":"Transcript Other Owner"}'::jsonb)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff(id,business_id,user_id,name,full_name,email,role,member_kind,active,is_active)
   VALUES
     (v_host_staff,v_biz,v_host,'Transcript Host','Transcript Host','transcript.host@probe.test','owner','owner',true,true),
-    (v_participant_staff,v_biz,v_participant,'Transcript Participant','Transcript Participant','transcript.participant@probe.test','staff','staff',true,true)
+    (v_participant_staff,v_biz,v_participant,'Transcript Participant','Transcript Participant','transcript.participant@probe.test','staff','staff',true,true),
+    (v_other_staff,v_other_biz,v_other_owner,'Transcript Other Owner','Transcript Other Owner','transcript.other-owner@probe.test','owner','owner',true,true)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.meetings(id,business_id,staff_id,title,date,start_time,transcript_status)
@@ -89,7 +95,7 @@ BEGIN
     (v_host_meeting,v_biz,v_host_staff,'Host transcript access',CURRENT_DATE,TIME '09:00','processing'),
     (v_joined_meeting,v_biz,v_host_staff,'Joined participant access',CURRENT_DATE,TIME '10:00','processing'),
     (v_removed_meeting,v_biz,v_host_staff,'Removed participant denied',CURRENT_DATE,TIME '11:00','processing'),
-    (v_cross_tenant_meeting,v_other_biz,v_host_staff,'Cross tenant denied',CURRENT_DATE,TIME '12:00','processing')
+    (v_cross_tenant_meeting,v_other_biz,v_other_staff,'Cross tenant denied',CURRENT_DATE,TIME '12:00','processing')
   ON CONFLICT (id) DO UPDATE SET transcript_status='processing';
 
   INSERT INTO public.meeting_participants(meeting_id,staff_id,user_id,role,status)
