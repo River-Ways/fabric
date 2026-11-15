@@ -98,6 +98,27 @@ BEGIN
   )
   ON CONFLICT (id) DO NOTHING;
 
+  -- Payroll rows contain salary and bank-detail fields; group-only actors
+  -- must not see or mutate either the run header or its employee line.
+  INSERT INTO public.payroll_runs (
+    id, business_id, period_start, period_end, status
+  ) VALUES (
+    'e7000000-0000-7000-8000-000000000020',
+    'e7000000-0000-7000-8000-000000000003',
+    current_date, current_date + 30, 'draft'
+  )
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.payroll_items (
+    id, payroll_run_id, staff_id, basic_salary
+  ) VALUES (
+    'e7000000-0000-7000-8000-000000000021',
+    'e7000000-0000-7000-8000-000000000020',
+    'e7000000-0000-7000-8000-000000000009',
+    100000
+  )
+  ON CONFLICT (id) DO NOTHING;
+
   FOR trigger_row IN
     SELECT t.tgname
     FROM pg_trigger t
@@ -351,5 +372,76 @@ BEGIN
   END LOOP;
 END
 $organization_actor_negative$;
+
+-- Exercise actual RLS as authenticated (not as the test owner). Payroll
+-- tables contain compensation and bank details, so organization visibility
+-- must not grant subsidiary payroll access.
+SET LOCAL ROLE authenticated;
+DO $payroll_rls_negative$
+DECLARE
+  v_actor uuid;
+  v_visible integer;
+BEGIN
+  IF NOT has_table_privilege('authenticated', 'public.payroll_runs', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'public.payroll_items', 'SELECT') THEN
+    RAISE EXCEPTION 'TEST BLOCKED: authenticated SELECT grants missing; payroll RLS not exercised';
+  END IF;
+
+  FOREACH v_actor IN ARRAY ARRAY[
+    'e7000000-0000-7000-8000-000000000015'::uuid,
+    'e7000000-0000-7000-8000-000000000016'::uuid,
+    'e7000000-0000-7000-8000-000000000017'::uuid
+  ] LOOP
+    PERFORM set_config(
+      'request.jwt.claims',
+      json_build_object('sub', v_actor, 'role', 'authenticated')::text,
+      false
+    );
+
+    SELECT count(*) INTO v_visible
+    FROM public.payroll_runs
+    WHERE id = 'e7000000-0000-7000-8000-000000000020';
+    IF v_visible <> 0 THEN
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % can read subsidiary payroll run', v_actor;
+    END IF;
+
+    SELECT count(*) INTO v_visible
+    FROM public.payroll_items
+    WHERE payroll_run_id = 'e7000000-0000-7000-8000-000000000020';
+    IF v_visible <> 0 THEN
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % can read subsidiary payroll lines', v_actor;
+    END IF;
+
+    BEGIN
+      INSERT INTO public.payroll_runs (
+        id, business_id, period_start, period_end, status
+      ) VALUES (
+        gen_random_uuid(), 'e7000000-0000-7000-8000-000000000003',
+        current_date, current_date + 30, 'draft'
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % created subsidiary payroll run', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE '42501' THEN
+        RAISE NOTICE 'PASS: organization-only actor % denied payroll-run insert', v_actor;
+    END;
+
+    BEGIN
+      INSERT INTO public.payroll_items (
+        id, payroll_run_id, staff_id, basic_salary
+      ) VALUES (
+        gen_random_uuid(),
+        'e7000000-0000-7000-8000-000000000020',
+        'e7000000-0000-7000-8000-000000000009',
+        100000
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % created subsidiary payroll line', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE '42501' THEN
+        RAISE NOTICE 'PASS: organization-only actor % denied payroll-line insert', v_actor;
+    END;
+  END LOOP;
+END
+$payroll_rls_negative$;
+RESET ROLE;
 
 ROLLBACK;
