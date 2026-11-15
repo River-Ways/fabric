@@ -26,19 +26,29 @@ REQUIRED_SECTIONS = (
 )
 SECTION_RE = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
 COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+PLACEHOLDER_RE = re.compile(
+    r"(?i)^(?:[-*]\s*)?(?:TBD|TODO|TBC|PLACEHOLDER|INSERT HERE|FILL THIS IN|N/?A)\.?$"
+)
+STATUS_RE = r"(?:PASS|FAIL|BLOCKED|NOT RUN|UNKNOWN|NOT APPLICABLE)"
 
 
-def sections(body: str) -> dict[str, str]:
+def sections(body: str) -> dict[str, list[str]]:
     matches = list(SECTION_RE.finditer(body))
-    result: dict[str, str] = {}
+    result: dict[str, list[str]] = {}
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(body)
-        result[match.group(1).strip()] = body[match.end():end].strip()
+        result.setdefault(match.group(1).strip(), []).append(body[match.end():end].strip())
     return result
 
 
 def meaningful(value: str) -> str:
-    return COMMENT_RE.sub("", value).strip()
+    cleaned = COMMENT_RE.sub("", value).strip()
+    return "" if not cleaned or PLACEHOLDER_RE.fullmatch(cleaned) else cleaned
+
+
+def section_text(found: dict[str, list[str]], heading: str) -> str:
+    values = found.get(heading, [])
+    return meaningful(values[0]) if values else ""
 
 
 def validate_body(body: str) -> list[str]:
@@ -46,33 +56,44 @@ def validate_body(body: str) -> list[str]:
     found = sections(body)
 
     for heading in REQUIRED_SECTIONS:
-        if heading not in found:
+        values = found.get(heading, [])
+        if not values:
             errors.append(f"missing required section: ## {heading}")
-        elif not meaningful(found[heading]):
-            errors.append(f"section has no substantive content: ## {heading}")
+        else:
+            if len(values) > 1:
+                errors.append(f"duplicate required section: ## {heading}")
+            if not meaningful(values[0]):
+                errors.append(f"section has no substantive content: ## {heading}")
 
-    classification = meaningful(found.get("Change classification", ""))
+    classification = section_text(found, "Change classification")
     if classification and not re.search(r"(?im)^\s*-?\s*Risk tier:\s*R[0-3]\b", classification):
         errors.append("Change classification must state Risk tier: R0, R1, R2 or R3.")
 
     for field in ("Accountable owner:", "Implementing author/agent:"):
-        if classification and not re.search(
-            rf"(?im)^[ \t]*-?[ \t]*{re.escape(field)}[ \t]*\S.*$",
+        match = re.search(
+            rf"(?im)^[ \t]*-?[ \t]*{re.escape(field)}[ \t]*(.+?)\s*$",
             classification,
-        ):
-            errors.append(f"Change classification must provide {field}.")
+        ) if classification else None
+        if not match or PLACEHOLDER_RE.fullmatch(match.group(1).strip()):
+            errors.append(f"Change classification must provide a real value for {field}.")
 
-    verification = meaningful(found.get("Verification performed", ""))
+    verification = section_text(found, "Verification performed")
+    bullet_status = re.compile(
+        rf"^\s*[-*]\s*[^:|]+:\s*{STATUS_RE}\b(?:\s*[-—:]\s*.*)?$",
+        re.IGNORECASE,
+    )
+    table_status = re.compile(
+        rf"^\s*\|[^|]*\|[^|]*\|[^|]*\|\s*{STATUS_RE}\s*\|",
+        re.IGNORECASE,
+    )
     verification_rows = [
         line for line in verification.splitlines()
-        if re.search(r"(?i)\b(PASS|FAIL|BLOCKED|NOT RUN|UNKNOWN|NOT APPLICABLE)\b", line)
-        and not re.search(r"(?i)\b(Result|status)\b", line)
-        and not re.match(r"^\s*\|?\s*:?-{3,}", line)
+        if bullet_status.search(line) or table_status.search(line)
     ]
     if verification and not verification_rows:
         errors.append("Verification performed must include at least one evidence row with an explicit status (PASS/FAIL/BLOCKED/NOT RUN/UNKNOWN/NOT APPLICABLE).")
 
-    recovery = meaningful(found.get("Rollout and recovery", ""))
+    recovery = section_text(found, "Rollout and recovery")
     if recovery and not re.search(r"(?i)\b(rollback|forward.recover|not applicable|not required)\b", recovery):
         errors.append("Rollout and recovery must describe rollback/forward recovery or explicitly state why it is not applicable.")
 
