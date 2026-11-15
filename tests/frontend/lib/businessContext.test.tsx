@@ -119,6 +119,7 @@ describe('useTeamLimit active-business scoping', () => {
                 mocks.filters.push([table, column, value])
                 return query
               },
+              or: (_filter: string) => query,
               then: (resolve: (value: any) => unknown, reject: (reason: unknown) => unknown) => {
                 const result = filters.user_id
                   ? {
@@ -185,12 +186,24 @@ describe('BusinessContext account isolation', () => {
       }
       if (table === 'staff') {
         return {
-          select: () => ({
-            eq: (column: string, value: string) => {
-              mocks.filters.push([table, column, value])
-              return Promise.resolve({ count: 2 })
-            },
-          }),
+          select: () => {
+            const filters: Record<string, string> = {}
+            const query: any = {
+              eq: (column: string, value: string) => {
+                filters[column] = value
+                mocks.filters.push([table, column, value])
+                return query
+              },
+              or: (_filter: string) => query,
+              then: (resolve: (value: any) => unknown, reject: (reason: unknown) => unknown) => {
+                const result = filters.user_id
+                  ? { data: [{ id: 'staff-active-a', user_id: filters.user_id, business_id: filters.business_id, role: mocks.staffRole, active: true, is_active: true }], error: null }
+                  : { count: 2 }
+                return Promise.resolve(result).then(resolve, reject)
+              },
+            }
+            return query
+          },
         }
       }
       throw new Error(`Unexpected table lookup: ${table}`)
@@ -300,6 +313,7 @@ describe('active-business tool entitlements', () => {
                 filters[column] = value
                 return query
               },
+              or: (_filter: string) => query,
               then: (resolve: (value: any) => unknown, reject: (reason: unknown) => unknown) =>
                 Promise.resolve({
                   data: [{
