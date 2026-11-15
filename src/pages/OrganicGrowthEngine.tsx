@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, CheckCircle2, FileText, Globe2, Link2, Megaphone, Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { fetchDiscoveryOverview, type DiscoveryOverview } from '../lib/businessOS'
 
@@ -15,15 +15,15 @@ type Opportunity = {
 }
 
 export default function OrganicGrowthEngine() {
-  const { staff } = useAuth()
-  const businessId = staff?.business_id ?? null
-  const allowed = !!staff && (staff.role === 'owner' || staff.role === 'admin' || staff.role === 'manager' || staff.job_title?.toLowerCase().includes('marketing'))
+  const { businessId, staff, isPrivileged, loading: contextLoading } = useExperienceContext()
+  const allowed = !!staff && (isPrivileged || staff.role === 'manager' || staff.job_title?.toLowerCase().includes('marketing'))
   const [loading, setLoading] = useState(true)
   const [overview, setOverview] = useState<DiscoveryOverview | null>(null)
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
 
   useEffect(() => {
-    if (!businessId || !allowed) { setLoading(false); return }
+    if (contextLoading) { setLoading(true); return }
+    if (!businessId || !allowed) { setOverview(null); setOpportunities([]); setLoading(false); return }
     let alive = true
     ;(async () => {
       const [{ data }, ov] = await Promise.all([
@@ -41,8 +41,9 @@ export default function OrganicGrowthEngine() {
       setLoading(false)
     })()
     return () => { alive = false }
-  }, [businessId, allowed])
+  }, [businessId, allowed, contextLoading])
 
+  if (contextLoading) return <div className="flex items-center justify-center py-24 text-sm text-[var(--av-text-muted)]">Verifying selected business…</div>
   if (!allowed) return <div className="max-w-xl mx-auto mt-16 av-card p-8 text-center text-sm text-[var(--av-text-muted)]">Organic Growth Engine is available to business owners, admins and managers.</div>
   if (loading) return <div className="flex items-center justify-center py-24 text-sm text-[var(--av-text-muted)]">Loading growth system…</div>
 
