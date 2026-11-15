@@ -134,7 +134,7 @@ export default function Simulation() {
                 key === 'marketing_spend' ? { marketing_spend_change_pct: '20' } :
                 key === 'sales_capacity' ? { sales_capacity_change_pct: '20' } :
                 key === 'customer_loss' ? { customer_loss_pct: '10' } :
-                { headcount_change: '2', average_salary_minor: '0' }
+                { headcount_change: '2', average_salary_minor: '' }
               )
             }}
               className={`text-left rounded-xl border p-3 transition ${rehearsalScenario === key ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)]' : 'border-[var(--av-border)] hover:border-[var(--av-primary)]'}`}>
@@ -151,7 +151,7 @@ export default function Simulation() {
           {rehearsalScenario === 'customer_loss' && <Field label="Customer loss (%)" value={rehearsalInputs.customer_loss_pct ?? ''} onChange={v => setRehearsalField('customer_loss_pct', v)} placeholder="10" />}
           {rehearsalScenario === 'headcount_change' && <>
             <Field label="Headcount change" value={rehearsalInputs.headcount_change ?? ''} onChange={v => setRehearsalField('headcount_change', v)} placeholder="2" />
-            <Field label="Average annual salary (minor units)" value={rehearsalInputs.average_salary_minor ?? ''} onChange={v => setRehearsalField('average_salary_minor', v)} placeholder="optional" />
+            <Field label="Average annual salary" value={rehearsalInputs.average_salary_minor ?? ''} onChange={v => setRehearsalField('average_salary_minor', v)} placeholder="optional" />
           </>}
           <div className="flex items-end">
             <button onClick={runRehearsal} disabled={rehearsalRunning}
