@@ -116,22 +116,20 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
     setHasAccess(false)
     setError(null)
     setLoading(true)
+
     if (!businessId) {
-      setHasAccess(false)
       setLoading(false)
       return
     }
+    // Wait for the direct membership lookup; do not infer identity from the
+    // organization-level accessible-business list or the home-business row.
     if (activeStaffLoading) return
-    // Group-only access may expose a subsidiary in the switcher, but must not
-    // manufacture a direct staff identity or grant operational tool access.
     if (!activeStaff?.id || activeStaff.business_id !== businessId) {
-      setHasAccess(false)
       setLoading(false)
       return
     }
 
     try {
-      // Entitlements remain authoritative even for owner/admin roles.
       const { data: ent, error: entitlementError } = await supabase
         .from('business_entitlements')
         .select('features')
@@ -139,63 +137,46 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
         .maybeSingle()
       if (requestId !== requestRef.current) return
       if (entitlementError) throw entitlementError
+
       const planTools = derivePlanTools(ent?.features as any)
-      if (!planTools.has(tool)) {
-        setHasAccess(false)
-        setLoading(false)
-        return
-      }
-      // Direct business owners/admins bypass functional-role filtering only.
+      if (!planTools.has(tool)) return
+
+      // A direct business owner/admin bypasses functional-role filtering, not
+      // the plan entitlement boundary.
       if (PRIVILEGED_ROLES.includes(accessRole || '')) {
         setHasAccess(true)
-        setLoading(false)
         return
       }
 
       const { data: roleData, error: roleError } = await supabase
-          .from('staff_functional_roles')
-          .select(`
-            functional_role_id,
-            functional_roles (
-              functional_role_tools (tool_key)
-            )
-          `)
-          .eq('staff_id', activeStaff.id)
+        .from('staff_functional_roles')
+        .select(`
+          functional_role_id,
+          functional_roles (
+            functional_role_tools (tool_key)
+          )
+        `)
+        .eq('staff_id', activeStaff.id)
+      if (requestId !== requestRef.current) return
+      if (roleError) throw roleError
 
-        if (requestId !== requestRef.current) return
-        if (roleError) throw roleError
-
-        // Get union of all tools from all roles
-        const allowedTools = new Set<string>()
-        for (const assignment of (roleData || []) as RoleToolAssignment[]) {
-          const roles = assignment.functional_roles || []
-          for (const role of roles) {
-            const frt = role.functional_role_tools || []
-            for (const t of frt) {
-              allowedTools.add(t.tool_key)
-            }
+      const allowedTools = new Set<ToolKey>()
+      for (const assignment of (roleData || []) as RoleToolAssignment[]) {
+        for (const role of assignment.functional_roles || []) {
+          for (const item of role.functional_role_tools || []) {
+            allowedTools.add(item.tool_key as ToolKey)
           }
         }
-
-        // If no functional roles assigned, fall back to plan
-        if (allowedTools.size === 0) {
-          setHasAccess(true)
-        } else {
-          setHasAccess(allowedTools.has(tool))
-        }
-      } else {
-        // Plan doesn't include this tool
-        setHasAccess(false)
       }
-      
-      setError(null)
+      // Preserve the legacy plan-only default when no functional role is
+      // assigned; otherwise require the tool in both the plan and role.
+      setHasAccess(allowedTools.size === 0 || allowedTools.has(tool))
     } catch (err) {
       console.error('Error checking tool access:', err)
-      // Fail closed when active-business authorization cannot be resolved.
       setHasAccess(false)
       setError('Failed to check tool access')
     } finally {
-      setLoading(false)
+      if (requestId === requestRef.current) setLoading(false)
     }
   }, [businessId, activeStaff?.id, activeStaff?.business_id, activeStaffLoading, accessRole, tool])
 
@@ -220,7 +201,11 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
     let active = true
     setTools([])
     setLoading(true)
-    if (!businessId || activeStaffLoading) return () => { active = false }
+    if (!businessId) {
+      setLoading(false)
+      return () => { active = false }
+    }
+    if (activeStaffLoading) return () => { active = false }
     if (!activeStaff?.id || activeStaff.business_id !== businessId) {
       setTools([])
       setLoading(false)
