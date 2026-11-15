@@ -94,6 +94,46 @@ VALUES
    'f1000000-0000-8000-8000-000000000004','f1000000-0000-8000-8000-000000000006','deal:123:updated-at-1')
 ON CONFLICT (source_automation_id,source_event_key) DO NOTHING;
 
+-- The shared run ledger deduplicates event delivery across SQL and Edge.
+INSERT INTO public.automation_runs(automation_id,trigger_event,status,idempotency_key)
+VALUES
+  ('f1000000-0000-8000-8000-000000000005','{"event_key":"deal:123:updated-at-1"}'::jsonb,'running','deal:123:updated-at-1')
+ON CONFLICT (automation_id,idempotency_key) DO NOTHING;
+
+INSERT INTO public.automation_runs(automation_id,trigger_event,status,idempotency_key)
+VALUES
+  ('f1000000-0000-8000-8000-000000000005','{"event_key":"deal:123:updated-at-1"}'::jsonb,'running','deal:123:updated-at-1'),
+  ('f1000000-0000-8000-8000-000000000005','{"event_key":"deal:123:updated-at-2"}'::jsonb,'running','deal:123:updated-at-2'),
+  ('f1000000-0000-8000-8000-000000000006','{"event_key":"deal:123:updated-at-1"}'::jsonb,'running','deal:123:updated-at-1')
+ON CONFLICT (automation_id,idempotency_key) DO NOTHING;
+
+DO $assert_run_claims$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.automation_runs
+  WHERE automation_id = 'f1000000-0000-8000-8000-000000000005'
+    AND idempotency_key = 'deal:123:updated-at-1';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: duplicate automation event created multiple run claims';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.automation_runs
+  WHERE idempotency_key = 'deal:123:updated-at-1';
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: same event key across distinct automations was incorrectly collapsed';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.automation_runs
+  WHERE automation_id = 'f1000000-0000-8000-8000-000000000005';
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: distinct events for one automation were incorrectly collapsed';
+  END IF;
+END
+$assert_run_claims$;
+
 DO $assert_unique$
 DECLARE
   v_count integer;
