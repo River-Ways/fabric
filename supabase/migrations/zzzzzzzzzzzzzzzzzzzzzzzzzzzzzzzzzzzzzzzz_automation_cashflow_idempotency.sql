@@ -669,7 +669,7 @@ BEGIN
       VALUES (
         v_automation.business_id,
         v_recipient_staff_id,
-        (v_automation.action_config->>'points')::int,
+        COALESCE(NULLIF(v_automation.action_config->>'points', '')::int, 10),
         REPLACE(v_automation.action_config->>'reason', '{{deal_title}}', COALESCE(p_trigger_event->>'deal_title', '')),
         v_automation.created_by
       );
