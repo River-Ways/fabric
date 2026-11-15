@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { deriveMembership, type MembershipState } from '../../../src/lib/AuthContext'
+import { deriveMembership, selectCanonicalStaffIdentity, type MembershipState, type CurrentStaffIdentity } from '../../../src/lib/AuthContext'
 import { normalizeRateLimitRows, rateLimitMessage } from '../../../src/lib/authSecurity'
 import { extractBusinessId } from '../../../src/lib/onboarding'
 
@@ -8,6 +8,45 @@ import { extractBusinessId } from '../../../src/lib/onboarding'
 // distinct states, and routing decisions only fire on resolved states.
 
 const memberStaff = { business_id: 'b-1', active: true }
+
+const identity = (overrides: Partial<CurrentStaffIdentity> = {}): CurrentStaffIdentity => ({
+  id: 'staff-default',
+  business_id: 'business-default',
+  role: 'staff',
+  is_active: true,
+  ...overrides,
+})
+
+describe('selectCanonicalStaffIdentity — multi-business determinism', () => {
+  it('prefers an active membership over a lexically earlier deactivated membership', () => {
+    const selected = selectCanonicalStaffIdentity([
+      identity({ id: 'inactive', business_id: 'a-business', is_active: false }),
+      identity({ id: 'active', business_id: 'z-business', is_active: true }),
+    ])
+    expect(selected?.id).toBe('active')
+  })
+
+  it('selects the same active membership regardless of RPC row order', () => {
+    const first = identity({ id: 'staff-b', business_id: 'business-b' })
+    const second = identity({ id: 'staff-a', business_id: 'business-a' })
+    expect(selectCanonicalStaffIdentity([first, second])?.id).toBe('staff-a')
+    expect(selectCanonicalStaffIdentity([second, first])?.id).toBe('staff-a')
+  })
+
+  it('keeps a deterministic deactivated identity when no active membership remains', () => {
+    const first = identity({ id: 'staff-z', business_id: 'business-z', is_active: false })
+    const second = identity({ id: 'staff-a', business_id: 'business-a', is_active: false })
+    expect(selectCanonicalStaffIdentity([first, second])?.id).toBe('staff-a')
+  })
+
+  it('ignores malformed rows and returns null for an empty usable set', () => {
+    expect(selectCanonicalStaffIdentity([
+      null as unknown as CurrentStaffIdentity,
+      identity({ id: '', business_id: 'business-a' }),
+    ])).toBeNull()
+    expect(selectCanonicalStaffIdentity([])).toBeNull()
+  })
+})
 
 function derive(overrides: Partial<Parameters<typeof deriveMembership>[0]>): MembershipState {
   return deriveMembership({
