@@ -7,6 +7,7 @@ import {
   Crown, Landmark, Globe2, ShieldCheck
 } from 'lucide-react'
 import { useExperienceContext } from '../lib/useExperienceContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
@@ -38,11 +39,17 @@ interface Team {
 
 export default function OrganizationPage() {
   const { businessId, role: businessRole, loading: experienceLoading } = useExperienceContext()
+  const { accessibleBusinesses } = useBusiness()
+  const hasOrganizationScopeAccess = accessibleBusinesses.some((business) =>
+    business.access_reason === 'organization_scope' && ['group_owner', 'group_admin'].includes(business.access_role),
+  )
   const { showToast } = useToast()
   const requestId = useRef(0)
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
-  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy' ? rawTab : 'structure'
+  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy'
+    ? rawTab
+    : hasOrganizationScopeAccess && businessRole !== 'owner' && businessRole !== 'admin' ? 'global' : 'structure'
   const isAdmin = businessRole === 'owner' || businessRole === 'admin'
   const [departments, setDepartments] = useState<Department[]>([])
   const [teams, setTeams] = useState<Team[]>([])
