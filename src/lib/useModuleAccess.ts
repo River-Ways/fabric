@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { useActiveBusinessId, useActiveStaff } from './BusinessContext'
+import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
 import { hasDirectStaffIdentityForBusiness } from './toolAccessPolicy'
 
 export type ModuleKey =
@@ -34,12 +34,14 @@ function isRpcMissing(error: any): boolean {
 export function useModuleAccess(module: ModuleKey) {
   const { staff } = useAuth()
   const bid = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
   const key = bid ? `${bid}:${module}` : ''
   const [access, setAccess] = useState<ModuleAccess>(key ? (cache.get(key) ?? CLOSED) : CLOSED)
-  const [loading, setLoading] = useState(Boolean(bid && !cache.has(key)))
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (businessLoading) { setLoading(true); setAccess(CLOSED); return }
     if (!bid) { setLoading(false); setAccess(CLOSED); return }
     setAccess(CLOSED)
     setLoading(true)
@@ -75,7 +77,7 @@ export function useModuleAccess(module: ModuleKey) {
         setLoading(false)
       })
     return () => { active = false }
-  }, [bid, module, activeStaff?.id, activeStaff?.business_id, activeStaffLoading])
+  }, [bid, module, businessLoading, activeStaff?.id, activeStaff?.business_id, activeStaffLoading])
 
   return { ...access, loading }
 }
@@ -83,11 +85,13 @@ export function useModuleAccess(module: ModuleKey) {
 export function useAccessibleModules() {
   const { staff } = useAuth()
   const bid = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
   const [modules, setModules] = useState<Set<string>>(new Set())
-  const [loading, setLoading] = useState(Boolean(bid))
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (businessLoading) { setModules(new Set()); setLoading(true); return }
     if (!bid) { setModules(new Set()); setLoading(false); return }
     let active = true
     setModules(new Set())
@@ -118,7 +122,7 @@ export function useAccessibleModules() {
         setLoading(false)
       })
     return () => { active = false }
-  }, [bid, activeStaff?.id, activeStaff?.business_id, activeStaffLoading])
+  }, [bid, businessLoading, activeStaff?.id, activeStaff?.business_id, activeStaffLoading])
 
   return { modules, loading }
 }
