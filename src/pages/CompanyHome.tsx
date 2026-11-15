@@ -92,7 +92,7 @@ export default function CompanyHome() {
 
     const loadWork = async () => {
       try {
-        const bid = staff.business_id
+        const bid = businessId
         const userId = staff.user_id
         const items: ActionItem[] = []
 
