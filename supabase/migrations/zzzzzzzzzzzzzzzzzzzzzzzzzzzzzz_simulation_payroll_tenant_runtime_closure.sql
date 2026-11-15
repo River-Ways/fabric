@@ -51,6 +51,18 @@ BEGIN
     RAISE EXCEPTION 'staff contract payroll schema does not match the reviewed contract model';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    WHERE c.oid IN (
+      'public.staff'::regclass,
+      'public.staff_contracts'::regclass,
+      'public.invoices'::regclass
+    )
+      AND c.relrowsecurity IS NOT TRUE
+  ) THEN
+    RAISE EXCEPTION 'Simulation invoker RPC requires RLS on staff, staff_contracts, and invoices';
+  END IF;
 END
 $preflight$;
 
