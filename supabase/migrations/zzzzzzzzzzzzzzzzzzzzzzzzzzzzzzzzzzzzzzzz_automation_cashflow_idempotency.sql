@@ -678,14 +678,27 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE NOT tgisinternal
-      AND tgname IN (
-        'on_deal_updated_automation',
-        'on_invoice_updated_automation',
-        'on_task_updated_automation',
-        'on_staff_created_automation'
+      AND (
+        (tgrelid = 'public.deals'::regclass AND tgname = 'on_deal_updated_automation')
+        OR (tgrelid = 'public.invoices'::regclass AND tgname = 'on_invoice_updated_automation')
+        OR (tgrelid = 'public.tasks'::regclass AND tgname = 'on_task_updated_automation')
+        OR (tgrelid = 'public.staff'::regclass AND tgname = 'on_staff_created_automation')
       )
   ) THEN
     RAISE EXCEPTION 'Legacy SQL event triggers remain active beside the Edge event path';
+  END IF;
+
+  IF has_function_privilege('authenticated',
+       'public.execute_automation_action(uuid,jsonb)', 'EXECUTE')
+     OR has_function_privilege('anon',
+       'public.execute_automation_action(uuid,jsonb)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role',
+       'public.execute_automation_action(uuid,jsonb)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.execute_due_automations()', 'EXECUTE')
+     OR NOT has_function_privilege('service_role',
+       'public.execute_due_automations()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Internal SQL automation executor grants are not restricted to trusted backend roles';
   END IF;
 
   IF NOT EXISTS (
