@@ -1,17 +1,18 @@
 -- Simulation and payroll RPC runtime closure.
 --
--- Production inspection found that both simulation RPCs referenced
--- staff.base_salary, a column that does not exist in the live schema. The
--- supported compensation model is staff_contracts joined through staff.
+-- Production inspection found that both Simulation RPCs referenced
+-- staff.base_salary, a column absent from the live schema. The supported
+-- compensation model is staff_contracts joined through staff.
 -- run_simulation was SECURITY DEFINER without a tenant guard and unavailable
--- to authenticated callers; run_scenario_rehearsal was SECURITY INVOKER and
--- could not read business-wide contracts under the own-contracts RLS policy.
+-- to authenticated callers. run_scenario_rehearsal is intentionally
+-- SECURITY INVOKER and its same-business RLS policies already permit payroll
+-- aggregation; it was blocked because the shared guard lacked an authenticated
+-- EXECUTE grant.
 --
--- This migration keeps scenario rehearsal SECURITY INVOKER (so existing RLS
--- remains authoritative) and adds a tenant guard to the existing SECURITY
--- DEFINER simulation RPC,
--- derives payroll from the latest active staff contract, and keeps the
--- membership guard independent of the untracked is_business_member helper.
+-- Preserve the shared assert_business_access implementation and its
+-- direct-business membership semantics: it is used by many production RPCs.
+-- This migration only restores its authenticated EXECUTE grant, adds the
+-- tenant guard to run_simulation, and normalizes contract payroll.
 -- Daily contracts are annualized using an explicit 260-workday assumption.
 
 BEGIN;
@@ -21,7 +22,7 @@ BEGIN
   IF to_regclass('public.staff') IS NULL
      OR to_regclass('public.staff_contracts') IS NULL
      OR to_regclass('public.invoices') IS NULL
-     OR to_regprocedure('public.get_current_accessible_businesses()') IS NULL THEN
+     OR to_regprocedure('public.assert_business_access(uuid)') IS NULL THEN
     RAISE EXCEPTION 'simulation payroll closure prerequisites are missing';
   END IF;
 
@@ -50,43 +51,16 @@ BEGIN
     RAISE EXCEPTION 'staff contract payroll schema does not match the reviewed contract model';
   END IF;
 
-  PERFORM accessible.business_id
-  FROM public.get_current_accessible_businesses() AS accessible
-  LIMIT 0;
 END
 $preflight$;
 
 CREATE INDEX IF NOT EXISTS idx_staff_contracts_staff_status_dates
   ON public.staff_contracts (staff_id, status, start_date DESC, created_at DESC NULLS LAST);
 
-CREATE OR REPLACE FUNCTION public.assert_business_access(p_business_id uuid)
-RETURNS void
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = public, extensions, auth, storage, pg_temp
-AS $function$
-BEGIN
-  IF p_business_id IS NULL OR auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED'
-      USING ERRCODE = '42501';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.get_current_accessible_businesses() AS accessible
-    WHERE accessible.business_id = p_business_id
-  ) THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED'
-      USING ERRCODE = '42501';
-  END IF;
-END;
-$function$;
-
-REVOKE ALL ON FUNCTION public.assert_business_access(uuid)
-  FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.assert_business_access(uuid)
-  TO authenticated, service_role;
+-- Preserve the shared helper body: it is used by many production RPCs.
+-- Do not widen its direct-business membership semantics in this migration.
+REVOKE EXECUTE ON FUNCTION public.assert_business_access(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.assert_business_access(uuid) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.internal_business_contract_payroll(p_business_id uuid)
 RETURNS TABLE (
