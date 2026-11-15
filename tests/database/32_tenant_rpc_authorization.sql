@@ -1,10 +1,9 @@
 -- ============================================
 -- Tenant RPC authorization closure
 -- ============================================
--- Proves direct-business tenant guard behavior, that organization roles alone
--- do not bypass the shared guard, and Simulation RPC runtime contracts against
--- the current staff_contracts model. The regression covers cross-tenant refusal
--- and monthly/weekly/daily payroll normalization.
+-- Proves Simulation's direct-staff tenant guard, cross-tenant refusal, and
+-- payroll normalization against the current staff_contracts model. The shared
+-- assert_business_access helper is tested separately and is not redefined here.
 --
 -- Negative control: removing the guard or restoring unguarded RPC execution
 -- makes the cross-tenant assertions fail.
@@ -104,7 +103,7 @@ SET LOCAL ROLE authenticated;
 -- ---------------------------------------------------------------------------
 SELECT tests.set_user('a1000000-0000-0000-0000-000000000003');
 SELECT tests.assert_call_ok(
-  'SELECT public.assert_business_access(''a1111111-1111-1111-1111-111111111111'')',
+  'SELECT public.assert_simulation_business_access(''a1111111-1111-1111-1111-111111111111'')',
   'a member passes the membership guard for their own business');
 
 SELECT tests.assert_call_denied(
@@ -121,7 +120,7 @@ SELECT tests.assert_call_ok(
   'SELECT public.assert_business_access(''a1111111-1111-1111-1111-111111111111'')',
   'group owner can access a business where they also have direct staff membership');
 SELECT tests.assert_call_denied(
-  'SELECT public.assert_business_access(''c1111111-1111-1111-1111-111111111113'')',
+  'SELECT public.assert_simulation_business_access(''c1111111-1111-1111-1111-111111111113'')',
   'group-owner role alone does not bypass the direct-business RPC guard');
 SELECT tests.assert_call_denied(
   'SELECT public.run_simulation(''c1111111-1111-1111-1111-111111111113'', ''revenue_change'', ''{"delta_pct":5}''::jsonb)',
@@ -146,7 +145,7 @@ SELECT tests.set_user('a1000000-0000-0000-0000-000000000001');
 
 SELECT tests.set_user('d1000000-0000-0000-0000-000000000005');
 SELECT tests.assert_call_denied(
-  'SELECT public.assert_business_access(''c1111111-1111-1111-1111-111111111113'')',
+  'SELECT public.assert_simulation_business_access(''c1111111-1111-1111-1111-111111111113'')',
   'ordinary group member cannot access a sibling business');
 SELECT tests.assert_call_denied(
   'SELECT public.run_simulation(''c1111111-1111-1111-1111-111111111113'', ''revenue_change'', ''{"delta_pct":5}''::jsonb)',
@@ -225,7 +224,7 @@ BEGIN
   END IF;
   IF has_function_privilege('anon', 'public.run_simulation(uuid,text,jsonb)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.run_scenario_rehearsal(uuid,text,jsonb)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.assert_business_access(uuid)', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.assert_simulation_business_access(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute a tenant guard or Simulation RPC';
   END IF;
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_simulation(uuid,text,jsonb)'::regprocedure)
@@ -235,6 +234,11 @@ BEGIN
   IF NOT has_function_privilege('authenticated', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'contract payroll helper grants do not match RLS-scoped invoker use';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.assert_simulation_business_access(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.assert_simulation_business_access(uuid)', 'EXECUTE')
+     OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.assert_simulation_business_access(uuid)'::regprocedure) THEN
+    RAISE EXCEPTION 'Simulation direct-staff guard grants or security mode are incorrect';
   END IF;
 END
 $simulation_acl$;
