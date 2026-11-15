@@ -4,13 +4,17 @@ import { useState, useEffect } from 'react'
 import { CreditCard, DollarSign, CheckCircle, XCircle, RefreshCw } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
+import { getPaymentDirection, isRecognizedPaymentStatus } from '../lib/finance/paymentLedger'
 
 interface Payment {
   id: string
   amount: number
   currency: string
   provider: string
-  status: string
+  status: string | null
+  type?: string | null
+  payment_type?: string | null
+  invoice_id?: string | null
   reference: string
   paid_at: string
   customer?: any
@@ -51,10 +55,19 @@ export default function PaymentSettingsPage() {
 
   const statusConfig: Record<string, { bg: string; text: string }> = {
     successful: { bg: 'bg-green-100', text: 'text-[var(--av-success)]' },
+    completed: { bg: 'bg-green-100', text: 'text-[var(--av-success)]' },
+    partially_refunded: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]' },
     pending: { bg: 'bg-amber-100', text: 'text-[var(--av-warning)]' },
     failed: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
+    refunded: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
+    cancelled: { bg: 'bg-red-100', text: 'text-[var(--av-danger)]' },
     processing: { bg: 'bg-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]' },
+    legacy: { bg: 'bg-black/5', text: 'text-black/60' },
   }
+
+  const recognizedPayments = payments.filter(p =>
+    isRecognizedPaymentStatus(p.status) && (getPaymentDirection(p) === 'income' || Boolean(p.invoice_id))
+  )
 
   return (
     <div className="max-w-6xl mx-auto pb-20">
@@ -75,7 +88,7 @@ export default function PaymentSettingsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard
           title="Total Received"
-          value={formatCurrency(payments.filter(p => p.status === 'successful').reduce((sum, p) => sum + p.amount, 0))}
+          value={formatCurrency(recognizedPayments.reduce((sum, p) => sum + p.amount, 0))}
           icon={<DollarSign size={18} />}
           color="bg-[var(--av-success-soft)]"
         />
@@ -131,7 +144,7 @@ export default function PaymentSettingsPage() {
               </thead>
               <tbody className="divide-y divide-black/[0.06]">
                 {payments.map(payment => {
-                  const status = statusConfig[payment.status] || statusConfig.pending
+                  const status = statusConfig[payment.status ?? 'legacy'] || statusConfig.legacy
                   return (
                     <tr key={payment.id} className="hover:bg-black/10">
                       <td className="p-3 text-sm font-mono">{payment.reference}</td>
@@ -143,7 +156,7 @@ export default function PaymentSettingsPage() {
                       </td>
                       <td className="p-3">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${status.bg} ${status.text}`}>
-                          {payment.status}
+                          {payment.status ?? 'Legacy · status unavailable'}
                         </span>
                       </td>
                       <td className="p-3 text-sm text-black">
