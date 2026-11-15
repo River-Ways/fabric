@@ -22,6 +22,7 @@ AS $function$
 DECLARE
   v_business_id uuid;
   v_staff_count integer;
+  v_staff_id uuid;
   v_transcript_id uuid;
   v_summary_id uuid;
   v_segment jsonb;
@@ -56,6 +57,36 @@ BEGIN
 
   IF v_staff_count <> 1 THEN
     RAISE EXCEPTION 'A single active staff membership in the meeting business is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id
+    INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
+
+  -- The RPC is callable by authenticated clients, so enforce the same
+  -- organizer/participant boundary as the Edge Function instead of trusting
+  -- callers to route through that function.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.meetings m
+    WHERE m.id = p_meeting_id
+      AND m.business_id = v_business_id
+      AND (
+        m.staff_id = v_staff_id
+        OR EXISTS (
+          SELECT 1
+          FROM public.meeting_participants mp
+          WHERE mp.meeting_id = m.id
+            AND mp.staff_id = v_staff_id
+        )
+      )
+  ) THEN
+    RAISE EXCEPTION 'Caller is not an organizer or participant of this meeting'
       USING ERRCODE = '42501';
   END IF;
 
