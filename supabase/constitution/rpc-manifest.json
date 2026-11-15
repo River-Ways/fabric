@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 622
+    "functions": 627
   },
   "functions": [
     {
@@ -100,6 +100,13 @@
       "name": "advance_migration",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
+      "frontend_referenced": false,
+      "name": "apply_automation_deal_update",
+      "security_sensitive": true,
+      "signature": "(uuid, uuid, uuid, text, text, text, numeric)"
     },
     {
       "defined_in": "045_purchase_vendor_workflow.sql",
@@ -1474,7 +1481,7 @@
       "signature": ""
     },
     {
-      "defined_in": "007_automations.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "execute_automation_action",
       "security_sensitive": true,
@@ -1495,7 +1502,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260925000005_fix_scheduled_automation_execution.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "execute_due_automations",
       "security_sensitive": true,
@@ -2132,7 +2139,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "increment_automation_stats",
       "security_sensitive": true,
@@ -2447,14 +2454,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20260818240000_platform_resilience.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "mark_automation_run_failed",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260818240000_platform_resilience.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "mark_automation_run_success",
       "security_sensitive": true,
@@ -3119,7 +3126,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260818240000_platform_resilience.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "reprocess_failed_automations",
       "security_sensitive": true,
@@ -3203,16 +3210,16 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
-      "frontend_referenced": true,
-      "name": "resolve_stale_attendance_session",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_sarah_action_active_membership_contract.sql",
+      "frontend_referenced": false,
+      "name": "resolve_sarah_actor_staff",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_sarah_action_active_membership_contract.sql",
-      "frontend_referenced": false,
-      "name": "resolve_sarah_actor_staff",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
+      "frontend_referenced": true,
+      "name": "resolve_stale_attendance_session",
       "security_sensitive": true,
       "signature": ""
     },
@@ -4057,7 +4064,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "trigger_deal_automation",
       "security_sensitive": true,
@@ -4071,7 +4078,21 @@
       "signature": ""
     },
     {
-      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
+      "frontend_referenced": false,
+      "name": "trigger_invoice_automation",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
+      "frontend_referenced": false,
+      "name": "trigger_staff_automation",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "trigger_task_automation",
       "security_sensitive": true,
@@ -4277,6 +4298,13 @@
       "defined_in": "039_operations_backbone.sql",
       "frontend_referenced": false,
       "name": "user_is_admin",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
+      "frontend_referenced": false,
+      "name": "validate_cashflow_automation_source",
       "security_sensitive": true,
       "signature": ""
     },
