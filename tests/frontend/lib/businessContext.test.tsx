@@ -14,6 +14,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   staff: null as { user_id: string; business_id: string } | null,
+  session: null as { user: { id: string } } | null,
   staffRole: 'owner' as string,
   rpc: vi.fn(),
   from: vi.fn(),
@@ -21,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../src/lib/AuthContext', () => ({
-  useAuth: () => ({ staff: mocks.staff }),
+  useAuth: () => ({ staff: mocks.staff, session: mocks.session }),
 }))
 
 vi.mock('../../../src/lib/supabase', () => ({
@@ -390,5 +391,49 @@ describe('active-business tool entitlements', () => {
     const { result } = renderHook(() => useToolAccess('inventory'), { wrapper })
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.hasAccess).toBe(false)
+  })
+})
+
+
+describe('organization-scope workspace access boundary', () => {
+  beforeEach(() => {
+    mocks.staff = null
+    mocks.session = { user: { id: 'group-only-user' } }
+    window.localStorage.clear()
+    mocks.rpc.mockReset().mockImplementation(async (name: string) => {
+      if (name === 'get_current_accessible_businesses') {
+        return {
+          data: [business('group-only-subsidiary', 'organization_scope', 'group_admin')],
+          error: null,
+        }
+      }
+      if (name === 'get_current_membership') return { data: [], error: null }
+      return { data: [], error: null }
+    })
+    mocks.from.mockReset().mockImplementation((table: string) => {
+      if (table === 'businesses') {
+        return { select: () => ({ in: async () => ({ data: [] }) }) }
+      }
+      throw new Error(`Unexpected table lookup: ${table}`)
+    })
+  })
+
+  it('loads a group-only workspace from the authenticated session without granting CRM access', async () => {
+    const { result } = renderHook(() => ({
+      context: useBusiness(),
+      crm: useToolAccess('crm'),
+    }), { wrapper })
+
+    await waitFor(() => {
+      expect(result.current.context.loading).toBe(false)
+      expect(result.current.crm.loading).toBe(false)
+    })
+    expect(result.current.context.activeBusinessId).toBe('group-only-subsidiary')
+    expect(result.current.context.accessibleBusinesses[0]).toMatchObject({
+      business_id: 'group-only-subsidiary',
+      access_reason: 'organization_scope',
+      access_role: 'group_admin',
+    })
+    expect(result.current.crm.hasAccess).toBe(false)
   })
 })
