@@ -683,6 +683,30 @@ BEGIN
         ),
         'text'
       );
+    ELSIF v_automation.action_type = 'update_deal' THEN
+      v_target_identifier := COALESCE(
+        NULLIF(v_automation.action_config->>'deal_id', ''),
+        NULLIF(p_trigger_event->>'deal_id', '')
+      );
+      IF v_target_identifier IS NULL THEN
+        RAISE EXCEPTION 'Update deal automation requires a deal ID'
+          USING ERRCODE = '22023';
+      END IF;
+
+      PERFORM public.apply_automation_deal_update(
+        v_automation.id,
+        v_automation.business_id,
+        v_target_identifier::uuid,
+        v_event_key,
+        NULLIF(v_automation.action_config->>'stage', ''),
+        CASE
+          WHEN v_automation.action_config ? 'notes'
+          THEN REPLACE(v_automation.action_config->>'notes', '{{deal_title}}', COALESCE(p_trigger_event->>'deal_title', ''))
+          ELSE NULL
+        END,
+        NULLIF(v_automation.action_config->>'value_change', '')::numeric
+      );
+
     ELSE
       v_status := 'skipped';
       v_error := 'Unknown action type: ' || COALESCE(v_automation.action_type, 'NULL');
