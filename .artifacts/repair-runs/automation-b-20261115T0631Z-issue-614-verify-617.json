@@ -1,0 +1,121 @@
+{
+  "artifact": "automation-b-20261115T0631Z-issue-614-verify-617.json",
+  "stage": "Automation B - autonomous repair loop (DEDUP_VERIFY, verification-only)",
+  "repository": "akinsify00511-cpu/fabric",
+  "run_id": "automation-b-20261115T0631Z",
+  "timestamp_utc": "2026-11-15T06:37:00Z",
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "candidate_sha_source": "git rev-parse HEAD after `git clone --depth 1` of main (SETUP). Subject: 'refactor(workspace): isolate experience profile cache'.",
+  "candidate_commit_subject": "refactor(workspace): isolate experience profile cache",
+  "issue": 614,
+  "pr_verified": 617,
+  "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+  "pr_head_unchanged_since_prior_verification": true,
+  "pr_base": "release/pre-ads-combined",
+  "pr_state": "open, draft=true, merged=false",
+  "mode": "DEDUP_VERIFY",
+  "why_dedup_verify": "Open draft PR #617 already implements issue #614. Per the charter's dedup rule a competing fix must NOT be written. Issue #614's provenance fix is NOT present on main: GET /contents/scripts/verify_convergence_reproducible.py?ref=main returns HTTP 404; the in-repo commit 9d28cb22 ('fix(convergence): make plan provenance independently reproducible (#614)') is an intermediate commit on PR #617's branch, is NOT an ancestor of origin/main (git merge-base --is-ancestor 9d28cb22 origin/main -> NO), and /commits/9d28cb22/branches-where-head returns []. So PR #617 is the sole implementation and there is no competing PR.",
+  "tool_versions": {
+    "git": "2.47.3",
+    "python": "3.13.15",
+    "node": "v24.22.2"
+  },
+  "environment": {
+    "checkout": "worktree of PR #617 head d0a7bc04 at /workspace/pr617",
+    "history": "git fetch --unshallow performed first; full history (3635 commits) so the provenance candidate resolves",
+    "database": "none in sandbox (no PostgreSQL/Supabase) - DB-backed checks BLOCKED, never attempted",
+    "production_contact": false,
+    "production_credential_read": false,
+    "secrets_in_artifacts": false
+  },
+  "commands": [
+    {
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit": 0,
+      "result": "approval re-derived from the committed probe artifact; prints the 32-migration reviewed set",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 scripts/test_convergence_provenance_controls.py",
+      "exit": 0,
+      "result": "PASS=8 FAIL=0 (positive control + 7 mutations: tampered finding, absent artifact, swapped project, stale candidate, dropped security repair, changed migration hash, changed contract manifest)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit": 0,
+      "result": "guards passed: 52 | failed: 0 (includes the order-dependency preflight and the validate_convergence_plan.py positive/negative fixture cases)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "bash scripts/test_verifier_negatives.sh",
+      "exit": 0,
+      "result": "negative checks passed: 8 | failed: 0",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 scripts/verify_convergence_reproducible.py  # on a --depth 1 checkout",
+      "exit": 13,
+      "result": "FAIL: planner refused on the committed artifact; 'probe artifact names commit 085570a8d912..., which is not in this repository's history'. Reproduces issue #689 GAP-D: the candidate 085570a8d912 is behind HEAD and a depth-1 clone cannot resolve it.",
+      "class": "TEST-CONFIRMED",
+      "note": "This is the shallow-checkout behaviour documented in issue #689; it is an environment/history problem reported with a provenance exit code."
+    },
+    {
+      "command": "python3 scripts/verify_convergence_reproducible.py  # after git fetch --unshallow (full history)",
+      "exit": 0,
+      "result": "RESULT: REPRODUCIBLE - plan and approval re-derive from committed evidence alone; artifact self-hash OK (917c104b73879184...); plan reproduces byte-identically (32 migrations); approval bound to artifact 917c104b73879184... and tree 922a9ce454fe",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 -m unittest tests.test_cl12_plan_summary_invariant tests.test_auth_audit_convergence_guard tests.test_column_drift_report_guard tests.test_contract_verdict_fail_closed tests.test_convergence_provenance_ci_history",
+      "exit": 0,
+      "result": "Ran 41 tests - OK",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 scripts/reconstruct_convergence_reports.py",
+      "exit": 20,
+      "result": "retired to an explicit refusal (the circular plan->report->plan path no longer exists)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "CONV_OUT=$TMP/plan.json python3 scripts/plan_migration_convergence.py ; diff plan.json $TMP/plan.json",
+      "exit": 0,
+      "result": "plan regeneration is deterministic; regenerated plan byte-identical to the committed convergence_plan.json (empty diff)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "grep -rn 'verify_convergence_reproducible|test_convergence_provenance_controls|validate_convergence_plan|check_convergence_order_dependencies' .github/workflows/",
+      "exit": 0,
+      "result": "schema-drift.yml convergence-plan-guards job (line 328) checks out with fetch-depth: 0 (line 343) and RUNS: bash scripts/test_convergence_guards.sh (345); python3 scripts/verify_convergence_reproducible.py (353); python3 scripts/test_convergence_provenance_controls.py (354); plus a unittest step. The validator and order-dependency checker are also executed TRANSITIVELY by the guard harness (test_convergence_guards.sh:71,144,159 copies+invokes validate_convergence_plan.py; :508-555 invokes check_convergence_order_dependencies.py). CI wiring is present.",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "command": "GET /actions/runs/40215887002/jobs",
+      "exit": 0,
+      "result": "every job on the PR head reports runner_id=0, steps=0, conclusion=failure (runner-never-allocated signature). CI is INFRASTRUCTURE-BLOCKED, never PASS.",
+      "class": "SOURCE-CONFIRMED"
+    }
+  ],
+  "closure_criteria_for_issue_614": {
+    "1_no_circular_provenance": "TEST-CONFIRMED (reconstruct_convergence_reports.py exit 20; planner reads the committed artifact only)",
+    "2_artifact_self_hash": "TEST-CONFIRMED (self-hash OK)",
+    "3_candidate_binding": "TEST-CONFIRMED (control 4: candidate not in history is rejected)",
+    "4_approval_binding": "TEST-CONFIRMED (controls 6/7: changed migration / manifest refused)",
+    "5_security_repairs_by_name": "TEST-CONFIRMED (control 5: dropped security repair refused)",
+    "6_second_checkout_reproducibility": "TEST-CONFIRMED on a full-history checkout (exit 0, byte-identical). On a --depth 1 checkout it exits 13 -> issue #689 (GAP-D).",
+    "7_live_isolated_rehearsal": "UNRESOLVED (BLOCKED: no database in sandbox)"
+  },
+  "verdict": "PR_617_VERIFIED_FOR_ISSUE_614__COMPLETE_FOR_DEFECT_ON_FULL_HISTORY__NO_COMPETING_FIX__NO_MERGE",
+  "gaps_not_repaired_here": [
+    "#689 (GAP-D): verify_convergence_reproducible.py exits 13 on a shallow checkout and reports it as a provenance failure. Confirmed live this run. Not repaired: a repair changes the provenance contract / a fail-closed control on the certification path (human scope decision).",
+    "#635 (GAP-C): provenance candidate binding breaks under squash-merge (candidate becomes unreachable). Not repaired: provenance-contract change (human scope decision)."
+  ],
+  "not_verified": [
+    "No CI execution: GitHub Actions cannot allocate runners on this account (runner_id=0, zero steps) - INFRASTRUCTURE-BLOCKED, never PASS.",
+    "No database in the sandbox: the DB-backed second-apply idempotency rehearsal and tests/database/*.sql suites are BLOCKED (no database), never a pass.",
+    "The live/isolated production convergence probe (criterion 7) was not run - no production authorization; no production credentials read."
+  ],
+  "safety": "no production writes, no migration application, no deployment, no real-money payment, no credentials read, no merge, no competing PR, no branch created",
+  "no_new_code": true
+}
