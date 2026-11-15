@@ -69,6 +69,8 @@ CREATE TRIGGER cashflow_automation_source_guard
 CREATE OR REPLACE FUNCTION public.trigger_deal_automation()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, extensions, net, pg_temp
 AS $function$
 DECLARE
   v_trigger_type text;
@@ -117,14 +119,11 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
   RAISE WARNING 'Deal automation trigger failed: %', SQLERRM;
   RETURN NEW;
-END;
-$function$
-LANGUAGE plpgsql SECURITY DEFINER
-SET search_path = pg_catalog, public, extensions, net, pg_temp;
-
-CREATE OR REPLACE FUNCTION public.trigger_task_automation()
+END;CREATE OR REPLACE FUNCTION public.trigger_task_automation()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, extensions, net, pg_temp
 AS $function$
 DECLARE
   v_trigger_type text;
@@ -181,8 +180,7 @@ END;
 $function$;
 
 
--- Invoice and staff events also use the authenticated Edge automation path.
-CREATE OR REPLACE FUNCTION public.trigger_invoice_automation()
+-- Invoice and staff events also use the authenticated Edge automation path.CREATE OR REPLACE FUNCTION public.trigger_invoice_automation()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
