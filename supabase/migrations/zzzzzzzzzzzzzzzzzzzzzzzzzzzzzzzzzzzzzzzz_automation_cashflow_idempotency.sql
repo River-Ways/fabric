@@ -703,6 +703,16 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.deals'::regclass
+      AND tgname = 'deal_automation_trigger'
+      AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.tasks'::regclass
+      AND tgname = 'task_automation_trigger'
+      AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
     WHERE tgrelid = 'public.invoices'::regclass
       AND tgname = 'invoice_automation_trigger'
       AND NOT tgisinternal
@@ -712,7 +722,21 @@ BEGIN
       AND tgname = 'staff_automation_trigger'
       AND NOT tgisinternal
   ) THEN
-    RAISE EXCEPTION 'Invoice/staff Edge automation event triggers are missing';
+    RAISE EXCEPTION 'Deal/task/invoice/staff Edge automation event triggers are incomplete';
+  END IF;
+
+  IF position('event_key' IN pg_get_functiondef('public.trigger_deal_automation()'::regprocedure)) = 0
+     OR position('event_key' IN pg_get_functiondef('public.trigger_task_automation()'::regprocedure)) = 0
+     OR position('SECURITY DEFINER' IN pg_get_functiondef('public.trigger_invoice_automation()'::regprocedure)) = 0
+     OR position('SECURITY DEFINER' IN pg_get_functiondef('public.trigger_staff_automation()'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'Edge event triggers must emit stable keys and run with the hardened definer context';
+  END IF;
+
+  IF has_function_privilege('authenticated',
+       'public.reprocess_failed_automations()', 'EXECUTE')
+     OR NOT has_function_privilege('service_role',
+       'public.reprocess_failed_automations()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Automation retry sweeper grants are not restricted to trusted backend roles';
   END IF;
 END
 $verify$;
