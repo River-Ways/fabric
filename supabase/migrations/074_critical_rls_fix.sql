@@ -28,6 +28,9 @@ DROP POLICY IF EXISTS "Users see own business" ON businesses;
 DROP POLICY IF EXISTS "Authenticated users can create businesses" ON businesses;
 DROP POLICY IF EXISTS "Businesses insert" ON businesses;
 
+DROP POLICY IF EXISTS "businesses_own_select" ON businesses;
+DROP POLICY IF EXISTS "businesses_own_update" ON businesses;
+
 -- Users can see the business they belong to
 CREATE POLICY "businesses_own_select"
   ON businesses FOR SELECT
@@ -56,6 +59,10 @@ DROP POLICY IF EXISTS "Authenticated users can create staff" ON staff;
 DROP POLICY IF EXISTS "Staff insert" ON staff;
 DROP POLICY IF EXISTS "staff_update_own_profile" ON staff;
 DROP POLICY IF EXISTS "staff_read_own_profile" ON staff;
+
+DROP POLICY IF EXISTS "staff_business_select" ON staff;
+DROP POLICY IF EXISTS "staff_self_update" ON staff;
+DROP POLICY IF EXISTS "staff_admin_manage" ON staff;
 
 -- Users can see all staff in their own business
 CREATE POLICY "staff_business_select"
@@ -94,6 +101,10 @@ DROP POLICY IF EXISTS "Allow all on business_branding" ON business_branding;
 DROP POLICY IF EXISTS "Authenticated users can create branding" ON business_branding;
 DROP POLICY IF EXISTS "Branding insert" ON business_branding;
 
+DROP POLICY IF EXISTS "branding_business_select" ON business_branding;
+DROP POLICY IF EXISTS "branding_business_update" ON business_branding;
+DROP POLICY IF EXISTS "branding_business_insert" ON business_branding;
+
 -- Users can see their own business branding
 CREATE POLICY "branding_business_select"
   ON business_branding FOR SELECT
@@ -123,6 +134,11 @@ DROP POLICY IF EXISTS "Users can insert their own XP" ON user_xp;
 DROP POLICY IF EXISTS "Users can view own XP" ON user_xp;
 DROP POLICY IF EXISTS "Users can update own XP" ON user_xp;
 DROP POLICY IF EXISTS "Users can insert own XP" ON user_xp;
+
+DROP POLICY IF EXISTS "user_xp_own_select" ON user_xp;
+DROP POLICY IF EXISTS "user_xp_own_insert" ON user_xp;
+DROP POLICY IF EXISTS "user_xp_own_update" ON user_xp;
+DROP POLICY IF EXISTS "user_xp_own_delete" ON user_xp;
 
 -- Users can only access their own XP record
 CREATE POLICY "user_xp_own_select"
