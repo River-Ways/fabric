@@ -11,7 +11,7 @@
 // description). An existing tag is never rewritten, so a page that states its
 // own og:title keeps it, and re-running is a no-op.
 
-import { readFile, writeFile, readdir, stat } from 'node:fs/promises'
+import { readFile, writeFile, stat } from 'node:fs/promises'
 import { walkFiles } from './lib/walk-files.mjs'
 
 const SITE = 'https://avenize.com'
