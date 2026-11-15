@@ -582,9 +582,8 @@ BEGIN
     SELECT *
     FROM public.automation_runs
     WHERE status = 'failed'
-      AND dead_lettered = false
-      AND next_retry_at IS NOT NULL
-      AND next_retry_at <= now()
+      AND COALESCE(dead_lettered, false) = false
+      AND (next_retry_at IS NULL OR next_retry_at <= now())
     ORDER BY next_retry_at
     LIMIT 50
     FOR UPDATE SKIP LOCKED
