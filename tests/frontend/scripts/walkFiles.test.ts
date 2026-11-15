@@ -1,0 +1,36 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { walkFiles } from '../../../scripts/lib/walk-files.mjs'
+
+describe('walkFiles', () => {
+  let root: string | undefined
+
+  afterEach(async () => {
+    if (root) await rm(root, { recursive: true, force: true })
+    root = undefined
+  })
+
+  it('collects matching files recursively and excludes directories', async () => {
+    root = await mkdtemp(join(tmpdir(), 'avenize-walk-'))
+    await mkdir(join(root, 'nested'))
+    await writeFile(join(root, 'index.html'), '<html></html>')
+    await writeFile(join(root, 'nested', 'index.html'), '<html></html>')
+    await writeFile(join(root, 'nested', 'app.js'), 'export {}')
+
+    const files = await walkFiles(root, (_file, entry) => entry.name === 'index.html')
+
+    expect(files.map((file) => file.replace(root!, '').replaceAll('\\\\', '/')).sort()).toEqual([
+      '/index.html',
+      '/nested/index.html',
+    ])
+  })
+
+  it('ignores missing optional roots only when requested', async () => {
+    root = join(tmpdir(), `avenize-missing-${Date.now()}`)
+
+    await expect(walkFiles(root, () => true)).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(walkFiles(root, () => true, { ignoreMissing: true })).resolves.toEqual([])
+  })
+})
