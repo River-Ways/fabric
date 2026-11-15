@@ -34,7 +34,7 @@ PUBLIC_BY_DESIGN = {
 
 GUARD_PATTERNS = [
     r'get_current_staff', r'get_current_accessible_businesses', r'resolve_sarah_actor_staff', r'auth\.uid\(\)', r'is_platform_admin',
-    r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
+    r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)', r'auth\.role\(\)',
     r'user_id\s*=\s*auth\.uid\(\)', r'token',  # token-gated public helpers
 ]
 
