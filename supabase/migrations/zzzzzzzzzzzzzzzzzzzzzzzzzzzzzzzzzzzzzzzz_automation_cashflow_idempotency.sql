@@ -941,6 +941,11 @@ BEGIN
      OR position('source_event_key' IN v_executor) = 0
      OR position('notifications' IN v_executor) = 0
      OR position('channel_members' IN v_executor) = 0
+     OR position('apply_automation_deal_update' IN v_executor) = 0
+     OR NOT has_function_privilege('service_role',
+       'public.apply_automation_deal_update(uuid,uuid,uuid,text,text,text,numeric)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.apply_automation_deal_update(uuid,uuid,uuid,text,text,text,numeric)', 'EXECUTE')
      OR position('schedule:' IN v_scheduler) = 0
      OR position('date_trunc' IN v_scheduler) = 0 THEN
     RAISE EXCEPTION 'Canonical SQL automation executor or recurring scheduler lost idempotency, tenant validation or recurrence contract';
