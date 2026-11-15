@@ -301,8 +301,9 @@ serve(async (req) => {
               run_duration: duration,
             })).catch(() => {
               supabase.from('automations').update({
-                run_count: automation.run_count + 1,
+                run_count: (automation.run_count ?? 0) + 1,
                 last_run_at: new Date().toISOString(),
+                last_run_status: 'success',
               }).eq('id', automation.id)
             })
           }
@@ -325,6 +326,10 @@ serve(async (req) => {
               next_retry_at: deadLettered ? null : new Date(Date.now() + delaySeconds * 1000).toISOString(),
               last_attempted_at: new Date().toISOString(),
             }).eq('id', runId)
+            await supabase.from('automations').update({
+              last_run_at: new Date().toISOString(),
+              last_run_status: 'failed',
+            }).eq('id', automation.id)
           }
 
           return { automation_id: automation.id, status: 'failed', error: errorMsg }
