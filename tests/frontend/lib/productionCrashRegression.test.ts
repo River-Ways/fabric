@@ -40,7 +40,8 @@ describe('production crash and tenant-switch regressions', () => {
     expect(selection).toMatch(/\.eq\('user_id', userId\)[\s\S]{0,100}\.eq\('business_id', businessId\)/)
     expect(selection).toMatch(/onConflict: 'user_id,business_id'/)
     expect(selection).toMatch(/hasDirectStaffIdentityForBusiness\(activeStaff, businessId\)/)
-    expect(selection).not.toMatch(/staff\??\.business_id/)
+    expect(selection).toMatch(/businessId === legacyHomeBusinessId/)
+    expect(selection).not.toMatch(/business_id:\s*staff\??\.business_id/)
 
     const onboarding = read('src/pages/Onboarding.tsx')
     expect(onboarding).toMatch(/business_id: businessId,[\s\S]{0,120}onConflict: 'user_id,business_id'/)
