@@ -14,8 +14,26 @@ const PUBLIC_PAGES = [
 ]
 
 const AUTHENTICATED_PAGES = [
+  { name: 'Workspace home', path: '/app' },
   { name: 'Dashboard', path: '/app/home' },
   { name: 'CRM', path: '/app/crm' },
+  { name: 'Leads', path: '/app/leads' },
+  { name: 'Projects', path: '/app/projects' },
+  { name: 'Tasks', path: '/app/tasks' },
+  { name: 'Finance', path: '/app/finance' },
+  { name: 'Accounting', path: '/app/accounting' },
+  { name: 'Invoices', path: '/app/invoices' },
+  { name: 'Payments', path: '/app/payments' },
+  { name: 'HR', path: '/app/hr' },
+  { name: 'People', path: '/app/people' },
+  { name: 'Recruitment', path: '/app/recruitment' },
+  { name: 'Payroll', path: '/app/payroll' },
+  { name: 'Approvals', path: '/app/approvals' },
+  { name: 'Procurement', path: '/app/procurement' },
+  { name: 'Inventory', path: '/app/inventory' },
+  { name: 'Campaigns', path: '/app/campaigns' },
+  { name: 'Time tracking', path: '/app/time' },
+  { name: 'Meetings', path: '/app/meetings' },
 ]
 
 const sessionEnabled = process.env.PRODUCTION_E2E === '1'
