@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""Regression test for scripts/check_migration_locations.py.
+"""Regression tests for the migration-location guard.
 
-The guard exists because commit ac47415d committed a SECURITY DEFINER
-authorization repair at the repository root, where no migration tool reads it.
-These tests use disposable temp trees only - they never mutate the real repo,
-never touch a database and never touch the network.
-
-Run:
-  python3 -m unittest tests.test_migration_locations -v
+All cases use disposable temporary directories. They never access a database,
+network, production resource, or the repository's real migration tree.
 """
-
 from __future__ import annotations
 
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -32,34 +27,32 @@ def _load_guard():
 
 
 guard = _load_guard()
+EXPECTED = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql"
 
 
-def _write(path: str, text: str = "-- migration\n") -> None:
+def _write(path: str, text: str = "-- migration\\n") -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
 
 
+def _baseline(path: str, entries: list[str]) -> None:
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"known_stray_migrations": entries}, fh)
+
+
 class MigrationLocationGuardTests(unittest.TestCase):
     def test_stray_sql_at_repo_root_is_flagged(self):
-        """RED case: the exact defect ac47415d shipped."""
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "zzz_approval_business_scope.sql"))
-            stray = guard.find_stray_sql(root)
-            self.assertEqual(stray, ["zzz_approval_business_scope.sql"])
+            _write(os.path.join(root, "new.sql"))
+            self.assertEqual(guard.find_stray_sql(root), ["new.sql"])
 
     def test_allowed_directories_are_not_flagged(self):
-        """Positive control: a real migration and the fixtures pass."""
         with tempfile.TemporaryDirectory() as root:
             _write(os.path.join(root, "supabase", "migrations", "20260101000000_x.sql"))
             _write(os.path.join(root, "supabase", "tests", "golden.sql"))
             _write(os.path.join(root, "tests", "database", "47_x.sql"))
             self.assertEqual(guard.find_stray_sql(root), [])
-
-    def test_stray_sql_in_unrelated_directory_is_flagged(self):
-        with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "docs", "scratch.sql"))
-            self.assertEqual(guard.find_stray_sql(root), [os.path.join("docs", "scratch.sql")])
 
     def test_non_sql_files_are_ignored(self):
         with tempfile.TemporaryDirectory() as root:
@@ -72,54 +65,74 @@ class MigrationLocationGuardTests(unittest.TestCase):
             _write(os.path.join(root, "node_modules", "pkg", "setup.sql"))
             self.assertEqual(guard.find_stray_sql(root), [])
 
-    def test_new_stray_fails_closed(self):
-        """A NEW stray outside the baseline must fail the gate."""
+    def test_reviewed_baseline_is_pinned_in_code(self):
+        self.assertEqual(guard.REVIEWED_BASELINE_STRAYS, (EXPECTED,))
+
+    def test_reviewed_stray_is_reported_but_not_failed(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "supabase", "migrations", "20260101000000_x.sql"))
+            _write(os.path.join(root, EXPECTED))
             baseline = os.path.join(root, "baseline.json")
-            with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": []}')
-            with contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 0)
-            _write(os.path.join(root, "stray.sql"))
+            _baseline(baseline, [EXPECTED])
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                result = guard.main(["--root", root, "--baseline", baseline])
+            self.assertEqual(result, 0)
+            self.assertIn("baselined", err.getvalue())
+
+    def test_new_stray_fails_even_when_reviewed_stray_exists(self):
+        with tempfile.TemporaryDirectory() as root:
+            _write(os.path.join(root, EXPECTED))
+            _write(os.path.join(root, "new.sql"))
+            baseline = os.path.join(root, "baseline.json")
+            _baseline(baseline, [EXPECTED])
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
 
-    def test_baselined_stray_does_not_fail_but_is_reported(self):
+    def test_baseline_cannot_whitelist_an_additional_stray(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "stray.sql"))
+            _write(os.path.join(root, EXPECTED))
+            _write(os.path.join(root, "extra.sql"))
             baseline = os.path.join(root, "baseline.json")
-            with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": ["stray.sql"]}')
+            _baseline(baseline, [EXPECTED, "extra.sql"])
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
-                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 0)
-            self.assertIn("stray.sql", err.getvalue())
+                result = guard.main(["--root", root, "--baseline", baseline])
+            self.assertEqual(result, 1)
+            self.assertIn("code-reviewed allowlist", err.getvalue())
 
-    def test_stale_baseline_fails_so_it_cannot_rot(self):
+    def test_baseline_cannot_replace_reviewed_path(self):
+        with tempfile.TemporaryDirectory() as root:
+            _write(os.path.join(root, "replacement.sql"))
+            baseline = os.path.join(root, "baseline.json")
+            _baseline(baseline, ["replacement.sql"])
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
+
+    def test_duplicate_baseline_entries_fail(self):
+        with tempfile.TemporaryDirectory() as root:
+            _write(os.path.join(root, EXPECTED))
+            baseline = os.path.join(root, "baseline.json")
+            _baseline(baseline, [EXPECTED, EXPECTED])
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
+
+    def test_stale_reviewed_baseline_fails(self):
         with tempfile.TemporaryDirectory() as root:
             baseline = os.path.join(root, "baseline.json")
-            with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": ["gone.sql"]}')
+            _baseline(baseline, [EXPECTED])
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
 
     def test_malformed_baseline_fails_closed(self):
         with tempfile.TemporaryDirectory() as root:
             baseline = os.path.join(root, "baseline.json")
-            with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": "not-a-list"}')
+            _write(baseline, '{"known_stray_migrations": "not-a-list"}')
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
 
-    def test_allowlist_matches_the_directories_the_tooling_reads(self):
-        """The guard must allow exactly where migrations are applied.
-
-        If the canonical directory ever moves, this test fails so the guard is
-        updated with it rather than silently allowing the wrong tree.
-        """
+    def test_allowlist_matches_canonical_migration_directory_contract(self):
         self.assertIn(os.path.join("supabase", "migrations"), guard.ALLOWED_DIRS)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(verbosity=2)

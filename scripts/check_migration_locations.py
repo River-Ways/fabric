@@ -57,6 +57,13 @@ DEFAULT_BASELINE = os.path.join("scripts", "migration_location_baseline.json")
 # generated output. Skipped so the scan stays cheap and deterministic.
 SKIP_DIR_NAMES = {".git", "node_modules", "dist", "build", "coverage", ".venv", "__pycache__"}
 
+# The one pre-existing stray was explicitly reviewed as a temporary exception.
+# Pin the exception in code: editing the JSON baseline alone must not whitelist
+# another migration or silently replace the reviewed path.
+REVIEWED_BASELINE_STRAYS = (
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql",
+)
+
 
 def find_stray_sql(root: str) -> list[str]:
     """Return repo-relative paths of ``*.sql`` files outside ALLOWED_DIRS."""
@@ -93,6 +100,12 @@ def load_baseline(path: str) -> list[str] | None:
     entries = data.get("known_stray_migrations") if isinstance(data, dict) else None
     if not isinstance(entries, list) or any(not isinstance(x, str) for x in entries):
         raise BaselineError(f"baseline {path} must have a `known_stray_migrations` list of strings.")
+    if entries != list(REVIEWED_BASELINE_STRAYS):
+        raise BaselineError(
+            "baseline entries do not match the code-reviewed allowlist; "
+            "adding, replacing, or duplicating a baselined migration requires "
+            "a reviewed change to this checker"
+        )
     return entries
 
 
