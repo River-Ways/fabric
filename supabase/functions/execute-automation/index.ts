@@ -330,16 +330,19 @@ serve(async (req) => {
       })
     )
 
-    const successful = results.filter(r => 
-      r.status === 'fulfilled' && r.value && (r.value as {status: string}).status === 'success'
-    ).length
-    const failed = results.length - successful
+    const fulfilledResults = results
+      .filter((r): r is PromiseFulfilledResult<{ automation_id: string; status: string; error?: string }> => r.status === 'fulfilled')
+      .map(r => r.value)
+    const successful = fulfilledResults.filter(r => r.status === 'success').length
+    const failed = fulfilledResults.filter(r => r.status === 'failed').length + results.filter(r => r.status === 'rejected').length
+    const skipped = fulfilledResults.filter(r => r.status === 'skipped').length
 
     return new Response(
       JSON.stringify({
-        message: `Executed ${results.length} automations`,
+        message: `Processed ${results.length} automations`,
         successful,
         failed,
+        skipped,
         results,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
