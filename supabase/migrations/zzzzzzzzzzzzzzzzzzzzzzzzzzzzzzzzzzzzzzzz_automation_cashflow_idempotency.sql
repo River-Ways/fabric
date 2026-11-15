@@ -328,6 +328,17 @@ DECLARE
   v_max_retries integer;
   v_dead_lettered boolean;
   v_next_retry_at timestamptz;
+  v_target_identifier text;
+  v_recipient_count integer;
+  v_recipient_staff_id uuid;
+  v_recipient_user_id uuid;
+  v_assignee_id uuid;
+  v_channel_id uuid;
+  v_channel_count integer;
+  v_title text;
+  v_message text;
+  v_related_id uuid;
+  v_related_type text;
   v_status text := 'success';
   v_error text;
 BEGIN
@@ -404,6 +415,27 @@ BEGIN
 
   BEGIN
     IF v_automation.action_type = 'create_task' THEN
+      v_assignee_id := NULL;
+      v_target_identifier := NULLIF(v_automation.action_config->>'assignee_id', '');
+      IF v_target_identifier IS NOT NULL THEN
+        SELECT count(*) INTO v_recipient_count
+        FROM public.staff s
+        WHERE s.business_id = v_automation.business_id
+          AND (s.id::text = v_target_identifier OR s.user_id::text = v_target_identifier)
+          AND COALESCE(s.active, true)
+          AND COALESCE(s.is_active, true);
+        IF v_recipient_count <> 1 THEN
+          RAISE EXCEPTION 'Task assignee must resolve to one active staff member in the automation business'
+            USING ERRCODE = '42501';
+        END IF;
+        SELECT s.id INTO v_assignee_id
+        FROM public.staff s
+        WHERE s.business_id = v_automation.business_id
+          AND (s.id::text = v_target_identifier OR s.user_id::text = v_target_identifier)
+          AND COALESCE(s.active, true)
+          AND COALESCE(s.is_active, true);
+      END IF;
+
       INSERT INTO public.tasks(
         business_id, title, description, priority, assignee_id, status
       )
@@ -416,13 +448,70 @@ BEGIN
           '{{contact_name}}', COALESCE(p_trigger_event->>'contact_name', '')
         ),
         COALESCE(v_automation.action_config->>'priority', 'medium'),
-        NULLIF(v_automation.action_config->>'assignee_id', '')::uuid,
+        v_assignee_id,
         'todo'
       );
 
     ELSIF v_automation.action_type = 'send_notification' THEN
-      INSERT INTO public.automation_logs(automation_id, run_id, level, message, details)
-      VALUES (p_automation_id, v_run_id, 'info', 'Notification action accepted by SQL scheduler', v_automation.action_config);
+      v_target_identifier := COALESCE(
+        NULLIF(v_automation.action_config->>'user_id', ''),
+        NULLIF(v_automation.action_config->>'staff_id', ''),
+        NULLIF(p_trigger_event->>'user_id', ''),
+        NULLIF(p_trigger_event->>'staff_id', '')
+      );
+      IF v_target_identifier IS NULL THEN
+        RAISE EXCEPTION 'Notification automation requires a recipient in the same business'
+          USING ERRCODE = '22023';
+      END IF;
+
+      SELECT count(*) INTO v_recipient_count
+      FROM public.staff s
+      WHERE s.business_id = v_automation.business_id
+        AND (s.id::text = v_target_identifier OR s.user_id::text = v_target_identifier)
+        AND COALESCE(s.active, true)
+        AND COALESCE(s.is_active, true);
+      IF v_recipient_count <> 1 THEN
+        RAISE EXCEPTION 'Notification recipient must resolve to one active staff member in the automation business'
+          USING ERRCODE = '42501';
+      END IF;
+
+      SELECT s.user_id INTO v_recipient_user_id
+      FROM public.staff s
+      WHERE s.business_id = v_automation.business_id
+        AND (s.id::text = v_target_identifier OR s.user_id::text = v_target_identifier)
+        AND COALESCE(s.active, true)
+        AND COALESCE(s.is_active, true);
+
+      IF v_recipient_user_id IS NULL THEN
+        RAISE EXCEPTION 'Notification recipient has no authenticated user identity'
+          USING ERRCODE = '42501';
+      END IF;
+
+      v_title := COALESCE(NULLIF(v_automation.action_config->>'title', ''), 'Automation Update');
+      v_message := COALESCE(NULLIF(v_automation.action_config->>'message', ''), 'An automated update occurred.');
+      v_message := REPLACE(v_message, '{{deal_title}}', COALESCE(p_trigger_event->>'deal_title', ''));
+      v_message := REPLACE(v_message, '{{contact_name}}', COALESCE(p_trigger_event->>'contact_name', ''));
+      v_message := REPLACE(v_message, '{{value}}', COALESCE(p_trigger_event->>'value', '0'));
+      v_related_id := COALESCE(
+        NULLIF(p_trigger_event->>'deal_id', ''),
+        NULLIF(p_trigger_event->>'task_id', ''),
+        NULLIF(p_trigger_event->>'invoice_id', '')
+      )::uuid;
+      v_related_type := CASE
+        WHEN p_trigger_event ? 'deal_id' THEN 'deal'
+        WHEN p_trigger_event ? 'task_id' THEN 'task'
+        WHEN p_trigger_event ? 'invoice_id' THEN 'invoice'
+        ELSE NULL
+      END;
+
+      INSERT INTO public.notifications(
+        user_id, business_id, title, message, type, related_id, related_type
+      )
+      VALUES (
+        v_recipient_user_id, v_automation.business_id, v_title, v_message,
+        COALESCE(v_automation.action_config->>'type', 'automation'),
+        v_related_id, v_related_type
+      );
 
     ELSIF v_automation.action_type = 'add_to_cashflow' THEN
       INSERT INTO public.cashflow_entries(
@@ -448,19 +537,53 @@ BEGIN
       ON CONFLICT (source_automation_id, source_event_key) DO NOTHING;
 
     ELSIF v_automation.action_type = 'award_merit' THEN
+      v_target_identifier := COALESCE(
+        NULLIF(v_automation.action_config->>'staff_id', ''),
+        NULLIF(v_automation.action_config->>'user_id', ''),
+        NULLIF(p_trigger_event->>'staff_id', '')
+      );
+      SELECT count(*) INTO v_recipient_count
+      FROM public.staff s
+      WHERE s.business_id = v_automation.business_id
+        AND (s.id::text = v_target_identifier OR s.user_id::text = v_target_identifier)
+        AND COALESCE(s.active, true)
+        AND COALESCE(s.is_active, true);
+      IF v_recipient_count <> 1 THEN
+        RAISE EXCEPTION 'Merit recipient must resolve to one active staff member in the automation business'
+          USING ERRCODE = '42501';
+      END IF;
+      SELECT s.id INTO v_recipient_staff_id
+      FROM public.staff s
+      WHERE s.business_id = v_automation.business_id
+        AND (s.id::text = v_target_identifier OR s.user_id::text = v_target_identifier)
+        AND COALESCE(s.active, true)
+        AND COALESCE(s.is_active, true);
+
       INSERT INTO public.merit_entries(business_id, staff_id, points, reason, awarded_by)
       VALUES (
         v_automation.business_id,
-        (v_automation.action_config->>'staff_id')::uuid,
+        v_recipient_staff_id,
         (v_automation.action_config->>'points')::int,
         REPLACE(v_automation.action_config->>'reason', '{{deal_title}}', COALESCE(p_trigger_event->>'deal_title', '')),
         v_automation.created_by
       );
 
     ELSIF v_automation.action_type = 'post_to_chat' THEN
+      v_channel_id := NULLIF(v_automation.action_config->>'channel_id', '')::uuid;
+      SELECT count(*) INTO v_channel_count
+      FROM public.channels c
+      JOIN public.channel_members cm ON cm.channel_id = c.id
+      WHERE c.id = v_channel_id
+        AND c.business_id = v_automation.business_id
+        AND cm.staff_id = v_automation.created_by;
+      IF v_channel_count <> 1 THEN
+        RAISE EXCEPTION 'Automation creator must belong to a chat channel in the automation business'
+          USING ERRCODE = '42501';
+      END IF;
+
       INSERT INTO public.messages(channel_id, sender_id, content, message_type)
       VALUES (
-        (v_automation.action_config->>'channel_id')::uuid,
+        v_channel_id,
         v_automation.created_by,
         REPLACE(
           REPLACE(v_automation.action_config->>'message',
