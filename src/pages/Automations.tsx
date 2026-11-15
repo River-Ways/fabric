@@ -193,7 +193,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
   const runAutomation = async (automation: Automation) => {
     if (!businessId) { showToast('Select an active business first', 'error'); return }
     const { data, error } = await supabase.functions.invoke('execute-automation', {
-      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id || staff?.id }, automation_id: automation.id, business_id: businessId },
+      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id || staff?.id }, automation_id: automation.id, business_id: businessId, idempotency_key: crypto.randomUUID() },
     })
     if (error || data?.error) {
       showToast(data?.error || error?.message || 'Automation could not run', 'error')
