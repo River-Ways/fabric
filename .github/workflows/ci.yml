@@ -451,3 +451,5 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_engineering_governance.py'
       - name: Enforce repository engineering governance contract
         run: python3 scripts/governance/avenize_governance.py engineering
+      - name: Test security inventory parser and privilege evidence
+        run: python3 -m unittest discover -s tests -p 'test_security_inventory.py'
