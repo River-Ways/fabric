@@ -3616,7 +3616,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260902095000_restrict_event_and_transcript_rpc_access.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_meeting_transcript_save_explicit_business.sql",
       "frontend_referenced": false,
       "name": "save_transcript",
       "security_sensitive": true,
