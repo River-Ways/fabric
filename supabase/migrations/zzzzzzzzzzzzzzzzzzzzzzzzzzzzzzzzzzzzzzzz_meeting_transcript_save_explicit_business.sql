@@ -80,6 +80,7 @@ BEGIN
           FROM public.meeting_participants mp
           WHERE mp.meeting_id = m.id
             AND mp.staff_id = v_staff_id
+            AND mp.status IN ('invited', 'joined', 'left')
         )
       )
   ) THEN
