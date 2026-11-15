@@ -120,7 +120,7 @@ export default function RoleSettings() {
   }
 
   const deleteRole = async (roleId: string) => {
-    if (!businessId) return
+    if (!businessId || !isPrivileged) return
     if (!confirm('Delete this role? Staff with this role will lose access to associated tools.')) return
 
     setSaving(true)
@@ -304,7 +304,14 @@ export default function RoleSettings() {
                           {category.tools.map((toolKey) => {
                             const tool = TOOLS.find(t => t.key === toolKey)
                             const hasTool = role.tools.includes(toolKey)
-                            return (
+                            if (contextLoading) {
+    return <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">Verifying workspace access…</div>
+  }
+  if (!isPrivileged) {
+    return <div className="mx-auto max-w-2xl p-8 text-sm text-muted-foreground">Only a direct business owner or admin can manage roles and approval settings for this business.</div>
+  }
+
+  return (
                               <label
                                 key={toolKey}
                                 className="flex items-center gap-2 cursor-pointer hover:bg-black/10 p-1 rounded"
