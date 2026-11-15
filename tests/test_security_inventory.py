@@ -82,6 +82,7 @@ class SecurityInventoryTests(unittest.TestCase):
         result = security_inventory.classify(functions[0])
         self.assertTrue(result["secdef"])
         self.assertTrue(result["has_search_path"])
+        self.assertTrue(result["has_business_id"])
 
     def test_overloaded_function_declarations_remain_separate_textual_candidates(self):
         sql = """
