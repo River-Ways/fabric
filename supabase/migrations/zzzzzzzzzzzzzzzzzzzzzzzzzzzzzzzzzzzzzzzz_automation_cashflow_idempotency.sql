@@ -304,6 +304,97 @@ REVOKE ALL ON FUNCTION public.trigger_task_automation() FROM PUBLIC, anon, authe
 REVOKE ALL ON FUNCTION public.trigger_invoice_automation() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.trigger_staff_automation() FROM PUBLIC, anon, authenticated;
 
+-- Idempotent deal mutations use a transactional effect receipt. This protects
+-- non-additive automation actions (notably value_change) if a worker crashes
+-- after the deal update but before it marks the run successful.
+CREATE TABLE IF NOT EXISTS public.automation_effects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  automation_id uuid NOT NULL,
+  business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  effect_type text NOT NULL,
+  target_id uuid NOT NULL,
+  event_key text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT automation_effects_event_unique UNIQUE (automation_id, effect_type, event_key)
+);
+
+ALTER TABLE public.automation_effects ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.automation_effects FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.automation_effects TO service_role;
+
+CREATE OR REPLACE FUNCTION public.apply_automation_deal_update(
+  p_automation_id uuid,
+  p_business_id uuid,
+  p_deal_id uuid,
+  p_event_key text,
+  p_stage text DEFAULT NULL,
+  p_notes text DEFAULT NULL,
+  p_value_change numeric DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, extensions, auth, pg_temp
+AS $deal_update$
+DECLARE
+  v_automation_business_id uuid;
+  v_effect_id uuid;
+BEGIN
+  IF p_event_key IS NULL OR length(btrim(p_event_key)) = 0 OR length(p_event_key) > 200 THEN
+    RAISE EXCEPTION 'Deal automation update requires a stable event key'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF p_stage IS NULL AND p_notes IS NULL AND p_value_change IS NULL THEN
+    RAISE EXCEPTION 'Deal automation update has no fields to change'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT a.business_id INTO v_automation_business_id
+  FROM public.automations a
+  WHERE a.id = p_automation_id;
+
+  IF v_automation_business_id IS NULL OR v_automation_business_id <> p_business_id THEN
+    RAISE EXCEPTION 'Automation does not belong to the requested business'
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.automation_effects(
+    automation_id, business_id, effect_type, target_id, event_key
+  )
+  VALUES (p_automation_id, p_business_id, 'update_deal', p_deal_id, btrim(p_event_key))
+  ON CONFLICT (automation_id, effect_type, event_key) DO NOTHING
+  RETURNING id INTO v_effect_id;
+
+  IF v_effect_id IS NULL THEN
+    RETURN false;
+  END IF;
+
+  UPDATE public.deals
+     SET stage = COALESCE(p_stage, stage),
+         notes = COALESCE(p_notes, notes),
+         value = CASE
+           WHEN p_value_change IS NULL THEN value
+           ELSE COALESCE(value, 0) + p_value_change
+         END,
+         updated_at = now()
+   WHERE id = p_deal_id
+     AND business_id = p_business_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Deal not found in the automation business'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN true;
+END;
+$deal_update$;
+
+REVOKE ALL ON FUNCTION public.apply_automation_deal_update(uuid,uuid,uuid,text,text,text,numeric)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.apply_automation_deal_update(uuid,uuid,uuid,text,text,text,numeric)
+  TO service_role;
+
 -- The SQL executor is the canonical path for scheduled automations and retries.
 -- It claims a shared idempotency key before performing side effects. Event-driven
 -- deal/task/invoice/staff automations use the Edge path below; duplicate delivery
