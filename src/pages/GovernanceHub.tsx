@@ -5,7 +5,7 @@
 import { formatDate } from '../lib/format'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import {
   Shield, Brain, Repeat, Gauge, Database, BookOpen,
@@ -24,7 +24,7 @@ const TABS: { key: Tab; label: string; icon: any }[] = [
 ]
 
 export default function GovernanceHub() {
-  const { staff } = useAuth()
+  const { businessId, staffId: activeStaffId } = useExperienceContext()
   const dbState = useDbState()
   const [tab, setTab] = useState<Tab>('memory')
   return (
@@ -48,12 +48,12 @@ export default function GovernanceHub() {
         ))}
       </div>
 
-      {tab === 'memory' && <MemoryTab bid={staff?.business_id} />}
-      {tab === 'authority' && <AuthorityTab bid={staff?.business_id} staffId={staff?.id} />}
-      {tab === 'ai' && <AITab bid={staff?.business_id} />}
-      {tab === 'automation' && <AutomationTab bid={staff?.business_id} />}
-      {tab === 'convenience' && <ConvenienceTab bid={staff?.business_id} />}
-      {tab === 'continuity' && <ContinuityTab bid={staff?.business_id} />}
+      {tab === 'memory' && <MemoryTab bid={businessId} />}
+      {tab === 'authority' && <AuthorityTab bid={businessId} staffId={activeStaffId} />}
+      {tab === 'ai' && <AITab bid={businessId} />}
+      {tab === 'automation' && <AutomationTab bid={businessId} />}
+      {tab === 'convenience' && <ConvenienceTab bid={businessId} />}
+      {tab === 'continuity' && <ContinuityTab bid={businessId} />}
     </div>
   )
 }
