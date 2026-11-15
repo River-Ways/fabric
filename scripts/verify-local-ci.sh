@@ -228,6 +228,7 @@ if [ "$WITH_DB" = "1" ]; then
         52_business_search_explicit_business_scope
         53_meeting_transcript_explicit_business_rpc
         54_module_gate_direct_staff_contract
+        55_workspace_selection_business_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
