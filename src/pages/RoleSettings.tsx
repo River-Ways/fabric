@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useAuth } from '../lib/AuthContext'
-import { useActiveBusinessId } from '../lib/BusinessContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { TOOLS } from '../lib/useToolAccess'
@@ -29,8 +28,7 @@ const TOOL_CATEGORIES = [
 ]
 
 export default function RoleSettings() {
-  const { staff } = useAuth()
-  const businessId = useActiveBusinessId(staff)
+  const { businessId, isPrivileged, loading: contextLoading } = useExperienceContext()
   const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
@@ -48,18 +46,20 @@ export default function RoleSettings() {
     const generation = ++loadGenerationRef.current
     setRoles([])
     setApprovalCfg({ bypass_all_approvals: false, auto_approve_below: null })
-    if (!businessId) { setLoading(false); return }
+    if (contextLoading) { setLoading(true); return }
+    if (!businessId || !isPrivileged) { setLoading(false); return }
     void loadRoles()
     fetchBusinessApprovalConfig(businessId).then(c => {
       if (generation !== loadGenerationRef.current) return
       if (c) setApprovalCfg({ bypass_all_approvals: c.bypass_all_approvals, auto_approve_below: c.auto_approve_below })
     })
     return () => { loadGenerationRef.current += 1 }
-  }, [businessId])
+  }, [businessId, isPrivileged, contextLoading])
 
   const loadRoles = async () => {
     const generation = loadGenerationRef.current
-    if (!businessId) { setRoles([]); setLoading(false); return }
+    if (contextLoading) { setLoading(true); return }
+    if (!businessId || !isPrivileged) { setRoles([]); setLoading(false); return }
 
     setLoading(true)
     try {
@@ -93,7 +93,7 @@ export default function RoleSettings() {
   }
 
   const createRole = async () => {
-    if (!businessId || !newRoleName.trim()) return
+    if (!businessId || !isPrivileged || !newRoleName.trim()) return
 
     setSaving(true)
     try {
@@ -144,6 +144,7 @@ export default function RoleSettings() {
   }
 
   const toggleTool = async (roleId: string, toolKey: string, currentTools: string[]) => {
+    if (!businessId || !isPrivileged) return
     setSaving(true)
     try {
       const hasTool = currentTools.includes(toolKey)
@@ -365,7 +366,7 @@ export default function RoleSettings() {
           </div>
           <button
             onClick={async () => {
-              if (!businessId) return
+              if (!businessId || !isPrivileged) return
               setSavingApproval(true)
               try {
                 await saveBusinessApprovalConfig(businessId, approvalCfg)
