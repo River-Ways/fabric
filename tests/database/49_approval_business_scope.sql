@@ -225,4 +225,72 @@ BEGIN
 END
 $negative$;
 
+
+-- Organization membership is workspace scope, not an implicit HR/finance
+-- actor. Until an action-specific group-role contract is approved, group
+-- administrators without a direct active staff row in the target business
+-- must not be attributed as subsidiary approvers.
+DO $organization_actor_negative$
+DECLARE
+  v_actor uuid;
+BEGIN
+  INSERT INTO public.organizations (id, name)
+  VALUES ('e7000000-0000-7000-8000-000000000018', 'Foreign Approval Org')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO auth.users (id, email) VALUES
+    ('e7000000-0000-7000-8000-000000000015', 'group-admin-local@probe.test'),
+    ('e7000000-0000-7000-8000-000000000016', 'group-admin-foreign@probe.test'),
+    ('e7000000-0000-7000-8000-000000000017', 'group-admin-inactive@probe.test')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.organization_memberships (organization_id, user_id, role, is_active)
+  VALUES
+    ('e7000000-0000-7000-8000-000000000001',
+     'e7000000-0000-7000-8000-000000000015', 'group_admin', true),
+    ('e7000000-0000-7000-8000-000000000018',
+     'e7000000-0000-7000-8000-000000000016', 'group_admin', true),
+    ('e7000000-0000-7000-8000-000000000001',
+     'e7000000-0000-7000-8000-000000000017', 'group_admin', false)
+  ON CONFLICT (organization_id, user_id) DO UPDATE
+    SET role = EXCLUDED.role, is_active = EXCLUDED.is_active;
+
+  FOREACH v_actor IN ARRAY ARRAY[
+    'e7000000-0000-7000-8000-000000000015'::uuid,
+    'e7000000-0000-7000-8000-000000000016'::uuid,
+    'e7000000-0000-7000-8000-000000000017'::uuid
+  ] LOOP
+    PERFORM set_config(
+      'request.jwt.claims',
+      json_build_object('sub', v_actor, 'role', 'authenticated')::text,
+      false
+    );
+
+    BEGIN
+      PERFORM public.transition_leave_request(
+        'e7000000-0000-7000-8000-000000000013',
+        'approve',
+        'organization membership alone must not approve'
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % approved subsidiary leave', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE '42501' THEN
+        RAISE NOTICE 'PASS: organization-only actor % denied leave approval', v_actor;
+    END;
+
+    BEGIN
+      PERFORM public.approve_expense_claim(
+        'e7000000-0000-7000-8000-000000000014',
+        NULL,
+        'organization membership alone must not approve'
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % approved subsidiary expense', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE '42501' THEN
+        RAISE NOTICE 'PASS: organization-only actor % denied expense approval', v_actor;
+    END;
+  END LOOP;
+END
+$organization_actor_negative$;
+
 ROLLBACK;
