@@ -350,6 +350,7 @@ SET search_path = pg_catalog, public, extensions, auth, pg_temp
 AS $deal_update$
 DECLARE
   v_automation_business_id uuid;
+  v_automation_action_type text;
   v_effect_id uuid;
 BEGIN
   IF p_event_key IS NULL OR length(btrim(p_event_key)) = 0 OR length(p_event_key) > 200 THEN
@@ -362,12 +363,14 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  SELECT a.business_id INTO v_automation_business_id
+  SELECT a.business_id, a.action_type
+    INTO v_automation_business_id, v_automation_action_type
   FROM public.automations a
   WHERE a.id = p_automation_id;
 
-  IF v_automation_business_id IS NULL OR v_automation_business_id <> p_business_id THEN
-    RAISE EXCEPTION 'Automation does not belong to the requested business'
+  IF v_automation_business_id IS NULL OR v_automation_business_id <> p_business_id
+     OR v_automation_action_type IS DISTINCT FROM 'update_deal' THEN
+    RAISE EXCEPTION 'Automation does not authorize this deal update in the requested business'
       USING ERRCODE = '42501';
   END IF;
 
