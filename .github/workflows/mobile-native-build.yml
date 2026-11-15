@@ -29,6 +29,9 @@ on:
       - '.github/workflows/mobile-native-build.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: avenize-mobile-build
   cancel-in-progress: true
@@ -59,10 +62,11 @@ jobs:
       - name: Build web assets
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ github.event_name == 'pull_request' && '' || secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ github.event_name == 'pull_request' && '' || secrets.VITE_SUPABASE_ANON_KEY }}
 
       - name: Verify the build carries a real Supabase project (not the placeholder)
+        if: github.event_name != 'pull_request'
         run: node scripts/verify-native-bundle-env.mjs
 
       - name: Sync Capacitor
@@ -71,6 +75,7 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
       - name: Publish Android QA artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-android-debug
@@ -113,12 +118,14 @@ jobs:
           test -d ios/App/App.xcodeproj
           xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Publish iOS simulator artifact
+        if: github.event_name != 'pull_request'
         run: |
           mkdir -p ios-artifact
           APP_PATH="$(xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -showBuildSettings 2>/dev/null | awk -F' = ' '/TARGET_BUILD_DIR/ {print $2; exit}')/App.app"
           test -d "$APP_PATH"
           ditto "$APP_PATH" ios-artifact/Avenize.app
       - name: Publish iOS QA artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-ios-simulator
