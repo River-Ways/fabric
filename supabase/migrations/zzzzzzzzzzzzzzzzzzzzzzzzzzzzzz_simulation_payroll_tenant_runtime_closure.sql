@@ -22,11 +22,40 @@ BEGIN
      OR to_regprocedure('public.get_current_accessible_businesses()') IS NULL THEN
     RAISE EXCEPTION 'simulation payroll closure prerequisites are missing';
   END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM (VALUES
+      ('staff_contracts','staff_id'),
+      ('staff_contracts','salary_amount'),
+      ('staff_contracts','salary_frequency'),
+      ('staff_contracts','status'),
+      ('staff_contracts','start_date'),
+      ('staff_contracts','end_date'),
+      ('staff_contracts','created_at'),
+      ('staff','business_id'),
+      ('staff','is_active'),
+      ('staff','active')
+    ) AS required(table_name, column_name)
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM information_schema.columns c
+      WHERE c.table_schema = 'public'
+        AND c.table_name = required.table_name
+        AND c.column_name = required.column_name
+    )
+  ) THEN
+    RAISE EXCEPTION 'staff contract payroll schema does not match the reviewed contract model';
+  END IF;
+
+  PERFORM accessible.business_id
+  FROM public.get_current_accessible_businesses() AS accessible
+  LIMIT 0;
 END
 $preflight$;
 
 CREATE INDEX IF NOT EXISTS idx_staff_contracts_staff_status_dates
-  ON public.staff_contracts (staff_id, status, start_date DESC, created_at DESC);
+  ON public.staff_contracts (staff_id, status, start_date DESC, created_at DESC NULLS LAST);
 
 CREATE OR REPLACE FUNCTION public.assert_business_access(p_business_id uuid)
 RETURNS void
@@ -82,7 +111,7 @@ AS $function$
       AND sc.status = 'active'
       AND sc.start_date <= CURRENT_DATE
       AND (sc.end_date IS NULL OR sc.end_date >= CURRENT_DATE)
-    ORDER BY s.id, sc.start_date DESC, sc.created_at DESC, sc.id DESC
+    ORDER BY s.id, sc.start_date DESC, sc.created_at DESC NULLS LAST, sc.id DESC
   ),
   normalized AS (
     SELECT
@@ -339,7 +368,7 @@ BEGIN
         AND sc.start_date <= CURRENT_DATE
         AND (sc.end_date IS NULL OR sc.end_date >= CURRENT_DATE)
         AND sc.salary_amount >= 0
-      ORDER BY sc.start_date DESC, sc.created_at DESC, sc.id DESC
+      ORDER BY sc.start_date DESC, sc.created_at DESC NULLS LAST, sc.id DESC
       LIMIT 1;
 
       IF v_old_monthly IS NULL THEN
