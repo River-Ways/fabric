@@ -4,8 +4,8 @@ import { Plus, Search, Users, X, Sparkles } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
 import type { AvenizeCardKind } from '../components/ui/avenize-visual-cards'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useToast } from '../components/Toast'
 import { canCreate, canDelete } from '../lib/permissions'
 import FeatureSuggestions from '../components/FeatureSuggestions'
@@ -52,14 +52,14 @@ const STAGES = [
 ]
 
 export default function CRM() {
-  const { staff } = useAuth()
   const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const { role: businessRole, staffId: activeStaffId, loading: experienceLoading } = useExperienceContext()
   const { showToast } = useToast()
 
   // Role-aware permissions (UX only — RLS is the authority). A staff member
   // sees the pipeline but can't create/delete deals; a salesperson sees their
   // own deals emphasized. owner/admin/manager get the full CRM.
-  const role = staff?.active_role ?? staff?.role ?? 'staff'
+  const role = businessRole ?? 'staff'
   const canCreateDeal = canCreate(role, 'deals')
   const canDeleteDeal = canDelete(role, 'deals')
   
@@ -67,6 +67,7 @@ export default function CRM() {
   
   const isSalesIndividual = role === 'staff' || role === 'team_lead'
   const [mineOnly, setMineOnly] = useState(isSalesIndividual)
+  useEffect(() => { setMineOnly(isSalesIndividual) }, [isSalesIndividual])
 
   const [viewMode, setViewMode] = useState<ViewMode>('deals')
   const [searchQuery, setSearchQuery] = useState('')
@@ -81,20 +82,29 @@ export default function CRM() {
   const [newDealForm, setNewDealForm] = useState({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active' as Deal['stage'], notes: '' })
   const [newContactForm, setNewContactForm] = useState({ full_name: '', email: '', phone: '', company: '' })
 
-  const bid = activeBusinessId ?? staff?.business_id ?? null
+  const bid = activeBusinessId
 
   useEffect(() => {
+    if (businessLoading || experienceLoading) {
+      loadRequestId.current += 1
+      setDeals([])
+      setContacts([])
+      setEditingDeal(null)
+      setShowAddDeal(false)
+      setShowAddContact(false)
+      setLoading(true)
+      return
+    }
     if (bid) {
       void loadData()
-    } else if (!businessLoading) {
-      // Invalidate in-flight reads when the active workspace is cleared.
+    } else {
       loadRequestId.current += 1
       setDeals([])
       setContacts([])
       setLoading(false)
-      setLoadError('Choose a business workspace to use CRM.')
+      setLoadError('Choose a verified business workspace to use CRM.')
     }
-  }, [bid, businessLoading])
+  }, [bid, businessLoading, experienceLoading])
 
   const loadData = async () => {
     const requestId = ++loadRequestId.current
@@ -219,7 +229,7 @@ export default function CRM() {
 
   const filteredDeals = deals.filter(d =>
     (d.title?.toLowerCase().includes(searchQuery.toLowerCase()) || d.contact_name?.toLowerCase().includes(searchQuery.toLowerCase())) &&
-    (!mineOnly || d.assignee_id === staff?.id || d.owner_id === staff?.id)
+    (!mineOnly || d.assignee_id === activeStaffId || d.owner_id === activeStaffId)
   )
 
   const filteredContacts = contacts.filter(c =>
