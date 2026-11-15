@@ -118,11 +118,12 @@ def main():
     lines.append('|---|---|---|---|---|---|---|---|')
     for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
         g = sorted(grants.get(f['name'], set()))
+        grant_display = ', '.join(g) or ('none (revoked)' if f['name'] in revokes else 'default')
         lines.append(
             f"| `{f['name']}` | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
             f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{', '.join(g) or 'default'} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            f"{grant_display} | {', '.join(f['flags']) if f['flags'] else ''} |"
         )
     open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
 
@@ -136,6 +137,7 @@ def main():
     m.append('|---|---|---|---|---|---|')
     for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
         g = sorted(grants.get(f['name'], set()))
+        grant_display = ', '.join(g) or ('none (revoked)' if f['name'] in revokes else 'default')
         if f['public_ok']:
             cls, pri = 'PUBLIC_BY_DESIGN', 'documented'
         elif not f['guarded'] and f['has_bizid']:
@@ -145,7 +147,7 @@ def main():
         else:
             cls, pri = 'guarded', 'P2'
         m.append(f"| `{f['name']}` | {'yes' if f['has_bizid'] else ''} | "
-                 f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'default'} | {cls} | {pri} |")
+                 f"{'yes' if f['guarded'] else '**NO**'} | {grant_display} | {cls} | {pri} |")
     open('supabase/security/RPC_ATTACK_MATRIX.md', 'w').write('\n'.join(m) + '\n')
 
     print(f'scanned={len(funcs)} secdef={len(secdef)} flagged={len(flagged)} bizid_unguarded={len(bizid_unguarded)}')
