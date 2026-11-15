@@ -11,7 +11,10 @@ if (!/from\(['"]meetings['"]\).*?eq\(['"]business_id['"],\s*staff\.business_id\)
 if (!/select\(['"]id,business_id,staff_id['"]\)/.test(source) || !/meeting\.staff_id\s*!==\s*staff\.id/.test(source)) failures.push('transcription must identify and authorize the meeting organizer')
 if (!/from\(['"]meeting_participants['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq\(['"]staff_id['"],\s*staff\.id\)/s.test(source)) failures.push('non-organizer transcription requests must prove explicit staff participation')
 if (!/update\(\{transcript_status:\s*['"]processing['"]\}\)[\s\S]*?\.eq\(['"]business_id['"],\s*staff\.business_id\)[\s\S]*?\.or\(['"]transcript_status\.is\.null,transcript_status\.in\.\(none,queued,pending,failed\)['"]\)/.test(source)) failures.push('transcription must atomically claim an eligible meeting in the selected business')
-if (!/if\(saveError\)\s*\{[\s\S]*?transcript_status:\s*['"]failed['"][\s\S]*?return json/.test(source)) failures.push('failed transcript persistence must release the processing state')
+if (!/const markTranscriptFailed\s*=\s*async/.test(source)) failures.push('all failure paths must use the shared compare-and-set failure transition')
+if ((source.match(/markTranscriptFailed\(admin,meetingId,staff\.business_id\)/g) || []).length !== 3) failures.push('download, provider, and persistence failures must all use the tenant-scoped transition')
+if (!/\.eq\(['"]business_id['"],businessId\)[\s\S]*?\.eq\(['"]transcript_status['"],'processing'\)[\s\S]*?\.select\(['"]id['"]\)[\s\S]*?\.maybeSingle\(\)/.test(source)) failures.push('failure transition must be tenant-scoped, state-conditional, and verify an affected row')
+if (/update\(\{transcript_status:\s*['"]failed['"]\}\)[\s\S]{0,160}\.eq\(['"]id['"],meetingId\)(?![\s\S]{0,100}\.eq\(['"]business_id['"])/.test(source)) failures.push('unscoped failure status updates are forbidden')
 
 if (failures.length) {
   console.error('SECURITY: meeting transcription audit failed:')

@@ -4,6 +4,24 @@ import { resolveActiveStaffMembership } from '../_shared/active-business.ts'
 
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}})
 
+// Every failure transition is a compare-and-set against the exact tenant and
+// the processing state claimed by this invocation. This prevents a stale
+// request from overwriting a newer retry or a completed transcript.
+const markTranscriptFailed=async(admin:any,meetingId:string,businessId:string)=>{
+  const {data,error}=await admin.from('meetings')
+    .update({transcript_status:'failed'})
+    .eq('id',meetingId)
+    .eq('business_id',businessId)
+    .eq('transcript_status','processing')
+    .select('id')
+    .maybeSingle()
+  if(error||!data){
+    console.error('meeting transcription failure transition was not applied',{meetingId,businessId,error})
+    return false
+  }
+  return true
+}
+
 Deno.serve(async (req)=>{
   if(req.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}})
   if(req.method!=='POST') return json({error:'POST only'},405)
@@ -68,7 +86,7 @@ Deno.serve(async (req)=>{
 
   const {data:file,error:downloadError}=await admin.storage.from('meeting-recordings').download(storagePath)
   if(downloadError||!file) {
-    await admin.from('meetings').update({transcript_status:'failed'}).eq('id',meetingId).eq('business_id',staff.business_id).eq('transcript_status','processing').eq('business_id',staff.business_id).eq('transcript_status','processing')
+    await markTranscriptFailed(admin,meetingId,staff.business_id)
     return json({error:'Recording could not be read'},404)
   }
 
@@ -85,7 +103,7 @@ Deno.serve(async (req)=>{
   })
   const transcription=await transcriptionResponse.json().catch(()=>null)
   if(!transcriptionResponse.ok||!transcription?.text){
-    await admin.from('meetings').update({transcript_status:'failed'}).eq('id',meetingId)
+    await markTranscriptFailed(admin,meetingId,staff.business_id)
     return json({error:'Meeting transcription failed'},502)
   }
 
@@ -130,7 +148,7 @@ Deno.serve(async (req)=>{
     p_key_points:keyPoints,
   })
   if(saveError) {
-    await admin.from('meetings').update({transcript_status:'failed'}).eq('id',meetingId).eq('business_id',staff.business_id).eq('transcript_status','processing')
+    await markTranscriptFailed(admin,meetingId,staff.business_id)
     return json({error:'Transcript was generated but could not be stored'},500)
   }
 
