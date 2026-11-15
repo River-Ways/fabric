@@ -1,5 +1,17 @@
 -- Financial automation actions must be idempotent across pg_net retries,
 -- scheduler retries and repeated delivery of the same source event.
+ALTER TABLE public.automation_runs
+  ADD COLUMN IF NOT EXISTS idempotency_key text;
+
+ALTER TABLE public.automation_runs
+  DROP CONSTRAINT IF EXISTS automation_runs_status_check;
+ALTER TABLE public.automation_runs
+  ADD CONSTRAINT automation_runs_status_check
+  CHECK (status IN ('running', 'success', 'failed', 'skipped'));
+
+CREATE UNIQUE INDEX IF NOT EXISTS automation_runs_automation_idempotency_uidx
+  ON public.automation_runs(automation_id, idempotency_key);
+
 ALTER TABLE public.cashflow_entries
   ADD COLUMN IF NOT EXISTS source_automation_id uuid,
   ADD COLUMN IF NOT EXISTS source_event_key text;
