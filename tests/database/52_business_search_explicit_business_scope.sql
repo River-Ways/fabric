@@ -77,7 +77,8 @@ BEGIN
   END IF;
 
   IF position('GET_CURRENT_ACCESSIBLE_BUSINESSES' IN upper(pg_get_functiondef('public.business_search(text,text[],integer,uuid)'::regprocedure))) = 0
-     OR position('GET_CURRENT_STAFF' IN upper(pg_get_functiondef('public.business_search(text,text[],integer,uuid)'::regprocedure))) > 0 THEN
+     OR position('GET_CURRENT_STAFF' IN upper(pg_get_functiondef('public.business_search(text,text[],integer,uuid)'::regprocedure))) > 0
+     OR position('ANY(P_TYPES)' IN upper(pg_get_functiondef('public.business_search(text,text[],integer,uuid)'::regprocedure))) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: business_search does not use the explicit accessible-business boundary';
   END IF;
 
