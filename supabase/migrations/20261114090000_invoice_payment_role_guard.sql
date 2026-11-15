@@ -22,6 +22,8 @@ DECLARE
   v_new_balance NUMERIC(12,2);
   v_new_status TEXT;
   v_payment_id UUID;
+  v_method TEXT;
+  v_ref TEXT;
 BEGIN
   SELECT * INTO v_staff FROM public.get_current_staff();
 
@@ -45,23 +47,29 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'INVOICE_NOT_FOUND');
   END IF;
 
-  IF p_amount IS NULL OR p_amount <= 0 THEN
+  IF p_amount IS NULL OR p_amount <= 0 OR p_amount > 9999999999.99 THEN
     RETURN jsonb_build_object('ok', false, 'error', 'INVALID_AMOUNT');
   END IF;
 
-  IF NULLIF(BTRIM(p_reference), '') IS NOT NULL THEN
+  v_method := LOWER(BTRIM(COALESCE(p_payment_method, 'manual')));
+  IF v_method NOT IN ('manual', 'cash', 'bank_transfer', 'card', 'paystack', 'flutterwave', 'transfer', 'pos', 'other') THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'INVALID_PAYMENT_METHOD');
+  END IF;
+  v_ref := NULLIF(LEFT(BTRIM(COALESCE(p_reference, '')), 255), '');
+
+  IF v_ref IS NOT NULL THEN
     SELECT id, amount, payment_method, reference
       INTO v_existing
       FROM public.payments
      WHERE business_id = v_bid
        AND invoice_id = p_invoice_id
-       AND reference = BTRIM(p_reference)
+       AND reference = v_ref
      ORDER BY date DESC, id DESC
      LIMIT 1;
 
     IF FOUND THEN
       IF v_existing.amount IS DISTINCT FROM p_amount
-         OR v_existing.payment_method IS DISTINCT FROM p_payment_method THEN
+         OR v_existing.payment_method IS DISTINCT FROM v_method THEN
         RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_REFERENCE_CONFLICT');
       END IF;
 
@@ -99,8 +107,8 @@ BEGIN
     business_id, invoice_id, amount, payment_method, reference, date
   )
   VALUES (
-    v_bid, p_invoice_id, p_amount, p_payment_method,
-    NULLIF(BTRIM(p_reference), ''), CURRENT_DATE
+    v_bid, p_invoice_id, p_amount, v_method,
+    v_ref, CURRENT_DATE
   )
   RETURNING id INTO v_payment_id;
 
@@ -112,6 +120,8 @@ BEGIN
     'status', v_new_status
   );
 EXCEPTION
+  WHEN unique_violation THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'DUPLICATE_PAYMENT_REFERENCE');
   WHEN OTHERS THEN
     RAISE NOTICE 'record_invoice_payment failed: %', SQLERRM;
     RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_RECORD_FAILED');
