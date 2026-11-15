@@ -226,7 +226,9 @@ export function useTeamLimit(businessIdOverride?: string | null) {
       supabase.from('business_entitlements').select('team_limit')
         .eq('business_id', businessId).maybeSingle(),
       supabase.from('staff').select('*', { count: 'exact', head: true })
-        .eq('business_id', businessId),
+        .eq('business_id', businessId)
+        .or('active.is.null,active.eq.true')
+        .or('is_active.is.null,is_active.eq.true'),
     ]).then(([ent, members]) => {
       if (cancelled) return
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
