@@ -25,7 +25,7 @@ GUARD_PATTERNS = [
 def split_functions(sql):
     """Extract candidate function bodies; SQL parsing is intentionally approximate."""
     funcs = []
-    pattern = (r'CREATE\s+OR\s+REPLACE\s+FUNCTION\s+'
+    pattern = (r'CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+'
                r'(?:public\.)?([a-zA-Z_][\w]*)\s*\(([^)]*)\)')
     for match in re.finditer(pattern, sql, re.IGNORECASE):
         name, params = match.group(1), match.group(2)
