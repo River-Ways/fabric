@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock3, GitBranch, Loader2, RotateCcw, Send, ShieldCheck, Sparkles, Square, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
-import { useActiveBusinessId } from '../lib/BusinessContext'
+import { useExperienceContext } from '../lib/useExperienceContext'
 import { useToast } from '../components/Toast'
 import {
   approveSarahAction,
@@ -191,8 +190,7 @@ function PlanCard({
 }
 
 export default function AskAvenize() {
-  const { staff } = useAuth()
-  const businessId = useActiveBusinessId(staff)
+  const { staff, businessId, loading: contextLoading } = useExperienceContext()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -213,34 +211,22 @@ export default function AskAvenize() {
   const busy = isAiMessageBusy(messages[messages.length - 1]?.state ?? 'complete')
 
   const loadApprovals = useCallback(async () => {
-    if (!businessId || !staff?.user_id) {
+    if (contextLoading) return
+    if (!businessId || !staff?.id || !staff.user_id) {
       setPendingApprovals([])
       return
     }
     const requestedBusinessId = businessId
-    const { data: activeStaff } = await supabase
-      .from('staff')
-      .select('id')
-      .eq('user_id', staff.user_id)
-      .eq('business_id', businessId)
-      .eq('active', true)
-      .eq('is_active', true)
-      .maybeSingle()
-    if (businessIdRef.current !== requestedBusinessId) return
-    if (!activeStaff?.id) {
-      setPendingApprovals([])
-      return
-    }
     const { data } = await supabase
       .from('sarah_action_runs')
       .select('id,requester_id,question,node_id,action_type,action_payload,risk,status,expires_at,created_at')
       .eq('business_id', businessId)
       .eq('status', 'awaiting_approval')
-      .neq('requester_id', activeStaff.id)
+      .neq('requester_id', staff.id)
       .order('created_at', { ascending: true })
       .limit(20)
     if (businessIdRef.current === requestedBusinessId) setPendingApprovals((data ?? []) as PendingApproval[])
-  }, [businessId, staff?.user_id])
+  }, [businessId, staff?.id, staff?.user_id, contextLoading])
 
   useEffect(() => {
     const requestedBusinessId = businessId
@@ -248,7 +234,9 @@ export default function AskAvenize() {
     inFlight.current = null
     setHistoryLoaded(false)
     setMessages([])
-    if (!businessId || !staff?.user_id) {
+    setPendingApprovals([])
+    if (contextLoading) return
+    if (!businessId || !staff?.id || !staff.user_id) {
       setPendingApprovals([])
       setHistoryLoaded(true)
       return
@@ -278,7 +266,7 @@ export default function AskAvenize() {
         setHistoryLoaded(true)
       })
     void loadApprovals()
-  }, [businessId, staff?.user_id, loadApprovals])
+  }, [businessId, staff?.id, staff?.user_id, contextLoading, loadApprovals])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -347,7 +335,7 @@ export default function AskAvenize() {
     const requestedBusinessId = businessId
     const q = question.trim()
     if (!q || inFlight.current) return
-    if (!businessId) { showToast('Select an active business before asking Sarah.', 'error'); return }
+    if (contextLoading || !businessId || !staff?.id) { showToast('Sarah requires a verified direct staff membership in the selected business.', 'error'); return }
     setInput('')
 
     const assistantIndex = { current: -1 }
@@ -452,6 +440,13 @@ export default function AskAvenize() {
   }
 
   const openObject = (object: BusinessObject) => navigate(object.route || businessObjectRoute(object.type, null))
+
+  if (contextLoading) {
+    return <div className="flex min-h-[40vh] items-center justify-center text-sm text-[var(--av-text-muted)]">Verifying Sarah's workspace access…</div>
+  }
+  if (!businessId || !staff?.id) {
+    return <div className="mx-auto max-w-2xl p-8 text-sm text-[var(--av-text-muted)]">Sarah's operational actions require a direct staff membership in the selected business. Use Organization for subsidiary structure and oversight.</div>
+  }
 
   return (
     <div className="max-w-2xl mx-auto p-4 md:p-6 flex flex-col av-full-height av-full-height-app">
