@@ -215,6 +215,10 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_staff_lifecycle_business_scope
+        46_invite_member_kind_business_scope
+        47_approval_business_scope
+        48_target_resource_authorization_scope
         24_sso_provider_lookup_return
         47_approval_business_scope
         49_meeting_transcript_status_contract
