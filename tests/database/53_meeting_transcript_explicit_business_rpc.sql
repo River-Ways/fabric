@@ -18,9 +18,11 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: transcript RPC does not enforce caller, tenant and claim state';
   END IF;
   IF position('LIMIT 1' IN upper(v_definition)) > 0
+     OR position('meeting_participants' IN v_definition) = 0
+     OR position('m.staff_id = v_staff_id' IN v_definition) = 0
      OR position('COALESCE(s.active, true)' IN v_definition) = 0
      OR position('COALESCE(s.is_active, true)' IN v_definition) = 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: transcript RPC uses arbitrary membership or drops legacy active-flag semantics';
+    RAISE EXCEPTION 'TEST FAIL: transcript RPC lacks organizer/participant authorization, uses arbitrary membership, or drops legacy active-flag semantics';
   END IF;
 
   RAISE NOTICE 'PASS: transcript RPC requires caller identity, exact meeting tenant and processing claim';
