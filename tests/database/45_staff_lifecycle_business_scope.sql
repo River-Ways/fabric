@@ -65,6 +65,57 @@ BEGIN
 END
 $fixture$;
 
+-- Legacy NULL/NULL activity flags are active by the canonical membership
+-- contract. Explicit false remains inactive. The accessible-business resolver
+-- must agree with get_current_membership() rather than hiding the workspace.
+DO $nullable_flags$
+DECLARE
+  v_membership_active boolean;
+  v_accessible_count integer;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e5000000-0000-5000-8000-000000000004', 'role', 'authenticated')::text,
+    false
+  );
+
+  UPDATE public.staff
+     SET active = NULL, is_active = NULL
+   WHERE id = 'e5000000-0000-5000-8000-000000000007';
+
+  SELECT is_active INTO v_membership_active
+  FROM public.get_current_membership()
+  WHERE business_id = 'e5000000-0000-5000-8000-000000000002';
+  IF v_membership_active IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy NULL/NULL staff flags were not treated as active by get_current_membership';
+  END IF;
+
+  SELECT count(*) INTO v_accessible_count
+  FROM public.get_current_accessible_businesses()
+  WHERE business_id = 'e5000000-0000-5000-8000-000000000002'
+    AND access_reason = 'direct_membership';
+  IF v_accessible_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: accessible-business resolver hid a legacy NULL/NULL direct membership';
+  END IF;
+
+  UPDATE public.staff
+     SET active = false, is_active = false
+   WHERE id = 'e5000000-0000-5000-8000-000000000007';
+
+  SELECT count(*) INTO v_accessible_count
+  FROM public.get_current_accessible_businesses()
+  WHERE business_id = 'e5000000-0000-5000-8000-000000000002'
+    AND access_reason = 'direct_membership';
+  IF v_accessible_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: explicitly deactivated staff remained in accessible-business results';
+  END IF;
+
+  UPDATE public.staff
+     SET active = true, is_active = true
+   WHERE id = 'e5000000-0000-5000-8000-000000000007';
+END
+$nullable_flags$;
+
 -- Structural assertions: neither RPC may authorize from an arbitrary staff row.
 DO $contract$
 DECLARE
