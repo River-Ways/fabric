@@ -24,15 +24,26 @@ export interface WorkspaceSelectionState {
   isToolSelected: (tool: string) => boolean
 }
 
-function readCache(userId: string, businessId: string): { selectedTools: string[]; selectionCompleted: boolean } | null {
+function readCache(
+  userId: string,
+  businessId: string,
+  legacyHomeBusinessId?: string | null,
+): { selectedTools: string[]; selectionCompleted: boolean } | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY(userId, businessId))
+    let raw = localStorage.getItem(STORAGE_KEY(userId, businessId))
+    // Migrate the former user-only cache only for the user's original home
+    // business; never apply that old selection to a different subsidiary.
+    if (!raw && businessId === legacyHomeBusinessId) {
+      raw = localStorage.getItem(`avenize_workspace_selection_${userId}`)
+    }
     if (!raw) return null
     const parsed = JSON.parse(raw)
-    return {
+    const value = {
       selectedTools: Array.isArray(parsed.selectedTools) ? parsed.selectedTools : [],
       selectionCompleted: !!parsed.selectionCompleted,
     }
+    if (businessId === legacyHomeBusinessId) writeCache(userId, businessId, value.selectedTools, value.selectionCompleted)
+    return value
   } catch {
     return null
   }
@@ -73,7 +84,7 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
     let cancelled = false
     setLoadedKey('')
     setLoading(true)
-    const cached = readCache(userId, businessId)
+    const cached = readCache(userId, businessId, staff?.business_id)
     if (cached) {
       setSelectedToolsState(cached.selectedTools)
       setSelectionCompletedState(cached.selectionCompleted)
@@ -138,7 +149,7 @@ export function useWorkspaceSelection(): WorkspaceSelectionState {
     })()
 
     return () => { cancelled = true }
-  }, [userId, businessId, selectionKey, businessLoading, activeStaffLoading, activeStaff?.id])
+  }, [userId, businessId, selectionKey, businessLoading, activeStaffLoading, activeStaff?.id, staff?.business_id])
 
   const persist = useCallback(async (tools: string[], completed: boolean) => {
     if (!userId || !businessId || !hasDirectStaffIdentityForBusiness(activeStaff, businessId)) return
