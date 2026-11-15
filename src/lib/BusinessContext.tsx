@@ -107,7 +107,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     const list = await loadAccessible(refreshUserId)
     if (userIdRef.current !== refreshUserId) return
     setAccessible(list)
-    if (activeBusinessId && !list.some(b => b.business_id === activeBusinessId)) {
+    if (!activeBusinessId || !list.some(b => b.business_id === activeBusinessId)) {
       setActiveBusinessId(list.some(b => b.business_id === defaultBid) ? defaultBid : list[0]?.business_id ?? null)
     }
   }, [loadedUserId, activeBusinessId, defaultBid])
@@ -160,6 +160,13 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const visibleAccessible = contextReady ? accessible : []
   const visibleActiveBusinessId = contextReady ? activeBusinessId : null
   const visibleLoading = Boolean(userId) && (!contextReady || loading)
+
+  // Audit events snapshot the active tenant at enqueue time. Updating this
+  // whenever the verified workspace changes prevents delayed writes from
+  // being attributed to a different subsidiary after a switch.
+  useEffect(() => {
+    auditLogger.setBusinessContext(visibleActiveBusinessId, userId)
+  }, [visibleActiveBusinessId, userId])
 
   const value = useMemo<BusinessContextValue>(() => ({
     activeBusinessId: visibleActiveBusinessId,
