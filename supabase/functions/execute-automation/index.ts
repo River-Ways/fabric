@@ -270,8 +270,11 @@ async function executeSendNotification(
     throw new Error('No target user specified for notification')
   }
 
+  const { data: recipient } = await supabase.from('staff').select('id').eq('user_id', targetUserId).eq('business_id', automation.business_id).eq('active', true).eq('is_active', true).maybeSingle()
+  if (!recipient) throw new Error('Notification recipient must be an active staff member of the automation business')
+
   const { error } = await supabase.from('notifications').insert({
-    user_id: targetUserId,
+    user_id: targetUserId || (await supabase.from('staff').select('user_id').eq('id', recipient.id).single()).data?.user_id,
     business_id: automation.business_id,
     title: notificationTitle,
     message: notificationMessage,
@@ -299,11 +302,17 @@ async function executeCreateTask(
   const taskTitle = interpolate(config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`, payload)
   const taskDescription = interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
+  const assigneeId = config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null
+  if (assigneeId) {
+    const { data: assignee } = await supabase.from('staff').select('id').eq('id', assigneeId).eq('business_id', automation.business_id).eq('active', true).eq('is_active', true).maybeSingle()
+    if (!assignee) throw new Error('Task assignee must be an active staff member of the automation business')
+  }
+
   const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
     title: taskTitle,
     description: taskDescription,
-    assignee_id: config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null,
+    assignee_id: assigneeId,
     due_date: config.due_date || getDefaultDueDate(automation.trigger_type),
     priority: config.priority || 'medium',
     status: 'todo',
@@ -325,6 +334,8 @@ async function executePostToChat(
   const message = interpolate(config.message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
   const channelId = config.channel_id || (payload.channel_id as string)
   if (!channelId) throw new Error('No target channel for chat action')
+  const { data: channel } = await supabase.from('channels').select('id').eq('id', channelId).eq('business_id', automation.business_id).maybeSingle()
+  if (!channel) throw new Error('Chat channel must belong to the automation business')
   const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
   if (!membership) throw new Error('Automation owner is not a member of the selected channel')
   const { error } = await supabase.from('messages').insert({
@@ -346,10 +357,13 @@ async function executeAwardMerit(
     reason?: string
   }
 
-  const targetUserId = (payload.user_id || payload.staff_id) as string
-  if (!targetUserId) {
-    throw new Error('No target user for merit award')
-  }
+  const targetStaffId = payload.staff_id as string | undefined
+  const targetUserId = payload.user_id as string | undefined
+  if (!targetStaffId && !targetUserId) throw new Error('No target user for merit award')
+  let recipientQuery = supabase.from('staff').select('id').eq('business_id', automation.business_id).eq('active', true).eq('is_active', true)
+  recipientQuery = targetStaffId ? recipientQuery.eq('id', targetStaffId) : recipientQuery.eq('user_id', targetUserId)
+  const { data: recipient } = await recipientQuery.maybeSingle()
+  if (!recipient) throw new Error('Merit recipient must be an active staff member of the automation business')
 
   const { error } = await supabase.from('recognition').insert({
     user_id: targetUserId,
