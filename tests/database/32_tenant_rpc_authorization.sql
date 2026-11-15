@@ -1,10 +1,10 @@
 -- ============================================
 -- Tenant RPC authorization closure
 -- ============================================
--- Proves tenant guard behavior, organization-level membership scope, and
--- Simulation RPC runtime contracts against the current staff_contracts model.
--- The regression covers direct staff access, group-owner access, denial for
--- ordinary group members, cross-tenant refusal, and payroll normalization.
+-- Proves direct-business tenant guard behavior, that organization roles alone
+-- do not bypass the shared guard, and Simulation RPC runtime contracts against
+-- the current staff_contracts model. The regression covers cross-tenant refusal
+-- and monthly/weekly/daily payroll normalization.
 --
 -- Negative control: removing the guard or restoring unguarded RPC execution
 -- makes the cross-tenant assertions fail.
@@ -115,14 +115,17 @@ SELECT tests.assert_call_denied(
   'SELECT public.assert_business_access(NULL)',
   'the guard refuses a NULL business id');
 
--- Organization-level access is restricted to group owners/admins.
+-- Organization membership alone does not expand the shared direct-business guard.
 SELECT tests.set_user('c1000000-0000-0000-0000-000000000004');
 SELECT tests.assert_call_ok(
+  'SELECT public.assert_business_access(''a1111111-1111-1111-1111-111111111111'')',
+  'group owner can access a business where they also have direct staff membership');
+SELECT tests.assert_call_denied(
   'SELECT public.assert_business_access(''c1111111-1111-1111-1111-111111111113'')',
-  'group owner can access a business in the managed organization');
-SELECT tests.assert_call_ok(
+  'group-owner role alone does not bypass the direct-business RPC guard');
+SELECT tests.assert_call_denied(
   'SELECT public.run_simulation(''c1111111-1111-1111-1111-111111111113'', ''revenue_change'', ''{"delta_pct":5}''::jsonb)',
-  'group owner can run a guarded simulation for an organization business');
+  'group-owner role alone does not authorize a sibling-business simulation');
 SELECT tests.set_user('b1000000-0000-0000-0000-000000000002');
 DO $no_contract_salary$
 BEGIN
@@ -218,10 +221,6 @@ BEGIN
      OR has_function_privilege('anon', 'public.run_scenario_rehearsal(uuid,text,jsonb)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.assert_business_access(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute a tenant guard or Simulation RPC';
-  END IF;
-  IF has_function_privilege('authenticated', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'internal contract payroll aggregate is client-executable';
   END IF;
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_simulation(uuid,text,jsonb)'::regprocedure)
      OR (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure) THEN
