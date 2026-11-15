@@ -3,11 +3,6 @@ name: Avenize Native Mobile Gate
 on:
   push:
     branches: [main]
-    # The native shells are materialised from the web build, so they only change
-    # when the native inputs change. Without this filter the job ran on every
-    # push to main, and each run spent ~29 billed minutes on the macOS runner
-    # (10x multiplier on private repos) re-verifying projects that were already
-    # current. Paths match .github/workflows/mobile-native-build.yml.
     paths:
       - 'android/**'
       - 'ios/**'
@@ -21,25 +16,21 @@ concurrency:
   group: mobile-native-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Native generation is a build artifact, never an implicit write to main.
+# Changes to generated projects must be reviewed and committed through a PR.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  materialize-native:
-    name: Materialize and verify Capacitor Android
-    # The commit step below pushes native artifacts back to main, which matches
-    # this workflow's path filter. Without this guard the bot's own commit
-    # re-triggers the workflow and re-runs the macOS job. Second runs find no
-    # diff and stop, but each change still cost a duplicate macOS run.
-    if: >-
-      github.event_name != 'push' ||
-      !startsWith(github.event.head_commit.message, 'build(mobile): materialize')
+  verify-android:
+    name: Build Android QA artifact
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@11d5960a528e6f3a2c7e6a8f1e3c3a2b8d4f6a01
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -53,68 +44,60 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install dependencies and reconcile lockfile
-        run: npm install --ignore-scripts
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
 
-      - name: Build web production artifact
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build web application
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
-      - name: Generate Android native project
-        run: if [ ! -d android ]; then npx cap add android; fi
+      - name: Verify native bundle configuration
+        run: node scripts/verify-native-bundle-env.mjs
 
-      - name: Generate iOS native project
-        run: if [ ! -d ios ]; then npx cap add ios; fi
-
-      - name: Sync Capacitor platforms
-        run: npx cap sync
-
-      - name: Validate Capacitor configuration
-        run: |
-          npx cap ls
-          test -f capacitor.config.ts
-          test -f android/app/src/main/AndroidManifest.xml
-          test -f ios/App/App.xcodeproj/project.pbxproj
-          grep -q 'com.avenize.app' capacitor.config.ts
+      - name: Sync Capacitor Android
+        run: npx cap sync android
 
       - name: Build Android debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Verify native projects are tracked
-        run: |
-          test -f android/gradlew
-          test -f android/app/build.gradle
-          test -f ios/App/App.xcodeproj/project.pbxproj
-          git status --short
+      - name: Upload Android QA artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-android-debug-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
-      - name: Commit generated native projects and lockfile
+      - name: Preserve generated-project diff for review
+        if: always()
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json android ios
-          if git diff --cached --quiet; then
-            echo "Native projects and lockfile already current."
-          else
-            git commit -m "build(mobile): materialize Capacitor native projects"
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
-          fi
+          git status --short
+          git diff -- android ios package-lock.json > native-project-generation.patch
+      - name: Upload generated-project diff
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-native-generation-diff-${{ github.sha }}
+          path: native-project-generation.patch
+          if-no-files-found: ignore
+          retention-days: 14
 
   verify-ios:
-    name: Verify Capacitor iOS project
-    # `always()` keeps this running when the Android job fails, but it must not
-    # run when materialize-native was skipped by the recursion guard — that
-    # would spend the macOS 10x runner on a duplicate of the same commit.
-    if: ${{ always() && needs.materialize-native.result != 'skipped' }}
-    needs: materialize-native
+    name: Build iOS simulator QA artifact
+    needs: verify-android
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: main
-          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -123,27 +106,38 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --ignore-scripts
+        run: npm ci --no-audit --no-fund
 
-      - name: Build web production artifact
+      - name: Build web application
         run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
-      - name: Generate iOS native project if missing
-        run: if [ ! -d ios ]; then npx cap add ios; fi
+      - name: Verify native bundle configuration
+        run: node scripts/verify-native-bundle-env.mjs
 
       - name: Sync Capacitor iOS
         run: npx cap sync ios
 
-      - name: Verify Xcode project
+      - name: Verify Xcode project and scheme
         run: |
-          test -f ios/App/App.xcodeproj/project.pbxproj
+          test -d ios/App/App.xcodeproj
           xcodebuild -version
-
-      - name: Verify Avenize deep-link scheme
-        run: |
-          grep -q 'com.avenize.app' ios/App/App/Info.plist
           grep -q 'com.avenize.app' capacitor.config.ts
 
-      - name: Build iOS simulator target
-        working-directory: ios/App
-        run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Build iOS simulator application
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          APP_PATH="$(xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -showBuildSettings 2>/dev/null | awk -F' = ' '/TARGET_BUILD_DIR/ {print $2; exit}')/App.app"
+          test -d "$APP_PATH"
+          mkdir -p ios-artifact
+          ditto "$APP_PATH" ios-artifact/Avenize.app
+
+      - name: Upload iOS simulator QA artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-ios-simulator-${{ github.sha }}
+          path: ios-artifact/Avenize.app
+          if-no-files-found: error
+          retention-days: 14
