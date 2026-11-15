@@ -2346,7 +2346,6 @@ export async function searchTranscripts(
       p_query: query,
       p_limit: limit,
       p_business_id: businessId ?? null,
-      p_business_id: businessId ?? null,
     })
     if (error) {
       console.warn('[meetings] search transcripts failed:', error.message)
@@ -3290,6 +3289,7 @@ export async function businessSearch(
       p_query: query,
       p_types: types ?? null,
       p_limit: limit,
+      p_business_id: businessId ?? null,
     })
     if (error) return null
     return (data as BusinessSearchResult) ?? null
