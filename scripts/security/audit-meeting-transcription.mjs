@@ -16,6 +16,12 @@ if ((source.match(/markTranscriptFailed\(admin,meetingId,staff\.business_id\)/g)
 if (!/\.eq\(['"]business_id['"],businessId\)[\s\S]*?\.eq\(['"]transcript_status['"],'processing'\)[\s\S]*?\.select\(['"]id['"]\)[\s\S]*?\.maybeSingle\(\)/.test(source)) failures.push('failure transition must be tenant-scoped, state-conditional, and verify an affected row')
 if (/update\(\{transcript_status:\s*['"]failed['"]\}\)[\s\S]{0,160}\.eq\(['"]id['"],meetingId\)(?![\s\S]{0,100}\.eq\(['"]business_id['"])/.test(source)) failures.push('unscoped failure status updates are forbidden')
 
+
+if (!/userClient\\.rpc\\(['"]save_transcript['"]/.test(source)) failures.push('transcript persistence must use the authenticated caller context')
+if (!/p_business_id:\\s*staff\\.business_id/.test(source)) failures.push('transcript persistence must pass the resolved business explicitly')
+if (/admin\\.rpc\\(['"]save_transcript['"]/.test(source)) failures.push('service-role transcript RPC calls bypass the caller identity contract')
+if (/update\\(\\{transcript_status:\\s*['"]completed['"]/.test(source)) failures.push('completion must be committed by the guarded transcript RPC')
+
 if (failures.length) {
   console.error('SECURITY: meeting transcription audit failed:')
   failures.forEach((failure) => console.error('- ' + failure))
