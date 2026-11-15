@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
-import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
+import { useActiveBusinessId, useActiveStaff } from './BusinessContext'
+import { hasDirectStaffIdentityForBusiness } from './toolAccessPolicy'
 import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
 
@@ -87,9 +88,9 @@ export function useExperienceContext(): ExperienceContext {
   const { staff: authStaff } = useAuth()
   const businessId = useActiveBusinessId(authStaff)
   const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
-  const { accessibleBusinesses } = useBusiness()
-  const activeAccessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role ?? (businessId === authStaff?.business_id ? authStaff?.role : null)
-  const staff = activeStaff ?? (businessId === authStaff?.business_id ? authStaff : null)
+  const hasDirectStaffIdentity = hasDirectStaffIdentityForBusiness(activeStaff, businessId)
+  const activeAccessRole = hasDirectStaffIdentity ? activeStaff?.role ?? null : null
+  const staff = hasDirectStaffIdentity ? activeStaff : null
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<BusinessProfile | null>(
@@ -142,7 +143,7 @@ export function useExperienceContext(): ExperienceContext {
   }, [businessId])
 
   const role = (activeAccessRole ?? null) as Staff['role'] | null
-  const isPrivileged = ['owner', 'admin', 'group_owner', 'group_admin'].includes(role || '')
+  const isPrivileged = role === 'owner' || role === 'admin'
   const companySize = profile?.companySize ?? 0
 
   // active = authorized ∩ selected. If the user hasn't curated (or cleared),
@@ -156,9 +157,9 @@ export function useExperienceContext(): ExperienceContext {
   const complexity = deriveComplexity(companySize, activeTools.length)
 
   const isToolActive = (key: ToolKey) =>
-    (isPrivileged || authorizedTools.includes(key)) &&
+    authorizedTools.includes(key) &&
     (!selectionCompleted || selectedTools.length === 0 || selectedTools.includes(key))
-  const isToolAuthorized = (key: ToolKey) => isPrivileged || authorizedTools.includes(key)
+  const isToolAuthorized = (key: ToolKey) => authorizedTools.includes(key)
 
   return {
     staff,
