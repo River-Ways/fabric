@@ -137,7 +137,8 @@ DECLARE
   v_headcount integer := COALESCE(((COALESCE(p_inputs, '{}'::jsonb)->>'headcount_change')::integer), 0);
   v_salary numeric := 0;
   v_average_annual_salary numeric;
-  v_active_contracts integer := 0;
+  v_priced_contracts integer := 0;
+  v_active_staff_count integer := 0;
   v_unmodeled_contracts integer := 0;
   v_customers numeric;
   v_projected_revenue numeric;
@@ -154,7 +155,7 @@ BEGIN
   WHERE business_id = p_business_id;
 
   SELECT monthly_payroll, average_annual_salary, staff_with_salary, unmodeled_contracts
-  INTO v_payroll, v_average_annual_salary, v_active_contracts, v_unmodeled_contracts
+  INTO v_payroll, v_average_annual_salary, v_priced_contracts, v_unmodeled_contracts
   FROM public.internal_business_contract_payroll(p_business_id);
 
   v_salary := GREATEST(
@@ -167,7 +168,7 @@ BEGIN
   );
 
   SELECT COUNT(*)::integer
-  INTO v_active_contracts
+  INTO v_active_staff_count
   FROM public.staff
   WHERE business_id = p_business_id
     AND COALESCE(is_active, active, true) = true;
@@ -194,8 +195,8 @@ BEGIN
   ELSIF p_scenario = 'headcount_change' THEN
     v_capacity := GREATEST(
       0,
-      1 + (v_headcount / GREATEST(1, (
-        SELECT COUNT(*) FROM public.staff
+      1 + (v_headcount::numeric / GREATEST(1, (
+        SELECT COUNT(*)::numeric FROM public.staff
         WHERE business_id = p_business_id
           AND COALESCE(is_active, active, true) = true
       ))) * 0.25
@@ -221,8 +222,8 @@ BEGIN
       'average_order_value_minor', v_aov,
       'marketing_spend_minor', v_marketing,
       'monthly_payroll_minor', v_payroll,
-      'active_staff_count', v_active_contracts,
-      'active_salary_contract_count', v_active_contracts,
+      'active_staff_count', v_active_staff_count,
+      'active_salary_contract_count', v_priced_contracts,
       'unmodeled_salary_contract_count', v_unmodeled_contracts
     ),
     'projected', jsonb_build_object(
