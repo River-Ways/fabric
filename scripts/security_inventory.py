@@ -96,8 +96,13 @@ def main():
         sql = open(path, encoding='utf-8', errors='replace').read()
         for gm in re.finditer(r'GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+TO\s+([^;]+);', sql, re.IGNORECASE):
             grants.setdefault(gm.group(1), set()).update(r.strip() for r in gm.group(2).split(','))
-        for rm in re.finditer(r'REVOKE\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+FROM\s+([^;]+);', sql, re.IGNORECASE):
+        for rm in re.finditer(r'REVOKE\s+(?:EXECUTE|ALL)\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+FROM\s+([^;]+);', sql, re.IGNORECASE):
             revokes.setdefault(rm.group(1), set()).update(r.strip() for r in rm.group(2).split(','))
+
+    # Apply explicit revocations after collecting grants across the ledger.
+    # Without this subtraction, an obsolete grant remains visible forever.
+    for function_name, revoked_roles in revokes.items():
+        grants.setdefault(function_name, set()).difference_update(revoked_roles)
 
     secdef = [f for f in funcs if f['secdef']]
     flagged = [f for f in funcs if f['flags']]
