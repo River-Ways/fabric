@@ -285,6 +285,7 @@ async function executePostApprovalActions(request: ApprovalRequest) {
           .from('expense_claims')
           .update({ status: 'approved' })
           .eq('id', request.entity_id)
+          .eq('business_id', request.business_id)
         if (error) throw error
       }
       break
@@ -294,6 +295,7 @@ async function executePostApprovalActions(request: ApprovalRequest) {
           .from('leave_requests')
           .update({ status: 'approved' })
           .eq('id', request.entity_id)
+          .eq('business_id', request.business_id)
         if (error) throw error
       }
       break
@@ -303,6 +305,7 @@ async function executePostApprovalActions(request: ApprovalRequest) {
           .from('purchase_orders')
           .update({ status: 'approved' })
           .eq('id', request.entity_id)
+          .eq('business_id', request.business_id)
         if (error) throw error
       }
       break
@@ -312,6 +315,7 @@ async function executePostApprovalActions(request: ApprovalRequest) {
           .from('invoices')
           .update({ status: 'approved' })
           .eq('id', request.entity_id)
+          .eq('business_id', request.business_id)
         if (error) throw error
       }
       break
@@ -327,6 +331,7 @@ async function executePostRejectionActions(request: ApprovalRequest) {
           .from('expense_claims')
           .update({ status: 'rejected' })
           .eq('id', request.entity_id)
+          .eq('business_id', request.business_id)
         if (error) throw error
       }
       break
@@ -336,6 +341,7 @@ async function executePostRejectionActions(request: ApprovalRequest) {
           .from('leave_requests')
           .update({ status: 'rejected' })
           .eq('id', request.entity_id)
+          .eq('business_id', request.business_id)
         if (error) throw error
       }
       break
@@ -345,6 +351,7 @@ async function executePostRejectionActions(request: ApprovalRequest) {
           .from('purchase_orders')
           .update({ status: 'rejected' })
           .eq('id', request.entity_id)
+          .eq('business_id', request.business_id)
         if (error) throw error
       }
       break
