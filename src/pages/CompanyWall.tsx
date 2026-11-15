@@ -5,10 +5,10 @@
 
 import { formatDate } from '../lib/format'
 import type { StaffVisibleBirthday } from '../lib/staffColumns'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import {
@@ -32,8 +32,10 @@ function daysUntilBirthday(row: StaffVisibleBirthday) {
 }
 
 export default function CompanyWall() {
-  const { staff } = useAuth()
-  const bid = staff?.business_id
+  const { activeStaff, businessId: bid, loading: activeStaffLoading } = useActiveStaff()
+  const { loading: businessLoading } = useBusiness()
+  const businessIdRef = useRef<string | null>(bid)
+  businessIdRef.current = bid
   const dbState = useDbState()
   const { showToast } = useToast()
   const [searchParams] = useSearchParams()
@@ -45,19 +47,25 @@ export default function CompanyWall() {
   const [newPollQ, setNewPollQ] = useState('')
   const [newPollOpts, setNewPollOpts] = useState('Yes\nNo')
 
-  useEffect(() => { loadFeed(); loadPolls() }, [bid])
+  useEffect(() => {
+    if (businessLoading || activeStaffLoading) { setLoading(true); return }
+    if (!bid || !activeStaff?.id) { setFeed([]); setPolls([]); setLoading(false); return }
+    void loadFeed(); void loadPolls()
+  }, [bid, activeStaff?.id, businessLoading, activeStaffLoading])
 
   async function loadFeed() {
-    if (!bid) return
+    if (!bid || !activeStaff?.id) return
+    const requestedBusinessId = bid
     setLoading(true)
     const [rec, ann, ev, people] = await Promise.allSettled([
-      supabase.from('recognition').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
-      supabase.from('events').select('*').order('start_date', { ascending: true }).limit(20),
+      supabase.from('recognition').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(20),
+      supabase.from('announcements').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(20),
+      supabase.from('events').select('*').eq('business_id', bid).order('start_date', { ascending: true }).limit(20),
       // Birthdays come from a projection that returns month/day only; the raw
       // date_of_birth column is not readable by ordinary members.
-      supabase.rpc('staff_visible_birthdays'),
+      supabase.rpc('staff_visible_birthdays', { p_business_id: bid }),
     ])
+    if (businessIdRef.current !== requestedBusinessId) return
     const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
     const items: any[] = []
     pick(rec).forEach((r: any) => items.push({ kind: 'recognition', date: r.created_at, data: r }))
@@ -74,25 +82,27 @@ export default function CompanyWall() {
   }
 
   async function loadPolls() {
-    if (!bid) return
-    const { data } = await supabase.from('polls').select('*').order('created_at', { ascending: false }).limit(10)
-    setPolls(data || [])
+    if (!bid || !activeStaff?.id) return
+    const requestedBusinessId = bid
+    const { data } = await supabase.from('polls').select('*').eq('business_id', bid).order('created_at', { ascending: false }).limit(10)
+    if (businessIdRef.current === requestedBusinessId) setPolls(data || [])
   }
 
   async function vote(pollId: string, option: string) {
+    if (!activeStaff?.id || !bid) return
     const { error } = await supabase.from('poll_votes').upsert({
-      poll_id: pollId, option, voter_id: staff?.id, business_id: bid,
+      poll_id: pollId, option, voter_id: activeStaff.id, business_id: bid,
     })
     if (error) { showToast('Could not record vote', 'error'); return }
     showToast('Vote recorded', 'success'); loadPolls()
   }
 
   async function createPoll() {
-    if (!newPollQ.trim() || !bid) return
+    if (!newPollQ.trim() || !bid || !activeStaff?.id) return
     const options = newPollOpts.split('\n').map(o => o.trim()).filter(Boolean)
     if (options.length < 2) { showToast('Add at least two options', 'error'); return }
     const { error } = await supabase.from('polls').insert({
-      question: newPollQ.trim(), options, created_by: staff?.id, business_id: bid, status: 'open',
+      question: newPollQ.trim(), options, created_by: activeStaff.id, business_id: bid, status: 'open',
     })
     if (error) { showToast('Could not create poll', 'error'); return }
     setNewPollQ(''); showToast('Poll posted', 'success'); loadPolls()
@@ -107,6 +117,13 @@ export default function CompanyWall() {
     { k: 'events', label: 'Events', icon: CalendarDays },
     { k: 'polls', label: 'Polls', icon: Vote },
   ] as const
+
+  if (businessLoading || activeStaffLoading) {
+    return <div className="flex min-h-[40vh] items-center justify-center text-sm text-[var(--av-text-muted)]">Loading selected company…</div>
+  }
+  if (!activeStaff?.id || !bid) {
+    return <div className="mx-auto max-w-2xl p-8 text-sm text-[var(--av-text-muted)]">Company Wall requires a direct staff membership in the selected business.</div>
+  }
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
