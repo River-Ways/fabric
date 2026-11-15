@@ -152,3 +152,11 @@ A PR description is an author report until its evidence is independently reprodu
 - Test execution: NOT RUN. The latest exact-head CI run `43576058978` returned 15 jobs with zero steps and no runner assignment; security/CodeQL jobs also report zero steps. This is infrastructure execution failure, not a code pass or a security finding.
 - The PR remains draft and unmerged. No generated reports were regenerated because the generator could not be executed. No database/catalog access, privilege changes, production activity, or main-branch changes occurred.
 - Next: obtain a real execution environment for Python tests and generator run; then reconcile surfaced statements and inspect PostgreSQL 15/17 catalogs in an isolated database before making any authorization change.
+
+
+## SEC-01 catalog verification artifact — 2026-11-15
+
+- Added `tests/database/security_effective_rpc_privileges.sql`, a read-only PostgreSQL catalog evidence query intended for isolated PostgreSQL 15 and 17 rehearsals.
+- It reports SECURITY DEFINER functions/procedures by full PostgreSQL identity arguments; effective EXECUTE and schema USAGE separately for `anon`, `authenticated`, and `service_role`; direct routine ACL entries including PUBLIC; schema USAGE ACL entries; role memberships; and default routine privileges for future objects.
+- The query deliberately performs SELECTs only. It does not alter grants or roles and must not be run against production as part of this workstream.
+- Source-level review only. SQL execution, PG15/17 compatibility, result reconciliation, and independent review remain NOT VERIFIED because no runner/database execution environment is currently available.
