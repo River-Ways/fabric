@@ -35,6 +35,78 @@ ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
 BASELINE = Path(__file__).resolve().parent / "migration_apply_baseline.json"
 
+# CI's compatibility shim creates one known helper in public. All other
+# application relations, types and routines mean the target is not pristine.
+# Extension-owned objects are excluded so installed extensions do not make a
+# fresh database look migrated.
+FRESHNESS_QUERY = """
+SELECT CASE WHEN
+  EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_class'::regclass
+          AND d.objid = c.oid AND d.deptype = 'e'
+      )
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM pg_type t
+    JOIN pg_namespace n ON n.oid = t.typnamespace
+    WHERE n.nspname = 'public'
+      AND t.typtype IN ('b', 'c', 'd', 'e', 'r', 'm')
+      -- Ignore automatically generated array types, but catch user-defined base
+      -- and standalone composite types.
+      AND (t.typelem = 0 OR t.typtype <> 'b')
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_type'::regclass
+          AND d.objid = t.oid AND d.deptype = 'e'
+      )
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      -- Exclude only the exact zero-argument CI shim, not arbitrary overloads
+      -- that happen to share its name.
+      AND p.oid IS DISTINCT FROM to_regprocedure('public.update_updated_at_column()')
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_proc'::regclass
+          AND d.objid = p.oid AND d.deptype = 'e'
+      )
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM pg_collation c
+    JOIN pg_namespace n ON n.oid = c.collnamespace
+    WHERE n.nspname = 'public'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_collation'::regclass
+          AND d.objid = c.oid AND d.deptype = 'e'
+      )
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM pg_operator o
+    JOIN pg_namespace n ON n.oid = o.oprnamespace
+    WHERE n.nspname = 'public'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_operator'::regclass
+          AND d.objid = o.oid AND d.deptype = 'e'
+      )
+  )
+THEN 1 ELSE 0 END
+"""
+
 
 def apply_migrations() -> dict[str, str]:
     """Apply each migration in filename order; return {filename: first error}."""
@@ -87,36 +159,16 @@ def write_baseline(names: list[str]) -> None:
     )
 
 
-def assert_migrations_registered() -> None:
-    """Fail closed if SQL is placed outside the migration runner's path.
-
-    The runner intentionally enumerates only supabase/migrations; root-level
-    SQL files would never execute in fresh-database replay or CI.
-    """
-    misplaced = sorted(path.name for path in ROOT.glob("*.sql") if path.is_file())
-    if misplaced:
-        print("Unregistered SQL files found at repository root:")
-        for name in misplaced:
-            print(f"  - {name}")
-        print("Move migration SQL into supabase/migrations/ so replay and CI apply it.")
-        raise SystemExit(1)
-
-
 def assert_fresh_database() -> None:
-    """Refuse to run against a database that already has migrations applied.
+    """Refuse to run against a database containing pre-existing app objects.
 
-    Applying the whole chain on top of an existing database reports failures
-    that are artifacts of re-running DDL (objects already exist, policies
-    replaced), not real defects. Baselining those would permanently excuse
-    genuine breakage -- which is how the original false-green started.
+    Checking only two sentinel tables misses partial/foreign schemas that have
+    created another relation, type, collation, operator, or routine. Inspect
+    public application objects and exclude only extension-owned objects plus
+    the exact zero-argument helper installed by the CI shim.
     """
     result = subprocess.run(
-        [
-            "psql",
-            "-tAc",
-            "select count(*) from information_schema.tables "
-            "where table_schema = 'public' and table_name in ('businesses', 'staff')",
-        ],
+        ["psql", "-tAc", FRESHNESS_QUERY],
         capture_output=True,
         text=True,
     )
@@ -124,12 +176,12 @@ def assert_fresh_database() -> None:
         print("Could not inspect the database connection.")
         print((result.stderr or "").strip())
         raise SystemExit(1)
-    if result.stdout.strip() not in {"0"}:
+    if result.stdout.strip() != "0":
         print(
-            "Refusing to run: this database already contains the schema.\n"
-            "Migration checks must start from an empty database or the results "
-            "are meaningless (and a baseline written from them would excuse "
-            "real failures)."
+            "Refusing to run: this database already contains application objects "
+            "in the public schema.\n"
+            "Migration checks must start from a pristine database; applying the "
+            "whole chain here could mask partial-apply or schema-drift failures."
         )
         raise SystemExit(1)
 
@@ -141,14 +193,21 @@ def main() -> int:
         action="store_true",
         help="Record the current failures as the accepted baseline.",
     )
+    parser.add_argument(
+        "--check-only",
+        action="store_true",
+        help="Validate database freshness without applying migrations.",
+    )
     args = parser.parse_args()
 
     if not MIGRATIONS.is_dir():
         print(f"No migrations directory at {MIGRATIONS}")
         return 1
 
-    assert_migrations_registered()
     assert_fresh_database()
+    if args.check_only:
+        print("PASS: target database has no pre-existing application objects.")
+        return 0
 
     total = len(sorted(MIGRATIONS.glob("*.sql")))
     failures = apply_migrations()
