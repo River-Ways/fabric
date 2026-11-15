@@ -383,8 +383,12 @@ DECLARE
   v_visible integer;
 BEGIN
   IF NOT has_table_privilege('authenticated', 'public.payroll_runs', 'SELECT')
-     OR NOT has_table_privilege('authenticated', 'public.payroll_items', 'SELECT') THEN
-    RAISE EXCEPTION 'TEST BLOCKED: authenticated SELECT grants missing; payroll RLS not exercised';
+     OR NOT has_table_privilege('authenticated', 'public.payroll_items', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'public.payroll_runs', 'INSERT') THEN
+    RAISE EXCEPTION 'TEST BLOCKED: required payroll SELECT/parent INSERT grants missing; payroll RLS not exercised';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.payroll_items', 'INSERT') THEN
+    RAISE EXCEPTION 'TEST FAIL: direct payroll_items INSERT privilege was not revoked';
   END IF;
 
   FOREACH v_actor IN ARRAY ARRAY[
@@ -411,6 +415,30 @@ BEGIN
     IF v_visible <> 0 THEN
       RAISE EXCEPTION 'TEST FAIL: organization-only actor % can read subsidiary payroll lines', v_actor;
     END IF;
+
+    BEGIN
+      PERFORM public.add_payroll_item(
+        'e7000000-0000-7000-8000-000000000020',
+        'e7000000-0000-7000-8000-000000000009',
+        100000
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % added a subsidiary payroll item', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE '42501' THEN
+        RAISE NOTICE 'PASS: organization-only actor % denied payroll item RPC', v_actor;
+    END;
+
+    BEGIN
+      PERFORM public.transition_payroll_run(
+        'e7000000-0000-7000-8000-000000000020',
+        'calculate',
+        NULL
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % transitioned a subsidiary payroll run', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE '42501' THEN
+        RAISE NOTICE 'PASS: organization-only actor % denied payroll transition RPC', v_actor;
+    END;
 
     BEGIN
       INSERT INTO public.payroll_runs (
