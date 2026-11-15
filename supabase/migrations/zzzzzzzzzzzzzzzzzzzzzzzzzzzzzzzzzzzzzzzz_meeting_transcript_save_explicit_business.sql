@@ -1,14 +1,12 @@
--- Make transcript persistence explicitly tenant-bound and caller-authenticated.
--- The former seven-argument RPC selected an arbitrary current staff row and
--- the Edge Function called it with service_role, for which auth.uid() is NULL.
--- Replace it with an eight-argument contract that requires the selected
--- business and validates the caller's direct active staff membership.
+-- Repair transcript persistence so it uses the authenticated caller and
+-- derives tenant scope from the exact meeting being processed.
+-- The previous implementation selected an arbitrary row from get_current_staff()
+-- with LIMIT 1 and the Edge Function invoked it through service_role. That
+-- combination failed for service-role calls and was ambiguous for multi-business
+-- users. The replacement checks auth.uid() against the meeting's own business.
 
-DROP FUNCTION IF EXISTS public.save_transcript(uuid, text, text, integer, jsonb, text, text[]);
-
-CREATE FUNCTION public.save_transcript(
+CREATE OR REPLACE FUNCTION public.save_transcript(
   p_meeting_id uuid,
-  p_business_id uuid,
   p_full_text text,
   p_language text DEFAULT 'en',
   p_duration_seconds integer DEFAULT NULL,
@@ -22,6 +20,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
 AS $function$
 DECLARE
+  v_business_id uuid;
   v_staff_count integer;
   v_transcript_id uuid;
   v_summary_id uuid;
@@ -33,33 +32,30 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
-  IF p_business_id IS NULL THEN
-    RAISE EXCEPTION 'Selected business is required' USING ERRCODE = '22023';
+  -- Lock only the requested meeting in its current processing state.
+  SELECT m.business_id
+    INTO v_business_id
+  FROM public.meetings m
+  WHERE m.id = p_meeting_id
+    AND m.transcript_status = 'processing'
+  FOR UPDATE;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Meeting is not processing' USING ERRCODE = '42501';
   END IF;
 
+  -- Resolve membership against the meeting's own business. Never choose an
+  -- arbitrary first membership for users who belong to multiple businesses.
   SELECT count(*)
     INTO v_staff_count
   FROM public.staff s
   WHERE s.user_id = auth.uid()
-    AND s.business_id = p_business_id
+    AND s.business_id = v_business_id
     AND COALESCE(s.active, true)
     AND COALESCE(s.is_active, true);
 
   IF v_staff_count <> 1 THEN
-    RAISE EXCEPTION 'A single active staff membership in the selected business is required'
-      USING ERRCODE = '42501';
-  END IF;
-
-  -- Lock the exact meeting and require the state claimed by this invocation.
-  PERFORM 1
-  FROM public.meetings m
-  WHERE m.id = p_meeting_id
-    AND m.business_id = p_business_id
-    AND m.transcript_status = 'processing'
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Meeting is not processing in the selected business'
+    RAISE EXCEPTION 'A single active staff membership in the meeting business is required'
       USING ERRCODE = '42501';
   END IF;
 
@@ -111,7 +107,7 @@ BEGIN
          transcript = p_full_text,
          summary = NULLIF(p_summary, '')
    WHERE id = p_meeting_id
-     AND business_id = p_business_id
+     AND business_id = v_business_id
      AND transcript_status = 'processing';
   GET DIAGNOSTICS v_updated = ROW_COUNT;
 
@@ -122,7 +118,7 @@ BEGIN
 
   BEGIN
     PERFORM public.emit_business_event(
-      p_business_id,
+      v_business_id,
       'meeting_transcribed',
       p_meeting_id,
       jsonb_build_object('transcript_id', v_transcript_id, 'segments', v_segment_index)
@@ -138,27 +134,25 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.save_transcript(uuid, uuid, text, text, integer, jsonb, text, text[]) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.save_transcript(uuid, uuid, text, text, integer, jsonb, text, text[]) TO authenticated;
+-- This function now requires auth.uid(); do not leave the former service-role
+-- execution grant in place.
+REVOKE ALL ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) FROM PUBLIC, service_role;
+GRANT EXECUTE ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) TO authenticated;
 
 DO $verify$
 DECLARE
   v_definition text;
 BEGIN
   SELECT pg_get_functiondef(
-    'public.save_transcript(uuid,uuid,text,text,integer,jsonb,text,text[])'::regprocedure
+    'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])'::regprocedure
   ) INTO v_definition;
 
   IF position('auth.uid()' IN v_definition) = 0
-     OR position('p_business_id' IN v_definition) = 0
+     OR position('s.business_id = v_business_id' IN v_definition) = 0
      OR position('transcript_status = ''processing''' IN v_definition) = 0
      OR position('COALESCE(s.active, true)' IN v_definition) = 0
      OR position('COALESCE(s.is_active, true)' IN v_definition) = 0 THEN
-    RAISE EXCEPTION 'save_transcript explicit-business authorization contract is incomplete';
-  END IF;
-
-  IF to_regprocedure('public.save_transcript(uuid,text,text,integer,jsonb,text,text[])') IS NOT NULL THEN
-    RAISE EXCEPTION 'legacy implicit-business save_transcript overload still exists';
+    RAISE EXCEPTION 'save_transcript caller and tenant authorization contract is incomplete';
   END IF;
 END
 $verify$;

@@ -143,7 +143,6 @@ Deno.serve(async (req)=>{
   // the exact selected business before writing transcript data.
   const {data:saved,error:saveError}=await userClient.rpc('save_transcript',{
     p_meeting_id:meetingId,
-    p_business_id:staff.business_id,
     p_full_text:String(transcription.text),
     p_language:String(transcription.language||'en'),
     p_duration_seconds:Math.round(durationSeconds),
