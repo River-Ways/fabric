@@ -295,15 +295,17 @@ serve(async (req) => {
             .eq('id', runId)
           if (completeError) throw completeError
 
-          await Promise.resolve(supabase.rpc('increment_automation_stats', {
-            auto_id: automation.id,
-            run_duration: duration,
-          })).catch(() => {
-            supabase.from('automations').update({
-              run_count: automation.run_count + 1,
-              last_run_at: new Date().toISOString(),
-            }).eq('id', automation.id)
-          })
+          if (status === 'success') {
+            await Promise.resolve(supabase.rpc('increment_automation_stats', {
+              auto_id: automation.id,
+              run_duration: duration,
+            })).catch(() => {
+              supabase.from('automations').update({
+                run_count: automation.run_count + 1,
+                last_run_at: new Date().toISOString(),
+              }).eq('id', automation.id)
+            })
+          }
 
           return { automation_id: automation.id, status, error: errorMessage }
         } catch (error) {
