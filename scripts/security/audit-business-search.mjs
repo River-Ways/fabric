@@ -30,6 +30,9 @@ if (!/p_business_id:\s*businessId\s*\?\?\s*null/.test(wrapper)
   || !/businessSearch\(q,\s*undefined,\s*20,\s*activeBusinessId\)/.test(palette)) {
   failures.push('Command Palette must send the selected business to the search RPC')
 }
+if (!/filtered_hits AS \(SELECT \* FROM hits WHERE p_types IS NULL OR type = ANY\(p_types\)\)/i.test(migration)) {
+  failures.push('business_search must honor the requested entity-type allowlist')
+}
 if (!/p_business_id:\s*staff\.business_id/.test(ask)) {
   failures.push('Ask Avenize entity search must send the selected business')
 }
