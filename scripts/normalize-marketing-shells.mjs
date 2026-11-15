@@ -19,7 +19,7 @@ const roots = [
 ]
 const pages = []
 for (const root of roots) {
-  pages.push(...await walkFiles(root, (_file, entry) => entry.name === 'index.html', { ignoreMissing: true }))
+  pages.push(...await walkFiles(root, (_file, entry) => entry.name === 'index.html', { ignoreMissing: true, includeNonFiles: false }))
 }
 
 const header = `<header class="nav site-header"><div class="wrap navin"><a class="brand site-brand" href="/" aria-label="Avenize home">Avenize</a><nav class="navlinks site-navlinks" aria-label="Main navigation"><a href="/features/crm">Platform</a><a href="/pricing">Pricing</a><a href="/security">Security</a><a href="/answers">Answers</a><a href="/login">Sign in</a><a class="button site-header-cta" href="/signup">Get started</a></nav></div></header>`
