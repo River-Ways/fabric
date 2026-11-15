@@ -1,11 +1,22 @@
 -- Workspace curation is per user AND business. The original user-only
 -- uniqueness rule predates multi-business workspaces and causes a selection in
 -- one subsidiary to overwrite the user's selection in another.
-ALTER TABLE public.user_workspace_selections
-  DROP CONSTRAINT IF EXISTS user_workspace_selections_user_key;
-
 DO $constraint$
+DECLARE
+  v_constraint record;
 BEGIN
+  -- Different historical paths used the same one-column uniqueness rule with
+  -- slightly different generated names. Remove every exact user-only key.
+  FOR v_constraint IN
+    SELECT conname
+    FROM pg_constraint
+    WHERE conrelid = 'public.user_workspace_selections'::regclass
+      AND contype = 'u'
+      AND pg_get_constraintdef(oid) = 'UNIQUE (user_id)'
+  LOOP
+    EXECUTE format('ALTER TABLE public.user_workspace_selections DROP CONSTRAINT %I', v_constraint.conname);
+  END LOOP;
+
   IF NOT EXISTS (
     SELECT 1
     FROM pg_constraint
