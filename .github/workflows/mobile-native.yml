@@ -23,6 +23,7 @@ permissions:
 
 jobs:
   verify-android:
+    if: github.ref == 'refs/heads/main'
     name: Build Android QA artifact
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -89,6 +90,7 @@ jobs:
           retention-days: 14
 
   verify-ios:
+    if: github.ref == 'refs/heads/main'
     name: Build iOS simulator QA artifact
     needs: verify-android
     runs-on: macos-latest
