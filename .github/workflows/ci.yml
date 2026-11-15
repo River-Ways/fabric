@@ -275,6 +275,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
 
+      - name: Tenant authorization and simulation payroll contract regression
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
+
       # Platform error ingest is browser-callable, so it must stay scoped to the
       # caller, rate-limited, and unable to write rows directly. The table keeps
       # its documented deny-all contract; only the SECURITY DEFINER RPC writes.
