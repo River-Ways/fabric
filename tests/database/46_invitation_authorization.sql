@@ -32,7 +32,8 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('e6000000-0000-6000-8000-000000000004', 'invite-manager@probe.test'),
-    ('e6000000-0000-6000-8000-000000000005', 'invite-inactive@probe.test')
+    ('e6000000-0000-6000-8000-000000000005', 'invite-inactive@probe.test'),
+    ('e6000000-0000-6000-8000-000000000008', 'invite-admin@probe.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff (
@@ -45,7 +46,11 @@ BEGIN
     ('e6000000-0000-6000-8000-000000000007',
      'e6000000-0000-6000-8000-000000000002',
      'e6000000-0000-6000-8000-000000000005',
-     'Inactive Manager', 'Inactive Manager', 'invite-inactive@probe.test', 'manager', 'staff', false, false)
+     'Inactive Manager', 'Inactive Manager', 'invite-inactive@probe.test', 'manager', 'staff', false, false),
+    ('e6000000-0000-6000-8000-000000000009',
+     'e6000000-0000-6000-8000-000000000003',
+     'e6000000-0000-6000-8000-000000000008',
+     'Invite Admin', 'Invite Admin', 'invite-admin@probe.test', 'admin', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
 
   FOR trigger_row IN
@@ -124,6 +129,101 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: manager unexpectedly invited into another business';
   EXCEPTION WHEN SQLSTATE '42501' THEN
     RAISE NOTICE 'PASS: cross-business invitation denied';
+  END;
+
+  -- Valid invite path normalizes inputs and clamps expiry to one day.
+  SELECT p_token INTO v_token
+  FROM public.create_invite(
+    '  INVITE-NORMALIZED@PROBE.TEST  ', ' STAFF ', ' CONSULTANT ',
+    'e6000000-0000-6000-8000-000000000002', 0
+  );
+
+  IF v_token IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.invites
+    WHERE token = v_token
+      AND email = 'invite-normalized@probe.test'
+      AND role = 'staff'
+      AND member_kind = 'consultant'
+      AND expires_at BETWEEN now() + interval '23 hours' AND now() + interval '25 hours'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: invite normalization or minimum expiry clamp failed';
+  END IF;
+
+  -- NULL expiry input defaults to seven days; values above the ceiling clamp to 30.
+  SELECT p_token INTO v_token
+  FROM public.create_invite(
+    'invite-default-expiry@probe.test', 'staff', 'staff',
+    'e6000000-0000-6000-8000-000000000002', NULL
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.invites
+    WHERE token = v_token
+      AND expires_at BETWEEN now() + interval '6 days 23 hours' AND now() + interval '7 days 1 hour'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: NULL invite expiry did not default to seven days';
+  END IF;
+
+  SELECT p_token INTO v_token
+  FROM public.create_invite(
+    'invite-max-expiry@probe.test', 'staff', 'staff',
+    'e6000000-0000-6000-8000-000000000002', 99
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.invites
+    WHERE token = v_token
+      AND expires_at BETWEEN now() + interval '29 days 23 hours' AND now() + interval '30 days 1 hour'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: invite expiry did not clamp to 30 days';
+  END IF;
+
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'invite-duplicate@probe.test', 'staff', 'staff',
+      'e6000000-0000-6000-8000-000000000002', 7
+    );
+    PERFORM * FROM public.create_invite(
+      'invite-duplicate@probe.test', 'staff', 'staff',
+      'e6000000-0000-6000-8000-000000000002', 7
+    );
+    RAISE EXCEPTION 'TEST FAIL: duplicate pending invitation unexpectedly succeeded';
+  EXCEPTION WHEN SQLSTATE '23505' THEN
+    RAISE NOTICE 'PASS: duplicate pending invitation denied';
+  END;
+
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'invite-invalid-role@probe.test', 'superadmin', 'staff',
+      'e6000000-0000-6000-8000-000000000002', 7
+    );
+    RAISE EXCEPTION 'TEST FAIL: invalid invite role unexpectedly accepted';
+  EXCEPTION WHEN SQLSTATE '23514' THEN
+    RAISE NOTICE 'PASS: invalid invite role denied';
+  END;
+
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'invite-invalid-kind@probe.test', 'staff', 'unknown-kind',
+      'e6000000-0000-6000-8000-000000000002', 7
+    );
+    RAISE EXCEPTION 'TEST FAIL: invalid invite member kind unexpectedly accepted';
+  EXCEPTION WHEN SQLSTATE '23514' THEN
+    RAISE NOTICE 'PASS: invalid invite member kind denied';
+  END;
+
+  -- An admin in a different business may not create an owner invitation.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e6000000-0000-6000-8000-000000000008', 'role', 'authenticated')::text,
+    false
+  );
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'invite-owner@probe.test', 'owner', 'staff',
+      'e6000000-0000-6000-8000-000000000003', 7
+    );
+    RAISE EXCEPTION 'TEST FAIL: admin unexpectedly created an owner invitation';
+  EXCEPTION WHEN SQLSTATE '23514' THEN
+    RAISE NOTICE 'PASS: owner role cannot be invited';
   END;
 
   -- Inactive members cannot invite even when their stored role is manager.
