@@ -32,6 +32,8 @@ BEGIN
          EXTRACT(DAY FROM s.date_of_birth)::integer
   FROM public.staff s
   WHERE s.date_of_birth IS NOT NULL
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true)
     AND s.business_id = (
       SELECT cs.business_id FROM public.get_current_staff() cs
     );
@@ -79,7 +81,9 @@ BEGIN
          EXTRACT(DAY FROM s.date_of_birth)::integer
   FROM public.staff s
   WHERE s.business_id = p_business_id
-    AND s.date_of_birth IS NOT NULL;
+    AND s.date_of_birth IS NOT NULL
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true);
 END
 $function$;
 
