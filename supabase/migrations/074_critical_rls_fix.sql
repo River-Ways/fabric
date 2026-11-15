@@ -73,7 +73,11 @@ CREATE POLICY "staff_business_select"
 CREATE POLICY "staff_self_update"
   ON staff FOR UPDATE
   USING (user_id = auth.uid())
-  WITH CHECK (user_id = auth.uid());
+  WITH CHECK (
+    user_id = auth.uid()
+    AND business_id IN (SELECT business_id FROM get_current_staff())
+    AND role IN (SELECT role FROM get_current_staff())
+  );
 
 -- Owners/admins can manage staff in their business (insert/update/delete)
 CREATE POLICY "staff_admin_manage"
