@@ -222,7 +222,7 @@ BEGIN
       'e6000000-0000-6000-8000-000000000003', 7
     );
     RAISE EXCEPTION 'TEST FAIL: admin unexpectedly created an owner invitation';
-  EXCEPTION WHEN SQLSTATE '23514' THEN
+  EXCEPTION WHEN SQLSTATE '42501' THEN
     RAISE NOTICE 'PASS: owner role cannot be invited';
   END;
 
