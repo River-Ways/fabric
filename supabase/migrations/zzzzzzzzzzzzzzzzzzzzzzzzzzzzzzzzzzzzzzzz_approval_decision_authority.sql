@@ -163,6 +163,41 @@ ALTER VIEW public.approval_requests
 -- authority graph, not only to requesters, prior action-row approvers and
 -- owner/admin roles. This keeps the queue usable without widening it to all
 -- business staff.
+-- Safe RLS predicate: derive the actor from auth.uid() instead of
+-- accepting a caller-supplied staff ID.
+CREATE OR REPLACE FUNCTION public.is_current_user_approver(
+  p_business_id uuid,
+  p_entity_type text,
+  p_amount numeric DEFAULT 0
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, extensions, auth, pg_temp
+AS $approver$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = p_business_id
+      AND COALESCE(s.active, true)
+      AND COALESCE(s.is_active, true)
+      AND EXISTS (
+        SELECT 1
+        FROM public.can_approve(
+          p_business_id, s.id, p_entity_type, COALESCE(p_amount, 0)
+        ) authority
+        WHERE authority.can
+      )
+  );
+$approver$;
+
+REVOKE ALL ON FUNCTION public.is_current_user_approver(uuid,text,numeric)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_current_user_approver(uuid,text,numeric)
+  TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.current_visible_approval_ids()
 RETURNS SETOF uuid
 LANGUAGE sql
@@ -188,12 +223,8 @@ AS $visible$
             AND s.business_id = a.business_id
             AND COALESCE(s.active, true)
             AND COALESCE(s.is_active, true)
-            AND EXISTS (
-              SELECT 1
-              FROM public.can_approve(
-                a.business_id, s.id, a.entity_type, COALESCE(a.amount, 0)
-              ) authority
-              WHERE authority.can
+            AND public.is_current_user_approver(
+              a.business_id, a.entity_type, COALESCE(a.amount, 0)
             )
         )
      OR EXISTS (
@@ -222,12 +253,8 @@ CREATE POLICY "Staff can view approvals they're involved in"
         AND s.business_id = approvals.business_id
         AND COALESCE(s.active, true)
         AND COALESCE(s.is_active, true)
-        AND EXISTS (
-          SELECT 1
-          FROM public.can_approve(
-            approvals.business_id, s.id, approvals.entity_type, COALESCE(approvals.amount, 0)
-          ) authority
-          WHERE authority.can
+        AND public.is_current_user_approver(
+          approvals.business_id, approvals.entity_type, COALESCE(approvals.amount, 0)
         )
     )
     OR EXISTS (
