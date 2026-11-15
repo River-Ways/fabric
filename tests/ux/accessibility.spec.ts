@@ -67,7 +67,7 @@ async function assertVisibleFormControlsHaveAccessibleNames(page: Page, pageName
       const ariaLabel = field.getAttribute('aria-label')?.trim()
       const labelledBy = field.getAttribute('aria-labelledby')
       const labelledByHasText = labelledBy
-        ? labelledBy.split(/\\s+/).every(id =>
+        ? labelledBy.split(/\s+/).every(id =>
             Boolean(document.getElementById(id)?.textContent?.trim()),
           )
         : false
