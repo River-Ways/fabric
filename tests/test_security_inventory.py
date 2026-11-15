@@ -68,6 +68,21 @@ class SecurityInventoryTests(unittest.TestCase):
         self.assertTrue(any("ALTER FUNCTION" in item for item in statements))
         self.assertTrue(any("DROP FUNCTION" in item for item in statements))
 
+    def test_security_options_before_as_are_detected(self):
+        sql = """
+        CREATE OR REPLACE FUNCTION public.sensitive_lookup(p_business_id uuid)
+        RETURNS integer
+        LANGUAGE plpgsql
+        SECURITY DEFINER
+        SET search_path TO public, pg_temp
+        AS $ BEGIN RETURN 1; END; $;
+        """
+        functions = security_inventory.split_functions(sql)
+        self.assertEqual(len(functions), 1)
+        result = security_inventory.classify(functions[0])
+        self.assertTrue(result["secdef"])
+        self.assertTrue(result["has_search_path"])
+
     def test_overloaded_function_declarations_remain_separate_textual_candidates(self):
         sql = """
         CREATE OR REPLACE FUNCTION public.lookup(p_business_id uuid)
