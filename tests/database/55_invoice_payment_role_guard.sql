@@ -176,6 +176,8 @@ SET LOCAL ROLE authenticated;
 DO $manager_allowed$
 DECLARE
   v_result JSONB;
+  v_retry JSONB;
+  v_conflict JSONB;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -193,6 +195,27 @@ BEGIN
 
   IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'TEST FAIL: manager payment was refused: %', v_result;
+  END IF;
+
+  v_retry := public.record_invoice_payment(
+    'e9000000-0000-7000-8000-000000000007',
+    25,
+    'bank_transfer',
+    repeat('R', 260)
+  );
+  IF COALESCE((v_retry->>'ok')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_retry->>'idempotent')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: same-reference retry was not idempotent: %', v_retry;
+  END IF;
+
+  v_conflict := public.record_invoice_payment(
+    'e9000000-0000-7000-8000-000000000007',
+    20,
+    'bank_transfer',
+    repeat('R', 260)
+  );
+  IF v_conflict->>'error' IS DISTINCT FROM 'PAYMENT_REFERENCE_CONFLICT' THEN
+    RAISE EXCEPTION 'TEST FAIL: conflicting reference reuse was not rejected: %', v_conflict;
   END IF;
 END
 $manager_allowed$;
