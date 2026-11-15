@@ -62,7 +62,9 @@
       "total": 466,
       "failures": 92,
       "command": "psql -v ON_ERROR_STOP=1 -q -f <each migration> (second apply of the same chain)",
-      "class": "TEST-CONFIRMED"
+      "class": "TEST-CONFIRMED",
+      "label": "raw_sql_reexecution_diagnostic",
+      "interpretation": "Directly re-executed every migration file with psql -f without the Supabase migration-history mechanism. Demonstrates unsafe blind DDL replay, not failure of version-tracked migration deployment."
     },
     "grant_surface_fresh_vs_replayed": {
       "result": "FAIL",
@@ -523,7 +525,8 @@
         "migration": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
         "error": "tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard"
       }
-    ]
+    ],
+    "interpretation": "Raw SQL re-execution diagnostic only; not a test of Supabase migration-history replay. The repository fresh-apply checker explicitly refuses databases where businesses or staff already exist."
   },
   "rls_surface_before_after": {
     "fresh_db": "avenize_reh_fresh (full chain, first apply)",
@@ -554,7 +557,8 @@
     "description": "an existing table declared with CREATE TABLE IF NOT EXISTS is a silent no-op and never adds the missing columns",
     "fixture": "CREATE TABLE demo_widgets(id,name); then CREATE TABLE IF NOT EXISTS demo_widgets(id,name,category,created_at)",
     "result": "AFTER_IF_NOT_EXISTS=id,name (columns category,created_at NOT created - silent no-op CONFIRMED); AFTER_ALTER=id,name,category,created_at (ALTER TABLE ADD COLUMN IF NOT EXISTS repairs)",
-    "class": "TEST-CONFIRMED"
+    "class": "TEST-CONFIRMED",
+    "interpretation": "Expected PostgreSQL behavior: CREATE TABLE IF NOT EXISTS does not add columns to an existing relation. Schema evolution requires ALTER TABLE ADD COLUMN IF NOT EXISTS."
   },
   "scope_match": {
     "command": "python3 scripts/validate_convergence_plan.py",
@@ -576,7 +580,13 @@
     ]
   },
   "blocker": {
-    "summary": "Migration chain is NOT idempotent: a second apply of the same chain fails on 92/466 migrations and mutates the privilege surface (service_role grants +704, authenticated grants -54, policies -2). The missing-object silent-no-op defect is confirmed. Neither is repaired here (the chain is the artifact under test, not the thing to fix).",
+    "summary": "The raw SQL re-execution diagnostic fails on 92/466 files and changes grants/policies when the same DDL is blindly executed twice. This is not evidence that Supabase's version-tracked migration runner replays applied versions. A migration-history replay on disposable PostgreSQL 15/17 remains untested. CREATE TABLE IF NOT EXISTS not adding columns to an existing table is expected PostgreSQL behavior and a migration-author constraint.",
     "independent_of": "No production contact; no migration or approved-plan edit."
-  }
+  },
+  "required_follow_up": [
+    "Run a disposable PostgreSQL 15 migration-history replay using the same Supabase CLI/version and command as the deployment workflow; verify second invocation skips all applied versions.",
+    "Compare schema, grants, policies and migration history before/after the second migration-runner invocation.",
+    "Repeat on PostgreSQL 17.",
+    "Run database SQL suites and obtain independent review."
+  ]
 }
