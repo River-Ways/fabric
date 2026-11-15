@@ -73,85 +73,103 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, net, pg_temp
 AS $function$
 DECLARE
+  v_trigger_types text[] := ARRAY[]::text[];
   v_trigger_type text;
   v_webhook_url text;
   v_secret text;
   v_event_key text;
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    v_trigger_type := 'deal_created';
-  ELSIF TG_OP = 'UPDATE' THEN
+    v_trigger_types := array_append(v_trigger_types, 'deal_created');
+  ELSIF NEW.stage IS DISTINCT FROM OLD.stage THEN
+    v_trigger_types := array_append(v_trigger_types, 'deal_stage_changed');
     IF NEW.stage = 'won' AND OLD.stage IS DISTINCT FROM 'won' THEN
-      v_trigger_type := 'deal_won';
+      v_trigger_types := array_append(v_trigger_types, 'deal_won');
     ELSIF NEW.stage = 'lost' AND OLD.stage IS DISTINCT FROM 'lost' THEN
-      v_trigger_type := 'deal_lost';
-    ELSIF NEW.stage IS DISTINCT FROM OLD.stage THEN
-      v_trigger_type := 'deal_stage_changed';
-    ELSE
-      RETURN NEW;
+      v_trigger_types := array_append(v_trigger_types, 'deal_lost');
     END IF;
+  END IF;
+
+  IF cardinality(v_trigger_types) = 0 THEN
+    RETURN NEW;
   END IF;
 
   v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
   v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
-  v_event_key := 'deal:' || NEW.id::text || ':' ||
-    COALESCE(to_jsonb(NEW)->>'updated_at', to_jsonb(NEW)->>'created_at', 'unknown');
 
-  PERFORM net.http_post(
-    url := v_webhook_url || '/functions/v1/execute-automation',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'X-Automation-Secret', v_secret
-    ),
-    body := jsonb_build_object(
-      'trigger', v_trigger_type,
-      'payload', jsonb_build_object(
-        'deal_id', NEW.id,
-        'title', NEW.title,
-        'stage', NEW.stage,
-        'value', NEW.value,
-        'event_key', v_event_key
+  FOREACH v_trigger_type IN ARRAY v_trigger_types LOOP
+    v_event_key := 'deal:' || NEW.id::text || ':' ||
+      COALESCE(to_jsonb(NEW)->>'updated_at', to_jsonb(NEW)->>'created_at', 'unknown')
+      || ':' || v_trigger_type;
+
+    PERFORM net.http_post(
+      url := v_webhook_url || '/functions/v1/execute-automation',
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'X-Automation-Secret', v_secret
+      ),
+      body := jsonb_build_object(
+        'trigger', v_trigger_type,
+        'payload', jsonb_build_object(
+          'deal_id', NEW.id,
+          'title', NEW.title,
+          'deal_title', NEW.title,
+          'stage', NEW.stage,
+          'from_stage', CASE WHEN TG_OP = 'UPDATE' THEN OLD.stage ELSE NULL END,
+          'to_stage', NEW.stage,
+          'value', NEW.value,
+          'contact_id', NEW.contact_id,
+          'event_key', v_event_key
+        )
       )
-    )
-  );
+    );
+  END LOOP;
 
   RETURN NEW;
 EXCEPTION WHEN OTHERS THEN
   RAISE WARNING 'Deal automation trigger failed: %', SQLERRM;
   RETURN NEW;
-END;CREATE OR REPLACE FUNCTION public.trigger_task_automation()
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.trigger_task_automation()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, net, pg_temp
 AS $function$
 DECLARE
+  v_trigger_types text[] := ARRAY[]::text[];
   v_trigger_type text;
   v_webhook_url text;
   v_secret text;
   v_event_key text;
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    v_trigger_type := 'task_created';
-  ELSIF TG_OP = 'UPDATE' THEN
-    IF NEW.status = 'done' AND OLD.status IS DISTINCT FROM 'done' THEN
-      v_trigger_type := 'task_completed';
-    ELSE
-      RETURN NEW;
-    END IF;
+    v_trigger_types := array_append(v_trigger_types, 'task_created');
+  ELSIF NEW.status = 'done' AND OLD.status IS DISTINCT FROM 'done' THEN
+    v_trigger_types := array_append(v_trigger_types, 'task_completed');
   END IF;
 
-  IF NEW.due_date IS NOT NULL
+  IF NEW.status IS DISTINCT FROM 'done'
+     AND NEW.due_date IS NOT NULL
      AND NEW.due_date <= NOW() + INTERVAL '24 hours'
-     AND NEW.due_date > NOW() THEN
-    v_trigger_type := 'task_due_soon';
+     AND NEW.due_date > NOW()
+     AND (TG_OP = 'INSERT' OR NEW.due_date IS DISTINCT FROM OLD.due_date) THEN
+    v_trigger_types := array_append(v_trigger_types, 'task_due_soon');
   END IF;
 
-  IF v_trigger_type IS NOT NULL THEN
-    v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
-    v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+  IF cardinality(v_trigger_types) = 0 THEN
+    RETURN NEW;
+  END IF;
+
+  v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
+  v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+
+  FOREACH v_trigger_type IN ARRAY v_trigger_types LOOP
     v_event_key := 'task:' || NEW.id::text || ':' ||
-      COALESCE(to_jsonb(NEW)->>'updated_at', to_jsonb(NEW)->>'created_at', 'unknown');
+      COALESCE(to_jsonb(NEW)->>'updated_at', to_jsonb(NEW)->>'created_at', 'unknown')
+      || ':' || v_trigger_type;
 
     PERFORM net.http_post(
       url := v_webhook_url || '/functions/v1/execute-automation',
@@ -170,7 +188,7 @@ BEGIN
         )
       )
     );
-  END IF;
+  END LOOP;
 
   RETURN NEW;
 EXCEPTION WHEN OTHERS THEN
@@ -179,8 +197,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $function$;
 
-
--- Invoice and staff events also use the authenticated Edge automation path.CREATE OR REPLACE FUNCTION public.trigger_invoice_automation()
+CREATE OR REPLACE FUNCTION public.trigger_invoice_automation()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
