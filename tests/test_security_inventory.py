@@ -33,6 +33,7 @@ class SecurityInventoryTests(unittest.TestCase):
         GRANT EXECUTE ON FUNCTION public.lookup(uuid) TO authenticated;
         REVOKE EXECUTE ON FUNCTION public.lookup(uuid) FROM authenticated;
         GRANT EXECUTE ON FUNCTION public.lookup(uuid, text) TO service_role;
+        REVOKE ALL ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) FROM PUBLIC, service_role;
         """
         with tempfile.TemporaryDirectory() as directory:
             migration = Path(directory) / "202611140001_security.sql"
@@ -45,6 +46,7 @@ class SecurityInventoryTests(unittest.TestCase):
                 ("GRANT", "public.lookup(uuid)", "authenticated"),
                 ("REVOKE", "public.lookup(uuid)", "authenticated"),
                 ("GRANT", "public.lookup(uuid, text)", "service_role"),
+                ("REVOKE", "public.save_transcript(uuid, text, text, integer, jsonb, text, text[])", "PUBLIC, service_role"),
             ],
         )
 
@@ -83,6 +85,18 @@ class SecurityInventoryTests(unittest.TestCase):
         self.assertTrue(result["secdef"])
         self.assertTrue(result["has_search_path"])
         self.assertTrue(result["has_business_id"])
+
+    def test_security_options_after_as_are_detected(self):
+        sql = """
+        CREATE OR REPLACE FUNCTION public.transcript_guard(p_meeting_id uuid)
+        RETURNS integer AS $function$ BEGIN RETURN 1; END; $function$
+        LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+        """
+        functions = security_inventory.split_functions(sql)
+        self.assertEqual(len(functions), 1)
+        result = security_inventory.classify(functions[0])
+        self.assertTrue(result["secdef"])
+        self.assertTrue(result["has_search_path"])
 
     def test_overloaded_function_declarations_remain_separate_textual_candidates(self):
         sql = """
