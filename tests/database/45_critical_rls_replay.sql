@@ -187,7 +187,26 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: authenticated user modified another user XP row';
   END IF;
 
-  RAISE NOTICE 'PASS: business, staff, and XP RLS enforce tenant/user boundaries for reads and writes';
+  -- A staff member must not promote their own role through the profile policy.
+  BEGIN
+    UPDATE public.staff SET role = 'owner'
+    WHERE user_id = 'e5000000-0000-5000-8000-000000000004';
+    RAISE EXCEPTION 'TEST FAIL: staff member promoted their own role';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: staff self-role escalation denied';
+  END;
+
+  -- Nor may a user move their own staff identity into another tenant.
+  BEGIN
+    UPDATE public.staff
+    SET business_id = 'e5000000-0000-5000-8000-000000000003'
+    WHERE user_id = 'e5000000-0000-5000-8000-000000000004';
+    RAISE EXCEPTION 'TEST FAIL: staff member moved their identity to another business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: staff self tenant reassignment denied';
+  END;
+
+  RAISE NOTICE 'PASS: business, staff, and XP RLS enforce tenant/user boundaries and prevent self-escalation';
 END
 $tenant_access$;
 
