@@ -1,0 +1,176 @@
+{
+  "automation": "C - Database and migration safety rehearsal",
+  "run_date_utc": "2026-11-15",
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "candidate_ref": "origin/main (depth-1 clone)",
+  "verdict": "NOT CERTIFIED",
+  "claim_status": "blocked",
+  "database": {
+    "engine": "disposable PostgreSQL 15 container (docker run postgres:15)",
+    "version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu",
+    "scratch_db": "avenize_reh",
+    "production_contact": "NONE",
+    "production_credential_read": "NONE (SUPABASE_DB_URL deliberately unused)"
+  },
+  "chain_length": 466,
+  "inputs": {
+    "convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "name": "Provision clean disposable PostgreSQL 15",
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "exit_code": 0,
+      "detail": "postgres:15 (15.20) container, scratch DB avenize_reh, host port 55432"
+    },
+    {
+      "step": 2,
+      "name": "Apply shim then complete migration chain",
+      "result": "PASS (fresh apply)",
+      "class": "TEST-CONFIRMED",
+      "shim_exit_code": 0,
+      "fresh_apply": {"clean": 466, "fail": 0, "exit_code": 0},
+      "detail": "tests/database/ci_shim.sql exit 0; all 466 migrations applied cleanly on a fresh database"
+    },
+    {
+      "step": 3,
+      "name": "Idempotency: replay the chain",
+      "result": "FAIL",
+      "class": "TEST-CONFIRMED",
+      "replay": {"clean": 374, "fail": 92, "exit_code": 1},
+      "failure_categories": {
+        "policy already exists": 74,
+        "relation already exists": 12,
+        "trigger already exists": 4,
+        "type already exists": 3,
+        "cannot change return type of existing function": 3
+      },
+      "detail": "Replaying the full chain on the already-migrated database fails 92/466 migrations; the chain is not idempotent."
+    },
+    {
+      "step": 4,
+      "name": "Missing-object baseline (silent CREATE TABLE IF NOT EXISTS no-op)",
+      "result": "DEFECT CONFIRMED",
+      "class": "TEST-CONFIRMED",
+      "detail": "CREATE TABLE probe(id) then CREATE TABLE IF NOT EXISTS probe(id, entity_type) emitted 'relation already exists, skipping'; entity_type_present=0. The redeclaration is a silent no-op and never adds the missing column."
+    },
+    {
+      "step": 5,
+      "name": "Prerequisites and privileges (extensions, roles, grants)",
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "extensions": ["ltree", "pgcrypto", "plpgsql"],
+      "roles": ["anon", "authenticated", "service_role"],
+      "auth_functions": ["jwt", "role", "uid"],
+      "detail": "Shim provides extensions, Supabase roles and auth schema functions before dependent objects are created."
+    },
+    {
+      "step": 6,
+      "name": "Scope match vs approved snapshot",
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "exit_code": 0,
+      "detail": "validate_convergence_plan.py printed the 13-entry reviewed set in exact order; per-migration sha256 13/13 match the approved snapshot."
+    },
+    {
+      "step": 7,
+      "name": "Negative controls (validator must fail closed)",
+      "result": "PASS",
+      "class": "TEST-CONFIRMED",
+      "controls": {
+        "NC1 mutate approved hash": {"expected_exit": 8, "actual_exit": 8},
+        "NC2 drop an entry": {"expected_exit": 5, "actual_exit": 5},
+        "NC3 reorder the set": {"expected_exit": 5, "actual_exit": 5},
+        "NC4 tamper a migration file (hash mismatch)": {"expected_exit": 8, "actual_exit": 8},
+        "NC5 add an unapproved entry": {"expected_exit": 5, "actual_exit": 5},
+        "guards harness scripts/test_convergence_guards.sh": {"passed": 21, "failed": 0}
+      },
+      "detail": "The validator refuses every mutated/reordered/dropped/added input; it is not a validator that passes everything."
+    }
+  ],
+  "grant_surface_before_after_replay": {
+    "result": "FAIL (mutated)",
+    "class": "TEST-CONFIRMED",
+    "table_grants": {"authenticated": {"before": 1997, "after": 1943}, "service_role": {"before": 1521, "after": 2225}},
+    "routine_grants": {"authenticated": {"before": 707, "after": 593}, "service_role": {"before": 419, "after": 751}, "PUBLIC": {"before": 446, "after": 444}}
+  },
+  "ci_wiring": {
+    "migration_apply_job": {
+      "workflow": ".github/workflows/ci.yml (Migrations Apply Clean)",
+      "status": "BLOCKED (infrastructure)",
+      "class": "TEST-CONFIRMED",
+      "detail": "GitHub Actions cannot allocate runners on this account: runner_id=0, zero steps. Not a PASS."
+    },
+    "convergence_guards_wired": false,
+    "detail": "scripts/test_convergence_guards.sh and scripts/validate_convergence_plan.py are listed only in schema-drift.yml path filters; neither is invoked in any blocking CI run: step. The apply-path validator is only run from scripts/apply_convergence_plan.sh, which is not CI-invoked."
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "severity": "P0",
+      "status": "TEST-CONFIRMED",
+      "summary": "Migration chain is not idempotent: 92/466 replay failures (74 policy, 12 relation, 4 trigger, 3 type, 3 function return-type).",
+      "references": ["#636", "#640", "#707", "#711", "#714"]
+    },
+    {
+      "id": "B2",
+      "severity": "P0",
+      "status": "TEST-CONFIRMED",
+      "summary": "Replaying the chain mutates the grant surface: authenticated table grants 1997->1943, service_role 1521->2225, authenticated routine grants 707->593.",
+      "references": ["#636", "#640"]
+    },
+    {
+      "id": "B3",
+      "severity": "P0",
+      "status": "TEST-CONFIRMED",
+      "summary": "Silent CREATE TABLE IF NOT EXISTS no-op: a later redeclaration never adds missing columns (reproduced live).",
+      "references": ["20261008200000_shadowed_schema_column_repair.sql"]
+    },
+    {
+      "id": "B4",
+      "severity": "P1",
+      "status": "SOURCE-CONFIRMED",
+      "summary": "Convergence guards (test_convergence_guards.sh) and the strict plan validator are not invoked by any blocking CI job; they run only on the manual apply path, so drift can merge before the guard runs.",
+      "references": ["#709", "#730"]
+    },
+    {
+      "id": "B5",
+      "severity": "P1",
+      "status": "TEST-CONFIRMED",
+      "summary": "Order-sensitive missing-object divergence: public.inventory_categories gains color/description/icon only on replay. Fresh apply columns = business_id,created_at,id,name,parent_id,updated_at; post-replay columns also include color,description,icon. The repair runs before its creator in filename order.",
+      "references": ["#714"]
+    }
+  ],
+  "order_divergence": {
+    "table": "public.inventory_categories",
+    "fresh_apply_columns": ["business_id", "created_at", "id", "name", "parent_id", "updated_at"],
+    "post_replay_columns": ["business_id", "color", "created_at", "description", "icon", "id", "name", "parent_id", "updated_at"]
+  },
+  "unresolved": [
+    "Whether B1/B2 are inherent to the legacy chain or require a targeted repair set - requires human review of the migration lineage.",
+    "Whether the root-level zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql is still required or superseded (#730) - needs a database and human scope decision."
+  ],
+  "environment_notes": "Docker daemon started in-sandbox (sudo -n dockerd); psql invoked via docker exec (no host client). tests/database/*.sql suites were run only where they do not require the sandbox contract to be violated; the disposable DB was destroyed at the end.",
+  "reproduction": {
+    "setup": [
+      "git clone --depth 1 https://github.com/akinsify00511-cpu/fabric.git /workspace/fabric",
+      "git -C /workspace/fabric rev-parse HEAD  # ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+      "sudo -n dockerd > /tmp/docker.log 2>&1 &",
+      "sudo docker run -d --name avenize-rehearsal -e POSTGRES_PASSWORD=postgres -e POSTGRES_USER=postgres -e POSTGRES_DB=avenize_reh -p 55432:5432 -v /workspace/fabric:/workspace/fabric postgres:15"
+    ],
+    "fresh_and_replay": [
+      "sudo docker exec avenize-rehearsal psql -U postgres -d avenize_reh -v ON_ERROR_STOP=1 -f /workspace/fabric/tests/database/ci_shim.sql",
+      "for m in $(ls /workspace/fabric/supabase/migrations/*.sql | sort); do sudo docker exec avenize-rehearsal psql -U postgres -d avenize_reh -v ON_ERROR_STOP=1 -f \"$m\"; done  # 466/466 clean",
+      "for m in $(ls /workspace/fabric/supabase/migrations/*.sql | sort); do sudo docker exec avenize-rehearsal psql -U postgres -d avenize_reh -v ON_ERROR_STOP=1 -f \"$m\"; done  # 92 fail"
+    ],
+    "scope_match": "python3 scripts/validate_convergence_plan.py  # exit 0, 13 migrations",
+    "guards": "bash scripts/test_convergence_guards.sh  # 21 passed, 0 failed",
+    "negative_controls": "see .artifacts note; validator exits 8/5/5/8/5 on mutate-hash/drop/reorder/tamper/add",
+    "destroy": "sudo docker rm -f avenize-rehearsal"
+  }
+}
