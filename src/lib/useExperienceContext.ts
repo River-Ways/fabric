@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
-import { useActiveBusinessId, useActiveStaff } from './BusinessContext'
+import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
 import { hasDirectStaffIdentityForBusiness } from './toolAccessPolicy'
 import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
@@ -88,6 +88,7 @@ const businessProfileCache = new Map<string, BusinessProfile>()
 export function useExperienceContext(): ExperienceContext {
   const { staff: authStaff } = useAuth()
   const businessId = useActiveBusinessId(authStaff)
+  const { loading: businessLoading } = useBusiness()
   const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
   const hasDirectStaffIdentity = hasDirectStaffIdentityForBusiness(activeStaff, businessId)
   const activeAccessRole = hasDirectStaffIdentity ? activeStaff?.role ?? null : null
@@ -176,7 +177,7 @@ export function useExperienceContext(): ExperienceContext {
     selectionCompleted,
     activeTools,
     activeToolCount: activeTools.length,
-    loading: toolsLoading || selLoading || profileLoading || activeStaffLoading,
+    loading: businessLoading || toolsLoading || selLoading || profileLoading || activeStaffLoading,
     isToolActive,
     isToolAuthorized,
   }
