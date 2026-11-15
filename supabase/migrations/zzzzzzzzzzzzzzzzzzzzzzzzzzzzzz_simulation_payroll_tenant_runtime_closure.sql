@@ -29,6 +29,7 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM (VALUES
+      ('staff_contracts','id'),
       ('staff_contracts','staff_id'),
       ('staff_contracts','salary_amount'),
       ('staff_contracts','salary_frequency'),
@@ -36,9 +37,14 @@ BEGIN
       ('staff_contracts','start_date'),
       ('staff_contracts','end_date'),
       ('staff_contracts','created_at'),
+      ('staff','id'),
       ('staff','business_id'),
       ('staff','is_active'),
-      ('staff','active')
+      ('staff','active'),
+      ('invoices','id'),
+      ('invoices','business_id'),
+      ('invoices','status'),
+      ('invoices','total')
     ) AS required(table_name, column_name)
     WHERE NOT EXISTS (
       SELECT 1
