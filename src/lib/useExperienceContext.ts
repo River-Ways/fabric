@@ -55,6 +55,7 @@ export interface ExperienceContext {
   role: Staff['role'] | null
   isPrivileged: boolean
   businessId: string | null
+  staffId: string | null
   industry: string | null
   companySize: number
   complexity: ComplexityLevel
@@ -166,6 +167,7 @@ export function useExperienceContext(): ExperienceContext {
     role,
     isPrivileged,
     businessId,
+    staffId: hasDirectStaffIdentity ? activeStaff?.id ?? null : null,
     industry: profile?.industry ?? null,
     companySize,
     complexity,
