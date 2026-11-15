@@ -291,6 +291,32 @@ describe('active-business tool entitlements', () => {
           }),
         }
       }
+      if (table === 'staff') {
+        return {
+          select: () => {
+            const filters: Record<string, string> = {}
+            const query: any = {
+              eq: (column: string, value: string) => {
+                filters[column] = value
+                return query
+              },
+              then: (resolve: (value: any) => unknown, reject: (reason: unknown) => unknown) =>
+                Promise.resolve({
+                  data: [{
+                    id: 'staff-active-a',
+                    user_id: filters.user_id,
+                    business_id: filters.business_id,
+                    role: mocks.staffRole,
+                    active: true,
+                    is_active: true,
+                  }],
+                  error: null,
+                }).then(resolve, reject),
+            }
+            return query
+          },
+        }
+      }
       if (table === 'staff_functional_roles') {
         return {
           select: () => ({
