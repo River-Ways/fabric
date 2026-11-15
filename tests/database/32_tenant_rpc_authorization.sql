@@ -166,6 +166,12 @@ SELECT tests.assert_call_denied(
   'SELECT public.run_simulation(''b1111111-1111-1111-1111-111111111111'', ''revenue_change'', ''{"delta_pct":10}''::jsonb)',
   'business owner cannot simulate another business');
 
+SELECT tests.assert_true(
+  (SELECT monthly_payroll = 0 AND staff_with_salary = 0
+   FROM public.internal_business_contract_payroll('b1111111-1111-1111-1111-111111111111'::uuid)),
+  'invoker payroll helper returns no rows for another tenant under RLS'
+);
+
 DO $simulation_payroll$
 DECLARE
   v_rehearsal jsonb;
