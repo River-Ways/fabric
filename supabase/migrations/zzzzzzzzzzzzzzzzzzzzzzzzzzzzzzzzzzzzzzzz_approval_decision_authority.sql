@@ -236,6 +236,8 @@ AS $visible$
                 )
         );
 $visible$;
+REVOKE ALL ON FUNCTION public.current_visible_approval_ids() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.current_visible_approval_ids() TO authenticated;
 
 DROP POLICY IF EXISTS "Staff can view approvals they're involved in" ON public.approvals;
 CREATE POLICY "Staff can view approvals they're involved in"
