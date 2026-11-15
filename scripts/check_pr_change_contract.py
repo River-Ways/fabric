@@ -79,7 +79,7 @@ def validate_body(body: str) -> list[str]:
 
     verification = section_text(found, "Verification performed")
     bullet_status = re.compile(
-        rf"^\s*[-*]\s*[^:|]+:\s*{STATUS_RE}\b(?:\s*[-—:]\s*.*)?$",
+        rf"^\s*[-*]\s*[^:|]+:\s*{STATUS_RE}\b(?:\s+.*)?$",
         re.IGNORECASE,
     )
     table_status = re.compile(
