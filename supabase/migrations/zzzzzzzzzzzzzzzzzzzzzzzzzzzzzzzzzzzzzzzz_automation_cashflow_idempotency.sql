@@ -96,6 +96,9 @@ BEGIN
 
   v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
   v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+  IF v_webhook_url IS NULL OR v_webhook_url = '' OR v_secret = '' THEN
+    RETURN NEW;
+  END IF;
 
   FOREACH v_trigger_type IN ARRAY v_trigger_types LOOP
     v_event_key := 'deal:' || NEW.id::text || ':' ||
@@ -165,6 +168,9 @@ BEGIN
 
   v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
   v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+  IF v_webhook_url IS NULL OR v_webhook_url = '' OR v_secret = '' THEN
+    RETURN NEW;
+  END IF;
 
   FOREACH v_trigger_type IN ARRAY v_trigger_types LOOP
     v_event_key := 'task:' || NEW.id::text || ':' ||
@@ -219,6 +225,9 @@ BEGIN
 
   v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
   v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+  IF v_webhook_url IS NULL OR v_webhook_url = '' OR v_secret = '' THEN
+    RETURN NEW;
+  END IF;
   v_event_key := 'invoice:' || NEW.id::text || ':' ||
     COALESCE(to_jsonb(NEW)->>'updated_at', to_jsonb(NEW)->>'created_at', 'unknown');
 
@@ -258,6 +267,9 @@ DECLARE
 BEGIN
   v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
   v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+  IF v_webhook_url IS NULL OR v_webhook_url = '' OR v_secret = '' THEN
+    RETURN NEW;
+  END IF;
   v_event_key := 'staff:' || NEW.id::text || ':' ||
     COALESCE(to_jsonb(NEW)->>'created_at', to_jsonb(NEW)->>'updated_at', 'unknown');
 
