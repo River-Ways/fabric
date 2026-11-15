@@ -53,6 +53,17 @@ BEGIN
   )
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO public.deals(id,business_id,title,value,stage,notes)
+  VALUES (
+    'f1000000-0000-8000-8000-000000000012',
+    'f1000000-0000-8000-8000-000000000002',
+    'Idempotent Deal Update',
+    100,
+    'qualified',
+    NULL
+  )
+  ON CONFLICT (id) DO NOTHING;
+
   INSERT INTO public.automations(id,business_id,name,trigger_type,action_type,action_config,created_by,enabled)
   VALUES
     ('f1000000-0000-8000-8000-000000000005','f1000000-0000-8000-8000-000000000002',
@@ -68,6 +79,10 @@ BEGIN
     ('f1000000-0000-8000-8000-000000000011','f1000000-0000-8000-8000-000000000002',
      'Scheduled Notification Foreign','schedule','send_notification',
      '{"user_id":"f1000000-0000-8000-8000-000000000008","title":"Foreign Notice","message":"Must not be delivered"}'::jsonb,
+     'f1000000-0000-8000-8000-000000000004',true),
+    ('f1000000-0000-8000-8000-000000000013','f1000000-0000-8000-8000-000000000002',
+     'Idempotent Deal Update','deal_won','update_deal',
+     '{"deal_id":"f1000000-0000-8000-8000-000000000012","stage":"won","notes":"Updated once","value_change":25}'::jsonb,
      'f1000000-0000-8000-8000-000000000004',true)
   ON CONFLICT (id) DO NOTHING;
 
@@ -199,6 +214,66 @@ BEGIN
   RAISE NOTICE 'PASS: scheduled notifications are idempotent and tenant-bound';
 END
 $scheduled_actions$;
+
+DO $deal_idempotency$
+DECLARE
+  v_first_run uuid;
+  v_second_run uuid;
+  v_value numeric;
+  v_stage text;
+  v_notes text;
+  v_effect_count integer;
+BEGIN
+  v_first_run := public.execute_automation_action(
+    'f1000000-0000-8000-8000-000000000013',
+    '{"deal_id":"f1000000-0000-8000-8000-000000000012","event_key":"deal:f1000000-0000-8000-8000-000000000012:stage-change:update-deal"}'::jsonb
+  );
+  v_second_run := public.execute_automation_action(
+    'f1000000-0000-8000-8000-000000000013',
+    '{"deal_id":"f1000000-0000-8000-8000-000000000012","event_key":"deal:f1000000-0000-8000-8000-000000000012:stage-change:update-deal"}'::jsonb
+  );
+  IF v_first_run IS DISTINCT FROM v_second_run THEN
+    RAISE EXCEPTION 'TEST FAIL: repeated deal event did not reuse its automation run';
+  END IF;
+
+  SELECT value,stage,notes INTO v_value,v_stage,v_notes
+  FROM public.deals WHERE id='f1000000-0000-8000-8000-000000000012';
+  IF v_value <> 125 OR v_stage <> 'won' OR v_notes <> 'Updated once' THEN
+    RAISE EXCEPTION 'TEST FAIL: deal update was not applied exactly once';
+  END IF;
+
+  PERFORM public.apply_automation_deal_update(
+    'f1000000-0000-8000-8000-000000000013',
+    'f1000000-0000-8000-8000-000000000002',
+    'f1000000-0000-8000-8000-000000000012',
+    'deal-effect:direct-test',
+    NULL,
+    NULL,
+    10
+  );
+  PERFORM public.apply_automation_deal_update(
+    'f1000000-0000-8000-8000-000000000013',
+    'f1000000-0000-8000-8000-000000000002',
+    'f1000000-0000-8000-8000-000000000012',
+    'deal-effect:direct-test',
+    NULL,
+    NULL,
+    10
+  );
+
+  SELECT value INTO v_value
+  FROM public.deals WHERE id='f1000000-0000-8000-8000-000000000012';
+  SELECT count(*) INTO v_effect_count
+  FROM public.automation_effects
+  WHERE automation_id='f1000000-0000-8000-8000-000000000013'
+    AND event_key='deal-effect:direct-test';
+  IF v_value <> 135 OR v_effect_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: direct deal effect receipt did not prevent a duplicate value increment';
+  END IF;
+
+  RAISE NOTICE 'PASS: deal updates are tenant-bound and idempotent at the effect boundary';
+END
+$deal_idempotency$;
 
 DO $assert_unique$
 DECLARE
