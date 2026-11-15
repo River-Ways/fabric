@@ -47,7 +47,12 @@ export default function OrganizationPage() {
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
-  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy' ? rawTab : 'structure'
+  const activeBusiness = accessibleBusinesses.find((business) => business.business_id === businessId)
+  const isGroupScopeActive = activeBusiness?.access_reason === 'organization_scope'
+    && ['group_owner', 'group_admin'].includes(activeBusiness.access_role)
+  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy'
+    ? rawTab
+    : isGroupScopeActive ? 'global' : 'structure'
   const isAdmin = ['owner','admin','group_owner','group_admin'].includes(accessRole || '')
   const [departments, setDepartments] = useState<Department[]>([])
   const [teams, setTeams] = useState<Team[]>([])
