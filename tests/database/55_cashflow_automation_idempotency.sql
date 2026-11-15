@@ -7,6 +7,9 @@ DO $fixtures$
 DECLARE
   trigger_row record;
 BEGIN
+  ALTER TABLE public.deals DISABLE TRIGGER deal_automation_trigger;
+  ALTER TABLE public.staff DISABLE TRIGGER staff_automation_trigger;
+
   FOR trigger_row IN
     SELECT t.tgname
     FROM pg_trigger t
@@ -98,6 +101,8 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
   END LOOP;
+  ALTER TABLE public.deals ENABLE TRIGGER deal_automation_trigger;
+  ALTER TABLE public.staff ENABLE TRIGGER staff_automation_trigger;
 END
 $fixtures$;
 
