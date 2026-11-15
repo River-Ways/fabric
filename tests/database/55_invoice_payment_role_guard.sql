@@ -254,6 +254,8 @@ DECLARE
   v_count INTEGER;
   v_method TEXT;
   v_reference_length INTEGER;
+  v_payment_status TEXT;
+  v_paid_at TIMESTAMPTZ;
   v_created_total NUMERIC;
   v_created_items INTEGER;
 BEGIN
@@ -261,8 +263,8 @@ BEGIN
     FROM public.invoices
    WHERE id = 'e9000000-0000-7000-8000-000000000007';
 
-  SELECT count(*), max(payment_method), max(length(reference))
-    INTO v_count, v_method, v_reference_length
+  SELECT count(*), max(payment_method), max(length(reference)), max(status), max(paid_at)
+    INTO v_count, v_method, v_reference_length, v_payment_status, v_paid_at
     FROM public.payments
    WHERE invoice_id = 'e9000000-0000-7000-8000-000000000007'
      AND reference = repeat('R', 255);
@@ -271,7 +273,9 @@ BEGIN
      OR v_balance IS DISTINCT FROM 75::numeric
      OR v_count <> 1
      OR v_method IS DISTINCT FROM 'bank_transfer'
-     OR v_reference_length IS DISTINCT FROM 255 THEN
+     OR v_reference_length IS DISTINCT FROM 255
+     OR v_payment_status IS DISTINCT FROM 'successful'
+     OR v_paid_at IS NULL THEN
     RAISE EXCEPTION 'TEST FAIL: manager payment did not persist exactly once';
   END IF;
 
