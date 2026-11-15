@@ -68,7 +68,9 @@ BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('a1000000-0000-0000-0000-000000000001', 'owner-a@tnt.test'),
     ('a1000000-0000-0000-0000-000000000003', 'staff-a@tnt.test'),
-    ('b1000000-0000-0000-0000-000000000002', 'owner-b@tnt.test')
+    ('b1000000-0000-0000-0000-000000000002', 'owner-b@tnt.test'),
+    ('c1000000-0000-0000-0000-000000000004', 'group-owner@tnt.test'),
+    ('d1000000-0000-0000-0000-000000000005', 'group-member@tnt.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.organizations (id, name) VALUES
@@ -78,14 +80,30 @@ BEGIN
 
   INSERT INTO public.businesses (id, name, organization_id) VALUES
     ('a1111111-1111-1111-1111-111111111111', 'Business A Tnt', 'aaa10000-0000-0000-0000-000000000001'),
-    ('b1111111-1111-1111-1111-111111111111', 'Business B Tnt', 'bbb10000-0000-0000-0000-000000000001')
+    ('b1111111-1111-1111-1111-111111111111', 'Business B Tnt', 'bbb10000-0000-0000-0000-000000000002'),
+    ('c1111111-1111-1111-1111-111111111113', 'Business C Tnt', 'aaa10000-0000-0000-0000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind, is_active, active) VALUES
     ('a1000000-0000-0000-0000-000000000001', 'a1111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'Owner A', 'owner-a@tnt.test', 'owner', 'owner', true, true),
     ('a1000000-0000-0000-0000-000000000003', 'a1111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000003', 'Staff A', 'staff-a@tnt.test', 'staff', 'staff', true, true),
-    ('b1000000-0000-0000-0000-000000000002', 'b1111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0000-000000000002', 'Owner B', 'owner-b@tnt.test', 'owner', 'owner', true, true)
+    ('b1000000-0000-0000-0000-000000000002', 'b1111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0000-000000000002', 'Owner B', 'owner-b@tnt.test', 'owner', 'owner', true, true),
+    ('c1000000-0000-0000-0000-000000000004', 'a1111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000004', 'Group Owner', 'group-owner@tnt.test', 'staff', 'staff', true, true),
+    ('d1000000-0000-0000-0000-000000000005', 'a1111111-1111-1111-1111-111111111111', 'd1000000-0000-0000-0000-000000000005', 'Group Member', 'group-member@tnt.test', 'staff', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.organization_memberships (organization_id, user_id, role, is_active) VALUES
+    ('aaa10000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000004', 'group_owner', true),
+    ('aaa10000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000005', 'group_member', true)
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.staff_contracts
+    (staff_id, contract_type, start_date, salary_amount, salary_frequency, status)
+  VALUES
+    ('a1000000-0000-0000-0000-000000000001', 'permanent', CURRENT_DATE - 30, 120000, 'monthly', 'active'),
+    ('c1000000-0000-0000-0000-000000000004', 'permanent', CURRENT_DATE - 30, 10000, 'weekly', 'active'),
+    ('d1000000-0000-0000-0000-000000000005', 'permanent', CURRENT_DATE - 30, 5000, 'daily', 'active')
+  ON CONFLICT DO NOTHING;
 END $fixture$;
 
 SET LOCAL ROLE authenticated;
@@ -105,6 +123,91 @@ SELECT tests.assert_call_denied(
 SELECT tests.assert_call_denied(
   'SELECT public.assert_business_access(NULL)',
   'the guard refuses a NULL business id');
+
+-- Organization-level access is restricted to group owners/admins.
+SELECT tests.set_user('c1000000-0000-0000-0000-000000000004');
+SELECT tests.assert_call_ok(
+  'SELECT public.assert_business_access(''c1111111-1111-1111-1111-111111111113'')',
+  'group owner can access a business in the managed organization');
+SELECT tests.assert_call_ok(
+  'SELECT public.run_scenario_rehearsal(''c1111111-1111-1111-1111-111111111113'', ''headcount_change'', ''{}''::jsonb)',
+  'group owner can run a rehearsal for an organization business');
+
+SELECT tests.set_user('d1000000-0000-0000-0000-000000000005');
+SELECT tests.assert_call_denied(
+  'SELECT public.assert_business_access(''c1111111-1111-1111-1111-111111111113'')',
+  'ordinary group member cannot access a sibling business');
+
+SELECT tests.set_user('a1000000-0000-0000-0000-000000000001');
+SELECT tests.assert_call_ok(
+  'SELECT public.run_scenario_rehearsal(''a1111111-1111-1111-1111-111111111111'', ''headcount_change'', ''{}''::jsonb)',
+  'business owner can run a tenant-scoped scenario rehearsal');
+SELECT tests.assert_call_denied(
+  'SELECT public.run_scenario_rehearsal(''b1111111-1111-1111-1111-111111111111'', ''headcount_change'', ''{}''::jsonb)',
+  'business owner cannot rehearse another business');
+SELECT tests.assert_call_ok(
+  'SELECT public.run_simulation(''a1111111-1111-1111-1111-111111111111'', ''revenue_change'', ''{"delta_pct":10}''::jsonb)',
+  'business owner can run a tenant-scoped simulation');
+SELECT tests.assert_call_denied(
+  'SELECT public.run_simulation(''b1111111-1111-1111-1111-111111111111'', ''revenue_change'', ''{"delta_pct":10}''::jsonb)',
+  'business owner cannot simulate another business');
+
+DO $simulation_payroll$
+DECLARE
+  v_rehearsal jsonb;
+  v_simulation jsonb;
+  v_baseline numeric;
+  v_raise_delta numeric;
+  v_hire_delta numeric;
+BEGIN
+  v_rehearsal := public.run_scenario_rehearsal(
+    'a1111111-1111-1111-1111-111111111111',
+    'headcount_change',
+    '{}'::jsonb
+  );
+  v_baseline := (v_rehearsal #>> '{baseline,monthly_payroll_minor}')::numeric;
+  IF round(v_baseline, 2) <> 271666.67 THEN
+    RAISE EXCEPTION 'contract payroll normalization mismatch: expected 271666.67, got %', v_baseline;
+  END IF;
+
+  v_simulation := public.run_simulation(
+    'a1111111-1111-1111-1111-111111111111',
+    'salary_increase',
+    '{"raise_pct":10,"staff_id":"a1000000-0000-0000-0000-000000000001"}'::jsonb
+  );
+  v_raise_delta := (v_simulation #>> '{monthly_payroll_impact,value}')::numeric;
+  IF round(v_raise_delta, 2) <> 12000.00 THEN
+    RAISE EXCEPTION 'monthly salary increase mismatch: expected 12000.00, got %', v_raise_delta;
+  END IF;
+
+  v_simulation := public.run_simulation(
+    'a1111111-1111-1111-1111-111111111111',
+    'mass_hire',
+    '{"count":2}'::jsonb
+  );
+  v_hire_delta := (v_simulation #>> '{monthly_payroll_impact,value}')::numeric;
+  IF round(v_hire_delta, 2) <> 181111.11 THEN
+    RAISE EXCEPTION 'average contract salary normalization mismatch: expected 181111.11, got %', v_hire_delta;
+  END IF;
+END
+$simulation_payroll$;
+
+DO $simulation_acl$
+BEGIN
+  IF NOT has_function_privilege('authenticated', 'public.run_simulation(uuid,text,jsonb)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.run_scenario_rehearsal(uuid,text,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated Simulation RPC grants are missing';
+  END IF;
+  IF has_function_privilege('anon', 'public.run_simulation(uuid,text,jsonb)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.run_scenario_rehearsal(uuid,text,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute a Simulation RPC';
+  END IF;
+  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_simulation(uuid,text,jsonb)'::regprocedure)
+     OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure) THEN
+    RAISE EXCEPTION 'Simulation RPCs are not SECURITY DEFINER';
+  END IF;
+END
+$simulation_acl$;
 
 -- The 34 functions that call the helper must actually work now. Before the fix
 -- each of these raised `function public.assert_business_access(uuid) does not
