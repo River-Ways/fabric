@@ -478,8 +478,18 @@ BEGIN
   END IF;
 
   IF has_function_privilege('anon', 'public.run_scenario_rehearsal(uuid,text,jsonb)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.run_simulation(uuid,text,jsonb)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute a Simulation RPC';
+     OR has_function_privilege('anon', 'public.run_simulation(uuid,text,jsonb)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.assert_business_access(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute a tenant guard or Simulation RPC';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.assert_business_access(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated cannot invoke the membership guard';
+  END IF;
+
+  IF has_function_privilege('authenticated', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'internal contract payroll aggregate is client-executable';
   END IF;
 
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure)
