@@ -111,8 +111,9 @@ BEGIN
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
-     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
+     OR position('V_CLAIM.STATUS <> ''PENDING''' IN upper(v_expense)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: approval actor resolution or pending-state guard is missing';
   END IF;
 END
 $contract$;
@@ -171,6 +172,30 @@ BEGIN
   END IF;
 END
 $positive$;
+
+-- Negative: an already-approved expense claim cannot be approved again.
+DO $non_pending$
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e7000000-0000-7000-8000-000000000004', 'role', 'authenticated')::text,
+    false
+  );
+
+  BEGIN
+    PERFORM public.approve_expense_claim(
+      'e7000000-0000-7000-8000-000000000014',
+      'e7000000-0000-7000-8000-000000000008',
+      'duplicate approval'
+    );
+    RAISE EXCEPTION 'TEST FAIL: already-approved expense claim was approved again'
+      USING ERRCODE='P0002';
+  EXCEPTION
+    WHEN SQLSTATE 'P0001' THEN
+      RAISE NOTICE 'PASS: non-pending expense approval is denied';
+  END;
+END
+$non_pending$;
 
 -- Negative: a manager who belongs only to A cannot approve B's rows.
 DO $negative$
