@@ -35,7 +35,7 @@ export default function ObserverView() {
 
   useEffect(() => {
     if (businessLoading) { setLoading(true); return }
-    if (!bid) { setSnapshot(null); setLoading(false); return }
+    if (!bid) { setSnap(null); setExc([]); setIndexes(null); setLoading(false); return }
     let active = true
     ;(async () => {
       // Circuit breaker: a permanently-missing object (migration not yet
