@@ -25,8 +25,11 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.businesses (id, name, organization_id)
-  VALUES ('e9000000-0000-7000-8000-000000000002', 'Invoice Payment Role Business',
-          'e9000000-0000-7000-8000-000000000001')
+  VALUES
+    ('e9000000-0000-7000-8000-000000000002', 'Invoice Payment Role Business A',
+     'e9000000-0000-7000-8000-000000000001'),
+    ('e9000000-0000-7000-8000-000000000008', 'Invoice Payment Role Business B',
+     'e9000000-0000-7000-8000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO auth.users (id, email)
@@ -49,7 +52,12 @@ BEGIN
      'e9000000-0000-7000-8000-000000000002',
      'e9000000-0000-7000-8000-000000000004',
      'Invoice Staff', 'Invoice Staff', 'invoice-staff@probe.test',
-     'staff', 'staff', true, true)
+     'staff', 'staff', true, true),
+    ('e9000000-0000-7000-8000-000000000009',
+     'e9000000-0000-7000-8000-000000000008',
+     'e9000000-0000-7000-8000-000000000003',
+     'Invoice Manager Other Business', 'Invoice Manager Other Business',
+     'invoice-manager@probe.test', 'staff', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.invoices (
@@ -158,7 +166,8 @@ BEGIN
     'e9000000-0000-7000-8000-000000000007',
     10,
     'not-a-payment-method',
-    'PAYROLE-INVALID-METHOD'
+    'PAYROLE-INVALID-METHOD',
+    'e9000000-0000-7000-8000-000000000002'
   );
 
   IF v_result->>'error' IS DISTINCT FROM 'INVALID_PAYMENT_METHOD' THEN
@@ -195,6 +204,9 @@ DECLARE
   v_create_result JSONB;
   v_retry JSONB;
   v_conflict JSONB;
+  v_ambiguous JSONB;
+  v_ambiguous_create JSONB;
+  v_wrong_business JSONB;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -203,11 +215,42 @@ BEGIN
     false
   );
 
+  -- A multi-business identity must not inherit an arbitrary first membership.
+  v_ambiguous := public.record_invoice_payment(
+    'e9000000-0000-7000-8000-000000000007',
+    25,
+    'BANK_TRANSFER',
+    'PAYROLE-AMBIGUOUS'
+  );
+  IF v_ambiguous->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    RAISE EXCEPTION 'TEST FAIL: ambiguous multi-business payment was not denied: %', v_ambiguous;
+  END IF;
+
+  v_ambiguous_create := public.create_invoice(
+    p_client_name => 'Ambiguous Business Invoice',
+    p_items => '[{"description":"probe","quantity":1,"unit_price":10}]'::jsonb,
+    p_invoice_number => 'PAYROLE-AMBIGUOUS-CREATE'
+  );
+  IF v_ambiguous_create->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    RAISE EXCEPTION 'TEST FAIL: ambiguous multi-business invoice was not denied: %', v_ambiguous_create;
+  END IF;
+
+  v_wrong_business := public.create_invoice(
+    p_client_name => 'Wrong Business Invoice',
+    p_items => '[{"description":"probe","quantity":1,"unit_price":10}]'::jsonb,
+    p_invoice_number => 'PAYROLE-WRONG-BUSINESS',
+    p_business_id => 'e9000000-0000-7000-8000-000000000008'
+  );
+  IF v_wrong_business->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    RAISE EXCEPTION 'TEST FAIL: staff role in the selected business was not enforced: %', v_wrong_business;
+  END IF;
+
   v_result := public.record_invoice_payment(
     'e9000000-0000-7000-8000-000000000007',
     25,
     'BANK_TRANSFER',
-    repeat('R', 260)
+    repeat('R', 260),
+    'e9000000-0000-7000-8000-000000000002'
   );
 
   IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
@@ -217,7 +260,8 @@ BEGIN
   v_create_result := public.create_invoice(
     p_client_name => 'Authorized Manager Invoice',
     p_items => '[{"description":"consulting","quantity":1,"unit_price":10}]'::jsonb,
-    p_invoice_number => 'PAYROLE-CREATE-001'
+    p_invoice_number => 'PAYROLE-CREATE-001',
+    p_business_id => 'e9000000-0000-7000-8000-000000000002'
   );
   IF COALESCE((v_create_result->>'ok')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'TEST FAIL: manager invoice creation was refused: %', v_create_result;
@@ -227,7 +271,8 @@ BEGIN
     'e9000000-0000-7000-8000-000000000007',
     25,
     'bank_transfer',
-    repeat('R', 260)
+    repeat('R', 260),
+    'e9000000-0000-7000-8000-000000000002'
   );
   IF COALESCE((v_retry->>'ok')::boolean, false) IS NOT TRUE
      OR COALESCE((v_retry->>'idempotent')::boolean, false) IS NOT TRUE THEN
@@ -238,7 +283,8 @@ BEGIN
     'e9000000-0000-7000-8000-000000000007',
     20,
     'bank_transfer',
-    repeat('R', 260)
+    repeat('R', 260),
+    'e9000000-0000-7000-8000-000000000002'
   );
   IF v_conflict->>'error' IS DISTINCT FROM 'PAYMENT_REFERENCE_CONFLICT' THEN
     RAISE EXCEPTION 'TEST FAIL: conflicting reference reuse was not rejected: %', v_conflict;
