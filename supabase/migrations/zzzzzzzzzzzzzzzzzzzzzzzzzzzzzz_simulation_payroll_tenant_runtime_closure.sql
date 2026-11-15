@@ -486,3 +486,5 @@ BEGIN
   END IF;
 END
 $assertions$;
+
+COMMIT;
