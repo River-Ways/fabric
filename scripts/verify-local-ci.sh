@@ -202,6 +202,7 @@ if [ "$WITH_DB" = "1" ]; then
         30_export_authorization
         31_staff_directory_privacy
         32_tenant_rpc_authorization
+        33_pg_net_privilege_boundary
         33_unprotected_table_rls
         34_rls_policy_closure
         35_reports_scope_boundary
