@@ -57,11 +57,12 @@ describe('production crash and tenant-switch regressions', () => {
   it('Nigeria finance follows the verified active business and discards stale tenant data', () => {
     const src = read('src/pages/FinanceNigeria.tsx')
     expect(src).toContain('useActiveBusinessStaff')
-    expect(src).not.toMatch(/staff\\??\\.business_id/)
-    expect(src).toMatch(/\\.eq\\('business_id', businessId\\)/)
-    expect(src).toMatch(/p_business_id: businessId/)
-    expect(src).toMatch(/financeRequestGeneration/)
-    expect(src).toMatch(/setSelectedInvoice\\(null\\)/)
+    expect(src).not.toContain('staff?.business_id')
+    expect(src).not.toContain('staff.business_id')
+    expect(src).toContain(".eq('business_id', businessId)")
+    expect(src).toContain('p_business_id: businessId')
+    expect(src).toContain('financeRequestGeneration')
+    expect(src).toContain('setSelectedInvoice(null)')
   })
 
 })
