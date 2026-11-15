@@ -86,11 +86,10 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       const uniqueRows = [...byBusiness.values()]
       // Names are presentation only; authorization comes exclusively from the RPC.
       const ids = uniqueRows.map(r => r.business_id)
-      const { data: biz, error: businessError } = await supabase
+      const { data: biz } = await supabase
         .from('businesses')
         .select('id, name, entity_type')
         .in('id', ids)
-      if (businessError) return []
       const nameMap = new Map((biz ?? []).map((b: any) => [b.id, b] as const))
       return uniqueRows.map(r => ({
         ...r,
