@@ -138,8 +138,12 @@ Deno.serve(async (req)=>{
     if(raw){const parsed=JSON.parse(raw);summary=String(parsed.summary||'');keyPoints=Array.isArray(parsed.key_points)?parsed.key_points.map(String).slice(0,12):[]}
   }catch(e){console.warn('meeting summary generation failed',e)}
 
-  const {data:saved,error:saveError}=await admin.rpc('save_transcript',{
+  // Call the RPC with the verified caller JWT, not the service-role client.
+  // The RPC independently verifies this user's direct staff membership and
+  // the exact selected business before writing transcript data.
+  const {data:saved,error:saveError}=await userClient.rpc('save_transcript',{
     p_meeting_id:meetingId,
+    p_business_id:staff.business_id,
     p_full_text:String(transcription.text),
     p_language:String(transcription.language||'en'),
     p_duration_seconds:Math.round(durationSeconds),
@@ -151,8 +155,6 @@ Deno.serve(async (req)=>{
     await markTranscriptFailed(admin,meetingId,staff.business_id)
     return json({error:'Transcript was generated but could not be stored'},500)
   }
-
-  await admin.from('meetings').update({transcript_status:'completed',transcript:String(transcription.text),summary:summary||null}).eq('id',meetingId).eq('business_id',staff.business_id)
 
   let report=null
   try{
