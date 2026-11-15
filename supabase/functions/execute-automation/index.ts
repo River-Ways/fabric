@@ -35,6 +35,7 @@ interface AutomationPayload {
   payload?: Record<string, unknown>
   automation_id?: string // Optional: execute specific automation only
   business_id?: string // Required for users with multiple accessible businesses
+  idempotency_key?: string // Stable identity for manual and scheduled invocations
 }
 
 interface Automation {
@@ -72,12 +73,13 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: parsedBody.error }), { status: parsedBody.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
     const body = parsedBody.value as AutomationPayload
-    if (rejectUnknownFields(parsedBody.value, ['trigger', 'payload', 'automation_id', 'business_id']).length) {
+    if (rejectUnknownFields(parsedBody.value, ['trigger', 'payload', 'automation_id', 'business_id', 'idempotency_key']).length) {
       return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
     const automation_id = body.automation_id
     let trigger = typeof body.trigger === 'string' ? body.trigger.trim() : ''
     const payload = body.payload
+    const idempotencyKey = typeof body.idempotency_key === 'string' ? body.idempotency_key.trim() : ''
     let executionPayload: Record<string, unknown> =
       payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}
 
@@ -118,7 +120,7 @@ serve(async (req) => {
       callerBusinessId = resolution.membership.business_id
       // The UI's manual-run contract supplies only the actor. Never trust a
       // browser payload to impersonate a payment, deal, payroll, or other event.
-      executionPayload = { user_id: user.id }
+      executionPayload = { user_id: user.id, ...(idempotencyKey ? { event_key: idempotencyKey } : {}) }
     }
 
     if (typeof trigger !== 'string' || !trigger.trim()) {
@@ -127,6 +129,11 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+    if (scheduledBackendRun && (!idempotencyKey || idempotencyKey.length > 200)) {
+      return new Response(JSON.stringify({ error: 'Scheduled automation idempotency key is required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    if (scheduledBackendRun) executionPayload = { ...executionPayload, event_key: idempotencyKey }
+
     if (scheduledBackendRun && (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(automation_id || '')
       || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.business_id || '')
@@ -441,7 +448,11 @@ async function executeAddToCashflow(
   if (direction !== 'income' && direction !== 'expense') throw new Error('Cashflow action requires income or expense')
   const amount = Number(config.amount ?? payload.amount ?? payload.value ?? 0)
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('Cashflow action requires a positive amount')
-  const { error } = await supabase.from('cashflow_entries').insert({
+  const eventKey = typeof payload.event_key === 'string' ? payload.event_key.trim() : ''
+  if (!eventKey || eventKey.length > 200) {
+    throw new Error('Cashflow automation requires a stable event key')
+  }
+  const { error } = await supabase.from('cashflow_entries').upsert({
     business_id: automation.business_id,
     type: direction,
     category: config.category || 'Automation',
@@ -450,7 +461,9 @@ async function executeAddToCashflow(
     date: new Date().toISOString().slice(0, 10),
     reference_id: (payload.id || payload.deal_id || payload.invoice_id || null) as string | null,
     staff_id: automation.created_by,
-  })
+    source_automation_id: automation.id,
+    source_event_key: eventKey,
+  }, { onConflict: 'source_automation_id,source_event_key', ignoreDuplicates: true })
   if (error) throw error
 }
 
