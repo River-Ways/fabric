@@ -1,6 +1,6 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { walkFiles } from '../../../scripts/lib/walk-files.mjs'
 
@@ -21,7 +21,7 @@ describe('walkFiles', () => {
 
     const files = await walkFiles(root, (_file, entry) => entry.name === 'index.html')
 
-    expect(files.map((file) => file.replace(root!, '').replaceAll('\\\\', '/')).sort()).toEqual([
+    expect(files.map((file) => relative(root!, file).split(sep).join('/')).sort()).toEqual([
       '/index.html',
       '/nested/index.html',
     ])
