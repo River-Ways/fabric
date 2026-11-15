@@ -625,6 +625,9 @@ END;
 $retry$;
 
 DO $verify$
+DECLARE
+  v_executor text;
+  v_scheduler text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
@@ -639,6 +642,57 @@ BEGIN
       AND column_name = 'source_event_key'
   ) THEN
     RAISE EXCEPTION 'Cashflow source event key column is missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'automation_runs_automation_idempotency_uidx'
+  ) THEN
+    RAISE EXCEPTION 'Automation run idempotency index is missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.automation_runs'::regclass
+      AND conname = 'automation_runs_status_check'
+      AND position('running' IN pg_get_constraintdef(oid)) > 0
+  ) THEN
+    RAISE EXCEPTION 'Automation runs must support the running claim state';
+  END IF;
+
+  v_executor := pg_get_functiondef('public.execute_automation_action(uuid,jsonb)'::regprocedure);
+  v_scheduler := pg_get_functiondef('public.execute_due_automations()'::regprocedure);
+  IF position('idempotency_key' IN v_executor) = 0
+     OR position('source_event_key' IN v_executor) = 0
+     OR position('schedule:' IN v_scheduler) = 0
+     OR position('date_trunc' IN v_scheduler) = 0 THEN
+    RAISE EXCEPTION 'Canonical SQL automation executor or recurring scheduler lost idempotency/recurrence contract';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE NOT tgisinternal
+      AND tgname IN (
+        'on_deal_updated_automation',
+        'on_invoice_updated_automation',
+        'on_task_updated_automation',
+        'on_staff_created_automation'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Legacy SQL event triggers remain active beside the Edge event path';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.invoices'::regclass
+      AND tgname = 'invoice_automation_trigger'
+      AND NOT tgisinternal
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'public.staff'::regclass
+      AND tgname = 'staff_automation_trigger'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Invoice/staff Edge automation event triggers are missing';
   END IF;
 END
 $verify$;
