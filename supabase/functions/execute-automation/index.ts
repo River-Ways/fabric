@@ -330,9 +330,7 @@ serve(async (req) => {
       })
     )
 
-    const fulfilledResults = results
-      .filter((r): r is PromiseFulfilledResult<{ automation_id: string; status: string; error?: string }> => r.status === 'fulfilled')
-      .map(r => r.value)
+    const fulfilledResults = results.flatMap(r => r.status === 'fulfilled' ? [r.value] : [])
     const successful = fulfilledResults.filter(r => r.status === 'success').length
     const failed = fulfilledResults.filter(r => r.status === 'failed').length + results.filter(r => r.status === 'rejected').length
     const skipped = fulfilledResults.filter(r => r.status === 'skipped').length
