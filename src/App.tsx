@@ -354,8 +354,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 // but keep the boundary itself outside the business page's render tree.
 function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
   const { activeBusinessId } = useBusiness()
-  const { staff } = useAuth()
-  const businessId = activeBusinessId ?? staff?.business_id ?? undefined
+  const businessId = activeBusinessId ?? undefined
   return <ErrorBoundary key={businessId ?? 'no-business'} businessId={businessId}>{children}</ErrorBoundary>
 }
 
