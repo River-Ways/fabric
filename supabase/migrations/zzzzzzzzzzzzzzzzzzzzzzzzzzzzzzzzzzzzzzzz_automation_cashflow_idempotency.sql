@@ -203,7 +203,6 @@ $function$;
 CREATE OR REPLACE FUNCTION public.trigger_invoice_automation()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, net, pg_temp
 AS $invoice$
 DECLARE
@@ -254,7 +253,6 @@ $invoice$;
 CREATE OR REPLACE FUNCTION public.trigger_staff_automation()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = pg_catalog, public, extensions, net, pg_temp
 AS $staff$
 DECLARE
