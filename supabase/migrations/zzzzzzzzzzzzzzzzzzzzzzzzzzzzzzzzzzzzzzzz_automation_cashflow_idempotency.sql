@@ -624,6 +624,13 @@ BEGIN
 END;
 $retry$;
 
+REVOKE ALL ON FUNCTION public.execute_automation_action(uuid,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.execute_automation_action(uuid,jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.execute_due_automations() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.execute_due_automations() TO service_role;
+REVOKE ALL ON FUNCTION public.reprocess_failed_automations() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reprocess_failed_automations() TO service_role;
+
 DO $verify$
 DECLARE
   v_executor text;
