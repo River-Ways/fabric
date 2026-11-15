@@ -70,8 +70,8 @@ const getGreeting = () => {
 
 export default function CompanyHome() {
   const { session } = useAuth()
-  const { activeStaff, businessId } = useActiveStaff()
-  const { accessibleBusinesses } = useBusiness()
+  const { activeStaff, businessId, loading: activeStaffLoading } = useActiveStaff()
+  const { loading: businessLoading } = useBusiness()
   const [tab, setTab] = useState<Tab>('my-work')
   const [actions, setActions] = useState<ActionItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -86,14 +86,15 @@ export default function CompanyHome() {
   const [brain, setBrain] = useState<BusinessBrain | null>(null)
 
   useEffect(() => {
-    if (!businessId) { setActions([]); setBirthdays([]); setAwards([]); setBrain(null); setLoading(false); return }
+    if (businessLoading || activeStaffLoading) { setLoading(true); return }
+    if (!businessId || !activeStaff?.id) { setActions([]); setBirthdays([]); setAwards([]); setBrain(null); setLoading(false); return }
     let active = true
     setLoading(true)
 
     const loadWork = async () => {
       try {
         const bid = businessId
-        const userId = staff.user_id
+        const userId = activeStaff.user_id
         const items: ActionItem[] = []
 
         // Pending approvals (assigned to this user)
@@ -536,6 +537,13 @@ function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boole
 // ---------------------------------------------------------------------------
 
 function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; date: string; department: string; avatar: string }[]; awards: { id: string; recipient: string; reason: string }[]; month: string }) {
+  if (businessLoading || activeStaffLoading) {
+    return <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">Loading selected workspace…</div>
+  }
+  if (!activeStaff?.id) {
+    return <div className="mx-auto max-w-2xl p-8 text-sm text-muted-foreground">My Work requires a direct staff membership in the selected business. Use Organization for subsidiary structure and oversight.</div>
+  }
+
   return (
     <div className="space-y-6">
       {/* Birthdays */}
