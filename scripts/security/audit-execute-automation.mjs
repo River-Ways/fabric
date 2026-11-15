@@ -17,6 +17,10 @@ if (!/query\s*=\s*query\.eq\('id',\s*automation_id\)/.test(source)
   || !/query\s*=\s*query\.eq\('business_id',\s*callerBusinessId\)/.test(source)) {
   failures.push('authenticated manual runs must bind the automation id to the resolved business')
 }
+if (!/resolveActiveAutomationRecipient/.test(source)) failures.push('automation recipients must resolve to canonical tenant-scoped staff and user identities')
+if (/\.eq\(['"]active['"],\s*true\)[\s\S]{0,80}\.eq\(['"]is_active['"],\s*true\)/.test(source)) failures.push('recipient checks must preserve nullable legacy active flags')
+if (!/notifications['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('notifications must use the resolved canonical auth user id')
+if (!/recognition['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('merit awards must use the resolved canonical auth user id')
 if (/execute(?:SendNotification|CreateTask|PostToChat|AwardMerit|AddToCashflow|UpdateDeal)\(supabase,\s*automation,\s*payload\)/.test(source)) {
   failures.push('untrusted request payload must not reach privileged automation action handlers')
 }
