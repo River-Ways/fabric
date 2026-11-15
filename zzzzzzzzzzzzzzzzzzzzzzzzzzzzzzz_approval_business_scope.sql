@@ -184,6 +184,10 @@ BEGIN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
   END IF;
 
+  IF v_claim.status <> 'pending' THEN
+    RAISE EXCEPTION 'Expense claim is not pending';
+  END IF;
+
   UPDATE public.expense_claims
   SET status = 'approved',
       approved_by = v_actor.id,
