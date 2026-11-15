@@ -164,6 +164,13 @@ export default function PaymentSettingsPage() {
 }
 
 function StatCard({ title, value, icon, color }: any) {
+  if (contextLoading) {
+    return <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">Verifying workspace access…</div>
+  }
+  if (!isPrivileged) {
+    return <div className="mx-auto max-w-2xl p-8 text-sm text-muted-foreground">Payment records are available to direct business owners and admins only.</div>
+  }
+
   return (
     <div className="bg-white rounded-xl border border-black/[0.06] p-4">
       <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center text-white mb-3`}>
