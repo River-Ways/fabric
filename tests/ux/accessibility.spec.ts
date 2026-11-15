@@ -14,7 +14,7 @@ const PUBLIC_PAGES = [
 ]
 
 const AUTHENTICATED_PAGES = [
-  { name: 'Dashboard', path: '/app/dashboard' },
+  { name: 'Dashboard', path: '/app/home' },
   { name: 'CRM', path: '/app/crm' },
 ]
 
