@@ -105,6 +105,17 @@ test.describe('Accessibility (public routes)', () => {
     await assertVisibleFormControlsHaveAccessibleNames(page, 'Login form')
   })
 
+  test('[Accessibility] aria-labelledby resolves multiple ID references', async ({ page }) => {
+    await page.setContent(`
+      <main>
+        <span id="control-name">Workspace name</span>
+        <span id="control-context">Required</span>
+        <input id="workspace-name" aria-labelledby="control-name control-context" />
+      </main>
+    `)
+    await assertVisibleFormControlsHaveAccessibleNames(page, 'multi-ID aria-labelledby fixture')
+  })
+
   test('[Accessibility] document language is present and valid', async ({ page }) => {
     const response = await page.goto('/')
     expect(response?.status()).toBe(200)
