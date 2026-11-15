@@ -21,6 +21,14 @@ if ((source.match(/trigger_event:\s*\{\s*trigger,\s*payload:\s*executionPayload\
   failures.push('automation run logs must record the same sanitized payload used for execution')
 }
 
+if (!/if\s*\(!resolution\.membership\.id\)/.test(source)) failures.push('manual runs must require a direct staff identity, not organization-only access')
+if (!/resolveActiveAutomationRecipient/.test(source)) failures.push('automation recipients must resolve canonical tenant-scoped staff and user identities')
+if (/\.eq\(['"]active['"],\s*true\)[\s\S]{0,80}\.eq\(['"]is_active['"],\s*true\)/.test(source)) failures.push('recipient checks must preserve nullable legacy activity flags')
+if (!/notifications['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('notifications must use canonical recipient auth user id')
+if (!/recognition['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('merit awards must use canonical recipient auth user id')
+if (!/from\(['"]channels['"]\).*?eq\(['"]business_id['"],\s*automation\.business_id\)/s.test(source)) failures.push('chat channels must be tenant-bound')
+if (!/select\(['"]value['"]\)[\s\S]*?eq\(['"]business_id['"],\s*automation\.business_id\)/.test(source)) failures.push('deal value reads must be tenant-bound')
+
 if (failures.length) {
   console.error('SECURITY: automation execution audit failed:')
   failures.forEach((failure) => console.error('- ' + failure))
