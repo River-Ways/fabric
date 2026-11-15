@@ -276,6 +276,9 @@ BEGIN
     'assumptions', jsonb_build_array(
       'This is a deterministic rehearsal, not a prediction guarantee.',
       'Observed company-specific elasticity should replace generic response factors when sufficient history exists.',
+      'Paid invoice count is used as a proxy for customer count and average order value.',
+      'Gross margin is a provisional 40% proxy until actual cost data is connected.',
+      'Headcount change uses a provisional 25% capacity response to relative staffing change.',
       'External market shocks are not inferred.',
       'Payroll uses the latest active staff contract per staff member.',
       'Monthly salaries use 12 months per year; weekly salaries use 52 weeks per year; daily salaries use 260 working days per year.',
