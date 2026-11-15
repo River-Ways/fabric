@@ -7,7 +7,9 @@
 -- to authenticated callers; run_scenario_rehearsal was SECURITY INVOKER and
 -- could not read business-wide contracts under the own-contracts RLS policy.
 --
--- This migration makes both RPCs tenant-scoped SECURITY DEFINER functions,
+-- This migration keeps scenario rehearsal SECURITY INVOKER (so existing RLS
+-- remains authoritative) and adds a tenant guard to the existing SECURITY
+-- DEFINER simulation RPC,
 -- derives payroll from the latest active staff contract, and keeps the
 -- membership guard independent of the untracked is_business_member helper.
 -- Daily contracts are annualized using an explicit 260-workday assumption.
@@ -142,6 +144,8 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.internal_business_contract_payroll(uuid)
   FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.internal_business_contract_payroll(uuid)
+  TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.run_scenario_rehearsal(
   p_business_id uuid,
@@ -150,7 +154,7 @@ CREATE OR REPLACE FUNCTION public.run_scenario_rehearsal(
 ) RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = public, extensions, auth, storage, pg_temp
 AS $function$
 DECLARE
@@ -521,9 +525,14 @@ BEGIN
     RAISE EXCEPTION 'internal contract payroll aggregate is client-executable';
   END IF;
 
-  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure)
+  IF (SELECT prosecdef FROM pg_proc WHERE oid='public.run_scenario_rehearsal(uuid,text,jsonb)'::regprocedure)
      OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.run_simulation(uuid,text,jsonb)'::regprocedure) THEN
-    RAISE EXCEPTION 'Simulation RPCs must execute with the guarded definer context';
+    RAISE EXCEPTION 'run_scenario_rehearsal must remain invoker; run_simulation must be guarded definer';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.internal_business_contract_payroll(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'contract payroll helper grants do not match RLS-scoped invoker use';
   END IF;
 END
 $assertions$;
