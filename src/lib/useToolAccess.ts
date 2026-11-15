@@ -113,7 +113,11 @@ async function resolveActiveMembership(businessId: string) {
   return matches.length === 1 ? matches[0] : null
 }
 
-async function resolveBusinessTools(businessId: string, staffId: string): Promise<Set<ToolKey>> {
+async function resolveBusinessTools(
+  businessId: string,
+  staffId: string,
+  bypassFunctionalRoleFilter = false,
+): Promise<Set<ToolKey>> {
   const { data: ent, error: entitlementError } = await supabase
     .from('business_entitlements')
     .select('features')
@@ -122,6 +126,9 @@ async function resolveBusinessTools(businessId: string, staffId: string): Promis
   if (entitlementError) throw entitlementError
 
   const planTools = derivePlanTools(ent?.features as any)
+  // Owners/admins bypass functional-role filtering, not the business plan.
+  if (bypassFunctionalRoleFilter) return planTools
+
   const { data: roleData, error: roleError } = await supabase
     .from('staff_functional_roles')
     .select(`
@@ -171,12 +178,11 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
           return
         }
 
-        if (PRIVILEGED_ROLES.includes(membership.role || '')) {
-          if (active) setResolved({ key, hasAccess: true, error: null })
-          return
-        }
-
-        const tools = await resolveBusinessTools(activeBusinessId, membership.id)
+        const tools = await resolveBusinessTools(
+          activeBusinessId,
+          membership.id,
+          PRIVILEGED_ROLES.includes(membership.role || ''),
+        )
         if (active) setResolved({ key, hasAccess: tools.has(tool), error: null })
       } catch (err) {
         console.error('Error checking tool access:', err)
@@ -216,9 +222,11 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean } {
           return
         }
 
-        const tools = PRIVILEGED_ROLES.includes(membership.role || '')
-          ? TOOLS.map((item) => item.key)
-          : Array.from(await resolveBusinessTools(activeBusinessId, membership.id))
+        const tools = Array.from(await resolveBusinessTools(
+          activeBusinessId,
+          membership.id,
+          PRIVILEGED_ROLES.includes(membership.role || ''),
+        ))
         if (active) setResolved({ businessId: activeBusinessId, tools })
       } catch (err) {
         console.error('Error resolving accessible tools:', err)
