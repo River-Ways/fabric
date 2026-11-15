@@ -123,11 +123,12 @@ SELECT tests.assert_call_ok(
 SELECT tests.assert_call_ok(
   'SELECT public.run_simulation(''c1111111-1111-1111-1111-111111111113'', ''revenue_change'', ''{"delta_pct":5}''::jsonb)',
   'group owner can run a guarded simulation for an organization business');
+SELECT tests.set_user('b1000000-0000-0000-0000-000000000002');
 DO $no_contract_salary$
 BEGIN
   BEGIN
     PERFORM public.run_simulation(
-      'c1111111-1111-1111-1111-111111111113',
+      'b1111111-1111-1111-1111-111111111111',
       'mass_hire',
       '{"count":1}'::jsonb
     );
@@ -138,6 +139,7 @@ BEGIN
   END;
 END
 $no_contract_salary$;
+SELECT tests.set_user('a1000000-0000-0000-0000-000000000001');
 
 SELECT tests.set_user('d1000000-0000-0000-0000-000000000005');
 SELECT tests.assert_call_denied(
