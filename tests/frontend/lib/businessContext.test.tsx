@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { useTeamLimit } from '../../../src/lib/useEntitlement'
+import { useAccessibleTools, useToolAccess } from '../../../src/lib/useToolAccess'
 import {
   BusinessProvider,
   normalizeAccessibleBusinesses,
@@ -229,5 +230,100 @@ describe('BusinessContext account isolation', () => {
     expect(result.current.context.activeBusinessId).toBeNull()
     expect(result.current.activeBusinessId).toBeNull()
     expect(result.current.context.error).toMatch(/could not be verified/i)
+  })
+})
+
+
+describe('active-business tool entitlements', () => {
+  beforeEach(() => {
+    mocks.staff = { user_id: 'user-a', business_id: 'home-business-a' }
+    mocks.rpc.mockReset().mockImplementation(async (name: string) => {
+      if (name === 'get_current_accessible_businesses') {
+        return { data: [business('active-business-a')], error: null }
+      }
+      if (name === 'get_current_membership') {
+        return {
+          data: [{
+            id: 'staff-active-a',
+            business_id: 'active-business-a',
+            role: 'owner',
+            is_active: true,
+          }],
+          error: null,
+        }
+      }
+      return { data: [], error: null }
+    })
+    mocks.from.mockReset().mockImplementation((table: string) => {
+      if (table === 'businesses') {
+        return { select: () => ({ in: async () => ({ data: [] }) }) }
+      }
+      if (table === 'business_entitlements') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { features: { inventory: false } }, error: null }),
+            }),
+          }),
+        }
+      }
+      if (table === 'staff_functional_roles') {
+        return {
+          select: () => ({
+            eq: async () => ({
+              data: [{
+                functional_role_id: 'role-inventory',
+                functional_roles: [{ functional_role_tools: [{ tool_key: 'inventory' }] }],
+              }],
+              error: null,
+            }),
+          }),
+        }
+      }
+      throw new Error(`Unexpected table lookup: ${table}`)
+    })
+  })
+
+  it('owner access bypasses functional-role filtering but never the plan entitlement', async () => {
+    const { result } = renderHook(() => ({
+      tools: useAccessibleTools(),
+      inventory: useToolAccess('inventory'),
+      crm: useToolAccess('crm'),
+    }), { wrapper })
+
+    await waitFor(() => {
+      expect(result.current.tools.loading).toBe(false)
+      expect(result.current.inventory.loading).toBe(false)
+      expect(result.current.crm.loading).toBe(false)
+    })
+
+    expect(result.current.tools.tools).toContain('crm')
+    expect(result.current.tools.tools).not.toContain('inventory')
+    expect(result.current.inventory.hasAccess).toBe(false)
+    expect(result.current.crm.hasAccess).toBe(true)
+  })
+
+  it('a non-privileged role cannot elevate a feature beyond the business plan', async () => {
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === 'get_current_accessible_businesses') {
+        return { data: [business('active-business-a')], error: null }
+      }
+      if (name === 'get_current_membership') {
+        return {
+          data: [{
+            id: 'staff-active-a',
+            business_id: 'active-business-a',
+            role: 'manager',
+            is_active: true,
+          }],
+          error: null,
+        }
+      }
+      return { data: [], error: null }
+    })
+
+    const { result } = renderHook(() => useToolAccess('inventory'), { wrapper })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.hasAccess).toBe(false)
   })
 })
