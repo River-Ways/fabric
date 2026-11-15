@@ -202,17 +202,21 @@ export function useEntitlement(feature: FeatureKey) {
   }
 }
 
-export function useTeamLimit() {
+export function useTeamLimit(businessIdOverride?: string | null) {
   const { staff } = useAuth()
-  const businessId = useActiveBusinessId(staff)
+  const activeBusinessId = useActiveBusinessId(staff)
+  const businessId = businessIdOverride !== undefined ? businessIdOverride : activeBusinessId
   const [currentCount, setCurrentCount] = useState(0)
   const [limit, setLimit] = useState(3)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (!businessId) { setCurrentCount(0); setLimit(3); setLoading(false); return }
     let cancelled = false
-    setCurrentCount(0); setLimit(3); setLoading(true)
+    setCurrentCount(0)
+    setLimit(3)
+    setLoading(Boolean(businessId))
+    if (!businessId) return () => { cancelled = true }
+
     Promise.all([
       supabase.from('business_entitlements').select('team_limit')
         .eq('business_id', businessId).maybeSingle(),
@@ -223,7 +227,9 @@ export function useTeamLimit() {
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
       setCurrentCount(members.count || 0)
       setLoading(false)
-    }).catch(() => { if (!cancelled) setLoading(false) })
+    }).catch(() => {
+      if (!cancelled) setLoading(false)
+    })
     return () => { cancelled = true }
   }, [businessId])
 
