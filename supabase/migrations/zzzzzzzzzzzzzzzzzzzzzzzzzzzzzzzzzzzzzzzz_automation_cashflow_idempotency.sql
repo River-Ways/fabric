@@ -908,6 +908,102 @@ BEGIN
 END;
 $retry$;
 
+-- These legacy run-management RPCs are backend-only. The previous
+-- authenticated grants allowed any signed-in user to alter another run.
+CREATE OR REPLACE FUNCTION public.mark_automation_run_failed(p_run_id uuid, p_error text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $mark_failed$
+DECLARE
+  v_run public.automation_runs%ROWTYPE;
+  v_retry_count integer;
+  v_max_retries integer;
+  v_delay_seconds integer;
+BEGIN
+  IF COALESCE(auth.role(), session_user::text) NOT IN ('service_role', 'postgres', 'supabase_admin') THEN
+    RAISE EXCEPTION 'Trusted backend role required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_run
+  FROM public.automation_runs
+  WHERE id = p_run_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+
+  v_retry_count := COALESCE(v_run.retry_count, 0) + 1;
+  v_max_retries := COALESCE(v_run.max_retries, 3);
+  v_delay_seconds := CASE v_retry_count
+    WHEN 1 THEN 30
+    WHEN 2 THEN 120
+    ELSE 480
+  END;
+
+  UPDATE public.automation_runs
+     SET status = 'failed',
+         error_message = LEFT(COALESCE(p_error, 'unknown error'), 500),
+         last_attempted_at = now(),
+         retry_count = v_retry_count,
+         next_retry_at = CASE
+           WHEN v_retry_count < v_max_retries THEN now() + make_interval(secs => v_delay_seconds)
+           ELSE NULL
+         END,
+         dead_lettered = v_retry_count >= v_max_retries
+   WHERE id = p_run_id;
+END;
+$mark_failed$;
+
+CREATE OR REPLACE FUNCTION public.mark_automation_run_success(p_run_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $mark_success$
+BEGIN
+  IF COALESCE(auth.role(), session_user::text) NOT IN ('service_role', 'postgres', 'supabase_admin') THEN
+    RAISE EXCEPTION 'Trusted backend role required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.automation_runs
+     SET status = 'success',
+         error_message = NULL,
+         last_attempted_at = now(),
+         next_retry_at = NULL,
+         dead_lettered = false
+   WHERE id = p_run_id;
+END;
+$mark_success$;
+
+CREATE OR REPLACE FUNCTION public.increment_automation_stats(auto_id uuid, run_duration integer)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $stats$
+BEGIN
+  IF COALESCE(auth.role(), session_user::text) NOT IN ('service_role', 'postgres', 'supabase_admin') THEN
+    RAISE EXCEPTION 'Trusted backend role required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.automations
+     SET run_count = COALESCE(run_count, 0) + 1,
+         last_run_at = now(),
+         last_run_status = 'success'
+   WHERE id = auto_id;
+END;
+$stats$;
+
+REVOKE ALL ON FUNCTION public.mark_automation_run_failed(uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_automation_run_failed(uuid,text) TO service_role;
+REVOKE ALL ON FUNCTION public.mark_automation_run_success(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_automation_run_success(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.increment_automation_stats(uuid,integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_automation_stats(uuid,integer) TO service_role;
+
 REVOKE ALL ON FUNCTION public.execute_automation_action(uuid,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.execute_automation_action(uuid,jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.execute_due_automations() FROM PUBLIC, anon, authenticated;
