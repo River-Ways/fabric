@@ -71,31 +71,35 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null)
 
   const loadAccessible = async (_uid: string): Promise<AccessibleBusiness[]> => {
-    const { data, error } = await supabase.rpc('get_current_accessible_businesses')
-    if (error || !data) return []
-    const rows = data as Array<Omit<AccessibleBusiness, 'name' | 'entity_type'>>
-    if (!rows.length) return []
-    const byBusiness = new Map<string, Omit<AccessibleBusiness, 'name' | 'entity_type'>>()
-    for (const row of rows) {
-      const current = byBusiness.get(row.business_id)
-      if (!current || (row.access_reason === 'organization_scope' && current.access_reason !== 'organization_scope')) {
-        byBusiness.set(row.business_id, row)
+    try {
+      const { data, error } = await supabase.rpc('get_current_accessible_businesses')
+      if (error || !data) return []
+      const rows = data as Array<Omit<AccessibleBusiness, 'name' | 'entity_type'>>
+      if (!rows.length) return []
+      const byBusiness = new Map<string, Omit<AccessibleBusiness, 'name' | 'entity_type'>>()
+      for (const row of rows) {
+        const current = byBusiness.get(row.business_id)
+        if (!current || (row.access_reason === 'direct_membership' && current.access_reason !== 'direct_membership')) {
+          byBusiness.set(row.business_id, row)
+        }
       }
+      const uniqueRows = [...byBusiness.values()]
+      // Names are presentation only; authorization comes exclusively from the RPC.
+      const ids = uniqueRows.map(r => r.business_id)
+      const { data: biz, error: businessError } = await supabase
+        .from('businesses')
+        .select('id, name, entity_type')
+        .in('id', ids)
+      if (businessError) return []
+      const nameMap = new Map((biz ?? []).map((b: any) => [b.id, b] as const))
+      return uniqueRows.map(r => ({
+        ...r,
+        name: nameMap.get(r.business_id)?.name,
+        entity_type: nameMap.get(r.business_id)?.entity_type,
+      }))
+    } catch {
+      return []
     }
-    const uniqueRows = [...byBusiness.values()]
-    // Join business names for display (RLS lets the user read businesses they
-    // are a member of — the same set the RPC returned).
-    const ids = uniqueRows.map(r => r.business_id)
-    const { data: biz } = await supabase
-      .from('businesses')
-      .select('id, name, entity_type')
-      .in('id', ids)
-    const nameMap = new Map((biz ?? []).map((b: any) => [b.id, b] as const))
-    return uniqueRows.map(r => ({
-      ...r,
-      name: nameMap.get(r.business_id)?.name,
-      entity_type: nameMap.get(r.business_id)?.entity_type,
-    }))
   }
 
   const refresh = useCallback(async () => {
@@ -105,7 +109,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     if (userIdRef.current !== refreshUserId) return
     setAccessible(list)
     if (activeBusinessId && !list.some(b => b.business_id === activeBusinessId)) {
-      setActiveBusinessId(defaultBid)
+      setActiveBusinessId(list.some(b => b.business_id === defaultBid) ? defaultBid : list[0]?.business_id ?? null)
     }
   }, [loadedUserId, activeBusinessId, defaultBid])
 
@@ -127,11 +131,14 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
       setAccessible(list)
       setLoadedUserId(userId)
       // Restore a previously-chosen subsidiary if still accessible.
-      const saved = localStorage.getItem(STORAGE_KEY(userId))
+      let saved: string | null = null
+      try { saved = localStorage.getItem(STORAGE_KEY(userId)) } catch { /* storage may be unavailable */ }
       if (saved && list.some(b => b.business_id === saved)) {
         setActiveBusinessId(saved)
-      } else {
+      } else if (list.some(b => b.business_id === defaultBid)) {
         setActiveBusinessId(defaultBid)
+      } else {
+        setActiveBusinessId(list[0]?.business_id ?? null)
       }
       setLoading(false)
     })()
@@ -144,7 +151,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
     if (!currentUserId || loadedUserId !== currentUserId) return
     if (!accessible.some(b => b.business_id === businessId)) return
     setActiveBusinessId(businessId)
-    localStorage.setItem(STORAGE_KEY(currentUserId), businessId)
+    try { localStorage.setItem(STORAGE_KEY(currentUserId), businessId) } catch { /* storage may be unavailable */ }
     // The experience context caches by business_id; switching subsidiaries
     // invalidates that cache so the home adapts to the new business.
     clearExperienceContextCache()
@@ -152,7 +159,7 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
   const contextReady = loadedUserId === userId
   const visibleAccessible = contextReady ? accessible : []
-  const visibleActiveBusinessId = contextReady ? activeBusinessId : defaultBid
+  const visibleActiveBusinessId = contextReady ? activeBusinessId : null
   const visibleLoading = Boolean(userId) && (!contextReady || loading)
 
   const value = useMemo<BusinessContextValue>(() => ({
@@ -215,6 +222,11 @@ export function useActiveStaff() {
         const activeRows = (Array.isArray(data) ? data : [])
           .filter((row: any) => row.active !== false && row.is_active !== false)
         setActiveStaff(error || activeRows.length !== 1 ? null : (activeRows[0] as Staff))
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setActiveStaff(null)
         setLoading(false)
       })
     return () => { cancelled = true }
