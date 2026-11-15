@@ -12,6 +12,8 @@
 -- membership guard independent of the untracked is_business_member helper.
 -- Daily contracts are annualized using an explicit 260-workday assumption.
 
+BEGIN;
+
 DO $preflight$
 BEGIN
   IF to_regclass('public.staff') IS NULL
