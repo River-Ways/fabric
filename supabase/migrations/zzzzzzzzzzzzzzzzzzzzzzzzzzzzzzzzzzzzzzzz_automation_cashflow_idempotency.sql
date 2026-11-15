@@ -43,6 +43,7 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+REVOKE ALL ON FUNCTION public.validate_cashflow_automation_source() FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS cashflow_automation_source_guard ON public.cashflow_entries;
 CREATE TRIGGER cashflow_automation_source_guard
