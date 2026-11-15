@@ -10,7 +10,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { useActiveBusinessId } from './BusinessContext'
+import { useActiveBusinessId, useBusiness } from './BusinessContext'
 
 export interface FeatureFlag {
   key: string
@@ -32,6 +32,7 @@ const CACHE_DURATION = 60 * 1000 // 1 minute
 export function useFeatureFlag(key: string): boolean {
   const { staff } = useAuth()
   const businessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const [enabled, setEnabled] = useState(false)
   const [,setLoading] = useState(true)
 
@@ -41,6 +42,7 @@ export function useFeatureFlag(key: string): boolean {
     setLoading(true)
 
     const checkFlag = async () => {
+      if (businessLoading) return
       // If no auth yet, assume disabled
       if (!staff || !businessId) {
         setEnabled(false)
@@ -75,7 +77,7 @@ export function useFeatureFlag(key: string): boolean {
     return () => {
       cancelled = true
     }
-  }, [key, businessId, staff?.is_beta_tester])
+  }, [key, businessId, businessLoading, staff?.is_beta_tester])
 
   return enabled
 }
@@ -86,6 +88,7 @@ export function useFeatureFlag(key: string): boolean {
 export function useFeatureFlags(keys: string[]): Record<string, boolean> {
   const { staff } = useAuth()
   const businessId = useActiveBusinessId(staff)
+  const { loading: businessLoading } = useBusiness()
   const [flags, setFlags] = useState<Record<string, boolean>>(
     Object.fromEntries(keys.map((k) => [k, false]))
   )
@@ -97,6 +100,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     setLoading(true)
 
     const checkFlags = async () => {
+      if (businessLoading) return
       if (!staff || !businessId) {
         setFlags(Object.fromEntries(keys.map((k) => [k, false])))
         setLoading(false)
@@ -137,7 +141,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     return () => {
       cancelled = true
     }
-  }, [businessId, staff?.is_beta_tester])
+  }, [businessId, businessLoading, staff?.is_beta_tester])
 
   return flags
 }
