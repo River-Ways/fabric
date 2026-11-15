@@ -35,8 +35,20 @@ DECLARE
   v_qty INT;
   v_unit_price NUMERIC(12,2);
   v_line_total NUMERIC(12,2);
+  v_actor_count INTEGER;
 BEGIN
-  SELECT * INTO v_staff FROM public.get_current_staff();
+  -- Resolve the explicit target business. A caller with several active
+  -- memberships must never inherit whichever row SELECT INTO happens to find.
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.get_current_staff() s
+   WHERE p_business_id IS NULL OR s.business_id = p_business_id;
+  IF v_actor_count <> 1 THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
+  END IF;
+
+  SELECT * INTO v_staff
+    FROM public.get_current_staff() s
+   WHERE p_business_id IS NULL OR s.business_id = p_business_id;
   IF NOT FOUND
      OR v_staff.business_id IS NULL
      OR COALESCE(v_staff.role, '') NOT IN ('owner', 'admin', 'manager') THEN
@@ -44,16 +56,14 @@ BEGIN
   END IF;
 
   v_bid := v_staff.business_id;
-  IF p_business_id IS NOT NULL AND p_business_id IS DISTINCT FROM v_bid THEN
-    RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
-  END IF;
 
   IF p_staff_id IS NOT NULL
      AND NOT EXISTS (
        SELECT 1 FROM public.staff s
         WHERE s.id = p_staff_id
           AND s.business_id = v_bid
-          AND COALESCE(s.is_active, s.active, true)
+          AND COALESCE(s.is_active, true)
+          AND COALESCE(s.active, true)
      ) THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
   END IF;
@@ -166,9 +176,20 @@ DECLARE
   v_payment_id UUID;
   v_method TEXT;
   v_ref TEXT;
+  v_actor_count INTEGER;
 BEGIN
-  SELECT * INTO v_staff FROM public.get_current_staff();
+  -- The invoice's business is the authority boundary; resolve the actor in
+  -- that business, or require exactly one membership when no business is sent.
+  SELECT COUNT(*) INTO v_actor_count
+    FROM public.get_current_staff() s
+   WHERE p_business_id IS NULL OR s.business_id = p_business_id;
+  IF v_actor_count <> 1 THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
+  END IF;
 
+  SELECT * INTO v_staff
+    FROM public.get_current_staff() s
+   WHERE p_business_id IS NULL OR s.business_id = p_business_id;
   IF NOT FOUND
      OR v_staff.business_id IS NULL
      OR COALESCE(v_staff.role, '') NOT IN ('owner', 'admin', 'manager') THEN
@@ -176,9 +197,6 @@ BEGIN
   END IF;
 
   v_bid := v_staff.business_id;
-  IF p_business_id IS NOT NULL AND p_business_id IS DISTINCT FROM v_bid THEN
-    RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
-  END IF;
 
   SELECT * INTO v_invoice
     FROM public.invoices
