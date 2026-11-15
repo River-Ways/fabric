@@ -42,7 +42,7 @@ export default function Simulation() {
     if (!staff?.business_id) return
     setRehearsalRunning(true); setRehearsal(null)
     try {
-      const payload = Object.fromEntries(Object.entries(rehearsalInputs).map(([k, v]) => [k, isNaN(Number(v)) ? v : Number(v)]))
+      const payload = Object.fromEntries(Object.entries(rehearsalInputs).map(([k, v]) => [k, v.trim() === '' ? null : (Number.isNaN(Number(v)) ? v : Number(v))]))
       const { data, error } = await supabase.rpc('run_scenario_rehearsal', {
         p_business_id: staff.business_id,
         p_scenario: rehearsalScenario,
@@ -64,7 +64,7 @@ export default function Simulation() {
     try {
       const { data, error } = await supabase.rpc('run_simulation', {
         p_business_id: staff.business_id, p_scenario: scenario,
-        p_inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, isNaN(Number(v)) ? v : Number(v)])),
+        p_inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.trim() === '' ? null : (Number.isNaN(Number(v)) ? v : Number(v))])),
       })
       if (error) throw error
       setOutputs(data)
