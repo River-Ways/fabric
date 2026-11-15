@@ -85,6 +85,19 @@ BEGIN
   )
   ON CONFLICT (id) DO NOTHING;
 
+  -- Existing subsidiary meeting used to prove organization membership alone
+  -- cannot join or administer a business-scoped meeting.
+  INSERT INTO public.meetings (
+    id, business_id, staff_id, title, date, start_time, end_time, status
+  ) VALUES (
+    'e7000000-0000-7000-8000-000000000019',
+    'e7000000-0000-7000-8000-000000000003',
+    'e7000000-0000-7000-8000-000000000009',
+    'Organization actor scope probe',
+    current_date + 1, time '10:00', time '11:00', 'scheduled'
+  )
+  ON CONFLICT (id) DO NOTHING;
+
   FOR trigger_row IN
     SELECT t.tgname
     FROM pg_trigger t
@@ -288,6 +301,52 @@ BEGIN
     EXCEPTION
       WHEN SQLSTATE '42501' THEN
         RAISE NOTICE 'PASS: organization-only actor % denied expense approval', v_actor;
+    END;
+
+    -- Meeting lifecycle RPCs must also resolve a direct active staff actor in
+    -- the meeting's business. The current contract reports these denials as
+    -- P0001 ("Not authorized..."), so assert both the SQLSTATE and message.
+    BEGIN
+      PERFORM * FROM public.create_meeting(
+        'e7000000-0000-7000-8000-000000000003',
+        'Unauthorized organization meeting',
+        now(), now() + interval '1 hour',
+        'internal', 'business', NULL, NULL
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % created a subsidiary meeting', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE 'P0001' THEN
+        IF SQLERRM <> 'Not authorized to create meetings for this business' THEN
+          RAISE;
+        END IF;
+        RAISE NOTICE 'PASS: organization-only actor % denied meeting creation', v_actor;
+    END;
+
+    BEGIN
+      PERFORM * FROM public.join_meeting(
+        'e7000000-0000-7000-8000-000000000019',
+        NULL
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % joined a subsidiary meeting', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE 'P0001' THEN
+        IF SQLERRM <> 'Not authorized to join this meeting' THEN
+          RAISE;
+        END IF;
+        RAISE NOTICE 'PASS: organization-only actor % denied meeting join', v_actor;
+    END;
+
+    BEGIN
+      PERFORM public.end_meeting(
+        'e7000000-0000-7000-8000-000000000019'
+      );
+      RAISE EXCEPTION 'TEST FAIL: organization-only actor % ended a subsidiary meeting', v_actor;
+    EXCEPTION
+      WHEN SQLSTATE 'P0001' THEN
+        IF SQLERRM <> 'Not authorized to end this meeting' THEN
+          RAISE;
+        END IF;
+        RAISE NOTICE 'PASS: organization-only actor % denied meeting end', v_actor;
     END;
   END LOOP;
 END
