@@ -160,3 +160,9 @@ A PR description is an author report until its evidence is independently reprodu
 - It reports SECURITY DEFINER functions/procedures by full PostgreSQL identity arguments; effective EXECUTE and schema USAGE separately for `anon`, `authenticated`, and `service_role`; direct routine ACL entries including PUBLIC; schema USAGE ACL entries; role memberships; and default routine privileges for future objects.
 - The query deliberately performs SELECTs only. It does not alter grants or roles and must not be run against production as part of this workstream.
 - Source-level review only. SQL execution, PG15/17 compatibility, result reconciliation, and independent review remain NOT VERIFIED because no runner/database execution environment is currently available.
+
+
+## SEC-01 callable-path completeness correction — 2026-11-15
+
+- Refined `tests/database/security_effective_rpc_privileges.sql` to report database CONNECT independently and require all three conditions—database CONNECT, schema USAGE, and routine EXECUTE—for its combined callable-path indicator.
+- This avoids overstating routine reachability based on EXECUTE plus schema USAGE alone. The query remains read-only and is still source-reviewed only; PostgreSQL 15/17 execution and result reconciliation remain NOT VERIFIED.
