@@ -81,11 +81,11 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     v_trigger_type := 'deal_created';
   ELSIF TG_OP = 'UPDATE' THEN
-    IF NEW.stage = 'won' AND OLD.stage <> 'won' THEN
+    IF NEW.stage = 'won' AND OLD.stage IS DISTINCT FROM 'won' THEN
       v_trigger_type := 'deal_won';
-    ELSIF NEW.stage = 'lost' AND OLD.stage <> 'lost' THEN
+    ELSIF NEW.stage = 'lost' AND OLD.stage IS DISTINCT FROM 'lost' THEN
       v_trigger_type := 'deal_lost';
-    ELSIF NEW.stage <> OLD.stage THEN
+    ELSIF NEW.stage IS DISTINCT FROM OLD.stage THEN
       v_trigger_type := 'deal_stage_changed';
     ELSE
       RETURN NEW;
@@ -134,7 +134,7 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     v_trigger_type := 'task_created';
   ELSIF TG_OP = 'UPDATE' THEN
-    IF NEW.status = 'done' AND OLD.status <> 'done' THEN
+    IF NEW.status = 'done' AND OLD.status IS DISTINCT FROM 'done' THEN
       v_trigger_type := 'task_completed';
     ELSE
       RETURN NEW;
