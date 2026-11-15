@@ -39,7 +39,13 @@ def split_functions(sql):
         if body_end < 0:
             continue
         body = sql[body_start:body_end]
-        tail = sql[body_end + len(tag):body_end + len(tag) + OPTION_TAIL_LIMIT].split(';')[0]
+        # PostgreSQL normally declares SECURITY DEFINER and SET search_path
+        # before AS, although some valid definitions place options afterward.
+        # Include both sides of the dollar-quoted body so the inventory does
+        # not silently miss the common declaration form.
+        declaration = sql[match.end():body_start]
+        post_body = sql[body_end + len(tag):body_end + len(tag) + OPTION_TAIL_LIMIT]
+        tail = (declaration + " " + post_body).split(';')[0]
         funcs.append({'name': name, 'params': params, 'body': body, 'tail': tail})
     return funcs
 
