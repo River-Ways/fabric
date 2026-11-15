@@ -13,13 +13,13 @@ UPDATE public.leave_requests lr
  WHERE lr.staff_id = s.id
    AND lr.business_id IS DISTINCT FROM s.business_id;
 
-DO $
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.leave_requests WHERE business_id IS NULL) THEN
     RAISE EXCEPTION 'Cannot close leave tenant scope: orphaned leave requests remain';
   END IF;
 END
-$;
+$$;
 
 ALTER TABLE public.leave_requests ALTER COLUMN business_id SET NOT NULL;
 
