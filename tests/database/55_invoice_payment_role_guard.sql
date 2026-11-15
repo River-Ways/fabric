@@ -125,6 +125,52 @@ BEGIN
 END
 $no_staff_mutation$;
 
+-- Invalid payment rails are rejected before any ledger mutation.
+SET LOCAL ROLE authenticated;
+DO $invalid_method_denied$
+DECLARE
+  v_result JSONB;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e9000000-0000-7000-8000-000000000003',
+                      'role', 'authenticated')::text,
+    false
+  );
+
+  v_result := public.record_invoice_payment(
+    'e9000000-0000-7000-8000-000000000007',
+    10,
+    'not-a-payment-method',
+    'PAYROLE-INVALID-METHOD'
+  );
+
+  IF v_result->>'error' IS DISTINCT FROM 'INVALID_PAYMENT_METHOD' THEN
+    RAISE EXCEPTION 'TEST FAIL: invalid payment method was not rejected: %', v_result;
+  END IF;
+END
+$invalid_method_denied$;
+RESET ROLE;
+
+DO $invalid_method_no_mutation$
+DECLARE
+  v_paid NUMERIC;
+  v_count INTEGER;
+BEGIN
+  SELECT amount_paid INTO v_paid
+    FROM public.invoices
+   WHERE id = 'e9000000-0000-7000-8000-000000000007';
+
+  SELECT count(*) INTO v_count
+    FROM public.payments
+   WHERE reference = 'PAYROLE-INVALID-METHOD';
+
+  IF v_paid IS DISTINCT FROM 0::numeric OR v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: invalid payment method changed finance state';
+  END IF;
+END
+$invalid_method_no_mutation$;
+
 -- The intended manager role remains able to record a valid payment.
 SET LOCAL ROLE authenticated;
 DO $manager_allowed$
@@ -141,8 +187,8 @@ BEGIN
   v_result := public.record_invoice_payment(
     'e9000000-0000-7000-8000-000000000007',
     25,
-    'manual',
-    'PAYROLE-MANAGER-1'
+    'BANK_TRANSFER',
+    repeat('R', 260)
   );
 
   IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
@@ -157,18 +203,24 @@ DECLARE
   v_paid NUMERIC;
   v_balance NUMERIC;
   v_count INTEGER;
+  v_method TEXT;
+  v_reference_length INTEGER;
 BEGIN
   SELECT amount_paid, balance INTO v_paid, v_balance
     FROM public.invoices
    WHERE id = 'e9000000-0000-7000-8000-000000000007';
 
-  SELECT count(*) INTO v_count
+  SELECT count(*), max(payment_method), max(length(reference))
+    INTO v_count, v_method, v_reference_length
     FROM public.payments
-   WHERE reference = 'PAYROLE-MANAGER-1';
+   WHERE invoice_id = 'e9000000-0000-7000-8000-000000000007'
+     AND reference = repeat('R', 255);
 
   IF v_paid IS DISTINCT FROM 25::numeric
      OR v_balance IS DISTINCT FROM 75::numeric
-     OR v_count <> 1 THEN
+     OR v_count <> 1
+     OR v_method IS DISTINCT FROM 'bank_transfer'
+     OR v_reference_length IS DISTINCT FROM 255 THEN
     RAISE EXCEPTION 'TEST FAIL: manager payment did not persist exactly once';
   END IF;
 END
