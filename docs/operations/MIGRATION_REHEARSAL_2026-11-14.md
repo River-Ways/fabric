@@ -11,8 +11,8 @@ Disposable `postgres:15` container only, destroyed after the run.
 | Step | Result | Class |
 | --- | --- | --- |
 | 2 chain apply (fresh disposable DB) | PASS — 466/466 cleanly | TEST-CONFIRMED |
-| 3 idempotency replay (2nd apply) | **FAIL** — 374 ok / 92 fail | TEST-CONFIRMED |
-| 4 missing-object baseline (`CREATE TABLE IF NOT EXISTS`) | **CONFIRMED** — silent no-op | TEST-CONFIRMED |
+| 3 raw SQL re-execution diagnostic (2nd apply) | **92/466 fail** | TEST-CONFIRMED |
+| 4 missing-object baseline (`CREATE TABLE IF NOT EXISTS`) | **CONFIRMED** — existing table unchanged | TEST-CONFIRMED |
 | 5 prerequisites / privileges | PASS — ext+roles present; 543/543 tables RLS on | TEST-CONFIRMED |
 | 6 scope match (proposed == approved) | PASS — 13 == 13, order + sha256 match | TEST-CONFIRMED |
 | 7 negative controls (reorder/drop/mutate) | PASS — all fail closed | TEST-CONFIRMED |
@@ -21,17 +21,47 @@ Disposable `postgres:15` container only, destroyed after the run.
 | `tests/database/*.sql` suites | BLOCKED — not run per environment contract | BLOCKED |
 | GitHub Actions runner | BLOCKED — runner_id=0, zero steps | BLOCKED |
 
-## Blockers (reported, not repaired)
+## Interpretation and scope
 
-1. **Chain is not idempotent.** A second apply of the same chain fails on 92/466
-   migrations (87 "already exists", 3 return-type change, 1 function-not-unique,
-   1 tenant RPC closure) and mutates the privilege surface: `service_role` table
-   grants +704, `authenticated` grants −54, policies −2. Reproduced identically
-   across runs — a pre-existing defect, not introduced by this candidate.
-2. **Missing-object silent no-op confirmed.** An existing table declared with
-   `CREATE TABLE IF NOT EXISTS` never gains its missing columns
-   (`AFTER_IF_NOT_EXISTS=id,name`); `ALTER TABLE ADD COLUMN IF NOT EXISTS` repairs
-   (`AFTER_ALTER=id,name,category,created_at`).
+The second pass invoked each migration file again directly with `psql -f`, without
+using the Supabase migration-history mechanism. It demonstrates that the SQL files
+are generally **not safe for blind repeated execution**. It does **not** establish
+that a normal Supabase migration deployment replays already-applied versions:
+migration history is specifically intended to prevent that. The repository's
+`scripts/check_migration_apply.py` also explicitly requires an empty schema and
+refuses to run when `businesses` or `staff` already exists.
 
-The chain is the artifact under test, not the thing to fix — no migration and no
-approved plan was edited. No plan → report → plan reconstruction was performed.
+Therefore, the 92 raw re-execution failures are a diagnostic observation, **not
+by themselves a release blocker or proof of a broken migration runner**. The
+appropriate next test is a disposable-database rehearsal through the same
+migration-history mechanism used by the deployed Supabase workflow: first apply
+the chain, then invoke the migration runner again and verify that no applied
+version is re-executed and the schema/privilege/policy fingerprints remain
+unchanged. That test has not been performed in this rehearsal.
+
+## Confirmed SQL behavior requiring migration-author discipline
+
+An existing table declared with `CREATE TABLE IF NOT EXISTS` does not gain columns
+from the repeated CREATE statement (`AFTER_IF_NOT_EXISTS=id,name`). Explicit
+`ALTER TABLE ADD COLUMN IF NOT EXISTS` does add the missing columns
+(`AFTER_ALTER=id,name,category,created_at`). This is expected PostgreSQL behavior,
+not a defect in migration history. Migration authors must use explicit ALTER
+statements when evolving an existing table.
+
+## Other evidence and limitations
+
+- The raw SQL re-execution diagnostic recorded 87 "already exists", 3 return-type
+  change, 1 function-not-unique, and 1 tenant RPC closure failure.
+- The diagnostic also recorded a privilege-surface delta after raw re-execution:
+  `service_role` grants +704, `authenticated` grants −54, policies −2. This
+  shows why blindly rerunning DDL is unsafe; it is not evidence that the normal
+  version-tracked runner produces those deltas.
+- Fresh disposable PostgreSQL 15 chain apply: 466/466 clean.
+- Database SQL suites and GitHub Actions execution were blocked/not run; no
+  PostgreSQL 17 rehearsal is established by this artifact.
+- No production contact, production credential read, migration application,
+  approved-plan edit, or production write occurred.
+
+No plan → report → plan reconstruction was performed. This PR remains draft and
+**NOT CERTIFIED** until migration-history replay, PostgreSQL 17, database suites,
+and independent review are completed.
