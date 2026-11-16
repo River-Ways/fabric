@@ -192,6 +192,37 @@ describe('River Ways platform permission boundaries', () => {
     expect(payment).not.toContain('update public.business_entitlements')
   })
 
+
+  it('keeps the shared permission map complete and gates payment confirmation', () => {
+    const permissions = readFileSync(
+      'supabase/migrations/20261116149000_riverways_permission_map_and_payment_confirmation.sql',
+      'utf8',
+    )
+    const helper = functionBody(permissions, 'has_riverways_permission')
+    const confirm = functionBody(permissions, 'confirm_plan_payment')
+    for (const permission of [
+      'platform.activity.read',
+      'platform.org_activity.read',
+      'platform.integrity.read',
+      'platform.user_activity.read',
+      'platform.global_search.read',
+      'platform.ai_activity.read',
+      'finance.payment.confirm',
+    ]) {
+      expect(helper).toContain(`when '${permission}' then`)
+    }
+    expect(helper).toContain("when 'platform.user_activity.read' then g.role_key = 'platform_owner'")
+    expect(helper).toContain("when 'platform.global_search.read' then g.role_key = 'platform_owner'")
+    expect(helper).toContain("when 'finance.payment.confirm' then g.role_key in ('platform_owner','finance_admin')")
+    expect(helper).toContain('else false')
+    expect(confirm).toContain("has_riverways_permission('finance.payment.confirm')")
+    expect(confirm).toContain('length(p_reference) > 128')
+    expect(confirm).toContain('confirmed_by = auth.uid()')
+    expect(confirm).toContain('for update')
+    expect(confirm).not.toContain('is_riverways_admin()')
+    expect(confirm).toContain('set search_path = public, pg_temp')
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
