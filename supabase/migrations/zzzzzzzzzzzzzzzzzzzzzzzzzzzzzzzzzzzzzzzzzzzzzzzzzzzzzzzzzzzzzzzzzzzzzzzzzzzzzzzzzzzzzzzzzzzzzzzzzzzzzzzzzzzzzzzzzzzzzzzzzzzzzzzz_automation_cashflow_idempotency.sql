@@ -1057,6 +1057,7 @@ DECLARE
   v_cashflow_guard text;
   v_deal_update text;
   v_legacy_job_count integer;
+  v_canonical_job_count integer;
   v_cron_job_table regclass;
 BEGIN
   IF NOT EXISTS (
@@ -1109,8 +1110,14 @@ BEGIN
     EXECUTE 'SELECT count(*) FROM cron.job WHERE jobname = $1'
       INTO v_legacy_job_count
       USING 'avenize-scheduled-automations';
+    EXECUTE 'SELECT count(*) FROM cron.job WHERE jobname = $1'
+      INTO v_canonical_job_count
+      USING 'avenize-due-automations';
     IF v_legacy_job_count > 0 THEN
       RAISE EXCEPTION 'Legacy duplicate automation scheduler remains installed';
+    END IF;
+    IF v_canonical_job_count = 0 THEN
+      RAISE EXCEPTION 'Canonical avenize-due-automations scheduler is missing';
     END IF;
   END IF;
 
