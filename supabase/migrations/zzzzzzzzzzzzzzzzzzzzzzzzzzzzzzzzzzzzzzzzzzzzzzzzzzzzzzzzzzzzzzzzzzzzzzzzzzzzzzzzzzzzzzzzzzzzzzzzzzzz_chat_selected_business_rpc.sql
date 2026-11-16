@@ -26,7 +26,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT count(*), min(s.id)
+  SELECT count(*), (array_agg(s.id))[1]
     INTO v_me_count, v_me_id
   FROM public.staff s
   WHERE s.user_id = auth.uid()
@@ -41,7 +41,7 @@ BEGIN
 
   SELECT * INTO v_me FROM public.staff WHERE id = v_me_id;
 
-  SELECT count(*), min(s.id)
+  SELECT count(*), (array_agg(s.id))[1]
     INTO v_other_count, v_other_id
   FROM public.staff s
   WHERE s.id = p_other_staff_id
@@ -99,7 +99,7 @@ DECLARE
   v_membership_count integer;
   v_business_id uuid;
 BEGIN
-  SELECT count(*), min(s.business_id)
+  SELECT count(*), (array_agg(s.business_id))[1]
     INTO v_membership_count, v_business_id
   FROM public.staff s
   WHERE s.user_id = auth.uid()
@@ -133,7 +133,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT count(*), min(s.id)
+  SELECT count(*), (array_agg(s.id))[1]
     INTO v_staff_count, v_staff_id
   FROM public.staff s
   WHERE s.user_id = auth.uid()
@@ -175,7 +175,7 @@ DECLARE
   v_staff_id uuid;
   v_business_id uuid;
 BEGIN
-  SELECT count(*), min(s.id), min(s.business_id)
+  SELECT count(*), (array_agg(s.id))[1], (array_agg(s.business_id))[1]
     INTO v_membership_count, v_staff_id, v_business_id
   FROM public.staff s
   WHERE s.user_id = auth.uid()
