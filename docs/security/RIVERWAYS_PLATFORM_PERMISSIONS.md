@@ -15,7 +15,7 @@ The legacy `is_riverways_admin()` function is a broad console-entry check. It is
 | `finance_admin` | Finance operations |
 | `auditor` | Operations read, security audit read, platform audit read |
 
-The SQL permission function is the source of truth. Unknown permission keys return false.
+The SQL permission function is the source of truth. Unknown permission keys return false. `platform.errors.read` is limited to `platform_owner` and `platform_admin`; it is not included in auditor or support access.
 
 ## Provisioning and recovery
 
@@ -42,8 +42,8 @@ The following functions were found in the existing migration definitions and sti
 
 | RPC family | Functions | Target permission / interim treatment |
 |---|---|---|
-| Activity and operational readers | `riverways_activity_feed`, `riverways_global_search`, `riverways_user_activity`, `riverways_org_activity`, `riverways_ai_activity`, `riverways_error_center`, `riverways_self_healing`, `riverways_platform_analytics` | `platform.operations.read` only after field-level privacy review; global search and user/org activity need purpose and tenant-boundary review before role widening. |
-| Security and billing readers | `riverways_security_center`, `riverways_billing_activity` | `security.audit.read` and `finance.operations` respectively; review returned fields for secrets and personal data. |
+| Activity and operational readers | `riverways_activity_feed`, `riverways_global_search`, `riverways_user_activity`, `riverways_org_activity`, `riverways_ai_activity`, `riverways_self_healing`, `riverways_platform_analytics` | `platform.operations.read` only after field-level privacy review; global search and user/org activity need purpose and tenant-boundary review before role widening. |\n| Error reader | `riverways_error_center` | **Migrated in `20261116140000`** to new `platform.errors.read` (platform owner/admin only); error messages can contain tenant identifiers and require narrower access than general operations/auditor read. |
+| Security readers | `riverways_security_center` | **Migrated in `20261116140000`** to `security.audit.read`; returns aggregate security counters and a 25-event metadata stream. |\n| Billing reader | `riverways_billing_activity` | `finance.operations`; review returned fields for secrets and personal data before migration. |
 | Account administration | `riverways_admin_list_accounts`, `riverways_assign_account_type` | `platform.operations.read` and `platform.accounts.manage`; account labels remain operational metadata, never authorization. |
 | Payment operations | `pending_payment_requests`, `confirm_plan_payment` | `finance.operations`; confirm idempotency, amount/plan invariants and actor audit before migration. |
 | Payment investigation / closeout | `riverways_payment_investigation`, `payment_funnel_summary`, `attribution_revenue`, `payment_closeout_report` | `finance.operations`; restrict output to finance need-to-know. |
