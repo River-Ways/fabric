@@ -21,9 +21,9 @@ export async function walkFiles(root, predicate, { ignoreMissing = false, includ
 
     for (const entry of entries) {
       const file = join(directory, entry.name)
-      const isSymlink = entry.isSymbolicLink()
-      const isDirectory = entry.isDirectory() || (followSymlinks && isSymlink && (await stat(file)).isDirectory())
-      const isFile = entry.isFile() || (followSymlinks && isSymlink && (await stat(file)).isFile())
+      const target = followSymlinks && entry.isSymbolicLink() ? await stat(file) : null
+      const isDirectory = entry.isDirectory() || Boolean(target?.isDirectory())
+      const isFile = entry.isFile() || Boolean(target?.isFile())
       if (isDirectory) await visit(file)
       else if ((includeNonFiles || isFile) && predicate(file, entry)) files.push(file)
     }
