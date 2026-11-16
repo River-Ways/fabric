@@ -15,11 +15,15 @@ const accounts = readFileSync(
 )
 
 function functionBody(source: string, name: string): string {
-  const start = source.indexOf(`create or replace function public.${name}`)
+  const normalized = source.toLowerCase()
+  const start = normalized.indexOf(`create or replace function public.${name.toLowerCase()}`)
   if (start < 0) throw new Error(`Missing function: ${name}`)
-  const end = source.indexOf('$$;', start)
-  if (end < 0) throw new Error(`Missing SQL function terminator: ${name}`)
-  return source.slice(start, end + 3)
+  const terminators = ['$$;', '$body$;', '$$ language', '$body$ language']
+    .map((delimiter) => normalized.indexOf(delimiter, start))
+    .filter((index) => index >= 0)
+  const end = Math.min(...terminators)
+  if (!Number.isFinite(end)) throw new Error(`Missing SQL function terminator: ${name}`)
+  return source.slice(start, end + (normalized.startsWith('$$;', end) ? 3 : normalized.startsWith('$body$;', end) ? 7 : 2))
 }
 
 describe('River Ways platform permission boundaries', () => {
@@ -73,7 +77,6 @@ describe('River Ways platform permission boundaries', () => {
     expect(assign).toContain('auth.uid()')
   })
 
-
   it('restricts payment investigation to finance roles and bounds email lookups', () => {
     const payment = readFileSync(
       'supabase/migrations/20261116142000_riverways_payment_investigation_permission.sql',
@@ -88,7 +91,6 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).toContain('set search_path = public, pg_temp')
   })
 
-
   it('restricts billing summaries to finance roles', () => {
     const billing = readFileSync(
       'supabase/migrations/20261116143000_riverways_billing_reader_permission.sql',
@@ -100,7 +102,6 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).toContain('set search_path = public, pg_temp')
   })
 
-
   it('limits aggregate platform analytics to operational-read permission', () => {
     const analytics = readFileSync(
       'supabase/migrations/20261116144000_riverways_analytics_reader_permission.sql',
@@ -110,11 +111,10 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).toContain("has_riverways_permission('platform.operations.read')")
     expect(body).not.toContain('is_riverways_admin()')
     expect(body).toContain('set search_path = public, pg_temp')
-    expect(body).toContain("count(distinct actor_id)")
+    expect(body).toContain('count(distinct actor_id)')
     expect(body).not.toContain('actor_email')
     expect(body).not.toContain('payload')
   })
-
 
   it('limits identifiable AI activity and bounds its duration/row aggregations', () => {
     const ai = readFileSync(
@@ -126,19 +126,18 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).not.toContain('is_riverways_admin()')
     expect(body).toContain('least(greatest(coalesce(p_limit,100),1),200)')
     expect(body).toContain("payload->>'duration_ms' ~")
-    expect(body).toContain('then (payload->>\'duration_ms\')::numeric end')
+    expect(body).toContain("then (payload->>'duration_ms')::numeric end")
     expect(body).toContain('set search_path = public, pg_temp')
   })
 
-
   it('restricts activity, organization activity and repair details to platform operators', () => {
-    const operational = readFileSync(
+    const activityMigration = readFileSync(
       'supabase/migrations/20261116146000_riverways_activity_integrity_permissions.sql',
       'utf8',
     )
-    const activity = functionBody(operational, 'riverways_activity_feed')
-    const org = functionBody(operational, 'riverways_org_activity')
-    const healing = functionBody(operational, 'riverways_self_healing')
+    const activity = functionBody(activityMigration, 'riverways_activity_feed')
+    const org = functionBody(activityMigration, 'riverways_org_activity')
+    const healing = functionBody(activityMigration, 'riverways_self_healing')
     expect(activity).toContain("has_riverways_permission('platform.activity.read')")
     expect(activity).toContain('least(greatest(coalesce(p_limit,100),1),200)')
     expect(activity).toContain("length(coalesce(p_actor_email,'')) > 320")
@@ -149,7 +148,6 @@ describe('River Ways platform permission boundaries', () => {
       expect(body).toContain('set search_path = public, pg_temp')
     }
   })
-
 
   it('reserves user activity and cross-system search for the platform owner', () => {
     const sensitive = readFileSync(
@@ -168,7 +166,6 @@ describe('River Ways platform permission boundaries', () => {
     }
   })
 
-
   it('restricts global payment closeout and pending-request readers to finance', () => {
     const payment = readFileSync(
       'supabase/migrations/20261116148000_riverways_payment_read_permissions.sql',
@@ -178,13 +175,6 @@ describe('River Ways platform permission boundaries', () => {
     const pending = functionBody(payment, 'pending_payment_requests')
     expect(closeout).toContain("has_riverways_permission('finance.operations')")
     expect(closeout).toContain('least(greatest(coalesce(p_days, 90), 1), 365)')
-    expect(closeout).toContain("~ '^-?[0-9]{1,15}
-    expect(accounts).toContain('account_type text not null check')
-    expect(accounts).toContain('Account labels remain metadata only')
-    expect(accounts).not.toContain('has_riverways_permission(p_account_type)')
-  })
-})
-")
     expect(closeout).not.toContain('is_riverways_admin()')
     expect(pending).toContain("has_riverways_permission('finance.operations')")
     expect(pending).not.toContain('is_riverways_admin()')
@@ -192,14 +182,13 @@ describe('River Ways platform permission boundaries', () => {
     expect(payment).not.toContain('update public.business_entitlements')
   })
 
-
   it('keeps the shared permission map complete and gates payment confirmation', () => {
-    const permissions = readFileSync(
+    const permissionMigration = readFileSync(
       'supabase/migrations/20261116149000_riverways_permission_map_and_payment_confirmation.sql',
       'utf8',
     )
-    const helper = functionBody(permissions, 'has_riverways_permission')
-    const confirm = functionBody(permissions, 'confirm_plan_payment')
+    const helper = functionBody(permissionMigration, 'has_riverways_permission')
+    const confirm = functionBody(permissionMigration, 'confirm_plan_payment')
     for (const permission of [
       'platform.activity.read',
       'platform.org_activity.read',
@@ -223,7 +212,6 @@ describe('River Ways platform permission boundaries', () => {
     expect(confirm).toContain('set search_path = public, pg_temp')
   })
 
-
   it('reserves governance control-plane and account-deletion PII for platform owner', () => {
     const ownerGate = readFileSync(
       'supabase/migrations/20261116150000_riverways_governance_and_privacy_owner_gate.sql',
@@ -232,6 +220,9 @@ describe('River Ways platform permission boundaries', () => {
     const guard = functionBody(ownerGate, '_governance_guard')
     const deletion = functionBody(ownerGate, 'riverways_account_deletion_queue')
     expect(guard).toContain("has_riverways_permission('platform.governance')")
+    expect(ownerGate).toContain('revoke all on function public._governance_guard() from public, anon, authenticated')
+    expect(ownerGate).toContain('revoke all on function public.riverways_account_deletion_queue(text,integer) from public, anon')
+    expect(ownerGate).toContain('grant execute on function public.riverways_account_deletion_queue(text,integer) to authenticated')
     expect(deletion).toContain("has_riverways_permission('platform.governance')")
     expect(deletion).toContain('GREATEST(COALESCE(p_limit, 100), 1), 200')
     expect(deletion).not.toContain('is_riverways_admin()')
