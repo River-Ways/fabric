@@ -6,7 +6,7 @@ import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig(({ mode }) => ({
   define: {
-    __AVENIZE_BUILD_ID__: JSON.stringify(getBuildId({ required: mode === 'production' })),
+    __AVENIZE_BUILD_ID__: JSON.stringify(mode === 'development' ? 'local' : getBuildId({ required: mode === 'production' })),
   },
   plugins: [react(), tailwindcss()],
   resolve: {
