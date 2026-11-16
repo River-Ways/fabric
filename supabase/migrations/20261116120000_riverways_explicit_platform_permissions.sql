@@ -120,9 +120,13 @@ begin
   if p_reason is null or length(trim(p_reason)) < 8 or length(p_reason) > 1000 then
     raise exception 'grant reason is required' using errcode = '22023';
   end if;
-  if not exists (select 1 from public.riverways_platform_role_grants
-                 where user_id = p_actor_user_id and role_key = 'platform_owner'
-                   and revoked_at is null) then
+  -- Lock the actor's authority row so a concurrent revocation cannot
+  -- race past this authorization check and permit a stale owner action.
+  perform 1 from public.riverways_platform_role_grants
+   where user_id = p_actor_user_id and role_key = 'platform_owner'
+     and revoked_at is null
+   for update;
+  if not found then
     raise exception 'actor must hold an active platform_owner grant' using errcode = '42501';
   end if;
   if not exists (
@@ -184,9 +188,13 @@ begin
   if p_reason is null or length(trim(p_reason)) < 8 or length(p_reason) > 1000 then
     raise exception 'revocation reason is required' using errcode = '22023';
   end if;
-  if not exists (select 1 from public.riverways_platform_role_grants
-                 where user_id = p_actor_user_id and role_key = 'platform_owner'
-                   and revoked_at is null) then
+  -- Lock the actor's authority row so a concurrent revocation cannot
+  -- race past this authorization check and permit a stale owner action.
+  perform 1 from public.riverways_platform_role_grants
+   where user_id = p_actor_user_id and role_key = 'platform_owner'
+     and revoked_at is null
+   for update;
+  if not found then
     raise exception 'actor must hold an active platform_owner grant' using errcode = '42501';
   end if;
   if not exists (
