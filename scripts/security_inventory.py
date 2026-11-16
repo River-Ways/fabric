@@ -1,159 +1,212 @@
 #!/usr/bin/env python3
-"""Avenize security inventory — generated from migrations.
+"""Static SECURITY DEFINER triage inventory.
 
-Outputs:
-  supabase/security/SECURITY_DEFINER_INVENTORY.md — every function, its
-    privilege model, caller guard, grants, flags.
-  supabase/security/RPC_ATTACK_MATRIX.md — the prioritized adversarial list.
-
-Definitions:
-  - SECURITY DEFINER is detected in the function OPTION TAIL (after the body):
-      AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path ...
-  - GUARDED: the body references the caller's identity/tenant membership
-    (get_current_staff / auth.uid() / is_platform_admin / raw staff check /
-    a *_id = auth.uid() comparison / token-based public access by design).
-  - Public/token-gated helpers (signing, invites, rate limits, api verify,
-    SSO options) are an intentional exception class, tagged PUBLIC_BY_DESIGN.
+This is deliberately NOT an effective PostgreSQL privilege calculator and does
+not prove caller/tenant authorization. It scans migration text for review leads.
+Catalog verification is required before access-control remediation.
 """
-import re
 import glob
+import re
 
 OPTION_TAIL_LIMIT = 600
-
 PUBLIC_BY_DESIGN = {
-    # These RPCs are intentionally reachable without a signed-in user because
-    # they back tokenized portal/signature/quote flows or
-    # public pricing/discovery. Only actively used, least-data public contracts belong here.
-    'accept_portal_invitation',
-    'convert_currency', 'decline_signature',
-    'get_enabled_sso_providers', 'get_exchange_rate',
-    'get_pricing_tiers', 'get_public_country_options',
-    'get_public_regional_pricing', 'get_quote_by_token', 'mark_signature_viewed',
-    'respond_to_quote', 'verify_portal_session',
+    'accept_portal_invitation', 'convert_currency', 'decline_signature',
+    'get_enabled_sso_providers', 'get_exchange_rate', 'get_pricing_tiers',
+    'get_public_country_options', 'get_public_regional_pricing',
+    'get_quote_by_token', 'mark_signature_viewed', 'respond_to_quote',
+    'verify_portal_session',
 }
-
 GUARD_PATTERNS = [
-    r'get_current_staff', r'get_current_accessible_businesses', r'resolve_sarah_actor_staff', r'auth\.uid\(\)', r'is_platform_admin',
-    r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)', r'auth\.role\(\)',
-    r'user_id\s*=\s*auth\.uid\(\)', r'token',  # token-gated public helpers
+    r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
+    r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
+    r'user_id\s*=\s*auth\.uid\(\)',
 ]
 
 def split_functions(sql):
+    """Extract candidate function bodies; SQL parsing is intentionally approximate."""
     funcs = []
-    for m in re.finditer(
-        r'CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\(([^)]*)\)',
-        sql, re.IGNORECASE,
-    ):
-        name, params = m.group(1), m.group(2)
-        rest = sql[m.end():]
-        as_m = re.search(r'\bAS\s+(\$[\w$]*\$)', rest, re.IGNORECASE)
-        if not as_m:
+    pattern = (r'CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+'
+               r'(?:public\.)?([a-zA-Z_][\w]*)\s*\(([^)]*)\)')
+    for match in re.finditer(pattern, sql, re.IGNORECASE):
+        name, params = match.group(1), match.group(2)
+        rest = sql[match.end():]
+        as_match = re.search(r'\bAS\s+(\$[\w$]*\$)', rest, re.IGNORECASE)
+        if not as_match:
             continue
-        tag = as_m.group(1)
-        body_start = sql.find(tag, m.end()) + len(tag)
+        tag = as_match.group(1)
+        body_start = sql.find(tag, match.end()) + len(tag)
         body_end = sql.find(tag, body_start)
-        if body_end == -1:
+        if body_end < 0:
             continue
         body = sql[body_start:body_end]
-        tail = sql[body_end + len(tag): body_end + len(tag) + OPTION_TAIL_LIMIT].split(';')[0]
-        funcs.append({'name': name, 'params': params, 'body': body, 'tail': tail,
-                      'migration': ''})
+        # PostgreSQL normally declares SECURITY DEFINER and SET search_path
+        # before AS, although some valid definitions place options afterward.
+        # Include both sides of the dollar-quoted body so the inventory does
+        # not silently miss the common declaration form.
+        declaration = sql[match.end():body_start]
+        post_body = sql[body_end + len(tag):body_end + len(tag) + OPTION_TAIL_LIMIT]
+        tail = (declaration + " " + post_body).split(';')[0]
+        funcs.append({'name': name, 'params': params, 'body': body, 'tail': tail})
     return funcs
 
-def classify(f):
-    secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
-    guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
-    has_bizid = 'business_id' in f['params'].lower()
-    sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
-    public_ok = f['name'] in PUBLIC_BY_DESIGN
+def classify(function):
+    secdef = bool(re.search(r'SECURITY\s+DEFINER', function['tail'], re.IGNORECASE))
+    identity_signal = any(re.search(pattern, function['body'], re.IGNORECASE)
+                          for pattern in GUARD_PATTERNS)
+    has_business_id = bool(re.search(r'business_id\b', function['params'], re.IGNORECASE))
+    has_search_path = bool(re.search(r'\bsearch_path\b', function['tail'], re.IGNORECASE))
+    public_allowlisted = function['name'] in PUBLIC_BY_DESIGN
     flags = []
-    if secdef and not guarded and not public_ok:
-        flags.append('NO_CALLER_GUARD')
-    if secdef and has_bizid and not guarded and not public_ok:
-        flags.append('BIZID_UNGUARDED')
-    if secdef and not sp_safe:
-        flags.append('NO_SEARCH_PATH')
-    return {'secdef': secdef, 'guarded': guarded, 'has_bizid': has_bizid,
-            'sp_safe': sp_safe, 'public_ok': public_ok, 'flags': flags}
+    if secdef and not identity_signal and not public_allowlisted:
+        flags.append('NO_IDENTITY_SIGNAL_CANDIDATE')
+    if secdef and has_business_id and not identity_signal and not public_allowlisted:
+        flags.append('BUSINESS_ID_NO_SIGNAL_CANDIDATE')
+    if secdef and not has_search_path:
+        flags.append('NO_SEARCH_PATH_TEXT_CANDIDATE')
+    return {'secdef': secdef, 'identity_signal': identity_signal,
+            'has_business_id': has_business_id, 'has_search_path': has_search_path,
+            'public_allowlisted': public_allowlisted, 'flags': flags}
+
+def collect_explicit_privilege_events(filelist):
+    """Keep ordered statements with exact textual signatures; do not infer effective grants."""
+    pattern = re.compile(
+        r'\b(GRANT|REVOKE)\s+(EXECUTE|ALL(?:\s+PRIVILEGES)?)\s+'
+        r'ON\s+FUNCTION\s+((?:[a-zA-Z_][\w]*\.)?[a-zA-Z_][\w]*\s*\([^;]*?\))\s+'
+        r'(?:TO|FROM)\s+([^;]+);',
+        re.IGNORECASE | re.DOTALL,
+    )
+    events = []
+    for path in filelist:
+        with open(path, encoding='utf-8', errors='replace') as source:
+            sql = source.read()
+        for match in pattern.finditer(sql):
+            events.append({
+                'migration': path.rsplit('/', 1)[-1],
+                'operation': match.group(1).upper(),
+                'privilege': re.sub(r'\s+', ' ', match.group(2)).upper(),
+                'signature': re.sub(r'\s+', ' ', match.group(3)).strip(),
+                'roles': re.sub(r'\s+', ' ', match.group(4)).strip(),
+            })
+    return events
+
+def collect_unmodeled_acl_statements(filelist):
+    """Surface privilege/lifecycle syntax this text inventory does not model."""
+    patterns = [
+        re.compile(r'\bALTER\s+DEFAULT\s+PRIVILEGES\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\b(?:GRANT|REVOKE)\b[^;]*\bON\s+ALL\s+FUNCTIONS\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\bALTER\s+FUNCTION\b[^;]*;', re.IGNORECASE | re.DOTALL),
+        re.compile(r'\bDROP\s+FUNCTION\b[^;]*;', re.IGNORECASE | re.DOTALL),
+    ]
+    findings = []
+    for path in filelist:
+        with open(path, encoding='utf-8', errors='replace') as source:
+            sql = source.read()
+        for pattern in patterns:
+            for match in pattern.finditer(sql):
+                findings.append({
+                    'migration': path.rsplit('/', 1)[-1],
+                    'statement': re.sub(r'\s+', ' ', match.group(0)).strip(),
+                })
+    return findings
 
 def main():
     latest = {}
     filelist = sorted(glob.glob('supabase/migrations/*.sql'))
     for path in filelist:
-        sql = open(path, encoding='utf-8', errors='replace').read()
-        for f in split_functions(sql):
-            key = (f['name'], f['params'])
-            f['migration'] = path.split('/')[-1]
-            latest[key] = f  # later migrations redefine -> keep the last def
+        with open(path, encoding='utf-8', errors='replace') as source:
+            sql = source.read()
+        for function in split_functions(sql):
+            # Textual argument declarations are not canonical PostgreSQL signatures.
+            key = (function['name'], re.sub(r'\s+', ' ', function['params']).strip())
+            function['migration'] = path.rsplit('/', 1)[-1]
+            latest[key] = function
 
-    funcs = list(latest.values())
-    for f in funcs:
-        f.update(classify(f))
-
-    grants = {}
-    revokes = {}
-    for path in filelist:
-        sql = open(path, encoding='utf-8', errors='replace').read()
-        for gm in re.finditer(r'GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+TO\s+([^;]+);', sql, re.IGNORECASE):
-            grants.setdefault(gm.group(1), set()).update(r.strip() for r in gm.group(2).split(','))
-        for rm in re.finditer(r'REVOKE\s+(?:EXECUTE|ALL)\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+FROM\s+([^;]+);', sql, re.IGNORECASE):
-            revokes.setdefault(rm.group(1), set()).update(r.strip() for r in rm.group(2).split(','))
-
-    # Apply explicit revocations after collecting grants across the ledger.
-    # Without this subtraction, an obsolete grant remains visible forever.
-    for function_name, revoked_roles in revokes.items():
-        grants.setdefault(function_name, set()).difference_update(revoked_roles)
-
-    secdef = [f for f in funcs if f['secdef']]
-    flagged = [f for f in funcs if f['flags']]
-    bizid_unguarded = [f for f in funcs if 'BIZID_UNGUARDED' in f['flags']]
+    functions = list(latest.values())
+    for function in functions:
+        function.update(classify(function))
+    secdef = [function for function in functions if function['secdef']]
+    flagged = [function for function in functions if function['flags']]
+    business_id_candidates = [function for function in functions
+                              if 'BUSINESS_ID_NO_SIGNAL_CANDIDATE' in function['flags']]
+    events = collect_explicit_privilege_events(filelist)
+    unmodeled_acl = collect_unmodeled_acl_statements(filelist)
 
     lines = ['# SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)', '']
-    lines.append(f'- Functions scanned (latest definition): **{len(funcs)}**')
-    lines.append(f'- SECURITY DEFINER: **{len(secdef)}**')
-    lines.append(f'- Public/token-gated by design: **{len(PUBLIC_BY_DESIGN & {f["name"] for f in funcs})}**')
-    lines.append(f'- Flagged: **{len(flagged)}** (BIZID_UNGUARDED: **{len(bizid_unguarded)}**)')
-    lines.append('')
-    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |')
-    lines.append('|---|---|---|---|---|---|---|---|')
-    for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
-        g = sorted(grants.get(f['name'], set()))
-        grant_display = ', '.join(g) or ('none (revoked)' if f['name'] in revokes else 'default')
+    lines += [
+        '- Functions scanned (latest textual declaration key): **{}**'.format(len(functions)),
+        '- SECURITY DEFINER candidates: **{}**'.format(len(secdef)),
+        '- Manually allowlisted public names (not safety-verified): **{}**'.format(
+            len(PUBLIC_BY_DESIGN & {function['name'] for function in functions})),
+        '- Heuristic candidates (not confirmed vulnerabilities): **{}**'.format(len(flagged)),
+        '- Business-ID/no-identity-signal candidates: **{}**'.format(len(business_id_candidates)),
+        '- Unmodeled privilege/function-lifecycle statements surfaced for manual review: **{}**'.format(len(unmodeled_acl)),
+        '',
+        '> This parser is approximate. Argument declarations are not canonical PostgreSQL identity arguments. '
+        'A text match is not proof of authorization; absence of a match is not proof of vulnerability. '
+        'Effective privileges require catalog inspection including default privileges, role membership, '
+        'ownership, schema privileges and grants inherited through roles.',
+        '',
+        '| Function | Declared arguments (truncated) | DEFINER | Identity signal | business_id arg | search_path text | Effective EXECUTE privilege | Triage flags |',
+        '|---|---|---|---|---|---|---|---|',
+    ]
+    for function in sorted(functions, key=lambda item: (item['name'], item['params'])):
         lines.append(
-            f"| `{f['name']}` | {f['params'].strip()[:60]} | "
-            f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
-            f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{grant_display} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            "| `{}` | {} | {} | {} | {} | {} | NOT CALCULATED | {} |".format(
+                function['name'], function['params'].strip().replace('|', '\\|')[:60],
+                'YES' if function['secdef'] else '',
+                'signal only' if function['identity_signal'] else 'none detected',
+                'yes' if function['has_business_id'] else '',
+                'present' if function['has_search_path'] else 'not detected',
+                ', '.join(function['flags']),
+            )
         )
-    open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
+    lines += [
+        '', '## Explicit migration privilege statements (ordered text evidence)', '',
+        'Exact textual signatures are retained below. These events are NOT joined to function rows and '
+        'are NOT an effective privilege calculation. Statements hidden in dynamic SQL or non-migration '
+        'operations may be missed.',
+        '', '| Migration | Operation | Privilege | Exact textual signature | Roles |',
+        '|---|---|---|---|---|',
+    ]
+    for event in events:
+        lines.append("| `{}` | {} | {} | `{}` | {} |".format(
+            event['migration'], event['operation'], event['privilege'],
+            event['signature'].replace('|', '\\|'), event['roles'].replace('|', '\\|')))
+    lines += ['', '## Unmodeled privilege and function-lifecycle statements', '',
+              'These constructs are surfaced but NOT interpreted. Review them manually; their presence means this inventory is incomplete for the affected migration.',
+              '', '| Migration | Statement (truncated) |', '|---|---|']
+    for finding in unmodeled_acl:
+        lines.append('| `{}` | `{}` |'.format(finding['migration'], finding['statement'].replace('|', '\\\\|')[:240]))
+    with open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w', encoding='utf-8') as output:
+        output.write('\n'.join(lines) + '\n')
 
-    m = ['# RPC Attack Matrix (generated — scripts/security_inventory.py)', '']
-    m.append('Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant / '
-             'correct-tenant-wrong-role / removed member / sibling business / null params / '
-             'duplicate calls / replay / extreme input. P0 = SECURITY DEFINER + business_id param + '
-             'no caller guard (real cross-tenant leak class). P1 = SECURITY DEFINER + no guard.')
-    m.append('')
-    m.append('| RPC | biz_id param | caller guard | grants | class | priority |')
-    m.append('|---|---|---|---|---|---|')
-    for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
-        g = sorted(grants.get(f['name'], set()))
-        grant_display = ', '.join(g) or ('none (revoked)' if f['name'] in revokes else 'default')
-        if f['public_ok']:
-            cls, pri = 'PUBLIC_BY_DESIGN', 'documented'
-        elif not f['guarded'] and f['has_bizid']:
-            cls, pri = 'BIZID_UNGUARDED', 'P0'
-        elif not f['guarded']:
-            cls, pri = 'NO_CALLER_GUARD', 'P1'
+    matrix = [
+        '# RPC Attack Matrix (generated — scripts/security_inventory.py)', '',
+        'Every sensitive RPC requires anonymous, wrong-tenant, wrong-role, removed-member, '
+        'sibling-business, null-input, duplicate-call, replay and extreme-input tests where applicable. '
+        'Priority labels below are triage ordering only, not vulnerability severity.',
+        '',
+        '| RPC | business_id arg | identity signal (heuristic) | effective EXECUTE privilege | triage class | triage priority |',
+        '|---|---|---|---|---|---|',
+    ]
+    for function in sorted(secdef, key=lambda item: (item['identity_signal'], item['name'])):
+        if function['public_allowlisted']:
+            triage_class, priority = 'MANUAL_PUBLIC_ALLOWLIST_REVIEW', 'review contract'
+        elif not function['identity_signal'] and function['has_business_id']:
+            triage_class, priority = 'BUSINESS_ID_NO_SIGNAL_CANDIDATE', 'investigate first'
+        elif not function['identity_signal']:
+            triage_class, priority = 'NO_IDENTITY_SIGNAL_CANDIDATE', 'investigate'
         else:
-            cls, pri = 'guarded', 'P2'
-        m.append(f"| `{f['name']}` | {'yes' if f['has_bizid'] else ''} | "
-                 f"{'yes' if f['guarded'] else '**NO**'} | {grant_display} | {cls} | {pri} |")
-    open('supabase/security/RPC_ATTACK_MATRIX.md', 'w').write('\n'.join(m) + '\n')
+            triage_class, priority = 'IDENTITY_SIGNAL_ONLY', 'verify actual checks'
+        matrix.append("| `{}` | {} | {} | NOT CALCULATED | {} | {} |".format(
+            function['name'], 'yes' if function['has_business_id'] else '',
+            'present; not proof' if function['identity_signal'] else 'none detected',
+            triage_class, priority))
+    with open('supabase/security/RPC_ATTACK_MATRIX.md', 'w', encoding='utf-8') as output:
+        output.write('\n'.join(matrix) + '\n')
 
-    print(f'scanned={len(funcs)} secdef={len(secdef)} flagged={len(flagged)} bizid_unguarded={len(bizid_unguarded)}')
-    for f in sorted(flagged, key=lambda x: x['name'])[:40]:
-        if f['flags'] != ['NO_SEARCH_PATH']:
-            print(f"  {','.join(f['flags'])}: {f['name']}")
+    print('scanned={} secdef={} triage_candidates={} business_id_candidates={} explicit_privilege_events={} unmodeled_acl_statements={}'.format(
+        len(functions), len(secdef), len(flagged), len(business_id_candidates), len(events), len(unmodeled_acl)))
 
 if __name__ == '__main__':
     main()
