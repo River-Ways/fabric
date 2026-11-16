@@ -45,11 +45,20 @@ begin
   end if;
 end $$;
 
--- Simulate the trusted server-side provisioning path for the first owner.
+-- Seed the first owner as the reviewed control-plane bootstrap would.
+-- This direct fixture insert is intentionally outside the client RPC path.
+with first_grant as (
+  insert into public.riverways_platform_role_grants(user_id, role_key, granted_by, reason)
+  values (:'owner_one', 'platform_owner', null, 'CI bootstrap owner fixture')
+  returning id, user_id, role_key, reason
+)
+insert into public.riverways_platform_role_audit
+  (grant_id, target_user_id, role_key, action, actor_user_id, actor_role, reason)
+select id, user_id, role_key, 'granted', null, 'bootstrap_operator', reason
+from first_grant;
+
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_one')::text, false);
 select set_config('request.jwt.claim.role', 'service_role', false);
-select public.riverways_grant_platform_role(:'owner_one', 'platform_owner',
-  'CI bootstrap owner fixture', :'owner_one');
 
 -- Client-role invocation of the service-role-only grant RPC must fail.
 select set_config('request.jwt.claim.role', 'authenticated', false);
