@@ -168,6 +168,30 @@ describe('River Ways platform permission boundaries', () => {
     }
   })
 
+
+  it('restricts global payment closeout and pending-request readers to finance', () => {
+    const payment = readFileSync(
+      'supabase/migrations/20261116148000_riverways_payment_read_permissions.sql',
+      'utf8',
+    )
+    const closeout = functionBody(payment, 'payment_closeout_report')
+    const pending = functionBody(payment, 'pending_payment_requests')
+    expect(closeout).toContain("has_riverways_permission('finance.operations')")
+    expect(closeout).toContain('least(greatest(coalesce(p_days, 90), 1), 365)')
+    expect(closeout).toContain("~ '^-?[0-9]{1,15}
+    expect(accounts).toContain('account_type text not null check')
+    expect(accounts).toContain('Account labels remain metadata only')
+    expect(accounts).not.toContain('has_riverways_permission(p_account_type)')
+  })
+})
+")
+    expect(closeout).not.toContain('is_riverways_admin()')
+    expect(pending).toContain("has_riverways_permission('finance.operations')")
+    expect(pending).not.toContain('is_riverways_admin()')
+    expect(payment).not.toContain('get_plan_features')
+    expect(payment).not.toContain('update public.business_entitlements')
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
