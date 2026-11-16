@@ -86,7 +86,15 @@ BEGIN
     ('f1000000-0000-8000-8000-000000000013','f1000000-0000-8000-8000-000000000002',
      'Idempotent Deal Update','deal_won','update_deal',
      '{"deal_id":"f1000000-0000-8000-8000-000000000012","stage":"won","notes":"Updated once","value_change":25}'::jsonb,
-     'f1000000-0000-8000-8000-000000000004',true)
+     'f1000000-0000-8000-8000-000000000004',true),
+    ('f1000000-0000-8000-8000-000000000014','f1000000-0000-8000-8000-000000000002',
+     'Disabled Scheduled Notification','schedule','send_notification',
+     '{"user_id":"f1000000-0000-8000-8000-000000000003","title":"Disabled Notice"}'::jsonb,
+     'f1000000-0000-8000-8000-000000000004',false),
+    ('f1000000-0000-8000-8000-000000000015','f1000000-0000-8000-8000-000000000002',
+     'Disabled Deal Update','deal_won','update_deal',
+     '{"deal_id":"f1000000-0000-8000-8000-000000000012","value_change":999}'::jsonb,
+     'f1000000-0000-8000-8000-000000000004',false)
   ON CONFLICT (id) DO NOTHING;
 
   FOR trigger_row IN
@@ -171,6 +179,58 @@ BEGIN
   END IF;
 END
 $assert_run_claims$;
+
+DO $disabled_automation_guards$
+DECLARE
+  v_value numeric;
+BEGIN
+  BEGIN
+    PERFORM public.execute_automation_action(
+      'f1000000-0000-8000-8000-000000000014',
+      '{"event_key":"disabled-notification-event"}'::jsonb
+    );
+    RAISE EXCEPTION 'TEST FAIL: disabled scheduled automation executed';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: disabled automation cannot be executed';
+  END;
+
+  IF EXISTS (
+    SELECT 1 FROM public.automation_runs
+    WHERE automation_id = 'f1000000-0000-8000-8000-000000000014'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: disabled automation created a run claim';
+  END IF;
+
+  SELECT value INTO v_value
+  FROM public.deals WHERE id='f1000000-0000-8000-8000-000000000012';
+  BEGIN
+    PERFORM public.apply_automation_deal_update(
+      'f1000000-0000-8000-8000-000000000015',
+      'f1000000-0000-8000-8000-000000000002',
+      'f1000000-0000-8000-8000-000000000012',
+      'disabled-direct-effect',
+      NULL,
+      NULL,
+      999
+    );
+    RAISE EXCEPTION 'TEST FAIL: disabled deal automation applied a direct effect';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: disabled deal automation cannot apply a direct effect';
+  END;
+
+  IF EXISTS (
+    SELECT 1 FROM public.automation_effects
+    WHERE automation_id = 'f1000000-0000-8000-8000-000000000015'
+      AND event_key = 'disabled-direct-effect'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: disabled automation created an effect receipt';
+  END IF;
+
+  IF (SELECT value FROM public.deals WHERE id='f1000000-0000-8000-8000-000000000012') IS DISTINCT FROM v_value THEN
+    RAISE EXCEPTION 'TEST FAIL: disabled automation changed the deal value';
+  END IF;
+END
+$disabled_automation_guards$;
 
 DO $scheduled_actions$
 DECLARE
