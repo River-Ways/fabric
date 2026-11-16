@@ -92,3 +92,9 @@ begin
   end if;
   return jsonb_build_object('authorized',true,'incidents',v_incidents,'recent_errors',v_recent);
 end $$;
+
+-- Sensitive SECURITY DEFINER RPCs must never inherit PUBLIC/anon execution.
+REVOKE ALL ON FUNCTION public.riverways_security_center() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_security_center() TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.riverways_error_center() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_error_center() TO authenticated, service_role;
