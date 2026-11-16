@@ -748,6 +748,61 @@ def check_feature_registry() -> CheckResult:
     return CheckResult("PASS", detail={"features": len(registry["features"])})
 
 
+def check_enforcement_registry_consistency() -> CheckResult:
+    """The machine registry must describe every executable governance rule."""
+    registry = _load_json(GOVERNANCE_DIR / "enforcement-registry.json")
+    if not isinstance(registry, dict) or not isinstance(registry.get("rules"), list):
+        return CheckResult("FAIL", "P0", True, {"invalid": "enforcement-registry.json"})
+
+    by_id = {}
+    malformed = []
+    duplicates = []
+    for index, rule in enumerate(registry["rules"]):
+        if not isinstance(rule, dict) or not isinstance(rule.get("rule_id"), str) or not rule["rule_id"]:
+            malformed.append(index)
+            continue
+        rule_id = rule["rule_id"]
+        if rule_id in by_id:
+            duplicates.append(rule_id)
+        by_id[rule_id] = rule
+
+    expected_ids = set(CHECKS)
+    actual_ids = set(by_id)
+    mismatches = {}
+    for rule_id in sorted(expected_ids & actual_ids):
+        meta = CHECKS[rule_id]
+        expected = {
+            "layer": meta["layer"],
+            "severity": meta["severity"],
+            "blocking": meta["blocking"],
+            "validator": f"scripts/governance/checks.py::{meta['fn'].__name__}",
+            "verification": f"avenize_governance.py:{rule_id}",
+        }
+        actual = by_id[rule_id]
+        diff = {
+            key: {"expected": value, "actual": actual.get(key)}
+            for key, value in expected.items()
+            if actual.get(key) != value
+        }
+        if diff:
+            mismatches[rule_id] = diff
+
+    missing = sorted(expected_ids - actual_ids)
+    extra = sorted(actual_ids - expected_ids)
+    if malformed or duplicates or missing or extra or mismatches:
+        return CheckResult(
+            "FAIL", "P0", True,
+            {
+                "malformed_rule_indexes": malformed,
+                "duplicate_rule_ids": sorted(set(duplicates)),
+                "missing_rules": missing,
+                "unimplemented_registry_rules": extra,
+                "metadata_mismatches": mismatches,
+            },
+        )
+    return CheckResult("PASS", "P0", True, {"rules_verified": len(expected_ids)})
+
+
 CHECKS = {
     "const.registry.governing": {
         "layer": "governing",
@@ -923,5 +978,12 @@ CHECKS = {
         "blocking": True,
         "fn": check_engineering_change_contract,
         "summary": "Engineering standard, customer-safe PR contract, validator tests and CI enforcement are present",
+    },
+    "governance.registry.consistency": {
+        "layer": "governing",
+        "severity": "P0",
+        "blocking": True,
+        "fn": check_enforcement_registry_consistency,
+        "summary": "Every executable governance rule is represented accurately in the enforcement registry",
     },
 }
