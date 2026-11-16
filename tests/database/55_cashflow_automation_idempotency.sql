@@ -253,7 +253,16 @@ $disabled_automation_guards$;
 DO $scheduler_contract$
 DECLARE
   v_legacy_job_count integer;
+  v_legacy_executor_callable boolean;
 BEGIN
+  v_legacy_executor_callable :=
+    has_function_privilege('anon', 'public.run_due_automations()', 'EXECUTE')
+    OR has_function_privilege('authenticated', 'public.run_due_automations()', 'EXECUTE')
+    OR has_function_privilege('service_role', 'public.run_due_automations()', 'EXECUTE');
+  IF v_legacy_executor_callable THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy SECURITY DEFINER scheduler remains executable by API roles';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM public.automations
