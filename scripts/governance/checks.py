@@ -253,7 +253,12 @@ def check_contract_manifest_deterministic() -> CheckResult:
     code, out = _run([sys.executable, str(ROOT / "scripts/generate_contract_manifest.py")])
     if code != 0:
         return CheckResult("FAIL", "P1", True, {"generator_error": out[-800:]})
-    git = _run(["git", "diff", "--numstat", "--", str(CONTRACT.relative_to(ROOT))])
+    git = _run(["git", "diff", "HEAD", "--numstat", "--", str(CONTRACT.relative_to(ROOT))])
+    if git[0] != 0:
+        return CheckResult(
+            "UNKNOWN", "P1", True,
+            {"verification_error": "could not inspect generated contract diff", "detail": git[1][-600:]},
+        )
     lines = [ln for ln in git[1].splitlines() if ln.strip()]
     if lines:
         return CheckResult(
