@@ -130,6 +130,26 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).toContain('set search_path = public, pg_temp')
   })
 
+
+  it('restricts activity, organization activity and repair details to platform operators', () => {
+    const operational = readFileSync(
+      'supabase/migrations/20261116146000_riverways_activity_integrity_permissions.sql',
+      'utf8',
+    )
+    const activity = functionBody(operational, 'riverways_activity_feed')
+    const org = functionBody(operational, 'riverways_org_activity')
+    const healing = functionBody(operational, 'riverways_self_healing')
+    expect(activity).toContain("has_riverways_permission('platform.activity.read')")
+    expect(activity).toContain('least(greatest(coalesce(p_limit,100),1),200)')
+    expect(activity).toContain("length(coalesce(p_actor_email,'')) > 320")
+    expect(org).toContain("has_riverways_permission('platform.org_activity.read')")
+    expect(healing).toContain("has_riverways_permission('platform.integrity.read')")
+    for (const body of [activity, org, healing]) {
+      expect(body).not.toContain('is_riverways_admin()')
+      expect(body).toContain('set search_path = public, pg_temp')
+    }
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
