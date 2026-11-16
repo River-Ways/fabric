@@ -7,7 +7,7 @@ import { join } from 'node:path'
  * Missing directories can be ignored for optional roots; all other filesystem
  * errors remain visible to the caller.
  */
-export async function walkFiles(root, predicate, { ignoreMissing = false, includeNonFiles = true, followSymlinks = false } = {}) {
+export async function walkFiles(root, predicate, { ignoreMissing = false, includeNonFiles = true, followSymlinks = false, skipDirectory = () => false } = {}) {
   const files = []
 
   async function visit(directory) {
@@ -24,7 +24,9 @@ export async function walkFiles(root, predicate, { ignoreMissing = false, includ
       const target = followSymlinks && entry.isSymbolicLink() ? await stat(file) : null
       const isDirectory = entry.isDirectory() || Boolean(target?.isDirectory())
       const isFile = entry.isFile() || Boolean(target?.isFile())
-      if (isDirectory) await visit(file)
+      if (isDirectory) {
+        if (!skipDirectory(entry.name, file, entry)) await visit(file)
+      }
       else if ((includeNonFiles || isFile) && predicate(file, entry)) files.push(file)
     }
   }
