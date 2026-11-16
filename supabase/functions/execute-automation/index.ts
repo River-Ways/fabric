@@ -48,7 +48,7 @@ interface Automation {
   action_config: Record<string, unknown>
   enabled: boolean
   business_id: string
-  created_by: string
+  created_by: string | null
 }
 
 serve(async (req) => {
