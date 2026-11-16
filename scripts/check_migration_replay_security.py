@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Replay migrations against the already-built disposable CI database.
+"""Replay the migration chain in a separate disposable database and assert security.
 
-Legacy migration failures are recorded, not silently treated as a clean replay.
-The caller must run the post-replay security regression SQL afterwards.
-This script must only target a disposable CI/local database, never production.
+This deliberately does not replay over the normal CI database: doing so would
+manufacture duplicate-object errors and would not model a fresh migration replay.
+Legacy failures are reported, then the final security regression must still pass.
 """
 from __future__ import annotations
 
@@ -14,41 +14,101 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
+SHIM = ROOT / "tests" / "database" / "ci_shim.sql"
+REGRESSION = ROOT / "tests" / "database" / "45_user_xp_replay_lockdown.sql"
+
+
+def run(command: list[str], *, env: dict[str, str], capture: bool = False) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(command, env=env, capture_output=capture, text=True)
 
 
 def main() -> int:
     if os.environ.get("AVENIZE_ALLOW_DISPOSABLE_REPLAY") != "1":
         print("BLOCKED: set AVENIZE_ALLOW_DISPOSABLE_REPLAY=1 only for a disposable database", file=sys.stderr)
         return 2
-    if not os.environ.get("PGHOST"):
-        print("BLOCKED: set PGHOST for the disposable database", file=sys.stderr)
+
+    base_database = os.environ.get("PGDATABASE", "")
+    if not os.environ.get("PGHOST") or not (
+        base_database.startswith("test_") or base_database.startswith("avenize_ci_")
+    ):
+        print(
+            "BLOCKED: require PGHOST and a PGDATABASE beginning with test_ or avenize_ci_; "
+            "the replay creates and drops a separate derived database",
+            file=sys.stderr,
+        )
         return 2
 
     files = sorted(MIGRATIONS.glob("*.sql"))
     if not files:
         print("FAIL: no migration files found", file=sys.stderr)
         return 1
+    if not SHIM.is_file() or not REGRESSION.is_file():
+        print("FAIL: required CI shim or replay regression SQL is missing", file=sys.stderr)
+        return 1
 
-    failures: list[tuple[str, str]] = []
-    for path in files:
-        result = subprocess.run(
-            ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(path)],
-            capture_output=True,
-            text=True,
-        )
-        if result.returncode:
-            output = (result.stderr or result.stdout or "").strip()
-            first_error = next(
-                (line.strip() for line in output.splitlines() if "ERROR:" in line),
-                output.splitlines()[0] if output.splitlines() else "unknown error",
+    replay_database = f"{base_database[:38]}_replay_security"
+    admin_env = os.environ.copy()
+    replay_env = os.environ.copy()
+    replay_env["PGDATABASE"] = replay_database
+
+    # The name is derived only from an explicitly disposable test database.
+    cleanup = run(["dropdb", "--if-exists", "--maintenance-db", base_database, replay_database],
+                  env=admin_env, capture=True)
+    if cleanup.returncode:
+        print(f"FAIL: could not clear disposable replay database: {cleanup.stderr.strip()}", file=sys.stderr)
+        return 1
+
+    try:
+        created = run(["createdb", "--maintenance-db", base_database, replay_database],
+                      env=admin_env, capture=True)
+        if created.returncode:
+            print(f"FAIL: could not create disposable replay database: {created.stderr.strip()}", file=sys.stderr)
+            return 1
+
+        shim = run(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(SHIM)],
+                   env=replay_env, capture=True)
+        if shim.returncode:
+            print(f"FAIL: CI compatibility shim failed: {(shim.stderr or shim.stdout).strip()}", file=sys.stderr)
+            return 1
+
+        failures: list[tuple[str, str]] = []
+        for path in files:
+            result = run(
+                ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(path)],
+                env=replay_env,
+                capture=True,
             )
-            failures.append((path.name, first_error))
+            if result.returncode:
+                output = (result.stderr or result.stdout or "").strip()
+                first_error = next(
+                    (line.strip() for line in output.splitlines() if "ERROR:" in line),
+                    output.splitlines()[0] if output.splitlines() else "unknown error",
+                )
+                failures.append((path.name, first_error))
 
-    print(f"Replayed {len(files)} migrations; {len(failures)} legacy migration execution failure(s).")
-    for name, error in failures:
-        print(f"  REPLAY-ERROR {name}: {error}")
-    print("Run tests/database/45_user_xp_replay_lockdown.sql next; replay errors are not a security PASS.")
-    return 0
+        print(f"Fresh replay: attempted {len(files)} migrations; {len(failures)} legacy execution failure(s).")
+        for name, error in failures:
+            print(f"  REPLAY-ERROR {name}: {error}")
+
+        regression = run(
+            ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(REGRESSION)],
+            env=replay_env,
+            capture=True,
+        )
+        if regression.returncode:
+            print("FAIL: post-replay security regression did not pass.", file=sys.stderr)
+            print((regression.stderr or regression.stdout or "unknown SQL regression failure").strip(), file=sys.stderr)
+            return 1
+
+        print("PASS: user_xp RLS and tenant RPC security assertions hold after fresh-chain replay.")
+        if failures:
+            print("NOTE: legacy migration failures remain; this PASS covers only the explicit post-replay security assertions.")
+        return 0
+    finally:
+        removed = run(["dropdb", "--if-exists", "--maintenance-db", base_database, replay_database],
+                      env=admin_env, capture=True)
+        if removed.returncode:
+            print(f"WARNING: disposable replay database cleanup failed: {removed.stderr.strip()}", file=sys.stderr)
 
 
 if __name__ == "__main__":
