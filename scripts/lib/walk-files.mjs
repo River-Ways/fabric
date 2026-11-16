@@ -10,12 +10,12 @@ import { join } from 'node:path'
 export async function walkFiles(root, predicate, { ignoreMissing = false, includeNonFiles = true, followSymlinks = false, skipDirectory = () => false } = {}) {
   const files = []
 
-  async function visit(directory) {
+  async function visit(directory, optionalRoot = false) {
     let entries
     try {
       entries = await readdir(directory, { withFileTypes: true })
     } catch (error) {
-      if (ignoreMissing && error?.code === 'ENOENT') return
+      if (optionalRoot && ignoreMissing && error?.code === 'ENOENT') return
       throw error
     }
 
@@ -31,6 +31,6 @@ export async function walkFiles(root, predicate, { ignoreMissing = false, includ
     }
   }
 
-  await visit(root)
+  await visit(root, true)
   return files
 }
