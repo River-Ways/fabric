@@ -2,6 +2,14 @@ import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { DbStateBanner } from '../../../src/lib/useDbState'
 
+describe('useDbState readiness probe', () => {
+  it('checks table availability without requesting an unused exact row count', () => {
+    const source = readFileSync(resolve('src/lib/useDbState.tsx'), 'utf8')
+    expect(source).toContain(".select('id', { head: true })")
+    expect(source).not.toContain("count: 'exact'")
+  })
+})
+
 describe('DbStateBanner', () => {
   it('renders nothing when configured', () => {
     const { container } = render(<DbStateBanner state="configured" />)
