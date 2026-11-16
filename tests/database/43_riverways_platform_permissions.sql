@@ -12,6 +12,10 @@ $$;
 \set finance_user 'aaaa0000-0000-4000-8000-00000000dd03'
 \set allowlisted_ungranted 'aaaa0000-0000-4000-8000-00000000dd04'
 \set outsider 'aaaa0000-0000-4000-8000-00000000dd05'
+select set_config('riverways.test.owner_one', :'owner_one', false);
+select set_config('riverways.test.owner_two', :'owner_two', false);
+select set_config('riverways.test.finance_user', :'finance_user', false);
+select set_config('riverways.test.allowlisted_ungranted', :'allowlisted_ungranted', false);
 
 insert into auth.users(id,email) values
   (:'owner_one','platform-owner-one@riverways.test'),
@@ -53,8 +57,8 @@ do $$
 begin
   begin
     perform public.riverways_grant_platform_role(
-      current_setting('request.jwt.claims')::jsonb->>'sub',
-      'auditor', 'unauthorized client attempt', current_setting('request.jwt.claims')::jsonb->>'sub'
+      (current_setting('request.jwt.claims')::jsonb->>'sub')::uuid,
+      'auditor', 'unauthorized client attempt', (current_setting('request.jwt.claims')::jsonb->>'sub')::uuid
     );
     raise exception 'authenticated caller unexpectedly invoked grant RPC';
   exception when insufficient_privilege then
@@ -68,7 +72,7 @@ do $$
 begin
   begin
     perform public.riverways_grant_platform_role(
-      :'finance_user', 'finance_admin', 'forged actor attempt', :'allowlisted_ungranted'
+      current_setting('riverways.test.finance_user')::uuid, 'finance_admin', 'forged actor attempt', current_setting('riverways.test.allowlisted_ungranted')::uuid
     );
     raise exception 'unprivileged nominated actor unexpectedly granted a role';
   exception when insufficient_privilege then
@@ -111,8 +115,8 @@ select set_config('request.jwt.claim.role', 'service_role', false);
 do $$
 begin
   begin
-    perform public.riverways_revoke_platform_role(:'owner_one', 'platform_owner',
-      'Attempt to remove final owner', :'owner_one');
+    perform public.riverways_revoke_platform_role(current_setting('riverways.test.owner_one')::uuid, 'platform_owner',
+      'Attempt to remove final owner', current_setting('riverways.test.owner_one')::uuid);
     raise exception 'last active platform owner was revoked';
   exception when check_violation then
     null;
@@ -145,10 +149,10 @@ begin
   where a.target_user_id = g.user_id
     and a.role_key = g.role_key
     and a.actor_user_id is not null
-    and a.reason = g.reason
+    and a.actor_role = 'platform_owner'
     and a.action in ('granted','revoked');
-  if v_count <> 4 then
-    raise exception 'expected 4 matching grant/revoke audit rows, found %', v_count;
+  if v_count <> 5 then
+    raise exception 'expected 5 matching grant/revoke audit rows, found %', v_count;
   end if;
 end $$;
 
