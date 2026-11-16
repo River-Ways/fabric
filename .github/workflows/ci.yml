@@ -345,6 +345,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_approval_business_scope.sql
 
+      - name: Timesheet decision authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/12_timesheet_decision_guard.sql
+
       - name: Atomic approval decision authorization
         env:
           PGPASSWORD: postgres
@@ -392,6 +398,12 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/54_field_visit_explicit_business_scope.sql
+
+      - name: Timesheet and approval trigger actor scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_timesheet_approval_trigger_scope.sql
 
       - name: Module access direct staff authorization contract
         env:
