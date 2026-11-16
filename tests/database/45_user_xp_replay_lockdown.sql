@@ -54,6 +54,11 @@ END $$;
 
 -- Prove the anonymous role cannot read a seeded row, rather than relying only
 -- on policy-name inspection. The transaction is rolled back after the probe.
+-- ci_shim supplies the minimal auth.users table and required columns.
+INSERT INTO auth.users (id, email)
+VALUES ('00000000-0000-4000-8000-000000000042', 'rls-replay-probe@example.invalid')
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.user_xp (user_id, xp)
 VALUES ('00000000-0000-4000-8000-000000000042', 4242)
 ON CONFLICT (user_id) DO UPDATE SET xp = EXCLUDED.xp;
