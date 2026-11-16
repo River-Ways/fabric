@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS payment_providers (
 );
 
 ALTER TABLE payment_providers ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS payment_providers_viewable ON payment_providers;
 CREATE POLICY payment_providers_viewable
   ON payment_providers FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
