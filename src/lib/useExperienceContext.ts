@@ -123,7 +123,10 @@ export function useExperienceContext(): ExperienceContext {
       try {
         const [biz, head] = await Promise.all([
           supabase.from('businesses').select('industry').eq('id', bid).maybeSingle(),
-          supabase.from('staff').select('id', { count: 'exact', head: true }).eq('business_id', bid),
+          supabase.from('staff').select('id', { count: 'exact', head: true })
+            .eq('business_id', bid)
+            .not('active', 'is', false)
+            .not('is_active', 'is', false),
         ])
         if (cancelled) return
         const p: BusinessProfile = {
