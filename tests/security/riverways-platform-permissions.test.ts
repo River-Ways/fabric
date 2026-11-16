@@ -75,6 +75,12 @@ describe('River Ways platform permission boundaries', () => {
     expect(errors).toContain("has_riverways_permission('platform.errors.read')")
     expect(security).not.toContain('is_riverways_admin()')
     expect(errors).not.toContain('is_riverways_admin()')
+    expect(security).toContain("'rls_violations', null")
+    expect(security).toContain("'tenant_isolation_violations', null")
+    expect(security).not.toContain("'rls_violations', 0")
+    const activityUi = readFileSync('src/components/riverways/ActivityPanels.tsx', 'utf8')
+    expect(activityUi).toContain("d.rls_violations == null ? 'Not measured'")
+    expect(activityUi).toContain("d.tenant_isolation_violations == null ? 'Not measured'")
   })
 
   it('separates account directory reads from account-label writes', () => {
