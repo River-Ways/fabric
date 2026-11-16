@@ -20,7 +20,7 @@ if (!/query = query\.eq\(['"]business_id['"],\s*body\.business_id\)\.eq\(['"]tri
 if (!/Authenticated manual runs require a valid automation_id/.test(source)) {
   failures.push('authenticated manual runs must select exactly one automation')
 }
-if (!/executionPayload\s*=\s*\{\s*user_id:\s*user\.id\s*\}/.test(source)) {
+if (!/executionPayload\s*=\s*\{\s*user_id:\s*user\.id,\s*\.\.\.\(idempotencyKey\s*\?\s*\{\s*event_key:\s*idempotencyKey\s*\}\s*:\s*\{\}\)\s*\}/.test(source)) {
   failures.push('authenticated manual runs must derive actor payload from the verified JWT')
 }
 if (!/query\s*=\s*query\.eq\('id',\s*automation_id\)/.test(source)
@@ -36,7 +36,7 @@ if ((source.match(/trigger_event:\s*\{\s*trigger,\s*payload:\s*executionPayload\
 
 if (!/if\s*\(!resolution\.membership\.id\)/.test(source)) failures.push('manual runs must require a direct staff identity, not organization-only access')
 if (!/resolveActiveAutomationRecipient/.test(source)) failures.push('automation recipients must resolve canonical tenant-scoped staff and user identities')
-if (!/assignee_id:\s*assignee\.id/.test(source)) failures.push('task assignments must persist the resolved tenant-scoped staff id')
+if (!/assigneeId\s*=\s*assignee\.id/.test(source) || !/assignee_id:\s*assigneeId/.test(source)) failures.push('task assignments must persist the resolved tenant-scoped staff id')
 if (!/from\(['"]channel_members['"]\)[\s\S]*?eq\(['"]staff_id['"],\s*automation\.created_by\)/.test(source)) failures.push('chat posting must prove the automation owner belongs to the selected channel')
 if (!/\.not\(['"]active['"],\s*['"]is['"],\s*false\)[\s\S]*?\.not\(['"]is_active['"],\s*['"]is['"],\s*false\)/.test(source)) failures.push('recipient checks must preserve NULL legacy flags and exclude explicit inactive memberships')
 if (!/notifications['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('notifications must use canonical recipient auth user id')
