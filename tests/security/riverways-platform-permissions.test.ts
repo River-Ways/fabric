@@ -268,6 +268,30 @@ describe('River Ways platform permission boundaries', () => {
     expect(deletion).toContain('SET search_path = public, pg_temp')
   })
 
+  it('removes PUBLIC and anon execution from sensitive platform RPCs', () => {
+    const rpcAcl = [
+      ['20261116140000_riverways_ops_reader_permissions.sql', ['riverways_security_center()', 'riverways_error_center()']],
+      ['20261116141000_riverways_account_rpc_permissions.sql', ['riverways_admin_list_accounts(text)', 'riverways_assign_account_type(uuid,text)']],
+      ['20261116142000_riverways_payment_investigation_permission.sql', ['riverways_payment_investigation(text,text,integer)']],
+      ['20261116143000_riverways_billing_reader_permission.sql', ['riverways_billing_activity()']],
+      ['20261116144000_riverways_analytics_reader_permission.sql', ['riverways_platform_analytics()']],
+      ['20261116145000_riverways_ai_activity_permission.sql', ['riverways_ai_activity(integer)']],
+      ['20261116146000_riverways_activity_integrity_permissions.sql', ['riverways_activity_feed(integer,text,text,uuid,text)', 'riverways_org_activity(uuid)', 'riverways_self_healing()']],
+      ['20261116147000_riverways_sensitive_search_permissions.sql', ['riverways_user_activity(text)', 'riverways_global_search(text)']],
+      ['20261116148000_riverways_payment_read_permissions.sql', ['payment_closeout_report(integer)', 'pending_payment_requests()']],
+      ['20261116149000_riverways_permission_map_and_payment_confirmation.sql', ['confirm_plan_payment(text)']],
+    ] as const
+
+    for (const [file, functions] of rpcAcl) {
+      const source = readFileSync(`supabase/migrations/${file}`, 'utf8').toLowerCase()
+      for (const signature of functions) {
+        const qualified = `public.${signature}`
+        expect(source).toContain(`revoke all on function ${qualified} from public, anon`)
+        expect(source).toContain(`grant execute on function ${qualified} to authenticated, service_role`)
+      }
+    }
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
