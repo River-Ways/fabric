@@ -138,13 +138,9 @@ serve(async (req) => {
   if (!recipientError && recipients?.length) {
     const uniqueRecipients = [...new Set(recipients.map((row: { user_id: string }) => row.user_id))]
     const deliveries = await Promise.all(uniqueRecipients.map((userId: string) =>
-      supabase.rpc('send_notification', {
+      supabase.rpc('riverways_create_security_report_notification', {
         p_user_id: userId,
-        p_type: 'system',
-        p_title: 'New confidential security report',
-        p_body: 'A vulnerability report is waiting in the restricted River Ways security queue.',
-        p_data: { report_id: data.id, action_url: '/riverways-admin?tab=security' },
-        p_priority: 'high',
+        p_report_id: data.id,
       })
     ))
     notificationState = deliveries.every(delivery => !delivery.error && typeof delivery.data === 'string') ? 'created' : 'failed'
