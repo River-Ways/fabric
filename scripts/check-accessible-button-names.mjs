@@ -27,22 +27,14 @@
  *   node scripts/check-accessible-button-names.mjs            # check
  *   node scripts/check-accessible-button-names.mjs --baseline # refresh baseline
  */
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE = join(root, 'scripts', 'accessible_button_baseline.json')
 
-function walk(dir, out = []) {
-  for (const entry of readdirSync(dir)) {
-    const p = join(dir, entry)
-    const st = statSync(p)
-    if (st.isDirectory()) walk(p, out)
-    else if (/\.tsx$/.test(entry)) out.push(p)
-  }
-  return out
-}
 
 // Strip // and /* */ comments so a commented-out button is not counted.
 function stripComments(s) {
@@ -112,7 +104,7 @@ function findViolations(file, src) {
   return out
 }
 
-const files = walk(join(root, 'src'))
+const files = await walkFiles(join(root, 'src'), (file) => file.endsWith('.tsx'), { followSymlinks: true })
 const violations = []
 for (const f of files) {
   violations.push(...findViolations(f, readFileSync(f, 'utf8')))
