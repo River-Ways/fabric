@@ -88,6 +88,18 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).toContain('set search_path = public, pg_temp')
   })
 
+
+  it('restricts billing summaries to finance roles', () => {
+    const billing = readFileSync(
+      'supabase/migrations/20261116143000_riverways_billing_reader_permission.sql',
+      'utf8',
+    )
+    const body = functionBody(billing, 'riverways_billing_activity')
+    expect(body).toContain("has_riverways_permission('finance.operations')")
+    expect(body).not.toContain('is_riverways_admin()')
+    expect(body).toContain('set search_path = public, pg_temp')
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
