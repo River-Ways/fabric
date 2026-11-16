@@ -223,6 +223,21 @@ describe('River Ways platform permission boundaries', () => {
     expect(confirm).toContain('set search_path = public, pg_temp')
   })
 
+
+  it('reserves governance control-plane and account-deletion PII for platform owner', () => {
+    const ownerGate = readFileSync(
+      'supabase/migrations/20261116150000_riverways_governance_and_privacy_owner_gate.sql',
+      'utf8',
+    )
+    const guard = functionBody(ownerGate, '_governance_guard')
+    const deletion = functionBody(ownerGate, 'riverways_account_deletion_queue')
+    expect(guard).toContain("has_riverways_permission('platform.governance')")
+    expect(deletion).toContain("has_riverways_permission('platform.governance')")
+    expect(deletion).toContain('GREATEST(COALESCE(p_limit, 100), 1), 200')
+    expect(deletion).not.toContain('is_riverways_admin()')
+    expect(deletion).toContain('SET search_path = public, pg_temp')
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
