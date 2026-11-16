@@ -862,15 +862,19 @@ BEGIN
          )),
     'recent_runs', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
-        'id', ar.id, 'automation_name', a.name, 'trigger_type', a.trigger_type,
-        'status', ar.status, 'error_message', ar.error_message,
-        'executed_at', ar.executed_at
-      ) ORDER BY ar.executed_at DESC)
-      FROM public.automation_runs ar
-      JOIN public.automations a ON a.id = ar.automation_id
-      WHERE a.business_id = p_business_id
-      ORDER BY ar.executed_at DESC
-      LIMIT 20
+        'id', recent.id, 'automation_name', recent.automation_name,
+        'trigger_type', recent.trigger_type, 'status', recent.status,
+        'error_message', recent.error_message, 'executed_at', recent.executed_at
+      ) ORDER BY recent.executed_at DESC)
+      FROM (
+        SELECT ar.id, a.name AS automation_name, a.trigger_type,
+               ar.status, ar.error_message, ar.executed_at
+        FROM public.automation_runs ar
+        JOIN public.automations a ON a.id = ar.automation_id
+        WHERE a.business_id = p_business_id
+        ORDER BY ar.executed_at DESC
+        LIMIT 20
+      ) recent
     ), '[]'::jsonb)
   ) INTO v_out;
 
@@ -1205,6 +1209,7 @@ BEGIN
   v_automation_health := pg_get_functiondef('public.automation_health(uuid)'::regprocedure);
   IF position('SET search_path' IN v_automation_health) = 0
      OR position('cs.role = ''owner''' IN v_automation_health) = 0
+     OR position('LIMIT 20' IN v_automation_health) = 0
      OR has_function_privilege('anon', 'public.automation_health(uuid)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.automation_health(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'automation_health must be search-path pinned, owner-only, and authenticated-callable only';
