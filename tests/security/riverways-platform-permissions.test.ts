@@ -135,6 +135,11 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).toContain("payload->>'duration_ms' ~")
     expect(body).toContain("then (payload->>'duration_ms')::numeric end")
     expect(body).toContain('set search_path = public, pg_temp')
+    expect((ai.match(/create or replace function/gi) ?? [])).toHaveLength(2)
+    expect((ai.match(/as \$\$/g) ?? [])).toHaveLength(2)
+    expect((ai.match(/\$\$;/g) ?? [])).toHaveLength(2)
+    expect(ai.trim()).toMatch(/end\s+\$\$;$/)
+    expect(ai).not.toContain("then (payload->>'duration_ms')::numeric end)
   })
 
   it('restricts activity, organization activity and repair details to platform operators', () => {
