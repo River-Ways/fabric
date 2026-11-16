@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+
+const permissions = readFileSync(
+  'supabase/migrations/20261116120000_riverways_explicit_platform_permissions.sql',
+  'utf8',
+)
+const operational = readFileSync(
+  'supabase/migrations/20261116140000_riverways_ops_reader_permissions.sql',
+  'utf8',
+)
+const accounts = readFileSync(
+  'supabase/migrations/20261116141000_riverways_account_rpc_permissions.sql',
+  'utf8',
+)
+
+function functionBody(source: string, name: string): string {
+  const start = source.indexOf(`create or replace function public.${name}`)
+  if (start < 0) throw new Error(`Missing function: ${name}`)
+  const end = source.indexOf('$$;', start)
+  if (end < 0) throw new Error(`Missing SQL function terminator: ${name}`)
+  return source.slice(start, end + 3)
+}
+
+describe('River Ways platform permission boundaries', () => {
+  it('keeps platform grants inaccessible to client roles', () => {
+    expect(permissions).toContain('revoke all on public.riverways_platform_role_grants from public, anon, authenticated')
+    expect(permissions).toContain('revoke all on public.riverways_platform_role_audit from public, anon, authenticated')
+    expect(permissions).toContain('grant execute on function public.riverways_grant_platform_role(uuid,text,text,uuid) to service_role')
+    expect(permissions).toContain('grant execute on function public.riverways_revoke_platform_role(uuid,text,text,uuid) to service_role')
+  })
+
+  it('requires service role, an active owner and an allowlisted actor for grants and revocations', () => {
+    for (const name of ['riverways_grant_platform_role', 'riverways_revoke_platform_role']) {
+      const body = functionBody(permissions, name)
+      expect(body).toContain("coalesce(auth.role(), '') <> 'service_role'")
+      expect(body).toContain("g.role_key = 'platform_owner'")
+      expect(body).toContain('join public.riverways_admins a on lower(a.email) = lower(u.email)')
+      expect(body).toContain('actor must remain an explicitly allowlisted River Ways operator')
+    }
+  })
+
+  it('prevents removal of the last active platform owner', () => {
+    const body = functionBody(permissions, 'riverways_revoke_platform_role')
+    expect(body).toContain('cannot revoke the last active platform owner')
+    expect(body).toContain('for update')
+  })
+
+  it('fails closed for unknown permissions and requires an explicit active grant', () => {
+    const body = functionBody(operational, 'has_riverways_permission')
+    expect(body).toContain('else false')
+    expect(body).toContain('g.revoked_at is null')
+    expect(body).toContain('coalesce(public.is_riverways_admin(), false)')
+  })
+
+  it('limits security and raw error readers to their dedicated permissions', () => {
+    const security = functionBody(operational, 'riverways_security_center')
+    const errors = functionBody(operational, 'riverways_error_center')
+    expect(security).toContain("has_riverways_permission('security.audit.read')")
+    expect(errors).toContain("has_riverways_permission('platform.errors.read')")
+    expect(security).not.toContain('is_riverways_admin()')
+    expect(errors).not.toContain('is_riverways_admin()')
+  })
+
+  it('separates account directory reads from account-label writes', () => {
+    const list = functionBody(accounts, 'riverways_admin_list_accounts')
+    const assign = functionBody(accounts, 'riverways_assign_account_type')
+    expect(list).toContain("has_riverways_permission('platform.accounts.read')")
+    expect(assign).toContain("has_riverways_permission('platform.accounts.manage')")
+    expect(list).not.toContain('is_riverways_admin()')
+    expect(assign).not.toContain('is_riverways_admin()')
+    expect(assign).toContain('assigned_by, updated_at')
+    expect(assign).toContain('auth.uid()')
+  })
+
+  it('keeps the account type label from becoming an authorization primitive', () => {
+    expect(accounts).toContain('account_type text not null check')
+    expect(accounts).toContain('account labels remain operational metadata')
+    expect(accounts).not.toContain('has_riverways_permission(p_account_type)')
+  })
+})
