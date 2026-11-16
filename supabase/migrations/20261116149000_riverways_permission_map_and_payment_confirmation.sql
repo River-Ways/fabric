@@ -17,6 +17,8 @@ as $$
           when 'platform.governance' then g.role_key = 'platform_owner'
           when 'platform.accounts.read' then g.role_key in ('platform_owner','platform_admin')
           when 'platform.errors.read' then g.role_key in ('platform_owner','platform_admin')
+          when 'platform.ai_activity.read' then g.role_key in ('platform_owner','platform_admin')
+          when 'platform.errors.read' then g.role_key in ('platform_owner','platform_admin')
           when 'platform.operations.read' then g.role_key in ('platform_owner','platform_admin','auditor')
           when 'platform.accounts.manage' then g.role_key in ('platform_owner','platform_admin')
           when 'security.reports.read' then g.role_key in ('platform_owner','security_admin')
