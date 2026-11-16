@@ -17,8 +17,11 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 
 
 def main() -> int:
-    if not os.environ.get("PGHOST") and not os.environ.get("DATABASE_URL"):
-        print("BLOCKED: set PGHOST (or DATABASE_URL) for a disposable database", file=sys.stderr)
+    if os.environ.get("AVENIZE_ALLOW_DISPOSABLE_REPLAY") != "1":
+        print("BLOCKED: set AVENIZE_ALLOW_DISPOSABLE_REPLAY=1 only for a disposable database", file=sys.stderr)
+        return 2
+    if not os.environ.get("PGHOST"):
+        print("BLOCKED: set PGHOST for the disposable database", file=sys.stderr)
         return 2
 
     files = sorted(MIGRATIONS.glob("*.sql"))
