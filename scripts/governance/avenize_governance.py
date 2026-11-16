@@ -60,11 +60,15 @@ def compute(results: dict[str, dict]) -> dict:
             passed += 1
             continue
         entry = {"rule": rule_id, "severity": meta["severity"], "summary": meta["summary"]}
-        if res["blocking"] and status == "FAIL":
+        # P0/P1 are release-blocking by consequence even if a stale or
+        # malformed registry entry incorrectly says blocking=false. The
+        # explicit blocking flag can additionally elevate P2-P4 controls.
+        is_blocking = bool(res.get("blocking")) or meta["severity"] in {"P0", "P1"}
+        if is_blocking and status == "FAIL":
             blocking_failures.append(entry)
-        elif res["blocking"] and status == "UNKNOWN":
+        elif is_blocking and status == "UNKNOWN":
             blocking_unknown.append(entry)
-        elif not res["blocking"]:
+        elif not is_blocking:
             warnings.append(entry)
         else:
             tracked.append(entry)
