@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS business_events (
 );
 
 ALTER TABLE business_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS business_events_viewable ON business_events;
 CREATE POLICY business_events_viewable
   ON business_events FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
