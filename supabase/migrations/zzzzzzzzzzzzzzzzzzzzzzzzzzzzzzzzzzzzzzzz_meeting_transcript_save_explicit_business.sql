@@ -74,7 +74,7 @@ BEGIN
     WHERE m.id = p_meeting_id
       AND m.business_id = v_business_id
       AND (
-        m.staff_id = v_staff_id
+        m.created_by = v_staff_id
         OR EXISTS (
           SELECT 1
           FROM public.meeting_participants mp
