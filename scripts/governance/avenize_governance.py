@@ -55,7 +55,10 @@ def compute(results: dict[str, dict]) -> dict:
     passed = 0
     for rule_id, res in sorted(results.items()):
         meta = CHECKS[rule_id]
-        status = res["status"]
+        status = res.get("status")
+        if status not in {"PASS", "FAIL", "UNKNOWN"}:
+            # Malformed validator output is UNKNOWN, never an implicit pass.
+            status = "UNKNOWN"
         if status == "PASS":
             passed += 1
             continue
@@ -82,7 +85,10 @@ def compute(results: dict[str, dict]) -> dict:
     )
     severity_counts = {"P0": 0, "P1": 0, "P2": 0, "P3": 0, "P4": 0}
     for rule_id, res in results.items():
-        if res["status"] in ("FAIL", "UNKNOWN"):
+        status = res.get("status")
+        if status not in {"PASS", "FAIL", "UNKNOWN"}:
+            status = "UNKNOWN"
+        if status in ("FAIL", "UNKNOWN"):
             severity = CHECKS[rule_id]["severity"]
             severity_counts[severity] += 1
 
