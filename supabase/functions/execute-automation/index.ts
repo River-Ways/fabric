@@ -369,10 +369,12 @@ async function resolveActiveAutomationRecipient(
   businessId: string,
   identifier: string,
 ) {
+  // IS NOT FALSE preserves legacy NULL flags while excluding explicit false.
+  // Separate PostgREST .or() parameters are not a reliable conjunction.
   const activeStaff = (query: any) => query
     .eq('business_id', businessId)
-    .or('active.is.null,active.eq.true')
-    .or('is_active.is.null,is_active.eq.true')
+    .not('active', 'is', false)
+    .not('is_active', 'is', false)
 
   const { data: byStaffId, error: staffIdError } = await activeStaff(
     supabase.from('staff').select('id,user_id').eq('id', identifier)
