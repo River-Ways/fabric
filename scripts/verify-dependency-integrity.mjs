@@ -14,8 +14,9 @@
  * were absent from package.json yet still present in node_modules (pulled in
  * transitively), so nothing failed until a dependent package's tree shifted.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { join, extname, relative } from 'node:path'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const ROOT = process.cwd()
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
@@ -65,20 +66,13 @@ const INTENTIONALLY_UNDECLARED = new Set(['rollup-plugin-visualizer', 'k6'])
 
 const IMPORT_RE = /(?:^|\s)(?:import|export)\s+(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|require\(\s*['"]([^'"]+)['"]\s*\)/gm
 
-function walk(dir) {
-  const out = []
-  for (const entry of readdirSync(dir)) {
-    if (SKIP_DIRS.has(entry)) continue
-    const full = join(dir, entry)
-    const st = statSync(full)
-    if (st.isDirectory()) out.push(...walk(full))
-    else if (['.ts', '.tsx', '.mjs', '.js', '.jsx'].includes(extname(full))) out.push(full)
-  }
-  return out
-}
+const sourceFiles = await walkFiles(ROOT, (file) => ['.ts', '.tsx', '.mjs', '.js', '.jsx'].includes(extname(file)), {
+  followSymlinks: true,
+  skipDirectory: (name) => SKIP_DIRS.has(name),
+})
 
 const undeclared = new Map()
-for (const file of walk(ROOT)) {
+for (const file of sourceFiles) {
   const rel = relative(ROOT, file)
   // generated/vendored public assets, not authored source
   if (rel.startsWith('public/')) continue
