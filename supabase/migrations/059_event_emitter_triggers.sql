@@ -86,8 +86,7 @@ DO $$ BEGIN
       END;
       $fn$ LANGUAGE plpgsql SECURITY DEFINER;
       DROP TRIGGER IF EXISTS evt_deal_won ON deals;
-      DROP TRIGGER IF EXISTS evt_deal_won ON deals;
-CREATE TRIGGER evt_deal_won AFTER UPDATE OF stage ON deals
+      CREATE TRIGGER evt_deal_won AFTER UPDATE OF stage ON deals
         FOR EACH ROW EXECUTE FUNCTION emit_deal_won();
     $sql$;
   END IF;
@@ -120,7 +119,7 @@ DO $$ BEGIN
              WHERE table_schema='public' AND table_name='products') THEN
     EXECUTE $sql$
       DROP TRIGGER IF EXISTS evt_inventory_low ON products;
-CREATE TRIGGER evt_inventory_low AFTER INSERT OR UPDATE ON products
+      CREATE TRIGGER evt_inventory_low AFTER INSERT OR UPDATE ON products
         FOR EACH ROW EXECUTE FUNCTION emit_inventory_low();
     $sql$;
   END IF;
@@ -166,10 +165,10 @@ BEGIN
       END;
       $f$ LANGUAGE plpgsql SECURITY DEFINER;
       DROP TRIGGER IF EXISTS evt_staff_joined ON staff;
-CREATE TRIGGER evt_staff_joined AFTER INSERT ON staff
+      CREATE TRIGGER evt_staff_joined AFTER INSERT ON staff
         FOR EACH ROW EXECUTE FUNCTION emit_staff_event();
       DROP TRIGGER IF EXISTS evt_staff_exited ON staff;
-CREATE TRIGGER evt_staff_exited AFTER UPDATE OF status ON staff
+      CREATE TRIGGER evt_staff_exited AFTER UPDATE OF status ON staff
         FOR EACH ROW EXECUTE FUNCTION emit_staff_event();
     $fn$;
   ELSE
