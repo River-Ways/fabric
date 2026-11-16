@@ -93,4 +93,59 @@ $avenize_intelligence_capacity$;
 REVOKE ALL ON FUNCTION public.intelligence_capacity(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.intelligence_capacity(uuid) TO authenticated, service_role;
 
+
+-- Close the concrete unguarded last-definition found in the systemic RPC scan:
+-- current_metrics is SECURITY DEFINER and the fallback definition previously
+-- filtered only by caller-supplied business_id. Enforce active staff membership
+-- inside the function, not only in frontend callers.
+CREATE OR REPLACE FUNCTION public.current_metrics(p_business_id uuid)
+RETURNS TABLE(
+  metric_key text,
+  name text,
+  category text,
+  unit text,
+  formula text,
+  current_value numeric,
+  previous_value numeric,
+  change_percent numeric,
+  sample_size integer,
+  confidence text,
+  insufficient_note text,
+  period text,
+  last_calculated_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $avenize_current_metrics$
+  SELECT km.metric_key,
+         md.name,
+         NULL::text AS category,
+         md.unit,
+         md.formula,
+         km.current_value,
+         km.previous_value,
+         km.change_percent,
+         km.sample_size,
+         km.confidence,
+         md.insufficient_note,
+         md.period,
+         km.last_calculated_at
+  FROM public.kpi_metrics km
+  LEFT JOIN public.metric_definitions md ON md.key = km.metric_key
+  WHERE km.business_id = p_business_id
+    AND EXISTS (
+      SELECT 1
+      FROM public.staff s
+      WHERE s.business_id = p_business_id
+        AND s.user_id = auth.uid()
+        AND s.active = true
+    )
+  ORDER BY md.name;
+$avenize_current_metrics$;
+
+REVOKE ALL ON FUNCTION public.current_metrics(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.current_metrics(uuid) TO authenticated, service_role;
+
 COMMIT;
