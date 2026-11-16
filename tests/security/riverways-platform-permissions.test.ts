@@ -222,7 +222,7 @@ describe('River Ways platform permission boundaries', () => {
     const referencedPermissions = new Set(
       migrationPaths.flatMap((file) => {
         const source = readFileSync(`supabase/migrations/${file}`, 'utf8')
-        return [...source.matchAll(/has_riverways_permission\\('([^']+)'\\)/g)].map((match) => match[1])
+        return [...source.matchAll(/has_riverways_permission\('([^']+)'\)/g)].map((match) => match[1])
       }),
     )
     for (const permission of referencedPermissions) {
