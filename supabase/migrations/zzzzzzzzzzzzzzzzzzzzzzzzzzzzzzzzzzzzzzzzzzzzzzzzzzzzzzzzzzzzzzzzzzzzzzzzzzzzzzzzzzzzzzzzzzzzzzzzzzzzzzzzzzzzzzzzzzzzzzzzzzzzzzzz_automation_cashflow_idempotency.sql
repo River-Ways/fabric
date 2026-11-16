@@ -809,6 +809,13 @@ UPDATE public.automations
    AND next_run_at IS NULL
    AND NULLIF(trigger_config->>'cron', '') IS NOT NULL;
 
+-- run_due_automations() was created SECURITY DEFINER in the legacy scheduler
+-- migration without revoking PostgreSQL's default PUBLIC EXECUTE grant. Retire
+-- the callable entry point as well as its cron job; the function owner can still
+-- execute it if operational recovery explicitly requires it.
+REVOKE ALL ON FUNCTION public.run_due_automations()
+  FROM PUBLIC, anon, authenticated, service_role;
+
 -- 051 owns the canonical minute-level job calling execute_due_automations().
 -- Retire the older hourly job so the same scheduled automation cannot execute
 -- through both run_due_automations() and the idempotent queue.
@@ -1059,6 +1066,7 @@ DECLARE
   v_legacy_job_count integer;
   v_canonical_job_count integer;
   v_cron_job_table regclass;
+  v_legacy_executor_callable boolean;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
@@ -1119,6 +1127,14 @@ BEGIN
     IF v_canonical_job_count = 0 THEN
       RAISE EXCEPTION 'Canonical avenize-due-automations scheduler is missing';
     END IF;
+  END IF;
+
+  v_legacy_executor_callable :=
+    has_function_privilege('anon', 'public.run_due_automations()', 'EXECUTE')
+    OR has_function_privilege('authenticated', 'public.run_due_automations()', 'EXECUTE')
+    OR has_function_privilege('service_role', 'public.run_due_automations()', 'EXECUTE');
+  IF v_legacy_executor_callable THEN
+    RAISE EXCEPTION 'Legacy SECURITY DEFINER scheduler remains executable by API roles';
   END IF;
 
   IF position('v_automation.enabled' IN v_executor) = 0
