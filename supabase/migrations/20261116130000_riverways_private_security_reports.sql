@@ -81,7 +81,7 @@ begin
   ) q;
   return v_result;
 end;
-$$;
+$$$;
 
 create or replace function public.riverways_list_security_report_assignees()
 returns jsonb
@@ -106,7 +106,7 @@ begin
   join public.riverways_admins a on lower(a.email) = lower(u.email);
   return v_result;
 end;
-$;
+$$;
 
 create or replace function public.riverways_update_security_report(
   p_report_id uuid,
@@ -137,8 +137,12 @@ begin
     raise exception 'invalid severity' using errcode = '22023';
   end if;
   if p_assigned_to is not null and not exists (
-    select 1 from public.riverways_platform_role_grants g
-    where g.user_id = p_assigned_to and g.revoked_at is null
+    select 1
+    from public.riverways_platform_role_grants g
+    join auth.users u on u.id = g.user_id
+    join public.riverways_admins a on lower(a.email) = lower(u.email)
+    where g.user_id = p_assigned_to
+      and g.revoked_at is null
       and g.role_key in ('platform_owner','security_admin')
   ) then
     raise exception 'assignee must be an active security operator' using errcode = '42501';
@@ -174,7 +178,7 @@ begin
    where id = p_report_id;
   return true;
 end;
-$$;
+$$$;
 
 create or replace function public.riverways_security_report_history(p_report_id uuid)
 returns jsonb
@@ -197,7 +201,7 @@ begin
   ) a;
   return v_result;
 end;
-$$;
+$$$;
 
 
 -- Service-role-only recipient resolver. Role grants are not sufficient by
@@ -208,14 +212,14 @@ language sql
 stable
 security definer
 set search_path = public, auth, pg_temp
-as $
+as $$
   select distinct g.user_id
   from public.riverways_platform_role_grants g
   join auth.users u on u.id = g.user_id
   join public.riverways_admins a on lower(a.email) = lower(u.email)
   where g.revoked_at is null
     and g.role_key in ('platform_owner','security_admin');
-$;
+$$;
 
 revoke all on function public.riverways_security_report_notification_recipients() from public, anon, authenticated;
 grant execute on function public.riverways_security_report_notification_recipients() to service_role;
