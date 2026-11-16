@@ -61,7 +61,7 @@ class ChangeContractTests(unittest.TestCase):
     def test_verification_must_use_explicit_status(self) -> None:
         body = VALID_BODY.replace("- Documentation read-back: PASS", "- Documentation read-back: looks good")
         body = body.replace("- Runtime tests: NOT APPLICABLE", "- Runtime tests: not performed")
-        self.assertTrue(any("explicit evidence status" in item for item in validate_body(body)))
+        self.assertTrue(any("explicit status" in item for item in validate_body(body)))
 
     def test_placeholder_owner_is_rejected(self) -> None:
         body = VALID_BODY.replace("Accountable owner: Avenize engineering owner", "Accountable owner: TBD")
