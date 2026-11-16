@@ -96,15 +96,27 @@ serve(async (req) => {
   const clientIp = req.headers.get('cf-connecting-ip')
   if (!clientIp) return json({ error: 'Reporting is temporarily unavailable.' }, 503, corsOrigin)
   const identifier = await hashIdentifier(clientIp)
-  const { data: allowed, error: rateError } = await supabase.rpc('check_edge_rate_limit', {
-    p_identifier: identifier,
-    p_action: 'security_report_submit',
-    p_max_attempts: 3,
-    p_window_seconds: 3600,
-  })
-  if (rateError || allowed !== true) {
-    if (rateError) console.error('Security report rate limiter unavailable')
-    return json({ error: rateError ? 'Reporting is temporarily unavailable.' : 'Please wait before submitting another report.' }, rateError ? 503 : 429, corsOrigin)
+  const emailIdentifier = await hashIdentifier(reporterEmail)
+  const [ipLimit, emailLimit] = await Promise.all([
+    supabase.rpc('check_edge_rate_limit', {
+      p_identifier: identifier,
+      p_action: 'security_report_submit_ip',
+      p_max_attempts: 3,
+      p_window_seconds: 3600,
+    }),
+    supabase.rpc('check_edge_rate_limit', {
+      p_identifier: emailIdentifier,
+      p_action: 'security_report_submit_email',
+      p_max_attempts: 3,
+      p_window_seconds: 3600,
+    }),
+  ])
+  if (ipLimit.error || emailLimit.error) {
+    console.error('Security report rate limiter unavailable')
+    return json({ error: 'Reporting is temporarily unavailable.' }, 503, corsOrigin)
+  }
+  if (ipLimit.data !== true || emailLimit.data !== true) {
+    return json({ error: 'Please wait before submitting another report.' }, 429, corsOrigin)
   }
 
   const { data, error } = await supabase.from('riverways_security_reports').insert({
