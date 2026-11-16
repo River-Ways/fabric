@@ -101,3 +101,11 @@ begin
     'awaiting_approval', v_awaiting, 'rolled_back', v_rolled_back,
     'recent_repairs', v_recent);
 end $$;
+
+-- Sensitive SECURITY DEFINER RPCs must never inherit PUBLIC/anon execution.
+REVOKE ALL ON FUNCTION public.riverways_activity_feed(integer,text,text,uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_activity_feed(integer,text,text,uuid,text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.riverways_org_activity(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_org_activity(uuid) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.riverways_self_healing() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_self_healing() TO authenticated, service_role;
