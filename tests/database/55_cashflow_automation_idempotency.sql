@@ -189,6 +189,20 @@ SELECT
 FROM generate_series(1,25) AS g(n)
 ON CONFLICT (automation_id,idempotency_key) DO NOTHING;
 
+INSERT INTO public.automation_runs(
+  id,automation_id,trigger_event,status,idempotency_key,
+  retry_count,max_retries,dead_lettered,executed_at,last_attempted_at
+)
+VALUES (
+  'f1000000-0000-8000-8000-000000000019',
+  'f1000000-0000-8000-8000-000000000010',
+  '{"event_key":"dlq-owner-test"}'::jsonb,
+  'failed',
+  'dlq-owner-test',
+  3,3,true,now(),now()
+)
+ON CONFLICT (id) DO NOTHING;
+
 DO $assert_run_claims$
 DECLARE v_count integer;
 BEGIN
@@ -303,6 +317,71 @@ BEGIN
   RAISE NOTICE 'PASS: automation health is owner-only and returns at most 20 recent runs';
 END
 $automation_health_access$;
+
+DO $automation_dlq_owner_access$
+DECLARE
+  v_health jsonb;
+  v_dead_lettered boolean;
+  v_retry_count integer;
+  v_next_retry_at timestamptz;
+BEGIN
+  IF has_function_privilege('anon', 'public.automation_health_with_dlq(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.automation_health_with_dlq(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.revive_dead_lettered_automation(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.revive_dead_lettered_automation(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: DLQ health/revival execute grants are not authenticated-only';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub','f1000000-0000-8000-8000-000000000017','role','authenticated')::text,
+    true
+  );
+  SELECT public.automation_health_with_dlq('f1000000-0000-8000-8000-000000000002') INTO v_health;
+  IF (v_health->>'authorized')::boolean IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff can read owner-only DLQ health';
+  END IF;
+
+  BEGIN
+    PERFORM public.revive_dead_lettered_automation('f1000000-0000-8000-8000-000000000019');
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff revived a dead-lettered automation';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: ordinary staff cannot revive dead-lettered automations';
+  END;
+
+  SELECT dead_lettered,retry_count,next_retry_at
+    INTO v_dead_lettered,v_retry_count,v_next_retry_at
+  FROM public.automation_runs
+  WHERE id='f1000000-0000-8000-8000-000000000019';
+  IF v_dead_lettered IS DISTINCT FROM true OR v_retry_count <> 3 OR v_next_retry_at IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: unauthorized revival changed the dead-lettered run';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub','f1000000-0000-8000-8000-000000000003','role','authenticated')::text,
+    true
+  );
+  SELECT public.automation_health_with_dlq('f1000000-0000-8000-8000-000000000002') INTO v_health;
+  IF (v_health->>'authorized')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: business owner cannot read own DLQ health';
+  END IF;
+  IF jsonb_array_length(v_health->'dead_lettered') > 20 THEN
+    RAISE EXCEPTION 'TEST FAIL: DLQ health returned more than 20 dead-lettered runs';
+  END IF;
+
+  PERFORM public.revive_dead_lettered_automation('f1000000-0000-8000-8000-000000000019');
+  SELECT dead_lettered,retry_count,next_retry_at
+    INTO v_dead_lettered,v_retry_count,v_next_retry_at
+  FROM public.automation_runs
+  WHERE id='f1000000-0000-8000-8000-000000000019';
+  IF v_dead_lettered IS DISTINCT FROM false OR v_retry_count <> 0 OR v_next_retry_at IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: owner revival did not reset the dead-lettered run';
+  END IF;
+
+  RAISE NOTICE 'PASS: DLQ health and revival are owner-only and state-bound';
+END
+$automation_dlq_owner_access$;
 
 DO $scheduler_contract$
 DECLARE
