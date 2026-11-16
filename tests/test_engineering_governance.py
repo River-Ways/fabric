@@ -1,6 +1,7 @@
 """Regression tests for the repository-level engineering change-control gate."""
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
