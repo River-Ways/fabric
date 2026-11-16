@@ -122,6 +122,7 @@ ALTER TABLE daily_time_summaries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE time_off_requests ENABLE ROW LEVEL SECURITY;
 
 -- Time entries: own entries, or managers see all
+DROP POLICY IF EXISTS "Time entries view own" ON time_entries;
 CREATE POLICY "Time entries view own"
   ON time_entries FOR SELECT
   USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
