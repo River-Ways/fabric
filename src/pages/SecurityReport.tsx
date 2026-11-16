@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -29,7 +28,7 @@ export default function SecurityReport() {
   const field = 'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-slate-700 focus:ring-2 focus:ring-slate-200'
   return <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900">
     <div className="mx-auto max-w-2xl">
-      <Link to="/security" className="text-sm text-slate-600 hover:text-slate-950">← Avenize Security</Link>
+      <a href="/security" className="text-sm text-slate-600 hover:text-slate-950">← Avenize Security</a>
       <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
         <ShieldCheck size={30} className="text-slate-800" />
         <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Coordinated vulnerability disclosure</p>
