@@ -72,4 +72,48 @@ BEGIN
   END IF;
 END $$;
 
+
+-- The tenant RPC closure must also survive replay: the last definition must
+-- be PL/pgSQL and must check business membership before reading tenant rows.
+DO $
+DECLARE
+  v_language text;
+  v_source text;
+BEGIN
+  SELECT l.lanname, p.prosrc
+    INTO v_language, v_source
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    JOIN pg_language l ON l.oid = p.prolang
+   WHERE n.nspname = 'public'
+     AND p.proname = 'intelligence_capacity'
+     AND pg_get_function_identity_arguments(p.oid) = 'p_business_id uuid';
+
+  IF v_language IS DISTINCT FROM 'plpgsql' THEN
+    RAISE EXCEPTION 'intelligence_capacity replay regression: expected plpgsql last definition, got %', v_language;
+  END IF;
+
+  IF v_source NOT ILIKE '%is_business_member%' THEN
+    RAISE EXCEPTION 'intelligence_capacity replay regression: membership guard is absent';
+  END IF;
+END $;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-000000000099"}',
+  true
+);
+
+DO $
+BEGIN
+  BEGIN
+    PERFORM * FROM public.intelligence_capacity('00000000-0000-4000-8000-000000000088'::uuid);
+    RAISE EXCEPTION 'intelligence_capacity replay regression: non-member call was allowed';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+END $;
+
 ROLLBACK;
