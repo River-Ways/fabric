@@ -162,7 +162,39 @@ def selftest() -> int:
                 print(f"FAIL: migration file argument missing: {command}", file=sys.stderr)
                 return 1
 
-    print("PASS: each migration file is executed in its own PostgreSQL transaction.")
+    # The freshness guard must reject any pre-existing public application
+    # table, not just a pair of historical sentinel names.
+    freshness_commands: list[list[str]] = []
+
+    def fresh_database_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        freshness_commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="0\\n", stderr="")
+
+    with patch.object(subprocess, "run", side_effect=fresh_database_run):
+        assert_fresh_database()
+
+    query = freshness_commands[0][-1]
+    if "pg_class" not in query or "n.nspname = 'public'" not in query:
+        print("FAIL: freshness guard does not inspect the public relation catalog.", file=sys.stderr)
+        return 1
+    if "deptype = 'e'" not in query:
+        print("FAIL: freshness guard does not exclude extension-owned relations.", file=sys.stderr)
+        return 1
+
+    def existing_database_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, 0, stdout="1\\n", stderr="")
+
+    try:
+        with patch.object(subprocess, "run", side_effect=existing_database_run):
+            assert_fresh_database()
+    except SystemExit as error:
+        if error.code not in (None, 1):
+            raise
+    else:
+        print("FAIL: freshness guard accepted a database with an existing public table.", file=sys.stderr)
+        return 1
+
+    print("PASS: migrations are atomic and the rehearsal refuses pre-existing public application tables.")
     return 0
 
 
