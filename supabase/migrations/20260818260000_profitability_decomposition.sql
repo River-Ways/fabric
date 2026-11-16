@@ -454,9 +454,9 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 GRANT EXECUTE ON FUNCTION pricing_opportunities(UUID, DATE, DATE) TO authenticated;
 
-COMMENT ON FUNCTION profitability_by_segment IS
+COMMENT ON FUNCTION profitability_by_segment(UUID, TEXT, DATE, DATE) IS
   '§G profitability decomposition: revenue + cost + margin per customer / product / salesperson / channel. Cost is revenue-proportionally allocated (honest — invoices lack a product FK). Owner-gated. §22 — REAL numbers only.';
-COMMENT ON FUNCTION profitability_leakage IS
+COMMENT ON FUNCTION profitability_leakage(UUID, DATE, DATE) IS
   '§G leakage detection: overdue invoices, declining-margin customers, underpriced won deals, stale receivables. Each finding cites REAL numbers. Owner-gated.';
-COMMENT ON FUNCTION pricing_opportunities IS
+COMMENT ON FUNCTION pricing_opportunities(UUID, DATE, DATE) IS
   '§G pricing opportunities: high-margin products (room to discount) + low-margin products (raise price/cut cost). Owner-gated. §22 — REAL numbers only.';
