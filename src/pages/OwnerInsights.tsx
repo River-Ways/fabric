@@ -41,6 +41,8 @@ export default function OwnerInsights() {
   useEffect(() => {
     let current = true
     if (businessLoading) {
+      setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+      setActivity([])
       setLoading(true)
       return () => { current = false }
     }
