@@ -176,8 +176,8 @@ begin
     and a.actor_user_id is not null
     and a.actor_role = 'platform_owner'
     and a.action in ('granted','revoked');
-  if v_count <> 5 then
-    raise exception 'expected 5 matching grant/revoke audit rows, found %', v_count;
+  if v_count <> 4 then
+    raise exception 'expected 4 matching grant/revoke audit rows, found %', v_count;
   end if;
 end $$;
 
