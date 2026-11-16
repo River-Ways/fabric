@@ -1,4 +1,4 @@
--- Read-only PostgreSQL catalog evidence for SECURITY DEFINER RPC exposure.
+\\set ON_ERROR_STOP on\n\n-- Read-only PostgreSQL catalog evidence for SECURITY DEFINER RPC exposure.
 -- Run ONLY against an isolated/rehearsal database (PostgreSQL 15 and 17).
 -- This file performs SELECTs only; it does not change grants, roles, or data.
 -- Effective EXECUTE, schema USAGE, and database CONNECT are reported separately.
