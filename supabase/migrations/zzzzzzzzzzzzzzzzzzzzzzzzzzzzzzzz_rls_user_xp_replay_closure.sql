@@ -37,4 +37,57 @@ CREATE POLICY "user_xp_own_delete"
   ON public.user_xp FOR DELETE
   USING (user_id = auth.uid());
 
+
+-- The same replay ordering can reinstall the unguarded SQL definition of
+-- intelligence_capacity after the earlier guarded definition is skipped.
+-- Reassert the guarded PL/pgSQL definition last, preserving the established
+-- result contract while enforcing membership before reading tenant workload.
+CREATE OR REPLACE FUNCTION public.intelligence_capacity(p_business_id uuid)
+RETURNS TABLE (
+  staff_id uuid,
+  open_tasks integer,
+  open_tickets integer,
+  total_load integer,
+  business_avg_load numeric,
+  variance_label text
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, extensions, auth, storage, pg_temp
+AS $
+BEGIN
+  IF NOT public.is_business_member(p_business_id) THEN
+    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  WITH loads AS (
+    SELECT s.id AS staff_id,
+           COUNT(DISTINCT t.id) FILTER (WHERE t.status NOT IN ('done','completed','cancelled','canceled')) AS open_tasks,
+           COUNT(DISTINCT tk.id) FILTER (WHERE tk.status NOT IN ('resolved','closed','cancelled','canceled')) AS open_tickets
+    FROM public.staff s
+    LEFT JOIN public.tasks t ON t.assignee_id = s.id AND t.business_id = p_business_id
+    LEFT JOIN public.tickets tk ON tk.assignee_id = s.id AND tk.business_id = p_business_id
+    WHERE s.business_id = p_business_id
+    GROUP BY s.id
+  ),
+  agg AS (
+    SELECT AVG(COALESCE(open_tasks,0) + COALESCE(open_tickets,0)) AS avg_load
+    FROM loads
+  )
+  SELECT l.staff_id,
+         COALESCE(l.open_tasks,0)::integer,
+         COALESCE(l.open_tickets,0)::integer,
+         (COALESCE(l.open_tasks,0) + COALESCE(l.open_tickets,0))::integer,
+         agg.avg_load,
+         CASE
+           WHEN COALESCE(l.open_tasks,0) + COALESCE(l.open_tickets,0) > agg.avg_load * 1.5 THEN 'overloaded'
+           WHEN COALESCE(l.open_tasks,0) + COALESCE(l.open_tickets,0) < agg.avg_load * 0.5 THEN 'underutilized'
+           ELSE 'normal'
+         END
+  FROM loads l CROSS JOIN agg;
+END;
+$;
+
 COMMIT;
