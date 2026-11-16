@@ -1,0 +1,156 @@
+{
+  "automation": "C - database and migration safety rehearsal",
+  "run_date": "2026-11-16",
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "verdict": "NOT CERTIFIED",
+  "claim_status": "blocked",
+  "disposable_database": {
+    "image": "postgres:15",
+    "container": "avenize-rehearsal",
+    "host_port": 55432,
+    "server_version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1)",
+    "scratch_databases": ["rehearsal", "reh_grants", "reh_b5", "reh_suites"],
+    "client": "psql (PostgreSQL) 17.11",
+    "production_contact": false,
+    "production_credential_used": false,
+    "supabase_db_url_used": false
+  },
+  "tool_versions": {
+    "psql": "PostgreSQL 17.11 (Debian 17.11-0+deb13u1)",
+    "python": "3.13.15",
+    "docker": "29.9.3",
+    "postgres_server": "15.20"
+  },
+  "input_hashes_sha256": {
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/migration_apply_baseline.json": "02a7d396660f1ea8ca56760aa5ecbcfa8b1cbfac1418f77d8eba59356b06e424"
+  },
+  "chain": {
+    "length": 466,
+    "fresh_apply_clean": 466,
+    "fresh_apply_exit_code": 0,
+    "command": "python3 scripts/check_migration_apply.py",
+    "baseline_known_failures": 0
+  },
+  "per_step_exit_codes": {
+    "provision": 0,
+    "shim_apply": 0,
+    "fresh_apply": 0,
+    "idempotency_replay": 1,
+    "missing_object_rehearsal": 0,
+    "prerequisites_privileges": 0,
+    "scope_match_validate_convergence_plan": 0,
+    "negative_controls": 0,
+    "convergence_guards": 0,
+    "verifier_negatives": 0,
+    "shadowed_table_definitions": 0,
+    "shadowed_repair_coverage": 0
+  },
+  "idempotency": {
+    "result": "FAIL",
+    "clean": 374,
+    "failed": 92,
+    "total": 466,
+    "classes": {
+      "already_exists_fail_closed": 87,
+      "function_not_unique": 1,
+      "cannot_change_return_type": 3,
+      "tenant_rpc_closure_self_assertion": 1
+    },
+    "silently_destructive_reapply_observed": false,
+    "note": "All 92 replay failures are fail-closed (object already exists / duplicate / cannot change return type / a security closure's own assertion). No silent destructive re-apply was observed on replay. The defect is that the chain is not idempotent, not that it silently corrupts."
+  },
+  "grant_surface_before_after_first_replay": {
+    "result": "FAIL (mutated)",
+    "table_grants": {
+      "anon": {"pass1": 16, "pass2": 16},
+      "authenticated": {"pass1": 1997, "pass2": 1943},
+      "service_role": {"pass1": 1521, "pass2": 2225}
+    },
+    "function_grants": {
+      "PUBLIC": {"pass1": 446, "pass2": 444},
+      "authenticated": {"pass1": 707, "pass2": 593},
+      "service_role": {"pass1": 419, "pass2": 751}
+    },
+    "note": "authenticated loses 54 table grants and 114 function grants on first replay; service_role gains 704 table grants and 332 function grants. Confirmed live on an independent fresh scratch database (reh_grants)."
+  },
+  "missing_object_baseline": {
+    "result": "CONFIRMED",
+    "mechanism": "CREATE TABLE IF NOT EXISTS is a silent no-op when the table already exists",
+    "probe": {
+      "col_b_present_after_if_not_exists": false,
+      "col_b_present_after_alter_add_column_if_not_exists": true
+    },
+    "documented_case": "notification_preferences (defined in 013/036/040)"
+  },
+  "order_sensitive_divergence_b5": {
+    "result": "CONFIRMED",
+    "table": "public.inventory_categories",
+    "columns": ["color", "description", "icon"],
+    "after_clean_apply": "absent",
+    "after_first_replay": "present",
+    "note": "A repair migration sorted after its creator runs too early on a fresh apply (creator not yet present, guarded by to_regclass IS NULL THEN RETURN) and only lands on replay."
+  },
+  "scope_match": {
+    "result": "PASS",
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0,
+    "reviewed_apply_set_size": 13,
+    "sha256_match": "13/13",
+    "order_match": true
+  },
+  "negative_controls": {
+    "result": "PASS",
+    "baseline_valid_set": 0,
+    "hash_mutated": 8,
+    "entry_dropped": 5,
+    "set_reordered": 5,
+    "note": "Validator fails closed for each mutation. A validator that passed all of these would not be a control."
+  },
+  "convergence_guards": {"result": "PASS", "passed": 21, "failed": 0, "command": "bash scripts/test_convergence_guards.sh"},
+  "verifier_negatives": {"result": "PASS", "passed": 8, "failed": 0, "command": "bash scripts/test_verifier_negatives.sh"},
+  "prerequisites_privileges": {
+    "result": "PASS",
+    "extensions": ["ltree", "pgcrypto", "plpgsql"],
+    "roles": ["anon", "authenticated", "service_role"],
+    "note": "Required extensions and Supabase roles exist before dependent objects are created; grants resolve."
+  },
+  "database_suites": {
+    "result": "PARTIAL",
+    "ci_parity_subset_passed": ["04_rls_attack_suite.sql", "17_money_table_write_lockdown.sql"],
+    "pgtap_suites_blocked": "01/02/03 fail with 'function plan(integer) does not exist' — the CI shim does not provide pgTAP. This is an environment gap in the disposable rehearsal, not a chain defect. CI installs/uses a different path for pgTAP suites.",
+    "other_failures": [
+      "07_global_money_tax_currency.sql: Expected migrated tax rules for the current legal entities, got 0",
+      "10/11/12/13: audit_logs_business_id_fkey FK violation (fixtures insert audit_logs for a business not present)",
+      "47_approval_business_scope.sql: leave_types.code NOT NULL violation in fixture"
+    ],
+    "note": "Failures are attributable to shim incompleteness / fixture prerequisites in a bare postgres, not proven chain defects. Classified BLOCKED/PARTIAL rather than PASS."
+  },
+  "ci_wiring_gap": {
+    "result": "CONFIRMED (SOURCE-CONFIRMED)",
+    "detail": "scripts/test_convergence_guards.sh and scripts/test_verifier_negatives.sh are referenced by no workflow. scripts/validate_convergence_plan.py appears only in paths: filters of schema-drift.yml (lines 35, 66), never in a run: step. scripts/check_migration_apply.py IS wired (ci.yml:244).",
+    "references": ["#643", "#656", "#709"]
+  },
+  "github_actions_runners": {
+    "result": "BLOCKED (infrastructure)",
+    "detail": "runner_id=0 / zero steps; no CI execution claimed."
+  },
+  "blockers": [
+    {"id": "B1", "severity": "P0", "status": "TEST-CONFIRMED", "summary": "chain not idempotent: 92/466 replay failures", "refs": ["#636", "#640"]},
+    {"id": "B3", "severity": "P0", "status": "TEST-CONFIRMED", "summary": "first replay mutates the grant surface (authenticated table 1997->1943, service_role 1521->2225, authenticated func 707->593)", "refs": ["#636", "#640", "#645"]},
+    {"id": "B5", "severity": "P1", "status": "TEST-CONFIRMED", "summary": "order-sensitive divergence: inventory_categories gains color/description/icon only on replay", "refs": ["#645"]},
+    {"id": "B4", "severity": "P0", "status": "UNRESOLVED", "summary": "convergence-plan provenance not independently reproducible: supabase/contract/verification_report.json gitignored/absent", "refs": ["#614"]},
+    {"id": "CI-wiring", "severity": "P1", "status": "SOURCE-CONFIRMED", "summary": "convergence guards and verifier negatives are not wired into blocking CI", "refs": ["#643", "#656"]}
+  ],
+  "hard_rules_respected": [
+    "no migration edited",
+    "no production contact",
+    "no production credential read (SUPABASE_DB_URL deliberately unused)",
+    "no check reported as PASS without execution",
+    "report not reconstructed from the plan it validates"
+  ]
+}
