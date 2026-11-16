@@ -12,7 +12,8 @@
 -- ============================================
 DO $$ BEGIN
   ALTER TABLE recognition ENABLE ROW LEVEL SECURITY;
-  CREATE POLICY "recognition business read"
+  DROP POLICY IF EXISTS "recognition business read" ON recognition;
+CREATE POLICY "recognition business read"
     ON recognition FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
   CREATE POLICY "recognition business write"
