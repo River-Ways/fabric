@@ -164,7 +164,7 @@ def check_engineering_change_contract() -> CheckResult:
                 job_content = remainder[:next_job.start()] if next_job else remainder
 
             step_matches = list(re.finditer(
-                r"(?m)^\s*- \s*name:\s*(.+?)\s*$".replace("- ", "-"),
+                r"(?m)^\s*-\s*name:\s*(.+?)\s*$",
                 job_content,
             ))
             active_steps = {}
