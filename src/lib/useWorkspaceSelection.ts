@@ -58,8 +58,8 @@ function writeCache(userId: string, businessId: string, selectedTools: string[],
 }
 
 export function useWorkspaceSelection(): WorkspaceSelectionState {
-  const { staff } = useAuth()
-  const userId = staff?.user_id || ''
+  const { staff, session } = useAuth()
+  const userId = staff?.user_id ?? session?.user?.id ?? ''
   const { activeStaff, businessId, loading: activeStaffLoading } = useActiveStaff()
   const { loading: businessLoading } = useBusiness()
   const selectionKey = userId && businessId ? `${userId}:${businessId}` : ''
