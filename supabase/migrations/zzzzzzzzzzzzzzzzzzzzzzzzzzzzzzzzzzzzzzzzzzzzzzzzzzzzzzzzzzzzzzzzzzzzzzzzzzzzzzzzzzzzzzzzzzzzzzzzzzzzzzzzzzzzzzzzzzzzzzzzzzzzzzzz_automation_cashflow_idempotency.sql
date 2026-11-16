@@ -809,6 +809,78 @@ UPDATE public.automations
    AND next_run_at IS NULL
    AND NULLIF(trigger_config->>'cron', '') IS NOT NULL;
 
+-- Restore the documented owner-only contract for the automation health RPC.
+-- The original guard accepted any staff member despite the owner-gated comment.
+-- This replacement also pins search_path for SECURITY DEFINER execution.
+CREATE OR REPLACE FUNCTION public.automation_health(p_business_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $automation_health$
+DECLARE
+  v_out jsonb;
+BEGIN
+  IF p_business_id IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM public.get_current_staff() cs
+    WHERE cs.business_id = p_business_id
+      AND cs.role = 'owner'
+  ) THEN
+    RETURN jsonb_build_object('authorized', false);
+  END IF;
+
+  SELECT jsonb_build_object(
+    'authorized', true,
+    'total_automations',
+      (SELECT count(*) FROM public.automations a WHERE a.business_id = p_business_id),
+    'enabled_automations',
+      (SELECT count(*) FROM public.automations a WHERE a.business_id = p_business_id AND a.enabled),
+    'total_runs',
+      (SELECT count(*) FROM public.automation_runs ar
+       JOIN public.automations a ON a.id = ar.automation_id
+       WHERE a.business_id = p_business_id),
+    'successful_runs',
+      (SELECT count(*) FROM public.automation_runs ar
+       JOIN public.automations a ON a.id = ar.automation_id
+       WHERE a.business_id = p_business_id AND ar.status = 'success'),
+    'failed_runs',
+      (SELECT count(*) FROM public.automation_runs ar
+       JOIN public.automations a ON a.id = ar.automation_id
+       WHERE a.business_id = p_business_id AND ar.status = 'failed'),
+    'never_run',
+      (SELECT jsonb_agg(jsonb_build_object(
+        'id', a.id, 'name', a.name,
+        'trigger_type', a.trigger_type, 'action_type', a.action_type,
+        'enabled', a.enabled, 'created_at', a.created_at
+      ) ORDER BY a.created_at DESC)
+       FROM public.automations a
+       WHERE a.business_id = p_business_id
+         AND NOT EXISTS (
+           SELECT 1 FROM public.automation_runs ar WHERE ar.automation_id = a.id
+         )),
+    'recent_runs', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'id', ar.id, 'automation_name', a.name, 'trigger_type', a.trigger_type,
+        'status', ar.status, 'error_message', ar.error_message,
+        'executed_at', ar.executed_at
+      ) ORDER BY ar.executed_at DESC)
+      FROM public.automation_runs ar
+      JOIN public.automations a ON a.id = ar.automation_id
+      WHERE a.business_id = p_business_id
+      ORDER BY ar.executed_at DESC
+      LIMIT 20
+    ), '[]'::jsonb)
+  ) INTO v_out;
+
+  RETURN v_out;
+END;
+$automation_health$;
+
+REVOKE ALL ON FUNCTION public.automation_health(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.automation_health(uuid) TO authenticated;
+
 -- run_due_automations() was created SECURITY DEFINER in the legacy scheduler
 -- migration without revoking PostgreSQL's default PUBLIC EXECUTE grant. Retire
 -- the callable entry point as well as its cron job; the function owner can still
@@ -1067,6 +1139,7 @@ DECLARE
   v_canonical_job_count integer;
   v_cron_job_table regclass;
   v_legacy_executor_callable boolean;
+  v_automation_health text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
@@ -1127,6 +1200,14 @@ BEGIN
     IF v_canonical_job_count = 0 THEN
       RAISE EXCEPTION 'Canonical avenize-due-automations scheduler is missing';
     END IF;
+  END IF;
+
+  v_automation_health := pg_get_functiondef('public.automation_health(uuid)'::regprocedure);
+  IF position('SET search_path' IN v_automation_health) = 0
+     OR position('cs.role = ''owner''' IN v_automation_health) = 0
+     OR has_function_privilege('anon', 'public.automation_health(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.automation_health(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'automation_health must be search-path pinned, owner-only, and authenticated-callable only';
   END IF;
 
   v_legacy_executor_callable :=
