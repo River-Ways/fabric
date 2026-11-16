@@ -36,7 +36,7 @@ if ((source.match(/trigger_event:\s*\{\s*trigger,\s*payload:\s*executionPayload\
 
 if (!/if\s*\(!resolution\.membership\.id\)/.test(source)) failures.push('manual runs must require a direct staff identity, not organization-only access')
 if (!/resolveActiveAutomationRecipient/.test(source)) failures.push('automation recipients must resolve canonical tenant-scoped staff and user identities')
-if (/\.eq\(['"]active['"],\s*true\)[\s\S]{0,80}\.eq\(['"]is_active['"],\s*true\)/.test(source)) failures.push('recipient checks must preserve nullable legacy activity flags')
+if (!/\.not\(['"]active['"],\s*['"]is['"],\s*false\)[\s\S]*?\.not\(['"]is_active['"],\s*['"]is['"],\s*false\)/.test(source)) failures.push('recipient checks must preserve NULL legacy flags and exclude explicit inactive memberships')
 if (!/notifications['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('notifications must use canonical recipient auth user id')
 if (!/recognition['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('merit awards must use canonical recipient auth user id')
 if (!/from\(['"]channels['"]\).*?eq\(['"]business_id['"],\s*automation\.business_id\)/s.test(source)) failures.push('chat channels must be tenant-bound')
