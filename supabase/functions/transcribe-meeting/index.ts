@@ -138,10 +138,10 @@ Deno.serve(async (req)=>{
     if(raw){const parsed=JSON.parse(raw);summary=String(parsed.summary||'');keyPoints=Array.isArray(parsed.key_points)?parsed.key_points.map(String).slice(0,12):[]}
   }catch(e){console.warn('meeting summary generation failed',e)}
 
-  // Call the RPC with the verified caller JWT, not the service-role client.
-  // The RPC independently verifies this user's direct staff membership and
-  // the exact selected business before writing transcript data.
-  const {data:saved,error:saveError}=await userClient.rpc('save_transcript',{
+  // Persist provider output through the server-only RPC. The actor ID comes
+  // from the JWT verified above; the database independently rechecks membership.
+  const {data:saved,error:saveError}=await admin.rpc('save_transcript',{
+    p_actor_user_id:user.id,
     p_meeting_id:meetingId,
     p_full_text:String(transcription.text),
     p_language:String(transcription.language||'en'),
