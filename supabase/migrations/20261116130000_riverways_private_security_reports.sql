@@ -83,6 +83,30 @@ begin
 end;
 $$;
 
+create or replace function public.riverways_list_security_report_assignees()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, auth, pg_temp
+as $
+declare v_result jsonb;
+begin
+  if not public.has_riverways_permission('security.reports.read') then
+    raise exception 'unauthorized' using errcode = '42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('user_id',u.id,'email',u.email) order by lower(u.email)), '[]'::jsonb)
+    into v_result
+  from (
+    select distinct g.user_id
+    from public.riverways_platform_role_grants g
+    where g.revoked_at is null and g.role_key in ('platform_owner','security_admin')
+  ) active
+  join auth.users u on u.id = active.user_id;
+  return v_result;
+end;
+$;
+
 create or replace function public.riverways_update_security_report(
   p_report_id uuid,
   p_status text,
@@ -176,9 +200,11 @@ $$;
 
 revoke all on function public.riverways_list_security_reports(integer) from public, anon;
 revoke all on function public.riverways_update_security_report(uuid,text,text,uuid,text) from public, anon;
+revoke all on function public.riverways_list_security_report_assignees() from public, anon;
 revoke all on function public.riverways_security_report_history(uuid) from public, anon;
 grant execute on function public.riverways_list_security_reports(integer) to authenticated;
 grant execute on function public.riverways_update_security_report(uuid,text,text,uuid,text) to authenticated;
+grant execute on function public.riverways_list_security_report_assignees() to authenticated;
 grant execute on function public.riverways_security_report_history(uuid) to authenticated;
 
 comment on table public.riverways_security_reports is
