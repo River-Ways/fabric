@@ -8,6 +8,34 @@ const json = (body: unknown, status: number, headers: Record<string, string>) =>
   });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function readLimitedBody(req: Request, maxBytes: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 const ROLES = new Set([
   "platform_owner",
   "platform_admin",
@@ -54,11 +82,11 @@ Deno.serve(async (req) => {
   }
 
   const declaredLength = Number(req.headers.get("Content-Length") ?? "0");
-  if (declaredLength > 4096) return json({ error: "payload_too_large" }, 413, cors);
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).byteLength > 4096) {
+  if (Number.isFinite(declaredLength) && declaredLength > 4096) {
     return json({ error: "payload_too_large" }, 413, cors);
   }
+  const raw = await readLimitedBody(req, 4096);
+  if (raw === null) return json({ error: "payload_too_large" }, 413, cors);
 
   let body: Record<string, unknown>;
   try {
