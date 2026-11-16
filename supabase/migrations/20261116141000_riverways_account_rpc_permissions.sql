@@ -67,3 +67,9 @@ begin
     jsonb_build_object('target_user', p_user_id, 'account_type', p_account_type));
   return true;
 end $$;
+
+-- Sensitive SECURITY DEFINER RPCs must never inherit PUBLIC/anon execution.
+REVOKE ALL ON FUNCTION public.riverways_admin_list_accounts(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_admin_list_accounts(text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.riverways_assign_account_type(uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_assign_account_type(uuid,text) TO authenticated, service_role;
