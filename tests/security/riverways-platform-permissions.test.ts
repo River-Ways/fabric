@@ -75,7 +75,7 @@ describe('River Ways platform permission boundaries', () => {
 
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
-    expect(accounts).toContain('account labels remain operational metadata')
+    expect(accounts).toContain('Account labels remain metadata only')
     expect(accounts).not.toContain('has_riverways_permission(p_account_type)')
   })
 })
