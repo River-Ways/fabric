@@ -188,6 +188,14 @@ begin
   if p_reason is null or length(trim(p_reason)) < 8 or length(p_reason) > 1000 then
     raise exception 'revocation reason is required' using errcode = '22023';
   end if;
+  if p_role_key = 'platform_owner' then
+    -- Lock all owner grants in a stable order before locking/checking the actor.
+    -- This serializes concurrent owner revocations without lock-order inversion.
+    perform 1 from public.riverways_platform_role_grants
+     where role_key = 'platform_owner' and revoked_at is null
+     order by user_id, id
+     for update;
+  end if;
   -- Lock the actor's authority row so a concurrent revocation cannot
   -- race past this authorization check and permit a stale owner action.
   perform 1 from public.riverways_platform_role_grants
@@ -208,9 +216,6 @@ begin
   end if;
 
   if p_role_key = 'platform_owner' then
-    perform 1 from public.riverways_platform_role_grants
-      where role_key = 'platform_owner' and revoked_at is null
-      for update;
     if (select count(*) from public.riverways_platform_role_grants
         where role_key = 'platform_owner' and revoked_at is null) <= 1
        and exists (select 1 from public.riverways_platform_role_grants
