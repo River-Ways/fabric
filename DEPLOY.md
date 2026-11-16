@@ -49,7 +49,7 @@ The repository contains `wrangler.jsonc` with:
 - zone-scoped Worker Routes for `avenize.com/*` and `app.avenize.com/*` (existing proxied DNS records are retained)
 - `workers_dev` disabled for production
 
-Production should be connected to Cloudflare using Workers Builds or a tightly scoped Wrangler API token. Do not put Cloudflare credentials in the repository or chat.
+The controlled production workflow uses a tightly scoped Wrangler API token. Cloudflare Workers Builds may be used for non-production validation, but automatic production builds remain disabled by the release policy. Do not put Cloudflare credentials in the repository or chat.
 
 For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secret pattern; scope the token to the smallest account/zone permissions needed.
 
