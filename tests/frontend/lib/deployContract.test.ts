@@ -25,6 +25,13 @@ describe('deployment contract', () => {
       expect(wrangler.assets.not_found_handling).toBe('single-page-application')
     })
 
+    it('the acquisition gate validates the same Worker route contract', () => {
+      const gate = read('scripts/ads-readiness-gate.mjs')
+      expect(gate).toContain('"pattern": "app.avenize.com/*"')
+      expect(gate).toContain('"zone_id": "9b436b45094467746d491a6d8e0d20e3"')
+      expect(gate).not.toContain('"custom_domain": true')
+    })
+
     it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
       const worker = read('cloudflare/worker.ts')
       expect(worker).toContain("const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']")
