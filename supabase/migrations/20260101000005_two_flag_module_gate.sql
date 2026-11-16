@@ -181,6 +181,7 @@ ALTER TABLE module_status ENABLE ROW LEVEL SECURITY;
 
 -- The tier/readiness config is safe to read by any authenticated user in
 -- the business (it's product config, not customer data).
+DROP POLICY IF EXISTS "Authenticated read module_plan_tiers" ON module_plan_tiers;
 CREATE POLICY "Authenticated read module_plan_tiers"
   ON module_plan_tiers FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Authenticated read module_status"
