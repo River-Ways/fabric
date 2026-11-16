@@ -170,8 +170,10 @@ export function useEntitlement(feature: FeatureKey) {
       try {
         const { data } = await supabase.from('business_entitlements').select('*')
           .eq('business_id', businessId).maybeSingle()
-        const { count } = await supabase.from('staff').select('*', { count: 'exact', head: true })
+        const { count } = await supabase.from('staff').select('id', { count: 'exact', head: true })
           .eq('business_id', businessId)
+          .not('active', 'is', false)
+          .not('is_active', 'is', false)
         if (!cancelled) {
           const next = (data as BusinessEntitlement | null)
           if (next) emitEntitlementGranted(normalizePlan(next.plan))
@@ -225,10 +227,10 @@ export function useTeamLimit(businessIdOverride?: string | null) {
     Promise.all([
       supabase.from('business_entitlements').select('team_limit')
         .eq('business_id', businessId).maybeSingle(),
-      supabase.from('staff').select('*', { count: 'exact', head: true })
+      supabase.from('staff').select('id', { count: 'exact', head: true })
         .eq('business_id', businessId)
-        .or('active.is.null,active.eq.true')
-        .or('is_active.is.null,is_active.eq.true'),
+        .not('active', 'is', false)
+        .not('is_active', 'is', false),
     ]).then(([ent, members]) => {
       if (cancelled) return
       if (ent.data?.team_limit) setLimit(ent.data.team_limit)
