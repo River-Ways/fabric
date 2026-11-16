@@ -6,6 +6,7 @@
 -- users. The replacement checks auth.uid() against the meeting's own business.
 
 CREATE OR REPLACE FUNCTION public.save_transcript(
+  p_actor_user_id uuid,
   p_meeting_id uuid,
   p_full_text text,
   p_language text DEFAULT 'en',
@@ -26,8 +27,8 @@ DECLARE
   v_segment_index integer := 0;
   v_updated integer;
 BEGIN
-  IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  IF p_actor_user_id IS NULL THEN
+    RAISE EXCEPTION 'Verified actor is required' USING ERRCODE = '42501';
   END IF;
 
   -- Lock only the requested meeting in its current processing state.
@@ -47,7 +48,7 @@ BEGIN
   SELECT count(*)
     INTO v_staff_count
   FROM public.staff s
-  WHERE s.user_id = auth.uid()
+  WHERE s.user_id = p_actor_user_id
     AND s.business_id = v_business_id
     AND COALESCE(s.active, true)
     AND COALESCE(s.is_active, true);
@@ -60,7 +61,7 @@ BEGIN
   SELECT s.id
     INTO v_staff_id
   FROM public.staff s
-  WHERE s.user_id = auth.uid()
+  WHERE s.user_id = p_actor_user_id
     AND s.business_id = v_business_id
     AND COALESCE(s.active, true)
     AND COALESCE(s.is_active, true);
@@ -166,20 +167,21 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp;
 
--- This function now requires auth.uid(); do not leave the former service-role
--- execution grant in place.
-REVOKE ALL ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) FROM PUBLIC, anon, service_role;
-GRANT EXECUTE ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) TO authenticated;
+-- Only the server-side Edge Function may persist provider output.
+REVOKE ALL ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.save_transcript(uuid, uuid, text, text, integer, jsonb, text, text[]) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.save_transcript(uuid, uuid, text, text, integer, jsonb, text, text[]) TO service_role;
 
 DO $verify$
 DECLARE
   v_definition text;
 BEGIN
   SELECT pg_get_functiondef(
-    'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])'::regprocedure
+    'public.save_transcript(uuid,uuid,text,text,integer,jsonb,text,text[])'::regprocedure
   ) INTO v_definition;
 
-  IF position('auth.uid()' IN v_definition) = 0
+  IF position('p_actor_user_id' IN v_definition) = 0
+     OR position('s.user_id = p_actor_user_id' IN v_definition) = 0
      OR position('s.business_id = v_business_id' IN v_definition) = 0
      OR position('transcript_status = ''processing''' IN v_definition) = 0
      OR position('COALESCE(s.active, true)' IN v_definition) = 0
