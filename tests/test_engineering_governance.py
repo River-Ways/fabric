@@ -152,7 +152,7 @@ class GovernanceSeverityAccountingTests(unittest.TestCase):
             "critical": {"status": "FAIL", "blocking": False},
             "high": {"status": "UNKNOWN", "blocking": False},
             "medium": {"status": "FAIL", "blocking": False},
-            "elevated": {"status": "FAIL", "blocking": True},
+            "elevated": {"status": "FAIL", "blocking": False},  # registry remains authoritative
         }
 
         with patch.object(avenize_governance, "CHECKS", metadata):
