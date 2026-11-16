@@ -27,7 +27,6 @@ select pg_advisory_xact_lock(741928, 1);
 do $bootstrap$
 declare
   v_target_id uuid;
-  v_email text;
   v_grant_id uuid;
   v_reason text := 'REPLACE_WITH_OPERATOR_ID_AND_APPROVAL_REFERENCE';
   v_user_id_text text := 'REPLACE_WITH_VERIFIED_AUTH_USER_UUID';
@@ -49,8 +48,8 @@ begin
     raise exception 'An active platform owner already exists; bootstrap is not permitted';
   end if;
 
-  select u.id, lower(u.email)
-    into v_target_id, v_email
+  select u.id
+    into v_target_id
   from auth.users u
   join public.riverways_admins a on lower(a.email) = lower(u.email)
   where u.id = v_user_id_text::uuid
