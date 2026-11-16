@@ -133,10 +133,7 @@ serve(async (req) => {
   // Reuse Avenize's existing in-app notification rail. Never include report
   // contents or reporter identity in the notification payload.
   const { data: recipients, error: recipientError } = await supabase
-    .from('riverways_platform_role_grants')
-    .select('user_id')
-    .in('role_key', ['platform_owner', 'security_admin'])
-    .is('revoked_at', null)
+    .rpc('riverways_security_report_notification_recipients')
   let notificationState: 'pending' | 'created' | 'failed' = 'pending'
   if (!recipientError && recipients?.length) {
     const uniqueRecipients = [...new Set(recipients.map((row: { user_id: string }) => row.user_id))]
