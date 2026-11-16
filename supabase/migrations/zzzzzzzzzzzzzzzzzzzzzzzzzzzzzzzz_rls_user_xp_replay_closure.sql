@@ -55,7 +55,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public, extensions, auth, storage, pg_temp
-AS $
+AS $avenize_intelligence_capacity$
 BEGIN
   IF NOT public.is_business_member(p_business_id) THEN
     RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
@@ -88,6 +88,9 @@ BEGIN
          END
   FROM loads l CROSS JOIN agg;
 END;
-$;
+$avenize_intelligence_capacity$;
+
+REVOKE ALL ON FUNCTION public.intelligence_capacity(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.intelligence_capacity(uuid) TO authenticated, service_role;
 
 COMMIT;
