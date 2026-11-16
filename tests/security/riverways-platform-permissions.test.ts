@@ -225,7 +225,7 @@ describe('River Ways platform permission boundaries', () => {
     expect(ownerGateAcl).toContain('revoke all on function public.riverways_account_deletion_queue(text,integer) from public, anon')
     expect(ownerGateAcl).toContain('grant execute on function public.riverways_account_deletion_queue(text,integer) to authenticated')
     expect(deletion).toContain("has_riverways_permission('platform.governance')")
-    expect(deletion).toContain('GREATEST(COALESCE(p_limit, 100), 1), 200')
+    expect(deletion).toContain('LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 200)')
     expect(deletion).not.toContain('is_riverways_admin()')
     expect(deletion).toContain('SET search_path = public, pg_temp')
   })
