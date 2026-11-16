@@ -98,6 +98,8 @@ def compute(results: dict[str, dict]) -> dict:
         if status in ("FAIL", "UNKNOWN"):
             severity = CHECKS[rule_id]["severity"]
             severity_counts[severity] += 1
+    if total == 0:
+        severity_counts["P0"] = 1
 
     return {
         "result": "RELEASE APPROVED" if approved else "RELEASE BLOCKED",
