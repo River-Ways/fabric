@@ -26,7 +26,7 @@ Production promotion uses the controlled GitHub Actions promotion workflow from 
 
 The repository's authoritative production workflow is `.github/workflows/cloudflare-production.yml`. It requires an explicit `PROMOTE` confirmation, enforces `main`, deploys with the pinned Wrangler version, and then runs the live production verification gate.
 
-Do not add a second production deployment workflow. The controlled GitHub Actions promotion workflow is the documented production path; automatic Workers Builds production deployment must remain disabled unless the release policy is deliberately changed.
+Do not add a second production deployment workflow. The controlled GitHub Actions promotion workflow is the documented production path. The connected Cloudflare account was read on 2026-11-16 and reports `auto_build_enabled: true` with a `main`-branch trigger, which conflicts with that policy. Disable automatic production builds in Cloudflare account settings before relying on manual-only promotion; this source change does not alter that account setting.
 
 ## Release gate
 
