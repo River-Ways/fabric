@@ -224,6 +224,63 @@ $$;
 revoke all on function public.riverways_security_report_notification_recipients() from public, anon, authenticated;
 grant execute on function public.riverways_security_report_notification_recipients() to service_role;
 
+
+-- Insert a narrowly-scoped alert. Revalidate the recipient at insert time so a
+-- role revocation/allowlist removal between recipient lookup and insert wins.
+create or replace function public.riverways_create_security_report_notification(
+  p_user_id uuid,
+  p_report_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $
+declare
+  v_notification_id uuid;
+begin
+  if p_user_id is null or p_report_id is null then
+    raise exception 'recipient and report are required' using errcode = '22023';
+  end if;
+
+  if not exists (
+    select 1
+    from public.riverways_platform_role_grants g
+    join auth.users u on u.id = g.user_id
+    join public.riverways_admins a on lower(a.email) = lower(u.email)
+    where g.user_id = p_user_id
+      and g.revoked_at is null
+      and g.role_key in ('platform_owner','security_admin')
+  ) then
+    raise exception 'recipient is not an active security operator' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1 from public.riverways_security_reports r where r.id = p_report_id
+  ) then
+    raise exception 'security report not found' using errcode = 'P0002';
+  end if;
+
+  insert into public.notifications (
+    id, user_id, type, title, body, data, priority
+  ) values (
+    gen_random_uuid(),
+    p_user_id,
+    'system',
+    'New confidential security report',
+    'A vulnerability report is waiting in the restricted River Ways security queue.',
+    jsonb_build_object('report_id', p_report_id, 'action_url', '/riverways-admin?tab=security'),
+    'high'
+  )
+  returning id into v_notification_id;
+
+  return v_notification_id;
+end;
+$;
+
+revoke all on function public.riverways_create_security_report_notification(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.riverways_create_security_report_notification(uuid,uuid) to service_role;
+
 revoke all on function public.riverways_list_security_reports(integer) from public, anon;
 revoke all on function public.riverways_update_security_report(uuid,text,text,uuid,text) from public, anon;
 revoke all on function public.riverways_list_security_report_assignees() from public, anon;
