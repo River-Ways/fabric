@@ -1,18 +1,16 @@
-import fs from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { walkFiles } from '../lib/walk-files.mjs'
 
-const roots = ['src', 'supabase/functions', 'cloudflare', 'scripts', '.github']
+const roots = ['src', 'supabase/functions', 'cloudflare', 'scripts',const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage'])
 const files = []
-function walk(dir) {
-  if (!fs.existsSync(dir)) return
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules','.git','dist','coverage'].includes(entry.name)) continue
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) walk(full)
-    else if (/\.(ts|tsx|js|mjs|cjs|json|yml|yaml|toml|env)$/.test(entry.name)) files.push(full)
-  }
+for (const root of roots) {
+  if (!existsSync(root)) continue
+  files.push(...await walkFiles(root, (file) => /\.(ts|tsx|js|mjs|cjs|json|yml|yaml|toml|env)$/.test(file), {
+    skipDirectory: (name) => SKIP_DIRS.has(name),
+  }))
 }
-for (const root of roots) walk(root)
+ walk(root)
 
 const failures = []
 const privateClientNames = [
@@ -21,7 +19,7 @@ const privateClientNames = [
   'OPENAI_API_KEY','ANTHROPIC_API_KEY','PADDLE_API_KEY'
 ]
 for (const file of files) {
-  const source = fs.readFileSync(file, 'utf8')
+  const source = readFileSync(file, 'utf8')
   if (file.startsWith('src' + path.sep)) {
     for (const name of privateClientNames) {
       if (new RegExp('(?:import\\.meta\\.env\\.' + name + '|process\\.env\\.' + name + '|\\b' + name + '\\s*=)').test(source)) {
