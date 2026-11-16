@@ -70,6 +70,7 @@ ALTER TABLE social_metrics ENABLE ROW LEVEL SECURITY;
 ALTER TABLE brand_assets ENABLE ROW LEVEL SECURITY;
 
 -- Social posts: same business
+DROP POLICY IF EXISTS "Social posts same business" ON social_posts;
 CREATE POLICY "Social posts same business"
   ON social_posts FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
