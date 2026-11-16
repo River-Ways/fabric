@@ -4,7 +4,7 @@
  */
 export function getStaticMarketingArtifactPaths(workerSource) {
   const declaration = workerSource.match(
-    /const STATIC_MARKETING_PAGES = new Set\\(\\[([\\s\\S]*?)\\n\\]\\)/,
+    /const STATIC_MARKETING_PAGES = new Set\(\[([\s\S]*?)\n\]\)/,
   )
   if (!declaration) throw new Error('Cloudflare Worker static marketing route set was not found')
 
