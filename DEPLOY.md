@@ -49,7 +49,7 @@ The repository contains `wrangler.jsonc` with:
 - zone-scoped Worker Routes for `avenize.com/*` and `app.avenize.com/*` (existing proxied DNS records are retained)
 - `workers_dev` disabled for production
 
-The controlled production workflow uses a tightly scoped Wrangler API token. Cloudflare Workers Builds may be used for non-production validation. The connected account was read on 2026-11-16 and still reported `auto_build_enabled: true` with a `main`-branch trigger, contrary to the manual-only release policy; disable that account setting before relying on manual promotion. Cloudflare Worker Previews are also currently disabled in the connected account; PR previews therefore depend on the GitHub preview workflow, whose jobs are currently failing before any runner step executes. Do not put Cloudflare credentials in the repository or chat.
+The controlled production workflow uses a tightly scoped Wrangler API token. Cloudflare Workers Builds is configured to build `main` and run `npx wrangler versions upload`, which creates a Worker version without promoting it to the active deployment. This preserves build evidence while keeping production activation on the controlled GitHub Actions promotion workflow. Cloudflare Worker Previews remain disabled in the connected account; PR previews therefore depend on the GitHub preview workflow, whose jobs are currently failing before any runner step executes. Do not put Cloudflare credentials in the repository or chat.
 
 For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secret pattern; scope the token to the smallest account/zone permissions needed.
 
