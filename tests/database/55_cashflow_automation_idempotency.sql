@@ -185,8 +185,8 @@ SELECT
   jsonb_build_object('event_key','health-history-' || n::text),
   'success',
   'health-history-' || n::text,
-  now() - (n || ' minutes')::interval
-FROM generate_series(1,25) AS n
+  now() - n * interval '1 minute'
+FROM generate_series(1,25) AS g(n)
 ON CONFLICT (automation_id,idempotency_key) DO NOTHING;
 
 DO $assert_run_claims$
