@@ -34,7 +34,7 @@ insert into public.riverways_admins(email) values
 on conflict (email) do nothing;
 
 -- Verify the actual PostgreSQL function ACLs, not only the in-function role checks.
-do $
+do $$
 begin
   if has_table_privilege('anon',
        'public.riverways_platform_role_grants', 'SELECT')
@@ -74,7 +74,7 @@ begin
        'public.riverways_revoke_platform_role(uuid,text,text,uuid)', 'EXECUTE') then
     raise exception 'revoke RPC ACL is not service-role-only';
   end if;
-end $;
+end $$;
 
 -- A legacy allowlist entry alone must not confer platform permissions.
 select set_config('request.jwt.claims', json_build_object('sub', :'allowlisted_ungranted')::text, false);
