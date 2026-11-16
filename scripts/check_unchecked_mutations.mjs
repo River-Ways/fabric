@@ -38,9 +38,10 @@
  *   node scripts/check_unchecked_mutations.mjs
  *   node scripts/check_unchecked_mutations.mjs --list
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { parseSync } from 'oxc-parser'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '')
 const SRC = join(ROOT, 'src')
@@ -77,16 +78,6 @@ const MUTATIONS = new Set(['insert', 'update', 'upsert', 'delete'])
 const STORAGE_MUTATIONS = new Set(['remove', 'upload', 'move', 'copy', 'update'])
 const CONSUMERS = new Set(['then', 'catch', 'finally', 'throwOnError', 'single', 'maybeSingle'])
 
-function walk(dir) {
-  const out = []
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIRS.has(name)) continue
-    const full = join(dir, name)
-    if (statSync(full).isDirectory()) out.push(...walk(full))
-    else if (/\.tsx?$/.test(name)) out.push(full)
-  }
-  return out
-}
 
 const isMember = (n) => n && n.type === 'MemberExpression'
 
@@ -228,11 +219,15 @@ function isUsed(node, parents, isStorage) {
   }
 }
 
-function main() {
+async function main() {
   const list = process.argv.includes('--list')
   const findings = []
 
-  for (const file of walk(SRC)) {
+  const files = await walkFiles(SRC, (file) => /\.tsx?$/.test(file), {
+    followSymlinks: true,
+    skipDirectory: (name) => SKIP_DIRS.has(name),
+  })
+  for (const file of files) {
     const rel = relative(ROOT, file)
     if (rel in EXCEPTIONS) continue
     const text = readFileSync(file, 'utf8')
@@ -271,4 +266,4 @@ function main() {
   return 0
 }
 
-process.exit(main())
+process.exit(await main())
