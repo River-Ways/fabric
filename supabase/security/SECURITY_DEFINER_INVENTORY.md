@@ -1,5 +1,7 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
+> **STALE GENERATED SNAPSHOT — DO NOT USE FOR ACCESS DECISIONS.** The generator now reports heuristic identity signals only and does not calculate effective PostgreSQL privileges. Regenerate this report from the current migration ledger and independently inspect the catalog before using it to make authorization decisions.
+
 - Functions scanned (latest definition): **421**
 - SECURITY DEFINER: **271**
 - Public/token-gated by design: **12**
