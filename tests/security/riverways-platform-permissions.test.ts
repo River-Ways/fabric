@@ -238,6 +238,8 @@ describe('River Ways platform permission boundaries', () => {
     expect(helper).toContain("when 'platform.user_activity.read' then g.role_key = 'platform_owner'")
     expect(helper).toContain("when 'platform.global_search.read' then g.role_key = 'platform_owner'")
     expect(helper).toContain("when 'finance.payment.confirm' then g.role_key in ('platform_owner','finance_admin')")
+    const mappedPermissions = [...helper.matchAll(/when '([^']+)' then/g)].map((match) => match[1])
+    expect(new Set(mappedPermissions).size).toBe(mappedPermissions.length)
     expect(helper).toContain('else false')
     expect(confirm).toContain("has_riverways_permission('finance.payment.confirm')")
     expect(confirm).toContain('length(p_reference) > 128')
