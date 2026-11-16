@@ -166,6 +166,7 @@ CREATE POLICY "API Keys manage"
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
 
 -- Webhooks: business owner only
+DROP POLICY IF EXISTS "Webhooks view" ON webhooks;
 CREATE POLICY "Webhooks view"
   ON webhooks FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role = 'owner'));
