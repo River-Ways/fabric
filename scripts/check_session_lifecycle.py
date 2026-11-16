@@ -35,6 +35,73 @@ MIGRATION = ROOT / "supabase" / "migrations" / "zzzc_my_security_events.sql"
 violations = []
 
 
+def find_unscoped_sign_outs(source):
+    """Return line numbers for signOut calls without an explicit scope option."""
+    call_pattern = re.compile(r"\.signOut\s*(?:\?\.)?\s*\(")
+    unscoped = []
+    for match in call_pattern.finditer(source):
+        depth = 1
+        index = match.end()
+        quote = None
+        escaped = False
+        line_comment = False
+        block_comment = False
+        argument_code = []
+
+        while index < len(source) and depth:
+            char = source[index]
+            nxt = source[index + 1] if index + 1 < len(source) else ""
+
+            if line_comment:
+                if char == "\n":
+                    line_comment = False
+                argument_code.append(" ")
+            elif block_comment:
+                if char == "*" and nxt == "/":
+                    block_comment = False
+                    argument_code.extend((" ", " "))
+                    index += 1
+                else:
+                    argument_code.append(" ")
+            elif quote:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == quote:
+                    quote = None
+                argument_code.append(" ")
+            elif char == "/" and nxt == "/":
+                line_comment = True
+                argument_code.extend((" ", " "))
+                index += 1
+            elif char == "/" and nxt == "*":
+                block_comment = True
+                argument_code.extend((" ", " "))
+                index += 1
+            elif char in ("'", '"', chr(96)):
+                quote = char
+                argument_code.append(" ")
+            elif char == "(":
+                depth += 1
+                argument_code.append(char)
+            elif char == ")":
+                depth -= 1
+                if depth:
+                    argument_code.append(char)
+            else:
+                argument_code.append(char)
+            index += 1
+
+        has_scope = (
+            depth == 0
+            and bool(re.search(r"(?:^|[,{])\s*scope\s*:", "".join(argument_code)))
+        )
+        if not has_scope:
+            unscoped.append(source[:match.start()].count("\n") + 1)
+    return unscoped
+
+
 def read(path):
     if not path.exists():
         violations.append(f"missing required file: {path.relative_to(ROOT)}")
@@ -122,9 +189,8 @@ def main():
     # and other browsers too. Every call must state its scope.
     unscoped = []
     for path in sorted((ROOT / "src").rglob("*.ts*")):
-        text = path.read_text(encoding="utf-8")
-        for m in re.finditer(r"\.signOut\(\s*\)", text):
-            line = text[: m.start()].count("\n") + 1
+        source = path.read_text(encoding="utf-8")
+        for line in find_unscoped_sign_outs(source):
             unscoped.append(f"{path.relative_to(ROOT)}:{line}")
     if unscoped:
         violations.append(
