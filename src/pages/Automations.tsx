@@ -44,7 +44,7 @@ type Run = {
   id: string
   automation_id: string
   trigger_event: any
-  status: 'success' | 'failed' | 'skipped'
+  status: 'running' | 'success' | 'failed' | 'skipped'
   error_message: string | null
   executed_at: string
 }
@@ -784,8 +784,12 @@ const [automations, setAutomations] = useState<Automation[]>([])
                   {getRecentRunsForAutomation(selectedAutomation.id).map((run) => (
                     <div key={run.id} className="p-3 rounded-xl bg-black/[0.02]">
                       <div className="flex items-center gap-2 mb-1">
-                        {run.status === 'success' ? (
+                        {run.status === 'running' ? (
+                          <Clock size={14} className="text-[var(--av-warning)] animate-pulse" />
+                        ) : run.status === 'success' ? (
                           <CheckCircle2 size={14} className="text-[var(--av-success)]" />
+                        ) : run.status === 'skipped' ? (
+                          <Activity size={14} className="text-black/50" />
                         ) : (
                           <XCircle size={14} className="text-[var(--av-danger)]" />
                         )}
