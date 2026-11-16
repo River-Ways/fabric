@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -25,6 +25,17 @@ describe('walkFiles', () => {
       'index.html',
       'nested/index.html',
     ])
+  })
+
+  it('follows directory symlinks only when explicitly requested', async () => {
+    root = await mkdtemp(join(tmpdir(), 'avenize-walk-links-'))
+    const target = join(root, 'target')
+    await mkdir(target)
+    await writeFile(join(target, 'app.js'), 'export {}')
+    await symlink(target, join(root, 'linked'), 'dir')
+
+    await expect(walkFiles(root, (file) => file.endsWith('app.js'))).resolves.toEqual([])
+    await expect(walkFiles(root, (file) => file.endsWith('app.js'), { followSymlinks: true })).resolves.toHaveLength(2)
   })
 
   it('ignores missing optional roots only when requested', async () => {
