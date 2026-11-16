@@ -46,7 +46,7 @@ The repository contains `wrangler.jsonc` with:
 - Worker name `fabric`
 - static assets served from `dist`
 - SPA fallback routing
-- custom domains for `avenize.com` and `app.avenize.com`
+- zone-scoped Worker Routes for `avenize.com/*` and `app.avenize.com/*` (existing proxied DNS records are retained)
 - `workers_dev` disabled for production
 
 Production should be connected to Cloudflare using Workers Builds or a tightly scoped Wrangler API token. Do not put Cloudflare credentials in the repository or chat.
@@ -106,9 +106,9 @@ A deployment is not considered complete until all of the following are evidenced
 
 ---
 
-## Custom domains
+## Worker Routes
 
-Cloudflare Custom Domains are the production origin for the Avenize Worker. The Worker handles:
+Cloudflare Worker Routes run the Avenize Worker in front of the existing proxied DNS records. The Worker handles:
 
 - `avenize.com` public marketing traffic
 - `app.avenize.com` application traffic
