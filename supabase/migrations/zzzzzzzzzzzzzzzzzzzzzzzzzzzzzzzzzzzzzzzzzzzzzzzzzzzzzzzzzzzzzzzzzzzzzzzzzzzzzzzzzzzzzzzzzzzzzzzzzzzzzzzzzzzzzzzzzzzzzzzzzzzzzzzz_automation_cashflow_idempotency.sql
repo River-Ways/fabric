@@ -796,6 +796,37 @@ $executor$;
 
 -- Scheduled execution remains on the canonical SQL path. Keep hourly
 -- rescheduling and add a stable key based on the scheduled occurrence.
+-- Move legacy hourly "scheduled" rows onto the next_run_at queue before
+-- retiring the older run_due_automations cron. Preserve the old hourly
+-- cadence using trigger_config.last_run_at when it exists.
+UPDATE public.automations
+   SET next_run_at = COALESCE(
+     NULLIF(trigger_config->>'last_run_at', '')::timestamptz + interval '1 hour',
+     now()
+   )
+ WHERE trigger_type = 'scheduled'
+   AND enabled = true
+   AND next_run_at IS NULL
+   AND NULLIF(trigger_config->>'cron', '') IS NOT NULL;
+
+-- 051 owns the canonical minute-level job calling execute_due_automations().
+-- Retire the older hourly job so the same scheduled automation cannot execute
+-- through both run_due_automations() and the idempotent queue.
+DO $retire_legacy_scheduler$
+BEGIN
+  BEGIN
+    PERFORM cron.unschedule('avenize-scheduled-automations');
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM extensions.cron.unschedule('avenize-scheduled-automations');
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+END
+$retire_legacy_scheduler$;
+
 CREATE OR REPLACE FUNCTION public.execute_due_automations()
 RETURNS void
 LANGUAGE plpgsql
