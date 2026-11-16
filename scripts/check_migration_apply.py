@@ -89,19 +89,27 @@ def write_baseline(names: list[str]) -> None:
 
 
 def assert_fresh_database() -> None:
-    """Refuse to run against a database that already has migrations applied.
+    """Refuse to run when non-extension public tables already exist.
 
-    Applying the whole chain on top of an existing database reports failures
-    that are artifacts of re-running DDL (objects already exist, policies
-    replaced), not real defects. Baselining those would permanently excuse
-    genuine breakage -- which is how the original false-green started.
+    Checking only two sentinel tables allowed a partially initialized database
+    to pass the guard when those particular tables were absent. Replaying onto
+    any existing application schema can produce misleading failures and an
+    unsafe baseline, so inspect the complete public base-table surface instead.
+    Extension-owned relations are excluded because they are provisioned by the
+    database image rather than by this migration chain.
     """
     result = subprocess.run(
         [
             "psql",
             "-tAc",
-            "select count(*) from information_schema.tables "
-            "where table_schema = 'public' and table_name in ('businesses', 'staff')",
+            "select count(*) from pg_class c "
+            "join pg_namespace n on n.oid = c.relnamespace "
+            "where n.nspname = 'public' and c.relkind in ('r', 'p') "
+            "and not exists ("
+            "select 1 from pg_depend d "
+            "where d.classid = 'pg_class'::regclass "
+            "and d.objid = c.oid and d.deptype = 'e'"
+            ")",
         ],
         capture_output=True,
         text=True,
