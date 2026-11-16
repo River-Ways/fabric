@@ -50,7 +50,7 @@ export default function SecurityReportsPanel() {
       p_report_id:report.id,p_status:status,p_severity:severity,p_assigned_to:assignedTo,p_reason:note,
     })
     if (result.error) setError('The report change was rejected.')
-    else { setReason(''); await load(); return }
+    else { setReason(''); setHistoryByReport(current=>{ const next={...current}; delete next[report.id]; return next }); await load(); return }
     setBusy(false)
   }
 
