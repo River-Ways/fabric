@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, ShieldAlert } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
+type Assignee = { user_id:string; email:string }
 type Report = { id:string; reporter_name:string; reporter_email:string; category:string; title:string; description:string; affected_url:string|null; reproduction_steps:string|null; status:string; severity:string; assigned_to:string|null; notification_state:string; notified_at:string|null; created_at:string }
 const statuses = ['submitted','triaged','investigating','needs_reporter','resolved','closed']
 const severities = ['untriaged','low','medium','high','critical']
@@ -9,6 +10,7 @@ const severities = ['untriaged','low','medium','high','critical']
 export default function SecurityReportsPanel() {
   const [allowed,setAllowed] = useState<boolean|null>(null)
   const [reports,setReports] = useState<Report[]>([])
+  const [assignees,setAssignees] = useState<Assignee[]>([])
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const [reason,setReason] = useState('')
@@ -18,19 +20,22 @@ export default function SecurityReportsPanel() {
     const permission = await supabase.rpc('has_riverways_permission',{p_permission:'security.reports.read'})
     if (permission.error || permission.data !== true) { setAllowed(false); setBusy(false); return }
     setAllowed(true)
-    const result = await supabase.rpc('riverways_list_security_reports',{p_limit:100})
-    if (result.error) setError('Unable to load restricted reports.')
-    else setReports((result.data ?? []) as Report[])
+    const [result, operators] = await Promise.all([
+      supabase.rpc('riverways_list_security_reports',{p_limit:100}),
+      supabase.rpc('riverways_list_security_report_assignees'),
+    ])
+    if (result.error || operators.error) setError('Unable to load restricted reports or authorized assignees.')
+    else { setReports((result.data ?? []) as Report[]); setAssignees((operators.data ?? []) as Assignee[]) }
     setBusy(false)
   },[])
   useEffect(()=>{void load()},[load])
 
-  const update = async (report:Report, status:string, severity:string) => {
+  const update = async (report:Report, status:string, severity:string, assignedTo:string|null) => {
     const note = reason.trim()
     if (note.length < 4) { setError('Enter a short reason before changing report workflow.'); return }
     setBusy(true); setError('')
     const result = await supabase.rpc('riverways_update_security_report',{
-      p_report_id:report.id,p_status:status,p_severity:severity,p_assigned_to:report.assigned_to,p_reason:note,
+      p_report_id:report.id,p_status:status,p_severity:severity,p_assigned_to:assignedTo,p_reason:note,
     })
     if (result.error) setError('The report change was rejected.')
     else { setReason(''); await load(); return }
@@ -51,8 +56,9 @@ export default function SecurityReportsPanel() {
       {report.affected_url && <p className="mt-3 break-all text-xs text-slate-400">Affected URL: {report.affected_url}</p>}
       {report.reproduction_steps && <details className="mt-3 text-sm"><summary className="cursor-pointer text-slate-300">Reproduction steps</summary><p className="mt-2 whitespace-pre-wrap text-slate-400">{report.reproduction_steps}</p></details>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="text-xs text-slate-400">Status<select disabled={busy} value={report.status} onChange={e=>void update(report,e.target.value,report.severity)} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white">{statuses.map(s=><option key={s}>{s}</option>)}</select></label>
-        <label className="text-xs text-slate-400">Severity<select disabled={busy} value={report.severity} onChange={e=>void update(report,report.status,e.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white">{severities.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label className="text-xs text-slate-400">Status<select disabled={busy} value={report.status} onChange={e=>void update(report,e.target.value,report.severity,report.assigned_to)} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white">{statuses.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label className="text-xs text-slate-400">Severity<select disabled={busy} value={report.severity} onChange={e=>void update(report,report.status,e.target.value,report.assigned_to)} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white">{severities.map(s=><option key={s}>{s}</option>)}</select></label>
+        <label className="text-xs text-slate-400">Assigned security operator<select disabled={busy} value={report.assigned_to ?? ''} onChange={e=>void update(report,report.status,report.severity,e.target.value || null)} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white"><option value="">Unassigned</option>{assignees.map(a=><option key={a.user_id} value={a.user_id}>{a.email}</option>)}</select></label>
       </div>
     </article>)}
   </section>
