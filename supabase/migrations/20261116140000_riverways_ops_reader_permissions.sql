@@ -71,7 +71,7 @@ begin
   return jsonb_build_object('authorized',true,
     'failed_logins', v_failed_login, 'mfa_failures', v_mfa_fail,
     'permission_changes', v_perm_change, 'admin_actions', v_admin_actions,
-    'rls_violations', 0, 'tenant_isolation_violations', 0,
+    'rls_violations', null, 'tenant_isolation_violations', null,
     'suspicious', v_suspicious, 'critical_stream', v_critical);
 end $$;
 
