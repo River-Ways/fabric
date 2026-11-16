@@ -88,3 +88,7 @@ begin
   );
 end
 $$;
+
+-- Sensitive SECURITY DEFINER RPCs must never inherit PUBLIC/anon execution.
+REVOKE ALL ON FUNCTION public.riverways_ai_activity(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_ai_activity(integer) TO authenticated, service_role;
