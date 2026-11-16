@@ -17,7 +17,6 @@ export default function FieldLocation() {
   const { activeStaff, businessId } = useActiveStaff()
   const { session } = useAuth()
   const { accessibleBusinesses, loading: businessContextLoading } = useBusiness()
-  const scopeAmbiguous = businessContextLoading || accessibleBusinesses.length !== 1
   const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
@@ -101,10 +100,9 @@ export default function FieldLocation() {
 
   const createVisit = async () => {
     if (!businessId || !activeStaff?.id || !form.assigned_staff_id || !form.customer_name) return
-    if (scopeAmbiguous) { showToast('Field visit creation is paused for multi-business accounts until the server RPC accepts explicit business scope.', 'error'); return }
     if (!team.some(member => member.id === form.assigned_staff_id)) return
     try {
-      const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name, p_customer_address: form.customer_address || null, p_lat: form.latitude ? Number(form.latitude) : null, p_lng: form.longitude ? Number(form.longitude) : null, p_radius_meters: Number(form.radius_meters) || 150, p_scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, p_notes: form.notes || null })
+      const { error } = await supabase.rpc('create_field_visit', { p_assigned_staff_id: form.assigned_staff_id, p_customer_name: form.customer_name, p_customer_address: form.customer_address || null, p_lat: form.latitude ? Number(form.latitude) : null, p_lng: form.longitude ? Number(form.longitude) : null, p_radius_meters: Number(form.radius_meters) || 150, p_scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null, p_notes: form.notes || null, p_business_id: businessId })
       if (error) throw error
       setShowCreate(false); setForm({ assigned_staff_id:'',customer_name:'',customer_address:'',latitude:'',longitude:'',radius_meters:'150',scheduled_at:'',notes:'' }); showToast('Field visit assigned.', 'success'); await load()
     } catch (error: any) { showToast(String(error?.message || 'Could not create field visit.'), 'error') }
