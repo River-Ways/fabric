@@ -46,6 +46,8 @@ $test$;
 -- is exercised rather than inferred from the function source.
 BEGIN;
 
+BEGIN;
+
 CREATE SCHEMA IF NOT EXISTS tests;
 CREATE OR REPLACE FUNCTION tests.set_transcript_claims(p_user uuid)
 RETURNS void LANGUAGE sql AS $claims$
@@ -241,7 +243,7 @@ $test$;
 -- Runtime authorization regression. These fixtures are synthetic and rolled
 -- back. Execute the RPC as the authenticated role so the caller JWT contract
 -- is exercised rather than inferred from the function source.
-BEGIN;
+
 
 CREATE SCHEMA IF NOT EXISTS tests;
 CREATE OR REPLACE FUNCTION tests.set_transcript_claims(p_user uuid)
