@@ -10,7 +10,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
-import { useActiveBusinessId, useBusiness } from './BusinessContext'
+import { useActiveStaff, useBusiness } from './BusinessContext'
 
 export interface FeatureFlag {
   key: string
@@ -30,8 +30,8 @@ const CACHE_DURATION = 60 * 1000 // 1 minute
  * Hook to check if a feature flag is enabled
  */
 export function useFeatureFlag(key: string): boolean {
-  const { staff } = useAuth()
-  const businessId = useActiveBusinessId(staff)
+  const { session } = useAuth()
+  const { activeStaff, businessId, loading: activeStaffLoading } = useActiveStaff()
   const { loading: businessLoading } = useBusiness()
   const [enabled, setEnabled] = useState(false)
   const [,setLoading] = useState(true)
@@ -42,9 +42,11 @@ export function useFeatureFlag(key: string): boolean {
     setLoading(true)
 
     const checkFlag = async () => {
-      if (businessLoading) return
-      // If no auth yet, assume disabled
-      if (!staff || !businessId) {
+      if (businessLoading || activeStaffLoading) return
+      // Feature flags are business-scoped, not tied to the user's home staff row.
+      // Organization-scope users may have no direct staff identity in the
+      // selected business; they receive the non-beta/global flag result only.
+      if (!session?.user?.id || !businessId) {
         setEnabled(false)
         setLoading(false)
         return
@@ -55,7 +57,7 @@ export function useFeatureFlag(key: string): boolean {
         const { data, error } = await supabase.rpc('resolve_feature_flag', {
           p_key: key,
           p_business_id: businessId,
-          p_is_beta: staff.is_beta_tester ?? false,
+          p_is_beta: activeStaff?.is_beta_tester ?? false,
         })
 
         if (error) {
@@ -77,7 +79,7 @@ export function useFeatureFlag(key: string): boolean {
     return () => {
       cancelled = true
     }
-  }, [key, businessId, businessLoading, staff?.is_beta_tester])
+  }, [key, businessId, businessLoading, activeStaffLoading, activeStaff?.is_beta_tester, session?.user?.id])
 
   return enabled
 }
@@ -86,8 +88,8 @@ export function useFeatureFlag(key: string): boolean {
  * Hook to check multiple feature flags at once
  */
 export function useFeatureFlags(keys: string[]): Record<string, boolean> {
-  const { staff } = useAuth()
-  const businessId = useActiveBusinessId(staff)
+  const { session } = useAuth()
+  const { activeStaff, businessId, loading: activeStaffLoading } = useActiveStaff()
   const { loading: businessLoading } = useBusiness()
   const [flags, setFlags] = useState<Record<string, boolean>>(
     Object.fromEntries(keys.map((k) => [k, false]))
@@ -100,8 +102,8 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     setLoading(true)
 
     const checkFlags = async () => {
-      if (businessLoading) return
-      if (!staff || !businessId) {
+      if (businessLoading || activeStaffLoading) return
+      if (!session?.user?.id || !businessId) {
         setFlags(Object.fromEntries(keys.map((k) => [k, false])))
         setLoading(false)
         return
@@ -114,7 +116,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
             supabase.rpc('resolve_feature_flag', {
               p_key: key,
               p_business_id: businessId,
-              p_is_beta: staff.is_beta_tester ?? false,
+              p_is_beta: activeStaff?.is_beta_tester ?? false,
             }).then(({ data, error }) => ({ key, enabled: error ? false : !!data }))
           )
         )
@@ -141,7 +143,7 @@ export function useFeatureFlags(keys: string[]): Record<string, boolean> {
     return () => {
       cancelled = true
     }
-  }, [businessId, businessLoading, staff?.is_beta_tester])
+  }, [businessId, businessLoading, activeStaffLoading, activeStaff?.is_beta_tester, session?.user?.id])
 
   return flags
 }
