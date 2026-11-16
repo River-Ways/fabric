@@ -87,6 +87,7 @@ ALTER TABLE leave_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE stock_movements ENABLE ROW LEVEL SECURITY;
 
 -- Projects: same business
+DROP POLICY IF EXISTS "Projects same business" ON projects;
 CREATE POLICY "Projects same business"
   ON projects FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
