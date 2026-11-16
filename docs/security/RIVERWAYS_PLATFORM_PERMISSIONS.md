@@ -21,7 +21,8 @@ The SQL permission function is the source of truth. Unknown permission keys retu
 
 - Grants are attached to `auth.users.id`, not email strings, tenant roles, or account labels.
 - A target must already be in the explicit River Ways operator allowlist.
-- Grant/revoke RPCs are service-role-only. The caller must supply a reason; each operation records an audit row.
+- Grant/revoke RPCs are service-role-only and require the acting user ID. That actor must already hold an active platform-owner grant; each operation records the actor and a mandatory reason in the audit trail.
+- Bootstrap the first owner only through a separately reviewed control-plane operation that inserts both the initial grant and its audit row. The migration intentionally does not nominate or auto-promote anyone.
 - The last active `platform_owner` grant cannot be revoked.
 - No role is auto-granted by this migration. Initial owner provisioning is a separate, reviewed control-plane action; until it occurs, every permission check fails closed.
 - Do not expose the grant tables to browser clients or promote the broad legacy admin gate into a sensitive permission.
