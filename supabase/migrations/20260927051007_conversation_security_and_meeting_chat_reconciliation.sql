@@ -55,6 +55,7 @@ drop policy if exists meeting_chat_insert_member on public.meeting_chat_messages
 drop policy if exists meeting_chat_update_own on public.meeting_chat_messages;
 drop policy if exists meeting_chat_delete_own on public.meeting_chat_messages;
 
+DROP POLICY IF EXISTS meeting_chat_member_select ON public.meeting_chat_messages;
 create policy meeting_chat_member_select on public.meeting_chat_messages for select to authenticated
 using (exists (
   select 1 from public.meeting_participants mp join public.staff s on s.id=mp.staff_id
