@@ -189,6 +189,15 @@ begin
                    and revoked_at is null) then
     raise exception 'actor must hold an active platform_owner grant' using errcode = '42501';
   end if;
+  if not exists (
+    select 1
+    from auth.users u
+    join public.riverways_admins a on lower(a.email) = lower(u.email)
+    where u.id = p_actor_user_id
+  ) then
+    raise exception 'actor must remain an explicitly allowlisted River Ways operator'
+      using errcode = '42501';
+  end if;
 
   if p_role_key = 'platform_owner' then
     perform 1 from public.riverways_platform_role_grants
