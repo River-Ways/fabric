@@ -77,6 +77,13 @@ def compute(results: dict[str, dict]) -> dict:
             tracked.append(entry)
 
     total = len(results)
+    if total == 0:
+        # An empty or misconfigured rule set must never produce a green gate.
+        blocking_unknown.append({
+            "rule": "governance.no_rules_executed",
+            "severity": "P0",
+            "summary": "No governance rules were executed",
+        })
     score = round(100.0 * passed / total, 1) if total else 0.0
     approved = not blocking_failures and not blocking_unknown
     reasons = (
