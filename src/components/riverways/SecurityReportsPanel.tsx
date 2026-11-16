@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, ShieldAlert } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
-type Report = { id:string; reporter_name:string; reporter_email:string; category:string; title:string; description:string; affected_url:string|null; reproduction_steps:string|null; status:string; severity:string; assigned_to:string|null; created_at:string }
+type Report = { id:string; reporter_name:string; reporter_email:string; category:string; title:string; description:string; affected_url:string|null; reproduction_steps:string|null; status:string; severity:string; assigned_to:string|null; notification_state:string; notified_at:string|null; created_at:string }
 const statuses = ['submitted','triaged','investigating','needs_reporter','resolved','closed']
 const severities = ['untriaged','low','medium','high','critical']
 
@@ -46,7 +46,7 @@ export default function SecurityReportsPanel() {
     {busy && <p className="text-sm text-slate-400">Loading…</p>}
     {!busy && reports.length===0 && <div className="rounded-xl border border-white/10 p-6 text-sm text-slate-400"><ShieldAlert className="mb-2" />No reports received.</div>}
     {reports.map(report=><article key={report.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wider text-slate-500">{report.category} · {new Date(report.created_at).toLocaleString()}</p><h3 className="mt-1 font-semibold text-white">{report.title}</h3><p className="mt-1 text-xs text-slate-400">{report.reporter_name} · {report.reporter_email}</p></div><code className="text-xs text-slate-500">{report.id}</code></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wider text-slate-500">{report.category} · {new Date(report.created_at).toLocaleString()}</p><h3 className="mt-1 font-semibold text-white">{report.title}</h3><p className="mt-1 text-xs text-slate-400">{report.reporter_name} · {report.reporter_email}</p></div><div className="text-right"><code className="block text-xs text-slate-500">{report.id}</code><span className={`mt-1 inline-block rounded-full px-2 py-1 text-[10px] uppercase tracking-wide ${report.notification_state === 'sent' ? 'bg-emerald-500/10 text-emerald-300' : report.notification_state === 'failed' ? 'bg-red-500/10 text-red-300' : 'bg-amber-500/10 text-amber-300'}`}>Alert {report.notification_state}</span></div></div>
       <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-300">{report.description}</p>
       {report.affected_url && <p className="mt-3 break-all text-xs text-slate-400">Affected URL: {report.affected_url}</p>}
       {report.reproduction_steps && <details className="mt-3 text-sm"><summary className="cursor-pointer text-slate-300">Reproduction steps</summary><p className="mt-2 whitespace-pre-wrap text-slate-400">{report.reproduction_steps}</p></details>}
