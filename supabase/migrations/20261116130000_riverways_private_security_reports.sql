@@ -13,6 +13,8 @@ create table if not exists public.riverways_security_reports (
   status text not null default 'submitted' check (status in ('submitted','triaged','investigating','resolved','closed','needs_reporter')),
   severity text not null default 'untriaged' check (severity in ('untriaged','low','medium','high','critical')),
   assigned_to uuid null references auth.users(id) on delete set null,
+  notification_state text not null default 'pending' check (notification_state in ('pending','sent','failed')),
+  notified_at timestamptz null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   resolved_at timestamptz null
@@ -72,7 +74,7 @@ begin
   from (
     select id, reporter_name, reporter_email, category, title, description,
            affected_url, reproduction_steps, status, severity, assigned_to,
-           created_at, updated_at, resolved_at
+           notification_state, notified_at, created_at, updated_at, resolved_at
     from public.riverways_security_reports
     order by created_at desc
     limit p_limit
