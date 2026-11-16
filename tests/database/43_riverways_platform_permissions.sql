@@ -16,6 +16,7 @@ select set_config('riverways.test.owner_one', :'owner_one', false);
 select set_config('riverways.test.owner_two', :'owner_two', false);
 select set_config('riverways.test.finance_user', :'finance_user', false);
 select set_config('riverways.test.allowlisted_ungranted', :'allowlisted_ungranted', false);
+select set_config('riverways.test.outsider', :'outsider', false);
 
 insert into auth.users(id,email) values
   (:'owner_one','platform-owner-one@riverways.test'),
@@ -87,7 +88,22 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $$;
+end $;
+
+-- Even a valid owner cannot grant a platform role to a non-allowlisted target.
+do $
+begin
+  begin
+    perform public.riverways_grant_platform_role(
+      current_setting('riverways.test.outsider')::uuid,
+      'auditor', 'non-allowlisted target attempt',
+      current_setting('riverways.test.owner_one')::uuid
+    );
+    raise exception 'non-allowlisted target unexpectedly received a platform role';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $;
 
 -- Owner grants finance role; the permission matrix is role-specific.
 select public.riverways_grant_platform_role(:'finance_user', 'finance_admin',
