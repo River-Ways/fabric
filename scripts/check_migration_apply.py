@@ -47,6 +47,7 @@ def apply_migrations() -> dict[str, str]:
                 "-v",
                 "ON_ERROR_STOP=1",
                 "-q",
+                "--single-transaction",
                 "-f",
                 str(path),
             ],
@@ -119,14 +120,57 @@ def assert_fresh_database() -> None:
         raise SystemExit(1)
 
 
+def selftest() -> int:
+    """Prove every migration file is applied atomically by the rehearsal runner."""
+    import tempfile
+    from unittest.mock import patch
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / "001_first.sql").write_text("SELECT 1;")
+        (root / "002_second.sql").write_text("SELECT 2;")
+        commands: list[list[str]] = []
+
+        def fake_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+        with patch.object(sys.modules[__name__], "MIGRATIONS", root), patch.object(
+            subprocess, "run", side_effect=fake_run
+        ):
+            failures = apply_migrations()
+
+        if failures:
+            print(f"FAIL: unexpected migration failures: {failures}", file=sys.stderr)
+            return 1
+        if len(commands) != 2:
+            print(f"FAIL: expected 2 migration invocations, got {len(commands)}", file=sys.stderr)
+            return 1
+        for command in commands:
+            if "--single-transaction" not in command:
+                print(f"FAIL: migration invocation is not atomic: {command}", file=sys.stderr)
+                return 1
+            if "-f" not in command or not command[command.index("-f") + 1].endswith(".sql"):
+                print(f"FAIL: migration file argument missing: {command}", file=sys.stderr)
+                return 1
+
+    print("PASS: each migration file is executed in its own PostgreSQL transaction.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selftest", action="store_true",
+                        help="verify the migration runner uses one transaction per file")
     parser.add_argument(
         "--write-baseline",
         action="store_true",
         help="Record the current failures as the accepted baseline.",
     )
     args = parser.parse_args()
+
+    if args.selftest:
+        return selftest()
 
     if not MIGRATIONS.is_dir():
         print(f"No migrations directory at {MIGRATIONS}")
