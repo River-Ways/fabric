@@ -198,6 +198,8 @@ begin
     select id, actor_user_id, action, before_value, after_value, reason, occurred_at
     from public.riverways_security_report_actions
     where report_id = p_report_id
+    order by occurred_at desc
+    limit 200
   ) a;
   return v_result;
 end;
