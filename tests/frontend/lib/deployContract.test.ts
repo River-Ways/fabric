@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { getStaticMarketingArtifactPaths } from '../../../scripts/lib/marketing-routes.mjs'
 
 const read = (p: string) => readFileSync(resolve(p), 'utf8')
 
@@ -70,12 +71,27 @@ describe('deployment contract', () => {
   })
 
   describe('the deploy artifact is verified before it is published', () => {
+    it('fails closed when the Worker route declaration is missing or duplicated', () => {
+      expect(() => getStaticMarketingArtifactPaths('export default {}')).toThrow(/route set was not found/)
+      expect(() => getStaticMarketingArtifactPaths(
+        "const STATIC_MARKETING_PAGES = new Set([ '/pricing', '/pricing' ])",
+      )).toThrow(/duplicate static marketing routes/)
+    })
+
     it('the build verifier checks bundle configuration, not just index.html', () => {
       const script = read('scripts/verify-cloudflare-build.mjs')
       expect(script).toContain('inspectBundle')
       expect(script).toContain('bundleProblems')
-      // The marketing routes the Worker rewrites to `<page>/index.html`.
-      expect(script).toContain('dist/pricing/index.html')
+      // The Worker owns the route set; build verification derives artifacts
+      // from it so a new route cannot silently escape the deploy gate.
+      const worker = read('cloudflare/worker.ts')
+      const pages = getStaticMarketingArtifactPaths(worker)
+      expect(pages).toContain('dist/marketing/index.html')
+      expect(pages).toContain('dist/pricing/index.html')
+      expect(pages).toContain('dist/answers/who-is-avenize-for/index.html')
+      expect(new Set(pages).size).toBe(pages.length)
+      expect(script).toContain("readFile('cloudflare/worker.ts'")
+      expect(script).toContain('getStaticMarketingArtifactPaths')
       expect(script).toContain('dist/robots.txt')
     })
 
