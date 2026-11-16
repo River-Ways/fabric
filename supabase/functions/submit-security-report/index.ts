@@ -142,11 +142,17 @@ serve(async (req) => {
     console.error('Security report notification creation failed')
     notificationState = 'failed'
   }
-  const { error: notificationUpdateError } = await supabase
-    .from('riverways_security_reports')
-    .update({ notification_state: notificationState, notified_at: notificationState === 'created' ? new Date().toISOString() : null })
-    .eq('id', data.id)
-  if (notificationUpdateError) console.error('Security report notification state update failed')
+  try {
+    const { error: notificationUpdateError } = await supabase
+      .from('riverways_security_reports')
+      .update({ notification_state: notificationState, notified_at: notificationState === 'created' ? new Date().toISOString() : null })
+      .eq('id', data.id)
+    if (notificationUpdateError) console.error('Security report notification state update failed')
+  } catch {
+    // The report is committed already; keep the receipt reliable if alert
+    // bookkeeping is temporarily unavailable.
+    console.error('Security report notification state update failed')
+  }
 
   return json({ receipt_id: data.id }, 202, corsOrigin)
 })
