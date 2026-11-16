@@ -10,6 +10,7 @@ Each check returns a CheckResult:
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -128,6 +129,13 @@ def check_engineering_change_contract() -> CheckResult:
             "python3 scripts/governance/avenize_governance.py engineering",
         ),
     }
+    required_workflow_steps = {
+        "Test change-contract validator": "python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'",
+        "Require risk, customer impact, compatibility, verification and recovery": "python3 scripts/check_pr_change_contract.py",
+        "Test repository engineering governance contract": "python3 -m unittest discover -s tests -p 'test_engineering_governance.py'",
+        "Enforce repository engineering governance contract": "python3 scripts/governance/avenize_governance.py engineering",
+    }
+
     missing = []
     incomplete = []
     for relative, markers in required.items():
@@ -140,6 +148,31 @@ def check_engineering_change_contract() -> CheckResult:
         except OSError as exc:
             incomplete.append({"file": relative, "error": str(exc)})
             continue
+        if relative == ".github/workflows/ci.yml":
+            # Comments must never satisfy a release-control requirement.
+            active_lines = [
+                line for line in content.splitlines()
+                if not line.lstrip().startswith("#")
+            ]
+            active_content = "\\n".join(active_lines)
+            step_matches = list(re.finditer(
+                r"(?m)^\\s*-\\s+name:\\s*(.+?)\\s*$",
+                active_content,
+            ))
+            active_steps = {}
+            for index, match in enumerate(step_matches):
+                name = match.group(1).strip().strip("'\\\"")
+                end = step_matches[index + 1].start() if index + 1 < len(step_matches) else len(active_content)
+                active_steps[name] = active_content[match.end():end]
+
+            missing_steps = []
+            for step_name, command in required_workflow_steps.items():
+                body = active_steps.get(step_name, "")
+                if "run:" not in body or command not in body:
+                    missing_steps.append({"step": step_name, "command": command})
+            if missing_steps:
+                incomplete.append({"file": relative, "missing_active_steps": missing_steps})
+
         absent = [marker for marker in markers if marker not in content]
         if absent:
             incomplete.append({"file": relative, "missing_markers": absent})
