@@ -168,7 +168,7 @@ SET search_path = pg_catalog, public, pg_temp;
 
 -- This function now requires auth.uid(); do not leave the former service-role
 -- execution grant in place.
-REVOKE ALL ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) FROM PUBLIC, service_role;
+REVOKE ALL ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.save_transcript(uuid, text, text, integer, jsonb, text, text[]) TO authenticated;
 
 DO $verify$
