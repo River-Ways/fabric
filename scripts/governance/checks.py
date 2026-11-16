@@ -460,23 +460,46 @@ def check_edge_source_integrity() -> CheckResult:
     bad_frontend = [ f for f in frontend if f not in manifest_dirs ]
     if bad_frontend:
         return CheckResult("FAIL", "P1", True, {"frontend_referenced_without_source": bad_frontend})
-    plan = _load_json( ROOT / "governance" / "edge_deployment_plan.json" )
-    if isinstance( plan, dict ):
-        for key in ("deployed", "missing"):
-            entries = plan.get( key , [] )
-            names = []
-            if isinstance( entries, list ):
-                for e in entries:
-                    nm = str( e.get( "name" ) )
-                    if nm:
-                        names.append( nm )
-            orphaned = []
-            for nm in names:
-                if nm not in source_dirs:
-                    orphaned.append( nm )
-            orphaned.sort()
-            if orphaned:
-                return CheckResult("FAIL", "P1", True, {key + "_without_source": orphaned})
+    plan_path = ROOT / "governance" / "edge_deployment_plan.json"
+    plan = _load_json(plan_path)
+    if not isinstance(plan, dict):
+        return CheckResult(
+            "FAIL", "P1", True,
+            {"invalid_or_missing": "governance/edge_deployment_plan.json"},
+        )
+
+    # Keep source for every function in the deployment inventory, including
+    # legacy extras explicitly held from deletion pending a human decision.
+    malformed_entries = []
+    orphaned_by_group = {}
+    for key in ("deployed", "missing", "legacy_extra"):
+        entries = plan.get(key)
+        if not isinstance(entries, list):
+            malformed_entries.append({"group": key, "reason": "expected an array"})
+            continue
+        orphaned = []
+        for index, entry in enumerate(entries):
+            if not isinstance(entry, dict) or not isinstance(entry.get("name"), str) or not entry["name"].strip():
+                malformed_entries.append({
+                    "group": key,
+                    "index": index,
+                    "reason": "entry must contain a non-empty string name",
+                })
+                continue
+            name = entry["name"].strip()
+            if name not in source_dirs:
+                orphaned.append(name)
+        if orphaned:
+            orphaned_by_group[key] = sorted(orphaned)
+
+    if malformed_entries or orphaned_by_group:
+        return CheckResult(
+            "FAIL", "P1", True,
+            {
+                "malformed_deployment_plan_entries": malformed_entries,
+                "deployment_entries_without_source": orphaned_by_group,
+            },
+        )
     return CheckResult("PASS", detail={"edge_functions": len( source_dirs ) } )
 def check_supabase_manifests() -> CheckResult:
     targets = [
