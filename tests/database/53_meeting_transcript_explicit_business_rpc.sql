@@ -90,12 +90,12 @@ BEGIN
     (v_other_staff,v_other_biz,v_other_owner,'Transcript Other Owner','Transcript Other Owner','transcript.other-owner@probe.test','owner','owner',true,true)
   ON CONFLICT (id) DO NOTHING;
 
-  INSERT INTO public.meetings(id,business_id,staff_id,title,date,start_time,transcript_status)
+  INSERT INTO public.meetings(id,business_id,staff_id,created_by,title,date,start_time,transcript_status)
   VALUES
-    (v_host_meeting,v_biz,v_host_staff,'Host transcript access',CURRENT_DATE,TIME '09:00','processing'),
-    (v_joined_meeting,v_biz,v_host_staff,'Joined participant access',CURRENT_DATE,TIME '10:00','processing'),
-    (v_removed_meeting,v_biz,v_host_staff,'Removed participant denied',CURRENT_DATE,TIME '11:00','processing'),
-    (v_cross_tenant_meeting,v_other_biz,v_other_staff,'Cross tenant denied',CURRENT_DATE,TIME '12:00','processing')
+    (v_host_meeting,v_biz,v_host_staff,v_host_staff,'Host transcript access',CURRENT_DATE,TIME '09:00','processing'),
+    (v_joined_meeting,v_biz,v_host_staff,v_host_staff,'Joined participant access',CURRENT_DATE,TIME '10:00','processing'),
+    (v_removed_meeting,v_biz,v_host_staff,v_host_staff,'Removed participant denied',CURRENT_DATE,TIME '11:00','processing'),
+    (v_cross_tenant_meeting,v_other_biz,v_other_staff,v_other_staff,'Cross tenant denied',CURRENT_DATE,TIME '12:00','processing')
   ON CONFLICT (id) DO UPDATE SET transcript_status='processing';
 
   INSERT INTO public.meeting_participants(meeting_id,staff_id,user_id,role,status)
