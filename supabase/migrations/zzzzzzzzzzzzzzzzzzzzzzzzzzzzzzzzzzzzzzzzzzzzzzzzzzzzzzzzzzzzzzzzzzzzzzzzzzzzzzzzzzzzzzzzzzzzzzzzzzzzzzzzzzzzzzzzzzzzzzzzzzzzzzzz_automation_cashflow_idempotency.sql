@@ -885,6 +885,117 @@ $automation_health$;
 REVOKE ALL ON FUNCTION public.automation_health(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.automation_health(uuid) TO authenticated;
 
+-- The DLQ health endpoint is also documented as owner-gated. The historical
+-- implementation checked membership only and had no fixed search_path.
+CREATE OR REPLACE FUNCTION public.automation_health_with_dlq(p_business_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $automation_health_dlq$
+DECLARE
+  v_summary jsonb;
+  v_dead_lettered jsonb;
+BEGIN
+  IF p_business_id IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM public.get_current_staff() cs
+    WHERE cs.business_id = p_business_id
+      AND cs.role = 'owner'
+  ) THEN
+    RETURN jsonb_build_object('authorized', false);
+  END IF;
+
+  SELECT jsonb_build_object(
+    'total_failed', count(*) FILTER (WHERE ar.status = 'failed'),
+    'total_retried', count(*) FILTER (WHERE ar.retry_count > 0 AND ar.status = 'success'),
+    'dead_lettered_count', count(*) FILTER (WHERE ar.dead_lettered = true),
+    'avg_retries_to_success',
+      COALESCE(ROUND(AVG(ar.retry_count) FILTER (WHERE ar.status = 'success' AND ar.retry_count > 0), 1), 0)
+  ) INTO v_summary
+  FROM public.automation_runs ar
+  JOIN public.automations a ON a.id = ar.automation_id
+  WHERE a.business_id = p_business_id;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.executed_at DESC), '[]'::jsonb)
+    INTO v_dead_lettered
+  FROM (
+    SELECT ar.id, a.name AS automation_name, ar.error_message, ar.retry_count,
+           ar.executed_at, ar.last_attempted_at
+    FROM public.automation_runs ar
+    JOIN public.automations a ON a.id = ar.automation_id
+    WHERE a.business_id = p_business_id
+      AND ar.dead_lettered = true
+    ORDER BY ar.executed_at DESC
+    LIMIT 20
+  ) t;
+
+  RETURN jsonb_build_object(
+    'authorized', true,
+    'summary', v_summary,
+    'dead_lettered', v_dead_lettered
+  );
+END;
+$automation_health_dlq$;
+
+REVOKE ALL ON FUNCTION public.automation_health_with_dlq(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.automation_health_with_dlq(uuid) TO authenticated;
+
+-- Revival is a privileged owner operation. Derive the tenant from the run,
+-- lock only a genuinely dead-lettered run, and never let a member revive it.
+CREATE OR REPLACE FUNCTION public.revive_dead_lettered_automation(p_run_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $revive_dead_lettered$
+DECLARE
+  v_business_id uuid;
+  v_automation_enabled boolean;
+  v_updated integer;
+BEGIN
+  SELECT a.business_id, a.enabled
+    INTO v_business_id, v_automation_enabled
+  FROM public.automation_runs ar
+  JOIN public.automations a ON a.id = ar.automation_id
+  WHERE ar.id = p_run_id
+    AND ar.dead_lettered = true
+  FOR UPDATE OF ar;
+
+  IF NOT FOUND OR v_automation_enabled IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Enabled dead-lettered automation run not found'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.get_current_staff() cs
+    WHERE cs.business_id = v_business_id
+      AND cs.role = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'Only a business owner may revive a dead-lettered automation'
+      USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.automation_runs
+     SET dead_lettered = false,
+         retry_count = 0,
+         next_retry_at = now(),
+         error_message = NULL
+   WHERE id = p_run_id
+     AND dead_lettered = true;
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 1 THEN
+    RAISE EXCEPTION 'Dead-lettered automation run changed during revival'
+      USING ERRCODE = '40001';
+  END IF;
+END;
+$revive_dead_lettered$;
+
+REVOKE ALL ON FUNCTION public.revive_dead_lettered_automation(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.revive_dead_lettered_automation(uuid) TO authenticated;
+
 -- run_due_automations() was created SECURITY DEFINER in the legacy scheduler
 -- migration without revoking PostgreSQL's default PUBLIC EXECUTE grant. Retire
 -- the callable entry point as well as its cron job; the function owner can still
@@ -1144,6 +1255,8 @@ DECLARE
   v_cron_job_table regclass;
   v_legacy_executor_callable boolean;
   v_automation_health text;
+  v_automation_health_dlq text;
+  v_revive_dead_lettered text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
@@ -1213,6 +1326,20 @@ BEGIN
      OR has_function_privilege('anon', 'public.automation_health(uuid)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.automation_health(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'automation_health must be search-path pinned, owner-only, and authenticated-callable only';
+  END IF;
+
+  v_automation_health_dlq := pg_get_functiondef('public.automation_health_with_dlq(uuid)'::regprocedure);
+  v_revive_dead_lettered := pg_get_functiondef('public.revive_dead_lettered_automation(uuid)'::regprocedure);
+  IF position('SET search_path' IN v_automation_health_dlq) = 0
+     OR position('cs.role = ''owner''' IN v_automation_health_dlq) = 0
+     OR position('SET search_path' IN v_revive_dead_lettered) = 0
+     OR position('cs.role = ''owner''' IN v_revive_dead_lettered) = 0
+     OR position('ar.dead_lettered = true' IN v_revive_dead_lettered) = 0
+     OR has_function_privilege('anon', 'public.automation_health_with_dlq(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.revive_dead_lettered_automation(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.automation_health_with_dlq(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.revive_dead_lettered_automation(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'DLQ health/revival functions must be owner-gated and search-path pinned';
   END IF;
 
   v_legacy_executor_callable :=
