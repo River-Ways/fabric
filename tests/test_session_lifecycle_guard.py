@@ -26,6 +26,18 @@ class SignOutScopeScannerTests(unittest.TestCase):
         source = "client.auth.signOut(\n  {}\n);"
         self.assertEqual(find_unscoped_sign_outs(source), [1])
 
+    def test_comment_examples_are_not_treated_as_executable_calls(self):
+        source = "// client.auth.signOut() is intentionally not called here\n"
+        self.assertEqual(find_unscoped_sign_outs(source), [])
+
+    def test_string_examples_are_not_treated_as_executable_calls(self):
+        source = 'const docs = ".signOut() must specify scope";'
+        self.assertEqual(find_unscoped_sign_outs(source), [])
+
+    def test_unscoped_call_is_not_hidden_by_comment_text(self):
+        source = "client.auth.signOut({ /* scope: local */ });"
+        self.assertEqual(find_unscoped_sign_outs(source), [1])
+
 
 if __name__ == "__main__":
     unittest.main()
