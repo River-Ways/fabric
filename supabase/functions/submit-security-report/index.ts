@@ -115,23 +115,32 @@ serve(async (req) => {
 
   // Reuse Avenize's existing in-app notification rail. Never include report
   // contents or reporter identity in the notification payload.
-  const { data: recipients, error: recipientError } = await supabase
-    .rpc('riverways_security_report_notification_recipients')
   let notificationState: 'pending' | 'created' | 'failed' = 'pending'
-  if (!recipientError && recipients?.length) {
-    const uniqueRecipients = [...new Set(recipients.map((row: { user_id: string }) => row.user_id))]
-    const deliveries = await Promise.all(uniqueRecipients.map((userId: string) =>
-      supabase.rpc('riverways_create_security_report_notification', {
-        p_user_id: userId,
-        p_report_id: data.id,
-      })
-    ))
-    notificationState = deliveries.every(delivery => !delivery.error && typeof delivery.data === 'string') ? 'created' : 'failed'
-  } else if (recipientError) {
-    console.error('Security report recipient lookup failed')
+  try {
+    const { data: recipients, error: recipientError } = await supabase
+      .rpc('riverways_security_report_notification_recipients')
+    if (recipientError) {
+      console.error('Security report recipient lookup failed')
+      notificationState = 'failed'
+    } else if (recipients?.length) {
+      const uniqueRecipients = [...new Set(recipients.map((row: { user_id: string }) => row.user_id))]
+      const deliveries = await Promise.allSettled(uniqueRecipients.map((userId: string) =>
+        supabase.rpc('riverways_create_security_report_notification', {
+          p_user_id: userId,
+          p_report_id: data.id,
+        })
+      ))
+      notificationState = deliveries.every(delivery =>
+        delivery.status === 'fulfilled' && !delivery.value.error && typeof delivery.value.data === 'string'
+      ) ? 'created' : 'failed'
+    } else {
+      console.error('No active security report recipients are provisioned')
+    }
+  } catch {
+    // The report is already persisted. A notification outage must not turn a
+    // successful submission into an ambiguous client-side failure.
+    console.error('Security report notification creation failed')
     notificationState = 'failed'
-  } else {
-    console.error('No active security report recipients are provisioned')
   }
   const { error: notificationUpdateError } = await supabase
     .from('riverways_security_reports')
