@@ -132,5 +132,39 @@ serve(async (req) => {
     console.error('Security report persistence failed')
     return json({ error: 'Your report could not be saved. Please try again later.' }, 503, corsOrigin)
   }
+
+  // Reuse Avenize's existing in-app notification rail. Never include report
+  // contents or reporter identity in the notification payload.
+  const { data: recipients, error: recipientError } = await supabase
+    .from('riverways_platform_role_grants')
+    .select('user_id')
+    .in('role_key', ['platform_owner', 'security_admin'])
+    .is('revoked_at', null)
+  let notificationState: 'pending' | 'sent' | 'failed' = 'pending'
+  if (!recipientError && recipients?.length) {
+    const uniqueRecipients = [...new Set(recipients.map((row: { user_id: string }) => row.user_id))]
+    const deliveries = await Promise.all(uniqueRecipients.map((userId: string) =>
+      supabase.rpc('send_notification', {
+        p_user_id: userId,
+        p_type: 'system',
+        p_title: 'New confidential security report',
+        p_body: 'A vulnerability report is waiting in the restricted River Ways security queue.',
+        p_data: { report_id: data.id, action_url: '/riverways-admin?tab=security' },
+        p_priority: 'high',
+      })
+    ))
+    notificationState = deliveries.every(delivery => !delivery.error) ? 'sent' : 'failed'
+  } else if (recipientError) {
+    console.error('Security report recipient lookup failed')
+    notificationState = 'failed'
+  } else {
+    console.error('No active security report recipients are provisioned')
+  }
+  const { error: notificationUpdateError } = await supabase
+    .from('riverways_security_reports')
+    .update({ notification_state: notificationState, notified_at: notificationState === 'sent' ? new Date().toISOString() : null })
+    .eq('id', data.id)
+  if (notificationUpdateError) console.error('Security report notification state update failed')
+
   return json({ receipt_id: data.id }, 202, corsOrigin)
 })
