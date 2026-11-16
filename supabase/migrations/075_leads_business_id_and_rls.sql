@@ -33,6 +33,7 @@ DROP POLICY IF EXISTS "Users can update assigned leads" ON leads;
 -- Public insert: anonymous users can submit a lead for a specific business
 -- (business_id is provided by the public form). Platform-level leads
 -- (business_id NULL) are also allowed from the public marketing form.
+DROP POLICY IF EXISTS "leads_public_insert" ON leads;
 CREATE POLICY "leads_public_insert"
   ON leads FOR INSERT
   TO anon, authenticated
