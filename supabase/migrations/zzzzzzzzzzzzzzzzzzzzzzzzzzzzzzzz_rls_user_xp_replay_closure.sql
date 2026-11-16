@@ -7,34 +7,36 @@ BEGIN;
 
 ALTER TABLE public.user_xp ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Allow all on user_xp" ON public.user_xp;
-DROP POLICY IF EXISTS "XP own" ON public.user_xp;
-DROP POLICY IF EXISTS "Users can view their own XP" ON public.user_xp;
-DROP POLICY IF EXISTS "Users can update their own XP" ON public.user_xp;
-DROP POLICY IF EXISTS "Users can insert their own XP" ON public.user_xp;
-DROP POLICY IF EXISTS "Users can view own XP" ON public.user_xp;
-DROP POLICY IF EXISTS "Users can update own XP" ON public.user_xp;
-DROP POLICY IF EXISTS "Users can insert own XP" ON public.user_xp;
-DROP POLICY IF EXISTS "user_xp_own_select" ON public.user_xp;
-DROP POLICY IF EXISTS "user_xp_own_insert" ON public.user_xp;
-DROP POLICY IF EXISTS "user_xp_own_update" ON public.user_xp;
-DROP POLICY IF EXISTS "user_xp_own_delete" ON public.user_xp;
+DO $avenize_drop_user_xp_policies$
+DECLARE
+  v_policy record;
+BEGIN
+  FOR v_policy IN
+    SELECT policyname
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_xp'
+  LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.user_xp', v_policy.policyname);
+  END LOOP;
+END;
+$avenize_drop_user_xp_policies$;
 
 CREATE POLICY "user_xp_own_select"
-  ON public.user_xp FOR SELECT
+  ON public.user_xp FOR SELECT TO authenticated
   USING (user_id = auth.uid());
 
 CREATE POLICY "user_xp_own_insert"
-  ON public.user_xp FOR INSERT
+  ON public.user_xp FOR INSERT TO authenticated
   WITH CHECK (user_id = auth.uid());
 
 CREATE POLICY "user_xp_own_update"
-  ON public.user_xp FOR UPDATE
+  ON public.user_xp FOR UPDATE TO authenticated
   USING (user_id = auth.uid())
   WITH CHECK (user_id = auth.uid());
 
 CREATE POLICY "user_xp_own_delete"
-  ON public.user_xp FOR DELETE
+  ON public.user_xp FOR DELETE TO authenticated
   USING (user_id = auth.uid());
 
 
