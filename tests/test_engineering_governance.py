@@ -72,6 +72,32 @@ FIXTURES = {
 }
 
 
+class ContractManifestDeterminismTests(unittest.TestCase):
+    def test_git_inspection_failure_is_unknown_and_blocking(self) -> None:
+        with patch.object(
+            checks,
+            "_run",
+            side_effect=[(0, "generator completed"), (127, "command not found: git")],
+        ):
+            result = checks.check_contract_manifest_deterministic()
+        self.assertEqual(result.status, "UNKNOWN")
+        self.assertEqual(result.severity, "P1")
+        self.assertTrue(result.blocking)
+
+    def test_generated_contract_diff_fails_determinism_check(self) -> None:
+        with patch.object(
+            checks,
+            "_run",
+            side_effect=[
+                (0, "generator completed"),
+                (0, "2\\t1\\tsupabase/contract/production_contract.json"),
+            ],
+        ):
+            result = checks.check_contract_manifest_deterministic()
+        self.assertEqual(result.status, "FAIL")
+        self.assertTrue(result.blocking)
+
+
 class EdgeSourceIntegrityTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
