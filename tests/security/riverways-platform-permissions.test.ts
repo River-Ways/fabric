@@ -44,7 +44,11 @@ describe('River Ways platform permission boundaries', () => {
       expect(body).toContain('if not found then')
       expect(body).toContain('join public.riverways_admins a on lower(a.email) = lower(u.email)')
       expect(body).toContain('actor must remain an explicitly allowlisted River Ways operator')
+      expect(body).toContain('for share of u, a')
     }
+    const grant = functionBody(permissions, 'riverways_grant_platform_role')
+    expect(grant).toContain('where u.id = p_user_id')
+    expect(grant).toContain('target must already be an explicitly allowlisted River Ways operator')
   })
 
   it('prevents removal of the last active platform owner', () => {
