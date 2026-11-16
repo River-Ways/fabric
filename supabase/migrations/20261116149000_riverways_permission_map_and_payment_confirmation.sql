@@ -118,3 +118,7 @@ begin
   return jsonb_build_object('ok', true, 'business_id', v_request.business_id, 'plan_code', v_request.plan_code);
 end;
 $$ language plpgsql security definer set search_path = public, pg_temp;
+
+-- Sensitive SECURITY DEFINER RPCs must never inherit PUBLIC/anon execution.
+REVOKE ALL ON FUNCTION public.confirm_plan_payment(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.confirm_plan_payment(text) TO authenticated, service_role;
