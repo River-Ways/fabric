@@ -1,6 +1,6 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
-> **STALE GENERATED SNAPSHOT — DO NOT USE FOR ACCESS DECISIONS.** The generator now reports heuristic identity signals only and does not calculate effective PostgreSQL privileges. Regenerate this report from the current migration ledger and independently inspect the catalog before using it to make authorization decisions.
+> **STALE GENERATED SNAPSHOT — NOT PRIVILEGE EVIDENCE.** This report uses static migration-source heuristics to identify identity signals and explicit GRANT/REVOKE statements; it does not calculate PostgreSQL's effective privileges. Counts and classifications must be regenerated from the exact candidate tree, then checked against PostgreSQL 15 and 17 using the read-only catalog query in `tests/database/security_effective_rpc_privileges.sql`. Do not use the table below to approve or deny access until that evidence is produced and independently reviewed.
 
 - Functions scanned (latest definition): **421**
 - SECURITY DEFINER: **271**
