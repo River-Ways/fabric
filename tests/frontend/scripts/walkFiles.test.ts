@@ -43,6 +43,18 @@ describe('walkFiles', () => {
     await expect(walkFiles(root, (file) => file.endsWith('app.js'), { followSymlinks: true })).resolves.toHaveLength(2)
   })
 
+  it('prunes excluded directories without scanning their descendants', async () => {
+    root = await mkdtemp(join(tmpdir(), 'avenize-walk-skip-'))
+    await mkdir(join(root, 'included'))
+    await mkdir(join(root, 'excluded', 'nested'), { recursive: true })
+    await writeFile(join(root, 'included', 'app.js'), 'export {}')
+    await writeFile(join(root, 'excluded', 'nested', 'app.js'), 'export {}')
+
+    await expect(walkFiles(root, (file) => file.endsWith('app.js'), {
+      skipDirectory: (name) => name === 'excluded',
+    })).resolves.toHaveLength(1)
+  })
+
   it('ignores missing optional roots only when requested', async () => {
     root = join(tmpdir(), `avenize-missing-${Date.now()}`)
 
