@@ -254,6 +254,30 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_money_table_write_lockdown.sql
+      - name: Replay every migration atomically and verify security closures
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+        run: |
+          FAIL=0
+          for m in $(ls supabase/migrations/*.sql | sort); do
+            if psql -v ON_ERROR_STOP=1 --single-transaction -q -f "$m" >/tmp/replay-migration.log 2>&1; then
+              :
+            else
+              echo "REPLAY FAIL: $(basename "$m")"
+              cat /tmp/replay-migration.log
+              FAIL=1
+            fi
+          done
+          # Run security assertions even when unrelated legacy migrations fail,
+          # so a replay regression cannot hide behind the first migration error.
+          psql -v ON_ERROR_STOP=1 -f tests/database/49_user_xp_replay_lockdown.sql
+          if [ "$FAIL" -ne 0 ]; then
+            echo "FAIL: one or more migrations are not replay-safe"
+            exit 1
+          fi
 
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
