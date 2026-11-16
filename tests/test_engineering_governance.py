@@ -80,9 +80,12 @@ class EnforcementRegistryConsistencyTests(unittest.TestCase):
         (self.root / "governance").mkdir(parents=True)
         self.registry_path = self.root / "governance" / "enforcement-registry.json"
         self.root_patch = patch.object(checks, "ROOT", self.root)
+        self.governance_patch = patch.object(checks, "GOVERNANCE_DIR", self.root / "governance")
         self.root_patch.start()
+        self.governance_patch.start()
 
     def tearDown(self) -> None:
+        self.governance_patch.stop()
         self.root_patch.stop()
         self.temp.cleanup()
 
