@@ -348,6 +348,19 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '22023' THEN
     RAISE NOTICE 'PASS: incomplete automation provenance is rejected';
   END;
+
+  BEGIN
+    INSERT INTO public.cashflow_entries(
+      business_id,type,category,amount,date,source_automation_id,source_event_key
+    )
+    VALUES (
+      'f1000000-0000-8000-8000-000000000002','income','Automation',500,CURRENT_DATE,
+      'f1000000-0000-8000-8000-000000000013','wrong-action-type'
+    );
+    RAISE EXCEPTION 'TEST FAIL: non-cashflow automation was accepted as cashflow provenance';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: cashflow provenance requires add_to_cashflow action type';
+  END;
 END
 $tenant_guard$;
 
