@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS public.clients (
   UNIQUE (business_id, email)
 );
 ALTER TABLE public.clients ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "clients_business_select" ON public.clients;
 CREATE POLICY "clients_business_select" ON public.clients
   FOR SELECT USING (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE POLICY "clients_business_modify" ON public.clients
