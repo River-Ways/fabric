@@ -198,7 +198,7 @@ jobs:
         run: |
           FAIL=0
           for m in $(ls supabase/migrations/*.sql | sort); do
-            if psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f "$m" > /tmp/migration.log 2>&1; then
+            if psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 --single-transaction -f "$m" > /tmp/migration.log 2>&1; then
               echo "OK $(basename $m)"
             else
               echo "FAIL $(basename $m)"
