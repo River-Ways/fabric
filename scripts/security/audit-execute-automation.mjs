@@ -36,15 +36,17 @@ if ((source.match(/trigger_event:\s*\{\s*trigger,\s*payload:\s*executionPayload\
 
 if (!/if\s*\(!resolution\.membership\.id\)/.test(source)) failures.push('manual runs must require a direct staff identity, not organization-only access')
 if (!/resolveActiveAutomationRecipient/.test(source)) failures.push('automation recipients must resolve canonical tenant-scoped staff and user identities')
+if (!/assignee_id:\s*assignee\.id/.test(source)) failures.push('task assignments must persist the resolved tenant-scoped staff id')
+if (!/from\(['"]channel_members['"]\)[\s\S]*?eq\(['"]staff_id['"],\s*automation\.created_by\)/.test(source)) failures.push('chat posting must prove the automation owner belongs to the selected channel')
 if (!/\.not\(['"]active['"],\s*['"]is['"],\s*false\)[\s\S]*?\.not\(['"]is_active['"],\s*['"]is['"],\s*false\)/.test(source)) failures.push('recipient checks must preserve NULL legacy flags and exclude explicit inactive memberships')
 if (!/notifications['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('notifications must use canonical recipient auth user id')
-if (!/recognition['"]\)\.insert\(\{\s*user_id:\s*recipient\.user_id/s.test(source)) failures.push('merit awards must use canonical recipient auth user id')
+if (!/from\(['"]merit_entries['"]\)\.insert\(\{[\s\S]*?staff_id:\s*recipient\.id[\s\S]*?business_id:\s*automation\.business_id/.test(source)) failures.push('merit awards must use the canonical staff identity and automation business')
 if (!/from\(['"]channels['"]\).*?eq\(['"]business_id['"],\s*automation\.business_id\)/s.test(source)) failures.push('chat channels must be tenant-bound')
-if (!/select\(['"]value['"]\)[\s\S]*?eq\(['"]business_id['"],\s*automation\.business_id\)/.test(source)) failures.push('deal value reads must be tenant-bound')
+if (!/rpc\(['"]apply_automation_deal_update['"],\s*\{[\s\S]*?p_business_id:\s*automation\.business_id/.test(source)) failures.push('deal updates must use the transactional RPC bound to the automation business')
 
 if (failures.length) {
   console.error('SECURITY: automation execution audit failed:')
   failures.forEach((failure) => console.error('- ' + failure))
   process.exit(1)
 }
-console.log('SECURITY: automation execution audit passed — one tenant-bound manual automation and verified actor payload.')
+console.log('SECURITY: automation execution audit passed — tenant-bound automation actions, canonical recipient identities, and verified actor payload.')
