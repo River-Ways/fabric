@@ -31,6 +31,8 @@ describe("River Ways platform role management edge boundary", () => {
     expect(edge).toContain("UUID.test(targetUserId)");
     expect(edge).toContain("reason.length < 8 || reason.length > 1000");
     expect(edge).toContain("declaredLength > 4096");
+    expect(edge).toContain("readLimitedBody(req, 4096)");
+    expect(edge).toContain("await reader.cancel()");
     expect(edge).toContain("payload_too_large");
     expect(edge).toContain('action !== "grant" && action !== "revoke"');
   });
