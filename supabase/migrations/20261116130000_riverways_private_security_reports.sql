@@ -81,7 +81,7 @@ begin
   ) q;
   return v_result;
 end;
-$$$;
+$$;
 
 create or replace function public.riverways_list_security_report_assignees()
 returns jsonb
@@ -178,7 +178,7 @@ begin
    where id = p_report_id;
   return true;
 end;
-$$$;
+$$;
 
 create or replace function public.riverways_security_report_history(p_report_id uuid)
 returns jsonb
@@ -201,7 +201,7 @@ begin
   ) a;
   return v_result;
 end;
-$$$;
+$$;
 
 
 -- Service-role-only recipient resolver. Role grants are not sufficient by
