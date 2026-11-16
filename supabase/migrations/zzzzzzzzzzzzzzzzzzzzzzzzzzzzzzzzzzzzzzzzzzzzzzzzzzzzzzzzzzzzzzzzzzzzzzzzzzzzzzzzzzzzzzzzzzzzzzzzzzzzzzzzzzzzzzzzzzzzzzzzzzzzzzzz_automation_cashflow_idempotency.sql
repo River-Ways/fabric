@@ -26,6 +26,7 @@ SET search_path = pg_catalog, public, extensions, auth, pg_temp
 AS $function$
 DECLARE
   v_automation_business_id uuid;
+  v_automation_action_type text;
 BEGIN
   IF NEW.source_automation_id IS NULL AND NEW.source_event_key IS NULL THEN
     RETURN NEW;
@@ -39,14 +40,15 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  SELECT a.business_id
-    INTO v_automation_business_id
+  SELECT a.business_id, a.action_type
+    INTO v_automation_business_id, v_automation_action_type
   FROM public.automations a
   WHERE a.id = NEW.source_automation_id;
 
   IF v_automation_business_id IS NULL
-     OR v_automation_business_id <> NEW.business_id THEN
-    RAISE EXCEPTION 'Cashflow automation source does not belong to this business'
+     OR v_automation_business_id <> NEW.business_id
+     OR v_automation_action_type IS DISTINCT FROM 'add_to_cashflow' THEN
+    RAISE EXCEPTION 'Cashflow provenance must reference an add_to_cashflow automation in this business'
       USING ERRCODE = '42501';
   END IF;
 
@@ -1015,6 +1017,7 @@ DO $verify$
 DECLARE
   v_executor text;
   v_scheduler text;
+  v_cashflow_guard text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
@@ -1048,7 +1051,9 @@ BEGIN
 
   v_executor := pg_get_functiondef('public.execute_automation_action(uuid,jsonb)'::regprocedure);
   v_scheduler := pg_get_functiondef('public.execute_due_automations()'::regprocedure);
-  IF position('idempotency_key' IN v_executor) = 0
+  v_cashflow_guard := pg_get_functiondef('public.validate_cashflow_automation_source()'::regprocedure);
+  IF position('add_to_cashflow' IN v_cashflow_guard) = 0
+     OR position('idempotency_key' IN v_executor) = 0
      OR position('source_event_key' IN v_executor) = 0
      OR position('notifications' IN v_executor) = 0
      OR position('channel_members' IN v_executor) = 0
