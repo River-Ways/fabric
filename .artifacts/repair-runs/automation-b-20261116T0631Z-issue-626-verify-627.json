@@ -1,0 +1,53 @@
+{
+  "run_id": "automation-b-20261116T0631Z",
+  "automation": "Automation B - autonomous repair loop",
+  "timestamp_utc": "2026-11-16T06:40:00Z",
+  "issue": 626,
+  "mode": "DEDUP_VERIFY",
+  "pr": 627,
+  "pr_title": "fix(security): lift dompurify override to ^3.4.17 (GHSA-cg2g-xh64-v4q7)",
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "candidate_sha_source": "git clone --depth 1 of main; git rev-parse HEAD",
+  "pr_head_verified": "6f931a0058dc6713a43e55b4d554c4df390e4d9f",
+  "pr_base": "main",
+  "pr_base_sha": "19ab766caaa02ce6f5bd78696a328b428f47030e",
+  "pr_state": "open draft",
+  "selection_reason": "engineering-queue.json (2026-11-16T06:14Z) recommended_for_repair_loop.rank=1 = DEDUP_VERIFY PR #627 / issue #626 (P0 dompurify, fully local, no DB, no credentials). Charter prompt named #614/PR #617, but that was already verified 2026-11-15 and its claim is status=completed; per 'prefer the queue's ranked list' this run took rank 1.",
+  "tool_versions": { "node": "v24.22.2", "npm": "12.2.2", "python3": "3.13.15", "git": "2.47.3", "vitest": "5.0.3" },
+  "elapsed_seconds_at_evidence_write": 245,
+  "commands": [
+    { "cmd": "npm audit --omit=dev   # on main ac47415d", "exit": 1, "class": "TEST-CONFIRMED", "result": "dompurify <=3.4.16; 1 critical (GHSA-cg2g-xh64-v4q7) + GHSA-mrv2-3pqr-j5jr + GHSA-c6gr-qvv4-5v3f. Defect reproduced." },
+    { "cmd": "jq -r '.packages[\"node_modules/dompurify\"].version' package-lock.json  # main", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "3.4.16" },
+    { "cmd": "grep -n 'dompurify' package.json  # main", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "package.json:76 overrides.dompurify = ^3.4.16 (pinned AT the vulnerable floor)" },
+    { "cmd": "git diff <merge-base>..HEAD --name-status  # PR 627", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "M deno.lock, M package-lock.json, M package.json, A tests/security/dependency-dompurify-advisory.test.ts (4 files; no other changes)" },
+    { "cmd": "npm audit --omit=dev   # PR 627 head 6f931a00", "exit": 0, "class": "TEST-CONFIRMED", "result": "found 0 vulnerabilities" },
+    { "cmd": "npm ci --no-audit --no-fund", "exit": 0, "class": "TEST-CONFIRMED", "result": "added 597 packages; node_modules installed" },
+    { "cmd": "npx vitest run tests/security/dependency-dompurify-advisory.test.ts   # PR head (AFTER)", "exit": 0, "class": "TEST-CONFIRMED", "result": "1 file passed; 4 passed (4)" },
+    { "cmd": "git checkout <base> -- package.json package-lock.json deno.lock && npx vitest run tests/security/dependency-dompurify-advisory.test.ts   # BEFORE control", "exit": 1, "class": "TEST-CONFIRMED", "result": "3 failed | 1 passed (4); real regression control (override floor, lockfile, deno.lock assertions fail without the fix)" },
+    { "cmd": "npx vitest run tests/security/   # PR head", "exit": 0, "class": "TEST-CONFIRMED", "result": "8 files passed; 33 passed (33)" },
+    { "cmd": "node scripts/verify-dependency-integrity.mjs", "exit": 0, "class": "TEST-CONFIRMED", "result": "Dependency integrity OK: 40 declared packages, lockfile in sync, all bare imports resolved" },
+    { "cmd": "jq -r '.packages[\"node_modules/jspdf\"].optionalDependencies.dompurify' package-lock.json", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "^3.3.1 (admits vulnerable 3.4.16 -> the root override is the load-bearing fix)" },
+    { "cmd": "grep -n \"import('jspdf')\" src/lib/PDFGenerator.ts", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "lines 96, 196, 366 — production-reachable consumer confirmed" },
+    { "cmd": "jq -r '.packages | to_entries[] | select(.key|test(\"dompurify\")) | .value.version' package-lock.json", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "single entry node_modules/dompurify -> 3.4.17 (no second vulnerable copy)" },
+    { "cmd": "jq -r '.version' node_modules/dompurify/package.json", "exit": 0, "class": "TEST-CONFIRMED", "result": "3.4.17 (installed tree patched)" },
+    { "cmd": "python3 -c 'json.load(deno.lock); check overrides + dompurify@3.4.17 present, 3.4.14 absent'", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "workspace.packageJson.overrides.dompurify=^3.4.17; npm['dompurify@3.4.17'] present; npm['dompurify@3.4.14'] absent" },
+    { "cmd": "grep -rn 'npm audit|test:unit|tests/security' .github/workflows/", "exit": 0, "class": "SOURCE-CONFIRMED", "result": "npm audit --omit=dev --audit-level=high is a declared blocking step in security-launch.yml:37, asal5-security.yml:44, security-battery.yml:92, free-security-certification.yml:159; npm run test:unit runs in free-self-hosted-certification.yml:55, cloudflare-production.yml:96, ci.yml:201 (--coverage), etc. Wired." }
+  ],
+  "input_hashes_sha256": {
+    "package.json": "7c0ae7498561d8fdc328928290183c2835a756553672129e3113ac2bd3a781f7",
+    "package-lock.json": "87cecdbd4f46d77e17651c470b2e9e90baa41c608daa5d19678c2591a0c33f59",
+    "deno.lock": "ae78697b705fd14d403936e62cab7a434372f396a30cef2afe75a2fb2cf37dd5",
+    "tests/security/dependency-dompurify-advisory.test.ts": "9ed853020ab2cbbea4271ade0e6c7573f503f54fca605afdca1b84e006d35a4a"
+  },
+  "cross_check": "deno.lock sha256 ae78697b… is byte-identical to the value recorded in the 2026-11-11 verify of PR #627 and to PR #657 — the two candidate fixes converge.",
+  "claims": {
+    "SOURCE-CONFIRMED": ["defect present on main (override ^3.4.16, lock 3.4.16)", "PR #627 changes exactly 4 files", "jspdf -> dompurify reachability via PDFGenerator.ts:96/196/366", "single locked dompurify at 3.4.17 on head", "CI wiring for npm audit + test:unit"],
+    "TEST-CONFIRMED": ["npm audit main exit 1 -> head exit 0", "regression test 3 failed/1 passed before -> 4/4 after", "tests/security 33/33 pass", "dependency-integrity exit 0", "installed dompurify 3.4.17"],
+    "INFERRED": ["registry integrity sha512 in lock matches npm registry entry (not re-fetched from the registry this run)"],
+    "UNRESOLVED": ["No CI execution (runner_id=0, zero steps = INFRASTRUCTURE BLOCKED, never PASS)", "deno-based checks: deno not installed", "No database in sandbox: DB suites BLOCKED (not applicable to this dependency fix)"]
+  },
+  "gap_found": false,
+  "verdict": "PR_627_VERIFIED_COMPLETE_FOR_ISSUE_626__NO_GAP__NO_COMPETING_FIX__NO_MERGE",
+  "actions": "No new branch, no new commit to the PR, no competing PR, no merge, no production contact. Verified only.",
+  "human_decision_needed": "Pick ONE canonical PR: #627 (narrow) vs #657 (consolidated supply-chain) — both lift dompurify to ^3.4.17 and share the byte-identical deno.lock."
+}

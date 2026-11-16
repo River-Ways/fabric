@@ -2,12 +2,15 @@
  "issue": 626,
  "run_id": "automation-b-20261116T0631Z",
  "claimed_at": "2026-11-16T06:36:00Z",
- "status": "in_progress",
+ "completed_at": "2026-11-16T06:41:00Z",
+ "status": "completed",
  "mode": "DEDUP_VERIFY",
  "branch": "verify-only (no new branch; PR #627 head)",
  "base": "main",
  "pr": 627,
- "pr_head": "6f931a0058dc6713a43e55b4d554c4df390e4d9f",
+ "pr_head_verified": "6f931a0058dc6713a43e55b4d554c4df390e4d9f",
  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
- "note": "Queue rank 1 (engineering-queue.json 2026-11-16T06:14Z). PR #627 already implements #626; per dedup rule verify, do not compete. Prior verify 2026-11-11 (same head) was COMPLETE/NO GAP; re-verifying at the 2026-11-16 candidate."
+ "verdict": "PR_627_VERIFIED_COMPLETE_FOR_ISSUE_626__NO_GAP__NO_COMPETING_FIX__NO_MERGE",
+ "note": "Queue rank 1. PR #627 already implements #626; per dedup rule verified not competed. TEST-CONFIRMED at head 6f931a00: npm audit --omit=dev exit 1 on main -> exit 0 on PR head; regression test 3 failed/1 passed before -> 4/4 after; tests/security 33/33; dependency-integrity exit 0; single locked dompurify 3.4.17; jspdf->dompurify reachable via PDFGenerator.ts:96/196/366; CI wired (npm audit + test:unit). No gap. No competing fix, no new branch, no new PR, no merge, no production contact. deno.lock sha256 ae78697b byte-identical to PR #657 (converge). Human must pick ONE canonical PR (#627 narrow vs #657 consolidated).",
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261116T0631Z-issue-626-verify-627.json"
 }
