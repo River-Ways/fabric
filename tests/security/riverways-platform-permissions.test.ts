@@ -205,17 +205,27 @@ describe('River Ways platform permission boundaries', () => {
     )
     const helper = functionBody(permissionMigration, 'has_riverways_permission')
     const confirm = functionBody(permissionMigration, 'confirm_plan_payment')
-    for (const permission of [
-      'platform.errors.read',
-      'platform.ai_activity.read',
-      'platform.activity.read',
-      'platform.org_activity.read',
-      'platform.integrity.read',
-      'platform.user_activity.read',
-      'platform.global_search.read',
-      'platform.ai_activity.read',
-      'finance.payment.confirm',
-    ]) {
+    const migrationPaths = [
+      '20261116120000_riverways_explicit_platform_permissions.sql',
+      '20261116140000_riverways_ops_reader_permissions.sql',
+      '20261116141000_riverways_account_rpc_permissions.sql',
+      '20261116142000_riverways_payment_investigation_permission.sql',
+      '20261116143000_riverways_billing_reader_permission.sql',
+      '20261116144000_riverways_analytics_reader_permission.sql',
+      '20261116145000_riverways_ai_activity_permission.sql',
+      '20261116146000_riverways_activity_integrity_permissions.sql',
+      '20261116147000_riverways_sensitive_search_permissions.sql',
+      '20261116148000_riverways_payment_read_permissions.sql',
+      '20261116149000_riverways_permission_map_and_payment_confirmation.sql',
+      '20261116150000_riverways_governance_and_privacy_owner_gate.sql',
+    ]
+    const referencedPermissions = new Set(
+      migrationPaths.flatMap((file) => {
+        const source = readFileSync(`supabase/migrations/${file}`, 'utf8')
+        return [...source.matchAll(/has_riverways_permission\\('([^']+)'\\)/g)].map((match) => match[1])
+      }),
+    )
+    for (const permission of referencedPermissions) {
       expect(helper).toContain(`when '${permission}' then`)
     }
     expect(helper).toContain("when 'platform.user_activity.read' then g.role_key = 'platform_owner'")
