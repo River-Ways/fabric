@@ -33,3 +33,7 @@ begin
     'signups_30d', v_signups30, 'organizations', v_orgs,
     'module_adoption_30d', v_modules, 'ai_events_30d', v_ai_30d);
 end $$;
+
+-- Sensitive SECURITY DEFINER RPCs must never inherit PUBLIC/anon execution.
+REVOKE ALL ON FUNCTION public.riverways_platform_analytics() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_platform_analytics() TO authenticated, service_role;
