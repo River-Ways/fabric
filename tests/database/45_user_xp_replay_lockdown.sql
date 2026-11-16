@@ -8,6 +8,7 @@ DECLARE
   v_rls boolean;
   v_open_policies integer;
   v_expected integer;
+  v_total integer;
 BEGIN
   SELECT c.relrowsecurity
     INTO v_rls
@@ -49,6 +50,27 @@ BEGIN
 
   IF v_expected <> 4 THEN
     RAISE EXCEPTION 'user_xp replay regression: expected 4 own-user policies, found %', v_expected;
+  END IF;
+
+  SELECT count(*) INTO v_total
+    FROM pg_policies
+   WHERE schemaname = 'public' AND tablename = 'user_xp';
+
+  IF v_total <> 4 THEN
+    RAISE EXCEPTION 'user_xp replay regression: expected exactly 4 policies, found %', v_total;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_xp'
+      AND (
+        NOT ('authenticated' = ANY(roles))
+        OR 'anon' = ANY(roles)
+        OR 'public' = ANY(roles)
+      )
+  ) THEN
+    RAISE EXCEPTION 'user_xp replay regression: a policy is not restricted to authenticated';
   END IF;
 END $$;
 
