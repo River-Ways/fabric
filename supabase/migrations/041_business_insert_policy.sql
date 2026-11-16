@@ -142,10 +142,10 @@ CREATE TABLE IF NOT EXISTS leads (
 );
 
 -- Indexes for performance
-CREATE INDEX idx_leads_status ON leads(status);
-CREATE INDEX idx_leads_source ON leads(source);
-CREATE INDEX idx_leads_created ON leads(created_at DESC);
-CREATE INDEX idx_leads_email ON leads(email);
+CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status);
+CREATE INDEX IF NOT EXISTS idx_leads_source ON leads(source);
+CREATE INDEX IF NOT EXISTS idx_leads_created ON leads(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_leads_email ON leads(email);
 
 -- RLS - Allow public insert for lead capture, authenticated users can view
 ALTER TABLE leads ENABLE ROW LEVEL SECURITY;
@@ -175,6 +175,7 @@ CREATE POLICY "Users can update assigned leads"
   );
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_leads_updated_at ON leads;
 CREATE TRIGGER update_leads_updated_at
   BEFORE UPDATE ON leads
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
