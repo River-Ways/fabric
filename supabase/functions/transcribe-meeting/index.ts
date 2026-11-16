@@ -57,12 +57,12 @@ Deno.serve(async (req)=>{
   const staff=resolution.membership
   if(!staff.id) return json({error:'Meeting transcription requires a direct active staff membership in the selected business.'},403)
 
-  const {data:meeting}=await admin.from('meetings').select('id,business_id,staff_id').eq('id',meetingId).eq('business_id',staff.business_id).maybeSingle()
+  const {data:meeting}=await admin.from('meetings').select('id,business_id,created_by').eq('id',meetingId).eq('business_id',staff.business_id).maybeSingle()
   if(!meeting) return json({error:'Meeting not found'},404)
 
   // Tenant membership alone is not permission to access every recording in that tenant.
   // Restrict transcription to the meeting organizer or an explicitly listed staff participant.
-  if (meeting.staff_id !== staff.id) {
+  if (meeting.created_by !== staff.id) {
     const {data:participation,error:participationError}=await admin.from('meeting_participants').select('id').eq('meeting_id',meetingId).eq('staff_id',staff.id).in('status',['invited','joined','left']).maybeSingle()
     if (participationError || !participation) return json({error:'Not authorized for this meeting'},403)
   }
