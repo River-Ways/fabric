@@ -100,6 +100,21 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).toContain('set search_path = public, pg_temp')
   })
 
+
+  it('limits aggregate platform analytics to operational-read permission', () => {
+    const analytics = readFileSync(
+      'supabase/migrations/20261116144000_riverways_analytics_reader_permission.sql',
+      'utf8',
+    )
+    const body = functionBody(analytics, 'riverways_platform_analytics')
+    expect(body).toContain("has_riverways_permission('platform.operations.read')")
+    expect(body).not.toContain('is_riverways_admin()')
+    expect(body).toContain('set search_path = public, pg_temp')
+    expect(body).toContain("count(distinct actor_id)")
+    expect(body).not.toContain('actor_email')
+    expect(body).not.toContain('payload')
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
