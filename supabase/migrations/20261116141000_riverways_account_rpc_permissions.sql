@@ -34,9 +34,10 @@ $$;
 create or replace function public.riverways_admin_list_accounts(p_search text default null)
 returns table (id uuid, email text, created_at timestamptz, account_type text)
 language plpgsql security definer set search_path = public, pg_temp
-as $$
+as $
 begin
   if not public.has_riverways_permission('platform.accounts.read') then return; end if;
+  if length(coalesce(p_search, '')) > 120 then return; end if;
   return query
     select u.id, u.email, u.created_at, t.account_type
     from auth.users u
