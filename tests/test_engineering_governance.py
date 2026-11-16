@@ -72,6 +72,56 @@ FIXTURES = {
 }
 
 
+class EdgeSourceIntegrityTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "supabase" / "functions" / "active-function").mkdir(parents=True)
+        (self.root / "supabase" / "constitution").mkdir(parents=True)
+        (self.root / "governance").mkdir(parents=True)
+        (self.root / "supabase" / "constitution" / "edge-function-manifest.json").write_text(
+            '{"directory":["active-function"],"frontend_referenced":[]}', encoding="utf-8"
+        )
+        self.plan_path = self.root / "governance" / "edge_deployment_plan.json"
+        self.plan_path.write_text(
+            '{"deployed":[],"missing":[],"legacy_extra":[]}', encoding="utf-8"
+        )
+        self.root_patch = patch.object(checks, "ROOT", self.root)
+        self.root_patch.start()
+
+    def tearDown(self) -> None:
+        self.root_patch.stop()
+        self.temp.cleanup()
+
+    def test_held_legacy_extra_must_keep_source_until_removal_is_authorized(self) -> None:
+        self.plan_path.write_text(
+            '{"deployed":[],"missing":[],"legacy_extra":[{"name":"held-live-function"}]}',
+            encoding="utf-8",
+        )
+        result = checks.check_edge_source_integrity()
+        self.assertEqual(result.status, "FAIL")
+        self.assertEqual(
+            result.detail["deployment_entries_without_source"]["legacy_extra"],
+            ["held-live-function"],
+        )
+
+    def test_malformed_deployment_plan_fails_closed(self) -> None:
+        self.plan_path.write_text('{"deployed":[],"missing":"not-an-array","legacy_extra":[]}', encoding="utf-8")
+        result = checks.check_edge_source_integrity()
+        self.assertEqual(result.status, "FAIL")
+        self.assertTrue(result.detail["malformed_deployment_plan_entries"])
+
+    def test_malformed_deployment_entry_fails_closed(self) -> None:
+        self.plan_path.write_text('{"deployed":[null],"missing":[],"legacy_extra":[]}', encoding="utf-8")
+        result = checks.check_edge_source_integrity()
+        self.assertEqual(result.status, "FAIL")
+        self.assertTrue(result.detail["malformed_deployment_plan_entries"])
+
+    def test_complete_deployment_inventory_passes(self) -> None:
+        result = checks.check_edge_source_integrity()
+        self.assertEqual(result.status, "PASS")
+
+
 class EngineeringChangeContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
