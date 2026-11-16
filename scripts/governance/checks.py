@@ -148,6 +148,7 @@ def check_engineering_change_contract() -> CheckResult:
         except OSError as exc:
             incomplete.append({"file": relative, "error": str(exc)})
             continue
+        marker_content = content
         if relative == ".github/workflows/ci.yml":
             # Comments must never satisfy a release-control requirement.
             active_lines = [
@@ -155,25 +156,37 @@ def check_engineering_change_contract() -> CheckResult:
                 if not line.lstrip().startswith("#")
             ]
             active_content = "\n".join(active_lines)
+            job_match = re.search(r"(?m)^  change-contract:\s*$", active_content)
+            job_content = ""
+            if job_match:
+                remainder = active_content[job_match.end():]
+                next_job = re.search(r"(?m)^  [A-Za-z0-9_-]+:\s*$", remainder)
+                job_content = remainder[:next_job.start()] if next_job else remainder
+
             step_matches = list(re.finditer(
-                r"(?m)^\s*-\s+name:\s*(.+?)\s*$",
-                active_content,
+                r"(?m)^\s*- \s*name:\s*(.+?)\s*$".replace("- ", "-"),
+                job_content,
             ))
             active_steps = {}
             for index, match in enumerate(step_matches):
                 name = match.group(1).strip().strip("'\"")
-                end = step_matches[index + 1].start() if index + 1 < len(step_matches) else len(active_content)
-                active_steps[name] = active_content[match.end():end]
+                end = step_matches[index + 1].start() if index + 1 < len(step_matches) else len(job_content)
+                active_steps[name] = job_content[match.end():end]
 
             missing_steps = []
             for step_name, command in required_workflow_steps.items():
                 body = active_steps.get(step_name, "")
                 if "run:" not in body or command not in body:
                     missing_steps.append({"step": step_name, "command": command})
-            if missing_steps:
-                incomplete.append({"file": relative, "missing_active_steps": missing_steps})
+            if missing_steps or not job_match:
+                incomplete.append({
+                    "file": relative,
+                    "missing_active_steps": missing_steps,
+                    "change_contract_job_present": bool(job_match),
+                })
+            marker_content = job_content
 
-        absent = [marker for marker in markers if marker not in content]
+        absent = [marker for marker in markers if marker not in marker_content]
         if absent:
             incomplete.append({"file": relative, "missing_markers": absent})
 
