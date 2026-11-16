@@ -320,6 +320,20 @@ describe('River Ways platform permission boundaries', () => {
     }
   })
 
+  it('documents a fail-closed, auditable first-owner bootstrap without automatic promotion', () => {
+    const runbook = readFileSync('docs/security/RIVERWAYS_FIRST_OWNER_BOOTSTRAP.md', 'utf8')
+    expect(runbook).toContain('REPLACE_WITH_VERIFIED_AUTH_USER_UUID')
+    expect(runbook).toContain('REPLACE_WITH_OPERATOR_ID_AND_APPROVAL_REFERENCE')
+    expect(runbook).toContain('pg_advisory_xact_lock(741928, 1)')
+    expect(runbook).toContain("role_key = 'platform_owner' and revoked_at is null")
+    expect(runbook).toContain('join public.riverways_admins a on lower(a.email) = lower(u.email)')
+    expect(runbook).toContain('for share of u, a')
+    expect(runbook).toContain("'bootstrap_operator'")
+    expect(runbook).toContain('actor_user_id is null')
+    expect(runbook).toContain('does not authorize production execution')
+    expect(runbook).toContain('Do not identify the person by email alone')
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
