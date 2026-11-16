@@ -149,7 +149,7 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
 | PR #479 | open, head `feat/all-user-experience-coverage`, base `main` | verified (read-only) |
 | PR #481 | open draft, head `openhands/reports-scope-verify` → `ded137b1`, base `feat/all-user-experience-coverage` | verified (read-only) |
 | Repo migration chain | applies 445/445 cleanly locally | verified (local) |
-| Cloudflare Worker name/route (from `wrangler.jsonc`): `fabric`, routes `avenize.com` + `app.avenize.com`, assets `./dist`, `compatibility_date 2026-09-17` | repo config only | partial |
+| Cloudflare Worker name/route (from `wrangler.jsonc`): `fabric`, zone-scoped routes `avenize.com/*` + `app.avenize.com/*`, assets `./dist`, `compatibility_date 2026-09-17` | repo config only | partial |
 | `avenize.com` reachable | HTTP/2 200, Cloudflare, `cf-cache-status: HIT`, HSTS + CSP + COOP/CORP present | verified (read-only, 2026-10-14) |
 | `app.avenize.com` reachable | HTTP/2 307 → `/app`, `server: cloudflare` | verified (read-only, 2026-10-14) |
 | Served production asset identity | live `/app` HTML references `assets/index-CNSjG6rw.js`; a local build of the review branch produces `assets/index-Bl0Xc-Ge.js` — **different bundle**, so production is not serving the review branch | verified (read-only) |
