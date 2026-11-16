@@ -235,7 +235,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = public, auth, pg_temp
-as $
+as $$
 declare
   v_notification_id uuid;
 begin
@@ -276,7 +276,7 @@ begin
 
   return v_notification_id;
 end;
-$;
+$$;
 
 revoke all on function public.riverways_create_security_report_notification(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.riverways_create_security_report_notification(uuid,uuid) to service_role;
