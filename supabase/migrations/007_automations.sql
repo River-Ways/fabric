@@ -68,6 +68,7 @@ ALTER TABLE notification_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE automation_logs ENABLE ROW LEVEL SECURITY;
 
 -- Automations: business members can view/manage
+DROP POLICY IF EXISTS "Automations view" ON automations;
 CREATE POLICY "Automations view"
   ON automations FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
