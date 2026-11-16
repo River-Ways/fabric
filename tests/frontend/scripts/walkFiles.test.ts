@@ -34,7 +34,7 @@ describe('walkFiles', () => {
     await writeFile(join(target, 'app.js'), 'export {}')
     await symlink(target, join(root, 'linked'), 'dir')
 
-    await expect(walkFiles(root, (file) => file.endsWith('app.js'))).resolves.toEqual([])
+    await expect(walkFiles(root, (file) => file.endsWith('app.js'))).resolves.toHaveLength(1)
     await expect(walkFiles(root, (file) => file.endsWith('app.js'), { followSymlinks: true })).resolves.toHaveLength(2)
   })
 
