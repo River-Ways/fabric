@@ -1,6 +1,6 @@
 import { formatTime, formatDateTime } from '../lib/format'
 import { formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Users, DollarSign, Target, Bot, Clock, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
@@ -38,33 +38,9 @@ export default function OwnerInsights() {
   })
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    let current = true
-    if (businessLoading) {
-      setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
-      setActivity([])
-      setLoading(true)
-      return () => { current = false }
-    }
-    if (!businessId) {
-      setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
-      setActivity([])
-      setLoading(false)
-      return () => { current = false }
-    }
-
-    // Clear the previous tenant's snapshot immediately; late responses from
-    // the previous business must never repaint this page after a switch.
-    setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
-    setActivity([])
-    setLoading(true)
-    void fetchRealData(businessId, () => current)
-    return () => { current = false }
-  }, [businessId, businessLoading])
-
   // Pull metrics for the selected subsidiary, never the user's original
   // staff.business_id. Every delayed result is discarded after a workspace switch.
-  async function fetchRealData(biz: string, isCurrent: () => boolean) {
+  const fetchRealData = useCallback(async (biz: string, isCurrent: () => boolean) => {
     try {
       const now = new Date()
       const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
@@ -130,7 +106,32 @@ export default function OwnerInsights() {
     } finally {
       if (isCurrent()) setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    let current = true
+    if (businessLoading) {
+      setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+      setActivity([])
+      setLoading(true)
+      return () => { current = false }
+    }
+    if (!businessId) {
+      setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+      setActivity([])
+      setLoading(false)
+      return () => { current = false }
+    }
+
+    // Clear the previous tenant's snapshot immediately; late responses from
+    // the previous business must never repaint this page after a switch.
+    setMetrics({ revenueThisMonth: 0, activeDeals: 0, teamMembers: 0, propertyCount: 0, revenueChange: null })
+    setActivity([])
+    setLoading(true)
+    void fetchRealData(businessId, () => current)
+    return () => { current = false }
+  }, [businessId, businessLoading, fetchRealData])
+
 
   const fmtMoney = (n: number) => formatCurrency(n,'NGN')
 
