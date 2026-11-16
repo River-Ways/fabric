@@ -1486,6 +1486,13 @@ BEGIN
 END;
 $function$;
 
+-- The later tenant-guards closure replaces this function with a different
+-- TABLE return shape and explicitly drops it before doing so. On replay that
+-- canonical definition is already present, so CREATE OR REPLACE cannot change
+-- its return type back. Drop this legacy intermediate signature first; the
+-- following tenant-guards migration recreates the canonical 3-argument RPC.
+DROP FUNCTION IF EXISTS public.get_events_in_range(uuid, timestamp with time zone, timestamp with time zone);
+
 CREATE OR REPLACE FUNCTION public.get_events_in_range(p_business_id uuid, p_start_date timestamp with time zone, p_end_date timestamp with time zone)
  RETURNS TABLE(id uuid, title text, description text, start_date timestamp with time zone, end_date timestamp with time zone, all_day boolean, event_type text)
  LANGUAGE plpgsql
