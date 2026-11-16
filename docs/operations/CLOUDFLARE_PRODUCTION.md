@@ -28,7 +28,7 @@ The deployed Worker name is `fabric`. Keep this name aligned with `wrangler.json
 Production deployment is deliberately manual through `.github/workflows/cloudflare-production.yml`.
 The operator must run it from `main` and type `PROMOTE` to start a deployment. This prevents ordinary branch activity from becoming production traffic.
 
-Cloudflare Workers Builds is **not** the current production trigger. Do not enable automatic Git-based production deploys unless the release-control policy is intentionally changed.
+The documented policy is manual production promotion through GitHub Actions. However, the connected Cloudflare account was read on 2026-11-16 and reports `auto_build_enabled: true` with an active `main`-branch build trigger. That is a live release-control discrepancy: pushes to `main` may attempt production builds despite the manual-only policy. The connected Cloudflare API does not expose an `auto_build_enabled` update field, so this PR does not silently change that account setting. Disable automatic production builds in Cloudflare account settings before treating the manual-only policy as enforced.
 
 ## Smoke checks after cutover
 
