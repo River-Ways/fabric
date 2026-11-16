@@ -83,6 +83,7 @@ describe('River Ways platform permission boundaries', () => {
     expect(list).toContain("has_riverways_permission('platform.accounts.read')")
     expect(assign).toContain("has_riverways_permission('platform.accounts.manage')")
     expect(list).not.toContain('is_riverways_admin()')
+    expect(list).toContain("length(coalesce(p_search, '')) > 120")
     expect(assign).not.toContain('is_riverways_admin()')
     expect(assign).toContain('assigned_by, updated_at')
     expect(assign).toContain('auth.uid()')
