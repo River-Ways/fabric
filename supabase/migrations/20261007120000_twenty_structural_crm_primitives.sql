@@ -55,6 +55,7 @@ ALTER TABLE business_objects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_object_fields ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_object_relations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_object_views ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Business staff can view object metadata" ON business_objects;
 CREATE POLICY "Business staff can view object metadata" ON business_objects FOR SELECT USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 CREATE POLICY "Business admins can manage object metadata" ON business_objects FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner','admin'))) WITH CHECK (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid() AND role IN ('owner','admin')));
 CREATE POLICY "Business staff can view object fields" ON business_object_fields FOR SELECT USING (business_object_id IN (SELECT id FROM business_objects WHERE business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid())));
