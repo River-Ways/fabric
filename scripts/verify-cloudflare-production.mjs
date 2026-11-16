@@ -47,6 +47,7 @@ requireText('Cloudflare worker-first routing covers static assets', wrangler, /"
 requireAbsent('Cloudflare worker-first routing does not bypass /assets/*', wrangler, /"run_worker_first":\s*\[[^\]]*"!\/assets\/\*"/)
 requireText('Apex Worker route', wrangler, /"pattern":\s*"avenize\.com\/\*"\s*,\s*"zone_id":\s*"9b436b45094467746d491a6d8e0d20e3"/)
 requireText('App Worker route', wrangler, /"pattern":\s*"app\.avenize\.com\/\*"\s*,\s*"zone_id":\s*"9b436b45094467746d491a6d8e0d20e3"/)
+requireAbsent('Cloudflare routes do not attempt to create conflicting Custom Domains', wrangler, /"custom_domain":\s*true/)
 requireText('Cloudflare asset binding', wrangler, /"binding":\s*"ASSETS"/)
 requireText('Worker source exists', worker, /env\.ASSETS\.fetch/)
 requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'/)
