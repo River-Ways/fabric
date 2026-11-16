@@ -162,6 +162,16 @@ class EngineeringChangeContractTests(unittest.TestCase):
 
 
 class GovernanceSeverityAccountingTests(unittest.TestCase):
+    def test_empty_rule_results_block_release(self) -> None:
+        with patch.object(avenize_governance, "CHECKS", {}):
+            verdict = avenize_governance.compute({})
+        self.assertEqual(verdict["result"], "RELEASE BLOCKED")
+        self.assertEqual(
+            verdict["blocking_unknown"][0]["rule"],
+            "governance.no_rules_executed",
+        )
+        self.assertEqual(verdict["compliance_score"], 0.0)
+
     def test_severity_counts_are_attributed_to_each_rule(self) -> None:
         metadata = {
             "a.critical": {"severity": "P0", "summary": "critical", "blocking": True},
