@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { walkFiles } from '../lib/walk-files.mjs'
 
-const roots = ['src', 'supabase/functions', 'cloudflare', 'scripts',const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage'])
+const roots = ['src', 'supabase/functions', 'cloudflare', 'scripts', '.github']
+const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage'])
 const files = []
 for (const root of roots) {
   if (!existsSync(root)) continue
@@ -10,7 +11,6 @@ for (const root of roots) {
     skipDirectory: (name) => SKIP_DIRS.has(name),
   }))
 }
- walk(root)
 
 const failures = []
 const privateClientNames = [
