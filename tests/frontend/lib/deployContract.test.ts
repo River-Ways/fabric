@@ -14,12 +14,15 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  */
 describe('deployment contract', () => {
   describe('Cloudflare is the production path', () => {
-    it('wrangler routes both production custom domains', () => {
-      const wrangler = read('wrangler.jsonc')
-      expect(wrangler).toMatch(/\"name\":\s*\"fabric\"/)
-      expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
-      expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
-      expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
+    it('wrangler targets the existing production Worker routes without creating custom domains', () => {
+      const wrangler = JSON.parse(read('wrangler.jsonc'))
+      expect(wrangler.name).toBe('fabric')
+      expect(wrangler.routes).toEqual([
+        { pattern: 'avenize.com/*', zone_id: '9b436b45094467746d491a6d8e0d20e3' },
+        { pattern: 'app.avenize.com/*', zone_id: '9b436b45094467746d491a6d8e0d20e3' },
+      ])
+      expect(wrangler.routes.every((route: { custom_domain?: boolean }) => route.custom_domain !== true)).toBe(true)
+      expect(wrangler.assets.not_found_handling).toBe('single-page-application')
     })
 
     it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
