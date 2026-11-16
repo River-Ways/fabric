@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS metric_definitions (
 ALTER TABLE metric_definitions ENABLE ROW LEVEL SECURITY;
 -- Definitions are non-secret reference data; any authenticated user may read
 -- them. Writes are service-role only (migrations / admin), never the client.
+DROP POLICY IF EXISTS metric_definitions_read ON metric_definitions;
 CREATE POLICY metric_definitions_read
   ON metric_definitions FOR SELECT TO authenticated
   USING (TRUE);
