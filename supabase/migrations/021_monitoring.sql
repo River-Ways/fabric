@@ -323,6 +323,7 @@ ALTER TABLE status_page_subscribers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE status_page_incidents ENABLE ROW LEVEL SECURITY;
 
 -- Monitors
+DROP POLICY IF EXISTS "Monitors view" ON monitors;
 CREATE POLICY "Monitors view"
   ON monitors FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
