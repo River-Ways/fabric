@@ -115,6 +115,21 @@ describe('River Ways platform permission boundaries', () => {
     expect(body).not.toContain('payload')
   })
 
+
+  it('limits identifiable AI activity and bounds its duration/row aggregations', () => {
+    const ai = readFileSync(
+      'supabase/migrations/20261116145000_riverways_ai_activity_permission.sql',
+      'utf8',
+    )
+    const body = functionBody(ai, 'riverways_ai_activity')
+    expect(body).toContain("has_riverways_permission('platform.ai_activity.read')")
+    expect(body).not.toContain('is_riverways_admin()')
+    expect(body).toContain('least(greatest(coalesce(p_limit,100),1),200)')
+    expect(body).toContain("payload->>'duration_ms' ~")
+    expect(body).toContain('then (payload->>\'duration_ms\')::numeric end')
+    expect(body).toContain('set search_path = public, pg_temp')
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
