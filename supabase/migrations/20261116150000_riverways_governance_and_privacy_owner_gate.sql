@@ -39,3 +39,11 @@ CREATE OR REPLACE FUNCTION public.riverways_account_deletion_queue(
         RETURN jsonb_build_object('authorized', TRUE, 'requests', v_rows);
       END;
       $body$;
+
+-- The shared guard is an internal SECURITY DEFINER helper, not a client RPC.
+REVOKE ALL ON FUNCTION public._governance_guard() FROM PUBLIC, anon, authenticated;
+
+-- Preserve authenticated RPC access while keeping the PII queue owner-gated
+-- inside the function body. Do not leave an implicit PUBLIC execute grant.
+REVOKE ALL ON FUNCTION public.riverways_account_deletion_queue(text,integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_account_deletion_queue(text,integer) TO authenticated;
