@@ -73,6 +73,14 @@ FIXTURES = {
 }
 
 
+class GovernanceModeCoverageTests(unittest.TestCase):
+    def test_engineering_ci_mode_executes_registry_parity_rule(self) -> None:
+        self.assertIn(
+            "governance.registry.consistency",
+            avenize_governance.MODE_SUBSETS["engineering"],
+        )
+
+
 class EnforcementRegistryConsistencyTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
