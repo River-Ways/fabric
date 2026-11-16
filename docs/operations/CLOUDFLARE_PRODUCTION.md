@@ -69,7 +69,7 @@ Required Cloudflare-side actions before launch certification:
 
 ## Current cutover state
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the `fabric` Worker and both zone-scoped routes are present. R2 object delivery and live HTTPS smoke checks still require separate verification after a controlled promotion.
+Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is proxied through Cloudflare. The `fabric` Worker and both zone-scoped routes are present. R2 object delivery and live HTTPS smoke checks still require separate verification after a controlled promotion.
 
 As observed on 2026-10-08, every live probe of all three hosts returns
 `HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
