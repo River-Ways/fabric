@@ -224,6 +224,7 @@ ALTER TABLE company_documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE compliance_items ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
+DROP POLICY IF EXISTS "Staff access departments" ON departments;
 CREATE POLICY "Staff access departments" ON departments FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 CREATE POLICY "Staff access job_titles" ON job_titles FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 CREATE POLICY "Staff access standard_procedures" ON standard_procedures FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
