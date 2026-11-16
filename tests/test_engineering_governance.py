@@ -72,6 +72,76 @@ FIXTURES = {
 }
 
 
+class EnforcementRegistryConsistencyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "governance").mkdir(parents=True)
+        self.registry_path = self.root / "governance" / "enforcement-registry.json"
+        self.root_patch = patch.object(checks, "ROOT", self.root)
+        self.root_patch.start()
+
+    def tearDown(self) -> None:
+        self.root_patch.stop()
+        self.temp.cleanup()
+
+    def write_registry(self, rules=None) -> None:
+        if rules is None:
+            rules = [
+                {
+                    "rule_id": rule_id,
+                    "layer": meta["layer"],
+                    "severity": meta["severity"],
+                    "blocking": meta["blocking"],
+                    "validator": f"scripts/governance/checks.py::{meta['fn'].__name__}",
+                    "verification": f"avenize_governance.py:{rule_id}",
+                }
+                for rule_id, meta in checks.CHECKS.items()
+            ]
+        self.registry_path.write_text(json.dumps({"rules": rules}), encoding="utf-8")
+
+    def test_complete_registry_matches_all_executable_rules(self) -> None:
+        self.write_registry()
+        result = checks.check_enforcement_registry_consistency()
+        self.assertEqual(result.status, "PASS")
+        self.assertEqual(result.detail["rules_verified"], len(checks.CHECKS))
+
+    def test_missing_executable_rule_fails_closed(self) -> None:
+        self.write_registry([
+            rule for rule_id, meta in checks.CHECKS.items()
+            if rule_id != "ux.accessible_button_names"
+            for rule in [{
+                "rule_id": rule_id,
+                "layer": meta["layer"],
+                "severity": meta["severity"],
+                "blocking": meta["blocking"],
+                "validator": f"scripts/governance/checks.py::{meta['fn'].__name__}",
+                "verification": f"avenize_governance.py:{rule_id}",
+            }]
+        ])
+        result = checks.check_enforcement_registry_consistency()
+        self.assertEqual(result.status, "FAIL")
+        self.assertIn("ux.accessible_button_names", result.detail["missing_rules"])
+
+    def test_metadata_mismatch_fails_closed(self) -> None:
+        self.write_registry()
+        data = json.loads(self.registry_path.read_text(encoding="utf-8"))
+        data["rules"][0]["severity"] = "P4"
+        self.registry_path.write_text(json.dumps(data), encoding="utf-8")
+        result = checks.check_enforcement_registry_consistency()
+        self.assertEqual(result.status, "FAIL")
+        self.assertTrue(result.detail["metadata_mismatches"])
+
+    def test_duplicate_rule_ids_fail_closed(self) -> None:
+        self.write_registry()
+        data = json.loads(self.registry_path.read_text(encoding="utf-8"))
+        data["rules"].append(data["rules"][0])
+        self.registry_path.write_text(json.dumps(data), encoding="utf-8")
+        result = checks.check_enforcement_registry_consistency()
+        self.assertEqual(result.status, "FAIL")
+        self.assertTrue(result.detail["duplicate_rule_ids"])
+
+
 class ContractManifestDeterminismTests(unittest.TestCase):
     def test_git_inspection_failure_is_unknown_and_blocking(self) -> None:
         with patch.object(
