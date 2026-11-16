@@ -185,3 +185,9 @@ begin
   );
 end;
 $$ language plpgsql security definer set search_path = public, pg_temp;
+
+-- Sensitive SECURITY DEFINER RPCs must never inherit PUBLIC/anon execution.
+REVOKE ALL ON FUNCTION public.payment_closeout_report(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.payment_closeout_report(integer) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.pending_payment_requests() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.pending_payment_requests() TO authenticated, service_role;
