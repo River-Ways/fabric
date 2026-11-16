@@ -44,7 +44,7 @@ begin
     count(*) filter (where event_type like 'ai.%'),
     count(*) filter (where result = 'completed'),
     count(*) filter (where result = 'failed'),
-    avg(case when payload->>'duration_ms' ~ '^[0-9]+(\\.[0-9]+)?
+    avg(case when payload->>'duration_ms' ~ '^[0-9]+(\\.[0-9]+)?$' then (payload->>'duration_ms')::numeric end)
   into v_requests, v_completed, v_failed, v_avg_ms
   from public.platform_activity_events
   where event_type like 'ai.%';
