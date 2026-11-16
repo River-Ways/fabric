@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS decisions (
 );
 
 ALTER TABLE decisions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS decisions_viewable ON decisions;
 CREATE POLICY decisions_viewable ON decisions FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY decisions_managing ON decisions FOR ALL
