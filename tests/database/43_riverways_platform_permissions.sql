@@ -36,6 +36,22 @@ on conflict (email) do nothing;
 -- Verify the actual PostgreSQL function ACLs, not only the in-function role checks.
 do $
 begin
+  if has_table_privilege('anon',
+       'public.riverways_platform_role_grants', 'SELECT')
+     or has_table_privilege('authenticated',
+       'public.riverways_platform_role_grants', 'SELECT')
+     or not has_table_privilege('service_role',
+       'public.riverways_platform_role_grants', 'SELECT') then
+    raise exception 'platform grant table ACL is not service-role-only';
+  end if;
+  if has_table_privilege('anon',
+       'public.riverways_platform_role_audit', 'SELECT')
+     or has_table_privilege('authenticated',
+       'public.riverways_platform_role_audit', 'SELECT')
+     or not has_table_privilege('service_role',
+       'public.riverways_platform_role_audit', 'SELECT') then
+    raise exception 'platform audit table ACL is not service-role-only';
+  end if;
   if has_function_privilege('anon',
        'public.has_riverways_permission(text)', 'EXECUTE')
      or not has_function_privilege('authenticated',
