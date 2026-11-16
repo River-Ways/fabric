@@ -1056,6 +1056,8 @@ DECLARE
   v_scheduler text;
   v_cashflow_guard text;
   v_deal_update text;
+  v_legacy_job_count integer;
+  v_cron_job_table regclass;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
@@ -1091,6 +1093,27 @@ BEGIN
   v_scheduler := pg_get_functiondef('public.execute_due_automations()'::regprocedure);
   v_cashflow_guard := pg_get_functiondef('public.validate_cashflow_automation_source()'::regprocedure);
   v_deal_update := pg_get_functiondef('public.apply_automation_deal_update(uuid,uuid,uuid,text,text,text,numeric)'::regprocedure);
+  IF EXISTS (
+    SELECT 1
+    FROM public.automations
+    WHERE trigger_type = 'scheduled'
+      AND enabled = true
+      AND next_run_at IS NULL
+      AND NULLIF(trigger_config->>'cron', '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Enabled legacy scheduled automations were not migrated to next_run_at';
+  END IF;
+
+  v_cron_job_table := to_regclass('cron.job');
+  IF v_cron_job_table IS NOT NULL THEN
+    EXECUTE 'SELECT count(*) FROM cron.job WHERE jobname = $1'
+      INTO v_legacy_job_count
+      USING 'avenize-scheduled-automations';
+    IF v_legacy_job_count > 0 THEN
+      RAISE EXCEPTION 'Legacy duplicate automation scheduler remains installed';
+    END IF;
+  END IF;
+
   IF position('v_automation.enabled' IN v_executor) = 0
      OR position('v_automation_enabled' IN v_deal_update) = 0
      OR position('add_to_cashflow' IN v_cashflow_guard) = 0
