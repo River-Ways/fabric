@@ -3,6 +3,7 @@ import { RefreshCw, ShieldAlert } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 type Assignee = { user_id:string; email:string }
+type ReportAction = { id:number; actor_user_id:string; action:string; before_value:string|null; after_value:string|null; reason:string; occurred_at:string }
 type Report = { id:string; reporter_name:string; reporter_email:string; category:string; title:string; description:string; affected_url:string|null; reproduction_steps:string|null; status:string; severity:string; assigned_to:string|null; notification_state:string; notified_at:string|null; created_at:string }
 const statuses = ['submitted','triaged','investigating','needs_reporter','resolved','closed']
 const severities = ['untriaged','low','medium','high','critical']
@@ -11,6 +12,8 @@ export default function SecurityReportsPanel() {
   const [allowed,setAllowed] = useState<boolean|null>(null)
   const [reports,setReports] = useState<Report[]>([])
   const [assignees,setAssignees] = useState<Assignee[]>([])
+  const [historyByReport,setHistoryByReport] = useState<Record<string,ReportAction[]>>({})
+  const [historyOpen,setHistoryOpen] = useState<string|null>(null)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const [reason,setReason] = useState('')
@@ -29,6 +32,15 @@ export default function SecurityReportsPanel() {
     setBusy(false)
   },[])
   useEffect(()=>{void load()},[load])
+
+  const toggleHistory = async (reportId:string) => {
+    if (historyOpen === reportId) { setHistoryOpen(null); return }
+    setHistoryOpen(reportId)
+    if (historyByReport[reportId]) return
+    const result = await supabase.rpc('riverways_security_report_history',{p_report_id:reportId})
+    if (result.error) { setError('Unable to load report action history.'); setHistoryOpen(null); return }
+    setHistoryByReport(current=>({...current,[reportId]:(result.data ?? []) as ReportAction[]}))
+  }
 
   const update = async (report:Report, status:string, severity:string, assignedTo:string|null) => {
     const note = reason.trim()
@@ -55,6 +67,8 @@ export default function SecurityReportsPanel() {
       <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-300">{report.description}</p>
       {report.affected_url && <p className="mt-3 break-all text-xs text-slate-400">Affected URL: {report.affected_url}</p>}
       {report.reproduction_steps && <details className="mt-3 text-sm"><summary className="cursor-pointer text-slate-300">Reproduction steps</summary><p className="mt-2 whitespace-pre-wrap text-slate-400">{report.reproduction_steps}</p></details>}
+      <button onClick={()=>void toggleHistory(report.id)} className="mt-3 text-xs font-medium text-slate-300 underline underline-offset-4">{historyOpen === report.id ? 'Hide action history' : 'View action history'}</button>
+      {historyOpen === report.id && <div className="mt-2 space-y-2 rounded-lg bg-black/20 p-3">{(historyByReport[report.id] ?? []).length === 0 ? <p className="text-xs text-slate-500">No workflow actions recorded.</p> : historyByReport[report.id].map(action=><div key={action.id} className="border-b border-white/5 pb-2 text-xs last:border-0"><p className="text-slate-300">{action.action.replaceAll('_',' ')} · {new Date(action.occurred_at).toLocaleString()}</p><p className="mt-1 text-slate-500">{action.before_value ?? '—'} → {action.after_value ?? '—'} · {action.reason}</p></div>)}</div>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-slate-400">Status<select disabled={busy} value={report.status} onChange={e=>void update(report,e.target.value,report.severity,report.assigned_to)} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white">{statuses.map(s=><option key={s}>{s}</option>)}</select></label>
         <label className="text-xs text-slate-400">Severity<select disabled={busy} value={report.severity} onChange={e=>void update(report,report.status,e.target.value,report.assigned_to)} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white">{severities.map(s=><option key={s}>{s}</option>)}</select></label>
