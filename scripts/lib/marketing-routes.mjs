@@ -8,7 +8,11 @@ export function getStaticMarketingArtifactPaths(workerSource) {
   )
   if (!declaration) throw new Error('Cloudflare Worker static marketing route set was not found')
 
-  const routes = [...declaration[1].matchAll(/'([^']+)'/g)].map((match) => match[1])
+  const body = declaration[1]
+  const entries = [...body.matchAll(/([\"'])([^\"'\\\\]*)\\1/g)]
+  const remainder = body.replace(/([\"'])([^\"'\\\\]*)\\1/g, '').replace(/[\\s,]/g, '')
+  if (remainder) throw new Error('Cloudflare Worker static marketing route set contains an unsupported entry')
+  const routes = entries.map((match) => match[2])
   if (routes.length === 0) throw new Error('Cloudflare Worker static marketing route set is empty')
   if (routes.some((route) => !route.startsWith('/') || route.includes('..'))) {
     throw new Error('Cloudflare Worker contains an invalid static marketing route')
