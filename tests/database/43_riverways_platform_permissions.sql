@@ -88,10 +88,10 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end $$;
 
 -- Even a valid owner cannot grant a platform role to a non-allowlisted target.
-do $
+do $$
 begin
   begin
     perform public.riverways_grant_platform_role(
@@ -103,7 +103,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end $$;
 
 -- Owner grants finance role; the permission matrix is role-specific.
 select public.riverways_grant_platform_role(:'finance_user', 'finance_admin',
