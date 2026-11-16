@@ -97,6 +97,24 @@ BEGIN
      'f1000000-0000-8000-8000-000000000004',false)
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO public.automations(
+    id,business_id,name,trigger_type,action_type,action_config,
+    trigger_config,next_run_at,created_by,enabled
+  )
+  VALUES (
+    'f1000000-0000-8000-8000-000000000016',
+    'f1000000-0000-8000-8000-000000000002',
+    'Legacy Scheduled Executor Probe',
+    'scheduled',
+    'send_notification',
+    '{"user_id":"f1000000-0000-8000-8000-000000000003","title":"Legacy Scheduled Notice","message":"Canonical scheduler"}'::jsonb,
+    '{"cron":"0 * * * *"}'::jsonb,
+    now() - interval '1 minute',
+    'f1000000-0000-8000-8000-000000000004',
+    true
+  )
+  ON CONFLICT (id) DO NOTHING;
+
   FOR trigger_row IN
     SELECT t.tgname
     FROM pg_trigger t
@@ -258,6 +276,46 @@ BEGIN
   RAISE NOTICE 'PASS: scheduled automations use the canonical next_run_at executor';
 END
 $scheduler_contract$;
+
+DO $legacy_scheduled_executor$
+DECLARE
+  v_status text;
+  v_idempotency_key text;
+  v_next_run_at timestamptz;
+  v_notification_count integer;
+BEGIN
+  PERFORM public.execute_due_automations();
+
+  SELECT status,idempotency_key
+    INTO v_status,v_idempotency_key
+  FROM public.automation_runs
+  WHERE automation_id = 'f1000000-0000-8000-8000-000000000016'
+  ORDER BY created_at DESC
+  LIMIT 1;
+
+  IF v_status IS DISTINCT FROM 'success' OR v_idempotency_key IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy scheduled automation did not execute through the canonical idempotent scheduler';
+  END IF;
+
+  SELECT next_run_at INTO v_next_run_at
+  FROM public.automations
+  WHERE id = 'f1000000-0000-8000-8000-000000000016';
+  IF v_next_run_at <= now() THEN
+    RAISE EXCEPTION 'TEST FAIL: canonical scheduler did not advance next_run_at';
+  END IF;
+
+  SELECT count(*) INTO v_notification_count
+  FROM public.notifications
+  WHERE business_id = 'f1000000-0000-8000-8000-000000000002'
+    AND user_id = 'f1000000-0000-8000-8000-000000000003'
+    AND title = 'Legacy Scheduled Notice';
+  IF v_notification_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy scheduled automation did not produce exactly one notification';
+  END IF;
+
+  RAISE NOTICE 'PASS: legacy scheduled automations execute once through the canonical queue';
+END
+$legacy_scheduled_executor$;
 
 DO $scheduled_actions$
 DECLARE
