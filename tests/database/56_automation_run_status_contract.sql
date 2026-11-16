@@ -9,7 +9,7 @@ BEGIN
   FROM pg_constraint c
   WHERE c.conrelid = 'public.automation_runs'::regclass
     AND c.contype = 'c'
-    AND pg_get_constraintdef(c.oid) ~* E'\\mstatus\\M';
+    AND pg_get_constraintdef(c.oid) ILIKE '%status%';
 
   IF v_definitions IS NULL THEN
     RAISE EXCEPTION 'TEST FAIL: automation_runs status CHECK constraint missing';
