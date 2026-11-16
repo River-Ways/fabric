@@ -29,6 +29,9 @@ create index if not exists idx_avenize_compliance_controls on public.avenize_com
 do $$ declare t text; begin
   foreach t in array array['avenize_payroll_runs','avenize_payroll_lines','avenize_compliance_controls'] loop
     execute format('alter table public.%I enable row level security',t);
+    execute format('drop policy if exists %I on public.%I',t||'_select',t);
+    execute format('drop policy if exists %I on public.%I',t||'_insert',t);
+    execute format('drop policy if exists %I on public.%I',t||'_update',t);
     execute format('create policy %I on public.%I for select to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1))',t||'_select',t);
     execute format('create policy %I on public.%I for insert to authenticated with check (business_id=(select business_id from public.get_current_staff() limit 1))',t||'_insert',t);
     execute format('create policy %I on public.%I for update to authenticated using (business_id=(select business_id from public.get_current_staff() limit 1)) with check (business_id=(select business_id from public.get_current_staff() limit 1))',t||'_update',t);
