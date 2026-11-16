@@ -29,6 +29,6 @@ export function getStaticMarketingArtifactPaths(workerSource) {
   }
 
   return routes.map((route) =>
-    route === '/' ? 'dist/marketing/index.html' : \`dist\${route}/index.html\`,
+    route === '/' ? 'dist/marketing/index.html' : 'dist' + route + '/index.html',
   )
 }
