@@ -36,8 +36,8 @@ export interface SecurityCenter {
   mfa_failures?: number
   permission_changes?: number
   admin_actions?: number
-  rls_violations?: number
-  tenant_isolation_violations?: number
+  rls_violations?: number | null
+  tenant_isolation_violations?: number | null
   suspicious?: number
   critical_stream?: Array<Pick<PlatformActivityEvent, 'event_type' | 'actor_email' | 'feature' | 'result' | 'created_at'>>
 }
