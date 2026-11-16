@@ -89,12 +89,12 @@ def write_baseline(names: list[str]) -> None:
 
 
 def assert_fresh_database() -> None:
-    """Refuse to run when non-extension public tables already exist.
+    """Refuse to run when non-extension public application relations already exist.
 
     Checking only two sentinel tables allowed a partially initialized database
     to pass the guard when those particular tables were absent. Replaying onto
     any existing application schema can produce misleading failures and an
-    unsafe baseline, so inspect the complete public base-table surface instead.
+    unsafe baseline, so inspect the public table, view, foreign-table, and sequence surface instead.
     Extension-owned relations are excluded because they are provisioned by the
     database image rather than by this migration chain.
     """
@@ -104,7 +104,7 @@ def assert_fresh_database() -> None:
             "-tAc",
             "select count(*) from pg_class c "
             "join pg_namespace n on n.oid = c.relnamespace "
-            "where n.nspname = 'public' and c.relkind in ('r', 'p') "
+            "where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S') "
             "and not exists ("
             "select 1 from pg_depend d "
             "where d.classid = 'pg_class'::regclass "
@@ -176,6 +176,9 @@ def selftest() -> int:
     query = freshness_commands[0][-1]
     if "pg_class" not in query or "n.nspname = 'public'" not in query:
         print("FAIL: freshness guard does not inspect the public relation catalog.", file=sys.stderr)
+        return 1
+    if "'r', 'p', 'v', 'm', 'f', 'S'" not in query:
+        print("FAIL: freshness guard does not inspect all application relation kinds.", file=sys.stderr)
         return 1
     if "deptype = 'e'" not in query:
         print("FAIL: freshness guard does not exclude extension-owned relations.", file=sys.stderr)
