@@ -171,6 +171,7 @@ class GovernanceSeverityAccountingTests(unittest.TestCase):
             "governance.no_rules_executed",
         )
         self.assertEqual(verdict["compliance_score"], 0.0)
+        self.assertEqual(verdict["severity_counts"]["P0"], 1)
 
     def test_severity_counts_are_attributed_to_each_rule(self) -> None:
         metadata = {
