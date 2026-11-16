@@ -57,9 +57,14 @@ FIXTURES = {
     ),
     ".github/workflows/ci.yml": (
         "change-contract:\n"
-        "python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'\n"
-        "python3 scripts/check_pr_change_contract.py\n"
-        "python3 scripts/governance/avenize_governance.py engineering\n"
+        "      - name: Test change-contract validator\n"
+        "        run: python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'\n"
+        "      - name: Require risk, customer impact, compatibility, verification and recovery\n"
+        "        run: python3 scripts/check_pr_change_contract.py\n"
+        "      - name: Test repository engineering governance contract\n"
+        "        run: python3 -m unittest discover -s tests -p 'test_engineering_governance.py'\n"
+        "      - name: Enforce repository engineering governance contract\n"
+        "        run: python3 scripts/governance/avenize_governance.py engineering\n"
     ),
 }
 
@@ -104,6 +109,24 @@ class EngineeringChangeContractTests(unittest.TestCase):
     def test_missing_ci_enforcement_fails_closed(self) -> None:
         workflow = self.root / ".github" / "workflows" / "ci.yml"
         workflow.write_text("change-contract:\n", encoding="utf-8")
+        result = checks.check_engineering_change_contract()
+        self.assertEqual(result.status, "FAIL")
+        self.assertTrue(result.blocking)
+        self.assertTrue(result.detail["incomplete_files"])
+
+    def test_comment_only_ci_markers_do_not_count_as_enforcement(self) -> None:
+        workflow = self.root / ".github" / "workflows" / "ci.yml"
+        workflow.write_text(
+            "# - name: Test change-contract validator\n"
+            "#   run: python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'\n"
+            "# - name: Require risk, customer impact, compatibility, verification and recovery\n"
+            "#   run: python3 scripts/check_pr_change_contract.py\n"
+            "# - name: Test repository engineering governance contract\n"
+            "#   run: python3 -m unittest discover -s tests -p 'test_engineering_governance.py'\n"
+            "# - name: Enforce repository engineering governance contract\n"
+            "#   run: python3 scripts/governance/avenize_governance.py engineering\n",
+            encoding="utf-8",
+        )
         result = checks.check_engineering_change_contract()
         self.assertEqual(result.status, "FAIL")
         self.assertTrue(result.blocking)
