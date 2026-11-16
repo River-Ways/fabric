@@ -82,6 +82,11 @@ describe('deployment contract', () => {
       expect(() => getStaticMarketingArtifactPaths(
         'const STATIC_MARKETING_PAGES = new Set([ \'/pricing\', ...EXTRA_ROUTES ])',
       )).toThrow(/unsupported entry/)
+      for (const invalidRoute of ['/../secrets', '/pricing/', '/pricing//admin', '/pricing?preview=1', '/pricing#top', '/pricing\\\\admin', '/./pricing']) {
+        expect(() => getStaticMarketingArtifactPaths(
+          `const STATIC_MARKETING_PAGES = new Set([ '${invalidRoute}' ])`,
+        )).toThrow(/invalid static marketing route/)
+      }
     })
 
     it('the build verifier checks bundle configuration, not just index.html', () => {
