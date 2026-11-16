@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS public.vendors (
   updated_at    TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.vendors ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "vendors_business_all" ON public.vendors;
 CREATE POLICY "vendors_business_all" ON public.vendors
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
