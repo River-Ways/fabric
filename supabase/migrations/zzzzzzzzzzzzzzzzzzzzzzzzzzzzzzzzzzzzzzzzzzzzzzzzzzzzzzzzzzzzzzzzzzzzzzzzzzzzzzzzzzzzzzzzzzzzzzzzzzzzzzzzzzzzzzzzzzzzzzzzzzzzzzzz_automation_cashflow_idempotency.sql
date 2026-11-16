@@ -347,6 +347,7 @@ AS $deal_update$
 DECLARE
   v_automation_business_id uuid;
   v_automation_action_type text;
+  v_automation_enabled boolean;
   v_effect_id uuid;
 BEGIN
   IF p_event_key IS NULL OR length(btrim(p_event_key)) = 0 OR length(p_event_key) > 200 THEN
@@ -359,12 +360,13 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  SELECT a.business_id, a.action_type
-    INTO v_automation_business_id, v_automation_action_type
+  SELECT a.business_id, a.action_type, a.enabled
+    INTO v_automation_business_id, v_automation_action_type, v_automation_enabled
   FROM public.automations a
   WHERE a.id = p_automation_id;
 
-  IF v_automation_business_id IS NULL OR v_automation_business_id <> p_business_id
+  IF v_automation_enabled IS DISTINCT FROM true
+     OR v_automation_business_id IS NULL OR v_automation_business_id <> p_business_id
      OR v_automation_action_type IS DISTINCT FROM 'update_deal' THEN
     RAISE EXCEPTION 'Automation does not authorize this deal update in the requested business'
       USING ERRCODE = '42501';
@@ -457,6 +459,10 @@ BEGIN
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Automation not found';
+  END IF;
+  IF v_automation.enabled IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Automation is disabled'
+      USING ERRCODE = '42501';
   END IF;
 
   v_event_key := NULLIF(btrim(COALESCE(
@@ -1018,6 +1024,7 @@ DECLARE
   v_executor text;
   v_scheduler text;
   v_cashflow_guard text;
+  v_deal_update text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
@@ -1052,7 +1059,10 @@ BEGIN
   v_executor := pg_get_functiondef('public.execute_automation_action(uuid,jsonb)'::regprocedure);
   v_scheduler := pg_get_functiondef('public.execute_due_automations()'::regprocedure);
   v_cashflow_guard := pg_get_functiondef('public.validate_cashflow_automation_source()'::regprocedure);
-  IF position('add_to_cashflow' IN v_cashflow_guard) = 0
+  v_deal_update := pg_get_functiondef('public.apply_automation_deal_update(uuid,uuid,uuid,text,text,text,numeric)'::regprocedure);
+  IF position('v_automation.enabled' IN v_executor) = 0
+     OR position('v_automation_enabled' IN v_deal_update) = 0
+     OR position('add_to_cashflow' IN v_cashflow_guard) = 0
      OR position('idempotency_key' IN v_executor) = 0
      OR position('source_event_key' IN v_executor) = 0
      OR position('notifications' IN v_executor) = 0
