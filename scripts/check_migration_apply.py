@@ -168,7 +168,7 @@ def selftest() -> int:
 
     def fresh_database_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         freshness_commands.append(command)
-        return subprocess.CompletedProcess(command, 0, stdout="0\\n", stderr="")
+        return subprocess.CompletedProcess(command, 0, stdout="0\n", stderr="")
 
     with patch.object(subprocess, "run", side_effect=fresh_database_run):
         assert_fresh_database()
@@ -182,7 +182,7 @@ def selftest() -> int:
         return 1
 
     def existing_database_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(command, 0, stdout="1\\n", stderr="")
+        return subprocess.CompletedProcess(command, 0, stdout="1\n", stderr="")
 
     try:
         with patch.object(subprocess, "run", side_effect=existing_database_run):
