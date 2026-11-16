@@ -6,7 +6,7 @@ const NEW = 'https://avenize.com'
 const root = new URL('../dist/', import.meta.url)
 
 await stat(new URL('.', root))
-const files = await walkFiles(root.pathname, (file) => /\.(html?|json|xml|txt|js|css|mjs|map)$/i.test(file))
+const files = await walkFiles(root.pathname, (file) => /\.(html?|json|xml|txt|js|css|mjs|map)$/i.test(file), { followSymlinks: true })
 
 for (const file of files) {
   const before = await readFile(file, 'utf8')
