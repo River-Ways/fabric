@@ -14,6 +14,7 @@ import {
 import RiverwaysAdminAccounts from './RiverwaysAdminAccounts'
 import PaymentInvestigationPanel from '../components/riverways/PaymentInvestigationPanel'
 import SystemGovernanceSection from '../components/riverways/SystemGovernanceSection'
+import SecurityReportsPanel from '../components/riverways/SecurityReportsPanel'
 
 type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
 type Section = 'operations' | 'governance'
@@ -169,7 +170,7 @@ export default function RiverwaysAdmin() {
             {tab === 'ai' && <AiPanel />}
             {tab === 'billing' && <BillingPanel />}
             {tab === 'payments' && <PaymentInvestigationPanel />}
-            {tab === 'security' && <SecurityPanel />}
+            {tab === 'security' && <><SecurityPanel /><div className="mt-8"><SecurityReportsPanel /></div></>}
             {tab === 'errors' && <ErrorsPanel />}
             {tab === 'healing' && <HealingPanel />}
             {tab === 'analytics' && <AnalyticsPanel />}
