@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS entity_relationships (
 );
 
 ALTER TABLE entity_relationships ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS entity_relationships_viewable ON entity_relationships;
 CREATE POLICY entity_relationships_viewable ON entity_relationships FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY entity_relationships_managing ON entity_relationships FOR ALL
