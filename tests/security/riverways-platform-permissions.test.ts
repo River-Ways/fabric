@@ -197,6 +197,8 @@ describe('River Ways platform permission boundaries', () => {
     const helper = functionBody(permissionMigration, 'has_riverways_permission')
     const confirm = functionBody(permissionMigration, 'confirm_plan_payment')
     for (const permission of [
+      'platform.errors.read',
+      'platform.ai_activity.read',
       'platform.activity.read',
       'platform.org_activity.read',
       'platform.integrity.read',
