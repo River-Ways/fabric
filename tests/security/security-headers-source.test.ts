@@ -30,4 +30,11 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     // A second, contradictory header block is what this guard exists to prevent.
     expect(vercel).not.toContain('Strict-Transport-Security')
   })
+  it('allows the Cloudflare Web Analytics beacon without weakening the script policy', () => {
+    const csp = worker.match(/Content-Security-Policy', "([^"]+)"/)?.[1] ?? ''
+    expect(csp).toContain("script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com")
+    expect(csp).not.toContain("script-src 'self' https:")
+    expect(csp).toContain("connect-src 'self' https: wss:")
+  })
+
 })
