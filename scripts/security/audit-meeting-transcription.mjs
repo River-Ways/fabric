@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 
 const source = readFileSync('supabase/functions/transcribe-meeting/index.ts', 'utf8')
+const rpcMigration = readFileSync('supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_meeting_transcript_save_explicit_business.sql', 'utf8')
 const failures = []
 if (!/parseStrictJsonObject/.test(source)) failures.push('transcription must reject malformed and oversized request bodies')
 if (!/rejectUnknownFields\(body,\s*\['meeting_id',\s*'storage_path',\s*'duration_seconds',\s*'business_id'\]\)/.test(source)) failures.push('transcription must reject unknown request fields')
@@ -19,9 +20,12 @@ if (/update\(\{transcript_status:\s*['"]failed['"]\}\)[\s\S]{0,160}\.eq\(['"]id[
 
 
 if (!/model:\s*['"]gpt-6-luna['"]/.test(source)) failures.push('meeting summary generation must use a supported Responses API model identifier')
-if (!/userClient\.rpc\(['"]save_transcript['"]/.test(source)) failures.push('transcript persistence must use the authenticated caller context')
+if (!/admin\.rpc\(['"]save_transcript['"]/.test(source) || !/p_actor_user_id:\s*user\.id/.test(source)) failures.push('transcript persistence must use the server-only RPC with the JWT-verified actor id')
 if (!/\.eq\(['"]business_id['"],\s*staff\.business_id\)/.test(source)) failures.push('the selected business must be verified before transcript persistence')
-if (/admin\.rpc\(['"]save_transcript['"]/.test(source)) failures.push('service-role transcript RPC calls bypass the caller identity contract')
+if (/userClient\.rpc\(['"]save_transcript['"]/.test(source)) failures.push('clients must not execute the transcript persistence RPC directly')
+if (!/p_actor_user_id uuid/.test(rpcMigration) || !/s\.user_id = p_actor_user_id/.test(rpcMigration)) failures.push('transcript RPC must validate the JWT-verified actor id against active tenant membership')
+if (!/REVOKE ALL ON FUNCTION public\.save_transcript\(uuid, uuid, text, text, integer, jsonb, text, text\[\]\) FROM PUBLIC, anon, authenticated, service_role/.test(rpcMigration)) failures.push('transcript persistence must be revoked from public, anon, authenticated, and service_role before granting narrowly')
+if (!/GRANT EXECUTE ON FUNCTION public\.save_transcript\(uuid, uuid, text, text, integer, jsonb, text, text\[\]\) TO service_role/.test(rpcMigration)) failures.push('only the service role may execute the actor-explicit transcript persistence RPC')
 if (/update\(\{transcript_status:\s*['"]completed['"]/.test(source)) failures.push('completion must be committed by the guarded transcript RPC')
 
 if (failures.length) {
