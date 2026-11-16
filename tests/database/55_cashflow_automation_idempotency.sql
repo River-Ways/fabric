@@ -36,7 +36,8 @@ BEGIN
   INSERT INTO auth.users(id,email)
   VALUES
     ('f1000000-0000-8000-8000-000000000003','cashflow-automation@probe.test'),
-    ('f1000000-0000-8000-8000-000000000008','cashflow-foreign@probe.test')
+    ('f1000000-0000-8000-8000-000000000008','cashflow-foreign@probe.test'),
+    ('f1000000-0000-8000-8000-000000000017','cashflow-staff@probe.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff(id,business_id,user_id,name,full_name,email,role,member_kind,active,is_active)
@@ -53,6 +54,13 @@ BEGIN
     'f1000000-0000-8000-8000-000000000008',
     'Cashflow Foreign User','Cashflow Foreign User',
     'cashflow-foreign@probe.test','staff','staff',true,true
+  ),
+  (
+    'f1000000-0000-8000-8000-000000000018',
+    'f1000000-0000-8000-8000-000000000002',
+    'f1000000-0000-8000-8000-000000000017',
+    'Cashflow Ordinary Staff','Cashflow Ordinary Staff',
+    'cashflow-staff@probe.test','staff','staff',true,true
   )
   ON CONFLICT (id) DO NOTHING;
 
@@ -171,6 +179,16 @@ VALUES
   ('f1000000-0000-8000-8000-000000000006','{"event_key":"deal:123:updated-at-1"}'::jsonb,'running','deal:123:updated-at-1')
 ON CONFLICT (automation_id,idempotency_key) DO NOTHING;
 
+INSERT INTO public.automation_runs(automation_id,trigger_event,status,idempotency_key,executed_at)
+SELECT
+  'f1000000-0000-8000-8000-000000000010',
+  jsonb_build_object('event_key','health-history-' || n::text),
+  'success',
+  'health-history-' || n::text,
+  now() - (n || ' minutes')::interval
+FROM generate_series(1,25) AS n
+ON CONFLICT (automation_id,idempotency_key) DO NOTHING;
+
 DO $assert_run_claims$
 DECLARE v_count integer;
 BEGIN
@@ -249,6 +267,42 @@ BEGIN
   END IF;
 END
 $disabled_automation_guards$;
+
+DO $automation_health_access$
+DECLARE
+  v_health jsonb;
+BEGIN
+  IF has_function_privilege('anon', 'public.automation_health(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.automation_health(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: automation_health execute grants are not authenticated-only';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub','f1000000-0000-8000-8000-000000000017','role','authenticated')::text,
+    true
+  );
+  SELECT public.automation_health('f1000000-0000-8000-8000-000000000002') INTO v_health;
+  IF (v_health->>'authorized')::boolean IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff can read owner-only automation health';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub','f1000000-0000-8000-8000-000000000003','role','authenticated')::text,
+    true
+  );
+  SELECT public.automation_health('f1000000-0000-8000-8000-000000000002') INTO v_health;
+  IF (v_health->>'authorized')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: business owner cannot read own automation health';
+  END IF;
+  IF jsonb_array_length(v_health->'recent_runs') > 20 THEN
+    RAISE EXCEPTION 'TEST FAIL: automation health returned more than 20 recent runs';
+  END IF;
+
+  RAISE NOTICE 'PASS: automation health is owner-only and returns at most 20 recent runs';
+END
+$automation_health_access$;
 
 DO $scheduler_contract$
 DECLARE
