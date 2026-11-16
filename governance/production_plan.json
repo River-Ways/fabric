@@ -743,12 +743,12 @@
       "order": 47,
       "name": "create_field_visit",
       "kind": "function",
-      "defined_in": "20260817110200_field_visit_rpcs.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_06_field_visit_explicit_business_scope.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
       "repairable": false,
       "signatures": [
-        "p_assigned_staff_id uuid, p_customer_name text, p_customer_phone text, p_customer_address text, p_lat numeric, p_lng numeric, p_radius_meters numeric, p_scheduled_at timestamptz, p_notes text"
+        "p_assigned_staff_id uuid, p_customer_name text, p_customer_phone text, p_customer_address text, p_lat numeric, p_lng numeric, p_radius_meters numeric, p_scheduled_at timestamptz, p_notes text, p_business_id uuid"
       ]
     },
     {
@@ -924,12 +924,12 @@
       "order": 62,
       "name": "decide_timesheet",
       "kind": "function",
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_07_timesheet_and_approval_trigger_scope.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
       "repairable": false,
       "signatures": [
-        "p_timesheet_id uuid, p_decision text, p_approver_id uuid, p_reason text"
+        "p_timesheet_id uuid, p_decision text, p_approver_id uuid, p_reason text, p_business_id uuid"
       ]
     },
     {
