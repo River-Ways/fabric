@@ -47,3 +47,36 @@ REVOKE ALL ON FUNCTION public._governance_guard() FROM PUBLIC, anon, authenticat
 -- inside the function body. Do not leave an implicit PUBLIC execute grant.
 REVOKE ALL ON FUNCTION public.riverways_account_deletion_queue(text,integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.riverways_account_deletion_queue(text,integer) TO authenticated;
+
+-- SECURITY DEFINER governance RPCs must keep temporary schemas behind the
+-- trusted application schema to prevent temporary-object name shadowing.
+ALTER FUNCTION public.log_governance_event(text,text,text,text,text,jsonb,uuid,uuid,text)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.create_incident(text,text,text,text,text,uuid)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.transition_incident(uuid,text,text)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.incidents_feed(integer)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.governance_overview()
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.create_human_decision(text,text,text,jsonb,jsonb,boolean)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.decide_human_decision(uuid,text,text)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.decisions_feed(text,integer)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.queue_autonomy_action(text,integer,integer,jsonb,integer,jsonb)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.record_autonomy_attempt(uuid,boolean,text)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.autonomy_feed(integer)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.search_audit(text,text,integer)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.publish_compliance_report(jsonb,text,text)
+  SET search_path = public, pg_temp;
+ALTER FUNCTION public.governance_self_health()
+  SET search_path = public, pg_temp;

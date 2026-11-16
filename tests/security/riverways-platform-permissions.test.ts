@@ -274,6 +274,25 @@ describe('River Ways platform permission boundaries', () => {
     expect(deletion).toContain('LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 200)')
     expect(deletion).not.toContain('is_riverways_admin()')
     expect(deletion).toContain('SET search_path = public, pg_temp')
+    for (const statement of [
+      'log_governance_event(text,text,text,text,text,jsonb,uuid,uuid,text)',
+      'create_incident(text,text,text,text,text,uuid)',
+      'transition_incident(uuid,text,text)',
+      'incidents_feed(integer)',
+      'governance_overview()',
+      'create_human_decision(text,text,text,jsonb,jsonb,boolean)',
+      'decide_human_decision(uuid,text,text)',
+      'decisions_feed(text,integer)',
+      'queue_autonomy_action(text,integer,integer,jsonb,integer,jsonb)',
+      'record_autonomy_attempt(uuid,boolean,text)',
+      'autonomy_feed(integer)',
+      'record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb)',
+      'search_audit(text,text,integer)',
+      'publish_compliance_report(jsonb,text,text)',
+      'governance_self_health()',
+    ]) {
+      expect(ownerGate.toLowerCase()).toContain(`alter function public.${statement} set search_path = public, pg_temp`)
+    }
   })
 
   it('removes PUBLIC and anon execution from sensitive platform RPCs', () => {
