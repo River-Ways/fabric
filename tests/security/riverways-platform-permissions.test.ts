@@ -139,7 +139,7 @@ describe('River Ways platform permission boundaries', () => {
     expect((ai.match(/as \$\$/g) ?? [])).toHaveLength(2)
     expect((ai.match(/\$\$;/g) ?? [])).toHaveLength(2)
     expect(ai.trim()).toMatch(/end\s+\$\$;$/)
-    expect(ai).not.toContain("then (payload->>'duration_ms')::numeric end)
+    expect((ai.match(/then \(payload->>'duration_ms'\)::numeric end/g) ?? [])).toHaveLength(1)
   })
 
   it('restricts activity, organization activity and repair details to platform operators', () => {
