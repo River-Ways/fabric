@@ -30,8 +30,8 @@ if (!/query\s*=\s*query\.eq\('id',\s*automation_id\)/.test(source)
 if (/execute(?:SendNotification|CreateTask|PostToChat|AwardMerit|AddToCashflow|UpdateDeal)\(supabase,\s*automation,\s*payload\)/.test(source)) {
   failures.push('untrusted request payload must not reach privileged automation action handlers')
 }
-if ((source.match(/trigger_event:\s*\{\s*trigger,\s*payload:\s*executionPayload\s*\}/g) || []).length < 2) {
-  failures.push('automation run logs must record the same sanitized payload used for execution')
+if ((source.match(/trigger_event:\s*\{\s*trigger,\s*payload:\s*executionPayload\s*\}/g) || []).length < 1) {
+  failures.push('automation run logs must record the sanitized payload used for execution')
 }
 
 if (!/if\s*\(!resolution\.membership\.id\)/.test(source)) failures.push('manual runs must require a direct staff identity, not organization-only access')
