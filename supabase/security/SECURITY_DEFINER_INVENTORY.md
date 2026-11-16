@@ -504,9 +504,10 @@
 | `save_meeting_decisions` | p_meeting_id UUID,
   p_decisions JSONB DEFAULT NULL,
   p_act |  | no |  | NO | authenticated, service_role |  |
-| `save_transcript` | p_meeting_id uuid,
-  p_full_text text,
-  p_language text DEF | YES | yes |  | yes | authenticated |  |
+| `save_transcript` | p_actor_user_id UUID,
+  p_meeting_id UUID,
+  p_full_text TEXT,
+  p_language TEXT DEFAULT 'en' | YES | yes |  | yes | service_role |  |
 | `scan_all_business_data_quality` |  | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `scan_data_quality` | p_business_id UUID | YES | no | yes | NO | authenticated | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `scan_exceptions` | p_business_id UUID | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
