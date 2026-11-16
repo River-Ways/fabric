@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { hashRateLimitIdentifier } from '../_shared/rate-limit-identifier.ts'
 
 const MAX_BODY_BYTES = 20 * 1024
 const MAX_NAME = 120
@@ -41,10 +42,6 @@ async function readBody(req: Request): Promise<string | null> {
   return new TextDecoder().decode(bytes)
 }
 
-async function hashIdentifier(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
-}
 
 serve(async (req) => {
   const origin = req.headers.get('origin') ?? ''
@@ -95,8 +92,8 @@ serve(async (req) => {
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
   const clientIp = req.headers.get('cf-connecting-ip')
   if (!clientIp) return json({ error: 'Reporting is temporarily unavailable.' }, 503, corsOrigin)
-  const identifier = await hashIdentifier(clientIp)
-  const emailIdentifier = await hashIdentifier(reporterEmail)
+  const identifier = await hashRateLimitIdentifier(clientIp, serviceKey, 'ip')
+  const emailIdentifier = await hashRateLimitIdentifier(reporterEmail, serviceKey, 'email')
   const [ipLimit, emailLimit] = await Promise.all([
     supabase.rpc('check_edge_rate_limit', {
       p_identifier: identifier,
