@@ -154,14 +154,14 @@ def check_engineering_change_contract() -> CheckResult:
                 line for line in content.splitlines()
                 if not line.lstrip().startswith("#")
             ]
-            active_content = "\\n".join(active_lines)
+            active_content = "\n".join(active_lines)
             step_matches = list(re.finditer(
-                r"(?m)^\\s*-\\s+name:\\s*(.+?)\\s*$",
+                r"(?m)^\s*-\s+name:\s*(.+?)\s*$",
                 active_content,
             ))
             active_steps = {}
             for index, match in enumerate(step_matches):
-                name = match.group(1).strip().strip("'\\\"")
+                name = match.group(1).strip().strip("'\"")
                 end = step_matches[index + 1].start() if index + 1 < len(step_matches) else len(active_content)
                 active_steps[name] = active_content[match.end():end]
 
