@@ -45,6 +45,7 @@ ALTER TABLE functional_role_tools ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff_functional_roles ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for functional_roles
+DROP POLICY IF EXISTS "Users can view own business functional roles" ON functional_roles;
 CREATE POLICY "Users can view own business functional roles"
   ON functional_roles FOR SELECT
   USING (
