@@ -198,12 +198,14 @@ class GovernanceSeverityAccountingTests(unittest.TestCase):
             "high": {"severity": "P1", "summary": "high", "blocking": False},
             "medium": {"severity": "P2", "summary": "medium", "blocking": False},
             "elevated": {"severity": "P2", "summary": "elevated", "blocking": True},
+            "malformed": {"severity": "P2", "summary": "malformed status", "blocking": True},
         }
         results = {
             "critical": {"status": "FAIL", "blocking": False},
             "high": {"status": "UNKNOWN", "blocking": False},
             "medium": {"status": "FAIL", "blocking": False},
             "elevated": {"status": "FAIL", "blocking": False},  # registry remains authoritative
+            "malformed": {"status": "SKIPPED", "blocking": False},
         }
 
         with patch.object(avenize_governance, "CHECKS", metadata):
@@ -215,13 +217,14 @@ class GovernanceSeverityAccountingTests(unittest.TestCase):
         )
         self.assertEqual(
             [item["rule"] for item in verdict["blocking_unknown"]],
-            ["high"],
+            ["high", "malformed"],
         )
         self.assertEqual(
             [item["rule"] for item in verdict["warnings"]],
             ["medium"],
         )
         self.assertEqual(verdict["result"], "RELEASE BLOCKED")
+        self.assertEqual(verdict["severity_counts"]["P2"], 2)
 
 
 if __name__ == "__main__":
