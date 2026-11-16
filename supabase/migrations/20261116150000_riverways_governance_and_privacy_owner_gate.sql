@@ -33,7 +33,7 @@ CREATE OR REPLACE FUNCTION public.riverways_account_deletion_queue(
           FROM public.account_deletion_requests r
           WHERE (p_status IS NULL OR r.status = p_status)
           ORDER BY r.requested_at
-          LIMIT GREATEST(1, LEAST(GREATEST(COALESCE(p_limit, 100), 1), 200))
+          LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 200)
         ) t;
 
         RETURN jsonb_build_object('authorized', TRUE, 'requests', v_rows);
