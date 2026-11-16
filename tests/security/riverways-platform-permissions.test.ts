@@ -73,6 +73,21 @@ describe('River Ways platform permission boundaries', () => {
     expect(assign).toContain('auth.uid()')
   })
 
+
+  it('restricts payment investigation to finance roles and bounds email lookups', () => {
+    const payment = readFileSync(
+      'supabase/migrations/20261116142000_riverways_payment_investigation_permission.sql',
+      'utf8',
+    )
+    const body = functionBody(payment, 'riverways_payment_investigation')
+    expect(body).toContain("has_riverways_permission('finance.operations')")
+    expect(body).not.toContain('is_riverways_admin()')
+    expect(body).toContain('least(greatest(p_days, 1), 365)')
+    expect(body).toContain("length(coalesce(p_email, '')) > 320")
+    expect(body).toContain("length(coalesce(p_reference, '')) > 200")
+    expect(body).toContain('set search_path = public, pg_temp')
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
