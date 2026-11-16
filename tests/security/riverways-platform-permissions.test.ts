@@ -274,7 +274,7 @@ describe('River Ways platform permission boundaries', () => {
     expect(deletion).toContain('LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 200)')
     expect(deletion).not.toContain('is_riverways_admin()')
     expect(deletion).toContain('SET search_path = public, pg_temp')
-    const normalizedOwnerGate = ownerGate.toLowerCase().replace(/\\s+/g, ' ')
+    const normalizedOwnerGate = ownerGate.toLowerCase().replace(/\s+/g, ' ')
     for (const statement of [
       'log_governance_event(text,text,text,text,text,jsonb,uuid,uuid,text)',
       'create_incident(text,text,text,text,text,uuid)',
