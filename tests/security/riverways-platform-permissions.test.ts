@@ -150,6 +150,24 @@ describe('River Ways platform permission boundaries', () => {
     }
   })
 
+
+  it('reserves user activity and cross-system search for the platform owner', () => {
+    const sensitive = readFileSync(
+      'supabase/migrations/20261116147000_riverways_sensitive_search_permissions.sql',
+      'utf8',
+    )
+    const user = functionBody(sensitive, 'riverways_user_activity')
+    const search = functionBody(sensitive, 'riverways_global_search')
+    expect(user).toContain("has_riverways_permission('platform.user_activity.read')")
+    expect(user).toContain("length(coalesce(p_email,'')) > 320")
+    expect(search).toContain("has_riverways_permission('platform.global_search.read')")
+    expect(search).toContain('length(v_q) > 120')
+    for (const body of [user, search]) {
+      expect(body).not.toContain('is_riverways_admin()')
+      expect(body).toContain('set search_path = public, pg_temp')
+    }
+  })
+
   it('keeps the account type label from becoming an authorization primitive', () => {
     expect(accounts).toContain('account_type text not null check')
     expect(accounts).toContain('Account labels remain metadata only')
