@@ -24,7 +24,7 @@ export async function consumeSecurityReportRateLimit(
   secret: string,
 ): Promise<SecurityReportRateLimitResult> {
   const clientIp = headers.get('cf-connecting-ip')?.trim()
-  if (!clientIp || clientIp.length > 64 || clientIp.includes(',') || /\\s/.test(clientIp)) {
+  if (!clientIp || clientIp.length > 64 || clientIp.includes(',') || /\s/.test(clientIp)) {
     return { allowed: false, status: 503 }
   }
 
