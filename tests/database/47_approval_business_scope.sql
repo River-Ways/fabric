@@ -50,10 +50,10 @@ BEGIN
      'e7000000-0000-7000-8000-000000000006', 'Foreign A', 'Foreign A', 'foreign.a@probe.test', 'manager', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
 
-  INSERT INTO public.leave_types (id, business_id, name, days_per_year, is_paid, is_active)
+  INSERT INTO public.leave_types (id, business_id, name, code, days_per_year, is_paid, is_active)
   VALUES ('e7000000-0000-7000-8000-000000000011',
           'e7000000-0000-7000-8000-000000000003',
-          'Annual Leave', 20, true, true)
+          'Annual Leave', 'ANNUAL', 20, true, true)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.leave_balances (id, staff_id, leave_type_id, year, total_days, used_days, pending_days)
