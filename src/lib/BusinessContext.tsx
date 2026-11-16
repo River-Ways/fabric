@@ -29,6 +29,7 @@ import { createContext, useContext, useEffect, useState, useMemo, useCallback, u
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
 import { clearExperienceContextCache } from './useExperienceContext'
+import { auditLogger } from './auditLogger'
 
 export interface AccessibleBusiness {
   business_id: string
@@ -205,13 +206,14 @@ export function useActiveBusinessId(staff: Staff | null | undefined): string | n
  * that require staff.id must fail closed when activeStaff is null.
  */
 export function useActiveStaff() {
-  const { staff } = useAuth()
+  const { staff, session } = useAuth()
+  const userId = staff?.user_id ?? session?.user?.id ?? null
   const businessId = useActiveBusinessId(staff)
   const [activeStaff, setActiveStaff] = useState<Staff | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!businessId || !staff?.user_id) {
+    if (!businessId || !userId) {
       setActiveStaff(null)
       setLoading(false)
       return
@@ -219,7 +221,7 @@ export function useActiveStaff() {
     let cancelled = false
     setLoading(true)
     supabase.from('staff').select('*')
-      .eq('user_id', staff.user_id)
+      .eq('user_id', userId)
       .eq('business_id', businessId)
       .then(({ data, error }) => {
         if (cancelled) return
@@ -236,7 +238,7 @@ export function useActiveStaff() {
         setLoading(false)
       })
     return () => { cancelled = true }
-  }, [businessId, staff?.user_id])
+  }, [businessId, userId])
 
-  return { activeStaff: activeStaff?.business_id === businessId && activeStaff?.user_id === staff?.user_id ? activeStaff : null, businessId, loading }
+  return { activeStaff: activeStaff?.business_id === businessId && activeStaff?.user_id === userId ? activeStaff : null, businessId, loading }
 }
