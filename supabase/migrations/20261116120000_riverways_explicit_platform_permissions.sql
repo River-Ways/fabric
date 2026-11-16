@@ -65,7 +65,6 @@ grant usage, select on sequence public.riverways_platform_role_audit_id_seq to s
 create or replace function public.has_riverways_permission(p_permission text)
 returns boolean
 language sql
-stable
 security definer
 set search_path = public, auth, pg_temp
 as $$
@@ -97,7 +96,8 @@ grant execute on function public.has_riverways_permission(text) to authenticated
 create or replace function public.riverways_grant_platform_role(
   p_user_id uuid,
   p_role_key text,
-  p_reason text
+  p_reason text,
+  p_actor_user_id uuid
 )
 returns uuid
 language plpgsql
@@ -120,6 +120,11 @@ begin
   if p_reason is null or length(trim(p_reason)) < 8 or length(p_reason) > 1000 then
     raise exception 'grant reason is required' using errcode = '22023';
   end if;
+  if not exists (select 1 from public.riverways_platform_role_grants
+                 where user_id = p_actor_user_id and role_key = 'platform_owner'
+                   and revoked_at is null) then
+    raise exception 'actor must hold an active platform_owner grant' using errcode = '42501';
+  end if;
 
   select lower(email) into v_email from auth.users where id = p_user_id;
   if v_email is null or not exists (
@@ -131,14 +136,14 @@ begin
 
   insert into public.riverways_platform_role_grants
     (user_id, role_key, granted_by, reason)
-  values (p_user_id, p_role_key, auth.uid(), trim(p_reason))
+  values (p_user_id, p_role_key, p_actor_user_id, trim(p_reason))
   returning id into v_grant_id;
 
   insert into public.riverways_platform_role_audit
     (grant_id, target_user_id, role_key, action, actor_user_id, actor_role, reason)
   values
-    (v_grant_id, p_user_id, p_role_key, 'granted', auth.uid(),
-     coalesce(auth.role(), 'unknown'), trim(p_reason));
+    (v_grant_id, p_user_id, p_role_key, 'granted', p_actor_user_id,
+     'platform_owner', trim(p_reason));
 
   return v_grant_id;
 end;
@@ -147,7 +152,8 @@ $$;
 create or replace function public.riverways_revoke_platform_role(
   p_user_id uuid,
   p_role_key text,
-  p_reason text
+  p_reason text,
+  p_actor_user_id uuid
 )
 returns boolean
 language plpgsql
@@ -168,6 +174,11 @@ begin
   end if;
   if p_reason is null or length(trim(p_reason)) < 8 or length(p_reason) > 1000 then
     raise exception 'revocation reason is required' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.riverways_platform_role_grants
+                 where user_id = p_actor_user_id and role_key = 'platform_owner'
+                   and revoked_at is null) then
+    raise exception 'actor must hold an active platform_owner grant' using errcode = '42501';
   end if;
 
   if p_role_key = 'platform_owner' then
@@ -195,15 +206,15 @@ begin
   insert into public.riverways_platform_role_audit
     (grant_id, target_user_id, role_key, action, actor_user_id, actor_role, reason)
   values
-    (v_grant_id, p_user_id, p_role_key, 'revoked', auth.uid(),
-     coalesce(auth.role(), 'unknown'), trim(p_reason));
+    (v_grant_id, p_user_id, p_role_key, 'revoked', p_actor_user_id,
+     'platform_owner', trim(p_reason));
 
   return true;
 end;
 $$;
 
-revoke all on function public.riverways_grant_platform_role(uuid,text,text) from public, anon, authenticated;
-revoke all on function public.riverways_revoke_platform_role(uuid,text,text) from public, anon, authenticated;
+revoke all on function public.riverways_grant_platform_role(uuid,text,text,uuid) from public, anon, authenticated;
+revoke all on function public.riverways_revoke_platform_role(uuid,text,text,uuid) from public, anon, authenticated;
 grant execute on function public.riverways_grant_platform_role(uuid,text,text) to service_role;
 grant execute on function public.riverways_revoke_platform_role(uuid,text,text) to service_role;
 
