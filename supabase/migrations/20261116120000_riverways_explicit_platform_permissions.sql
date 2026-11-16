@@ -215,8 +215,8 @@ $$;
 
 revoke all on function public.riverways_grant_platform_role(uuid,text,text,uuid) from public, anon, authenticated;
 revoke all on function public.riverways_revoke_platform_role(uuid,text,text,uuid) from public, anon, authenticated;
-grant execute on function public.riverways_grant_platform_role(uuid,text,text) to service_role;
-grant execute on function public.riverways_revoke_platform_role(uuid,text,text) to service_role;
+grant execute on function public.riverways_grant_platform_role(uuid,text,text,uuid) to service_role;
+grant execute on function public.riverways_revoke_platform_role(uuid,text,text,uuid) to service_role;
 
 comment on table public.riverways_platform_role_grants is
   'Explicit River Ways platform grants. Separate from tenant roles and account-type labels; no client table access.';
