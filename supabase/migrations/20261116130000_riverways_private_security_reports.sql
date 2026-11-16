@@ -102,10 +102,11 @@ begin
     from public.riverways_platform_role_grants g
     where g.revoked_at is null and g.role_key in ('platform_owner','security_admin')
   ) active
-  join auth.users u on u.id = active.user_id;
+  join auth.users u on u.id = active.user_id
+  join public.riverways_admins a on lower(a.email) = lower(u.email);
   return v_result;
 end;
-$$;
+$;
 
 create or replace function public.riverways_update_security_report(
   p_report_id uuid,
@@ -197,6 +198,27 @@ begin
   return v_result;
 end;
 $$;
+
+
+-- Service-role-only recipient resolver. Role grants are not sufficient by
+-- themselves: the target must remain on the current River Ways allowlist.
+create or replace function public.riverways_security_report_notification_recipients()
+returns table(user_id uuid)
+language sql
+stable
+security definer
+set search_path = public, auth, pg_temp
+as $
+  select distinct g.user_id
+  from public.riverways_platform_role_grants g
+  join auth.users u on u.id = g.user_id
+  join public.riverways_admins a on lower(a.email) = lower(u.email)
+  where g.revoked_at is null
+    and g.role_key in ('platform_owner','security_admin');
+$;
+
+revoke all on function public.riverways_security_report_notification_recipients() from public, anon, authenticated;
+grant execute on function public.riverways_security_report_notification_recipients() to service_role;
 
 revoke all on function public.riverways_list_security_reports(integer) from public, anon;
 revoke all on function public.riverways_update_security_report(uuid,text,text,uuid,text) from public, anon;
