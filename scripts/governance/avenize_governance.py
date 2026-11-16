@@ -42,7 +42,7 @@ MODE_SUBSETS = {
     "e2e": {"units.pass", "types.clean"},
     "meta": {"autonomy.registry", "features.registry", "const.registry.governing",
              "const.hierarchy", "primitives.canonical"},
-    "engineering": {"engineering.change.contract"},
+    "engineering": {"engineering.change.contract", "governance.registry.consistency"},
     "reconcile": None,  # regen manifest + enforcement registry, then verify
 }
 
