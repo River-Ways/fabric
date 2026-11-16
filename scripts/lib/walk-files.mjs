@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
 /**
@@ -7,7 +7,7 @@ import { join } from 'node:path'
  * Missing directories can be ignored for optional roots; all other filesystem
  * errors remain visible to the caller.
  */
-export async function walkFiles(root, predicate, { ignoreMissing = false, includeNonFiles = true } = {}) {
+export async function walkFiles(root, predicate, { ignoreMissing = false, includeNonFiles = true, followSymlinks = false } = {}) {
   const files = []
 
   async function visit(directory) {
@@ -21,8 +21,11 @@ export async function walkFiles(root, predicate, { ignoreMissing = false, includ
 
     for (const entry of entries) {
       const file = join(directory, entry.name)
-      if (entry.isDirectory()) await visit(file)
-      else if ((includeNonFiles || entry.isFile()) && predicate(file, entry)) files.push(file)
+      const isSymlink = entry.isSymbolicLink()
+      const isDirectory = entry.isDirectory() || (followSymlinks && isSymlink && (await stat(file)).isDirectory())
+      const isFile = entry.isFile() || (followSymlinks && isSymlink && (await stat(file)).isFile())
+      if (isDirectory) await visit(file)
+      else if ((includeNonFiles || isFile) && predicate(file, entry)) files.push(file)
     }
   }
 
