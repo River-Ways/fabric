@@ -8,7 +8,7 @@ The authoritative flow is:
 
 1. Push/merge the approved code to `main`.
 2. CI validates typecheck, tests, schema/contract checks, migrations, Edge Functions, design, performance and build gates.
-3. Cloudflare Workers Builds (or an explicitly controlled Wrangler deployment) builds the exact approved SHA.
+3. The controlled GitHub Actions production workflow builds and deploys the exact approved SHA from `main` after explicit `PROMOTE` confirmation.
 4. Cloudflare serves `avenize.com` and `app.avenize.com` through the Avenize Worker with SPA routing and host-aware redirects.
 5. Live verification validates the deployed contract and real production journeys.
 
@@ -35,7 +35,7 @@ Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `s
 2. **Supabase Project** — production backend is provisioned and contract-verified.
 3. **Cloudflare zone** — `avenize.com` is active in Cloudflare.
 4. **Cloudflare Worker** — the `wrangler.jsonc` configuration is connected to the production Worker.
-5. **Cloudflare Workers Builds** — preferred CI/CD path for the connected GitHub repository.
+5. **Cloudflare production workflow** — the only approved production deployment path; Workers Builds automatic production deploys remain disabled by policy.
 
 ---
 
@@ -79,7 +79,7 @@ Preferred production flow:
 npm run deploy:cloudflare
 ```
 
-For repository-driven production releases, connect the repository to Cloudflare Workers Builds and configure the production branch as `main`. Cloudflare's current GitHub integration can build and deploy a Worker automatically from the connected repository.
+For production releases, run `.github/workflows/cloudflare-production.yml` from `main` and enter `PROMOTE`. The workflow validates the approved source, builds, deploys to the `fabric` Worker, and runs the live verification gate. Do not enable automatic Workers Builds production deployment without an explicit release-policy change.
 
 Do not use `npm run deploy` with Vercel. The repository's `deploy` script now delegates to Cloudflare.
 
