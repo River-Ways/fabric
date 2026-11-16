@@ -36,9 +36,9 @@ const AUTHENTICATED_PAGES = [
   { name: 'Meetings', path: '/app/meetings' },
 ]
 
-const sessionEnabled = process.env.PRODUCTION_E2E === '1'
-const email = process.env.E2E_EMAIL?.trim() || ''
-const password = process.env.E2E_PASSWORD || ''
+const sessionEnabled = process.env.STAGING_E2E === '1'
+const email = process.env.STAGING_E2E_EMAIL?.trim() || ''
+const password = process.env.STAGING_E2E_PASSWORD || ''
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']
 
 async function signIn(page: Page) {
@@ -146,7 +146,7 @@ test.describe('Accessibility (public routes)', () => {
 test.describe('Accessibility (authenticated app routes)', () => {
   test.skip(
     !sessionEnabled,
-    'Requires a real member session; set PRODUCTION_E2E=1 with E2E_EMAIL/E2E_PASSWORD.',
+    'Requires an isolated staging member session; set STAGING_E2E=1 with STAGING_E2E_EMAIL/STAGING_E2E_PASSWORD.',
   )
 
   test.beforeEach(async ({ page }) => {
