@@ -251,6 +251,14 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: test_avenize
         run: python3 scripts/check_migration_apply.py
+
+      - name: Capture effective SECURITY DEFINER RPC privilege evidence
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/security_effective_rpc_privileges.sql
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres
