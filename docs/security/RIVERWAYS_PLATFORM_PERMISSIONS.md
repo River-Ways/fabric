@@ -15,7 +15,7 @@ The legacy `is_riverways_admin()` function is a broad console-entry check. It is
 | `finance_admin` | Finance operations |
 | `auditor` | Operations read, security audit read, platform audit read |
 
-The SQL permission function is the source of truth. Unknown permission keys return false. `platform.errors.read` is limited to `platform_owner` and `platform_admin`; it is not included in auditor or support access.
+The SQL permission function is the source of truth. Unknown permission keys return false. `platform.errors.read` and `platform.accounts.read` are limited to `platform_owner` and `platform_admin`; neither is included in auditor or support access.
 
 ## Provisioning and recovery
 
@@ -44,7 +44,7 @@ The following functions were found in the existing migration definitions and sti
 |---|---|---|
 | Activity and operational readers | `riverways_activity_feed`, `riverways_global_search`, `riverways_user_activity`, `riverways_org_activity`, `riverways_ai_activity`, `riverways_self_healing`, `riverways_platform_analytics` | `platform.operations.read` only after field-level privacy review; global search and user/org activity need purpose and tenant-boundary review before role widening. |\n| Error reader | `riverways_error_center` | **Migrated in `20261116140000`** to new `platform.errors.read` (platform owner/admin only); error messages can contain tenant identifiers and require narrower access than general operations/auditor read. |
 | Security readers | `riverways_security_center` | **Migrated in `20261116140000`** to `security.audit.read`; returns aggregate security counters and a 25-event metadata stream. |\n| Billing reader | `riverways_billing_activity` | `finance.operations`; review returned fields for secrets and personal data before migration. |
-| Account administration | `riverways_admin_list_accounts`, `riverways_assign_account_type` | `platform.operations.read` and `platform.accounts.manage`; account labels remain operational metadata, never authorization. |
+| Account administration | `riverways_admin_list_accounts`, `riverways_assign_account_type` | **Migrated in `20261116141000`**: directory read requires `platform.accounts.read` (platform owner/admin); label assignment requires `platform.accounts.manage`. Account labels remain operational metadata, never authorization. |
 | Payment operations | `pending_payment_requests`, `confirm_plan_payment` | `finance.operations`; confirm idempotency, amount/plan invariants and actor audit before migration. |
 | Payment investigation / closeout | `riverways_payment_investigation`, `payment_funnel_summary`, `attribution_revenue`, `payment_closeout_report` | `finance.operations`; restrict output to finance need-to-know. |
 | Governance control plane | `log_governance_event`, `create_incident`, `transition_incident`, `incidents_feed`, `governance_overview`, `create_human_decision`, `decide_human_decision`, `decisions_feed`, `queue_autonomy_action`, `record_autonomy_attempt`, `autonomy_feed`, `record_audit`, `search_audit`, `publish_compliance_report`, `governance_self_health` | Keep `platform.governance` owner-only until each read/write operation has a separately justified permission. Internal helpers such as `_governance_guard` are not client-facing RPCs. |
