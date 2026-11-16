@@ -46,7 +46,14 @@ const ROLES = new Set([
 ]);
 
 Deno.serve(async (req) => {
-  const cors = { ...getCorsHeaders(req.headers.get("Origin")), "Access-Control-Allow-Methods": "POST, OPTIONS" };
+  const origin = req.headers.get("Origin");
+  const cors = { ...getCorsHeaders(origin), "Access-Control-Allow-Methods": "POST, OPTIONS" };
+  // Reject browser origins outside the shared allowlist. Requests without an
+  // Origin remain valid for trusted server-to-server callers, but still need
+  // a verified bearer token and the caller-scoped governance permission.
+  if (origin && cors["Access-Control-Allow-Origin"] !== origin) {
+    return json({ error: "origin_not_allowed" }, 403, cors);
+  }
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
 
