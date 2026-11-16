@@ -477,6 +477,19 @@ jobs:
       - name: Auth launch matrix
         run: npx playwright test tests/ux/auth-matrix.spec.ts
 
+  meeting-automation-security:
+    name: Meeting and automation security audits
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Audit meeting transcription authorization and lifecycle
+        run: node scripts/security/audit-meeting-transcription.mjs
+      - name: Audit automation tenant authorization and idempotency
+        run: node scripts/security/audit-execute-automation.mjs
+
   build:
     name: Build
     runs-on: ubuntu-22.04
