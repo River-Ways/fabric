@@ -137,7 +137,7 @@ serve(async (req) => {
     .select('user_id')
     .in('role_key', ['platform_owner', 'security_admin'])
     .is('revoked_at', null)
-  let notificationState: 'pending' | 'sent' | 'failed' = 'pending'
+  let notificationState: 'pending' | 'created' | 'failed' = 'pending'
   if (!recipientError && recipients?.length) {
     const uniqueRecipients = [...new Set(recipients.map((row: { user_id: string }) => row.user_id))]
     const deliveries = await Promise.all(uniqueRecipients.map((userId: string) =>
@@ -150,7 +150,7 @@ serve(async (req) => {
         p_priority: 'high',
       })
     ))
-    notificationState = deliveries.every(delivery => !delivery.error) ? 'sent' : 'failed'
+    notificationState = deliveries.every(delivery => !delivery.error && typeof delivery.data === 'string') ? 'created' : 'failed'
   } else if (recipientError) {
     console.error('Security report recipient lookup failed')
     notificationState = 'failed'
@@ -159,7 +159,7 @@ serve(async (req) => {
   }
   const { error: notificationUpdateError } = await supabase
     .from('riverways_security_reports')
-    .update({ notification_state: notificationState, notified_at: notificationState === 'sent' ? new Date().toISOString() : null })
+    .update({ notification_state: notificationState, notified_at: notificationState === 'created' ? new Date().toISOString() : null })
     .eq('id', data.id)
   if (notificationUpdateError) console.error('Security report notification state update failed')
 
