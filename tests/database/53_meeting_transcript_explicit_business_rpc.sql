@@ -1,18 +1,19 @@
--- save_transcript must be caller-authenticated, tenant-bound to the
+-- save_transcript must be server-only, actor-explicit, tenant-bound to the
 -- meeting's business, and conditional on the active processing claim.
 DO $test$
 DECLARE
   v_definition text;
 BEGIN
-  IF to_regprocedure('public.save_transcript(uuid,text,text,integer,jsonb,text,text[])') IS NULL THEN
+  IF to_regprocedure('public.save_transcript(uuid,uuid,text,text,integer,jsonb,text,text[])') IS NULL THEN
     RAISE EXCEPTION 'TEST FAIL: save_transcript signature is missing';
   END IF;
 
   SELECT pg_get_functiondef(
-    'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])'::regprocedure
+    'public.save_transcript(uuid,uuid,text,text,integer,jsonb,text,text[])'::regprocedure
   ) INTO v_definition;
 
-  IF position('auth.uid()' IN v_definition) = 0
+  IF position('p_actor_user_id' IN v_definition) = 0
+     OR position('s.user_id = p_actor_user_id' IN v_definition) = 0
      OR position('s.business_id = v_business_id' IN v_definition) = 0
      OR position('transcript_status = ''processing''' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: transcript RPC does not enforce caller, tenant and claim state';
@@ -26,14 +27,15 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: transcript RPC lacks organizer/participant authorization, uses arbitrary membership, or drops legacy active-flag semantics';
   END IF;
 
-  IF has_function_privilege('anon', 'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
+  IF has_function_privilege('anon', 'public.save_transcript(uuid,uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: anon must not execute save_transcript';
   END IF;
-  IF has_function_privilege('service_role', 'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
-    RAISE EXCEPTION 'TEST FAIL: service_role must not execute caller-authenticated save_transcript';
+  IF has_function_privilege('anon', 'public.save_transcript(uuid,uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.save_transcript(uuid,uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: public and authenticated clients must not execute transcript persistence';
   END IF;
-  IF NOT has_function_privilege('authenticated', 'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
-    RAISE EXCEPTION 'TEST FAIL: authenticated callers must execute save_transcript';
+  IF NOT has_function_privilege('service_role', 'public.save_transcript(uuid,uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: service_role must execute the actor-explicit transcript persistence RPC';
   END IF;
 
   RAISE NOTICE 'PASS: transcript RPC requires caller identity, exact meeting tenant and processing claim';
@@ -118,13 +120,13 @@ BEGIN
 END
 $fixtures$;
 
-SET LOCAL ROLE authenticated;
+SET LOCAL ROLE service_role;
 
 DO $host_access$
 DECLARE v_result jsonb;
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000004');
   v_result := public.save_transcript(
+    'c0000000-0000-4000-8000-000000000004',
     'c0000000-0000-4000-8000-000000000020',
     'Host authorized transcript',
     'en', 10, NULL, NULL, NULL
@@ -139,8 +141,8 @@ $host_access$;
 DO $joined_access$
 DECLARE v_result jsonb;
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000005');
   v_result := public.save_transcript(
+    'c0000000-0000-4000-8000-000000000005',
     'c0000000-0000-4000-8000-000000000021',
     'Joined participant authorized transcript',
     'en', 10, NULL, NULL, NULL
@@ -154,9 +156,9 @@ $joined_access$;
 
 DO $removed_denied$
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000005');
   BEGIN
     PERFORM public.save_transcript(
+      'c0000000-0000-4000-8000-000000000005',
       'c0000000-0000-4000-8000-000000000022',
       'Must not be stored for removed participant',
       'en', 10, NULL, NULL, NULL
@@ -170,9 +172,9 @@ $removed_denied$;
 
 DO $outsider_denied$
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000006');
   BEGIN
     PERFORM public.save_transcript(
+      'c0000000-0000-4000-8000-000000000006',
       'c0000000-0000-4000-8000-000000000020',
       'Must not be stored for unrelated user',
       'en', 10, NULL, NULL, NULL
@@ -186,9 +188,9 @@ $outsider_denied$;
 
 DO $cross_tenant_denied$
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000004');
   BEGIN
     PERFORM public.save_transcript(
+      'c0000000-0000-4000-8000-000000000004',
       'c0000000-0000-4000-8000-000000000023',
       'Must not be stored across tenants',
       'en', 10, NULL, NULL, NULL
@@ -320,7 +322,6 @@ SET LOCAL ROLE authenticated;
 DO $host_access$
 DECLARE v_result jsonb;
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000004');
   v_result := public.save_transcript(
     'c0000000-0000-4000-8000-000000000020',
     'Host authorized transcript',
@@ -336,7 +337,6 @@ $host_access$;
 DO $joined_access$
 DECLARE v_result jsonb;
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000005');
   v_result := public.save_transcript(
     'c0000000-0000-4000-8000-000000000021',
     'Joined participant authorized transcript',
@@ -351,7 +351,6 @@ $joined_access$;
 
 DO $removed_denied$
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000005');
   BEGIN
     PERFORM public.save_transcript(
       'c0000000-0000-4000-8000-000000000022',
@@ -367,7 +366,6 @@ $removed_denied$;
 
 DO $outsider_denied$
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000006');
   BEGIN
     PERFORM public.save_transcript(
       'c0000000-0000-4000-8000-000000000020',
@@ -383,7 +381,6 @@ $outsider_denied$;
 
 DO $cross_tenant_denied$
 BEGIN
-  PERFORM tests.set_transcript_claims('c0000000-0000-4000-8000-000000000004');
   BEGIN
     PERFORM public.save_transcript(
       'c0000000-0000-4000-8000-000000000023',
