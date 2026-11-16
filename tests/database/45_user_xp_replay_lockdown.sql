@@ -75,7 +75,7 @@ END $$;
 
 -- The tenant RPC closure must also survive replay: the last definition must
 -- be PL/pgSQL and must check business membership before reading tenant rows.
-DO $
+DO $avenize_rpc_definition$
 DECLARE
   v_language text;
   v_source text;
@@ -96,7 +96,7 @@ BEGIN
   IF v_source NOT ILIKE '%is_business_member%' THEN
     RAISE EXCEPTION 'intelligence_capacity replay regression: membership guard is absent';
   END IF;
-END $;
+END $avenize_rpc_definition$;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config(
@@ -105,7 +105,7 @@ SELECT set_config(
   true
 );
 
-DO $
+DO $avenize_rpc_access$
 BEGIN
   BEGIN
     PERFORM * FROM public.intelligence_capacity('00000000-0000-4000-8000-000000000088'::uuid);
@@ -114,6 +114,6 @@ BEGIN
     WHEN insufficient_privilege THEN
       NULL;
   END;
-END $;
+END $avenize_rpc_access$;
 
 ROLLBACK;
