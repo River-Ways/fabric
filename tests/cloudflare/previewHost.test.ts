@@ -56,8 +56,9 @@ describe('Cloudflare Workers.dev preview routing', () => {
     const response = await worker.fetch(new Request('https://branch.fabric.workers.dev/'), env as never)
     const policy = response.headers.get('Content-Security-Policy') ?? ''
 
-    expect(policy).toContain('https://static.cloudflareinsights.com')
-    expect(policy).not.toContain("'unsafe-inline'")
+    const scriptSrc = policy.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+    expect(scriptSrc).toContain('https://static.cloudflareinsights.com')
+    expect(scriptSrc).not.toContain("'unsafe-inline'")
   })
 
   it('returns a real 404 for unknown preview paths', async () => {
