@@ -121,4 +121,18 @@ BEGIN
   END;
 END $avenize_rpc_access$;
 
+
+-- current_metrics is a SECURITY DEFINER reader: a caller-supplied business ID
+-- must not reveal KPI rows unless the authenticated user is active staff there.
+DO $avenize_current_metrics_access$
+DECLARE
+  v_rows integer;
+BEGIN
+  SELECT count(*) INTO v_rows
+  FROM public.current_metrics('00000000-0000-4000-8000-000000000088'::uuid);
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'current_metrics replay regression: non-member received % KPI row(s)', v_rows;
+  END IF;
+END $avenize_current_metrics_access$;
+
 ROLLBACK;
