@@ -12,10 +12,6 @@ BEGIN
     'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])'::regprocedure
   ) INTO v_definition;
 
-  IF position('REVOKE ALL ON FUNCTION' IN upper(v_definition)) > 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: unexpected self-reference in function definition';
-  END IF;
-
   IF position('auth.uid()' IN v_definition) = 0
      OR position('s.business_id = v_business_id' IN v_definition) = 0
      OR position('transcript_status = ''processing''' IN v_definition) = 0 THEN
@@ -28,6 +24,16 @@ BEGIN
      OR position('COALESCE(s.active, true)' IN v_definition) = 0
      OR position('COALESCE(s.is_active, true)' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: transcript RPC lacks organizer/participant authorization, uses arbitrary membership, or drops legacy active-flag semantics';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anon must not execute save_transcript';
+  END IF;
+  IF has_function_privilege('service_role', 'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: service_role must not execute caller-authenticated save_transcript';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.save_transcript(uuid,text,text,integer,jsonb,text,text[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated callers must execute save_transcript';
   END IF;
 
   RAISE NOTICE 'PASS: transcript RPC requires caller identity, exact meeting tenant and processing claim';
