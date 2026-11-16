@@ -1,9 +1,20 @@
 import unittest
 
-from scripts.check_session_lifecycle import find_unscoped_sign_outs
+from scripts.check_session_lifecycle import find_unscoped_sign_outs, has_pinned_security_definer_search_path
 
 
 class SignOutScopeScannerTests(unittest.TestCase):
+    def test_empty_search_path_is_accepted_for_security_definer_rpc(self):
+        self.assertTrue(has_pinned_security_definer_search_path(
+            "SECURITY DEFINER SET search_path = ''"
+        ))
+
+    def test_unpinned_or_caller_controlled_search_path_is_rejected(self):
+        self.assertFalse(has_pinned_security_definer_search_path("SECURITY DEFINER"))
+        self.assertFalse(has_pinned_security_definer_search_path(
+            "SECURITY DEFINER SET search_path = public, pg_temp"
+        ))
+
     def test_empty_sign_out_is_unscoped(self):
         self.assertEqual(find_unscoped_sign_outs("client.auth.signOut();"), [1])
 
