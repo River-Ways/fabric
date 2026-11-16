@@ -110,6 +110,8 @@ jobs:
       # guards (an unscoped signOut() defaulting to scope: 'global' and ending
       # every session on every device) shipped anyway. A gate that does not run
       # is not a gate.
+      - run: python3 -m unittest discover -s tests -p 'test_session_lifecycle_guard.py'
+        name: Test explicit sign-out scope scanner
       - run: python3 scripts/check_session_lifecycle.py
         name: Enforce Avenize session-lifecycle contract
 
