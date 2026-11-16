@@ -89,7 +89,7 @@ language plpgsql
 stable
 security definer
 set search_path = public, auth, pg_temp
-as $
+as $$
 declare v_result jsonb;
 begin
   if not public.has_riverways_permission('security.reports.read') then
