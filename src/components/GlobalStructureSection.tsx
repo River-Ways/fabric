@@ -60,54 +60,97 @@ export default function GlobalStructureSection() {
   const [saving, setSaving] = useState(false)
 
   async function load() {
-    if (!activeBusinessId) return
-    setLoading(true)
-    setError(null)
-    const { data: business, error: businessError } = await supabase
-      .from('businesses')
-      .select('organization_id')
-      .eq('id', activeBusinessId)
-      .maybeSingle()
-    if (businessError || !business?.organization_id) {
-      setError(businessError?.message ?? 'Could not resolve the organization.')
+    if (!activeBusinessId) {
+      setMembershipRole(null)
+      setError('Choose a workspace to view its global structure.')
       setLoading(false)
       return
     }
-    setOrganizationId(business.organization_id)
-    const { data: organization } = await supabase
-      .from('organizations')
-      .select('country_code, default_currency_code, default_timezone')
-      .eq('id', business.organization_id)
-      .maybeSingle()
-    setOrgConfig(organization ?? { country_code: null, default_currency_code: null, default_timezone: null })
-    if (session?.user?.id) {
-      const { data: membership } = await supabase
-        .from('organization_memberships')
-        .select('role')
-        .eq('organization_id', business.organization_id)
-        .eq('user_id', session.user.id)
-        .eq('is_active', true)
+
+    setLoading(true)
+    setError(null)
+    try {
+      const { data: business, error: businessError } = await supabase
+        .from('businesses')
+        .select('organization_id')
+        .eq('id', activeBusinessId)
         .maybeSingle()
-      setMembershipRole(membership?.role ?? null)
-    } else {
-      setMembershipRole(null)
+
+      if (businessError || !business?.organization_id) {
+        setError(businessError?.message ?? 'Could not resolve the organization.')
+        return
+      }
+
+      const resolvedOrganizationId = business.organization_id as string
+      setOrganizationId(resolvedOrganizationId)
+
+      const { data: organization, error: organizationError } = await supabase
+        .from('organizations')
+        .select('country_code, default_currency_code, default_timezone')
+        .eq('id', resolvedOrganizationId)
+        .maybeSingle()
+
+      if (organizationError) {
+        setError(`Could not load organization settings: ${organizationError.message}`)
+        return
+      }
+      setOrgConfig(organization ?? { country_code: null, default_currency_code: null, default_timezone: null })
+
+      if (session?.user?.id) {
+        const { data: membership, error: membershipError } = await supabase
+          .from('organization_memberships')
+          .select('role')
+          .eq('organization_id', resolvedOrganizationId)
+          .eq('user_id', session.user.id)
+          .eq('is_active', true)
+          .maybeSingle()
+
+        if (membershipError) {
+          setMembershipRole(null)
+          setError(`Could not verify organization membership: ${membershipError.message}`)
+          return
+        }
+        setMembershipRole(membership?.role ?? null)
+      } else {
+        setMembershipRole(null)
+      }
+
+      const [
+        { data: legalEntitiesData, error: legalEntitiesError },
+        { data: unitData, error: unitError },
+        { data: consolidationData, error: consolidationError },
+        { data: metricsData, error: metricsError },
+      ] = await Promise.all([
+        supabase.from('legal_entities').select('id, legal_name').eq('organization_id', resolvedOrganizationId).eq('status', 'active').order('legal_name'),
+        supabase.from('operating_units').select('id, name, code').eq('organization_id', resolvedOrganizationId).eq('status', 'active').order('name'),
+        supabase.rpc('get_organization_consolidation_scope', { p_organization_id: resolvedOrganizationId }),
+        supabase.rpc('get_organization_consolidated_metrics', { p_organization_id: resolvedOrganizationId, p_days: metricsDays }),
+      ])
+
+      const dataError = legalEntitiesError ?? unitError ?? consolidationError ?? metricsError
+      if (dataError) {
+        setError(`Could not load organization structure data: ${dataError.message}`)
+        return
+      }
+
+      setConsolidationCount(consolidationData?.length ?? 0)
+      setMetrics((metricsData ?? []) as ConsolidatedMetric[])
+      setLegalEntityOptions(legalEntitiesData ?? [])
+      setUnitOptions(unitData ?? [])
+
+      const { data, error: structureError } = await supabase.rpc('get_organization_operating_structure', {
+        p_organization_id: resolvedOrganizationId,
+      })
+      if (structureError) {
+        setError(structureError.message)
+        return
+      }
+      setRows((data ?? []) as Row[])
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Could not load the organization structure.')
+    } finally {
+      setLoading(false)
     }
-    const [{ data: legalEntitiesData }, { data: unitData }, { data: consolidationData }, { data: metricsData }] = await Promise.all([
-      supabase.from('legal_entities').select('id, legal_name').eq('organization_id', business.organization_id).eq('status', 'active').order('legal_name'),
-      supabase.from('operating_units').select('id, name, code').eq('organization_id', business.organization_id).eq('status', 'active').order('name'),
-      supabase.rpc('get_organization_consolidation_scope', { p_organization_id: business.organization_id }),
-      supabase.rpc('get_organization_consolidated_metrics', { p_organization_id: business.organization_id, p_days: metricsDays }),
-    ])
-    setConsolidationCount(consolidationData?.length ?? 0)
-    setMetrics((metricsData ?? []) as ConsolidatedMetric[])
-    setLegalEntityOptions(legalEntitiesData ?? [])
-    setUnitOptions(unitData ?? [])
-    const { data, error: structureError } = await supabase.rpc('get_organization_operating_structure', {
-      p_organization_id: business.organization_id,
-    })
-    if (structureError) setError(structureError.message)
-    else setRows((data ?? []) as Row[])
-    setLoading(false)
   }
 
   useEffect(() => { load() }, [activeBusinessId, session?.user?.id, metricsDays])
