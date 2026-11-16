@@ -111,6 +111,11 @@ def find_unscoped_sign_outs(source):
 
     return unscoped
 
+def has_pinned_security_definer_search_path(migration):
+    """SECURITY DEFINER must not inherit a caller-controlled search_path."""
+    return bool(re.search(r"(?i)\\bset\\s+search_path\\s*=\\s*''", migration))
+
+
 def read(path):
     if not path.exists():
         violations.append(f"missing required file: {path.relative_to(ROOT)}")
@@ -168,6 +173,10 @@ def main():
         violations.append(
             "my_security_events must be SECURITY DEFINER: security_audit_log is "
             "revoked from anon/authenticated, so it is the only correct access path"
+        )
+    if not has_pinned_security_definer_search_path(migration):
+        violations.append(
+            "my_security_events must pin search_path to the empty path; all referenced objects are schema-qualified"
         )
     if "e.user_id = (select auth.uid())" not in migration:
         violations.append(
