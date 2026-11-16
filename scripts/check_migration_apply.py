@@ -1,22 +1,17 @@
 #!/usr/bin/env python3
 """Apply every migration and fail only on NEW failures.
 
-Why this exists
----------------
-The CI step that applies migrations used to end with a bare `echo`, so it
-returned 0 no matter what psql did. A broken migration therefore still reported
-success, and real breakage accumulated without anyone noticing.
-
-The gate keeps the legacy-failure ratchet, but each migration file is now one
-atomic unit. A failed file must roll back all of its statements before the
-runner records the failure. The freshness check also rejects partially
-initialized public schemas, not just two historical sentinel tables.
+Each migration is executed as one transaction. Files that already contain one
+well-formed, file-wide BEGIN/COMMIT pair keep that explicit transaction; files
+without transaction control are wrapped with psql --single-transaction.
+Malformed or partial transaction control is rejected before psql runs.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,25 +20,76 @@ ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
 BASELINE = Path(__file__).resolve().parent / "migration_apply_baseline.json"
 
+_TRANSACTION_TOKEN = re.compile(
+    r"\b(BEGIN|START\s+TRANSACTION|COMMIT|END\s+TRANSACTION|ROLLBACK)\b",
+    re.IGNORECASE,
+)
+_TRANSACTION_COMMAND = re.compile(
+    r"(?im)^[ \t]*(BEGIN(?:\s+(?:WORK|TRANSACTION))?|START\s+TRANSACTION|"
+    r"COMMIT(?:\s+(?:WORK|TRANSACTION))?|END\s+TRANSACTION|ROLLBACK(?:\s+WORK)?)\s*;"
+)
+
+
+def _mask_sql_noncode(source: str) -> str:
+    """Blank comments, quoted literals/identifiers and dollar-quoted bodies."""
+    def blank(match: re.Match[str]) -> str:
+        return "".join("\n" if char == "\n" else " " for char in match.group(0))
+
+    # Mask dollar-quoted function/DO bodies before scanning transaction tokens:
+    # PL/pgSQL BEGIN/END blocks are not migration-level transaction commands.
+    source = re.sub(r"\$([A-Za-z_][A-Za-z0-9_]*)\$.*?\$\1\$", blank, source, flags=re.DOTALL)
+    source = re.sub(r"\$\$.*?\$\$", blank, source, flags=re.DOTALL)
+    source = re.sub(r"'(?:''|\\.|[^'])*'", blank, source, flags=re.DOTALL)
+    source = re.sub(r'"(?:""|[^"])*"', blank, source, flags=re.DOTALL)
+    source = re.sub(r"/\*.*?\*/", blank, source, flags=re.DOTALL)
+    source = re.sub(r"--[^\n]*", blank, source)
+    # psql meta-commands are not SQL transaction statements.
+    source = re.sub(r"(?m)^[ \t]*\\[^\n]*", blank, source)
+    return source
+
+
+def _has_file_transaction(path: Path) -> bool:
+    """Return True for one complete outer BEGIN/COMMIT pair; reject unsafe forms."""
+    code = _mask_sql_noncode(path.read_text(encoding="utf-8"))
+    tokens = [match.group(1).upper().replace(" ", "_") for match in _TRANSACTION_TOKEN.finditer(code)]
+    if not tokens:
+        return False
+
+    if tokens != ["BEGIN", "COMMIT"]:
+        raise ValueError(
+            "expected exactly one leading BEGIN and one trailing COMMIT; "
+            f"found {', '.join(tokens)}"
+        )
+
+    commands = list(_TRANSACTION_COMMAND.finditer(code))
+    if len(commands) != 2:
+        raise ValueError("transaction commands must be standalone BEGIN; and COMMIT; statements")
+
+    prefix = code[: commands[0].start()]
+    suffix = code[commands[1].end() :]
+    if prefix.strip() or suffix.strip():
+        raise ValueError("SQL statements exist outside the explicit transaction")
+
+    return True
+
 
 def apply_migrations() -> dict[str, str]:
     """Apply each migration in filename order; return {filename: first error}."""
     failures: dict[str, str] = {}
     files = sorted(MIGRATIONS.glob("*.sql"))
     for path in files:
-        result = subprocess.run(
-            [
-                "psql",
-                "-v",
-                "ON_ERROR_STOP=1",
-                "-q",
-                "--single-transaction",
-                "-f",
-                str(path),
-            ],
-            capture_output=True,
-            text=True,
-        )
+        try:
+            explicit_transaction = _has_file_transaction(path)
+        except (OSError, UnicodeError, ValueError) as error:
+            failures[path.name] = f"unsafe transaction control: {error}"
+            continue
+
+        command = ["psql", "-v", "ON_ERROR_STOP=1", "-q"]
+        if not explicit_transaction:
+            command.append("--single-transaction")
+        command.extend(["-f", str(path)])
+
+        result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode != 0:
             output = (result.stderr or "") + (result.stdout or "")
             first = next(
@@ -79,14 +125,7 @@ def write_baseline(names: list[str]) -> None:
 
 
 def assert_fresh_database() -> None:
-    """Refuse to run if any non-extension application object exists in public.
-
-    Checking only businesses/staff allowed a partially initialized database
-    to pass the guard. Relations, routines and user-defined types all indicate
-    that application DDL may already have been applied. Extension-owned objects
-    are excluded using pg_depend so a clean Supabase/PostgreSQL fixture remains
-    eligible for the rehearsal.
-    """
+    """Refuse to run if any non-extension application object exists in public."""
     query = (
         "select count(*) from ("
         "select c.oid from pg_class c "
@@ -108,11 +147,7 @@ def assert_fresh_database() -> None:
         "where d.classid = 'pg_type'::regclass and d.objid = t.oid and d.deptype = 'e')"
         ") as application_objects"
     )
-    result = subprocess.run(
-        ["psql", "-tAc", query],
-        capture_output=True,
-        text=True,
-    )
+    result = subprocess.run(["psql", "-tAc", query], capture_output=True, text=True)
     if result.returncode != 0:
         print("Could not inspect the database connection.")
         print((result.stderr or "").strip())
@@ -127,14 +162,34 @@ def assert_fresh_database() -> None:
 
 
 def selftest() -> int:
-    """Prove per-file atomicity and fail-closed freshness checks without a database."""
+    """Test transaction classification and freshness guards without PostgreSQL."""
     import tempfile
     from unittest.mock import patch
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        (root / "001_first.sql").write_text("SELECT 1;")
-        (root / "002_second.sql").write_text("SELECT 2;")
+        (root / "001_implicit.sql").write_text("SELECT 1;\n")
+        (root / "002_explicit.sql").write_text(
+            "-- A file-wide transaction.\nBEGIN;\nSELECT 2;\nCOMMIT;\n"
+        )
+        (root / "003_dollar_body.sql").write_text(
+            "DO $$\nBEGIN\n  PERFORM 3;\nEND\n$$;\n"
+            "-- BEGIN; in a comment is not transaction control.\n"
+        )
+        (root / "004_unclosed.sql").write_text("BEGIN;\nSELECT 4;\n")
+        (root / "005_after_commit.sql").write_text("BEGIN;\nSELECT 5;\nCOMMIT;\nSELECT 6;\n")
+        (root / "006_rollback.sql").write_text("BEGIN;\nSELECT 7;\nROLLBACK;\n")
+
+        if _has_file_transaction(root / "001_implicit.sql"):
+            print("FAIL: implicit migration was misclassified.", file=sys.stderr)
+            return 1
+        if not _has_file_transaction(root / "002_explicit.sql"):
+            print("FAIL: explicit transaction was not recognized.", file=sys.stderr)
+            return 1
+        if _has_file_transaction(root / "003_dollar_body.sql"):
+            print("FAIL: PL/pgSQL BEGIN was misclassified as transaction control.", file=sys.stderr)
+            return 1
+
         commands: list[list[str]] = []
 
         def fake_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -146,31 +201,33 @@ def selftest() -> int:
         ):
             failures = apply_migrations()
 
-        if failures or len(commands) != 2:
-            print("FAIL: expected two successful migration invocations.", file=sys.stderr)
+        if len(commands) != 3:
+            print(f"FAIL: expected 3 executable files, got {len(commands)}.", file=sys.stderr)
             return 1
-        for expected, command in zip(("001_first.sql", "002_second.sql"), commands):
-            if "--single-transaction" not in command:
-                print(f"FAIL: migration invocation is not atomic: {command}", file=sys.stderr)
-                return 1
-            if "-f" not in command or not command[command.index("-f") + 1].endswith(expected):
-                print(f"FAIL: migration order or file argument is wrong: {command}", file=sys.stderr)
-                return 1
+        if "--single-transaction" not in commands[0]:
+            print("FAIL: implicit migration was not wrapped atomically.", file=sys.stderr)
+            return 1
+        if "--single-transaction" in commands[1]:
+            print("FAIL: explicit transaction migration was double-wrapped.", file=sys.stderr)
+            return 1
+        if "--single-transaction" not in commands[2]:
+            print("FAIL: dollar-quoted PL/pgSQL migration was not wrapped atomically.", file=sys.stderr)
+            return 1
+        if set(failures) != {"004_unclosed.sql", "005_after_commit.sql", "006_rollback.sql"}:
+            print(f"FAIL: malformed transaction files were not rejected: {failures}", file=sys.stderr)
+            return 1
 
-        failed_commands: list[list[str]] = []
-
-        def fail_second(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-            failed_commands.append(command)
-            if command[-1].endswith("002_second.sql"):
+        def fail_third(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+            if command[-1].endswith("003_dollar_body.sql"):
                 return subprocess.CompletedProcess(command, 1, stdout="", stderr="ERROR: fixture failure")
             return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
         with patch.object(sys.modules[__name__], "MIGRATIONS", root), patch.object(
-            subprocess, "run", side_effect=fail_second
+            subprocess, "run", side_effect=fail_third
         ):
             failures = apply_migrations()
-        if list(failures) != ["002_second.sql"] or "fixture failure" not in failures["002_second.sql"]:
-            print(f"FAIL: migration failure was not reported precisely: {failures}", file=sys.stderr)
+        if "fixture failure" not in failures.get("003_dollar_body.sql", ""):
+            print(f"FAIL: psql failure was not reported: {failures}", file=sys.stderr)
             return 1
 
     freshness_commands: list[list[str]] = []
@@ -214,7 +271,7 @@ def selftest() -> int:
         print("FAIL: freshness guard accepted an unavailable database.", file=sys.stderr)
         return 1
 
-    print("PASS: per-file transactions, migration failure reporting and public-schema freshness checks.")
+    print("PASS: implicit/explicit transaction handling, malformed-file rejection and freshness guards.")
     return 0
 
 
@@ -223,7 +280,7 @@ def main() -> int:
     parser.add_argument(
         "--selftest",
         action="store_true",
-        help="Verify atomic migration invocation and freshness-guard contracts without PostgreSQL.",
+        help="Verify migration transaction handling and freshness contracts without PostgreSQL.",
     )
     parser.add_argument(
         "--write-baseline",
