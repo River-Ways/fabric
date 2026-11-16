@@ -10,6 +10,8 @@ const edge = readFileSync(
 describe("River Ways platform role management edge boundary", () => {
   it("authenticates the bearer token before using service-role RPCs", () => {
     expect(edge).toContain("admin.auth.getUser(match[1])");
+    expect(edge).toContain('"Access-Control-Allow-Methods": "POST, OPTIONS"');
+    expect(edge).toContain("content_type_must_be_json");
     expect(edge).toContain("if (authError || !user)");
     expect(edge).toContain('createClient(url, serviceKey');
   });

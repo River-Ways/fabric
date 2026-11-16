@@ -46,9 +46,13 @@ const ROLES = new Set([
 ]);
 
 Deno.serve(async (req) => {
-  const cors = getCorsHeaders(req.headers.get("Origin"));
+  const cors = { ...getCorsHeaders(req.headers.get("Origin")), "Access-Control-Allow-Methods": "POST, OPTIONS" };
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
+
+  if ((req.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
+    return json({ error: "content_type_must_be_json" }, 415, cors);
+  }
 
   const authorization = req.headers.get("Authorization") ?? "";
   const match = /^Bearer\s+([^\s]+)$/i.exec(authorization);
