@@ -364,6 +364,27 @@ serve(async (req) => {
 
 // Resolve recipient IDs inside the automation tenant and return canonical
 // staff/auth identities. NULL legacy activity flags remain active by contract.
+// Resolve the automation creator as an active staff member of the same tenant.
+// A nullable creator remains nullable for actions whose schema permits it; a
+// stale, inactive, or cross-business creator is never written as attribution.
+async function resolveAutomationCreator(
+  supabase: SupabaseClient,
+  automation: Automation,
+): Promise<string | null> {
+  if (!automation.created_by) return null
+  const { data, error } = await supabase
+    .from('staff')
+    .select('id')
+    .eq('id', automation.created_by)
+    .eq('business_id', automation.business_id)
+    .not('active', 'is', false)
+    .not('is_active', 'is', false)
+    .maybeSingle()
+  if (error) throw new Error('Unable to verify automation creator')
+  if (!data?.id) throw new Error('Automation creator must be an active staff member of the automation business')
+  return data.id
+}
+
 async function resolveActiveAutomationRecipient(
   supabase: SupabaseClient,
   businessId: string,
@@ -453,6 +474,7 @@ async function executeCreateTask(
     assigneeId = assignee.id
   }
 
+  const creatorId = await resolveAutomationCreator(supabase, automation)
   const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
     title: taskTitle,
@@ -461,7 +483,7 @@ async function executeCreateTask(
     due_date: config.due_date || getDefaultDueDate(automation.trigger_type),
     priority: config.priority || 'medium',
     status: 'todo',
-    created_by: automation.created_by,
+    created_by: creatorId,
   })
   if (error) throw error
 }
@@ -479,13 +501,16 @@ async function executePostToChat(
   const message = interpolate(config.message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
   const channelId = config.channel_id || (payload.channel_id as string)
   if (!channelId) throw new Error('No target channel for chat action')
+  const creatorId = await resolveAutomationCreator(supabase, automation)
+  if (!creatorId) throw new Error('Chat automation requires an active creator in the automation business')
   const { data: channel } = await supabase.from('channels').select('id').eq('id', channelId).eq('business_id', automation.business_id).maybeSingle()
   if (!channel) throw new Error('Chat channel must belong to the automation business')
-  const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  const { data: membership, error: membershipError } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', creatorId).maybeSingle()
+  if (membershipError) throw new Error('Unable to verify automation creator channel membership')
   if (!membership) throw new Error('Automation owner is not a member of the selected channel')
   const { error } = await supabase.from('messages').insert({
     channel_id: channelId,
-    sender_id: automation.created_by,
+    sender_id: creatorId,
     content: `[🤖 Automation] ${message}`,
     message_type: 'text',
   })
@@ -513,12 +538,13 @@ async function executeAwardMerit(
   if (!recipient?.id || !recipient.user_id) throw new Error('Merit recipient must be an active staff member of the automation business')
 
   // merit_entries is the canonical staff-linked ledger used by the HR UI.
+  const creatorId = await resolveAutomationCreator(supabase, automation)
   const { error } = await supabase.from('merit_entries').insert({
     staff_id: recipient.id,
     business_id: automation.business_id,
     points: config.points || 10,
     reason: interpolate(config.reason || getDefaultNotificationTitle(automation.trigger_type, payload), payload),
-    awarded_by: automation.created_by,
+    awarded_by: creatorId,
   })
   if (error) throw error
 }
@@ -537,6 +563,7 @@ async function executeAddToCashflow(
   if (!eventKey || eventKey.length > 200) {
     throw new Error('Cashflow automation requires a stable event key')
   }
+  const creatorId = await resolveAutomationCreator(supabase, automation)
   const { error } = await supabase.from('cashflow_entries').upsert({
     business_id: automation.business_id,
     type: direction,
@@ -545,7 +572,7 @@ async function executeAddToCashflow(
     description: interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload),
     date: new Date().toISOString().slice(0, 10),
     reference_id: (payload.id || payload.deal_id || payload.invoice_id || null) as string | null,
-    staff_id: automation.created_by,
+    staff_id: creatorId,
     source_automation_id: automation.id,
     source_event_key: eventKey,
   }, { onConflict: 'source_automation_id,source_event_key', ignoreDuplicates: true })
