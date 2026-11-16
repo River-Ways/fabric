@@ -34,3 +34,30 @@ This migration establishes the permission primitive. It does not silently change
 ## Verification still required
 
 Disposable PostgreSQL replay and negative tests must prove: tenant owner/admin denied; ordinary authenticated user denied; broad River Ways allowlist member without a platform grant denied; each role receives only mapped permissions; revoked grants stop working; grant/revoke calls reject authenticated clients; last-owner revocation is rejected; audit history is written. No production migration or deployment is authorized by this PR.
+
+
+## Legacy RPC inventory — verified against the pre-permission migration ledger
+
+The following functions were found in the existing migration definitions and still use the broad `is_riverways_admin()` gate. This is an inventory, not a claim that they have already been migrated.
+
+| RPC family | Functions | Target permission / interim treatment |
+|---|---|---|
+| Activity and operational readers | `riverways_activity_feed`, `riverways_global_search`, `riverways_user_activity`, `riverways_org_activity`, `riverways_ai_activity`, `riverways_error_center`, `riverways_self_healing`, `riverways_platform_analytics` | `platform.operations.read` only after field-level privacy review; global search and user/org activity need purpose and tenant-boundary review before role widening. |
+| Security and billing readers | `riverways_security_center`, `riverways_billing_activity` | `security.audit.read` and `finance.operations` respectively; review returned fields for secrets and personal data. |
+| Account administration | `riverways_admin_list_accounts`, `riverways_assign_account_type` | `platform.operations.read` and `platform.accounts.manage`; account labels remain operational metadata, never authorization. |
+| Payment operations | `pending_payment_requests`, `confirm_plan_payment` | `finance.operations`; confirm idempotency, amount/plan invariants and actor audit before migration. |
+| Payment investigation / closeout | `riverways_payment_investigation`, `payment_funnel_summary`, `attribution_revenue`, `payment_closeout_report` | `finance.operations`; restrict output to finance need-to-know. |
+| Governance control plane | `log_governance_event`, `create_incident`, `transition_incident`, `incidents_feed`, `governance_overview`, `create_human_decision`, `decide_human_decision`, `decisions_feed`, `queue_autonomy_action`, `record_autonomy_attempt`, `autonomy_feed`, `record_audit`, `search_audit`, `publish_compliance_report`, `governance_self_health` | Keep `platform.governance` owner-only until each read/write operation has a separately justified permission. Internal helpers such as `_governance_guard` are not client-facing RPCs. |
+| Account deletion | `riverways_account_deletion_queue` | Keep owner-only pending a dedicated privacy-request permission and purpose-bound access model. |
+
+Other functions in those files (`sanitize_platform_payload`, `emit_platform_activity`, `plan_price_cents`, `request_plan_payment`, `my_payment_request`, `cancel_payment_request`, `get_plan_features`, `payment_is_e2e_test`, and deletion request/cancel functions) are not classified as platform-admin RPCs solely because they share a migration file. Their caller grants and business-user contracts must remain intact.
+
+### Migration order
+
+1. Preserve the legacy console-entry check while the first-owner bootstrap is unresolved.
+2. Migrate narrow, read-only operational RPCs only after their payloads are reviewed.
+3. Migrate security and finance surfaces to their dedicated permissions.
+4. Migrate writes (account labels, payment confirmation, governance decisions) in isolated changes with actor attribution and negative tests.
+5. Handle account-deletion and cross-customer investigation data last, with explicit privacy purpose, audit and time-bounded access.
+
+A repository search is not a substitute for a complete database catalog inventory. Before any migration is considered complete, compare this list against `pg_proc` on a disposable database replay and include every SECURITY DEFINER function callable by authenticated users.
