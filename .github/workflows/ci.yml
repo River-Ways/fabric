@@ -199,6 +199,8 @@ jobs:
       - run: npm ci
       - name: Run Vitest
         run: npm run test:unit -- --coverage
+      - name: Test security inventory parser
+        run: python3 -m unittest discover -s tests -p 'test_security_inventory.py'
       - name: Upload coverage
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
         with:
