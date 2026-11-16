@@ -219,6 +219,15 @@ describe('River Ways platform permission boundaries', () => {
     )
     const guard = functionBody(ownerGate, '_governance_guard')
     const deletion = functionBody(ownerGate, 'riverways_account_deletion_queue')
+    const governance = readFileSync('supabase/migrations/20260825160000_governance_engine.sql', 'utf8')
+    for (const name of [
+      'log_governance_event', 'create_incident', 'transition_incident', 'incidents_feed',
+      'governance_overview', 'create_human_decision', 'decide_human_decision', 'decisions_feed',
+      'queue_autonomy_action', 'record_autonomy_attempt', 'autonomy_feed', 'record_audit',
+      'search_audit', 'publish_compliance_report', 'governance_self_health',
+    ]) {
+      expect(functionBody(governance, name)).toContain('_governance_guard()')
+    }
     expect(guard).toContain("has_riverways_permission('platform.governance')")
     const ownerGateAcl = ownerGate.toLowerCase()
     expect(ownerGateAcl).toContain('revoke all on function public._governance_guard() from public, anon, authenticated')
