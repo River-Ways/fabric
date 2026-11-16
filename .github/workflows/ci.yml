@@ -275,6 +275,7 @@ jobs:
           # so a replay regression cannot hide behind the first migration error.
           psql -v ON_ERROR_STOP=1 -f tests/database/49_user_xp_replay_lockdown.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/50_automation_service_role_grants.sql
+          psql -v ON_ERROR_STOP=1 -f tests/database/51_intelligence_capacity_replay_guard.sql
           if [ "$FAIL" -ne 0 ]; then
             echo "FAIL: one or more migrations are not replay-safe"
             exit 1
