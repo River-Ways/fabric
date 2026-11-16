@@ -1,6 +1,6 @@
 # RPC Attack Matrix (generated — scripts/security_inventory.py)
 
-> **STALE GENERATED SNAPSHOT — DO NOT USE FOR ACCESS DECISIONS.** The generator now reports heuristic identity signals only and does not calculate effective PostgreSQL privileges. Regenerate this report from the current migration ledger and independently inspect the catalog before using it to make authorization decisions.
+> **STALE GENERATED SNAPSHOT — NOT AN AUTHORIZATION VERDICT.** Caller-guard labels and priorities are static source heuristics, not proof of effective PostgreSQL privileges or confirmed vulnerabilities. Re-run the adversarial tests and inspect the PostgreSQL 15/17 catalog query before making access decisions.
 
 Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant / correct-tenant-wrong-role / removed member / sibling business / null params / duplicate calls / replay / extreme input. P0 = SECURITY DEFINER + business_id param + no caller guard (real cross-tenant leak class). P1 = SECURITY DEFINER + no guard.
 
