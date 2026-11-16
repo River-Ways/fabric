@@ -272,6 +272,13 @@ BEGIN
     IF v_legacy_job_count > 0 THEN
       RAISE EXCEPTION 'TEST FAIL: legacy duplicate automation cron job remains';
     END IF;
+
+    SELECT count(*) INTO v_legacy_job_count
+    FROM cron.job
+    WHERE jobname = 'avenize-due-automations';
+    IF v_legacy_job_count = 0 THEN
+      RAISE EXCEPTION 'TEST FAIL: canonical automation cron job is missing';
+    END IF;
   END IF;
   RAISE NOTICE 'PASS: scheduled automations use the canonical next_run_at executor';
 END
