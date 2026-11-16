@@ -19,7 +19,7 @@ The deployed Worker name is `fabric`. Keep this name aligned with `wrangler.json
 
 1. The `avenize.com` zone must be active in Cloudflare.
 2. Deploy the `fabric` Worker using the controlled production promotion workflow and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the production environment.
-3. Route the apex and `app` host to the Worker through Cloudflare Custom Domains. Keep the marketing and application hostnames distinct at the application layer.
+3. Keep the existing proxied DNS records and attach the Worker with zone-scoped Worker Routes: `avenize.com/*` and `app.avenize.com/*`. Do not set `custom_domain: true`: the current A/CNAME records are externally managed, and Cloudflare rejects Custom Domain creation over those records. Keep the marketing and application hostnames distinct at the application layer.
 4. Keep `assets.avenize.com` mapped to the R2 bucket that contains the Tesseract assets under `/tesseract/`.
 5. Verify HTTPS, DNS, CORS and the browser GET/worker fetch contract before the first production promotion.
 
@@ -69,7 +69,7 @@ Required Cloudflare-side actions before launch certification:
 
 ## Current cutover state
 
-Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
+Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the `fabric` Worker and both zone-scoped routes are present. R2 object delivery and live HTTPS smoke checks still require separate verification after a controlled promotion.
 
 As observed on 2026-10-08, every live probe of all three hosts returns
 `HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
