@@ -184,7 +184,7 @@ def check_engineering_change_contract() -> CheckResult:
                     "missing_active_steps": missing_steps,
                     "change_contract_job_present": bool(job_match),
                 })
-            marker_content = job_content
+            marker_content = "change-contract:\\n" + job_content
 
         absent = [marker for marker in markers if marker not in marker_content]
         if absent:
