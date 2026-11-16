@@ -117,9 +117,9 @@ export function useExperienceContext(): ExperienceContext {
     setProfileLoading(true)
     let cancelled = false
     ;(async () => {
-      // One joined query: the business's industry + its staff count (company
-      // size). Best-effort — if the column/query is unavailable on a
-      // deployment, the context degrades to industry=null, size=0 (solo).
+      // One joined query: the business's industry + active staff count (company
+      // size). NULL activity flags remain active, matching authorization.
+      // Best-effort — if the query is unavailable, degrade to industry=null, size=0.
       try {
         const [biz, head] = await Promise.all([
           supabase.from('businesses').select('industry').eq('id', bid).maybeSingle(),
