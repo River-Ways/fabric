@@ -232,6 +232,33 @@ BEGIN
 END
 $disabled_automation_guards$;
 
+DO $scheduler_contract$
+DECLARE
+  v_legacy_job_count integer;
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.automations
+    WHERE trigger_type = 'scheduled'
+      AND enabled = true
+      AND next_run_at IS NULL
+      AND NULLIF(trigger_config->>'cron', '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: enabled legacy scheduled automation has no next_run_at';
+  END IF;
+
+  IF to_regclass('cron.job') IS NOT NULL THEN
+    SELECT count(*) INTO v_legacy_job_count
+    FROM cron.job
+    WHERE jobname = 'avenize-scheduled-automations';
+    IF v_legacy_job_count > 0 THEN
+      RAISE EXCEPTION 'TEST FAIL: legacy duplicate automation cron job remains';
+    END IF;
+  END IF;
+  RAISE NOTICE 'PASS: scheduled automations use the canonical next_run_at executor';
+END
+$scheduler_contract$;
+
 DO $scheduled_actions$
 DECLARE
   v_first_run uuid;
