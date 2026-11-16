@@ -105,7 +105,7 @@ begin
   join auth.users u on u.id = active.user_id;
   return v_result;
 end;
-$;
+$$;
 
 create or replace function public.riverways_update_security_report(
   p_report_id uuid,
