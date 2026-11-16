@@ -50,7 +50,11 @@ describe('River Ways platform permission boundaries', () => {
   it('prevents removal of the last active platform owner', () => {
     const body = functionBody(permissions, 'riverways_revoke_platform_role')
     expect(body).toContain('cannot revoke the last active platform owner')
+    expect(body).toContain('order by user_id, id')
     expect(body).toContain('for update')
+    expect(body.indexOf('order by user_id, id')).toBeLessThan(
+      body.indexOf('actor must hold an active platform_owner grant'),
+    )
   })
 
   it('fails closed for unknown permissions and requires an explicit active grant', () => {
