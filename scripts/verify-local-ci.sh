@@ -184,8 +184,6 @@ if [ "$WITH_DB" = "1" ]; then
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
       AVENIZE_ALLOW_DISPOSABLE_REPLAY=1 run_gate "migration replay" "db-migration-replay" \
         python3 scripts/check_migration_replay_security.py
-      run_gate "db:45_user_xp_replay_lockdown" "db-45_user_xp_replay_lockdown" \
-        psql -v ON_ERROR_STOP=1 -q -f tests/database/45_user_xp_replay_lockdown.sql
       db_specs=(
         04_rls_attack_suite
         17_money_table_write_lockdown
