@@ -39,6 +39,9 @@ describe('River Ways platform permission boundaries', () => {
       const body = functionBody(permissions, name)
       expect(body).toContain("coalesce(auth.role(), '') <> 'service_role'")
       expect(body).toContain("g.role_key = 'platform_owner'")
+      expect(body).toContain('perform 1 from public.riverways_platform_role_grants')
+      expect(body).toContain('for update')
+      expect(body).toContain('if not found then')
       expect(body).toContain('join public.riverways_admins a on lower(a.email) = lower(u.email)')
       expect(body).toContain('actor must remain an explicitly allowlisted River Ways operator')
     }
