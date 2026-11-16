@@ -1,6 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { hashRateLimitIdentifier } from '../_shared/rate-limit-identifier.ts'
+import { consumeSecurityReportRateLimit } from '../_shared/security-report-rate-limit.ts'
 
 const MAX_BODY_BYTES = 20 * 1024
 const MAX_NAME = 120
@@ -90,29 +90,12 @@ serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (!supabaseUrl || !serviceKey) return json({ error: 'Reporting is temporarily unavailable.' }, 503, corsOrigin)
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
-  const clientIp = req.headers.get('cf-connecting-ip')
-  if (!clientIp) return json({ error: 'Reporting is temporarily unavailable.' }, 503, corsOrigin)
-  const identifier = await hashRateLimitIdentifier(clientIp, serviceKey, 'ip')
-  const emailIdentifier = await hashRateLimitIdentifier(reporterEmail, serviceKey, 'email')
-  const [ipLimit, emailLimit] = await Promise.all([
-    supabase.rpc('check_edge_rate_limit', {
-      p_identifier: identifier,
-      p_action: 'security_report_submit_ip',
-      p_max_attempts: 3,
-      p_window_seconds: 3600,
-    }),
-    supabase.rpc('check_edge_rate_limit', {
-      p_identifier: emailIdentifier,
-      p_action: 'security_report_submit_email',
-      p_max_attempts: 3,
-      p_window_seconds: 3600,
-    }),
-  ])
-  if (ipLimit.error || emailLimit.error) {
+  const rateLimit = await consumeSecurityReportRateLimit(req.headers, supabase, reporterEmail, serviceKey)
+  if (rateLimit.status === 503) {
     console.error('Security report rate limiter unavailable')
     return json({ error: 'Reporting is temporarily unavailable.' }, 503, corsOrigin)
   }
-  if (ipLimit.data !== true || emailLimit.data !== true) {
+  if (!rateLimit.allowed) {
     return json({ error: 'Please wait before submitting another report.' }, 429, corsOrigin)
   }
 
