@@ -63,7 +63,7 @@ def compute(results: dict[str, dict]) -> dict:
         # P0/P1 are release-blocking by consequence even if a stale or
         # malformed registry entry incorrectly says blocking=false. The
         # explicit blocking flag can additionally elevate P2-P4 controls.
-        is_blocking = bool(res.get("blocking")) or meta["severity"] in {"P0", "P1"}
+        is_blocking = bool(meta.get("blocking")) or bool(res.get("blocking")) or meta["severity"] in {"P0", "P1"}
         if is_blocking and status == "FAIL":
             blocking_failures.append(entry)
         elif is_blocking and status == "UNKNOWN":
