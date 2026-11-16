@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main]
+    branches: [main, 'fix/edge-active-business-context']
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -429,6 +429,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
 
+      - name: Effective SECURITY DEFINER privilege evidence
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/security_effective_rpc_privileges.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
@@ -517,3 +523,27 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # PR metadata is part of the change-control boundary: require explicit
+  # risk, customer impact, compatibility, security, evidence and recovery.
+  # This gate does not grant release or production authorization.
+  change-contract:
+    name: Pull Request Change Contract
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Test change-contract validator
+        run: python3 -m unittest discover -s tests -p 'test_pr_change_contract.py'
+      - name: Require risk, customer impact, compatibility, verification and recovery
+        run: python3 scripts/check_pr_change_contract.py
+      - name: Test repository engineering governance contract
+        run: python3 -m unittest discover -s tests -p 'test_engineering_governance.py'
+      - name: Enforce repository engineering governance contract
+        run: python3 scripts/governance/avenize_governance.py engineering
+      - name: Test security inventory parser and privilege evidence
+        run: python3 -m unittest discover -s tests -p 'test_security_inventory.py'
