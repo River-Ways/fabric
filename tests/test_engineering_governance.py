@@ -141,5 +141,37 @@ class GovernanceSeverityAccountingTests(unittest.TestCase):
             ["P3", "P4"],
         )
 
+    def test_p0_and_p1_block_even_when_registry_flag_is_false(self) -> None:
+        metadata = {
+            "critical": {"severity": "P0", "summary": "critical", "blocking": False},
+            "high": {"severity": "P1", "summary": "high", "blocking": False},
+            "medium": {"severity": "P2", "summary": "medium", "blocking": False},
+            "elevated": {"severity": "P2", "summary": "elevated", "blocking": True},
+        }
+        results = {
+            "critical": {"status": "FAIL", "blocking": False},
+            "high": {"status": "UNKNOWN", "blocking": False},
+            "medium": {"status": "FAIL", "blocking": False},
+            "elevated": {"status": "FAIL", "blocking": True},
+        }
+
+        with patch.object(avenize_governance, "CHECKS", metadata):
+            verdict = avenize_governance.compute(results)
+
+        self.assertEqual(
+            [item["rule"] for item in verdict["blocking_failures"]],
+            ["critical", "elevated"],
+        )
+        self.assertEqual(
+            [item["rule"] for item in verdict["blocking_unknown"]],
+            ["high"],
+        )
+        self.assertEqual(
+            [item["rule"] for item in verdict["warnings"]],
+            ["medium"],
+        )
+        self.assertEqual(verdict["result"], "RELEASE BLOCKED")
+
+
 if __name__ == "__main__":
     unittest.main()
