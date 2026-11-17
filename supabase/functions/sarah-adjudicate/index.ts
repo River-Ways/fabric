@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { runSarahSpecialist } from '../_shared/sarah-specialist-runtime.ts'
 import { adjudicateSarahEvidence } from '../_shared/sarah-adjudication.ts'
+import { resolveSarahBusinessContext } from '../_shared/sarah-business-context.ts'
 
 const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...H,'Content-Type':'application/json'}})
@@ -16,19 +17,20 @@ Deno.serve(async req=>{
   const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
   try{
     const {data:u}=await client.auth.getUser(); if(!u?.user) return reply({error:'Unauthorized'},401)
-    const {data:staff}=await client.from('staff').select('business_id,id').eq('user_id',u.user.id).eq('is_active',true).limit(1).maybeSingle()
-    if(!staff?.business_id) return reply({error:'No active business membership.'},403)
-    const body=await req.json().catch(()=>null); const question=String(body?.question||'').trim()
+    const body=await req.json().catch(()=>null)
+    const question=String(body?.question||'').trim()
+    let context:any;try{context=await resolveSarahBusinessContext(client,u.user.id,body?.business_id)}catch{return reply({error:'The selected business is not accessible to this account.'},403)}
+    const {businessId}=context
     if(!question) return reply({error:'Question is required.'},400)
     if(question.length>2000) return reply({error:'Question too long.'},400)
-    const plan=createSarahPlan({businessId:staff.business_id,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})
+    const plan=createSarahPlan({businessId:businessId,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})
     const delegate=plan.nodes.find(node=>node.id==='delegate')
     if(!delegate||!plan.specialist) return reply({status:'blocked',answer:'No specialist analysis was required for this request.'})
-    const result=await runSarahSpecialist(client,plan.specialist,{businessId:staff.business_id,objective:plan.objective})
+    const result=await runSarahSpecialist(client,plan.specialist,{businessId:businessId,objective:plan.objective})
     const adjudication=adjudicateSarahEvidence(plan,result)
     if(service){
       const admin=createClient(url,service)
-      await admin.from('sarah_specialist_runs').insert({business_id:staff.business_id,requester_id:u.user.id,run_id:plan.runId,specialist:plan.specialist,objective:plan.objective,status:adjudication.status,answer:adjudication.answer,claims:adjudication.claims,evidence:adjudication.evidence,limitations:adjudication.limitations,verification:adjudication.verification})
+      await admin.from('sarah_specialist_runs').insert({business_id:businessId,requester_id:u.user.id,run_id:plan.runId,specialist:plan.specialist,objective:plan.objective,status:adjudication.status,answer:adjudication.answer,claims:adjudication.claims,evidence:adjudication.evidence,limitations:adjudication.limitations,verification:adjudication.verification})
     }
     return reply({assistant:'Sarah',runId:plan.runId,specialist:plan.specialist,delegation:plan.delegation,specialistResult:result,adjudication})
   }catch(e){console.error('[sarah-adjudicate]',e);return reply({error:'Unable to adjudicate Sarah evidence.'},500)}

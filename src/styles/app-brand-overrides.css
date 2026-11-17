@@ -1,30 +1,30 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
-  /* Canonical product palette: neutral-first, semantic colour only. */
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17,17,17,.08);
-  --av-primary-subtle: rgba(17,17,17,.04);
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-text-disabled: #A1A1AA;
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
-  --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  /* Workspace-aware semantic tokens. BrandingProvider publishes --avenize-*
+     aliases on <html>; consume them here instead of masking tenant choices. */
+  --av-primary: var(--avenize-primary, #171D20);
+  --av-primary-hover: var(--avenize-primary, #101416);
+  --av-primary-active: var(--avenize-primary, #101416);
+  --av-primary-soft: color-mix(in srgb, var(--avenize-primary, #171D20) 8%, transparent);
+  --av-primary-subtle: color-mix(in srgb, var(--avenize-primary, #171D20) 4%, transparent);
+  --av-text: var(--avenize-text, #171D20);
+  --av-text-secondary: color-mix(in srgb, var(--avenize-text, #171D20) 72%, transparent);
+  --av-text-muted: color-mix(in srgb, var(--avenize-text, #171D20) 52%, transparent);
+  --av-text-disabled: color-mix(in srgb, var(--avenize-text, #171D20) 36%, transparent);
+  --av-border: color-mix(in srgb, var(--avenize-text, #171D20) 20%, transparent);
+  --av-border-strong: color-mix(in srgb, var(--avenize-text, #171D20) 32%, transparent);
+  --av-surface: var(--avenize-surface, #FFFFFF);
+  --av-surface-2: var(--avenize-background, #F4F6F1);
+  --av-surface-3: color-mix(in srgb, var(--avenize-surface, #FFFFFF) 82%, var(--avenize-background, #F4F6F1));
+  --av-home-bg: var(--avenize-background, #F4F6F1);
   --av-gradient: none;
-  --av-glass-bg: #FFFFFF;
-  --av-glass-bg-strong: #FFFFFF;
+  --av-glass-bg: var(--avenize-surface, #FFFFFF);
+  --av-glass-bg-strong: var(--avenize-surface, #FFFFFF);
   --av-glass-blur: 0px;
   --av-atmosphere: none;
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: var(--av-font-sans);
 }
-
 [data-avenize-surface="app"] body,
 [data-avenize-surface="app"] #root { color: var(--av-text); background: var(--av-home-bg); }
 
@@ -65,7 +65,7 @@
 [data-avenize-surface="app"] button.bg-blue-600,
 [data-avenize-surface="app"] a.bg-blue-600 {
   background-color: var(--av-primary);
-  color: #fff;
+  color: var(--av-on-primary, #FFFFFF);
   border-color: transparent;
 }
 [data-avenize-surface="app"] .btn-filled:hover,

@@ -112,3 +112,67 @@ describe('contract signature drift detection', () => {
     expect(gen).toMatch(/signature is not None|else:/)
   })
 })
+
+
+describe('contract seed generation does not rewrite migration history', () => {
+  it('writes the current seed snapshot outside the migrations directory', () => {
+    const gen = readFileSync(resolve(root, 'scripts/generate_contract_manifest.py'), 'utf8')
+    expect(gen).toContain('SEED_SQL = CONTRACT_DIR / "contract_integrity_seed.sql"')
+    expect(gen).not.toContain('SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"')
+  })
+})
+
+
+describe('contract integrity seed refresh preserves current enforcement metadata', () => {
+  it('updates severity, repair policy and descriptive fields when a contract rule already exists', () => {
+    const expected = [
+      'name = excluded.name',
+      'description = excluded.description',
+      'severity = excluded.severity',
+      'auto_repair = excluded.auto_repair',
+      'repair_action = excluded.repair_action',
+      'contract = excluded.contract',
+      "contract_status = \'registered\'",
+    ]
+    const generator = readFileSync(resolve(root, 'scripts/generate_contract_manifest.py'), 'utf8')
+    const seed = readFileSync(resolve(root, 'supabase/contract/contract_integrity_seed.sql'), 'utf8')
+    const migration = readFileSync(resolve(root, 'supabase/migrations/20261111100000_contract_integrity_seed_refresh.sql'), 'utf8')
+    expect(generator).toContain('repair_action,contract,contract_status) values (')
+    expect(seed).toContain("'registered') on conflict(rule_key) do update")
+    expect(migration).toContain("'registered') on conflict(rule_key) do update")
+    expect(generator).toContain("and contract_status = 'registered'")
+    expect(seed).toContain("and contract_status = 'registered'")
+    expect(migration).toContain("and contract_status = 'registered'")
+    for (const field of expected) {
+      expect(generator).toContain(field)
+      expect(seed).toContain(field)
+      expect(migration).toContain(field)
+    }
+  })
+})
+
+
+describe('database integrity scanner checks the complete RPC overload set', () => {
+  it('treats unexpected live overloads as signature drift', () => {
+    const migration = readFileSync(
+      resolve(root, 'supabase/migrations/20261117190000_contract_function_overload_exactness.sql'),
+      'utf8',
+    )
+    expect(migration).toContain('v_live = v_expected')
+    expect(migration).toContain('array_agg(')
+    expect(migration).toContain('return \'drift\'')
+    expect(migration).not.toContain('if v_actual = v_expected then')
+  })
+})
+
+
+describe('integrity finding severity follows current rule metadata', () => {
+  it('refreshes severity when an existing open finding is upserted', () => {
+    const migration = readFileSync(
+      resolve(root, 'supabase/migrations/20261117193000_integrity_finding_severity_refresh.sql'),
+      'utf8',
+    )
+    expect(migration).toContain('severity = excluded.severity')
+    expect(migration).toContain('set last_seen_at = now(), severity = excluded.severity, evidence = excluded.evidence')
+  })
+})

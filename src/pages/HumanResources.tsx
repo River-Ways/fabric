@@ -1,4 +1,7 @@
 import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/format'
+import AvenizeState from '../components/AvenizeState'
+import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -34,30 +37,9 @@ export default function HumanResources() {
 
   return (
     <div className="pb-20" data-avenize-surface="people" data-avenize-perspective="see-understand-decide-act-learn-improve">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-[var(--av-text)]">Human Resources</h1>
-          <p className="text-sm text-[var(--av-text)]">Staff management & HR operations</p>
-        </div>
-      </div>
+      <AvenizePageHeader title="Human Resources" description="Staff management & HR operations" />
 
-      {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-2 mb-6 scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as HRTab)}
-            className={`av-direct-manipulation flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition ${
-              activeTab === tab.id
-                ? 'bg-[var(--av-primary)] text-white'
-                : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]'
-            }`}
-          >
-            <tab.icon size={16} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <AvenizeSegmentedControl label="People and HR sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as HRTab)} className="mb-6" />
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
@@ -111,7 +93,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
     setLoading(false)
   }
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
+  if (loading) return <AvenizeState kind="loading" title="Preparing people" description="Loading your team and HR workspace." />
 
   const cards = [
     { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: '#111111', bg: 'rgba(17, 17, 17, 0.08)' },
@@ -199,60 +181,81 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 }
 
 // Leave Tab
-function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
+function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [requests, setRequests] = useState<any[]>([])
+  const [leaveTypes, setLeaveTypes] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
   const { showToast } = useToast()
 
   const [form, setForm] = useState({
-    leave_type: 'annual',
+    leave_type: '',
     start_date: '',
     end_date: '',
     reason: '',
   })
 
-  const leaveTypes = [
-    { id: 'annual', label: 'Annual Leave', days: 21 },
-    { id: 'sick', label: 'Sick Leave', days: 14 },
-    { id: 'maternity', label: 'Maternity Leave', days: 84 },
-    { id: 'paternity', label: 'Paternity Leave', days: 14 },
-    { id: 'compassionate', label: 'Compassionate Leave', days: 5 },
-  ]
-
   useEffect(() => {
-    loadRequests()
-  }, [])
+    void loadRequests()
+  }, [businessId, staffId])
 
   async function loadRequests() {
+    if (!businessId || !staffId) {
+      setRequests([])
+      setLeaveTypes([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase
-      .from('leave_requests')
-      .select('*')
-      .eq('staff_id', staffId)
-      .order('created_at', { ascending: false })
-    setRequests(data || [])
+    const [typesResult, requestsResult] = await Promise.all([
+      supabase.from('leave_types').select('id,name,days_per_year').eq('business_id', businessId).eq('is_active', true).order('name'),
+      supabase.from('leave_requests').select('*').eq('business_id', businessId).eq('staff_id', staffId).order('created_at', { ascending: false }),
+    ])
+    if (typesResult.error || requestsResult.error) {
+      console.error('[hr] leave data load failed:', typesResult.error || requestsResult.error)
+      showToast('Leave types or requests could not be loaded.', 'error')
+      setLoading(false)
+      return
+    }
+    const types = typesResult.data || []
+    setLeaveTypes(types)
+    setForm(current => ({ ...current, leave_type: types.some(type => type.id === current.leave_type) ? current.leave_type : (types[0]?.id || '') }))
+    setRequests(requestsResult.data || [])
     setLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const start = new Date(form.start_date)
-    const end = new Date(form.end_date)
-    const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    if (!businessId || !staffId || !leaveTypes.some(type => type.id === form.leave_type)) {
+      showToast('Choose a valid leave type for this business.', 'error')
+      return
+    }
+    // Calendar-day arithmetic in UTC avoids DST-dependent duration changes.
+    const days = Math.round((Date.parse(form.end_date + 'T00:00:00Z') - Date.parse(form.start_date + 'T00:00:00Z')) / 86400000) + 1
+    if (!form.start_date || !form.end_date || !Number.isFinite(days) || days < 1) {
+      showToast('Choose a valid date range.', 'error')
+      return
+    }
 
-    const { error } = await supabase.from('leave_requests').insert({
-      staff_id: staffId,
-      leave_type_id: leaveTypes.find(l => l.id === form.leave_type)?.id || '',
-      start_date: form.start_date,
-      end_date: form.end_date,
-      days_requested: days,
-      reason: form.reason,
+    const { error } = await supabase.rpc('submit_leave_request', {
+      p_leave_type_id: form.leave_type,
+      p_start_date: form.start_date,
+      p_end_date: form.end_date,
+      p_total_days: days,
+      p_half_day: false,
+      p_half_day_period: null,
+      p_reason: form.reason || null,
+      p_business_id: businessId,
+      p_staff_id: staffId,
     })
-    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
+    if (error) {
+      console.error('[hr] atomic leave submission failed:', error)
+      showToast('Could not submit leave request. Check the dates and available balance.', 'error')
+      return
+    }
     showToast('Leave request submitted!', 'success')
     setShowForm(false)
-    setForm({ leave_type: 'annual', start_date: '', end_date: '', reason: '' })
+    setForm({ leave_type: leaveTypes[0]?.id || '', start_date: '', end_date: '', reason: '' })
     loadRequests()
   }
 
@@ -281,10 +284,12 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
             <select
               value={form.leave_type}
               onChange={(e) => setForm({ ...form, leave_type: e.target.value })}
+              required
+              disabled={leaveTypes.length === 0}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             >
               {leaveTypes.map((lt) => (
-                <option key={lt.id} value={lt.id}>{lt.label} ({lt.days} days)</option>
+                <option key={lt.id} value={lt.id}>{lt.name} ({lt.days_per_year} days)</option>
               ))}
             </select>
           </div>
@@ -320,7 +325,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
               placeholder="Brief reason for leave..."
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
+          <button type="submit" disabled={leaveTypes.length === 0} className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white disabled:opacity-50">
             Submit Request
           </button>
         </form>
@@ -339,11 +344,11 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
             <div key={req.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="font-medium">{leaveTypes.find(l => l.id === req.leave_type_id)?.label || 'Leave'}</span>
+                  <span className="font-medium">{leaveTypes.find(l => l.id === req.leave_type_id)?.name || 'Leave'}</span>
                   <p className="text-sm text-[var(--av-text)]">
                     {formatDate(req.start_date)} - {formatDate(req.end_date)}
                   </p>
-                  <p className="text-sm text-[var(--av-text)]">{req.days_requested} day(s)</p>
+                  <p className="text-sm text-[var(--av-text)]">{req.total_days} day(s)</p>
                 </div>
                 <span className={`text-xs px-3 py-1 rounded-full ${statusColors[req.status]}`}>
                   {req.status}
@@ -359,7 +364,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
 }
 
 // Attendance Tab
-function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
+function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [checkingIn, setCheckingIn] = useState(false)
@@ -389,6 +394,7 @@ function AttendanceTab({ staffId }: { businessId?: string; staffId?: string }) {
     const time = now.toTimeString().split(' ')[0]
 
     const { error } = await supabase.from('attendance_records').insert({
+      business_id: businessId,
       staff_id: staffId,
       date: today,
       check_in: time,

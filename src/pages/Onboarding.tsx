@@ -16,12 +16,16 @@ import {
   Building2, Users, Wrench, TrendingUp, ArrowRight, Check, Loader2, Palette
 } from 'lucide-react'
 
-// Professional brand colors - hardcoded for reliability
-const BRAND_COLORS = [
-  { id: 'midnight', name: 'Midnight', hex: '#111827', previewBg: '#1F2937', previewText: '#FFFFFF' },
-  { id: 'slate', name: 'Slate', hex: '#0f172a', previewBg: '#1e293b', previewText: '#FFFFFF' },
-  { id: 'cloud', name: 'Cloud', hex: '#FFFFFF', previewBg: '#F3F4F6', previewText: '#111827' },
-]
+// The three real theme modes the application applies. BrandingContext reads
+// business_branding.theme_mode and toggles the root `dark` class from it, so
+// these ids must stay exactly `light` | `dark` | `system`.
+const THEME_CHOICES = [
+  { id: 'light', name: 'Light', description: 'Bright, neutral surfaces', previewBg: '#FFFFFF', previewText: '#111827' },
+  { id: 'dark', name: 'Dark', description: 'Deep obsidian surfaces', previewBg: '#111827', previewText: '#FFFFFF' },
+  { id: 'system', name: 'System', description: 'Follows your device', previewBg: '#0F172A', previewText: '#FFFFFF' },
+] as const
+
+type ThemeMode = (typeof THEME_CHOICES)[number]['id']
 
 // Shared brand tokens — routed through the --av-* design system so the public
 // site → onboarding → app share ONE palette that also passes the design
@@ -183,7 +187,7 @@ export default function Onboarding() {
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
   const [firstWin] = useState(initialFirstWin)
-  const [selectedColor, setSelectedColor] = useState<typeof BRAND_COLORS[0] | null>(null)
+  const [selectedTheme, setSelectedTheme] = useState<ThemeMode>('system')
   // Tools the user chose to surface in their workspace. Seeded with sensible
   // industry defaults once they pick an industry (step 4); the user can toggle
   // on the tools step (step 3). Persisted after business creation succeeds.
@@ -198,8 +202,8 @@ export default function Onboarding() {
       setError('Please enter your name')
       return
     }
-    if (step === 2 && !selectedColor) {
-      setError('Please select a color theme')
+    if (step === 2 && !selectedTheme) {
+      setError('Please select a theme')
       return
     }
     if (step === 3 && !industry) {
@@ -290,9 +294,20 @@ export default function Onboarding() {
         payload: { industry, teamSize, firstWin },
       })
 
-      if (selectedColor) {
-        localStorage.setItem('avenize_theme_bg', selectedColor.hex)
-        localStorage.setItem('avenize_theme_text', selectedColor.previewText)
+      // Persist the chosen theme to the REAL theme authority. BrandingContext
+      // reads business_branding.theme_mode and applies the root `dark` class
+      // from it, so this is what actually changes the customer's workspace.
+      // This step used to write theme values to localStorage keys that nothing
+      // ever read, so a required choice was silently discarded. Best-effort: a
+      // failure here must not fail onboarding, and the customer can change the
+      // theme later in Branding settings.
+      try {
+        const { error: themeError } = await supabase
+          .from('business_branding')
+          .upsert({ business_id: businessId, theme_mode: selectedTheme }, { onConflict: 'business_id' })
+        if (themeError) console.warn('Could not persist theme choice:', themeError.message)
+      } catch (themeErr) {
+        console.warn('Could not persist theme choice:', themeErr)
       }
       // Persist the workspace tool selection (best-effort — if the table is
       // missing on this deployment, the cache + show-all default keep things
@@ -463,7 +478,7 @@ export default function Onboarding() {
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
                 placeholder="Your Company Ltd"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
                 autoFocus
               />
             </div>
@@ -481,7 +496,7 @@ export default function Onboarding() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Chinedu Okonkwo"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
                 autoFocus
               />
               <div>
@@ -493,48 +508,53 @@ export default function Onboarding() {
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   placeholder="e.g. Founder & CEO, Operations Director"
-                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                  className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-base text-[var(--av-text)] placeholder-[var(--av-text-muted)] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
                 />
                 <p className="text-xs text-[var(--av-text-secondary)] mt-1.5">Optional — helps your team know who you are.</p>
               </div>
             </div>
           )}
 
-          {/* Step 2: Theme Color Picker */}
+          {/* Step 2: Theme */}
           {step === 2 && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">Choose your theme</h2>
-                <p className="text-[var(--av-text-secondary)] mt-2">Pick a background color for your workspace.</p>
+                <p className="text-[var(--av-text-secondary)] mt-2">How should your workspace look? You can change this anytime in Settings.</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
-                {BRAND_COLORS.map((color) => (
+                {THEME_CHOICES.map((theme) => (
                   <button
-                    key={color.id}
-                    onClick={() => setSelectedColor(color)}
-                    className={`relative p-4 rounded-xl border-2 transition-all hover:scale-105 ${
-                      selectedColor?.id === color.id
-                        ? 'shadow-lg ring-2 ring-[var(--av-primary)] ring-offset-2'
-                        : 'hover:shadow-md'
+                    key={theme.id}
+                    type="button"
+                    onClick={() => setSelectedTheme(theme.id)}
+                    aria-pressed={selectedTheme === theme.id}
+                    className={`relative p-4 rounded-xl border-2 transition-all ${
+                      selectedTheme === theme.id
+                        ? 'border-[var(--av-primary)] shadow-lg ring-2 ring-[var(--av-primary)] ring-offset-2'
+                        : 'border-[var(--av-border)] hover:border-[var(--av-primary)]/40'
                     }`}
-                    style={{ backgroundColor: color.hex }}
                   >
-                    <div 
-                      className="w-full h-12 rounded-lg mb-2 flex items-center justify-center text-lg font-bold shadow-sm"
-                      style={{ 
-                        backgroundColor: color.previewBg,
-                        color: color.previewText,
-                        borderColor: color.id === 'cloud' ? '#cbd5e1' : '#1e293b'
+                    <div
+                      className="w-full h-12 rounded-lg mb-2 flex items-center justify-center text-lg font-bold shadow-sm border"
+                      style={{
+                        backgroundColor: theme.previewBg,
+                        color: theme.previewText,
+                        borderColor: 'var(--av-border)'
                       }}
+                      aria-hidden="true"
                     >
                       A
                     </div>
                     <span className="block text-sm font-semibold text-center text-[var(--av-text)]">
-                      {color.name}
+                      {theme.name}
                     </span>
-                    {selectedColor?.id === color.id && (
+                    <span className="block text-[11px] text-center text-[var(--av-text-muted)] mt-0.5">
+                      {theme.description}
+                    </span>
+                    {selectedTheme === theme.id && (
                       <div className="absolute -top-2 -right-2 w-6 h-6 bg-[var(--av-primary)] rounded-full flex items-center justify-center shadow-md">
-                        <Check size={14} className="text-white" />
+                        <Check size={14} className="text-white" aria-hidden="true" />
                       </div>
                     )}
                   </button>
@@ -542,7 +562,7 @@ export default function Onboarding() {
               </div>
               <div className="bg-[var(--av-primary)]/8 border border-[var(--av-primary)]/30 rounded-lg px-4 py-3">
                 <p className="text-xs text-[var(--av-primary)] text-center">
-                  Text color auto-adjusts for optimal readability
+                  Your choice is saved to your workspace and applied immediately.
                 </p>
               </div>
             </div>
@@ -611,13 +631,13 @@ export default function Onboarding() {
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-[var(--av-text)]">{tool.label}</span>
-                        <span className="block text-xs text-[#9AA0A6] leading-snug mt-0.5">{tool.description}</span>
+                        <span className="block text-xs text-[var(--av-text-muted)] leading-snug mt-0.5">{tool.description}</span>
                       </span>
                     </button>
                   )
                 })}
               </div>
-              <p className="text-xs text-[#9AA0A6]">
+              <p className="text-xs text-[var(--av-text-muted)]">
                 {selectedTools.length === 0
                   ? "No tools selected — we'll show everything you're authorized for."
                   : `${selectedTools.length} selected. Other tools stay available but out of your way.`}
@@ -628,8 +648,8 @@ export default function Onboarding() {
           {/* Step 5: Ready */}
           {step === 5 && (
             <div className="text-center space-y-6">
-              <div className="w-20 h-20 rounded-full bg-[#E8F5EE] flex items-center justify-center mx-auto">
-                <Check size={40} className="text-[#157342]" />
+              <div className="w-20 h-20 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center mx-auto">
+                <Check size={40} className="text-[var(--av-success)]" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-[var(--av-text)]">You're all set!</h2>
@@ -651,19 +671,19 @@ export default function Onboarding() {
                 <p className="text-sm font-medium text-[var(--av-text)] mb-2">What you get with Avenize:</p>
                 <ul className="space-y-2 text-sm text-[var(--av-text)]">
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-success)]" />
                     Job & project tracking
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-success)]" />
                     Inventory management
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-success)]" />
                     Invoicing & payments
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check size={16} className="text-[#157342]" />
+                    <Check size={16} className="text-[var(--av-success)]" />
                     Team coordination
                   </li>
                 </ul>
@@ -684,7 +704,7 @@ export default function Onboarding() {
             <button
               onClick={handleNext}
               disabled={loading}
-              className="av-direct-manipulation flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-primary)] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[#1247A0] transition-colors shadow-sm hover:shadow-md"
+              className="av-direct-manipulation flex-1 flex items-center justify-center gap-2 rounded-lg bg-[var(--av-primary)] text-white py-3 font-semibold disabled:opacity-50 hover:bg-[var(--av-primary-hover)] transition-colors shadow-sm hover:shadow-md"
             >
               {loading ? (
                 <Loader2 size={20} className="animate-spin" />

@@ -1,5 +1,9 @@
 let activeLocale = 'en-NG'
 let activeCurrency = 'NGN'
+let activeTimeZone = (() => {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Lagos' }
+  catch { return 'Africa/Lagos' }
+})()
 
 export function setActiveLocale(locale: string) {
   activeLocale = locale || 'en-NG'
@@ -21,4 +25,16 @@ export function setActiveCurrency(currency: string) {
 
 export function getActiveCurrency() {
   return activeCurrency
+}
+
+export function setActiveTimeZone(timeZone: string) {
+  try {
+    activeTimeZone = new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone
+  } catch {
+    // Keep the last valid workspace time zone.
+  }
+}
+
+export function getActiveTimeZone() {
+  return activeTimeZone
 }

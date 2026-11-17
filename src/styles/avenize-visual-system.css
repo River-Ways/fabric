@@ -5,7 +5,7 @@
 
 :root {
   --av-font-product: 'Hanken Grotesk Variable', var(--av-font-sans);
-  --av-font-editorial: Georgia, "Times New Roman", serif;
+  --av-font-editorial: var(--av-font-product); /* editorial hierarchy without a second typeface */
   --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --av-type-display-size: clamp(2.25rem, 5vw, 4.75rem);

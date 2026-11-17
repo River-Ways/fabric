@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { AvenizeState } from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import EntitlementGate from '../components/EntitlementGate'
 import {
   Clock, Play, Square, Plus, Calendar, ChevronLeft, ChevronRight,
@@ -41,7 +43,8 @@ const LEAVE_TYPES = [
 export default function TimeTracking() {
   const { staff } = useAuth()
   const { showToast } = useToast()
-  const [,setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [activeEntry, setActiveEntry] = useState<TimeEntry | null>(null)
   const [entries, setEntries] = useState<TimeEntry[]>([])
   const [summaries, setSummaries] = useState<DailySummary[]>([])
@@ -88,48 +91,53 @@ export default function TimeTracking() {
   }
 
   async function loadData() {
-    setLoading(true)
-
     if (!staff?.id) {
-      setEntries([])
-      setSummaries([])
+      setLoadError('Sign in with an active staff profile to view time records.')
       setLoading(false)
       return
     }
+    setLoading(true)
+    setLoadError(null)
 
     try {
       // Check for active entry
-      const { data: active } = await supabase.rpc('get_active_time_entry')
+      const { data: active, error: activeError } = await supabase.rpc('get_active_time_entry')
+      if (activeError) throw activeError
       if (active && active.length > 0) {
         setActiveEntry(active[0] as TimeEntry)
         const start = new Date(active[0].start_time).getTime()
         setElapsed(Math.floor((Date.now() - start) / 1000))
+      } else {
+        setActiveEntry(null)
+        setElapsed(0)
       }
 
       // Load entries for the week
       const startDate = weekStart.toISOString().split('T')[0]
       const endDate = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
 
-      const { data: entriesData } = await supabase
+      const { data: entriesData, error: entriesError } = await supabase
         .from('time_entries')
         .select('*, task:tasks(title), project:projects(name)')
         .eq('staff_id', staff?.id)
         .gte('start_time', startDate)
         .lte('start_time', endDate)
         .order('start_time', { ascending: false })
+      if (entriesError) throw entriesError
 
-      if (entriesData && entriesData.length > 0) {
-        setEntries(entriesData as any[])
-      }
+      // Replace the week slice even when it is empty; otherwise changing
+      // weeks can leave the previous week's entries visible as current data.
+      setEntries((entriesData ?? []) as any[])
 
       // Load daily summaries
-      const { data: summaryData } = await supabase
+      const { data: summaryData, error: summaryError } = await supabase
         .from('daily_time_summaries')
         .select('*')
         .eq('staff_id', staff?.id)
         .gte('date', startDate)
         .lte('date', endDate)
         .order('date')
+      if (summaryError) throw summaryError
 
       if (summaryData) {
         setSummaries(summaryData as DailySummary[])
@@ -138,18 +146,20 @@ export default function TimeTracking() {
       // Load the week's timesheet (if any) so we can show its approval
       // status and gate editing once submitted/approved.
       const ws = weekStart.toISOString().split('T')[0]
-      const { data: ts } = await supabase
+      const { data: ts, error: timesheetError } = await supabase
         .from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
         .eq('staff_id', staff?.id)
         .eq('week_start', ws)
         .maybeSingle()
+      if (timesheetError) throw timesheetError
       setTimesheet(ts as any)
-    } catch {
-      setEntries([])
-      setSummaries([])
+    } catch (error) {
+      console.error('Time tracking data could not be loaded:', error)
+      setLoadError('Time entries, daily summaries or timesheet status could not be loaded. Existing records have been preserved.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
@@ -316,14 +326,13 @@ export default function TimeTracking() {
 
   const weekTotal = summaries.reduce((sum, s) => sum + s.total_minutes, 0)
 
+  if (loading) return <EntitlementGate feature="time_tracking" modal={true}><AvenizeState kind="loading" title="Loading time records" description="Checking your active timer, weekly entries and timesheet." /></EntitlementGate>
+  if (loadError) return <EntitlementGate feature="time_tracking" modal={true}><AvenizeState kind="error" title="Time records are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} /></EntitlementGate>
+
   return (
     <EntitlementGate feature="time_tracking" modal={true}>
     <div className="pb-20">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-medium text-black">Time Tracking</h1>
-          <p className="text-sm text-black mt-0.5">Track your work hours and request time off</p>
-        </div>
+      <AvenizePageHeader title="Time Tracking" description="Track your work hours and request time off">
         <div className="flex gap-2">
           <button
             onClick={() => setShowManualModal(true)}
@@ -340,7 +349,7 @@ export default function TimeTracking() {
             Time Off
           </button>
         </div>
-      </div>
+      </AvenizePageHeader>
 
       {/* Timer Card */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">

@@ -15,8 +15,9 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
+  supabase/contract/contract_integrity_seed.sql
+      - current generated seed snapshot for review and forward-migration authoring; applied
+        migration files are immutable once released, so the generator never rewrites them
         scanner (run_integrity_scan) checks the SAME contract server-side.
 
 Classification (used by the verifier + the DB scanner):
@@ -39,7 +40,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_SQL = CONTRACT_DIR / "contract_integrity_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -389,13 +390,13 @@ def main():
         severity = "critical" if obj["security_sensitive"] else "warning"
         auto_repair = "false"  # repairs go through the canonical migration, never inline DDL
         lines.append(
-            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract) values ("
+            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract,contract_status) values ("
             f"{sql_quote(rule_key)},{sql_quote('Contract: ' + obj['kind'] + ' ' + obj['name'])},"
             f"{sql_quote('Production contract object defined in ' + obj['defined_in'])},"
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
-            + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + f",{sql_quote(contract_json)}::jsonb,'registered') on conflict(rule_key) do update"
+            + " set name = excluded.name, description = excluded.description, severity = excluded.severity, auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only
@@ -403,10 +404,10 @@ def main():
     keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
     lines.append(
         "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
+        + f" and contract_status = 'registered' and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    SEED_SQL.write_text("\n".join(lines), encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "

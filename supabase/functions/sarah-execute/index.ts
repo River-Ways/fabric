@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { executeSarahNode, type SarahExecutionAction } from '../_shared/sarah-execution.ts'
+import { resolveSarahBusinessContext } from '../_shared/sarah-business-context.ts'
 
 const reply = (body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
@@ -30,17 +31,11 @@ Deno.serve(async req => {
     const { data: u } = await db.auth.getUser()
     if (!u?.user) return reply({ error: 'Unauthorized' }, 401, cors)
 
-    const { data: staff } = await db
-      .from('staff')
-      .select('id,business_id')
-      .eq('user_id', u.user.id)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle()
-
-    if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
-
     const b = await req.json().catch(() => null)
+    let context: any
+    try { context = await resolveSarahBusinessContext(db, u.user.id, b?.business_id, true) }
+    catch { return reply({ error: 'The selected business is not accessible to this account.' }, 403, cors) }
+    const { staff, businessId } = context
     const question = String(b?.question || '').trim()
     const nodeId = String(b?.node_id || '').trim()
     const runId = b?.run_id ? String(b.run_id) : undefined
@@ -50,7 +45,7 @@ Deno.serve(async req => {
     if (question.length > 2000) return reply({ error: 'Question too long.' }, 400, cors)
 
     const p = createSarahPlan({
-      businessId: staff.business_id,
+      businessId: businessId,
       userId: u.user.id,
       question,
       permissions: [],
@@ -71,7 +66,7 @@ Deno.serve(async req => {
         .from('sarah_action_runs')
         .select('id,business_id,requester_id,node_id,action_type,status,approval_required,expires_at')
         .eq('id', runId)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .eq('requester_id', staff.id)
         .maybeSingle()
       if (runError || !run) return reply({ error: 'Sarah action run not found.' }, 404, cors)
@@ -98,7 +93,7 @@ Deno.serve(async req => {
 
     const activeRunId = runId || await (async () => {
       const { data: newRun, error: createError } = await db.rpc('create_sarah_action_run', {
-        p_business_id: staff.business_id,
+        p_business_id: businessId,
         p_question: question,
         p_node_id: nodeId,
         p_action_type: action.type,
@@ -118,7 +113,7 @@ Deno.serve(async req => {
     if (claimError) throw claimError
     claimedRunId = activeRunId
 
-    const result = await executeSarahNode(db, staff.business_id, u.user.id, p, nodeId, action, approvalVerified)
+    const result = await executeSarahNode(db, businessId, u.user.id, p, nodeId, action, approvalVerified)
     const evidence = Array.isArray(result.evidence) ? result.evidence : []
     const finalStatus = result.status === 'verified' ? 'verified' : 'failed'
     const { error: completeError } = await db.rpc('complete_sarah_action', {

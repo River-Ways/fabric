@@ -180,7 +180,7 @@ export default function CookieConsent() {
         <div className="max-w-4xl mx-auto max-h-[85dvh] overflow-y-auto">
           {showSettings ? (
             // Settings Panel
-            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
+            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 av-cookie-slide-up">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
                   <Settings className="w-5 h-5 text-black" />
@@ -274,7 +274,7 @@ export default function CookieConsent() {
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-6 py-3 bg-[#155BB4] text-white rounded-xl font-medium hover:bg-[#1247A0] transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-accent)] text-[var(--av-primary)] rounded-xl font-medium hover:brightness-95 transition"
                 >
                   Accept All
                 </button>
@@ -286,7 +286,7 @@ export default function CookieConsent() {
             </div>
           ) : (
             // Main Banner
-            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-4 sm:p-6 animate-slide-up">
+            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-4 sm:p-6 av-cookie-slide-up">
               <div className="flex items-start gap-3 sm:gap-4">
                 <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-amber-100 rounded-full shrink-0">
                   <Cookie className="w-6 h-6 text-[var(--av-warning)]" />
@@ -298,7 +298,7 @@ export default function CookieConsent() {
                   <p className="text-sm text-black mb-3 sm:mb-4">
                     <span className="sm:hidden">We use cookies to improve your experience and analyze traffic. </span>
                     <span className="hidden sm:inline">We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. </span>
-                    <Link to="/cookies" className="text-[#155BB4] underline hover:no-underline">
+                    <Link to="/cookies" className="text-[var(--av-primary)] underline decoration-[var(--av-accent)] decoration-2 underline-offset-2 hover:no-underline">
                       Learn more
                     </Link>
                   </p>
@@ -318,7 +318,7 @@ export default function CookieConsent() {
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[#155BB4] text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-[#1247A0] transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-accent)] text-[var(--av-primary)] rounded-lg text-xs sm:text-sm font-medium hover:brightness-95 transition"
                     >
                       Accept All
                     </button>
@@ -337,31 +337,7 @@ export default function CookieConsent() {
         </div>
       </div>
 
-      <style>{`
-        /* Transform-only entrance: animating opacity made the banner text
-           transiently lighter, which axe (correctly) caught as a contrast
-           failure mid-animation. Moving without fading keeps text contrast
-           correct while the banner slides in. */
-        @keyframes slide-up {
-          from {
-            transform: translateY(100%);
-          }
-          to {
-            transform: translateY(0);
-          }
-        }
-        .animate-slide-up {
-          animation: slide-up 0.3s ease-out;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .animate-slide-up {
-            animation: none;
-          }
-        }
-        .pb-safe {
-          padding-bottom: max(1rem, env(safe-area-inset-bottom));
-        }
-      `}</style>
+
     </>
   )
 }

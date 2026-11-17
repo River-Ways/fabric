@@ -11,7 +11,7 @@ import {
 const perspectives = [
   { name: 'See', icon: Eye, headline: 'See what is happening.', copy: 'Avenize brings the signals together before you have to chase them.', cards: ['3 decisions waiting', '1 customer needs a response', '2 projects moving off plan'] },
   { name: 'Understand', icon: Brain, headline: 'Understand why it matters.', copy: 'Relationships and context stay attached to the work, so the signal has a reason.', cards: ['Approval → next authority', 'Customer → open request', 'Project → cost exposure'] },
-  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: Operations', 'Impact: ₦480k', 'Deadline: Today'] },
+  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: who decides', 'Impact: what it is worth', 'Deadline: when it is due'] },
   { name: 'Act', icon: Play, headline: 'Act on the next meaningful step.', copy: 'The interface gets out of the way and puts the right action in reach.', cards: ['Approve request', 'Assign owner', 'Reply to customer'] },
   { name: 'Learn', icon: Sparkles, headline: 'Learn from what happened.', copy: 'Outcomes become context for the next decision instead of disappearing into history.', cards: ['Cycle time improved', 'Risk reduced', 'Customer retained'] },
   { name: 'Improve', icon: GitBranch, headline: 'Improve the way the business runs.', copy: 'Patterns become better decisions, better work and better results.', cards: ['Faster approvals', 'Clearer ownership', 'Better forecasting'] },
@@ -31,12 +31,14 @@ const roles = [
 ]
 
 const mapNodes = [
-  { key: 'customer', label: 'Customer', title: 'Acme Industries', detail: 'New request · ₦2.4m opportunity' },
-  { key: 'work', label: 'Work', title: 'Implementation', detail: '3 milestones · 1 at risk' },
-  { key: 'people', label: 'People', title: 'Operations', detail: 'Owner · Ada · 2 decisions' },
-  { key: 'money', label: 'Money', title: 'Cash outcome', detail: 'Invoice · ₦2.4m · due Friday' },
+  { key: 'customer', label: 'Customer', title: 'Request', detail: 'What the customer needs' },
+  { key: 'work', label: 'Work', title: 'Delivery', detail: 'Milestones and blockers' },
+  { key: 'people', label: 'People', title: 'Ownership', detail: 'Who acts, who approves' },
+  { key: 'money', label: 'Money', title: 'Value', detail: 'The amount it represents' },
 ]
 
+// The map illustrates the shape of the connected workflow. It contains no
+// fictional customer, person, or financial record.
 function useReveal() {
   useEffect(() => {
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-home-reveal]'))
@@ -81,7 +83,8 @@ export default function LandingCanonical() {
   }
 
   return (
-    <main data-avenize-surface="public" className="av-home-excellence min-h-screen">
+    <main id="avenize-public-main" tabIndex={-1} data-avenize-surface="public" className="av-home-excellence min-h-screen">
+      <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
@@ -93,10 +96,12 @@ export default function LandingCanonical() {
             <a href="#why"><b>01</b> Why Avenize</a>
             <a href="#business"><b>02</b> Business in motion</a>
             <a href="#experience"><b>03</b> Perspectives</a>
-            <Link to="/pricing"><b>04</b> Pricing</Link>
+            <a href="#platform"><b>04</b> Platform</a>
+            <Link to="/experience"><b>05</b> Experience</Link>
+            <Link to="/pricing"><b>06</b> Pricing</Link>
           </nav>
           <div className="av-home-nav__actions">
-            <span className="av-home-nav__status"><i /> Live operating system</span>
+            <span className="av-home-nav__status"><i /> Connected business system</span>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
             <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -112,7 +117,9 @@ export default function LandingCanonical() {
               ['#business', '02', 'Business in motion'],
               ['#experience', '03', 'Perspectives'],
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
-            <Link to="/pricing"><b>04</b><span>Pricing</span><ArrowRight size={16} /></Link>
+            <a href="#platform" onClick={() => setOpen(false)}><b>04</b><span>Platform</span><ArrowRight size={16} /></a>
+            <Link to="/experience" onClick={() => setOpen(false)}><b>05</b><span>Experience</span><ArrowRight size={16} /></Link>
+            <Link to="/pricing"><b>06</b><span>Pricing</span><ArrowRight size={16} /></Link>
             <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
           </div>
         )}
@@ -127,10 +134,11 @@ export default function LandingCanonical() {
             <div className="av-home-actions">
               <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
               <a href="#business" className="av-home-secondary">See the business in motion <ArrowRight size={17} /></a>
+              <Link to="/experience" className="av-home-secondary">See what Avenize does <ArrowRight size={17} /></Link>
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>
-              <span><ShieldCheck size={14} />Workspace data stays separate</span>
+              <span><ShieldCheck size={14} />Context stays with the work</span>
             </div>
           </div>
 
@@ -197,14 +205,15 @@ export default function LandingCanonical() {
             <p className="av-home-eyebrow">The business in motion</p>
             <h2 className="av-home-section-title">Customer → Work → People → Money → Decision → Result.</h2>
             <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
+            <p className="av-home-section-copy av-map-note">Illustrative workflow — the connections Avenize makes. Not real customer data.</p>
           </div>
 
           <div className="av-business-map" data-home-reveal aria-label="Connected business map">
             <svg className="av-map-svg" viewBox="0 0 1000 580" preserveAspectRatio="none" aria-hidden="true">
               <path className="av-map-path" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
               <path className="av-map-path" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
-              <path className="av-map-path av-map-path--gold" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
-              <path className="av-map-path av-map-path--gold" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
+              <path className="av-map-path av-map-path--accent" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
+              <path className="av-map-path av-map-path--accent" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
             </svg>
             {mapNodes.map((node) => <button key={node.key} type="button" aria-pressed={selectedMapNode === node.key} onClick={() => setSelectedMapNode(node.key)} className={`av-map-node av-map-node--${node.key}`} data-selected={selectedMapNode === node.key}>
               <small>{node.label}<span className="av-map-node__hint">{selectedMapNode === node.key ? 'Selected' : 'Explore'}</span></small><strong>{node.title}</strong><span>{node.detail}</span>
@@ -266,6 +275,34 @@ export default function LandingCanonical() {
               ['Context at the moment of action', 'The why, who, money and next step stay close to the work.'],
               ['A system that improves with you', 'The more your business runs through Avenize, the clearer its operating picture becomes.'],
             ].map(([title, copy], i) => <article key={title} className="border-t border-black/15 pt-5"><span className="text-xs font-bold text-[var(--av-text-muted)]">0{i + 1}</span><h3 className="mt-8 text-2xl font-semibold tracking-tight">{title}</h3><p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--av-text-muted)]">{copy}</p></article>)}
+          </div>
+        </div>
+      </section>
+
+      <section id="platform" className="av-home-section">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div data-home-reveal>
+            <p className="av-home-eyebrow">Explore the platform</p>
+            <h2 className="av-home-section-title">See how each part of the business works.</h2>
+            <p className="av-home-section-copy">Avenize connects customers, money, people and work. Open any area to see what it manages and how it stays connected to the rest of the business.</p>
+          </div>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-home-reveal>
+            {[
+              ['/features/crm', 'Customers & Sales', 'Contacts, leads and deals from first enquiry to won.'],
+              ['/features/finance', 'Money', 'Invoices, expenses and the cash picture in one place.'],
+              ['/features/projects', 'Work', 'Projects and tasks with owners, due dates and progress.'],
+              ['/features/people', 'People', 'Team, roles, attendance and leave connected to the work.'],
+              ['/features/inventory', 'Inventory', 'Stock levels, movements and low-stock awareness.'],
+              ['/features/accounting', 'Accounting', 'Books, journals and reporting built on real transactions.'],
+              ['/features/tasks', 'Tasks', 'What is open, in progress and done — across the whole team.'],
+              ['/features/automations', 'Automations', 'Repetitive steps handled so nothing is forgotten.'],
+            ].map(([href, title, copy]) => (
+              <a key={href} href={href} className="border-t border-black/15 pt-5 no-underline transition hover:border-black/40">
+                <h3 className="text-lg font-semibold tracking-tight text-[var(--av-text)]">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--av-text-muted)]">{copy}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--av-primary)]">Explore <ArrowRight size={13} /></span>
+              </a>
+            ))}
           </div>
         </div>
       </section>

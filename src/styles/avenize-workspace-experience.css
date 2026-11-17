@@ -1,0 +1,198 @@
+/* Avenize workspace experience — Increment 3
+   A calmer, more legible product shell across desktop and mobile.
+   Token-only: theme, tenant branding and light/dark mode remain authoritative.
+*/
+
+.av-app-shell {
+  min-height: 100dvh;
+  color: var(--av-text);
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--av-primary) 5%, transparent), transparent 34rem),
+    var(--av-home-bg, var(--av-surface-2));
+}
+
+.av-shell-sidebar {
+  background: color-mix(in srgb, var(--av-surface) 94%, transparent);
+  border-color: var(--av-border) !important;
+  box-shadow: 0 18px 54px color-mix(in srgb, var(--av-text) 7%, transparent);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+.av-shell-sidebar > div:first-child {
+  min-height: 68px;
+  background: color-mix(in srgb, var(--av-surface) 82%, transparent);
+}
+
+.av-shell-sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--av-border-strong) transparent;
+  overscroll-behavior: contain;
+}
+
+.av-shell-sidebar nav > div > button {
+  min-height: 38px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  letter-spacing: .075em;
+}
+
+.av-shell-sidebar nav a {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition:
+    background-color var(--av-motion-fast, 160ms) var(--av-ease-standard, ease),
+    border-color var(--av-motion-fast, 160ms) var(--av-ease-standard, ease),
+    color var(--av-motion-fast, 160ms) var(--av-ease-standard, ease),
+    transform var(--av-motion-fast, 160ms) var(--av-ease-standard, ease);
+}
+
+.av-shell-sidebar nav a:hover {
+  border-color: color-mix(in srgb, var(--av-border-strong) 62%, transparent);
+}
+
+.av-shell-sidebar nav a[aria-current="page"] {
+  position: relative;
+  border-color: color-mix(in srgb, var(--av-primary) 18%, var(--av-border));
+  background: color-mix(in srgb, var(--av-primary) 9%, var(--av-surface)) !important;
+  color: var(--av-text) !important;
+}
+
+.av-shell-sidebar nav a[aria-current="page"]::before {
+  position: absolute;
+  inset-block: 7px;
+  inset-inline-start: -1px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--av-primary);
+  content: "";
+}
+
+.av-shell-sidebar nav button:focus-visible,
+.av-shell-sidebar nav a:focus-visible,
+.av-shell-header button:focus-visible,
+.av-shell-header a:focus-visible,
+.av-shell-nav a:focus-visible {
+  outline: none;
+  box-shadow: var(--av-focus-ring, 0 0 0 3px color-mix(in srgb, var(--av-primary) 28%, transparent));
+}
+
+.av-shell-header {
+  background: color-mix(in srgb, var(--av-surface) 88%, transparent);
+  border-color: var(--av-border) !important;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--av-text) 2%, transparent);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+.av-shell-search {
+  min-height: 40px;
+  background: color-mix(in srgb, var(--av-surface-2) 74%, var(--av-surface));
+  border-color: var(--av-border);
+}
+
+.av-shell-search:hover {
+  background: var(--av-surface);
+  border-color: var(--av-border-strong);
+}
+
+.av-shell-header .av-ask-button {
+  background: var(--av-primary);
+  color: var(--av-on-primary);
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--av-primary) 18%, transparent);
+}
+
+.av-shell-header .av-ask-button:hover {
+  background: var(--av-primary-hover);
+  transform: translateY(-1px);
+}
+
+.av-shell-nav {
+  background: color-mix(in srgb, var(--av-surface) 91%, transparent);
+  border-color: var(--av-border) !important;
+  box-shadow: 0 -12px 36px color-mix(in srgb, var(--av-text) 7%, transparent);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+
+.av-mobile-nav-item {
+  position: relative;
+  border: 1px solid transparent;
+  color: var(--av-text-muted);
+  transition:
+    color var(--av-motion-fast, 160ms) var(--av-ease-standard, ease),
+    background-color var(--av-motion-fast, 160ms) var(--av-ease-standard, ease);
+}
+
+.av-mobile-nav-item[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--av-primary) 17%, transparent);
+  background: color-mix(in srgb, var(--av-primary) 9%, transparent);
+  color: var(--av-primary);
+}
+
+.av-mobile-nav-item[aria-current="page"]::after {
+  position: absolute;
+  inset-inline: 34%;
+  inset-block-start: -2px;
+  height: 2px;
+  border-radius: 0 0 3px 3px;
+  background: var(--av-primary);
+  content: "";
+}
+
+[data-avenize-surface="workspace"] {
+  min-width: 0;
+  color: var(--av-text);
+}
+
+[data-avenize-surface="workspace"] > * {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  [data-avenize-surface="workspace"] {
+    padding-inline: clamp(1.25rem, 2.2vw, 2.5rem);
+    padding-top: clamp(1.25rem, 2vw, 2rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .av-app-shell {
+    background: var(--av-home-bg, var(--av-surface));
+  }
+
+  .av-shell-header {
+    min-height: 60px;
+  }
+
+  .av-shell-nav {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+
+  .av-mobile-nav-item {
+    min-width: 0;
+    min-height: 48px;
+    border-radius: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-shell-sidebar nav a,
+  .av-shell-header .av-ask-button,
+  .av-mobile-nav-item {
+    transition: none;
+  }
+
+  .av-shell-header .av-ask-button:hover {
+    transform: none;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .av-shell-sidebar,
+  .av-shell-header,
+  .av-shell-nav {
+    background: var(--av-surface);
+  }
+}

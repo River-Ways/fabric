@@ -4,10 +4,12 @@ import { resolve } from 'node:path'
 
 const landingPath = resolve(process.cwd(), 'src/pages/LandingCanonical.tsx')
 const motionPath = resolve(process.cwd(), 'src/styles/avenize-homepage-excellence.css')
+const discoveryPath = resolve(process.cwd(), 'public/discovery.css')
 
 describe('marketing landing excellence contract', () => {
   const landing = readFileSync(landingPath, 'utf8')
   const motion = readFileSync(motionPath, 'utf8')
+  const discovery = readFileSync(discoveryPath, 'utf8')
 
   it('keeps the primary acquisition path explicit', () => {
     expect(landing).toContain('to="/signup"')
@@ -64,6 +66,14 @@ describe('marketing landing excellence contract', () => {
     expect(landing).toContain('aria-label={open ? \'Close navigation\' : \'Open navigation\'}')
     expect(landing).toContain('aria-expanded={open}')
   })
+
+  it('labels the business map as an illustrative example, not real customer data', () => {
+    // The map shows a named company and naira figures; without this it reads as
+    // a real customer outcome.
+    expect(landing).toContain('Illustrative example')
+    expect(landing).toContain('not real customer data')
+    expect(landing).toContain('av-map-example')
+  })
 })
 
 
@@ -88,5 +98,26 @@ describe('calm homepage design refinement', () => {
     expect(landing).toContain('to="/signup"')
     expect(landing).toContain('to="/pricing"')
     expect(landing).toContain('to="/login"')
+  })
+
+  it('stacks the static marketing hero at tablet widths without horizontal overflow', () => {
+    expect(discovery).toContain('@media (max-width: 900px)')
+    expect(discovery).toContain('.avenize-home .home-hero-grid { grid-template-columns: minmax(0, 1fr);')
+    expect(discovery).toContain('max-width: 640px')
+    expect(discovery).toContain('min-width: 0')
+    expect(discovery).toContain('@media (max-width: 620px)')
+  })
+})
+
+
+describe('public marketing brand constitution', () => {
+  const publicLanding = readFileSync(resolve(process.cwd(), 'public/marketing/index.html'), 'utf8')
+  it('keeps the canonical brand line visible and in social metadata', () => {
+    expect(publicLanding).toContain('The Avenue for Business')
+    expect(publicLanding).toContain('og:site_name" content="Avenize — The Avenue for Business')
+  })
+  it('keeps the global market positioning in the public promise', () => {
+    expect(publicLanding).toContain('businesses everywhere')
+    expect(publicLanding).toContain('State of the business.')
   })
 })

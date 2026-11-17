@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Preflight for a production deploy: fail clearly and early when a required
+ * Preflight for a production or isolated preview deploy: fail clearly and early when a required
  * build-time variable is missing or malformed.
  *
  * `verify:cloudflare-build` proves the artifact afterwards, which is the
@@ -46,7 +46,7 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
     continue
   }
   if (!rule.test(value)) {
-    problems.push(`${name} is malformed (expected the production shape) — ${rule.why}`)
+    problems.push(`${name} is malformed (expected a valid Supabase project URL/key) — ${rule.why}`)
   }
 }
 
@@ -54,7 +54,7 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
 // would run against the wrong database and still look healthy.
 const url = (process.env.VITE_SUPABASE_URL ?? '').trim()
 if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
-  problems.push(`VITE_SUPABASE_URL points at ${url} — not a production project`)
+  problems.push(`VITE_SUPABASE_URL points at ${url} — not a real Supabase project`)
 }
 
 if (problems.length === 0) {

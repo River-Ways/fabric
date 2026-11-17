@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import AvenizeState from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock3, GitBranch, Loader2, RotateCcw, Send, ShieldCheck, Sparkles, Square, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import {
   approveSarahAction,
@@ -53,6 +56,9 @@ interface PendingApproval {
   expires_at: string | null
   created_at: string
 }
+
+const isBusinessContextCurrent = (context: { current: { businessId: string | null; generation: number } }, id: string | null, generation: number) =>
+  context.current.businessId === id && context.current.generation === generation
 
 const SUGGESTIONS = [
   'How is my business doing?',
@@ -191,6 +197,7 @@ function PlanCard({
 
 export default function AskAvenize() {
   const { staff } = useAuth()
+  const activeBusinessId = useActiveBusinessId(staff)
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -205,32 +212,81 @@ export default function AskAvenize() {
   const bottomRef = useRef<HTMLDivElement>(null)
   /** In-flight AI request. Held in a ref so Stop works without a re-render. */
   const inFlight = useRef<AbortController | null>(null)
+  // Approval inbox reads are independent of chat history. Guard them as well:
+  // a slow response from the previous workspace must never leak into this one.
+  const approvalsRequestId = useRef(0)
+  const businessContextRef = useRef({ businessId: activeBusinessId ?? null, generation: 0 })
+  if (businessContextRef.current.businessId !== (activeBusinessId ?? null)) {
+    businessContextRef.current = { businessId: activeBusinessId ?? null, generation: businessContextRef.current.generation + 1 }
+  }
 
   const busy = isAiMessageBusy(messages[messages.length - 1]?.state ?? 'complete')
 
   const loadApprovals = useCallback(async () => {
-    if (!staff?.business_id || !staff.id) return
-    const { data } = await supabase
+    const requestId = ++approvalsRequestId.current
+    const requestedBusinessId = activeBusinessId ?? null
+    const contextGeneration = businessContextRef.current.generation
+    if (!requestedBusinessId || !staff?.user_id) {
+      setPendingApprovals([])
+      return
+    }
+    const { data: activeStaff, error: staffError } = await supabase
+      .from('staff')
+      .select('id')
+      .eq('user_id', staff.user_id)
+      .eq('business_id', requestedBusinessId)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (requestId !== approvalsRequestId.current || !isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) return
+    if (staffError || !activeStaff?.id) {
+      setPendingApprovals([])
+      return
+    }
+    const { data, error } = await supabase
       .from('sarah_action_runs')
       .select('id,requester_id,question,node_id,action_type,action_payload,risk,status,expires_at,created_at')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', requestedBusinessId)
       .eq('status', 'awaiting_approval')
-      .neq('requester_id', staff.id)
+      .neq('requester_id', activeStaff.id)
       .order('created_at', { ascending: true })
       .limit(20)
+    if (requestId !== approvalsRequestId.current || !isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) return
+    if (error) {
+      console.warn('[sarah-approvals]', error.message)
+      return
+    }
     setPendingApprovals((data ?? []) as PendingApproval[])
-  }, [staff?.business_id, staff?.id])
+  }, [activeBusinessId, staff?.user_id])
 
   useEffect(() => {
-    if (!staff?.business_id) return
+    let cancelled = false
+    const requestedBusinessId = activeBusinessId ?? null
+    const contextGeneration = businessContextRef.current.generation
+    const isCurrentHistory = () => Boolean(requestedBusinessId && isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration))
+    setHistoryLoaded(false)
+    setMessages([])
+    setPendingApprovals([])
+    setExecutingIndex(null)
+    setReviewingRun(null)
+    if (!activeBusinessId || !staff?.user_id) {
+      setHistoryLoaded(true)
+      return () => { cancelled = true }
+    }
     supabase
       .from('copilot_messages')
       .select('role,content,provider,sources')
       .eq('user_id', staff.user_id)
+      .eq('business_id', requestedBusinessId)
       .order('created_at', { ascending: false })
       .limit(20)
-      .then(({ data }) => {
-        if (data?.length) {
+      .then(({ data, error }) => {
+        // A workspace/account switch can finish a previous history request
+        // after the new one. Never let that stale response replace this chat.
+        if (cancelled || !isCurrentHistory()) return
+        if (error) {
+          console.warn('[sarah-history]', error.message)
+          showToast('Recent conversation history could not be restored.', 'error')
+        } else if (data?.length) {
           setMessages(
             data
               .reverse()
@@ -243,10 +299,23 @@ export default function AskAvenize() {
               })),
           )
         }
-        setHistoryLoaded(true)
+      })
+      .catch((error) => {
+        if (!cancelled && isCurrentHistory()) {
+          console.warn('[sarah-history]', error)
+          showToast('Recent conversation history could not be restored.', 'error')
+        }
+      })
+      .finally(() => {
+        if (!cancelled && isCurrentHistory()) setHistoryLoaded(true)
       })
     void loadApprovals()
-  }, [staff?.business_id, staff?.user_id, loadApprovals])
+    return () => {
+      cancelled = true
+      approvalsRequestId.current += 1
+      inFlight.current?.abort()
+    }
+  }, [activeBusinessId, staff?.user_id, loadApprovals, showToast])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -254,55 +323,67 @@ export default function AskAvenize() {
 
   /** Stop generation. The request is aborted and the turn settles as cancelled. */
   const stop = () => {
+    // Keep the active controller registered until its async turn settles.
+    // Clearing it here lets a second ask start while the first is unwinding;
+    // the first turn's finally block could then clear the second turn's ref.
     inFlight.current?.abort()
-    inFlight.current = null
   }
 
   const executeTask = async (index: number, plan: SarahPlan) => {
+    const contextGeneration = businessContextRef.current.generation
     const action = actionForPlan(plan)
-    if (!action || executingIndex !== null) return
+    const mutationBusinessId = activeBusinessId
+    if (!action || !mutationBusinessId || executingIndex !== null) return
     setExecutingIndex(index)
     try {
-      const result = await executeSarahPlanNode(plan.objective, 'act', action)
+      const result = await executeSarahPlanNode(plan.objective, 'act', action, undefined, mutationBusinessId)
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, execution: result } : msg)))
       if (result.status === 'verified') showToast('Sarah completed the action and verified it.', 'success')
       else showToast(result.error || 'Sarah could not complete that action.', 'error')
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Sarah could not execute that action.', 'error')
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Sarah could not execute that action.', 'error')
     } finally {
-      setExecutingIndex(null)
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) setExecutingIndex(null)
     }
   }
 
   const requestApprovalFor = async (index: number, plan: SarahPlan) => {
+    const contextGeneration = businessContextRef.current.generation
     const action = actionForPlan(plan)
-    if (!action || executingIndex !== null) return
+    const mutationBusinessId = activeBusinessId
+    if (!action || !mutationBusinessId || executingIndex !== null) return
     setExecutingIndex(index)
     try {
       const intent = getSarahActionIntent(plan.objective, action)
-      const result = await requestSarahApproval(plan.objective, 'act', action, intent)
+      const result = await requestSarahApproval(plan.objective, 'act', action, intent, mutationBusinessId)
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent } } : msg)))
       showToast('Sarah submitted the action for authorized approval.', 'success')
       await loadApprovals()
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Sarah could not request approval.', 'error')
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Sarah could not request approval.', 'error')
     } finally {
-      setExecutingIndex(null)
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) setExecutingIndex(null)
     }
   }
 
   const reviewApproval = async (run: PendingApproval, approve: boolean) => {
-    if (reviewingRun) return
+    const contextGeneration = businessContextRef.current.generation
+    const mutationBusinessId = activeBusinessId
+    if (!mutationBusinessId || reviewingRun) return
     setReviewingRun(run.id)
     try {
-      if (approve) await approveSarahAction(run.id)
-      else await rejectSarahAction(run.id, 'Declined by authorized approver.')
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
+      if (approve) await approveSarahAction(run.id, mutationBusinessId)
+      else await rejectSarahAction(run.id, 'Declined by authorized approver.', mutationBusinessId)
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       showToast(approve ? 'Sarah action approved.' : 'Sarah action declined.', 'success')
       await loadApprovals()
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Approval could not be completed.', 'error')
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Approval could not be completed.', 'error')
     } finally {
-      setReviewingRun(null)
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) setReviewingRun(null)
     }
   }
 
@@ -312,8 +393,11 @@ export default function AskAvenize() {
    * never silently disappears.
    */
   const ask = async (question: string) => {
+    const requestedBusinessId = activeBusinessId ?? null
+    const contextGeneration = businessContextRef.current.generation
+    const isCurrentTurn = () => Boolean(requestedBusinessId && isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration))
     const q = question.trim()
-    if (!q || inFlight.current) return
+    if (!q || inFlight.current || !historyLoaded) return
     setInput('')
 
     const assistantIndex = { current: -1 }
@@ -327,11 +411,14 @@ export default function AskAvenize() {
     const controller = new AbortController()
     inFlight.current = controller
 
-    const settle = (patch: Partial<ChatMessage>) =>
+    const settle = (patch: Partial<ChatMessage>) => {
+      if (!isCurrentTurn()) return
       setMessages((m) => m.map((msg, i) => (i === assistantIndex.current ? { ...msg, ...patch } : msg)))
+    }
 
     try {
       const { data: { session } } = await supabase.auth.getSession()
+      if (!isCurrentTurn()) return
       if (!session?.access_token) {
         showToast('Your session has expired. Please sign in again.', 'error')
         settle({ state: 'error', content: '' })
@@ -340,10 +427,11 @@ export default function AskAvenize() {
 
       let plan: SarahPlan | undefined
       try {
-        plan = await createSarahPlan(q)
+        plan = await createSarahPlan(q, [], requestedBusinessId ?? undefined)
       } catch (e) {
         console.warn('[sarah-plan]', e)
       }
+      if (!isCurrentTurn()) return
       // Stop was pressed while the plan was being built — do not spend another
       // round trip on the answer.
       if (controller.signal.aborted) {
@@ -359,10 +447,11 @@ export default function AskAvenize() {
           Authorization: `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ question: q }),
+        body: JSON.stringify({ question: q, business_id: requestedBusinessId }),
         signal: controller.signal,
       })
 
+      if (!isCurrentTurn()) return
       let data: { answer?: string; sources?: string[]; confidence?: string; provider?: string; objects?: BusinessObject[]; error?: string } = {}
       try {
         data = await res.json()
@@ -376,13 +465,15 @@ export default function AskAvenize() {
         return
       }
 
+      if (!isCurrentTurn()) return
       let adjudication: SarahAdjudicationResult | undefined
       try {
-        adjudication = await adjudicateSarahQuestion(q)
+        adjudication = await adjudicateSarahQuestion(q, requestedBusinessId ?? undefined)
       } catch (e) {
         console.warn('[sarah-adjudicate]', e)
       }
 
+      if (!isCurrentTurn()) return
       settle({
         state: 'complete',
         content: data.answer ?? '',
@@ -399,11 +490,13 @@ export default function AskAvenize() {
         settle({ state: 'cancelled', content: '' })
         return
       }
+      if (!isCurrentTurn()) return
       console.error('[ask-avenize]', e)
       showToast('Sarah could not answer right now.', 'error')
       settle({ state: 'error', content: '' })
     } finally {
-      inFlight.current = null
+      // An aborted/older turn must never clear a newer request controller.
+      if (inFlight.current === controller) inFlight.current = null
     }
   }
 
@@ -411,34 +504,49 @@ export default function AskAvenize() {
   const retry = (index: number) => {
     const failed = messages[index]
     if (!failed?.question) return
-    setMessages((m) => m.filter((_, i) => i !== index))
+    // Remove both halves of the failed turn before replaying it; otherwise the
+    // original user prompt remains and retry appends a duplicate prompt.
+    setMessages((m) => m.filter((message, i) => {
+      if (i === index) return false
+      if (i === index - 1 && message.role === 'user') return false
+      return true
+    }))
     void ask(failed.question)
+  }
+
+  const clearConversation = async () => {
+    // Stop an active turn before clearing so its client response cannot repaint the chat.
+    inFlight.current?.abort()
+    if (!staff?.user_id || !activeBusinessId) {
+      showToast('Select an active business and sign in again to clear your saved conversation.', 'error')
+      return
+    }
+    const { error } = await supabase.from('copilot_messages').delete().eq('user_id', staff.user_id).eq('business_id', activeBusinessId)
+    if (error) {
+      console.error('[sarah-history-clear]', error)
+      showToast('Your saved conversation could not be cleared. Please try again.', 'error')
+      return
+    }
+    setMessages([])
+    showToast('Conversation history cleared.', 'success')
   }
 
   const openObject = (object: BusinessObject) => navigate(object.route || businessObjectRoute(object.type, null))
 
   return (
     <div className="max-w-2xl mx-auto p-4 md:p-6 flex flex-col av-full-height av-full-height-app">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className="text-xl font-semibold flex items-center gap-2 text-[var(--av-text)]">
-            <Sparkles size={20} className="text-[var(--av-primary)]" aria-hidden="true" /> Sarah
-          </h1>
-          <p className="text-sm text-[var(--av-text-muted)] mt-1">
-            Your Avenize business operating assistant — grounded in your live business data.
-          </p>
-        </div>
+      <AvenizePageHeader title={<><Sparkles size={20} className="text-[var(--av-primary)]" aria-hidden="true" /> Sarah</>} description="Your Avenize business operating assistant — grounded in your live business data.">
         {messages.length > 0 ? (
           <button
-            onClick={() => setMessages([])}
-            className="p-2 rounded-lg text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]"
+            onClick={clearConversation}
+            className="min-h-11 min-w-11 rounded-lg text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]"
             aria-label="Clear conversation view"
             title="Clear view"
           >
             <RotateCcw size={16} aria-hidden="true" />
           </button>
         ) : null}
-      </div>
+      </AvenizePageHeader>
 
       {pendingApprovals.length > 0 ? (
         <div className="mb-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-3">
@@ -460,14 +568,14 @@ export default function AskAvenize() {
                   <button
                     disabled={reviewingRun === run.id}
                     onClick={() => reviewApproval(run, true)}
-                    className="flex-1 rounded-lg px-3 py-2 text-xs border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 min-h-11 rounded-lg px-3 py-2 text-xs border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <CheckCircle2 size={12} aria-hidden="true" /> Approve
                   </button>
                   <button
                     disabled={reviewingRun === run.id}
                     onClick={() => reviewApproval(run, false)}
-                    className="flex-1 rounded-lg px-3 py-2 text-xs border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 min-h-11 rounded-lg px-3 py-2 text-xs border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <XCircle size={12} aria-hidden="true" /> Decline
                   </button>
@@ -479,10 +587,12 @@ export default function AskAvenize() {
       ) : null}
 
       <div className="av-card flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite" aria-busy={busy}>
+        {!historyLoaded ? <AvenizeState compact kind="loading" title="Loading your conversation" description="Restoring your recent Sarah context." /> : null}
+
         {messages.length === 0 && historyLoaded ? (
           <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-8">
-            <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-gradient)' }}>
-              <Sparkles size={22} className="text-white" aria-hidden="true" />
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: 'var(--av-primary)' }}>
+              <Sparkles size={22} className="text-[var(--av-on-primary)]" aria-hidden="true" />
             </div>
             <div>
               <p className="text-sm font-medium text-[var(--av-text)]">Sarah is ready</p>
@@ -495,7 +605,7 @@ export default function AskAvenize() {
                 <button
                   key={s}
                   onClick={() => ask(s)}
-                  className="text-xs px-3 py-2 rounded-full border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] hover:text-[var(--av-primary)] transition"
+                  className="min-h-11 text-xs px-3 py-2 rounded-full border border-[var(--av-border)] text-[var(--av-text)] hover:border-[var(--av-primary)] hover:text-[var(--av-primary)] transition"
                 >
                   {s}
                 </button>
@@ -507,7 +617,7 @@ export default function AskAvenize() {
         {messages.map((m, i) =>
           m.role === 'user' ? (
             <div key={i} className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl px-4 py-3 text-sm bg-[var(--av-primary)] text-white">
+              <div className="max-w-[85%] rounded-2xl px-4 py-3 text-sm bg-[var(--av-primary)] text-[var(--av-on-primary)]">
                 <p className="whitespace-pre-wrap">{m.content}</p>
               </div>
             </div>
@@ -586,7 +696,7 @@ export default function AskAvenize() {
         ) : (
           <button
             type="submit"
-            disabled={!input.trim()}
+            disabled={!input.trim() || !historyLoaded}
             className="rounded-xl px-4 py-3 text-white disabled:opacity-50"
             style={{ background: 'var(--av-gradient)' }}
             aria-label="Send question to Sarah"

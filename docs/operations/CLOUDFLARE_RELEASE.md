@@ -10,9 +10,9 @@ Avenize production web traffic is served from Cloudflare. Vercel Git production 
 
 ## Worker configuration
 
-`wrangler.jsonc` is the source of truth for the `avenize` Worker. It uses `cloudflare/worker.ts` as the single entrypoint, serves the Vite `dist` directory as Workers Static Assets, enables SPA fallback routing, and attaches Custom Domains for the marketing and app hostnames.
+`wrangler.jsonc` is the source of truth for the existing `fabric` Worker. It uses `cloudflare/worker.ts` as the single entrypoint, serves the Vite `dist` directory as Workers Static Assets, enables SPA fallback routing, and declares the existing zone routes `avenize.com/*` and `app.avenize.com/*`. This deliberately preserves the live route-based setup; converting these hostnames to Custom Domains would require a separate DNS and route migration.
 
-Cloudflare Custom Domains are the production origin for the Worker. The repository therefore does not recreate the old Vercel host routing in the production path.
+Cloudflare Worker Routes are the production origin for the Worker. The live zone already routes both host patterns to `fabric`; the repository preserves that arrangement and does not create a parallel Custom Domain.
 
 ## Controlled production deployment
 
@@ -26,7 +26,7 @@ Production promotion uses the controlled GitHub Actions promotion workflow from 
 
 The repository's authoritative production workflow is `.github/workflows/cloudflare-production.yml`. It requires an explicit `PROMOTE` confirmation, enforces `main`, deploys with the pinned Wrangler version, and then runs the live production verification gate.
 
-Do not add a second production deployment workflow. Production should have one authoritative Cloudflare Workers Builds trigger.
+Do not add a second production deployment workflow. The controlled GitHub Actions Cloudflare promotion workflow remains the single production release path.
 
 ## Release gate
 
@@ -41,13 +41,13 @@ A release is eligible for production only after:
 7. Supabase production contract certification passes;
 8. payment/email checks pass;
 9. real production E2E passes;
-10. Cloudflare Worker, DNS, Custom Domain and R2 smoke checks pass.
+10. Cloudflare Worker route, DNS and R2 smoke checks pass.
 
 Do not deploy a branch as a substitute for the approved release SHA.
 
 ## Domain verification
 
-After activating the Worker Custom Domains in Cloudflare, verify:
+After the approved Worker deployment, verify the existing Worker Routes still target `fabric` and check:
 
 ```text
 https://avenize.com/

@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Calendar, Plus, Clock, CheckCircle, XCircle, RefreshCw, CalendarDays, X
 } from 'lucide-react'
@@ -8,13 +8,15 @@ import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
+import { AvenizeState } from '../components/AvenizeState'
+import { AvenizePageHeader } from '../components/AvenizePageHeader'
 
 interface LeaveType {
   id: string
   name: string
   code: string
   color: string
-  days_per_year: number
+  days_per_year: number | null
   requires_approval: boolean
   is_paid: boolean
   icon: string
@@ -23,14 +25,16 @@ interface LeaveType {
 interface LeaveBalance {
   leave_type_id: string
   leave_type: LeaveType
-  total_days: number
+  total_days: number | null
   used_days: number
   pending_days: number
-  available_days: number
+  available_days: number | null
 }
 
 interface LeaveRequest {
   id: string
+  staff_id: string
+  business_id: string
   leave_type_id: string
   leave_type: LeaveType
   start_date: string
@@ -51,62 +55,85 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const canApprove = staff?.role === 'owner' || staff?.role === 'admin' || staff?.role === 'manager'
   const { showToast } = useToast()
+  const loadGeneration = useRef(0)
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [tab, setTab] = useState<'my' | 'team' | 'approvals'>('my')
 
   useEffect(() => {
+    loadGeneration.current += 1
+    setBalances([])
+    setRequests([])
+    setPendingApprovals([])
     loadData()
   }, [staff?.business_id, staff?.id])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id || !staff?.id) {
+      setLoadError('Choose a business workspace and sign in again to view leave records.')
+      setLoading(false)
+      return
+    }
+    const generation = loadGeneration.current
+    const isCurrentWorkspace = () => generation === loadGeneration.current
     setLoading(true)
+    setLoadError(null)
 
     try {
       const currentYear = new Date().getFullYear()
 
       // Load leave types
-      const { data: types } = await supabase
+      const { data: types, error: typesError } = await supabase
         .from('leave_types')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('is_active', true)
         .order('sort_order')
+      if (typesError) throw typesError
+      if (!isCurrentWorkspace()) return
 
       // Load user's balances
-      const { data: userBalances } = await supabase
+      const { data: userBalances, error: balancesError } = await supabase
         .from('leave_balances')
         .select('*')
         .eq('staff_id', staff.id)
         .eq('year', currentYear)
+      if (balancesError) throw balancesError
+      if (!isCurrentWorkspace()) return
 
       // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
         const bal = userBalances?.find(b => b.leave_type_id === type.id)
+        const totalDays = bal ? bal.total_days : type.days_per_year
+        const usedDays = bal?.used_days ?? 0
+        const pendingDays = bal?.pending_days ?? 0
         return {
           leave_type_id: type.id,
           leave_type: type,
-          total_days: bal?.total_days || type.days_per_year || 0,
-          used_days: bal?.used_days || 0,
-          pending_days: bal?.pending_days || 0,
-          available_days: (bal?.total_days || type.days_per_year || 0) - (bal?.used_days || 0) - (bal?.pending_days || 0),
+          total_days: totalDays,
+          used_days: usedDays,
+          pending_days: pendingDays,
+          available_days: totalDays === null ? null : totalDays - usedDays - pendingDays,
         }
       })
       setBalances(balancesWithTypes)
 
       // Load user's requests
-      const { data: userRequests } = await supabase
+      const { data: userRequests, error: requestsError } = await supabase
         .from('leave_requests')
         .select('*')
+        .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(20)
+      if (requestsError) throw requestsError
+      if (!isCurrentWorkspace()) return
 
       const requestsWithTypes: LeaveRequest[] = (userRequests || []).map(req => ({
         ...req,
@@ -115,12 +142,15 @@ export default function LeaveManagementPage() {
       setRequests(requestsWithTypes)
 
       // Load pending approvals (for managers/admins)
-      if (isAdmin) {
-        const { data: allRequests } = await supabase
+      if (canApprove) {
+        const { data: allRequests, error: approvalsError } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
+          .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+        if (approvalsError) throw approvalsError
+        if (!isCurrentWorkspace()) return
 
         const pending: PendingApproval[] = (allRequests || []).map(req => ({
           id: req.id,
@@ -131,50 +161,41 @@ export default function LeaveManagementPage() {
           requester: req.staff,
         }))
         setPendingApprovals(pending)
+      } else {
+        setPendingApprovals([])
       }
     } catch (e) {
+      if (!isCurrentWorkspace()) return
       console.error('Failed to load leave data:', e)
+      setLoadError('Leave balances, requests, or approvals could not be loaded. The page will not treat missing data as an empty leave record.')
     } finally {
-      setLoading(false)
+      if (isCurrentWorkspace()) setLoading(false)
     }
   }
 
   async function handleApprove(requestId: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
-      // Guard the transition: only a pending request can be approved. This
-      // prevents re-approving an already-approved/rejected request, which
-      // would double-decrement the leave balance.
-      if (!req || req.status !== 'pending') {
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
+      if (!req || req.status !== 'pending' || req.business_id !== staff?.business_id) {
         showToast('This request can no longer be approved.', 'error')
         return
       }
 
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
+      // The RPC locks the request and balance, changes both in one transaction,
+      // and rejects duplicate/concurrent decisions at the database boundary.
+      const { error } = await supabase.rpc('decide_leave_request', {
+        p_request_id: requestId,
+        p_business_id: staff?.business_id,
+        p_decision: 'approve',
+        p_rejection_reason: null,
+      })
+      if (error) {
+        console.error('Atomic leave approval failed:', error)
+        showToast('The request could not be approved. Refresh and try again.', 'error')
         return
       }
 
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
-      })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
-
+      showToast('Leave request approved', 'success')
       loadData()
     } catch (e) {
       console.error('Failed to approve:', e)
@@ -184,22 +205,24 @@ export default function LeaveManagementPage() {
 
   async function handleReject(requestId: string, reason: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
-      if (!req || req.status !== 'pending') {
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
+      if (!req || req.status !== 'pending' || req.business_id !== staff?.business_id) {
         showToast('This request can no longer be rejected.', 'error')
         return
       }
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
 
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
+      const { error } = await supabase.rpc('decide_leave_request', {
+        p_request_id: requestId,
+        p_business_id: staff?.business_id,
+        p_decision: 'reject',
+        p_rejection_reason: reason,
+      })
+      if (error) {
+        console.error('Atomic leave rejection failed:', error)
+        showToast('The request could not be rejected. Refresh and try again.', 'error')
         return
       }
+
       showToast('Leave request rejected', 'success')
       loadData()
     } catch (e) {
@@ -215,27 +238,23 @@ export default function LeaveManagementPage() {
     cancelled: { bg: 'bg-white', text: 'text-black', icon: XCircle },
   }
 
+  if (loading) return <div className="max-w-6xl mx-auto pb-20"><AvenizeState kind="loading" title="Loading leave records" description="Checking balances, requests and approvals." /></div>
+  if (loadError) return <div className="max-w-6xl mx-auto pb-20"><AvenizeState kind="error" title="Leave records are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} /></div>
+
   return (
     <div className="max-w-6xl mx-auto pb-20">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[var(--av-warning)] flex items-center justify-center">
-            <CalendarDays size={24} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-black">Leave Management</h1>
-            <p className="text-sm text-black">Request and manage time off</p>
-          </div>
-        </div>
+      <AvenizePageHeader
+        title={<span className="inline-flex items-center gap-3"><CalendarDays size={24} aria-hidden="true" />Leave Management</span>}
+        description="Request and manage time off"
+      >
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white text-sm"
+          className="min-h-11 flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm"
         >
           <Plus size={16} />
           Request Leave
         </button>
-      </div>
+      </AvenizePageHeader>
 
       {/* Balance Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -248,9 +267,9 @@ export default function LeaveManagementPage() {
               />
               <span className="font-medium text-sm">{bal.leave_type.name}</span>
             </div>
-            <div className="text-3xl font-bold mb-1">{bal.available_days}</div>
+            <div className="text-3xl font-bold mb-1">{bal.available_days === null ? 'Unlimited' : bal.available_days}</div>
             <div className="text-sm text-black">
-              of {bal.total_days} days available
+              {bal.total_days === null ? 'No fixed annual cap' : 'days available'}
             </div>
             <div className="mt-2 flex items-center gap-4 text-xs text-black">
               <span>{bal.used_days} used</span>
@@ -261,7 +280,7 @@ export default function LeaveManagementPage() {
       </div>
 
       {/* Tabs */}
-      {isAdmin && (
+      {canApprove && (
         <div className="flex gap-2 mb-6">
           {[
             { key: 'my', label: 'My Requests' },
@@ -284,7 +303,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* My Requests Tab */}
-      {(tab === 'my' || !isAdmin) && (
+      {(tab === 'my' || !canApprove) && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">My Leave Requests</h2>
@@ -348,7 +367,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* Approvals Tab (Admin only) */}
-      {tab === 'approvals' && isAdmin && (
+      {tab === 'approvals' && canApprove && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">Pending Approvals</h2>
@@ -457,8 +476,9 @@ function LeaveRequestModal({
   const [submitting, setSubmitting] = useState(false)
 
   const selectedBalance = balances.find(b => b.leave_type_id === form.leave_type_id)
-  const totalDays = form.start_date && form.end_date 
-    ? Math.ceil((new Date(form.end_date).getTime() - new Date(form.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1
+  // Parse calendar dates in UTC so DST transitions cannot add or remove a leave day.
+  const totalDays = form.start_date && form.end_date
+    ? Math.round((Date.parse(form.end_date + 'T00:00:00Z') - Date.parse(form.start_date + 'T00:00:00Z')) / 86400000) + 1
     : 0
 
   async function handleSubmit(e: React.FormEvent) {
@@ -467,30 +487,21 @@ function LeaveRequestModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('leave_requests').insert({
-        staff_id: staff.id,
-        leave_type_id: form.leave_type_id,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
-        half_day: form.half_day,
-        half_day_period: form.half_day ? form.half_day_period : null,
-        reason: form.reason,
-        status: 'pending',
+      const { error } = await supabase.rpc('submit_leave_request', {
+        p_leave_type_id: form.leave_type_id,
+        p_start_date: form.start_date,
+        p_end_date: form.end_date,
+        p_total_days: form.half_day ? 0.5 : totalDays,
+        p_half_day: form.half_day,
+        p_half_day_period: form.half_day ? form.half_day_period : null,
+        p_reason: form.reason || null,
+        p_business_id: staff.business_id,
+        p_staff_id: staff.id,
       })
-      if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-
-      // Update pending balance
-      if (selectedBalance) {
-        const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
-          leave_type_id: form.leave_type_id,
-          year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
-        }, {
-          onConflict: 'staff_id,leave_type_id,year',
-        })
-        if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
+      if (error) {
+        console.error('Atomic leave submission failed:', error)
+        showToast('The leave request could not be submitted. Check the dates and available balance, then try again.', 'error')
+        return
       }
 
       onSuccess()
@@ -529,7 +540,7 @@ function LeaveRequestModal({
                 const bal = balances.find(b => b.leave_type_id === type.id)
                 return (
                   <option key={type.id} value={type.id}>
-                    {type.name} ({bal?.available_days || 0} days available)
+                    {type.name} ({bal?.available_days === null || type.days_per_year === null ? 'Unlimited' : `${bal?.available_days ?? 0} days available`})
                   </option>
                 )
               })}
