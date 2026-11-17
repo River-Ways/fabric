@@ -140,6 +140,61 @@ BEGIN
     RAISE EXCEPTION 'FAIL: browser roles retain access to internal loan tables';
   END IF;
 
+  -- The loans screen is manager-readable but only owner/admin writable.
+  SELECT count(*) INTO v_count
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'loans'
+    AND policyname LIKE 'loans_authorized_%';
+  IF v_count <> 4 THEN
+    RAISE EXCEPTION 'FAIL: expected 4 command-specific loan policies, found %', v_count;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'loans'
+      AND cmd = 'ALL'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: broad loan policy remains';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'loans'
+      AND cmd = 'SELECT'
+      AND (
+        position('manager' IN lower(COALESCE(qual, ''))) = 0
+        OR position('owner' IN lower(COALESCE(qual, ''))) = 0
+        OR position('admin' IN lower(COALESCE(qual, ''))) = 0
+      )
+  ) THEN
+    RAISE EXCEPTION 'FAIL: loan SELECT policy is not owner/admin/manager scoped';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'loans'
+      AND cmd IN ('INSERT', 'UPDATE', 'DELETE')
+      AND (
+        position('owner' IN lower(COALESCE(qual, ''))) = 0
+        OR position('owner' IN lower(COALESCE(with_check, ''))) = 0
+        OR position('admin' IN lower(COALESCE(qual, ''))) = 0
+        OR position('admin' IN lower(COALESCE(with_check, ''))) = 0
+      )
+  ) THEN
+    RAISE EXCEPTION 'FAIL: loan write policy is not owner/admin scoped';
+  END IF;
+  IF has_table_privilege('anon', 'public.loan_repayments', 'SELECT')
+     OR has_table_privilege('anon', 'public.loan_repayments', 'INSERT')
+     OR has_table_privilege('anon', 'public.loan_repayments', 'UPDATE')
+     OR has_table_privilege('anon', 'public.loan_repayments', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.loan_repayments', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.loan_repayments', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.loan_repayments', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.loan_repayments', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: browser roles retain access to unused loan repayment table';
+  END IF;
+
   RAISE NOTICE 'PASS: payroll RLS is command-specific and role-gated';
 END
 $verify$;
