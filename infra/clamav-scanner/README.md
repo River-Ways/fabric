@@ -28,17 +28,19 @@ resources have been changed by this code-only candidate.
 When explicitly approved:
 
 1. From this directory, build/deploy with the repository's pinned Wrangler version.
-2. Set the Worker secret `SCANNER_TOKEN` using Wrangler secrets; do not put it
-   in this file or in source control.
+2. Set these Worker secrets/vars using Wrangler (never commit their values):
+   - `SCANNER_TOKEN` (same value as the Edge Function's scanner token)
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY` (used only by the scheduled dispatcher)
+   - `SCAN_UPLOADS_TRIGGER_SECRET` (same value as the Edge Function trigger secret)
 3. Configure Supabase Edge Function secrets:
    - `CLAMAV_SCANNER_URL=https://<worker-host>/scan`
    - `CLAMAV_SCANNER_TOKEN=<same secret value>`
    - `CLAMAV_MAX_FILE_BYTES=209715200`
    - `SCAN_UPLOADS_TRIGGER_SECRET=<separate random trigger secret>`
-4. Invoke `scan-uploads` from a secured scheduler or queue consumer with both
-   `Authorization: Bearer <Supabase service-role JWT>` (the default Edge
-   gateway JWT check) and `x-avenize-scan-secret`. Do not expose either secret
-   to browsers.
+4. The Worker Cron trigger calls `scan-uploads` every minute with both
+   `Authorization: Bearer <Supabase service-role JWT>` and
+   `x-avenize-scan-secret`. Do not expose either secret to browsers.
 5. Verify health, clean EICAR test-file rejection, known-clean sample handling,
    digest mismatch, timeout, retry, and concurrent-claim behavior before
    enabling business uploads.
