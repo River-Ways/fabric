@@ -269,14 +269,18 @@ export default function ElectronicSignatures() {
     }
     const storagePath = storagePathFromUrl(request.document_url)
     if (storagePath) {
-      // The request row is already deleted; a failed object removal leaves the
-      // uploaded file behind with nothing recording it.
-      const { error: storageError } = await supabase.storage.from('documents').remove([storagePath])
-      if (storageError) console.error('Could not remove the stored document:', storageError)
-      else {
-        const { error: metadataError } = await supabase.from('documents').delete()
-          .eq('url', storagePath).eq('business_id', staff?.business_id)
-        if (metadataError) console.error('Could not remove document scan metadata:', metadataError)
+      const [{ data: otherRequests }, { data: companyReferences }] = await Promise.all([
+        supabase.from('signature_requests').select('id').eq('document_url', storagePath).neq('id', request.id).limit(1),
+        supabase.from('company_documents').select('id').eq('file_url', storagePath).limit(1),
+      ])
+      if (!otherRequests?.length && !companyReferences?.length) {
+        const { error: storageError } = await supabase.storage.from('documents').remove([storagePath])
+        if (storageError) console.error('Could not remove the stored document:', storageError)
+        else {
+          const { error: metadataError } = await supabase.from('documents').delete()
+            .eq('url', storagePath).eq('business_id', staff?.business_id)
+          if (metadataError) console.error('Could not remove document scan metadata:', metadataError)
+        }
       }
     }
     fetchRequests()
