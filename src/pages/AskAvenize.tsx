@@ -242,6 +242,8 @@ export default function AskAvenize() {
     setHistoryLoaded(false)
     setMessages([])
     setPendingApprovals([])
+    setExecutingIndex(null)
+    setReviewingRun(null)
     if (!staff?.business_id || !staff.user_id) {
       setHistoryLoaded(true)
       return () => { cancelled = true }
