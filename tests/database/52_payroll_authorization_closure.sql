@@ -1,0 +1,79 @@
+-- Regression: payroll access must be role-gated, not merely tenant-scoped.
+-- Run after the complete migration chain and all lexical-last closure migrations.
+
+DO $verify$
+DECLARE
+  v_count integer;
+  v_bad text;
+  v_missing text;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM pg_class
+  WHERE oid IN ('public.payroll_runs'::regclass, 'public.payroll_items'::regclass)
+    AND relrowsecurity;
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'FAIL: RLS must be enabled on payroll_runs and payroll_items (found %)', v_count;
+  END IF;
+
+  SELECT string_agg(format('%s.%s (%s)', tablename, policyname, cmd), ', ')
+    INTO v_bad
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename IN ('payroll_runs', 'payroll_items')
+    AND cmd = 'ALL';
+  IF v_bad IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: broad FOR ALL payroll policies remain: %', v_bad;
+  END IF;
+
+  SELECT string_agg(required.policyname, ', ')
+    INTO v_missing
+  FROM (VALUES
+    ('payroll_runs_authorized_select'),
+    ('payroll_runs_authorized_insert'),
+    ('payroll_runs_authorized_update'),
+    ('payroll_runs_authorized_delete'),
+    ('payroll_items_authorized_select'),
+    ('payroll_items_authorized_insert'),
+    ('payroll_items_authorized_update'),
+    ('payroll_items_authorized_delete')
+  ) AS required(policyname)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM pg_policies p
+    WHERE p.schemaname = 'public'
+      AND p.policyname = required.policyname
+  );
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: missing payroll authorization policies: %', v_missing;
+  END IF;
+
+  -- Read policies must match the UI's view roles; writes must be owner/admin.
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('payroll_runs', 'payroll_items')
+      AND cmd = 'SELECT'
+      AND (
+        position('manager' IN lower(COALESCE(qual, ''))) = 0
+        OR position('owner' IN lower(COALESCE(qual, ''))) = 0
+        OR position('admin' IN lower(COALESCE(qual, ''))) = 0
+      )
+  ) THEN
+    RAISE EXCEPTION 'FAIL: payroll SELECT policy does not match owner/admin/manager view roles';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('payroll_runs', 'payroll_items')
+      AND cmd IN ('INSERT', 'UPDATE', 'DELETE')
+      AND (
+        position('owner' IN lower(COALESCE(qual, with_check, ''))) = 0
+        OR position('admin' IN lower(COALESCE(qual, with_check, ''))) = 0
+      )
+  ) THEN
+    RAISE EXCEPTION 'FAIL: payroll write policy is not owner/admin scoped';
+  END IF;
+
+  RAISE NOTICE 'PASS: payroll RLS is command-specific and role-gated';
+END
+$verify$;
