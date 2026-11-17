@@ -308,6 +308,68 @@ BEGIN
 END
 $verify_finance_policies$;
 
+
+-- Branches are visible to all active business roles; only owner/admin may
+-- create, update or delete them. A branch manager must belong to its tenant.
+DROP POLICY IF EXISTS "Staff can access their business branches" ON public.branches;
+DROP POLICY IF EXISTS branches_authorized_select ON public.branches;
+DROP POLICY IF EXISTS branches_authorized_insert ON public.branches;
+DROP POLICY IF EXISTS branches_authorized_update ON public.branches;
+DROP POLICY IF EXISTS branches_authorized_delete ON public.branches;
+ALTER TABLE public.branches ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY branches_authorized_select ON public.branches
+  FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager', 'team_lead', 'staff']));
+CREATE POLICY branches_authorized_insert ON public.branches
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    public.has_business_role(business_id, ARRAY['owner', 'admin'])
+    AND (manager_id IS NULL OR EXISTS (
+      SELECT 1 FROM public.staff s WHERE s.id = branches.manager_id AND s.business_id = branches.business_id
+    ))
+  );
+CREATE POLICY branches_authorized_update ON public.branches
+  FOR UPDATE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']))
+  WITH CHECK (
+    public.has_business_role(business_id, ARRAY['owner', 'admin'])
+    AND (manager_id IS NULL OR EXISTS (
+      SELECT 1 FROM public.staff s WHERE s.id = branches.manager_id AND s.business_id = branches.business_id
+    ))
+  );
+CREATE POLICY branches_authorized_delete ON public.branches
+  FOR DELETE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+-- No frontend consumer exists for the legacy many-to-many assignment table.
+-- Remove its broad browser grant and policies until a governed workflow ships.
+DO $drop_branch_assignment_policies$
+DECLARE p record;
+BEGIN
+  FOR p IN SELECT policyname FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'staff_branch_assignments'
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.staff_branch_assignments', p.policyname);
+  END LOOP;
+END
+$drop_branch_assignment_policies$;
+ALTER TABLE public.staff_branch_assignments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.staff_branch_assignments FROM PUBLIC, anon, authenticated;
+
+DO $verify_branch_policies$
+DECLARE v_count integer; v_bad text;
+BEGIN
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'branches'
+    AND policyname LIKE 'branches_authorized_%';
+  IF v_count <> 4 THEN RAISE EXCEPTION 'expected 4 branch policies, found %', v_count; END IF;
+  SELECT string_agg(policyname || ' (' || cmd || ')', ', ') INTO v_bad
+  FROM pg_policies WHERE schemaname = 'public' AND tablename = 'branches' AND cmd = 'ALL';
+  IF v_bad IS NOT NULL THEN RAISE EXCEPTION 'broad branch FOR ALL policy remains: %', v_bad; END IF;
+END
+$verify_branch_policies$;
+
 -- Fail the migration if a broad legacy policy survives or an expected command
 -- boundary is missing. The dedicated SQL suite repeats these checks after the
 -- complete migration chain.
