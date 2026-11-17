@@ -45,10 +45,11 @@ export class ScannerContainer extends DurableObject<Env> {
         throw new Error("ClamAV container did not become ready", { cause: lastError });
       })();
     }
+    const readiness = this.readiness;
     try {
-      await this.readiness;
+      await readiness;
     } finally {
-      this.readiness = null;
+      if (this.readiness === readiness) this.readiness = null;
     }
   }
 
