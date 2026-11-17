@@ -614,7 +614,10 @@ describe('Sarah follows the selected subsidiary with server-side membership vali
       const source = readFileSync(resolve(root, path), 'utf8')
       expect(source, path).toContain('resolveSarahBusinessContext')
       expect(source, path).toContain('body?.business_id')
-      if (path.endsWith('sarah-execute/index.ts') || path.endsWith('sarah-approval/index.ts')) {
+      if (path.endsWith('sarah-execute/index.ts')) {
+        expect(source, path).toContain('b?.business_id, true')
+      }
+      if (path.endsWith('sarah-approval/index.ts')) {
         expect(source, path).toContain('body?.business_id, true')
       }
     }
