@@ -33,6 +33,9 @@ on:
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
       - 'scripts/validate_convergence_plan.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'scripts/test_verifier_negatives.sh'
+      - 'supabase/contract/convergence_plan.approved.json'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
       - 'scripts/apply_convergence_plan.sh'
@@ -64,6 +67,9 @@ on:
       - 'scripts/check_accessible_button_names.mjs'
       - 'scripts/check_shadowed_repair_coverage.py'
       - 'scripts/validate_convergence_plan.py'
+      - 'scripts/test_convergence_guards.sh'
+      - 'scripts/test_verifier_negatives.sh'
+      - 'supabase/contract/convergence_plan.approved.json'
       - 'scripts/approve_convergence_plan.py'
       - 'scripts/probe_convergence_state.py'
       - 'scripts/apply_convergence_plan.sh'
@@ -76,6 +82,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  convergence-controls:
+    # These are offline, disposable-fixture checks. They prove the approved
+    # migration set is pinned and every convergence/production verifier fails
+    # closed under negative controls. No production credentials are required.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Validate the approved convergence set and migration hashes
+        run: python3 scripts/validate_convergence_plan.py
+      - name: Exercise convergence guard negative controls
+        run: bash scripts/test_convergence_guards.sh
+      - name: Exercise production verifier negative controls
+        run: bash scripts/test_verifier_negatives.sh
   schema-drift:
     runs-on: ubuntu-latest
     steps:
