@@ -269,11 +269,13 @@ export default function ElectronicSignatures() {
     }
     const storagePath = storagePathFromUrl(request.document_url)
     if (storagePath) {
-      const [{ data: otherRequests }, { data: companyReferences }] = await Promise.all([
+      const [otherRequestsResult, companyReferencesResult] = await Promise.all([
         supabase.from('signature_requests').select('id').eq('document_url', storagePath).neq('id', request.id).limit(1),
         supabase.from('company_documents').select('id').eq('file_url', storagePath).limit(1),
       ])
-      if (!otherRequests?.length && !companyReferences?.length) {
+      if (otherRequestsResult.error || companyReferencesResult.error) {
+        console.error('Could not verify document references; cleanup was deferred.')
+      } else if (!otherRequestsResult.data?.length && !companyReferencesResult.data?.length) {
         const { error: storageError } = await supabase.storage.from('documents').remove([storagePath])
         if (storageError) console.error('Could not remove the stored document:', storageError)
         else {
