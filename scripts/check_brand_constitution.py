@@ -151,7 +151,7 @@ def main() -> int:
         '--av-surface: #171D20',
         '--av-surface-2: #20282B',
         '--av-text: #F4F6F1',
-        '--av-accent',
+        '--av-primary: #C6F36A',
         'prefers-color-scheme: dark',
         'background: #C6F36A !important',
         'color: #171D20 !important',
