@@ -3,6 +3,7 @@
 -- requests with stale balances when the second call fails.
 CREATE OR REPLACE FUNCTION public.decide_leave_request(
   p_request_id uuid,
+  p_business_id uuid,
   p_decision text,
   p_rejection_reason text DEFAULT NULL
 )
@@ -23,6 +24,7 @@ BEGIN
   SELECT * INTO v_actor
     FROM public.staff
    WHERE user_id = auth.uid()
+     AND business_id = p_business_id
      AND COALESCE(is_active, active, true)
    LIMIT 1;
 
@@ -101,8 +103,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.decide_leave_request(uuid, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.decide_leave_request(uuid, text, text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.decide_leave_request(uuid, uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.decide_leave_request(uuid, uuid, text, text) TO authenticated, service_role;
 
 
 -- Submit the leave request and reserve its balance in one transaction.
@@ -114,7 +116,9 @@ CREATE OR REPLACE FUNCTION public.submit_leave_request(
   p_total_days numeric,
   p_half_day boolean DEFAULT false,
   p_half_day_period text DEFAULT NULL,
-  p_reason text DEFAULT NULL
+  p_reason text DEFAULT NULL,
+  p_business_id uuid DEFAULT NULL,
+  p_staff_id uuid DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -132,10 +136,13 @@ BEGIN
   SELECT * INTO v_actor
     FROM public.staff
    WHERE user_id = auth.uid()
+     AND business_id = p_business_id
+     AND id = p_staff_id
      AND COALESCE(is_active, active, true)
    LIMIT 1;
 
-  IF v_actor.id IS NULL OR v_actor.business_id IS NULL THEN
+  IF p_business_id IS NULL OR p_staff_id IS NULL
+     OR v_actor.id IS NULL OR v_actor.business_id IS NULL THEN
     RAISE EXCEPTION 'An active staff identity is required to request leave.'
       USING ERRCODE = '42501';
   END IF;
@@ -206,7 +213,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.submit_leave_request(uuid, date, date, numeric, boolean, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.submit_leave_request(uuid, date, date, numeric, boolean, text, text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.submit_leave_request(uuid, date, date, numeric, boolean, text, text, uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_leave_request(uuid, date, date, numeric, boolean, text, text, uuid, uuid) TO authenticated, service_role;
 
 NOTIFY pgrst, 'reload schema';
