@@ -623,3 +623,32 @@ describe('Sarah follows the selected subsidiary with server-side membership vali
     }
   })
 })
+
+
+describe('Sarah daily quota is atomic and tenant-authorized', () => {
+  const quotaMigration = readFileSync(
+    resolve(root, 'supabase/migrations/20261117210000_sarah_atomic_daily_quota.sql'),
+    'utf8',
+  )
+  const askFunction = readFileSync(resolve(root, 'supabase/functions/ask-avenize/index.ts'), 'utf8')
+
+  it('atomically reserves one daily question slot per business and UTC date', () => {
+    expect(quotaMigration).toContain('PRIMARY KEY (business_id, usage_date)')
+    expect(quotaMigration).toContain('ON CONFLICT (business_id, usage_date)')
+    expect(quotaMigration).toContain('question_count < p_limit')
+    expect(quotaMigration).toContain("now() AT TIME ZONE 'UTC'")
+  })
+
+  it('requires access to the selected business and denies direct quota-table access', () => {
+    expect(quotaMigration).toContain('get_current_accessible_businesses()')
+    expect(quotaMigration).toContain("USING ERRCODE = '42501'")
+    expect(quotaMigration).toContain('REVOKE ALL ON TABLE public.sarah_daily_usage FROM PUBLIC, anon, authenticated')
+  })
+
+  it('fails closed if quota cannot be checked or the chat transcript cannot be persisted', () => {
+    expect(askFunction).toContain("userClient.rpc('consume_sarah_daily_quota'")
+    expect(askFunction).toContain("if(quotaError)")
+    expect(askFunction).toContain('if(quotaAllowed!==true)')
+    expect(askFunction).toContain('if(persistError)')
+  })
+})
