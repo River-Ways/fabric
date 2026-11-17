@@ -134,26 +134,47 @@ export default function ElectronicSignatures() {
     expiresAt.setDate(expiresAt.getDate() + formData.expires_in_days)
 
     try {
-      // The signer must be able to actually read the document, so the file is
-      // uploaded to the public 'documents' bucket and its URL is what gets
-      // stored. A request must never point at a placeholder path.
       setUploadingDocument(true)
+      const allowedMimeTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+      if (documentFile.size > 10 * 1024 * 1024 || !allowedMimeTypes.has(documentFile.type)) {
+        throw new Error('Use a PDF, JPG, PNG, or WebP file up to 10MB.')
+      }
       const safeName = documentFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
       const path = `${staff.business_id}/signatures/${crypto.randomUUID()}-${safeName}`
+      const documentType = documentFile.name.split('.').pop()?.toLowerCase() || 'pdf'
+
+      // Register the object before upload. Storage INSERT requires a pending
+      // canonical document row, and signer access is granted only after scan.
+      const { data: documentRow, error: documentRowError } = await supabase
+        .from('documents')
+        .insert({
+          business_id: staff.business_id,
+          name: documentFile.name,
+          type: documentType,
+          size: documentFile.size,
+          url: path,
+          mime_type: documentFile.type,
+          category: 'signature',
+        })
+        .select('id')
+        .single()
+      if (documentRowError || !documentRow) throw documentRowError || new Error('Could not prepare the document scan.')
+
       const { error: uploadError } = await supabase.storage
         .from('documents')
         .upload(path, documentFile, {
-          contentType: documentFile.type || 'application/octet-stream',
+          contentType: documentFile.type,
           upsert: false,
         })
-      if (uploadError) throw uploadError
+      if (uploadError) {
+        await supabase.from('documents').delete().eq('id', documentRow.id).eq('business_id', staff.business_id)
+        throw uploadError
+      }
 
-      const { data: publicUrl } = supabase.storage.from('documents').getPublicUrl(path)
-      const documentUrl = publicUrl.publicUrl
-
-      // Insert the request, then its signers in a normalized two-step write.
-      // (Supabase can't return the parent id in a single nested insert unless
-      // the child FK is exposed, so we read the id back explicitly.)
+      // Store the private object path, never a public URL. The external signer
+      // gets a short-lived URL from the token-validated signature-document API
+      // only after this exact object has a clean malware verdict.
+      const documentUrl = path
       const { data: created, error: reqError } = await supabase
         .from('signature_requests')
         .insert({
@@ -161,6 +182,7 @@ export default function ElectronicSignatures() {
           description: formData.description || null,
           document_name: documentFile.name,
           document_url: documentUrl,
+          document_id: documentRow.id,
           business_id: staff.business_id,
           created_by: staff.id,
           status: 'draft',
@@ -169,10 +191,11 @@ export default function ElectronicSignatures() {
         .select('id')
         .single()
 
-      if (reqError) {
+      if (reqError || !created) {
         const { error: storageError } = await supabase.storage.from('documents').remove([path])
+        await supabase.from('documents').delete().eq('id', documentRow.id).eq('business_id', staff.business_id)
         if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
-        throw reqError
+        throw reqError || new Error('Could not create the signature request.')
       }
 
       const signerRows = validSigners.map((s, idx) => ({
@@ -190,15 +213,12 @@ export default function ElectronicSignatures() {
         .insert(signerRows)
 
       if (signersError) {
-        // No signers means the request is unusable -- roll back both the
-        // request row and the uploaded document rather than leaving an
-        // orphaned draft that points at a file nobody will sign.
         const { error: rollbackError } = await supabase.from('signature_requests').delete().eq('id', created.id)
         const { error: storageError } = await supabase.storage.from('documents').remove([path])
+        const { error: documentRollbackError } = await supabase.from('documents').delete().eq('id', documentRow.id).eq('business_id', staff.business_id)
         if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
-        if (rollbackError) {
-          console.error('Rollback failed — an orphaned signature request remains:', rollbackError)
-        }
+        if (rollbackError) console.error('Rollback failed — an orphaned signature request remains:', rollbackError)
+        if (documentRollbackError) console.error('Rollback failed — an orphaned document row remains:', documentRollbackError)
         throw signersError
       }
 
@@ -222,10 +242,13 @@ export default function ElectronicSignatures() {
    * never removes an unrelated object.
    */
   const storagePathFromUrl = (url: string): string | null => {
+    const businessPrefix = staff?.business_id ? `${staff.business_id}/` : ''
+    if (businessPrefix && url.startsWith(businessPrefix) && !url.includes('..')) return url
     const marker = '/storage/v1/object/public/documents/'
     const index = url.indexOf(marker)
     if (index === -1) return null
-    return decodeURIComponent(url.slice(index + marker.length)) || null
+    const path = decodeURIComponent(url.slice(index + marker.length))
+    return businessPrefix && path.startsWith(businessPrefix) && !path.includes('..') ? path : null
   }
 
   /**
@@ -250,6 +273,11 @@ export default function ElectronicSignatures() {
       // uploaded file behind with nothing recording it.
       const { error: storageError } = await supabase.storage.from('documents').remove([storagePath])
       if (storageError) console.error('Could not remove the stored document:', storageError)
+      else {
+        const { error: metadataError } = await supabase.from('documents').delete()
+          .eq('url', storagePath).eq('business_id', staff?.business_id)
+        if (metadataError) console.error('Could not remove document scan metadata:', metadataError)
+      }
     }
     fetchRequests()
   }
