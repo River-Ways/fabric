@@ -182,3 +182,19 @@ describe('CRM owner resolution stays inside the selected workspace', () => {
     expect(guard).toContain('Please try again.')
   })
 })
+
+
+describe('CRM monetary values retain precision', () => {
+  it('accepts decimal values without integer truncation', () => {
+    expect(crm).toContain("const dealValue = newDealForm.value.trim() === '' ? 0 : Number(newDealForm.value)")
+    expect(crm).toContain('value: dealValue')
+    expect(crm).not.toContain('parseInt(newDealForm.value)')
+  })
+
+  it('rejects non-finite and negative deal values before writing', () => {
+    const addDeal = crm.slice(crm.indexOf('const addDeal = async () =>'))
+    const validation = addDeal.slice(0, addDeal.indexOf('const stageInfo'))
+    expect(validation).toContain('!Number.isFinite(dealValue) || dealValue < 0')
+    expect(validation).toContain('return')
+  })
+})
