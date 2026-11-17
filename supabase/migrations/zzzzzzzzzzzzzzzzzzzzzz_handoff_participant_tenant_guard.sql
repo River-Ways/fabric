@@ -63,3 +63,65 @@ BEGIN
   END IF;
 END
 $verify$;
+
+-- Notify the receiving colleague on dispatch/re-dispatch and the sender when
+-- the recipient accepts or declines. Notifications remain in-app only; the
+-- existing recipient-tenant guard validates staff_id before the row is stored.
+CREATE OR REPLACE FUNCTION public.notify_handoff_participants()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_recipient uuid;
+  v_title text;
+  v_message text;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    v_recipient := NEW.to_staff_id;
+    v_title := 'New handoff assigned';
+    v_message := 'A colleague assigned you a handoff. Open Handoffs to review the details.';
+  ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
+    IF NEW.status = 'accepted' THEN
+      v_recipient := NEW.from_staff_id;
+      v_title := 'Handoff accepted';
+      v_message := 'The recipient accepted your handoff.';
+    ELSIF NEW.status = 'declined' THEN
+      v_recipient := NEW.from_staff_id;
+      v_title := 'Handoff declined';
+      v_message := 'The recipient declined your handoff. Review it and decide the next step.';
+    ELSIF NEW.status = 'handed_off' AND OLD.status = 'declined' THEN
+      v_recipient := NEW.to_staff_id;
+      v_title := 'Handoff reassigned';
+      v_message := 'A handoff has been assigned to you again. Open Handoffs to review it.';
+    ELSE
+      RETURN NEW;
+    END IF;
+  ELSE
+    RETURN NEW;
+  END IF;
+
+  IF v_recipient IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  INSERT INTO public.notifications (
+    business_id, staff_id, type, title, message, category, channel,
+    source_type, source_id, link, is_read
+  ) VALUES (
+    NEW.business_id, v_recipient, 'handoff', v_title, v_message, 'handoff',
+    'in_app', 'handoff', NEW.id, '/app/handoffs', false
+  );
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.notify_handoff_participants() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_notify_handoff_participants ON public.handoffs;
+CREATE TRIGGER trg_notify_handoff_participants
+  AFTER INSERT OR UPDATE OF status ON public.handoffs
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_handoff_participants();
