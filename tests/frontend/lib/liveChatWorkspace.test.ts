@@ -48,6 +48,12 @@ describe('Live Chat uses the selected business and its direct staff identity', (
     expect(liveChat).toContain('selectedConversationIdRef.current = selectedConversation?.id ?? null')
     expect(liveChat).toContain('if (selectedConversationIdRef.current !== conversationId) return')
   })
+
+  it('guards read-state writes by the active business and current conversation before and after the RPC', () => {
+    expect(liveChat).toContain('activeStaff.business_id !== businessId')
+    expect(liveChat).toContain('selectedConversationIdRef.current !== conversationId) return')
+    expect(liveChat).toContain('workspaceKeyRef.current !== requestWorkspace ||\n          selectedConversationIdRef.current !== conversationId')
+  })
 })
 
 describe('Live Chat database management policy is tenant-explicit', () => {
