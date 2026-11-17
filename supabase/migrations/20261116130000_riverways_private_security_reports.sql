@@ -136,16 +136,21 @@ begin
   if p_severity is not null and p_severity not in ('untriaged','low','medium','high','critical') then
     raise exception 'invalid severity' using errcode = '22023';
   end if;
-  if p_assigned_to is not null and not exists (
-    select 1
+  if p_assigned_to is not null then
+    -- Hold the grant, identity, and allowlist rows through the report update.
+    -- A concurrent role revocation or allowlist/email change must serialize
+    -- before this assignment is accepted.
+    perform 1
     from public.riverways_platform_role_grants g
     join auth.users u on u.id = g.user_id
     join public.riverways_admins a on lower(a.email) = lower(u.email)
     where g.user_id = p_assigned_to
       and g.revoked_at is null
       and g.role_key in ('platform_owner','security_admin')
-  ) then
-    raise exception 'assignee must be an active security operator' using errcode = '42501';
+    for share of g, u, a;
+    if not found then
+      raise exception 'assignee must be an active security operator' using errcode = '42501';
+    end if;
   end if;
 
   select * into v_old from public.riverways_security_reports
@@ -245,15 +250,17 @@ begin
     raise exception 'recipient and report are required' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1
-    from public.riverways_platform_role_grants g
-    join auth.users u on u.id = g.user_id
-    join public.riverways_admins a on lower(a.email) = lower(u.email)
-    where g.user_id = p_user_id
-      and g.revoked_at is null
-      and g.role_key in ('platform_owner','security_admin')
-  ) then
+  -- Serialize notification creation against role revocation and allowlist
+  -- or identity changes; stale recipient lookup results cannot authorize here.
+  perform 1
+  from public.riverways_platform_role_grants g
+  join auth.users u on u.id = g.user_id
+  join public.riverways_admins a on lower(a.email) = lower(u.email)
+  where g.user_id = p_user_id
+    and g.revoked_at is null
+    and g.role_key in ('platform_owner','security_admin')
+  for share of g, u, a;
+  if not found then
     raise exception 'recipient is not an active security operator' using errcode = '42501';
   end if;
 
