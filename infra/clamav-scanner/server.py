@@ -58,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(404, {"error": "not_found"})
 
         expected = (self.headers.get("X-Content-SHA256") or "").lower()
-        if not DIGEST_RE.fullmatch(expected):
+        if expected and not DIGEST_RE.fullmatch(expected):
             return self.send_json(400, {"error": "invalid_sha256"})
 
         try:
@@ -97,8 +97,8 @@ class Handler(BaseHTTPRequestHandler):
                 clamd_reply = bytes(response).split(b"\\0", 1)[0].decode("utf-8", "replace")
 
             actual = digest.hexdigest()
-            if scanned_bytes == 0 or actual != expected:
-                return self.send_json(422, {"error": "sha256_mismatch", "sha256": actual})
+            if scanned_bytes == 0 or (expected and actual != expected):
+                return self.send_json(422, {"error": "sha256_mismatch"})
 
             if clamd_reply.endswith(": OK"):
                 verdict = "clean"
