@@ -196,7 +196,6 @@ export default function TimeTracking() {
       setEntries([])
       setSummaries([])
       setPendingTimesheets([])
-      setPendingTimeOff([])
     }
     setLoading(false)
   }
