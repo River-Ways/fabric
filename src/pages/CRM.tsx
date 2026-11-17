@@ -166,6 +166,11 @@ export default function CRM() {
       showToast('Please fill required fields', 'error')
       return
     }
+    const dealValue = newDealForm.value.trim() === '' ? 0 : Number(newDealForm.value)
+    if (!Number.isFinite(dealValue) || dealValue < 0) {
+      showToast('Enter a valid non-negative deal value', 'error')
+      return
+    }
     const stageInfo = STAGES.find(s => s.key === newDealForm.stage)
     try {
       const { data, error } = await supabase.from('deals').insert({
@@ -175,7 +180,7 @@ export default function CRM() {
         contact_email: newDealForm.contact_email || null,
         contact_phone: newDealForm.contact_phone || null,
         stage: newDealForm.stage,
-        value: parseInt(newDealForm.value) || 0,
+        value: dealValue,
         probability: stageInfo?.probability || 50,
         notes: newDealForm.notes || null,
         // Record ownership so the deal is attributed to whoever created it.
