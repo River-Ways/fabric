@@ -180,39 +180,6 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.channels WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   ARRAY['0'], 'Owner B cannot see Business A channels');
 
--- TEST GROUP 5: membership writes cannot cross business boundaries or
--- self-join private/direct channels. The creator may invite active staff from
--- the same business, but cannot invite a foreign-business staff row.
-SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
-SELECT tests.assert_denied(
-  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
-   VALUES (''c0000000-0000-0000-0000-00000000000d'',
-           ''aa000000-0000-0000-0000-000000000003'',
-           ''33333333-3333-3333-3333-333333333333'', ''member'')',
-  'Staff A cannot self-join Business B public channel');
-
-SELECT tests.assert_denied(
-  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
-   VALUES (''c0000000-0000-0000-0000-00000000000b'',
-           ''aa000000-0000-0000-0000-000000000003'',
-           ''33333333-3333-3333-3333-333333333333'', ''member'')',
-  'Staff A cannot self-join a private channel');
-
-SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
-SELECT tests.assert_allowed(
-  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
-   VALUES (''c0000000-0000-0000-0000-00000000000b'',
-           ''aa000000-0000-0000-0000-000000000003'',
-           ''33333333-3333-3333-3333-333333333333'', ''member'')',
-  'Channel creator can invite active staff from the same business');
-
-SELECT tests.assert_denied(
-  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
-   VALUES (''c0000000-0000-0000-0000-00000000000b'',
-           ''bb000000-0000-0000-0000-000000000001'',
-           ''22222222-2222-2222-2222-222222222222'', ''member'')',
-  'Channel creator cannot invite staff from another business');
-
 -- TEST GROUP 6: posting rules.
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_allowed(
@@ -246,6 +213,39 @@ SELECT tests.assert_denied(
   'INSERT INTO public.message_reactions (message_id, staff_id, emoji)
    VALUES (''e0000000-0000-0000-0000-00000000000b'', ''aa000000-0000-0000-0000-000000000003'', ''x'')',
   'Staff A cannot react to a message in an inaccessible channel');
+
+-- TEST GROUP 8: membership writes cannot cross business boundaries or
+-- self-join private/direct channels. The creator may invite active staff from
+-- the same business, but cannot invite a foreign-business staff row.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000d'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''33333333-3333-3333-3333-333333333333'', ''member'')',
+  'Staff A cannot self-join Business B public channel');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000b'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''33333333-3333-3333-3333-333333333333'', ''member'')',
+  'Staff A cannot self-join a private channel');
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_allowed(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000b'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''33333333-3333-3333-3333-333333333333'', ''member'')',
+  'Channel creator can invite active staff from the same business');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000b'',
+           ''bb000000-0000-0000-0000-000000000001'',
+           ''22222222-2222-2222-2222-222222222222'', ''member'')',
+  'Channel creator cannot invite staff from another business');
 
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
