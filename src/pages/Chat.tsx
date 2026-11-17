@@ -82,6 +82,8 @@ export default function Chat() {
   }, [])
 
   const loadChannels = useCallback(async (isCurrent: () => boolean = () => true) => {
+    const requestWorkspace = workspaceKey
+    const stillCurrent = () => isCurrent() && workspaceKeyRef.current === requestWorkspace
     if (businessLoading || activeStaffLoading) {
       setLoading(true)
       return
@@ -114,7 +116,7 @@ export default function Chat() {
           .eq('status', 'active')
           .order('title'),
       ])
-      if (!isCurrent()) return
+      if (!stillCurrent()) return
       if (channelResult.error) throw channelResult.error
       if (teamResult.error) throw teamResult.error
       if (documentResult.error) throw documentResult.error
@@ -123,16 +125,18 @@ export default function Chat() {
       setDocuments((documentResult.data ?? []) as SharedDocument[])
     } catch (err) {
       console.error('Failed to load selected-business chat:', err)
-      if (!isCurrent()) return
+      if (!stillCurrent()) return
       setChannels([])
       setTeamMembers([])
       setDocuments([])
     } finally {
-      if (isCurrent()) setLoading(false)
+      if (stillCurrent()) setLoading(false)
     }
-  }, [businessId, activeStaff?.id, activeStaff?.business_id, businessLoading, activeStaffLoading])
+  }, [businessId, activeStaff?.id, activeStaff?.business_id, businessLoading, activeStaffLoading, workspaceKey])
 
   const loadMessages = useCallback(async (channelId: string, isCurrent: () => boolean = () => true) => {
+    const requestWorkspace = workspaceKey
+    const stillCurrent = () => isCurrent() && workspaceKeyRef.current === requestWorkspace
     if (!businessId) {
       setMessages([])
       return
@@ -152,7 +156,7 @@ export default function Chat() {
         .select('id, full_name, name')
         .eq('business_id', businessId)
       if (staffError) throw staffError
-      if (!isCurrent()) return
+      if (!stillCurrent()) return
 
       const staffMap = new Map((staffData ?? []).map((member: StaffMember) => [member.id, member.full_name ?? member.name]))
       const enrichedMessages = (messagesData ?? []).map((message: any) => ({
@@ -162,14 +166,14 @@ export default function Chat() {
       setMessages(enrichedMessages as Message[])
     } catch (err) {
       console.error('Failed to load messages:', err)
-      if (isCurrent()) setMessages([])
+      if (stillCurrent()) setMessages([])
     } finally {
-      if (isCurrent()) {
+      if (stillCurrent()) {
         setLoading(false)
         setTimeout(scrollToBottom, 100)
       }
     }
-  }, [businessId, scrollToBottom])
+  }, [businessId, scrollToBottom, workspaceKey])
 
   useEffect(() => {
     let current = true
@@ -185,7 +189,9 @@ export default function Chat() {
   useEffect(() => {
     if (!selectedChannel || !businessId || !activeStaff?.id || activeStaff.business_id !== businessId) return
     let current = true
-    void loadMessages(selectedChannel.id, () => current)
+    const subscriptionWorkspace = workspaceKey
+    const isSubscriptionCurrent = () => current && workspaceKeyRef.current === subscriptionWorkspace
+    void loadMessages(selectedChannel.id, isSubscriptionCurrent)
 
     // Subscribe only to the selected channel and selected-business sender rows.
     const channel = supabase
@@ -196,7 +202,7 @@ export default function Chat() {
         table: 'messages',
         filter: `channel_id=eq.${selectedChannel.id}`,
       }, async (payload) => {
-        if (!current) return
+        if (!isSubscriptionCurrent()) return
         const newMsg = payload.new as any
         const { data: senderData } = await supabase
           .from('staff')
@@ -204,7 +210,7 @@ export default function Chat() {
           .eq('business_id', businessId)
           .eq('id', newMsg.sender_id)
           .maybeSingle()
-        if (!current) return
+        if (!isSubscriptionCurrent()) return
         setMessages((prev) => prev.some(message => message.id === newMsg.id)
           ? prev
           : [...prev, {
@@ -219,7 +225,7 @@ export default function Chat() {
       current = false
       supabase.removeChannel(channel)
     }
-  }, [selectedChannel?.id, businessId, activeStaff?.id, activeStaff?.business_id, loadMessages, scrollToBottom])
+  }, [selectedChannel?.id, businessId, activeStaff?.id, activeStaff?.business_id, loadMessages, scrollToBottom, workspaceKey])
 
   const startDirectMessage = async (memberId: string) => {
     if (!businessId || !activeStaff?.id || activeStaff.business_id !== businessId || memberId === activeStaff.id) return
