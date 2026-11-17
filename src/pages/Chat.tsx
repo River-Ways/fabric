@@ -209,6 +209,7 @@ export default function Chat() {
     if (!selectedChannel || !businessId || !activeStaff?.id || activeStaff.business_id !== businessId) return
     let current = true
     const subscriptionWorkspace = workspaceKey
+    const subscriptionStaffId = activeStaff.id
     const isSubscriptionCurrent = () => current && workspaceKeyRef.current === subscriptionWorkspace
     void loadMessages(selectedChannel.id, isSubscriptionCurrent)
 
@@ -266,7 +267,7 @@ export default function Chat() {
         for (const item of data ?? []) {
           const aggregate = grouped.get(item.emoji) ?? { count: 0, reacted: false }
           aggregate.count += 1
-          aggregate.reacted ||= item.staff_id === activeStaff.id
+          aggregate.reacted ||= item.staff_id === subscriptionStaffId
           grouped.set(item.emoji, aggregate)
         }
         setMessages(prev => prev.map(message => message.id === reaction.message_id
