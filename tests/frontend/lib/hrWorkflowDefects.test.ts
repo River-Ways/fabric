@@ -47,11 +47,12 @@ describe('HR leave requests supply the canonical required columns', () => {
     expect(hr).toMatch(/function LeaveTab\(\{\s*businessId,\s*staffId\s*\}/)
   })
 
-  it('LeaveManagement supplies business_id as well', () => {
-    const insert = leaveMgmt.slice(leaveMgmt.indexOf("from('leave_requests').insert("))
-    const body = insert.slice(0, insert.indexOf('})'))
-    expect(body).toContain('business_id: staff.business_id')
-    expect(body).toContain('total_days:')
+  it('LeaveManagement submits through the atomic request-and-balance RPC', () => {
+    expect(leaveMgmt).toContain("rpc('submit_leave_request'")
+    expect(leaveMgmt).toContain('p_leave_type_id: form.leave_type_id')
+    expect(leaveMgmt).toContain('p_total_days:')
+    expect(leaveMgmt).not.toContain("from('leave_requests').insert(")
+    expect(leaveMgmt).not.toContain("from('leave_balances').upsert(")
   })
 })
 
@@ -159,5 +160,23 @@ describe('leave decision authorization fails closed for NULL values', () => {
     expect(leaveDecisionFailClosed).toContain('v_request.business_id IS DISTINCT FROM v_actor.business_id')
     expect(leaveDecisionFailClosed).toContain('UPDATE public.leave_balances')
     expect(leaveDecisionFailClosed).toContain('UPDATE public.leave_requests')
+  })
+})
+
+
+describe('leave request submission reserves balance atomically', () => {
+  it('validates tenant, dates, leave type and available balance before inserting', () => {
+    expect(atomicLeaveDecision).toContain('submit_leave_request')
+    expect(atomicLeaveDecision).toContain('v_leave_type.business_id')
+    expect(atomicLeaveDecision).toContain('p_end_date < p_start_date')
+    expect(atomicLeaveDecision).toContain('FOR UPDATE')
+    expect(atomicLeaveDecision).toContain('pending_days')
+    expect(atomicLeaveDecision).toContain("INSERT INTO public.leave_requests")
+    expect(atomicLeaveDecision).toContain("UPDATE public.leave_balances")
+  })
+
+  it('uses the request start year for the balance on both submission and decision', () => {
+    expect(atomicLeaveDecision).toContain('EXTRACT(YEAR FROM p_start_date)')
+    expect(atomicLeaveDecision).toContain('EXTRACT(YEAR FROM v_request.start_date)')
   })
 })
