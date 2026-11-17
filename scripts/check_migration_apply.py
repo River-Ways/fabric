@@ -64,6 +64,10 @@ def apply_migrations(replay_names: set[str]) -> tuple[dict[str, str], dict[str, 
         code, error = apply(path)
         if code != 0:
             failures[path.name] = error
+            if path.name in replay_names:
+                replay_failures[path.name] = (
+                    "first application failed; replay was not attempted: " + error
+                )
             continue
         if path.name in replay_names:
             replay_code, replay_error = apply(path)
