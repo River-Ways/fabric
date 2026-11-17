@@ -48,7 +48,10 @@ BEGIN
     'sector_module_usage',
     'usage_cross_business_adoption',
     'onboarding_conversion',
-    'start_trial_on_new_entitlement'
+    'start_trial_on_new_entitlement',
+    'get_campaign_stats',
+    'get_ticket_stats',
+    'objective_progress'
   ] LOOP
     v_found := false;
     FOR v_oid IN
