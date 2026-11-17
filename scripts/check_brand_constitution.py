@@ -300,6 +300,18 @@ def main() -> int:
         if fragment not in brand_css:
             fail(f"canonical dark theme is missing required rule: {fragment}", failures)
 
+    app_dark_fragments = (
+        ':root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"])[data-avenize-surface="app"]',
+        '--av-text: #F4F6F1',
+        '--av-surface: #171D20',
+        '--av-surface-2: #20282B',
+        '--av-action-text: #171D20',
+        'prefers-color-scheme: dark',
+    )
+    for fragment in app_dark_fragments:
+        if fragment not in brand_css:
+            fail(f"authenticated app dark theme is missing required token: {fragment}", failures)
+
     required_app_fragments = [
         "--av-primary: #171D20",
         "--av-accent: #C6F36A",
