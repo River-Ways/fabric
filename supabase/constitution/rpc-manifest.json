@@ -4407,7 +4407,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzz_chat_message_task_conversion.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql",
       "frontend_referenced": true,
       "name": "create_task_from_message",
       "security_sensitive": true,
