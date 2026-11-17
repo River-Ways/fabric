@@ -4,6 +4,7 @@ DECLARE
   v_count integer;
   v_bad text;
   v_submit_def text;
+  v_public_execute boolean;
 BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.time_entries'::regclass) THEN
     RAISE EXCEPTION 'FAIL: RLS disabled on time_entries';
@@ -73,8 +74,12 @@ BEGIN
     RAISE EXCEPTION 'FAIL: browser can alter timesheet approval or computed fields';
   END IF;
 
-  IF has_function_privilege('anon', 'public.submit_timesheet(uuid,uuid)', 'EXECUTE')
-     OR has_function_privilege('public', 'public.submit_timesheet(uuid,uuid)', 'EXECUTE') THEN
+  SELECT EXISTS (
+    SELECT 1 FROM pg_proc p, LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+    WHERE p.oid = 'public.submit_timesheet(uuid,uuid)'::regprocedure
+      AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+  ) INTO v_public_execute;
+  IF has_function_privilege('anon', 'public.submit_timesheet(uuid,uuid)', 'EXECUTE') OR v_public_execute THEN
     RAISE EXCEPTION 'FAIL: public/anon can execute submit_timesheet';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.submit_timesheet(uuid,uuid)', 'EXECUTE') THEN
