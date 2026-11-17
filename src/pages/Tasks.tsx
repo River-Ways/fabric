@@ -1,6 +1,6 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
   CheckCircle2, AlertCircle, User, GitBranch, FolderKanban,
@@ -91,7 +91,9 @@ export default function Tasks() {
   const [newProject, setNewProject] = useState('')
 
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
-  const [dependencyTasks, setDependencyTasks] = useState<Task[]>([])
+  const loadGeneration = useRef(0)
+  const activeBusinessIdRef = useRef(staff?.business_id)
+  activeBusinessIdRef.current = staff?.business_id
 
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
@@ -113,8 +115,12 @@ export default function Tasks() {
   )
 
   const loadData = useCallback(async () => {
-    if (!staff?.business_id) {
+    const businessId = staff?.business_id
+    const generation = ++loadGeneration.current
+    if (!businessId) {
       setTasks([])
+      setTeamMembers([])
+      setProjects([])
       setLoading(false)
       return
     }
@@ -124,7 +130,7 @@ export default function Tasks() {
         supabase
           .from('tasks')
           .select('*')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('created_at', { ascending: false }),
         supabase
           .from('staff')
@@ -137,21 +143,27 @@ export default function Tasks() {
           .eq('business_id', staff.business_id)
           .order('name'),
       ])
+      if (generation !== loadGeneration.current || activeBusinessIdRef.current !== businessId) return
       if (tasksRes.error) throw tasksRes.error
       setTasks((tasksRes.data as Task[]) || [])
       if (membersRes.error) {
         console.warn('Could not load team members:', membersRes.error.message)
       }
+      if (generation !== loadGeneration.current || activeBusinessIdRef.current !== businessId) return
       setTeamMembers((membersRes.data as Staff[]) || [])
       if (projectsRes.error) {
         console.warn('Could not load projects:', projectsRes.error.message)
       }
+      if (generation !== loadGeneration.current || activeBusinessIdRef.current !== businessId) return
       setProjects((projectsRes.data as ProjectOption[]) || [])
     } catch (error) {
+      if (generation !== loadGeneration.current || activeBusinessIdRef.current !== businessId) return
       console.warn('Tasks not available:', (error as any)?.message)
       setTasks([])
+      setTeamMembers([])
+      setProjects([])
     } finally {
-      setLoading(false)
+      if (generation === loadGeneration.current && activeBusinessIdRef.current === businessId) setLoading(false)
     }
   }, [staff?.business_id])
 
@@ -209,16 +221,26 @@ export default function Tasks() {
   }
 
   const updateTask = async (id: string, patch: Partial<Task>) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)))
-    setSelectedTask((prev) => (prev && prev.id === id ? { ...prev, ...patch } : prev))
+    const businessId = staff?.business_id
+    if (!businessId) {
+      showToast('Select a business before updating a task.', 'error')
+      return
+    }
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('tasks')
         .update(patch)
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId)
+        .select('id')
+        .maybeSingle()
       if (error) throw error
+      if (!data) throw new Error('Task was not updated in the active business.')
+      if (activeBusinessIdRef.current !== businessId) return
+      setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)))
+      setSelectedTask((prev) => (prev && prev.id === id ? { ...prev, ...patch } : prev))
     } catch (error) {
+      if (activeBusinessIdRef.current !== businessId) return
       console.warn('Could not update task:', (error as any)?.message)
       showToast('Failed to update task', 'error')
       await loadData()
