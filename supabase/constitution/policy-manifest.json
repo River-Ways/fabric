@@ -489,7 +489,7 @@
       "table": "channel_members"
     },
     {
-      "defined_in": "20260927051301_live_chat_management_boundary.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_live_chat_selected_business_guard.sql",
       "policy": "chat_conversations_update_manager",
       "table": "chat_conversations"
     },
