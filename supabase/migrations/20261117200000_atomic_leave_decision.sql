@@ -149,8 +149,9 @@ BEGIN
   v_days := CASE WHEN p_half_day THEN 0.5 ELSE (p_end_date - p_start_date + 1)::numeric END;
   IF p_total_days IS DISTINCT FROM v_days
      OR v_days <= 0 OR v_days > 366
+     OR p_half_day IS NULL
      OR (p_half_day AND p_start_date <> p_end_date)
-     OR (p_half_day AND p_half_day_period NOT IN ('morning', 'afternoon')) THEN
+     OR (p_half_day AND (p_half_day_period IS NULL OR p_half_day_period NOT IN ('morning', 'afternoon'))) THEN
     RAISE EXCEPTION 'Invalid leave request duration.'
       USING ERRCODE = '22023';
   END IF;
