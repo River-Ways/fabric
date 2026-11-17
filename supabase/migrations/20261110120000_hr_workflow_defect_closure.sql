@@ -61,8 +61,20 @@ declare
   v_timezone text := 'Africa/Lagos';
   v_now timestamptz;
 begin
-  select s.business_id into v_business_id from public.staff s where s.id = new.staff_id limit 1;
-  if new.business_id is null then new.business_id := v_business_id; end if;
+  select s.business_id into v_business_id
+    from public.staff s
+   where s.id = new.staff_id
+   limit 1;
+
+  if v_business_id is null then
+    raise exception 'Attendance must reference a valid business staff member.'
+      using errcode = '42501';
+  elsif new.business_id is null then
+    new.business_id := v_business_id;
+  elsif new.business_id is distinct from v_business_id then
+    raise exception 'Attendance staff and business must match.'
+      using errcode = '42501';
+  end if;
 
   select ap.timezone into v_timezone
     from public.attendance_policies ap
@@ -141,11 +153,17 @@ begin
   -- file a request against one business while pointing at another's staff and
   -- leave type. (Measured pre-existing before this migration: a staff member
   -- could insert an Acme request naming Beta's staff_id and leave_type_id.)
-  select s.business_id into v_business_id from public.staff s where s.id = new.staff_id limit 1;
+  select s.business_id into v_business_id
+    from public.staff s
+   where s.id = new.staff_id
+   limit 1;
 
-  if new.business_id is null then
+  if v_business_id is null then
+    raise exception 'A leave request must reference a valid business staff member.'
+      using errcode = '42501';
+  elsif new.business_id is null then
     new.business_id := v_business_id;
-  elsif v_business_id is not null and new.business_id is distinct from v_business_id then
+  elsif new.business_id is distinct from v_business_id then
     raise exception 'A leave request must reference staff in the same business.'
       using errcode = '42501';
   end if;
@@ -168,7 +186,7 @@ revoke all on function public.bridge_leave_request_tenant() from public, anon, a
 
 drop trigger if exists trg_bridge_leave_request_tenant on public.leave_requests;
 create trigger trg_bridge_leave_request_tenant
-before insert on public.leave_requests
+before insert or update of staff_id, business_id, total_days, days_requested on public.leave_requests
 for each row execute function public.bridge_leave_request_tenant();
 
 notify pgrst, 'reload schema';
