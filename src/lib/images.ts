@@ -8,7 +8,7 @@
 export type DiceBearStyle = string
 
 const AVATAR_COLORS = [
-  '#155BB4', // brand primary
+  '#171D20', // Avenize Obsidian brand anchor
   '#157342', // success
   '#845400', // amber
   '#B3261E', // danger
