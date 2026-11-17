@@ -46,7 +46,17 @@ BEGIN
     RAISE EXCEPTION 'FAIL: missing payroll authorization policies: %', v_missing;
   END IF;
 
-  -- Read policies must match the UI's view roles; writes must be owner/admin.
+  -- There must be exactly one policy per command per table. This also
+  -- catches a future permissive policy being OR-combined with these controls.
+  SELECT count(*) INTO v_count
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename IN ('payroll_runs', 'payroll_items');
+  IF v_count <> 8 THEN
+    RAISE EXCEPTION 'FAIL: expected exactly 8 payroll policies, found %', v_count;
+  END IF;
+
+  -- Read policies must match the UI's view roles.
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
@@ -61,17 +71,39 @@ BEGIN
     RAISE EXCEPTION 'FAIL: payroll SELECT policy does not match owner/admin/manager view roles';
   END IF;
 
+  -- INSERT checks WITH CHECK; UPDATE checks both old and new rows; DELETE
+  -- checks USING. Inspect both expressions rather than accepting either one.
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
       AND tablename IN ('payroll_runs', 'payroll_items')
-      AND cmd IN ('INSERT', 'UPDATE', 'DELETE')
+      AND cmd = 'INSERT'
       AND (
-        position('owner' IN lower(COALESCE(qual, with_check, ''))) = 0
-        OR position('admin' IN lower(COALESCE(qual, with_check, ''))) = 0
+        position('owner' IN lower(COALESCE(with_check, ''))) = 0
+        OR position('admin' IN lower(COALESCE(with_check, ''))) = 0
+      )
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('payroll_runs', 'payroll_items')
+      AND cmd = 'UPDATE'
+      AND (
+        position('owner' IN lower(COALESCE(qual, ''))) = 0
+        OR position('admin' IN lower(COALESCE(qual, ''))) = 0
+        OR position('owner' IN lower(COALESCE(with_check, ''))) = 0
+        OR position('admin' IN lower(COALESCE(with_check, ''))) = 0
+      )
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('payroll_runs', 'payroll_items')
+      AND cmd = 'DELETE'
+      AND (
+        position('owner' IN lower(COALESCE(qual, ''))) = 0
+        OR position('admin' IN lower(COALESCE(qual, ''))) = 0
       )
   ) THEN
-    RAISE EXCEPTION 'FAIL: payroll write policy is not owner/admin scoped';
+    RAISE EXCEPTION 'FAIL: payroll write policy is not owner/admin scoped in every applicable expression';
   END IF;
 
   RAISE NOTICE 'PASS: payroll RLS is command-specific and role-gated';
