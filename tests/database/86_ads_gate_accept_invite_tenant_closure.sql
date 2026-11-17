@@ -126,6 +126,31 @@ BEGIN
     'F1: victim auth password remains unchanged');
 END $f1b$;
 
+-- Server-side control: run before any JWT claim is set. RESET after set_config
+-- leaves an empty setting rather than restoring the never-set NULL state.
+DO $server$
+DECLARE
+  v_server_member boolean;
+  v_server_role boolean;
+BEGIN
+  SET LOCAL ROLE authenticated;
+  SELECT public.is_business_member('bbbbbbbb-0000-4000-8000-0000000000b2'::uuid)
+    INTO v_server_member;
+  SELECT public.has_business_role(
+    'bbbbbbbb-0000-4000-8000-0000000000b2'::uuid,
+    ARRAY['owner']
+  ) INTO v_server_role;
+  RESET ROLE;
+  PERFORM tests.avz_invite_assert_true(
+    v_server_member IS TRUE,
+    'F3 control: an unset claims context retains the server-side path'
+  );
+  PERFORM tests.avz_invite_assert_true(
+    v_server_role IS TRUE,
+    'F4 control: an unset claims context retains the server-side role path'
+  );
+END $server$;
+
 -- F2: regular staff cannot enumerate invite tokens; managers can read only
 -- pending invitations belonging to their own tenant.
 DO $f2$
@@ -194,8 +219,6 @@ DECLARE
   v_role boolean;
   v_real_member boolean;
   v_real_role boolean;
-  v_server_member boolean;
-  v_server_role boolean;
 BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims', '{}', true);
@@ -244,21 +267,7 @@ BEGIN
     'F4: anon cannot execute the shared role predicate'
   );
 
-  RESET request.jwt.claims;
-  SELECT public.is_business_member('bbbbbbbb-0000-4000-8000-0000000000b2'::uuid)
-    INTO v_server_member;
-  SELECT public.has_business_role(
-    'bbbbbbbb-0000-4000-8000-0000000000b2'::uuid,
-    ARRAY['owner']
-  ) INTO v_server_role;
-  PERFORM tests.avz_invite_assert_true(
-    v_server_member IS TRUE,
-    'F3 control: an unset claims context retains the server-side path'
-  );
-  PERFORM tests.avz_invite_assert_true(
-    v_server_role IS TRUE,
-    'F4 control: an unset claims context retains the server-side role path'
-  );
+
 END $f3f4$;
 
 -- F5: roleless claims cannot bypass membership in inline-guarded writers.
