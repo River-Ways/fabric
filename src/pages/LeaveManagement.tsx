@@ -16,7 +16,7 @@ interface LeaveType {
   name: string
   code: string
   color: string
-  days_per_year: number
+  days_per_year: number | null
   requires_approval: boolean
   is_paid: boolean
   icon: string
@@ -25,10 +25,10 @@ interface LeaveType {
 interface LeaveBalance {
   leave_type_id: string
   leave_type: LeaveType
-  total_days: number
+  total_days: number | null
   used_days: number
   pending_days: number
-  available_days: number
+  available_days: number | null
 }
 
 interface LeaveRequest {
@@ -101,13 +101,16 @@ export default function LeaveManagementPage() {
       // Combine balances with leave types
       const balancesWithTypes: LeaveBalance[] = (types || []).map(type => {
         const bal = userBalances?.find(b => b.leave_type_id === type.id)
+        const totalDays = bal ? bal.total_days : type.days_per_year
+        const usedDays = bal?.used_days ?? 0
+        const pendingDays = bal?.pending_days ?? 0
         return {
           leave_type_id: type.id,
           leave_type: type,
-          total_days: bal?.total_days || type.days_per_year || 0,
-          used_days: bal?.used_days || 0,
-          pending_days: bal?.pending_days || 0,
-          available_days: (bal?.total_days || type.days_per_year || 0) - (bal?.used_days || 0) - (bal?.pending_days || 0),
+          total_days: totalDays,
+          used_days: usedDays,
+          pending_days: pendingDays,
+          available_days: totalDays === null ? null : totalDays - usedDays - pendingDays,
         }
       })
       setBalances(balancesWithTypes)
@@ -116,6 +119,7 @@ export default function LeaveManagementPage() {
       const { data: userRequests, error: requestsError } = await supabase
         .from('leave_requests')
         .select('*')
+        .eq('business_id', staff.business_id)
         .eq('staff_id', staff.id)
         .order('created_at', { ascending: false })
         .limit(20)
@@ -251,9 +255,9 @@ export default function LeaveManagementPage() {
               />
               <span className="font-medium text-sm">{bal.leave_type.name}</span>
             </div>
-            <div className="text-3xl font-bold mb-1">{bal.available_days}</div>
+            <div className="text-3xl font-bold mb-1">{bal.available_days === null ? 'Unlimited' : bal.available_days}</div>
             <div className="text-sm text-black">
-              of {bal.total_days} days available
+              {bal.total_days === null ? 'No fixed annual cap' : 'days available'}
             </div>
             <div className="mt-2 flex items-center gap-4 text-xs text-black">
               <span>{bal.used_days} used</span>
@@ -524,7 +528,7 @@ function LeaveRequestModal({
                 const bal = balances.find(b => b.leave_type_id === type.id)
                 return (
                   <option key={type.id} value={type.id}>
-                    {type.name} ({bal?.available_days || 0} days available)
+                    {type.name} ({bal?.available_days === null || type.days_per_year === null ? 'Unlimited' : `${bal?.available_days ?? 0} days available`})
                   </option>
                 )
               })}
