@@ -53,6 +53,7 @@ export default function SignDocument() {
   const [loading, setLoading] = useState(true)
   const [signer, setSigner] = useState<SignerInfo | null>(null)
   const [request, setRequest] = useState<RequestInfo | null>(null)
+  const [documentViewUrl, setDocumentViewUrl] = useState<string | null>(null)
   const [allSigners, setAllSigners] = useState<AllSigner[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -88,6 +89,24 @@ export default function SignDocument() {
 
       const s = data.signer as SignerInfo
       const r = data.request as RequestInfo
+      const canViewDocument = r.status !== 'draft' && r.status !== 'expired' && r.status !== 'voided' && r.status !== 'declined' && s.status !== 'declined'
+      if (canViewDocument) {
+        const { data: access, error: accessError } = await supabase.functions.invoke('signature-document', {
+          body: { token },
+        })
+        let accessPayload = access as { signed_url?: string; error?: string; message?: string } | null
+        if (accessError) {
+          const context = (accessError as unknown as { context?: Response }).context
+          if (context) accessPayload = await context.clone().json().catch(() => accessPayload) as { signed_url?: string; error?: string; message?: string } | null
+        }
+        if (accessError || !accessPayload?.signed_url) {
+          setError(accessPayload?.message || (accessPayload?.error === 'scan_pending'
+            ? 'This document is being security-scanned. Please return after the scan completes.'
+            : 'The document could not be securely opened.'))
+          return
+        }
+        setDocumentViewUrl(accessPayload.signed_url)
+      }
       if (r.status === 'expired' || (r.expires_at && new Date(r.expires_at) < new Date())) {
         setError('This document has expired and can no longer be signed.')
       } else if (r.status === 'voided') {
@@ -352,7 +371,7 @@ export default function SignDocument() {
             </div>
             {requestCompleted ? (
               <a
-                href={request.document_url}
+                href={documentViewUrl || undefined}
                 download={request.document_name || 'signed-document.pdf'}
                 className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 bg-[#111111] text-white rounded-lg font-medium hover:bg-[#000000] transition-colors"
               >
@@ -383,15 +402,15 @@ export default function SignDocument() {
                 </div>
                 <div className="p-6">
                   <p className="text-sm font-medium text-[#5F6368] mb-2">Document</p>
-                  {request.document_url.endsWith('.pdf') ? (
+                  {(documentViewUrl || '').toLowerCase().includes('.pdf') ? (
                     <iframe
-                      src={request.document_url}
+                      src={documentViewUrl || undefined}
                       title={request.document_name}
                       className="w-full h-[600px] rounded-xl border border-[#E8EAED]"
                     />
                   ) : (
                     <a
-                      href={request.document_url}
+                      href={documentViewUrl || undefined}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2 px-4 py-2 bg-[#F5F5F5] rounded-xl text-[#111111] hover:bg-[#E7E7E7] transition"
