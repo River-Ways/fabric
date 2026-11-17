@@ -224,6 +224,50 @@ BEGIN
 END
 $writer_grant_contract$;
 
+DO $writer_role_matrix$
+DECLARE
+  v_sig text;
+  v_service_only text[] := ARRAY[
+    'public.seed_golden_dataset(text)',
+    'public.send_notification(uuid,text,text,text,jsonb,text)',
+    'public.create_notification(uuid,uuid,text,text,notification_category,notification_channel,text,uuid,jsonb,text,text,timestamptz)',
+    'public.record_otp_verification(text,boolean)',
+    'public.record_check(uuid,text,integer,integer,text,text)',
+    'public.notify_critical_recommendation()',
+    'public.acknowledge_incident(uuid,text)',
+    'public.resolve_incident(uuid,text,text)',
+    'public.record_heartbeat(uuid)',
+    'public.send_email_notification(uuid)',
+    'public.check_api_key_usage(uuid)'
+  ];
+  v_authenticated_contract text[] := ARRAY[
+    'public.generate_portal_invitation(text,text,boolean,boolean,boolean,boolean)',
+    'public.advance_incident(uuid,text)',
+    'public.advance_migration(uuid,text)',
+    'public.submit_requisition(uuid)',
+    'public.resubmit_requisition(uuid,jsonb)'
+  ];
+BEGIN
+  FOREACH v_sig IN ARRAY v_service_only LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      IF has_function_privilege('authenticated', v_sig, 'EXECUTE') THEN
+        RAISE EXCEPTION 'authenticated retains execute on service-only writer %', v_sig;
+      END IF;
+      IF NOT has_function_privilege('service_role', v_sig, 'EXECUTE') THEN
+        RAISE EXCEPTION 'service_role lost execute on internal writer %', v_sig;
+      END IF;
+    END IF;
+  END LOOP;
+
+  FOREACH v_sig IN ARRAY v_authenticated_contract LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL
+       AND NOT has_function_privilege('authenticated', v_sig, 'EXECUTE') THEN
+      RAISE EXCEPTION 'authenticated lost required product RPC %', v_sig;
+    END IF;
+  END LOOP;
+END
+$writer_role_matrix$;
+
 -- Client-facing writers must reject a foreign business through the shared
 -- guard; internal-only monitoring/notification writers are service-role only.
 DO $tenant_writer_contract$
