@@ -77,10 +77,10 @@ BEGIN
 
   SELECT EXISTS (
     SELECT 1 FROM pg_proc p, LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
-    WHERE p.oid = 'public.submit_timesheet(uuid,uuid)'::regprocedure
+    WHERE p.oid = 'public.submit_timesheet(uuid,uuid,timestamp with time zone,timestamp with time zone)'::regprocedure
       AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
   ) INTO v_public_execute;
-  IF has_function_privilege('anon', 'public.submit_timesheet(uuid,uuid)', 'EXECUTE') OR v_public_execute THEN
+  IF has_function_privilege('anon', 'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)', 'EXECUTE') OR v_public_execute THEN
     RAISE EXCEPTION 'FAIL: public/anon can execute submit_timesheet';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.submit_timesheet(uuid,uuid)', 'EXECUTE') THEN
