@@ -36,7 +36,7 @@ Deno.serve(async req=>{
   const {data:userData}=await client.auth.getUser();const user=userData?.user;if(!user)return reply({error:'Unauthorized'},401)
   let body:any;try{body=await req.json()}catch{return reply({error:'Invalid JSON'},400)}
   let context:any;try{context=await resolveSarahBusinessContext(client,user.id,body?.business_id)}catch{return reply({error:'The selected business is not accessible to this account.'},403)}
-  const {staff,businessId}=context
+  const {businessId}=context
   const question=String(body.question||'').trim();if(!question)return reply({error:'Ask Sarah what you want to accomplish.'},400);if(question.length>2000)return reply({error:'Question too long.'},400)
   const q=question.toLowerCase(),sp=specialist(q),skill=skillFor(sp,q)
   const terms=q.split(/[^a-z0-9]+/).filter(Boolean).slice(0,8)
