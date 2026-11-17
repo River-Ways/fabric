@@ -142,3 +142,28 @@ describe('the closure migration is safe to re-apply', () => {
     expect(migration).toContain('to authenticated, service_role')
   })
 })
+
+
+describe('meeting and Sarah workflows survive common client-side edge cases', () => {
+  const meetings = readFileSync(resolve(root, 'src/pages/Meetings.tsx'), 'utf8')
+  const sarah = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+
+  it('meeting defaults use the browser local calendar date, not UTC', () => {
+    expect(meetings).toContain("const today=()=>{const d=new Date();")
+    expect(meetings).toContain("d.getFullYear()")
+    expect(meetings).toContain("d.getMonth()+1")
+    expect(meetings).not.toContain("const today=()=>new Date().toISOString().slice(0,10)")
+  })
+
+  it('legacy or malformed meeting agenda data cannot crash edit mode', () => {
+    expect(meetings).toContain('const parseAgenda=(value?:string|null):AgendaItem[]=>')
+    expect(meetings).toContain('catch{return []}')
+    expect(meetings).toContain('setAgenda(parseAgenda(m.agenda))')
+  })
+
+  it('a stopped Sarah request cannot clear the controller for a newer request', () => {
+    expect(sarah).toContain('inFlight.current?.abort()')
+    expect(sarah).toContain('if (inFlight.current === controller) inFlight.current = null')
+    expect(sarah).not.toContain('const stop = () => {\n    inFlight.current?.abort()\n    inFlight.current = null')
+  })
+})
