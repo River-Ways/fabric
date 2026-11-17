@@ -122,6 +122,7 @@ describe('Leave decisions commit request state and balance atomically', () => {
   it('routes approval and rejection through the single decision RPC', () => {
     expect(leaveMgmt).toContain("rpc('decide_leave_request'")
     expect(leaveMgmt).toContain("p_decision: 'approve'")
+    expect(leaveMgmt).toContain('p_business_id: staff?.business_id')
     expect(leaveMgmt).toContain("p_decision: 'reject'")
     expect(leaveMgmt).not.toContain("rpc('update_leave_balance'")
   })
@@ -132,7 +133,7 @@ describe('Leave decisions commit request state and balance atomically', () => {
     expect(atomicLeaveDecision).toContain('v_request.business_id IS DISTINCT FROM v_actor.business_id')
     expect(atomicLeaveDecision).toContain('UPDATE public.leave_balances')
     expect(atomicLeaveDecision).toContain('UPDATE public.leave_requests')
-    expect(atomicLeaveDecision).toContain('decide_leave_request(uuid, text, text)')
+    expect(atomicLeaveDecision).toContain('decide_leave_request(uuid, uuid, text, text)')
   })
 })
 
@@ -168,6 +169,8 @@ describe('leave decision authorization fails closed for NULL values', () => {
 describe('leave request submission reserves balance atomically', () => {
   it('validates tenant, dates, leave type and available balance before inserting', () => {
     expect(atomicLeaveDecision).toContain('submit_leave_request')
+    expect(atomicLeaveDecision).toContain('business_id = p_business_id')
+    expect(atomicLeaveDecision).toContain('id = p_staff_id')
     expect(atomicLeaveDecision).toContain('v_leave_type.business_id')
     expect(atomicLeaveDecision).toContain('p_end_date < p_start_date')
     expect(atomicLeaveDecision).toContain('FOR UPDATE')
