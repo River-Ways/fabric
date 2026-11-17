@@ -268,13 +268,13 @@ export default function CookieConsent() {
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={handleSavePreferences}
-                  className="flex-1 px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-primary)] text-[var(--av-action-text)] rounded-xl font-medium hover:bg-black/90 transition"
                 >
                   Save Preferences
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-6 py-3 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-primary)] text-[var(--av-action-text)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
                 >
                   Accept All
                 </button>
@@ -318,7 +318,7 @@ export default function CookieConsent() {
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-primary)] text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-primary-hover)] transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-primary)] text-[var(--av-action-text)] rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-primary-hover)] transition"
                     >
                       Accept All
                     </button>
