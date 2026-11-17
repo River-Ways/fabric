@@ -53,6 +53,18 @@ Deno.serve(async (req)=>{
     return json({error:'Recording is quarantined until its malware scan is clean'},409)
   }
 
+  // Service-role downloads bypass Storage RLS. Recheck the paired capture row
+  // explicitly so a clean media row cannot bypass an infected paired verdict.
+  const {data:pairedCapture,error:pairedCaptureError}=await admin.from('meeting_captures')
+    .select('id,business_id,scan_status,processing_status')
+    .eq('meeting_id',meetingId).eq('storage_path',storagePath).maybeSingle()
+  if(pairedCaptureError) return json({error:'Recording scan state could not be verified'},503)
+  if(pairedCapture && (pairedCapture.business_id!==staff.business_id
+    || pairedCapture.scan_status!=='clean'
+    || pairedCapture.processing_status!=='available')) {
+    return json({error:'Recording is quarantined until its paired capture scan is clean'},409)
+  }
+
   const {data:file,error:downloadError}=await admin.storage.from('meeting-recordings').download(storagePath)
   if(downloadError||!file) return json({error:'Recording could not be read'},404)
 
