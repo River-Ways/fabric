@@ -247,6 +247,14 @@ jobs:
             --replay-migration 072_rls_backfill_cross_tenant_tables.sql \
             --replay-migration 078_enable_rls_unprotected_tables.sql \
             --replay-migration zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql
+      - name: Full-chain fresh apply, second-pass replay, and security regressions
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+          AVENIZE_ALLOW_DISPOSABLE_REPLAY: "1"
+        run: python3 scripts/check_migration_replay_security.py
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres
