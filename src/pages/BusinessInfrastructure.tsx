@@ -69,7 +69,7 @@ export default function BusinessInfrastructure() {
       {activeTab === 'commissions' && canViewFinance && <CommissionsTab businessId={businessId} canManage={canManageFinance} />}
       {activeTab === 'assets' && canViewFinance && <AssetsTab businessId={businessId} canManage={canManageFinance} />}
       {activeTab === 'liabilities' && canViewFinance && <LiabilitiesTab businessId={businessId} canManage={canManageFinance} />}
-      {activeTab === 'branches' && <BranchesTab businessId={businessId} />}
+      {activeTab === 'branches' && <BranchesTab businessId={businessId} canManage={canManageFinance} />}
       {activeTab === 'recurring' && canViewFinance && <RecurringTab businessId={businessId} canManage={canManageFinance} canCreate={canCreateRecurring} />}
       {activeTab === 'time' && <TimeTrackingTab businessId={businessId} staffId={staff?.id} />}
     </div>
@@ -150,7 +150,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 }
 
 // Branches Tab
-function BranchesTab({ businessId }: { businessId?: string }) {
+function BranchesTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [branches, setBranches] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -180,13 +180,13 @@ function BranchesTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Branch
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Branch Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <input type="text" placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" />
