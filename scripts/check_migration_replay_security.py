@@ -8,6 +8,7 @@ Legacy failures are reported, then the final security regression must still pass
 from __future__ import annotations
 
 import os
+import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -46,27 +47,34 @@ def main() -> int:
         print("FAIL: required CI shim or replay regression SQL is missing", file=sys.stderr)
         return 1
 
-    replay_database = f"{base_database[:38]}_replay_security"
+    # Never delete a predictable/pre-existing database. A fresh random name
+    # makes this run the sole owner of the database it creates and later drops.
+    replay_database = f"{base_database[:38]}_replay_{secrets.token_hex(4)}"
     admin_env = os.environ.copy()
     replay_env = os.environ.copy()
     replay_env["PGDATABASE"] = replay_database
-
-    # The name is derived only from an explicitly disposable test database.
-    cleanup = run(["dropdb", "--if-exists", "--maintenance-db", base_database, replay_database],
-                  env=admin_env, capture=True)
-    if cleanup.returncode:
-        print(f"FAIL: could not clear disposable replay database: {cleanup.stderr.strip()}", file=sys.stderr)
-        return 1
+    created = False
 
     try:
-        created = run(["createdb", "--maintenance-db", base_database, replay_database],
-                      env=admin_env, capture=True)
-        if created.returncode:
-            print(f"FAIL: could not create disposable replay database: {created.stderr.strip()}", file=sys.stderr)
+        created_result = run(
+            ["createdb", "--maintenance-db", base_database, replay_database],
+            env=admin_env,
+            capture=True,
+        )
+        if created_result.returncode:
+            print(
+                f"FAIL: could not create unique disposable replay database: "
+                f"{created_result.stderr.strip()}",
+                file=sys.stderr,
+            )
             return 1
+        created = True
 
-        shim = run(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(SHIM)],
-                   env=replay_env, capture=True)
+        shim = run(
+            ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(SHIM)],
+            env=replay_env,
+            capture=True,
+        )
         if shim.returncode:
             print(f"FAIL: CI compatibility shim failed: {(shim.stderr or shim.stdout).strip()}", file=sys.stderr)
             return 1
@@ -105,10 +113,14 @@ def main() -> int:
             print("NOTE: legacy migration failures remain; this PASS covers only the explicit post-replay security assertions.")
         return 0
     finally:
-        removed = run(["dropdb", "--if-exists", "--maintenance-db", base_database, replay_database],
-                      env=admin_env, capture=True)
-        if removed.returncode:
-            print(f"WARNING: disposable replay database cleanup failed: {removed.stderr.strip()}", file=sys.stderr)
+        if created:
+            removed = run(
+                ["dropdb", "--if-exists", "--maintenance-db", base_database, replay_database],
+                env=admin_env,
+                capture=True,
+            )
+            if removed.returncode:
+                print(f"WARNING: disposable replay database cleanup failed: {removed.stderr.strip()}", file=sys.stderr)
 
 
 if __name__ == "__main__":
