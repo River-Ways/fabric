@@ -70,13 +70,13 @@ def apply_migrations(replay_names: set[str]) -> tuple[dict[str, str], dict[str, 
                 )
             continue
         if path.name in replay_names:
+            print(f"REPLAY: {path.name}")
             replay_code, replay_error = apply(path)
             if replay_code != 0:
                 replay_failures[path.name] = replay_error
-
-    missing = sorted(replay_names - {path.name for path in files})
-    for name in missing:
-        replay_failures[name] = "requested replay migration does not exist"
+                print(f"REPLAY FAIL: {path.name}: {replay_error}")
+            else:
+                print(f"REPLAY PASS: {path.name}")
 
     return failures, replay_failures
 
@@ -155,6 +155,14 @@ def main() -> int:
 
     if not MIGRATIONS.is_dir():
         print(f"No migrations directory at {MIGRATIONS}")
+        return 1
+
+    available_migrations = {path.name for path in MIGRATIONS.glob("*.sql")}
+    missing_replays = sorted(set(args.replay_migration) - available_migrations)
+    if missing_replays:
+        print("FAIL: requested replay migration(s) do not exist:")
+        for name in missing_replays:
+            print(f"  - {name}")
         return 1
 
     assert_fresh_database()
