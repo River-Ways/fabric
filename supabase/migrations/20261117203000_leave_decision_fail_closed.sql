@@ -62,7 +62,7 @@ BEGIN
     FROM public.leave_balances
    WHERE staff_id = v_request.staff_id
      AND leave_type_id = v_request.leave_type_id
-     AND year = EXTRACT(YEAR FROM NOW())::int
+     AND year = EXTRACT(YEAR FROM v_request.start_date)::int
    FOR UPDATE;
 
   IF v_balance.id IS NULL THEN
