@@ -15,10 +15,32 @@ describe('Chat mutations require the active business identity', () => {
   it('binds reactions and deletion to the active workspace and selected channel', () => {
     expect(chat).toContain('const addReaction = async')
     expect(chat).toContain('const deleteMessage = async')
-    expect(chat).toContain(".delete().eq('id', messageId).eq('channel_id', selectedChannel.id)")
+    expect(chat).toContain(".delete().eq('id', messageId).eq('channel_id', actionChannel)")
   })
 
   it('only shares documents loaded for the selected business', () => {
     expect(chat).toContain('!documents.some((item) => item.id === doc.id)')
+  })
+})
+
+
+describe('Chat async actions cannot leak stale UI state across workspace switches', () => {
+  it('captures the selected business and employee identity for each action', () => {
+    expect(chat).toContain('const workspaceKeyRef = useRef(workspaceKey)')
+    expect(chat).toContain('workspaceKeyRef.current = workspaceKey')
+  })
+
+  it('checks the captured workspace after asynchronous direct-message and channel operations', () => {
+    expect(chat).toContain('if (workspaceKeyRef.current !== actionWorkspace) return')
+    expect(chat).toContain('await loadChannels()\n    if (workspaceKeyRef.current !== actionWorkspace) return')
+  })
+
+  it('does not clear a new workspace draft after an old message send completes', () => {
+    expect(chat).toContain('if (workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return')
+  })
+
+  it('does not open a signed document URL after the active workspace changes', () => {
+    expect(chat).toContain('const actionWorkspace = workspaceKeyRef.current')
+    expect(chat).toContain('if (workspaceKeyRef.current !== actionWorkspace) return\n    if (error || !data?.signedUrl)')
   })
 })
