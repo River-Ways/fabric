@@ -214,6 +214,7 @@ def main() -> int:
         '--av-text: #F4F6F1',
         '--av-primary: #C6F36A',
         '--av-action-text: #171D20',
+        '--av-primary-soft-hover: rgba(198,243,106,.12)',
         'prefers-color-scheme: dark',
         'background: #C6F36A !important',
         'color: #171D20 !important',
