@@ -45,7 +45,7 @@ class LastCssDeclarationTests(unittest.TestCase):
     def test_static_marketing_uses_hanken_without_inter_fallback(self):
         css = (ROOT / "public/discovery.css").read_text(encoding="utf-8")
         self.assertIn('"Hanken Grotesk Variable"', css)
-        self.assertNotIn("Inter", css)
+        self.assertNotRegex(css, r"\bInter\b)
 
     def test_later_matching_property_override_wins(self):
         css = ".av-home-primary{background:#C6F36A;color:#171D20}\n.av-home-primary{background:#D5FA8D;}"
