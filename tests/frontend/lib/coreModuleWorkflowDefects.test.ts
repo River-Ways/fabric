@@ -252,3 +252,13 @@ describe('CRM stage probabilities preserve the full 0–100 range', () => {
     expect(body).toContain('probability: STAGES.find(s => s.key === deal.stage)?.probability ?? deal.probability ?? 50')
   })
 })
+
+
+describe('Sarah stops old-account requests during history context changes', () => {
+  it('aborts an in-flight answer when the history effect is cleaned up', () => {
+    const effect = sarah.slice(sarah.indexOf('useEffect(() => {\n    let cancelled = false'))
+    const cleanup = effect.slice(effect.lastIndexOf('return () => {'))
+    expect(cleanup).toContain('cancelled = true')
+    expect(cleanup).toContain('inFlight.current?.abort()')
+  })
+})
