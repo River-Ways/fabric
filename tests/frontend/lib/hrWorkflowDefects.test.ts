@@ -142,3 +142,22 @@ describe('Leave Management rejection reconciles the requester's pending balance'
     expect(leaveMgmt).toContain("p_type: 'reject'")
   })
 })
+
+
+describe('Leave decisions commit request state and balance atomically', () => {
+  it('routes approval and rejection through the single decision RPC', () => {
+    expect(leaveMgmt).toContain("rpc('decide_leave_request'")
+    expect(leaveMgmt).toContain("p_decision: 'approve'")
+    expect(leaveMgmt).toContain("p_decision: 'reject'")
+    expect(leaveMgmt).not.toContain("rpc('update_leave_balance'")
+  })
+
+  it('locks and validates the pending request and requester balance in one transaction', () => {
+    expect(closure).toContain('FOR UPDATE')
+    expect(closure).toContain("v_request.status IS DISTINCT FROM 'pending'")
+    expect(closure).toContain('v_request.business_id IS DISTINCT FROM v_actor.business_id')
+    expect(closure).toContain('UPDATE public.leave_balances')
+    expect(closure).toContain('UPDATE public.leave_requests')
+    expect(closure).toContain('decide_leave_request(uuid, text, text)')
+  })
+})
