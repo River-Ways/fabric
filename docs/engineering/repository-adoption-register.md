@@ -123,3 +123,19 @@ Source inspection of the current main baseline (`ac47415d0a2173cb35f27fc6c0da735
 - `tests/database/29_live_chat_read.sql` proves member reads and cross-tenant denial for the currently documented business-wide model; it does not resolve the narrower assignment-scope product decision.
 
 **Decision:** Chatwoot is not an immediate implementation dependency. Resolve Avenize's native conversation model and authorization scope first. Only integrate Chatwoot if an evidenced capability gap remains. This avoids duplicating tickets, conversations, messages and CRM relationships.
+
+
+## PentAGI isolation gate — do not run the default stack
+
+Upstream source review identified a material deployment risk: PentAGI's documented default Docker-socket mode runs the main service as root and grants it Docker daemon access to create and manage worker containers. A compromised or misconfigured agent path could therefore cross from target testing into host/container control. The upstream documentation also distinguishes a remote worker Docker endpoint with a policy preflight from legacy socket mode; the legacy socket path does not run that preflight.
+
+**Mandatory before any Avenize assessment:**
+1. Use a disposable, isolated host/VM and dedicated worker daemon; never mount the host's production Docker socket or host Docker client certificates into the PentAGI backend or agent containers.
+2. Prefer a separately authenticated Docker-in-Docker/worker-node endpoint with the upstream policy preflight enabled and verified. If the sandbox fails its policy test, agent Docker access must remain disabled.
+3. Bind PentAGI's UI to loopback (default `127.0.0.1:8443`) and access it only through an approved local tunnel; do not expose it publicly.
+4. Set a strict allowlist containing only the explicitly authorized staging host/IP and required ports. Deny access to production domains, metadata endpoints, internal networks, Cloudflare control planes and unrelated customer infrastructure.
+5. Restrict outbound egress from agent containers; upstream documentation notes that the backend proxy does not automatically constrain worker/scraper/other service egress.
+6. Use synthetic test data and a dedicated, budget-limited model credential. Never supply Avenize production keys, service-role keys, customer data or payment credentials.
+7. Confirm written target authorization, time window, prohibited techniques and stop conditions before execution.
+
+**Current state:** source/configuration review only. PentAGI has not been installed or run, and no Avenize target has been scanned. The exact staging target and approved scope remain prerequisites.
