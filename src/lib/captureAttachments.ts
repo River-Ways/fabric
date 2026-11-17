@@ -109,7 +109,7 @@ export function formatBytes(bytes: number): string {
 
 export function acceptAttrForKind(kind: CaptureAttachmentKind): string {
   if (kind === 'image') return '.jpg,.jpeg,.png,.webp,.gif,.bmp'
-  if (kind === 'audio') return '.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac,.3gp,.mp4'
+  if (kind === 'audio') return '.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac,.3gp'
   return '.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.jpg,.jpeg,.png,.webp,.gif,.bmp'
 }
 
