@@ -82,6 +82,7 @@ def main() -> int:
     login_page = read("src/pages/Login.tsx")
     cookie_consent = read("src/components/CookieConsent.tsx")
     branding_context = read("src/lib/BrandingContext.tsx")
+    foundation_brand_tokens = read("src/styles/avenize-brand.css")
     branding_settings = read("src/pages/BrandingSettings.tsx")
     discovery_css = read("public/discovery.css")
     homepage_css = read("src/styles/avenize-homepage-excellence.css")
@@ -170,6 +171,10 @@ def main() -> int:
     ):
         if fragment not in branding_context:
             fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
+    if "rgba(11,31,68,.12)" in foundation_brand_tokens:
+        fail("retired navy remains in the shared primary hover token", failures)
+    if "root.style.setProperty('--av-primary-soft-hover'" not in branding_context:
+        fail("theme provider must set a theme-aware primary hover token", failures)
     if "Inter'" in branding_settings or "Poppins" in branding_settings or "Roboto" in branding_settings:
         fail("branding settings must not offer non-canonical product typefaces", failures)
     for mode in ("value: 'light'", "value: 'dark'", "value: 'system'"):
