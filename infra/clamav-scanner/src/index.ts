@@ -32,7 +32,7 @@ export class ScannerContainer extends DurableObject<Env> {
         }
         const port = container.getTcpPort(8080);
         let lastError: unknown;
-        for (let attempt = 0; attempt < 100; attempt++) {
+        for (let attempt = 0; attempt < 120; attempt++) {
           try {
             const response = await port.fetch("http://container/health");
             if (response.ok) return;
@@ -40,7 +40,7 @@ export class ScannerContainer extends DurableObject<Env> {
           } catch (error) {
             lastError = error;
           }
-          await new Promise((resolve) => setTimeout(resolve, 200));
+          await new Promise((resolve) => setTimeout(resolve, 500));
         }
         throw new Error("ClamAV container did not become ready", { cause: lastError });
       })();
