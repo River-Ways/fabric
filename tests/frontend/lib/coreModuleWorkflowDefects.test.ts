@@ -142,3 +142,21 @@ describe('the closure migration is safe to re-apply', () => {
     expect(migration).toContain('to authenticated, service_role')
   })
 })
+
+describe('CRM deal ownership stays bound to the selected workspace', () => {
+  it('does not use a staff id resolved for a different business', () => {
+    expect(crm).toContain('ownerStaff?.businessId === bid')
+    expect(crm).toContain('setOwnerStaff(null)')
+  })
+
+  it('does not silently choose an arbitrary duplicate membership', () => {
+    const resolver = crm.slice(crm.indexOf('const resolve = async'), crm.indexOf('void resolve()'))
+    expect(resolver).toContain('.maybeSingle()')
+    expect(resolver).not.toContain('.limit(1)')
+  })
+
+  it('blocks deal creation until the active-business owner is resolved', () => {
+    expect(crm).toContain('if (!ownerStaffId)')
+    expect(crm).toContain('owner_id: ownerStaffId')
+  })
+})
