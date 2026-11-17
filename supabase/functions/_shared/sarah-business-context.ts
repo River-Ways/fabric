@@ -3,13 +3,6 @@ export async function resolveSarahBusinessContext(client: any, userId: string, r
   const { data: memberships, error: membershipError } = await client.rpc('get_current_accessible_businesses')
   if (membershipError) throw membershipError
   const accessible = Array.isArray(memberships) ? memberships : []
-  const requested = typeof requestedBusinessId === 'string' && requestedBusinessId.trim()
-    ? requestedBusinessId.trim()
-    : null
-  const businessId = requested ?? accessible[0]?.business_id ?? null
-  if (!businessId || !accessible.some((row: any) => row.business_id === businessId)) {
-    throw new Error('The selected business is not accessible to this account.')
-  }
   const { data: staff, error: staffError } = await client
     .from('staff')
     .select('id,business_id')
@@ -18,6 +11,13 @@ export async function resolveSarahBusinessContext(client: any, userId: string, r
     .limit(1)
     .maybeSingle()
   if (staffError) throw staffError
-  if (!staff?.id) throw new Error('No active staff identity is available.')
+  if (!staff?.id || !staff.business_id) throw new Error('No active staff identity is available.')
+  const requested = typeof requestedBusinessId === 'string' && requestedBusinessId.trim()
+    ? requestedBusinessId.trim()
+    : null
+  const businessId = requested ?? staff.business_id
+  if (!accessible.some((row: any) => row.business_id === businessId)) {
+    throw new Error('The selected business is not accessible to this account.')
+  }
   return { businessId, staff }
 }
