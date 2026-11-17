@@ -164,3 +164,15 @@ describe('database integrity scanner checks the complete RPC overload set', () =
     expect(migration).not.toContain('if v_actual = v_expected then')
   })
 })
+
+
+describe('integrity finding severity follows current rule metadata', () => {
+  it('refreshes severity when an existing open finding is upserted', () => {
+    const migration = readFileSync(
+      resolve(root, 'supabase/migrations/20261117193000_integrity_finding_severity_refresh.sql'),
+      'utf8',
+    )
+    expect(migration).toContain('severity = excluded.severity')
+    expect(migration).toContain('set last_seen_at = now(), severity = excluded.severity, evidence = excluded.evidence')
+  })
+})
