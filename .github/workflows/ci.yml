@@ -248,9 +248,9 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM businesses; SELECT count(*) AS staff FROM staff; SELECT count(*) AS migrations FROM supabase_migrations.schema_migrations;"
-      # Reapply the full chain on the disposable PostgreSQL service, then
-      # assert that legacy replay failures cannot reopen anonymous XP access.
-      - name: Replay migrations and report legacy failures
+      # Reapply the full chain on the disposable PostgreSQL service.
+      # Any migration execution failure must fail this required gate.
+      - name: Replay migrations and require zero execution failures
         env:
           PGHOST: localhost
           PGUSER: postgres
