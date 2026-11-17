@@ -315,3 +315,18 @@ describe('CRM async mutations stay isolated across workspace switches', () => {
     expect(crm).toContain('useEffect(() => { setMineOnly(isSalesIndividual) }, [isSalesIndividual])')
   })
 })
+
+
+describe('CRM deal edits preserve monetary precision', () => {
+  it('does not truncate decimal deal values in the edit form', () => {
+    expect(crm).toContain("value: e.target.value === '' ? 0 : Number(e.target.value)")
+    expect(crm).not.toContain('value: parseInt(e.target.value) || 0')
+  })
+
+  it('rejects invalid or negative values before updating a deal', () => {
+    const update = crm.slice(crm.indexOf('const updateDeal = async'))
+    const guard = update.slice(0, update.indexOf('try {'))
+    expect(guard).toContain('!Number.isFinite(deal.value) || deal.value < 0')
+    expect(guard).toContain('return')
+  })
+})
