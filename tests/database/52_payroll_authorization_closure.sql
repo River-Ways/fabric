@@ -174,12 +174,30 @@ BEGIN
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
       AND tablename = 'loans'
-      AND cmd IN ('INSERT', 'UPDATE', 'DELETE')
+      AND cmd = 'INSERT'
+      AND (
+        position('owner' IN lower(COALESCE(with_check, ''))) = 0
+        OR position('admin' IN lower(COALESCE(with_check, ''))) = 0
+      )
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'loans'
+      AND cmd = 'UPDATE'
       AND (
         position('owner' IN lower(COALESCE(qual, ''))) = 0
-        OR position('owner' IN lower(COALESCE(with_check, ''))) = 0
         OR position('admin' IN lower(COALESCE(qual, ''))) = 0
+        OR position('owner' IN lower(COALESCE(with_check, ''))) = 0
         OR position('admin' IN lower(COALESCE(with_check, ''))) = 0
+      )
+  ) OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'loans'
+      AND cmd = 'DELETE'
+      AND (
+        position('owner' IN lower(COALESCE(qual, ''))) = 0
+        OR position('admin' IN lower(COALESCE(qual, ''))) = 0
       )
   ) THEN
     RAISE EXCEPTION 'FAIL: loan write policy is not owner/admin scoped';
