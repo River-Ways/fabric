@@ -114,9 +114,15 @@ def main() -> int:
                 print((regression.stderr or regression.stdout or "unknown SQL regression failure").strip(), file=sys.stderr)
                 return 1
 
-        print("PASS: all four user_xp, invite-token, roleless-claims, notification-preferences, and inventory-category post-replay regressions hold after fresh-chain replay.")
         if failures:
-            print("NOTE: legacy migration failures remain; this PASS covers only the explicit post-replay security assertions.")
+            print(
+                f"FAIL: fresh migration replay is not clean ({len(failures)} migration execution failure(s)); "
+                "post-replay regression assertions passed, but this is not an Ads Gate replay PASS.",
+                file=sys.stderr,
+            )
+            return 1
+
+        print("PASS: fresh migration replay completed with zero execution failures and all post-replay security regressions passed.")
         return 0
     finally:
         if created:
