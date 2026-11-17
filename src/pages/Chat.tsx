@@ -56,6 +56,12 @@ export default function Chat() {
   const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
   const { loading: businessLoading } = useBusiness()
   const { showToast } = useToast()
+  // Async chat actions must not write stale results into a newly selected workspace.
+  const workspaceKey = businessId && activeStaff?.id && activeStaff.business_id === businessId
+    ? `${businessId}:${activeStaff.id}`
+    : ''
+  const workspaceKeyRef = useRef(workspaceKey)
+  workspaceKeyRef.current = workspaceKey
   const [channels, setChannels] = useState<Channel[]>([])
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -216,10 +222,13 @@ export default function Chat() {
   }, [selectedChannel?.id, businessId, activeStaff?.id, activeStaff?.business_id, loadMessages, scrollToBottom])
 
   const startDirectMessage = async (memberId: string) => {
-    if (!businessId || !activeStaff?.id || memberId === activeStaff.id) return
+    if (!businessId || !activeStaff?.id || activeStaff.business_id !== businessId || memberId === activeStaff.id) return
+    const actionWorkspace = workspaceKeyRef.current
     const { data, error } = await supabase.rpc('create_direct_channel', { p_business_id: businessId, p_other_staff_id: memberId })
-    if (error || !data) { showToast(error?.message || 'Could not start conversation', 'error'); return }
+    if (error || !data) { if (workspaceKeyRef.current === actionWorkspace) showToast(error?.message || 'Could not start conversation', 'error'); return }
+    if (workspaceKeyRef.current !== actionWorkspace) return
     await loadChannels()
+    if (workspaceKeyRef.current !== actionWorkspace) return
     const member = teamMembers.find(m => m.id === memberId)
     setSelectedChannel({ id: data, name: `dm:${memberId}`, description: member?.full_name || member?.name || 'Direct message', type: 'direct', unread_count: 0, last_message_at: null })
     setShowDirectPicker(false)
@@ -227,25 +236,32 @@ export default function Chat() {
 
   const shareDocument = async (doc: SharedDocument) => {
     if (!selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId || !documents.some((item) => item.id === doc.id)) return
+    const actionWorkspace = workspaceKeyRef.current
+    const actionChannel = selectedChannel.id
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id, sender_id: activeStaff.id,
       content: `Shared document: ${doc.title}`, message_type: 'file',
       shared_document_id: doc.id, shared_document_access: 'view',
     })
+    if (workspaceKeyRef.current !== actionWorkspace) return
     if (error) showToast(error.message, 'error')
-    else { setShowDocumentPicker(false); showToast('Document shared', 'success') }
+    else if (selectedChannel?.id === actionChannel) { setShowDocumentPicker(false); showToast('Document shared', 'success') }
   }
 
   const openSharedDocument = async (docId: string) => {
     const doc = documents.find(d => d.id === docId)
     if (!doc?.file_url) { showToast('This document has no stored file.', 'error'); return }
+    const actionWorkspace = workspaceKeyRef.current
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.file_url, 600)
+    if (workspaceKeyRef.current !== actionWorkspace) return
     if (error || !data?.signedUrl) { showToast(error?.message || 'Could not open document', 'error'); return }
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId) return
+    const actionWorkspace = workspaceKeyRef.current
+    const actionChannel = selectedChannel.id
 
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
@@ -254,6 +270,7 @@ export default function Chat() {
       message_type: 'text',
     })
 
+    if (workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return
     if (error) {
       showToast('Failed to send', 'error')
     } else {
@@ -262,7 +279,8 @@ export default function Chat() {
   }
 
   const createChannel = async () => {
-    if (!newChannelName.trim() || !businessId || !activeStaff?.id) return
+    if (!newChannelName.trim() || !businessId || !activeStaff?.id || activeStaff.business_id !== businessId) return
+    const actionWorkspace = workspaceKeyRef.current
     const { data, error } = await supabase
       .from('channels')
       .insert({ 
@@ -274,6 +292,7 @@ export default function Chat() {
       .select()
       .single()
 
+    if (workspaceKeyRef.current !== actionWorkspace) return
     if (error) {
       showToast(error.message, 'error')
     } else {
@@ -283,7 +302,9 @@ export default function Chat() {
       const { error: joinError } = await supabase
         .from('channel_members')
         .insert({ channel_id: data.id, staff_id: activeStaff.id })
+      if (workspaceKeyRef.current !== actionWorkspace) return
       await loadChannels()
+      if (workspaceKeyRef.current !== actionWorkspace) return
       setSelectedChannel({ ...data, unread_count: 0, last_message_at: null })
       setNewChannelName('')
       setCreatingChannel(false)
@@ -296,20 +317,25 @@ export default function Chat() {
   }
 
   const joinChannel = async (channelId: string) => {
-    if (!businessId || !activeStaff?.id) return
+    if (!businessId || !activeStaff?.id || activeStaff.business_id !== businessId) return
+    const actionWorkspace = workspaceKeyRef.current
     const { error } = await supabase.rpc('join_channel', { p_channel_id: channelId, p_business_id: businessId })
+    if (workspaceKeyRef.current !== actionWorkspace) return
     if (error) {
       showToast('Could not join that channel. Please try again.', 'error')
       return
     }
     await loadChannels()
+    if (workspaceKeyRef.current !== actionWorkspace) return
     const channel = channels.find((c) => c.id === channelId)
     if (channel) setSelectedChannel(channel)
   }
 
   const addReaction = async (messageId: string, emoji: string) => {
     if (!selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId) return
+    const actionWorkspace = workspaceKeyRef.current
     const { error } = await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: activeStaff.id, emoji })
+    if (workspaceKeyRef.current !== actionWorkspace) return
     if (error) {
       showToast('Could not add that reaction. Please try again.', 'error')
       return
@@ -319,7 +345,10 @@ export default function Chat() {
 
   const deleteMessage = async (messageId: string) => {
     if (!selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId) return
-    const { error } = await supabase.from('messages').delete().eq('id', messageId).eq('channel_id', selectedChannel.id)
+    const actionWorkspace = workspaceKeyRef.current
+    const actionChannel = selectedChannel.id
+    const { error } = await supabase.from('messages').delete().eq('id', messageId).eq('channel_id', actionChannel)
+    if (workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return
     if (error) { showToast('Could not delete the message. Please try again.', 'error'); return }
     setMessages((prev) => prev.filter((m) => m.id !== messageId))
     showToast('Message deleted', 'info')
