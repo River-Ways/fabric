@@ -55,9 +55,10 @@ SELECT public.generate_capture_attachment_url((SELECT v FROM tmp_ids WHERE k='at
 
 RESET ROLE;
 
--- Only the service role can record a clean verdict and unlock the object.
+-- Only the service role can claim a scan and record its clean verdict.
 SET ROLE service_role;
 SELECT set_config('request.jwt.claim.role', 'service_role', false);
+SELECT count(*) AS claimed_scan_count FROM public.claim_pending_upload_scans(10);
 SELECT public.complete_upload_malware_scan(
   'capture_attachment',
   (SELECT v FROM tmp_ids WHERE k='attachment'),
