@@ -75,6 +75,7 @@ jobs:
         shell: bash
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LIVE_TARGET: ${{ inputs.live_target }}
         run: |
           set -euo pipefail
           test -n "$LLM_API_KEY" || {
@@ -86,7 +87,7 @@ jobs:
             args+=(--target "$GITHUB_WORKSPACE")
           fi
           if [[ "$TARGET_SCOPE" == "live" || "$TARGET_SCOPE" == "both" ]]; then
-            args+=(--target "${{ inputs.live_target }}")
+            args+=(--target "$LIVE_TARGET")
           fi
           echo "Starting pinned Strix assessment."
           echo "Scope: $TARGET_SCOPE"
