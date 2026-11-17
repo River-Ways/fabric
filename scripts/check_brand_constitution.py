@@ -77,6 +77,7 @@ def main() -> int:
         return 1
 
     main_ts = read("src/main.tsx")
+    index_css = read("src/index.css")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     visual_css = read("src/styles/avenize-visual-system.css")
@@ -107,6 +108,10 @@ def main() -> int:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
+    if 'name="theme-color" content="#171D20"' not in index_html:
+        fail("index.html theme-color must use canonical Obsidian", failures)
+    if re.search(r"Geist|Google Sans", index_css, re.IGNORECASE):
+        fail("src/index.css must not identify a retired runtime typeface", failures)
 
     required_css_fragments = [
         "--av-primary: #171D20",
@@ -150,6 +155,8 @@ def main() -> int:
         fail("the visual system must use Hanken Grotesk Variable for editorial and product typography", failures)
     if re.search(r"Georgia|Times New Roman|Playfair Display", visual_css, re.IGNORECASE):
         fail("secondary editorial typefaces are not permitted in the Avenize visual system", failures)
+    if re.search(r"font\s*:[^;{}]*\bsystem-ui\b|font-family\s*:\s*system-ui\b", foundation_css, re.IGNORECASE):
+        fail("the design foundation must route display typography through the Hanken brand token", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
