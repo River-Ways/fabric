@@ -25,6 +25,7 @@ if (!/admin\.rpc\(['"]save_transcript['"]/.test(source) || !/p_actor_user_id:\s*
 if (!/\.eq\(['"]business_id['"],\s*staff\.business_id\)/.test(source)) failures.push('the selected business must be verified before transcript persistence')
 if (/userClient\.rpc\(['"]save_transcript['"]/.test(source)) failures.push('clients must not execute the transcript persistence RPC directly')
 if (!/p_actor_user_id uuid/.test(rpcMigration) || !/s\.user_id = p_actor_user_id/.test(rpcMigration)) failures.push('transcript RPC must validate the JWT-verified actor id against active tenant membership')
+if (!/COALESCE\(m\.visibility,\s*'business'\)\s*<>\s*'private'[\s\S]*?m\.visibility\s*=\s*'private'[\s\S]*?m\.created_by\s*=\s*v_staff_id/.test(rpcMigration)) failures.push('transcript RPC must enforce organizer-only access for private meetings')
 if (!/REVOKE ALL ON FUNCTION public\.save_transcript\(uuid, uuid, text, text, integer, jsonb, text, text\[\]\) FROM PUBLIC, anon, authenticated, service_role/.test(rpcMigration)) failures.push('transcript persistence must be revoked from public, anon, authenticated, and service_role before granting narrowly')
 if (!/GRANT EXECUTE ON FUNCTION public\.save_transcript\(uuid, uuid, text, text, integer, jsonb, text, text\[\]\) TO service_role/.test(rpcMigration)) failures.push('only the service role may execute the actor-explicit transcript persistence RPC')
 if (/update\(\{transcript_status:\s*['"]completed['"]/.test(source)) failures.push('completion must be committed by the guarded transcript RPC')
