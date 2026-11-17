@@ -1340,3 +1340,80 @@ $decide$;
 
 REVOKE ALL ON FUNCTION public.decide_timesheet(UUID, TEXT, UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.decide_timesheet(UUID, TEXT, UUID, TEXT) TO authenticated;
+
+
+-- Sensitive HR records with no browser-facing consumer stay internal.
+-- Earlier HR migrations granted staff_documents directly to authenticated
+-- users; offboarding history was readable by every employee in a business.
+-- The SECURITY DEFINER offboard_staff RPC remains the only supported browser
+-- entry point and writes these records as its owner.
+DO $drop_private_hr_policies$
+DECLARE
+  p record;
+BEGIN
+  FOR p IN
+    SELECT tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('staff_documents', 'staff_offboarding_cases', 'staff_offboarding_items')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', p.policyname, p.tablename);
+  END LOOP;
+END
+$drop_private_hr_policies$;
+
+ALTER TABLE public.staff_documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.staff_offboarding_cases ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.staff_offboarding_items ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE
+  public.staff_documents,
+  public.staff_offboarding_cases,
+  public.staff_offboarding_items
+FROM PUBLIC, anon, authenticated;
+
+DO $verify_private_hr$
+DECLARE
+  v_table text;
+  v_policy_count integer;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY[
+    'staff_documents',
+    'staff_offboarding_cases',
+    'staff_offboarding_items'
+  ]
+  LOOP
+    IF NOT (
+      SELECT c.relrowsecurity
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relname = v_table
+    ) THEN
+      RAISE EXCEPTION 'RLS is not enabled on private HR table %', v_table;
+    END IF;
+
+    SELECT count(*) INTO v_policy_count
+    FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = v_table;
+    IF v_policy_count <> 0 THEN
+      RAISE EXCEPTION 'private HR table % retains browser policies', v_table;
+    END IF;
+
+    IF has_table_privilege('authenticated', format('public.%I', v_table), 'SELECT')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'INSERT')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'UPDATE')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'DELETE')
+       OR has_table_privilege('anon', format('public.%I', v_table), 'SELECT') THEN
+      RAISE EXCEPTION 'browser role retains privileges on private HR table %', v_table;
+    END IF;
+  END LOOP;
+
+  IF NOT has_function_privilege(
+    'authenticated',
+    'public.offboard_staff(uuid,uuid,text,timestamptz)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'authorized offboard_staff RPC was unintentionally disabled';
+  END IF;
+END
+$verify_private_hr$;
