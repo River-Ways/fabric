@@ -407,3 +407,254 @@ BEGIN
   END IF;
 END
 $verify$;
+
+
+-- ============================================================================
+-- TIME ENTRY + TIMESHEET AUTHORIZATION CLOSURE
+-- ============================================================================
+-- The legacy 018/998 policies granted business-wide writes, while 055's
+-- timesheets_manageable_by_business was an unscoped FOR ALL policy. The
+-- SECURITY DEFINER submit RPC also trusted a caller-supplied submitter id.
+-- Keep staff self-service (timer + own timesheet submission) but move the
+-- authority decision into the database and lock submitted entries.
+
+DO $drop_time_policies$
+DECLARE p record;
+BEGIN
+  FOR p IN
+    SELECT tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('time_entries', 'timesheets')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', p.policyname, p.tablename);
+  END LOOP;
+END
+$drop_time_policies$;
+
+ALTER TABLE public.time_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.timesheets ENABLE ROW LEVEL SECURITY;
+
+-- Time-entry data is readable by its owner and business management. Browser
+-- clients may only update the timesheet link; timer writes use guarded RPCs.
+REVOKE ALL ON TABLE public.time_entries FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.time_entries TO authenticated;
+GRANT UPDATE (timesheet_id) ON TABLE public.time_entries TO authenticated;
+
+CREATE POLICY time_entries_self_select ON public.time_entries
+  FOR SELECT TO authenticated
+  USING (staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid()));
+CREATE POLICY time_entries_management_select ON public.time_entries
+  FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+CREATE POLICY time_entries_attach_own_editable_timesheet ON public.time_entries
+  FOR UPDATE TO authenticated
+  USING (
+    staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid())
+    AND (
+      timesheet_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.timesheets ts
+        WHERE ts.id = time_entries.timesheet_id
+          AND ts.staff_id = time_entries.staff_id
+          AND ts.business_id = time_entries.business_id
+          AND ts.status IN ('draft', 'reopened')
+      )
+    )
+  )
+  WITH CHECK (
+    staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid())
+    AND (
+      timesheet_id IS NULL
+      OR EXISTS (
+        SELECT 1 FROM public.timesheets ts
+        WHERE ts.id = time_entries.timesheet_id
+          AND ts.staff_id = time_entries.staff_id
+          AND ts.business_id = time_entries.business_id
+          AND ts.status IN ('draft', 'reopened')
+      )
+    )
+  );
+
+-- Timesheets: staff can read and maintain only their own draft/reopened sheet;
+-- owner/admin/manager can read business sheets, but decisions use the guarded
+-- decide_timesheet RPC (never direct table writes).
+REVOKE ALL ON TABLE public.timesheets FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.timesheets TO authenticated;
+GRANT INSERT (business_id, staff_id, week_start, week_end, status)
+  ON TABLE public.timesheets TO authenticated;
+GRANT UPDATE (business_id, staff_id, week_start, week_end, status)
+  ON TABLE public.timesheets TO authenticated;
+
+CREATE POLICY timesheets_self_select_authorized ON public.timesheets
+  FOR SELECT TO authenticated
+  USING (staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid()));
+CREATE POLICY timesheets_management_select_authorized ON public.timesheets
+  FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+CREATE POLICY timesheets_self_insert_draft ON public.timesheets
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    status = 'draft'
+    AND week_end >= week_start
+    AND EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = timesheets.staff_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = timesheets.business_id
+        AND COALESCE(s.is_active, s.active, true)
+    )
+  );
+CREATE POLICY timesheets_self_update_draft ON public.timesheets
+  FOR UPDATE TO authenticated
+  USING (
+    status IN ('draft', 'reopened')
+    AND EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = timesheets.staff_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = timesheets.business_id
+        AND COALESCE(s.is_active, s.active, true)
+    )
+  )
+  WITH CHECK (
+    status IN ('draft', 'reopened')
+    AND week_end >= week_start
+    AND EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = timesheets.staff_id
+        AND s.user_id = auth.uid()
+        AND s.business_id = timesheets.business_id
+        AND COALESCE(s.is_active, s.active, true)
+    )
+  );
+
+-- Replace the unsafe 055 submit function. The submitter is resolved from
+-- auth.uid(); the legacy parameter remains only for API compatibility.
+CREATE OR REPLACE FUNCTION public.submit_timesheet(
+  p_timesheet_id UUID,
+  p_submitter_id UUID
+)
+RETURNS TABLE(id UUID, status TEXT, approval_id UUID)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $submit$
+DECLARE
+  ts RECORD;
+  v_staff RECORD;
+  appr_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id, s.business_id, s.role INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+  IF p_submitter_id IS NOT NULL AND p_submitter_id IS DISTINCT FROM v_staff.id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT t.* INTO ts
+  FROM public.timesheets t
+  WHERE t.id = p_timesheet_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Timesheet not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF ts.staff_id IS DISTINCT FROM v_staff.id
+     OR ts.business_id IS DISTINCT FROM v_staff.business_id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+  IF ts.status NOT IN ('draft', 'reopened') THEN
+    RAISE EXCEPTION 'Timesheet is not in a submittable state';
+  END IF;
+  IF ts.week_end < ts.week_start THEN
+    RAISE EXCEPTION 'Invalid timesheet date range';
+  END IF;
+
+  -- Refuse an attempt to steal entries already assigned to another sheet.
+  IF EXISTS (
+    SELECT 1 FROM public.time_entries te
+    WHERE te.staff_id = v_staff.id
+      AND te.business_id = v_staff.business_id
+      AND te.start_time >= ts.week_start::timestamptz
+      AND te.start_time < (ts.week_end + 1)::timestamptz
+      AND te.status <> 'discarded'
+      AND te.timesheet_id IS NOT NULL
+      AND te.timesheet_id <> p_timesheet_id
+  ) THEN
+    RAISE EXCEPTION 'One or more entries are already assigned to another timesheet';
+  END IF;
+
+  -- Attach the complete set server-side, not from caller-selected row ids.
+  UPDATE public.time_entries te
+  SET timesheet_id = p_timesheet_id,
+      status = 'stopped',
+      end_time = COALESCE(te.end_time, NOW())
+  WHERE te.staff_id = v_staff.id
+    AND te.business_id = v_staff.business_id
+    AND te.start_time >= ts.week_start::timestamptz
+    AND te.start_time < (ts.week_end + 1)::timestamptz
+    AND te.status <> 'discarded'
+    AND (te.timesheet_id IS NULL OR te.timesheet_id = p_timesheet_id);
+
+  PERFORM public.recompute_timesheet_totals(p_timesheet_id);
+
+  INSERT INTO public.approvals (
+    business_id, entity_type, entity_id, requester_id,
+    current_step, total_steps, status, description
+  )
+  VALUES (
+    ts.business_id, 'timesheet', ts.id, v_staff.id, 1, 1, 'pending',
+    'Timesheet ' || ts.week_start || ' to ' || ts.week_end
+  )
+  RETURNING id INTO appr_id;
+
+  UPDATE public.timesheets t
+  SET status = 'submitted',
+      submitted_at = NOW(),
+      approval_id = appr_id
+  WHERE t.id = p_timesheet_id;
+
+  RETURN QUERY
+    SELECT t.id, t.status, t.approval_id
+    FROM public.timesheets t
+    WHERE t.id = p_timesheet_id;
+END;
+$submit$;
+
+REVOKE ALL ON FUNCTION public.submit_timesheet(UUID, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_timesheet(UUID, UUID) TO authenticated;
+
+-- The totals calculator is an internal helper; only the trigger/RPC owner and
+-- service role should call it directly. The trigger remains functional.
+REVOKE ALL ON FUNCTION public.recompute_timesheet_totals(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.recompute_timesheet_totals(UUID) TO service_role;
+REVOKE ALL ON FUNCTION public.timesheet_recompute_on_entry_change() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.timesheet_recompute_on_entry_change() TO service_role;
+
+DO $verify_time_policies$
+DECLARE v_count integer; v_bad text;
+BEGIN
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'time_entries'
+    AND policyname IN ('time_entries_self_select', 'time_entries_management_select', 'time_entries_attach_own_editable_timesheet');
+  IF v_count <> 3 THEN RAISE EXCEPTION 'expected 3 time_entries policies, found %', v_count; END IF;
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'timesheets'
+    AND policyname IN ('timesheets_self_select_authorized', 'timesheets_management_select_authorized', 'timesheets_self_insert_draft', 'timesheets_self_update_draft');
+  IF v_count <> 4 THEN RAISE EXCEPTION 'expected 4 timesheets policies, found %', v_count; END IF;
+  SELECT string_agg(tablename || '.' || policyname, ', ') INTO v_bad
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename IN ('time_entries', 'timesheets') AND cmd = 'ALL';
+  IF v_bad IS NOT NULL THEN RAISE EXCEPTION 'broad time policy remains: %', v_bad; END IF;
+END
+$verify_time_policies$;
