@@ -1474,3 +1474,77 @@ ALTER FUNCTION public.set_active_role(uuid, text)
   SET search_path = pg_catalog, public, pg_temp;
 ALTER FUNCTION public.clear_active_role(uuid)
   SET search_path = pg_catalog, public, pg_temp;
+
+
+-- Attendance records are read directly by the employee attendance screen, but
+-- all clock mutations are routed through server-verified SECURITY DEFINER RPCs.
+-- Remove legacy self-update/admin FOR ALL policies so clients cannot forge
+-- timestamps, location evidence, verification status or work-hour totals.
+DO $attendance_record_policy_closure$
+DECLARE
+  p record;
+BEGIN
+  FOR p IN
+    SELECT policyname
+    FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'attendance_records'
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.attendance_records', p.policyname);
+  END LOOP;
+END
+$attendance_record_policy_closure$;
+
+ALTER TABLE public.attendance_records ENABLE ROW LEVEL SECURITY;
+CREATE POLICY attendance_records_authorized_read
+  ON public.attendance_records
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.staff me
+      WHERE me.user_id = (SELECT auth.uid())
+        AND (
+          me.id = attendance_records.staff_id
+          OR (
+            me.business_id = attendance_records.business_id
+            AND me.role IN ('owner', 'admin', 'manager', 'team_lead')
+          )
+        )
+    )
+  );
+
+REVOKE ALL ON TABLE public.attendance_records FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.attendance_records TO authenticated;
+
+DO $verify_attendance_record_boundary$
+DECLARE
+  v_policy_count integer;
+BEGIN
+  SELECT count(*) INTO v_policy_count
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'attendance_records'
+    AND cmd = 'SELECT';
+  IF v_policy_count <> 1 OR EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'attendance_records'
+      AND cmd <> 'SELECT'
+  ) THEN
+    RAISE EXCEPTION 'attendance_records must have exactly one SELECT policy and no write policies';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.attendance_records', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.attendance_records', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.attendance_records', 'DELETE')
+     OR has_table_privilege('anon', 'public.attendance_records', 'SELECT') THEN
+    RAISE EXCEPTION 'browser write or anonymous read privilege remains on attendance_records';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated', 'public.clock_in_staff(numeric,numeric,numeric,text,text,uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.clock_out_staff(numeric,numeric,numeric,text,text,uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.resolve_stale_attendance_session(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'attendance mutation RPCs must remain executable by authenticated users';
+  END IF;
+END
+$verify_attendance_record_boundary$;
