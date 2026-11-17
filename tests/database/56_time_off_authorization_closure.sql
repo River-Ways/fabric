@@ -44,7 +44,8 @@ BEGIN
     SELECT * FROM (VALUES
       ('request_time_off', 'public.request_time_off(text,date,date,text)'),
       ('approve_time_off', 'public.approve_time_off(uuid)'),
-      ('deny_time_off', 'public.deny_time_off(uuid,text)')
+      ('deny_time_off', 'public.deny_time_off(uuid,text)'),
+      ('decide_timesheet', 'public.decide_timesheet(uuid,text,uuid,text)')
     ) AS f(name, signature)
   LOOP
     IF has_function_privilege('anon', v_signature, 'EXECUTE') THEN
@@ -65,7 +66,7 @@ BEGIN
     INTO v_definition, v_config
     FROM pg_proc p WHERE p.oid = v_signature::regprocedure;
     IF position('auth.uid()' IN v_definition) = 0
-       OR NOT (COALESCE(v_config, '{}'::text[]) @> ARRAY['search_path=public']) THEN
+       OR NOT (COALESCE(v_config, '{}'::text[]) @> ARRAY['search_path=pg_catalog, public, pg_temp']) THEN
       RAISE EXCEPTION 'FAIL: % lacks caller guard or pinned search_path', v_name;
     END IF;
   END LOOP;
