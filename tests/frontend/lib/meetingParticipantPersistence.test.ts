@@ -137,3 +137,27 @@ describe('meeting participant RPC authorization fails closed', () => {
     expect(rosterMigration).toContain("IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager')")
   })
 })
+
+
+describe('Meetings reads stay isolated across business workspace switches', () => {
+  const meetingsSource = readFileSync(resolve(root, 'src/pages/Meetings.tsx'), 'utf8')
+
+  it('ignores a meeting list response after a newer workspace load starts', () => {
+    expect(meetingsSource).toContain('const loadRequestId=useRef(0)')
+    expect(meetingsSource).toContain('const requestId=++loadRequestId.current')
+    expect(meetingsSource).toContain('requestId!==loadRequestId.current||activeBusinessRef.current!==requestedBusinessId')
+  })
+
+  it('does not publish staff-directory results after the workspace changes', () => {
+    expect(meetingsSource).toContain('let cancelled=false;setStaffList([])')
+    expect(meetingsSource).toContain('!cancelled&& !error')
+    expect(meetingsSource).toContain('activeBusinessRef.current===businessId')
+  })
+
+  it('does not populate edit mode from a previous business attendee roster', () => {
+    const openEdit = meetingsSource.slice(meetingsSource.indexOf('const openEdit=async'))
+    const body = openEdit.slice(0, openEdit.indexOf('const create=async'))
+    expect(body).toContain('m.business_id!==requestedBusinessId')
+    expect(body).toContain('activeBusinessRef.current!==requestedBusinessId')
+  })
+})
