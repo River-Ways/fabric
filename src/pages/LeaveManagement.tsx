@@ -465,34 +465,19 @@ function LeaveRequestModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('leave_requests').insert({
-        // business_id is NOT NULL (002_frontend_compat.sql). Omitting it made
-        // every leave request from this page fail with
-        // 'null value in column "business_id"'.
-        business_id: staff.business_id,
-        staff_id: staff.id,
-        leave_type_id: form.leave_type_id,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
-        half_day: form.half_day,
-        half_day_period: form.half_day ? form.half_day_period : null,
-        reason: form.reason,
-        status: 'pending',
+      const { error } = await supabase.rpc('submit_leave_request', {
+        p_leave_type_id: form.leave_type_id,
+        p_start_date: form.start_date,
+        p_end_date: form.end_date,
+        p_total_days: form.half_day ? 0.5 : totalDays,
+        p_half_day: form.half_day,
+        p_half_day_period: form.half_day ? form.half_day_period : null,
+        p_reason: form.reason || null,
       })
-      if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-
-      // Update pending balance
-      if (selectedBalance) {
-        const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
-          leave_type_id: form.leave_type_id,
-          year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
-        }, {
-          onConflict: 'staff_id,leave_type_id,year',
-        })
-        if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
+      if (error) {
+        console.error('Atomic leave submission failed:', error)
+        showToast('The leave request could not be submitted. Check the dates and available balance, then try again.', 'error')
+        return
       }
 
       onSuccess()
