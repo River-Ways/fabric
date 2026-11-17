@@ -2502,6 +2502,7 @@ export interface ReceiptDocument {
   storage_path: string
   original_filename: string | null
   status: 'uploaded' | 'processing' | 'extracted' | 'confirmed' | 'rejected'
+  scan_status?: 'pending' | 'scanning' | 'clean' | 'infected' | 'error'
   raw_text?: string | null
   vendor: string | null
   receipt_number: string | null
@@ -2589,7 +2590,7 @@ export async function fetchReceipts(): Promise<ReceiptDocument[]> {
     const { data, error } = await supabase
       .from('receipt_documents')
       .select(
-        'id, business_id, uploaded_by, storage_path, original_filename, status, vendor, receipt_number, receipt_date, currency, subtotal, tax, discount, total, payment_method, category, expense_account, line_items, field_confidence, overall_confidence, linked_transaction_id, confirmed_at, created_at',
+        'id, business_id, uploaded_by, storage_path, original_filename, status, scan_status, vendor, receipt_number, receipt_date, currency, subtotal, tax, discount, total, payment_method, category, expense_account, line_items, field_confidence, overall_confidence, linked_transaction_id, confirmed_at, created_at',
       )
       .order('created_at', { ascending: false })
       .limit(100)
@@ -2601,8 +2602,12 @@ export async function fetchReceipts(): Promise<ReceiptDocument[]> {
   }
 }
 
-export async function receiptSignedUrl(storagePath: string): Promise<string | null> {
+export async function receiptSignedUrl(receiptId: string): Promise<string | null> {
   try {
+    const { data: storagePath, error: gateError } = await supabase.rpc('generate_receipt_signed_path', {
+      p_receipt_id: receiptId,
+    })
+    if (gateError || !storagePath) return null
     const { data, error } = await supabase.storage
       .from('receipts')
       .createSignedUrl(storagePath, 300)
