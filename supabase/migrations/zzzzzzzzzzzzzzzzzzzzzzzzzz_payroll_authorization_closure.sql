@@ -1548,3 +1548,47 @@ BEGIN
   END IF;
 END
 $verify_attendance_record_boundary$;
+
+
+-- Correct the legacy clear_active_role owner/admin check: role alone is not
+-- sufficient. An owner/admin may clear another persona only inside the same
+-- business; cross-tenant staff IDs must never be accepted.
+CREATE OR REPLACE FUNCTION public.clear_active_role(p_staff_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+DECLARE
+  v_caller public.staff%ROWTYPE;
+  v_target public.staff%ROWTYPE;
+BEGIN
+  SELECT * INTO v_caller FROM public.get_current_staff();
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_target
+  FROM public.staff
+  WHERE id = p_staff_id;
+
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  IF v_caller.id <> v_target.id
+     AND NOT (
+       v_caller.business_id = v_target.business_id
+       AND v_caller.role IN ('owner', 'admin')
+     ) THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.staff
+  SET active_role = NULL
+  WHERE id = v_target.id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.clear_active_role(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.clear_active_role(uuid) TO authenticated;
