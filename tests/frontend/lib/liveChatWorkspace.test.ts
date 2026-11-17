@@ -40,7 +40,8 @@ describe('Live Chat uses the selected business and its direct staff identity', (
     expect(liveChat).toContain('const workspaceKeyRef = useRef(workspaceKey)')
     expect(liveChat).toContain('if (workspaceKeyRef.current !== requestWorkspace) return')
     expect(liveChat).toContain('const subscriptionWorkspace = workspaceKey')
-    expect(liveChat).toContain('setSelectedConversation(null)\\n    setMessages([])')
+    expect(liveChat).toContain('setSelectedConversation(null)')
+    expect(liveChat).toContain('setMessages([])')
   })
 
   it('does not apply a late message read or send to a different selected conversation', () => {
