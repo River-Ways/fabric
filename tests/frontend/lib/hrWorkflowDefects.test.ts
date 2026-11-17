@@ -30,6 +30,10 @@ const closure = readFileSync(
   resolve(root, 'supabase/migrations/20261110120000_hr_workflow_defect_closure.sql'),
   'utf8',
 )
+const atomicLeaveDecision = readFileSync(
+  resolve(root, 'supabase/migrations/20261117200000_atomic_leave_decision.sql'),
+  'utf8',
+)
 
 describe('HR leave requests supply the canonical required columns', () => {
   it('HumanResources LeaveTab passes business_id and total_days', () => {
@@ -112,38 +116,6 @@ describe('HumanResources leave requests use real tenant-owned leave types', () =
 })
 
 
-describe('Leave Management approvals update the requester exactly once', () => {
-  it('resolves team approvals from the pending approvals collection', () => {
-    expect(leaveMgmt).toContain('pendingApprovals.find(item => item.id === requestId)?.request')
-    expect(leaveMgmt).not.toContain('const req = requests.find(r => r.id === requestId)')
-  })
-
-  it('updates the requester balance, not the approver balance', () => {
-    expect(leaveMgmt).toContain('p_staff_id: req.staff_id')
-    expect(leaveMgmt).not.toContain('p_staff_id: staff?.id')
-  })
-
-  it('uses a conditional pending transition before changing balances', () => {
-    expect(leaveMgmt).toContain(".eq('status', 'pending').select('id').maybeSingle()")
-    expect(leaveMgmt).toContain('if (updateError || !approvedRow)')
-  })
-})
-
-
-describe('Leave Management rejection reconciles the requester's pending balance', () => {
-  it('uses the pending approval record and a conditional pending transition', () => {
-    expect(leaveMgmt).toContain("status: 'rejected'")
-    expect(leaveMgmt).toContain(".eq('status', 'pending').select('id').maybeSingle()")
-    expect(leaveMgmt).toContain('if (updateError || !rejectedRow)')
-  })
-
-  it('releases pending days against the requester leave balance', () => {
-    expect(leaveMgmt).toContain("p_staff_id: req.staff_id")
-    expect(leaveMgmt).toContain("p_type: 'reject'")
-  })
-})
-
-
 describe('Leave decisions commit request state and balance atomically', () => {
   it('routes approval and rejection through the single decision RPC', () => {
     expect(leaveMgmt).toContain("rpc('decide_leave_request'")
@@ -153,11 +125,11 @@ describe('Leave decisions commit request state and balance atomically', () => {
   })
 
   it('locks and validates the pending request and requester balance in one transaction', () => {
-    expect(closure).toContain('FOR UPDATE')
-    expect(closure).toContain("v_request.status IS DISTINCT FROM 'pending'")
-    expect(closure).toContain('v_request.business_id IS DISTINCT FROM v_actor.business_id')
-    expect(closure).toContain('UPDATE public.leave_balances')
-    expect(closure).toContain('UPDATE public.leave_requests')
-    expect(closure).toContain('decide_leave_request(uuid, text, text)')
+    expect(atomicLeaveDecision).toContain('FOR UPDATE')
+    expect(atomicLeaveDecision).toContain("v_request.status IS DISTINCT FROM 'pending'")
+    expect(atomicLeaveDecision).toContain('v_request.business_id IS DISTINCT FROM v_actor.business_id')
+    expect(atomicLeaveDecision).toContain('UPDATE public.leave_balances')
+    expect(atomicLeaveDecision).toContain('UPDATE public.leave_requests')
+    expect(atomicLeaveDecision).toContain('decide_leave_request(uuid, text, text)')
   })
 })
