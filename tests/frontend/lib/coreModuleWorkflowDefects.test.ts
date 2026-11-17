@@ -51,17 +51,18 @@ describe('CRM deals record an owner so "My deals" is never empty', () => {
 
   it('the migration backfills owner_id server-side for every caller', () => {
     expect(migration).toContain('bridge_deal_owner')
-    expect(migration).toContain('before insert on public.deals')
+    expect(migration).toContain('before insert or update of owner_id, business_id on public.deals')
     expect(migration).toContain('new.owner_id := v_staff_id')
   })
 
   it('the trigger rejects an owner from another business', () => {
-    // deals.owner_id -> staff(id) is a global FK, so a cross-business owner is
-    // accepted by the constraint; the trigger must drop it.
+    // deals.owner_id -> staff(id) is a global FK. The trigger must reject,
+    // not silently discard, a cross-business owner assignment.
     const fn = migration.slice(migration.indexOf('function public.bridge_deal_owner'))
     const body = fn.slice(0, fn.indexOf('drop trigger if exists bridge_deal_owner_trg'))
     expect(body).toContain('s.business_id = new.business_id')
-    expect(body).toContain('new.owner_id := null')
+    expect(body).toContain("Deal owner must belong to the deal business.")
+    expect(body).toContain("using errcode = '42501'")
   })
 })
 
