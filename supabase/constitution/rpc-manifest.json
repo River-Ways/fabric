@@ -2482,7 +2482,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260927051301_live_chat_management_boundary.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_live_chat_selected_business_guard.sql",
       "frontend_referenced": true,
       "name": "mark_chat_conversation_read",
       "security_sensitive": true,
