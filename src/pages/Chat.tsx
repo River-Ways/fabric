@@ -6,7 +6,7 @@ import { useActiveBusinessId, useActiveStaff, useBusiness } from '../lib/Busines
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
-import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X } from 'lucide-react'
+import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X, ListTodo } from 'lucide-react'
 
 type Channel = {
   id: string
@@ -74,6 +74,7 @@ export default function Chat() {
   const [teamMembers, setTeamMembers] = useState<StaffMember[]>([])
   const [documents, setDocuments] = useState<SharedDocument[]>([])
   const [showEmojiPicker, setShowEmojiPicker] = useState<string | null>(null)
+  const [convertingTaskFor, setConvertingTaskFor] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const channelListRef = useRef<HTMLDivElement>(null)
 
@@ -360,6 +361,32 @@ export default function Chat() {
     showToast('Message deleted', 'info')
   }
 
+  const createTaskFromMessage = async (message: Message) => {
+    if (!selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId) return
+    if (selectedChannel.id !== message.channel_id || message.message_type === 'system') return
+    const actionWorkspace = workspaceKeyRef.current
+    const actionChannel = selectedChannel.id
+    setConvertingTaskFor(message.id)
+    try {
+      const title = message.content.trim().slice(0, 160) || 'Follow up from chat'
+      const { data, error } = await supabase.rpc('create_task_from_message', {
+        p_message_id: message.id,
+        p_business_id: businessId,
+        p_title: title,
+        p_description: message.content,
+      })
+      if (workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return
+      if (error || !data) throw error || new Error('Task creation returned no task id')
+      showToast('Task created from this message', 'success')
+    } catch (error) {
+      if (workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return
+      console.error('Could not create task from chat message:', error)
+      showToast('Could not create a task from this message. Please try again.', 'error')
+    } finally {
+      if (workspaceKeyRef.current === actionWorkspace) setConvertingTaskFor(null)
+    }
+  }
+
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr)
     return formatTimeLib(date)
@@ -531,6 +558,16 @@ export default function Chat() {
                               </button>
                             )}
                             <div className="flex items-center gap-1 mt-1">
+                              {msg.message_type !== 'system' && (
+                                <button
+                                  onClick={() => void createTaskFromMessage(msg)}
+                                  disabled={convertingTaskFor === msg.id || !activeStaff || !businessId}
+                                  title="Create task from message"
+                                  className="text-xs text-[var(--av-text)] hover:text-[var(--av-primary)] disabled:opacity-50 transition"
+                                >
+                                  <ListTodo size={14} />
+                                </button>
+                              )}
                               <button
                                 onClick={() => setShowEmojiPicker(showEmojiPicker === msg.id ? null : msg.id)}
                                 className="text-xs text-[var(--av-text)] hover:text-[var(--av-text)] transition"
