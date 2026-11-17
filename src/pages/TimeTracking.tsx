@@ -59,11 +59,6 @@ export default function TimeTracking() {
     total_minutes: number; billable_minutes: number; staff_name: string;
   }>>([])
   const [decidingTimesheetId, setDecidingTimesheetId] = useState<string | null>(null)
-  const [pendingTimeOff, setPendingTimeOff] = useState<Array<{
-    id: string; staff_id: string; leave_type: string; start_date: string;
-    end_date: string; total_days: number; reason: string | null; staff_name: string;
-  }>>([])
-  const [decidingTimeOffId, setDecidingTimeOffId] = useState<string | null>(null)
   const canApproveTimesheets = ['owner', 'admin', 'manager'].includes(staff?.role || '')
 
   // Manual entry form
@@ -197,32 +192,6 @@ export default function TimeTracking() {
         setPendingTimesheets([])
       }
 
-      if (canApproveTimesheets && staff?.business_id) {
-        const { data: leaveData } = await supabase
-          .from('time_off_requests')
-          .select('id, staff_id, leave_type, start_date, end_date, total_days, reason')
-          .eq('business_id', staff.business_id)
-          .eq('status', 'pending')
-          .neq('staff_id', staff.id)
-          .order('start_date', { ascending: true })
-
-        if (leaveData?.length) {
-          const staffIds = [...new Set(leaveData.map((row: any) => row.staff_id))]
-          const { data: people } = await supabase
-            .from('staff')
-            .select('id, name')
-            .in('id', staffIds)
-          const names = new Map<string, string>((people || []).map((person: any) => [person.id, person.name as string]))
-          setPendingTimeOff(leaveData.map((row: any) => ({
-            ...row,
-            staff_name: names.get(row.staff_id) || 'Team member',
-          })))
-        } else {
-          setPendingTimeOff([])
-        }
-      } else {
-        setPendingTimeOff([])
-      }
     } catch {
       setEntries([])
       setSummaries([])
@@ -344,30 +313,6 @@ export default function TimeTracking() {
     }
   }
 
-  async function decideTimeOff(
-    request: { id: string },
-    decision: 'approved' | 'denied'
-  ) {
-    if (!staff?.id || !canApproveTimesheets) return
-    setDecidingTimeOffId(request.id)
-    try {
-      const result = decision === 'approved'
-        ? await supabase.rpc('approve_time_off', { p_request_id: request.id })
-        : await supabase.rpc('deny_time_off', {
-            p_request_id: request.id,
-            p_reason: 'Please contact your manager to discuss this request.',
-          })
-      if (result.error) throw result.error
-      showToast(decision === 'approved' ? 'Time-off request approved' : 'Time-off request declined', 'success')
-      await loadData()
-    } catch (error) {
-      console.error('Time-off decision failed', error)
-      showToast('Could not update time-off request', 'error')
-    } finally {
-      setDecidingTimeOffId(null)
-    }
-  }
-
   // Submit the current week's entries as a timesheet for manager approval.
   // Uses the submit_timesheet RPC which flips status, recomputes totals,
   // links entries, and creates an approvals-engine request.
@@ -475,44 +420,6 @@ export default function TimeTracking() {
                   <button
                     onClick={() => decideTimesheet(request, 'approved')}
                     disabled={decidingTimesheetId === request.id}
-                    className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
-                  >
-                    Approve
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {canApproveTimesheets && pendingTimeOff.length > 0 && (
-        <section className="bg-white rounded-2xl border border-black/[0.06] p-5 mb-6">
-          <div className="mb-4">
-            <h2 className="text-base font-semibold text-black">Leave requests awaiting approval</h2>
-            <p className="text-xs text-black/60 mt-1">{pendingTimeOff.length} pending request{pendingTimeOff.length === 1 ? '' : 's'}</p>
-          </div>
-          <div className="space-y-3">
-            {pendingTimeOff.map((request) => (
-              <div key={request.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
-                <div>
-                  <p className="text-sm font-medium text-black">{request.staff_name} · {request.leave_type.replace(/_/g, ' ')}</p>
-                  <p className="text-xs text-black/60">
-                    {request.start_date} – {request.end_date} · {request.total_days} day{request.total_days === 1 ? '' : 's'}
-                  </p>
-                  {request.reason && <p className="text-xs text-black/60 mt-1">{request.reason}</p>}
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => decideTimeOff(request, 'denied')}
-                    disabled={decidingTimeOffId === request.id}
-                    className="px-3 py-2 rounded-lg border border-black/10 text-sm text-black disabled:opacity-50"
-                  >
-                    Decline
-                  </button>
-                  <button
-                    onClick={() => decideTimeOff(request, 'approved')}
-                    disabled={decidingTimeOffId === request.id}
                     className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
                   >
                     Approve
