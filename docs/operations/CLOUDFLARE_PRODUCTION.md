@@ -13,7 +13,7 @@
 `wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
-The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
+The deployed Worker name is `fabric`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
 
 ## Required Cloudflare configuration
 
