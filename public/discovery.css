@@ -450,7 +450,7 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
-/* Avenize homepage responsive closeout: prevent the two-column hero from squeezing at tablet/mobile widths. */
+/* Avenize homepage responsive closeout: keep the hero and its real preview content fluid. */
 @media (max-width: 900px) {
   .avenize-home .home-hero-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -467,11 +467,34 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (max-width: 620px) {
   .avenize-home .home-hero-grid,
   .avenize-home .home-product,
-  .avenize-home .home-product-content {
+  .avenize-home .product-metrics,
+  .avenize-home .metric-card,
+  .avenize-home .product-task,
+  .avenize-home .product-task > div {
     min-width: 0;
     max-width: 100%;
   }
   .avenize-home .home-product {
     padding: 17px;
+  }
+  .avenize-home .product-topline,
+  .avenize-home .product-heading,
+  .avenize-home .product-foot {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .avenize-home .product-heading > div,
+  .avenize-home .metric-card strong,
+  .avenize-home .metric-note {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .avenize-home .product-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  .avenize-home .product-metrics {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
