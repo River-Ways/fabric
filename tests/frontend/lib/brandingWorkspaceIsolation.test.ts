@@ -38,6 +38,12 @@ describe('branding operations stay bound to their initiating workspace', () => {
     expect(appStyles).not.toContain('--av-text: #171D20')
   })
 
+  it('uses workspace contrast for the Ask Avenize primary action', () => {
+    const shell = readFileSync(resolve(root, 'src/components/Shell.tsx'), 'utf8')
+    expect(shell).toContain('av-ask-button rounded-xl px-4 min-h-10 text-sm font-semibold text-[var(--av-on-primary)]')
+    expect(shell).not.toMatch(/av-ask-button[^"]*text-white/)
+  })
+
   it('uses the contrast foreground selected for the active workspace primary colour', () => {
     const appStyles = readFileSync(resolve(root, 'src/styles/app-brand-overrides.css'), 'utf8')
     expect(appStyles).toContain('color: var(--av-on-primary, #FFFFFF)')
