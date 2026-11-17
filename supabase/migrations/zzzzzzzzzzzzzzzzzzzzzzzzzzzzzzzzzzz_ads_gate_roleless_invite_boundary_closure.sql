@@ -392,7 +392,6 @@ DO $ads_gate_writer_grants$
 DECLARE
   v_sig text;
   v_authenticated_only text[] := ARRAY[
-    'public.seed_golden_dataset(text)',
     'public.provision_sso_user(uuid,text,text,text,jsonb)',
     'public.generate_portal_invitation(text,text,boolean,boolean,boolean,boolean)',
     'public.send_notification(uuid,text,text,text,jsonb,text)',
@@ -684,6 +683,7 @@ DO $ads_gate_internal_writers$
 DECLARE
   v_sig text;
   v_service_only text[] := ARRAY[
+    'public.seed_golden_dataset(text)',
     'public.send_notification(uuid,text,text,text,jsonb,text)',
     'public.create_notification(uuid,uuid,text,text,notification_category,notification_channel,text,uuid,jsonb,text,text,timestamptz)',
     'public.record_otp_verification(text,boolean)',

@@ -217,6 +217,10 @@ BEGIN
      AND has_function_privilege('authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated can execute obsolete bootstrap_business';
   END IF;
+  IF to_regprocedure('public.seed_golden_dataset(text)') IS NOT NULL
+     AND has_function_privilege('authenticated', 'public.seed_golden_dataset(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can execute test-only seed_golden_dataset';
+  END IF;
 END
 $writer_grant_contract$;
 
