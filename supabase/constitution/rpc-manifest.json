@@ -991,7 +991,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260926193000_meeting_recording_rpc_reconcile.sql",
+      "defined_in": "20261117100000_upload_malware_quarantine.sql",
       "frontend_referenced": true,
       "name": "create_recording_upload_path",
       "security_sensitive": true,
@@ -1537,21 +1537,21 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261117100000_upload_malware_quarantine.sql",
       "frontend_referenced": true,
       "name": "finalize_capture_attachment",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "20261117100000_upload_malware_quarantine.sql",
       "frontend_referenced": true,
       "name": "finalize_receipt_extraction",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "20261117100000_upload_malware_quarantine.sql",
       "frontend_referenced": true,
       "name": "finalize_recording",
       "security_sensitive": true,
@@ -1572,7 +1572,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "defined_in": "20261117100000_upload_malware_quarantine.sql",
       "frontend_referenced": true,
       "name": "generate_capture_attachment_url",
       "security_sensitive": true,
@@ -1621,7 +1621,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261117100000_upload_malware_quarantine.sql",
       "frontend_referenced": true,
       "name": "generate_recording_signed_url",
       "security_sensitive": true,
