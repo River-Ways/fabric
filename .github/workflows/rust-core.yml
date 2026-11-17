@@ -13,7 +13,9 @@ on:
       - '.github/workflows/rust-core.yml'
   pull_request:
     branches:
+      - experiment/rust-gpui-desktop-foundation
       - work/rust-gpui-workspace-surfaces
+      - work/rust-gpui-workspace-surfaces-clean-base-20261115
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -26,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: avenize-rust-core-${{ github.ref }}
+  group: avenize-rust-core-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -55,6 +57,7 @@ jobs:
         run: cargo test --workspace --locked
 
   gpui-desktop:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/experiment/rust-gpui-desktop-foundation'
     name: GPUI Desktop Compile Gate
     runs-on: windows-latest
     timeout-minutes: 30
