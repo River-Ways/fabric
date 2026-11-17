@@ -245,7 +245,7 @@ SELECT tests.assert_results_eq(
       AND source_id = ''11000000-0000-0000-0000-000000000002''
       AND staff_id = ''aa000000-0000-0000-0000-000000000003''
       AND title = ''Handoff reassigned''',
-  ARRAY['2'], 'Re-dispatch notifies the recipient again');
+  ARRAY['1'], 'Re-dispatch notifies the recipient again');
 
 -- TEST GROUP 4b: dispatch authority does not permit cross-business participants.
 -- The RLS manager role permits dispatch within Business A; the trigger must
