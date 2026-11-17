@@ -82,7 +82,7 @@ export const handlers = [
   }),
 
   // Catch-all for any other Supabase requests
-  http.all('https://*.supabase.co/:path', () => {
+  http.all('https://*.supabase.co/:path*', () => {
     return HttpResponse.json([])
   }),
 ]

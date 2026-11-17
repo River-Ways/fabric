@@ -190,8 +190,8 @@ export default function OrganizationPage() {
             <Building2 size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-black">Organization</h1>
-            <p className="text-sm text-black">Structure, governance, and the people layer</p>
+            <h1 className="text-2xl font-bold text-[var(--av-text)]">Organization</h1>
+            <p className="text-sm text-[var(--av-text)]">Structure, governance, and the people layer</p>
           </div>
         </div>
         {isAdmin && tab === 'structure' && (
@@ -205,7 +205,7 @@ export default function OrganizationPage() {
             </button>
             <button
               onClick={() => { setEditingItem(null); setShowModal('team') }}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm"
             >
               <Users size={16} />
               Add Team
@@ -273,8 +273,8 @@ export default function OrganizationPage() {
       </div>
 
       {/* Organization Tree */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-        <div className="p-4 border-b border-black/[0.06]">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--av-border)]">
           <h2 className="font-semibold">Organization Structure</h2>
         </div>
 
@@ -332,12 +332,12 @@ export default function OrganizationPage() {
 
 function StatCard({ title, value, icon, color }: any) {
   return (
-    <div className="bg-white rounded-xl border border-black/[0.06] p-4">
+    <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
       <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center text-white mb-3`}>
         {icon}
       </div>
       <div className="text-2xl font-bold">{value}</div>
-      <div className="text-sm text-black">{title}</div>
+      <div className="text-sm text-[var(--av-text)]">{title}</div>
     </div>
   )
 }
@@ -379,7 +379,7 @@ function DepartmentRow({
         {/* Info */}
         <div className="flex-1 min-w-0">
           <div className="font-medium">{department.name}</div>
-          <div className="flex items-center gap-2 text-sm text-black">
+          <div className="flex items-center gap-2 text-sm text-[var(--av-text)]">
             <span>{department.code}</span>
             {department.head_id && <span>• Manager assigned</span>}
           </div>
@@ -389,11 +389,11 @@ function DepartmentRow({
         <div className="hidden md:flex items-center gap-6 text-sm">
           <div className="text-center">
             <div className="font-medium">{teamCount}</div>
-            <div className="text-black">Teams</div>
+            <div className="text-[var(--av-text)]">Teams</div>
           </div>
           <div className="text-center">
             <div className="font-medium">{staffCount}</div>
-            <div className="text-black">Staff</div>
+            <div className="text-[var(--av-text)]">Staff</div>
           </div>
         </div>
 
@@ -401,7 +401,7 @@ function DepartmentRow({
         {isAdmin && (
           <div className="flex items-center gap-1">
             <button onClick={onEdit} className="p-2 hover:bg-black/10 rounded-lg">
-              <Edit2 size={16} className="text-black" />
+              <Edit2 size={16} className="text-[var(--av-text)]" />
             </button>
             <button onClick={onDelete} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg">
               <Trash2 size={16} className="text-[var(--av-danger)]" />
@@ -432,15 +432,15 @@ function DepartmentRow({
 
 function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () => void; onDelete: () => void; isAdmin: boolean }) {
   return (
-    <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-black/[0.06]">
+    <div className="flex items-center gap-3 p-3 bg-[var(--av-surface-elevated)] rounded-lg border border-[var(--av-border)]">
       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || '#10B981' }} />
       <Users size={16} className="text-emerald-500" />
       <div className="flex-1 font-medium text-sm">{team.name}</div>
-      {team.code && <span className="text-xs text-black">{team.code}</span>}
+      {team.code && <span className="text-xs text-[var(--av-text)]">{team.code}</span>}
       {isAdmin && (
         <div className="flex items-center gap-1">
           <button onClick={onEdit} className="p-1 hover:bg-black/10 rounded">
-            <Edit2 size={14} className="text-black" />
+            <Edit2 size={14} className="text-[var(--av-text)]" />
           </button>
           <button onClick={onDelete} className="p-1 hover:bg-[var(--av-danger-soft)] rounded">
             <Trash2 size={14} className="text-red-400" />

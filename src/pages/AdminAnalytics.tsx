@@ -156,8 +156,8 @@ export default function AdminAnalytics() {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <AlertTriangle size={48} className="text-[var(--av-warning)] mb-4" />
-        <h1 className="text-xl font-bold text-black mb-2">Access Restricted</h1>
-        <p className="text-black">This page is only visible to administrators.</p>
+        <h1 className="text-xl font-bold text-[var(--av-text)] mb-2">Access Restricted</h1>
+        <p className="text-[var(--av-text)]">This page is only visible to administrators.</p>
       </div>
     )
   }
@@ -183,7 +183,7 @@ export default function AdminAnalytics() {
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
     payment: 'bg-emerald-100 text-emerald-600',
     notification: 'bg-[#111111]/10 text-[#111111]',
-    auth: 'bg-white text-black',
+    auth: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]',
     performance: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     engagement: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
   }
@@ -217,8 +217,8 @@ export default function AdminAnalytics() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-black">Admin Analytics</h1>
-          <p className="text-sm text-black">Monitor all app activity and user engagement</p>
+          <h1 className="text-2xl font-bold text-[var(--av-text)]">Admin Analytics</h1>
+          <p className="text-sm text-[var(--av-text)]">Monitor all app activity and user engagement</p>
           {loadError && (
             <p role="status" className="mt-2 text-sm text-[var(--av-warning)]">
               {loadError}
@@ -229,7 +229,7 @@ export default function AdminAnalytics() {
           <select
             value={timeRange}
             onChange={(e) => setTimeRange(Number(e.target.value))}
-            className="px-3 py-2 rounded-lg border border-black/10 text-sm"
+            className="px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <option value={7}>Last 7 days</option>
             <option value={14}>Last 14 days</option>
@@ -246,7 +246,7 @@ export default function AdminAnalytics() {
           <button
             onClick={exportAnalytics}
             disabled={!analytics}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm disabled:opacity-50"
           >
             <Download size={16} />
             Export
@@ -289,7 +289,7 @@ export default function AdminAnalytics() {
       {/* Charts Section */}
       <div className="grid md:grid-cols-2 gap-6 mb-6">
         {/* Events Over Time - Line Chart */}
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold">Events Over Time</h2>
           </div>
@@ -303,7 +303,7 @@ export default function AdminAnalytics() {
                 fill
               />
             ) : (
-              <div className="flex items-center justify-center h-full text-black">
+              <div className="flex items-center justify-center h-full text-[var(--av-text)]">
                 <div className="text-center">
                   <TrendingUp size={32} className="mx-auto mb-2 opacity-30" />
                   <p className="text-sm">No timeline data yet</p>
@@ -314,7 +314,7 @@ export default function AdminAnalytics() {
         </div>
 
         {/* Category Distribution - Pie Chart */}
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
           <h2 className="font-semibold mb-4">Category Distribution</h2>
           {analytics?.eventsByCategory && analytics.eventsByCategory.length > 0 ? (
             <div className="flex items-center justify-center">
@@ -328,7 +328,7 @@ export default function AdminAnalytics() {
               />
             </div>
           ) : (
-            <div className="flex items-center justify-center h-40 text-black">
+            <div className="flex items-center justify-center h-40 text-[var(--av-text)]">
               <div className="text-center">
                 <PieChartIcon size={32} className="mx-auto mb-2 opacity-30" />
                 <p className="text-sm">No category data</p>
@@ -339,7 +339,7 @@ export default function AdminAnalytics() {
       </div>
 
       {/* Top Features Bar Chart */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <h2 className="font-semibold mb-4">Top Features</h2>
         {analytics?.topFeatures && analytics.topFeatures.length > 0 ? (
           <BarChart 
@@ -352,7 +352,7 @@ export default function AdminAnalytics() {
             horizontal={false}
           />
         ) : (
-          <div className="flex items-center justify-center h-40 text-black">
+          <div className="flex items-center justify-center h-40 text-[var(--av-text)]">
             <div className="text-center">
               <BarChart3 size={32} className="mx-auto mb-2 opacity-30" />
               <p className="text-sm">No feature data</p>
@@ -365,12 +365,12 @@ export default function AdminAnalytics() {
         {/* Left Column - Event Categories */}
         <div className="lg:col-span-2 space-y-6">
           {/* Event Categories */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="font-semibold mb-4">Events by Category</h2>
             <div className="space-y-3">
               {analytics?.eventsByCategory.map((cat) => {
                 const Icon = categoryIcons[cat.category] || Activity
-                const colorClass = categoryColors[cat.category] || 'bg-white text-black'
+                const colorClass = categoryColors[cat.category] || 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
                 const percentage = totalCategoryCount > 0 ? ((cat.count / totalCategoryCount) * 100).toFixed(1) : '0'
                 
                 return (
@@ -383,7 +383,7 @@ export default function AdminAnalytics() {
                         <span className="font-medium text-sm capitalize">
                           {cat.category.replace('_', ' ')}
                         </span>
-                        <span className="text-sm text-black">{formatNumber(cat.count)}</span>
+                        <span className="text-sm text-[var(--av-text)]">{formatNumber(cat.count)}</span>
                       </div>
                       <div className="h-2 bg-black/10 rounded-full overflow-hidden">
                         <div 
@@ -399,24 +399,24 @@ export default function AdminAnalytics() {
           </div>
 
           {/* Top Features */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="font-semibold mb-4">Most Used Features</h2>
             <div className="space-y-2">
               {analytics?.topFeatures.map((feature, i) => (
                 <div key={feature.action} className="flex items-center gap-4 p-3 bg-black/[0.02] rounded-xl">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold ${
-                    i === 0 ? 'bg-[var(--av-warning-soft)]' : i === 1 ? 'bg-black' : i === 2 ? 'bg-amber-700' : 'bg-black/10 text-black'
+                    i === 0 ? 'bg-[var(--av-warning-soft)]' : i === 1 ? 'bg-black' : i === 2 ? 'bg-amber-700' : 'bg-black/10 text-[var(--av-text)]'
                   }`}>
                     #{i + 1}
                   </div>
                   <div className="flex-1">
                     <div className="font-medium text-sm">{feature.action}</div>
-                    <div className="text-xs text-black">{feature.count} uses</div>
+                    <div className="text-xs text-[var(--av-text)]">{feature.count} uses</div>
                   </div>
                 </div>
               ))}
               {(!analytics?.topFeatures || analytics.topFeatures.length === 0) && (
-                <div className="text-center py-8 text-black">
+                <div className="text-center py-8 text-[var(--av-text)]">
                   <BarChart3 size={32} className="mx-auto mb-2" />
                   <p>No feature data yet</p>
                 </div>
@@ -426,10 +426,10 @@ export default function AdminAnalytics() {
         </div>
 
         {/* Right Column - Recent Events */}
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold">Recent Events</h2>
-            <span className="text-xs text-black">{filteredEvents.length} events</span>
+            <span className="text-xs text-[var(--av-text)]">{filteredEvents.length} events</span>
           </div>
 
           {/* Filter */}
@@ -439,7 +439,7 @@ export default function AdminAnalytics() {
               className={`px-3 py-1 rounded-full text-xs font-medium ${
                 selectedCategory === 'all' 
                   ? 'bg-[var(--av-primary, #111111)] text-white' 
-                  : 'bg-black/10 text-black/60'
+                  : 'bg-black/10 text-[var(--av-text-secondary)]'
               }`}
             >
               All
@@ -453,7 +453,7 @@ export default function AdminAnalytics() {
                   className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
                     selectedCategory === cat.category
                       ? 'bg-[var(--av-primary, #111111)] text-white'
-                      : 'bg-black/10 text-black/60'
+                      : 'bg-black/10 text-[var(--av-text-secondary)]'
                   }`}
                 >
                   <Icon size={12} />
@@ -467,7 +467,7 @@ export default function AdminAnalytics() {
           <div className="space-y-2 max-h-[600px] overflow-y-auto">
             {filteredEvents.slice(0, 50).map((event) => {
               const Icon = categoryIcons[event.category] || Activity
-              const colorClass = categoryColors[event.category] || 'bg-white text-black'
+              const colorClass = categoryColors[event.category] || 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
               const isExpanded = expandedEvent === event.id
               
               return (
@@ -483,16 +483,16 @@ export default function AdminAnalytics() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-sm truncate">{event.event_name}</span>
-                        <span className="text-[10px] text-black shrink-0">
+                        <span className="text-[10px] text-[var(--av-text)] shrink-0">
                           {formatTime(new Date(event.created_at))}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-black">{event.page || 'unknown'}</span>
+                        <span className="text-xs text-[var(--av-text)]">{event.page || 'unknown'}</span>
                         {event.user?.full_name && (
                           <>
-                            <span className="text-black/50">•</span>
-                            <span className="text-xs text-black">{event.user.full_name}</span>
+                            <span className="text-[var(--av-text-secondary)]">•</span>
+                            <span className="text-xs text-[var(--av-text)]">{event.user.full_name}</span>
                           </>
                         )}
                       </div>
@@ -513,7 +513,7 @@ export default function AdminAnalytics() {
       </div>
 
       {/* Database Stats */}
-      <div className="mt-6 bg-white rounded-2xl border border-black/[0.06] p-6">
+      <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
         <h2 className="font-semibold mb-4">Database Overview</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <DatabaseStat label="Analytics Events" value={analytics?.totalEvents || 0} />
@@ -528,15 +528,15 @@ export default function AdminAnalytics() {
 
 function SummaryCard({ title, value, subtitle, icon, color }: any) {
   return (
-    <div className="bg-white rounded-2xl border border-black/[0.06] p-4">
+    <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
       <div className="flex items-center justify-between mb-2">
         <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center text-white`}>
           {icon}
         </div>
       </div>
       <div className="text-2xl font-bold">{value}</div>
-      <div className="text-sm text-black">{title}</div>
-      <div className="text-xs text-black mt-1">{subtitle}</div>
+      <div className="text-sm text-[var(--av-text)]">{title}</div>
+      <div className="text-xs text-[var(--av-text)] mt-1">{subtitle}</div>
     </div>
   )
 }
@@ -545,7 +545,7 @@ function DatabaseStat({ label, value }: any) {
   return (
     <div className="p-4 bg-black/[0.02] rounded-xl">
       <div className="text-2xl font-bold font-mono">{formatNumber(value ?? 0)}</div>
-      <div className="text-sm text-black">{label}</div>
+      <div className="text-sm text-[var(--av-text)]">{label}</div>
     </div>
   )
 }

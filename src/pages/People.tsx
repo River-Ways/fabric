@@ -1,15 +1,17 @@
 import { formatDate } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus, Users, Search, Mail, UserCog, UserMinus, X, Check, Copy, Clock, Trash2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { STAFF_DIRECTORY_COLUMNS } from '../lib/staffColumns'
 import { useAuth, MEMBER_KIND_CONFIG, memberKindLabel, type MemberKind } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { useTeamLimit } from '../lib/useEntitlement'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { createInvite, revokeInvite, fetchPendingInvites, setMemberKind, type PendingInvite } from '../lib/businessOS'
 import AvenizeState from '../components/AvenizeState'
+import EmptyState from '../components/EmptyState'
 import { Avatar } from '../components/ImageComponents'
 
 const INVITABLE_KINDS: MemberKind[] = ['staff', 'consultant', 'vendor', 'expert', 'partner']
@@ -22,6 +24,7 @@ type FunctionalRole = {
 
 type TeamMember = {
   id: string
+  business_id: string
   name: string
   email: string
   phone?: string
@@ -38,9 +41,14 @@ type TeamMember = {
 }
 
 export default function People() {
-  const { staff: currentStaff, canManageStaff } = useAuth()
+  const { canManageStaff } = useAuth()
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? null
+  const activeBusinessRef = useRef(businessId)
+  activeBusinessRef.current = businessId
+  const loadRequestId = useRef(0)
   const { showToast } = useToast()
-  const { canAddMember: canAddTeamMember, currentCount: teamCount, limit: teamLimit, loading: teamLimitLoading } = useTeamLimit()
+  const { canAddMember: canAddTeamMember, currentCount: teamCount, limit: teamLimit, loading: teamLimitLoading, error: teamLimitError } = useTeamLimit()
   const [members, setMembers] = useState<TeamMember[]>([])
   const [functionalRoles, setFunctionalRoles] = useState<FunctionalRole[]>([])
   const [search, setSearch] = useState('')
@@ -69,35 +77,60 @@ export default function People() {
   const [reactivating, setReactivating] = useState<string | null>(null)
 
   useEffect(() => {
-    loadData()
-    loadPendingInvites()
-  }, [])
+    setMembers([])
+    setFunctionalRoles([])
+    setPendingInvites([])
+    setSearch('')
+    setShowInvite(false)
+    setShowBulk(false)
+    setLastInviteUrl(null)
+    setEditingRoles(null)
+    setSelectedRoles([])
+    setShowOffboard(null)
+    setSendingInvite(false)
+    setSendingBulk(false)
+    setSaving(false)
+    setOffboarding(false)
+    setReactivating(null)
+    setLoading(Boolean(businessId))
+    if (!businessId) {
+      setLoadError('Choose a business workspace to manage people and invitations.')
+      return
+    }
+    setLoadError(null)
+    void loadData(businessId)
+    void loadPendingInvites(businessId)
+  }, [businessId])
 
-  const loadPendingInvites = async () => {
-    if (!currentStaff?.business_id) return
-    const invites = await fetchPendingInvites(currentStaff.business_id)
-    setPendingInvites(invites)
+  const loadPendingInvites = async (targetBusinessId: string) => {
+    const invites = await fetchPendingInvites(targetBusinessId)
+    if (activeBusinessRef.current === targetBusinessId) setPendingInvites(invites)
   }
 
-  const loadData = async () => {
+  const loadData = async (targetBusinessId: string) => {
+    const requestId = ++loadRequestId.current
     setLoading(true)
     setLoadError(null)
     try {
       // Load staff members
-      const { data: staffData } = await supabase
+      const { data: staffData, error: staffError } = await supabase
         .from('staff')
         .select(STAFF_DIRECTORY_COLUMNS)
-        .eq('business_id', currentStaff?.business_id || '')
+        .eq('business_id', targetBusinessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
+      if (staffError) throw staffError
+
       // Load functional roles
-      const { data: rolesData } = await supabase
+      const { data: rolesData, error: rolesError } = await supabase
         .from('functional_roles')
         .select('id, name, description')
-        .eq('business_id', currentStaff?.business_id || '')
+        .eq('business_id', targetBusinessId)
         .order('name')
 
+      if (rolesError) throw rolesError
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       if (rolesData) {
         setFunctionalRoles(rolesData)
       }
@@ -105,10 +138,11 @@ export default function People() {
       // Load staff-functional-role mappings
       let memberRoleMap: Record<string, string[]> = {}
       if (staffData && staffData.length > 0 && rolesData) {
-        const { data: roleMappings } = await supabase
+        const { data: roleMappings, error: mappingsError } = await supabase
           .from('staff_functional_roles')
           .select('staff_id, functional_role_id')
           .in('staff_id', staffData.map(s => s.id))
+        if (mappingsError) throw mappingsError
 
         if (roleMappings) {
           memberRoleMap = roleMappings.reduce((acc, mapping) => {
@@ -119,6 +153,7 @@ export default function People() {
         }
       }
 
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       if (staffData && staffData.length > 0) {
         setMembers(staffData.map(s => ({
           ...s,
@@ -128,11 +163,12 @@ export default function People() {
         setMembers([])
       }
     } catch (err) {
+      if (requestId !== loadRequestId.current || activeBusinessRef.current !== targetBusinessId) return
       console.error('Failed to load people:', err)
       setLoadError(err instanceof Error ? err.message : 'We could not load your people directory.')
       setMembers([])
     }
-    setLoading(false)
+    if (requestId === loadRequestId.current && activeBusinessRef.current === targetBusinessId) setLoading(false)
   }
 
   const filteredMembers = members.filter(m => {
@@ -151,11 +187,12 @@ export default function People() {
   if (loadError) return <AvenizeState kind="error" title="Your people directory is unavailable" description={loadError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
 
   const sendInvite = async () => {
-    if (!inviteEmail) return
+    if (!businessId || !inviteEmail) return
     setSendingInvite(true)
     setLastInviteUrl(null)
     try {
-      const result = await createInvite(inviteEmail, inviteRole, currentStaff?.business_id, inviteKind)
+      const result = await createInvite(inviteEmail, inviteRole, businessId, inviteKind)
+      if (activeBusinessRef.current !== businessId) return
       if (!result) {
         showToast('Could not send invite. Check the email and try again.', 'error')
         return
@@ -168,7 +205,7 @@ export default function People() {
       setLastInviteUrl(fullUrl)
       await navigator.clipboard?.writeText(fullUrl).catch(() => {})
       showToast(`Invite link ready — copied to clipboard. Send it to ${inviteEmail}.`, 'success')
-      await loadPendingInvites()
+      await loadPendingInvites(businessId)
       setInviteEmail('')
       setInviteRole('staff')
       setInviteKind('staff')
@@ -181,10 +218,13 @@ export default function People() {
   }
 
   const handleRevokeInvite = async (inviteId: string) => {
+    if (!businessId || !pendingInvites.some(invite => invite.id === inviteId)) return
+    const requestBusinessId = businessId
     const ok = await revokeInvite(inviteId)
+    if (activeBusinessRef.current !== requestBusinessId) return
     if (ok) {
       showToast('Invite revoked.', 'success')
-      await loadPendingInvites()
+      await loadPendingInvites(requestBusinessId)
     } else {
       showToast('Could not revoke invite.', 'error')
     }
@@ -195,15 +235,18 @@ export default function People() {
       .split(/[\n,;]+/)
       .map(e => e.trim())
       .filter(e => e.length > 0 && /\S+@\S+\.\S+/.test(e))
+    if (!businessId) return
     if (emails.length === 0) {
       showToast('Enter at least one valid email (one per line, or comma-separated).', 'error')
       return
     }
+    const requestBusinessId = businessId
     setSendingBulk(true)
     setBulkResults([])
     const results: { email: string; ok: boolean; url?: string }[] = []
     for (const email of emails) {
-      const result = await createInvite(email, bulkRole, currentStaff?.business_id)
+      const result = await createInvite(email, bulkRole, requestBusinessId)
+      if (activeBusinessRef.current !== requestBusinessId) return
       if (result && result.seatAvailable && result.joinUrl) {
         results.push({ email, ok: true, url: `${window.location.origin}${result.joinUrl}` })
       } else {
@@ -218,8 +261,8 @@ export default function People() {
     } else {
       showToast('No invites created — seat limit reached or all emails already have pending invites.', 'error')
     }
-    await loadPendingInvites()
-    setSendingBulk(false)
+    await loadPendingInvites(requestBusinessId)
+    if (activeBusinessRef.current === requestBusinessId) setSendingBulk(false)
   }
 
   const copyInviteUrl = async (token: string) => {
@@ -247,6 +290,13 @@ export default function People() {
   }
 
   const saveRoles = async (memberId: string) => {
+    if (!businessId) return
+    const requestBusinessId = businessId
+    const targetMember = members.find(member => member.id === memberId && member.business_id === requestBusinessId)
+    if (!targetMember || selectedRoles.some(roleId => !functionalRoles.some(role => role.id === roleId))) {
+      showToast('The selected person or role no longer belongs to this workspace. Refresh and try again.', 'error')
+      return
+    }
     setSaving(true)
     try {
       // Supabase returns { error } rather than throwing, so an unchecked
@@ -257,6 +307,7 @@ export default function People() {
         .select('functional_role_id')
         .eq('staff_id', memberId)
       if (readError) throw readError
+      if (activeBusinessRef.current !== requestBusinessId) return
       const previousRoleIds = (existing ?? []).map((row: { functional_role_id: string }) => row.functional_role_id)
 
       const { error: deleteError } = await supabase
@@ -264,6 +315,8 @@ export default function People() {
         .delete()
         .eq('staff_id', memberId)
       if (deleteError) throw deleteError
+      // Once the delete succeeds, finish the replacement/rollback even if the
+      // user switches workspaces; abandoning this sequence would strip roles.
 
       // Insert new mappings
       if (selectedRoles.length > 0) {
@@ -293,6 +346,7 @@ export default function People() {
         }
       }
 
+      if (activeBusinessRef.current !== requestBusinessId) return
       // Update local state
       setMembers(prev => prev.map(m => 
         m.id === memberId ? { ...m, functional_roles: selectedRoles } : m
@@ -311,7 +365,7 @@ export default function People() {
         'error',
       )
     } finally {
-      setSaving(false)
+      if (activeBusinessRef.current === requestBusinessId) setSaving(false)
     }
   }
 
@@ -321,21 +375,25 @@ export default function People() {
   const activeMembers = members.filter(m => m.is_active !== false && m.id !== showOffboard?.id)
 
   const reactivateMember = async (member: TeamMember) => {
+    if (!businessId || member.business_id !== businessId || !members.some(item => item.id === member.id && item.business_id === businessId)) return
+    const requestBusinessId = businessId
     setReactivating(member.id)
     try {
       const { error } = await supabase.rpc('reactivate_staff', { p_staff_id: member.id })
       if (error) throw error
+      if (activeBusinessRef.current !== requestBusinessId) return
       showToast(`${member.name} is active again. Previous responsibilities remain with the successor until reassigned.`, 'success')
-      await loadData()
+      await loadData(requestBusinessId)
     } catch (err) {
       console.error('Failed to reactivate staff:', err)
       showToast((err as any)?.message || 'Could not reactivate this staff member.', 'error')
     } finally {
-      setReactivating(null)
+      if (activeBusinessRef.current === requestBusinessId) setReactivating(null)
     }
   }
 
   const openOffboarding = (member: TeamMember) => {
+    if (!businessId || member.business_id !== businessId || !members.some(item => item.id === member.id && item.business_id === businessId)) return
     setShowOffboard(member)
     setOffboardSuccessor('')
     setOffboardReason('')
@@ -349,10 +407,11 @@ export default function People() {
   }
 
   const confirmOffboarding = async () => {
-    if (!showOffboard || !offboardSuccessor) {
+    if (!businessId || !showOffboard || showOffboard.business_id !== businessId || !members.some(member => member.id === showOffboard.id && member.business_id === businessId) || !offboardSuccessor || !members.some(member => member.id === offboardSuccessor && member.business_id === businessId)) {
       showToast('Choose the person who will take over this staff member’s active responsibilities.', 'error')
       return
     }
+    const requestBusinessId = businessId
     setOffboarding(true)
     try {
       const { data, error } = await supabase.rpc('offboard_staff', {
@@ -362,16 +421,17 @@ export default function People() {
         p_effective_at: new Date().toISOString(),
       })
       if (error) throw error
-      const successor = members.find(m => m.id === offboardSuccessor)
+      if (activeBusinessRef.current !== requestBusinessId) return
+      const successor = members.find(m => m.id === offboardSuccessor && m.business_id === requestBusinessId)
       showToast(`${showOffboard.name} has been offboarded. Historical records were preserved and active responsibilities transferred to ${successor?.name || 'the successor'}.`, 'success')
       console.info('Staff offboarding completed', data)
       closeOffboarding()
-      await loadData()
+      await loadData(requestBusinessId)
     } catch (err) {
       console.error('Failed to offboard staff:', err)
       showToast((err as any)?.message || 'Could not complete staff offboarding.', 'error')
     } finally {
-      setOffboarding(false)
+      if (activeBusinessRef.current === requestBusinessId) setOffboarding(false)
     }
   }
 
@@ -386,7 +446,9 @@ export default function People() {
     <div className="max-w-6xl mx-auto">
       <AvenizePageHeader title="People" description="Team members, roles and access">
         <div className="flex flex-wrap items-center gap-2">
-          {!teamLimitLoading && (
+          {teamLimitLoading && <span role="status" className="text-xs text-[var(--av-text-secondary)]">Checking seat availability…</span>}
+          {teamLimitError && <span role="alert" className="max-w-xs text-xs text-[var(--av-danger)]">{teamLimitError}</span>}
+          {!teamLimitLoading && !teamLimitError && (
             <span className="text-xs px-2 py-1 rounded" style={{
               color: canAddTeamMember ? 'var(--av-text-muted, #5F6368)' : 'var(--av-warning, #B45309)',
               background: canAddTeamMember ? 'var(--av-surface-2, #F1F3F4)' : 'rgba(180,83,9,0.08)',
@@ -395,14 +457,18 @@ export default function People() {
             </span>
           )}
           <button
-            onClick={() => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"
+            disabled={teamLimitLoading || Boolean(teamLimitError)}
+            title={teamLimitError ?? (teamLimitLoading ? 'Checking team seat availability…' : undefined)}
+            onClick={() => teamLimitError ? showToast(teamLimitError, 'error') : canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error')}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={16} /> Invite Team
           </button>
           <button
+            disabled={teamLimitLoading || Boolean(teamLimitError) || !canAddTeamMember}
+            title={teamLimitError ?? (!canAddTeamMember ? 'Team limit reached or seat availability is unverified.' : undefined)}
             onClick={() => setShowBulk(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ borderColor: 'var(--av-border, #E8EAED)', color: 'var(--av-text, #202124)' }}
           >
             <Upload size={16} /> Bulk Invite
@@ -412,22 +478,22 @@ export default function People() {
 
            {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 border border-black/[0.06]">
-          <div className="flex items-center gap-2 text-black text-sm mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
+          <div className="flex items-center gap-2 text-[var(--av-text)] text-sm mb-1">
             <Users size={16} />
             <span>Total Team</span>
           </div>
           <p className="text-2xl font-bold">{members.length}</p>
         </div>
-        <div className="bg-white rounded-xl p-4 border border-black/[0.06]">
-          <div className="flex items-center gap-2 text-black text-sm mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)]">
+          <div className="flex items-center gap-2 text-[var(--av-text)] text-sm mb-1">
             <UserCog size={16} />
             <span>Functional Roles</span>
           </div>
           <p className="text-2xl font-bold">{functionalRoles.length}</p>
         </div>
-        <div className="bg-white rounded-xl p-4 border border-black/[0.06] col-span-2">
-          <div className="flex items-center gap-2 text-black text-sm mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 border border-[var(--av-border)] col-span-2">
+          <div className="flex items-center gap-2 text-[var(--av-text)] text-sm mb-1">
             <Search size={16} />
             <span>Search</span>
           </div>
@@ -435,7 +501,7 @@ export default function People() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, email, or role..."
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm mt-1"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm mt-1"
           />
         </div>
       </div>
@@ -449,7 +515,7 @@ export default function People() {
             className={`px-3 py-1.5 rounded-full text-xs font-medium ${
               kindFilter === k
                 ? 'bg-[var(--av-primary)] text-white'
-                : 'bg-white text-black/70 border border-black/10'
+                : 'bg-[var(--av-surface-elevated)] text-[var(--av-text-secondary)] border border-[var(--av-border)]'
             }`}
           >
             {k === 'all' ? 'All members' : memberKindLabel(k)}
@@ -458,20 +524,21 @@ export default function People() {
       </div>
 
       {/* Team List */}
-      <div className="bg-white rounded-xl border border-black/[0.06] overflow-hidden">
+      <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
+        {filteredMembers.length > 0 ? (
         <table className="w-full">
-          <thead className="bg-black/[0.02]">
+          <thead className="bg-[var(--av-surface-2)]">
             <tr>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60">Name</th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60 hidden md:table-cell">Email</th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60 hidden lg:table-cell">Permission</th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60">Functional Roles</th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-black/60 hidden lg:table-cell">Joined</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)]">Name</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)] hidden md:table-cell">Email</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)] hidden lg:table-cell">Permission</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)]">Functional Roles</th>
+              <th className="text-left px-4 py-3 text-sm font-medium text-[var(--av-text-secondary)] hidden lg:table-cell">Joined</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-black/[0.06]">
             {filteredMembers.map((member) => (
-              <tr key={member.id} className="hover:bg-black/10">
+              <tr key={member.id} className="hover:bg-[var(--av-surface-2)]">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     {member.is_active === false && (
@@ -480,12 +547,12 @@ export default function People() {
                     <Avatar name={member.name} src={member.avatar_url} size={40} className="shrink-0" />
                     <div>
                       <span className="font-medium">{member.name}</span>
-                      {member.is_active === false && <div className="text-xs text-black/50">Former staff</div>}
+                      {member.is_active === false && <div className="text-xs text-[var(--av-text-muted)]">Former staff</div>}
                     </div>
                   </div>
                 </td>
                 <td className="px-4 py-3 hidden md:table-cell">
-                  <span className="text-sm text-black/60">{member.email}</span>
+                  <span className="text-sm text-[var(--av-text-secondary)]">{member.email}</span>
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -494,10 +561,14 @@ export default function People() {
                       <select
                         value={member.member_kind || 'staff'}
                         onChange={async (e) => {
-                          const ok = await setMemberKind(member.id, e.target.value)
+                          const targetBusinessId = businessId
+                          if (!targetBusinessId || member.business_id !== targetBusinessId) return
+                          const nextKind = e.target.value
+                          const ok = await setMemberKind(member.id, nextKind)
+                          if (activeBusinessRef.current !== targetBusinessId) return
                           if (ok) {
-                            setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, member_kind: e.target.value } : m)))
-                            showToast(`${member.name} reclassified as ${memberKindLabel(e.target.value)}.`, 'success')
+                            setMembers((prev) => prev.map((m) => (m.id === member.id ? { ...m, member_kind: nextKind } : m)))
+                            showToast(`${member.name} reclassified as ${memberKindLabel(nextKind)}.`, 'success')
                           } else {
                             showToast('Could not change member kind.', 'error')
                           }
@@ -523,7 +594,7 @@ export default function People() {
                   {editingRoles === member.id ? (
                     <div className="flex items-center gap-2">
                       <select
-                        className="text-sm border border-black/10 rounded px-2 py-1"
+                        className="text-sm border border-[var(--av-border)] rounded px-2 py-1"
                         value=""
                         onChange={() => {}}
                       >
@@ -539,7 +610,7 @@ export default function People() {
                           </span>
                         ))
                       ) : (
-                        <span className="text-sm text-black">-</span>
+                        <span className="text-sm text-[var(--av-text)]">-</span>
                       )}
                       {isAdmin && member.role !== 'owner' && (
                         <button
@@ -547,7 +618,7 @@ export default function People() {
                           className="p-1 hover:bg-black/[0.05] rounded"
                           title="Edit roles"
                         >
-                          <UserCog size={14} className="text-black" />
+                          <UserCog size={14} className="text-[var(--av-text)]" />
                         </button>
                       )}
                     </div>
@@ -555,7 +626,7 @@ export default function People() {
                 </td>
                 <td className="px-4 py-3 hidden lg:table-cell">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-black">{formatDate(new Date(member.joined_at || member.created_at || ''))}</span>
+                    <span className="text-sm text-[var(--av-text)]">{formatDate(new Date(member.joined_at || member.created_at || ''))}</span>
                     {isAdmin && member.is_active === false && (
                       <button
                         onClick={() => reactivateMember(member)}
@@ -582,11 +653,24 @@ export default function People() {
             ))}
           </tbody>
         </table>
-        {filteredMembers.length === 0 && (
-          <div className="p-8 text-center text-black">
-            <Users size={32} className="mx-auto mb-2 opacity-50" />
-            <p>No team members found</p>
-          </div>
+        ) : members.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="Your team starts here"
+            description="Invite the people who move work forward. Once they join, you can assign roles, share responsibilities and see your team take shape."
+            action={{ label: 'Invite your team', onClick: () => canAddTeamMember ? setShowInvite(true) : showToast('Team limit reached. Upgrade your plan to add more members.', 'error') }}
+            gamified
+            milestone="Build your first team"
+            hint="Start with the people responsible for your most important work."
+            tip="You can invite staff, consultants, vendors, experts and partners."
+          />
+        ) : (
+          <AvenizeState
+            kind="no-results"
+            title="No team members match these filters"
+            description="Try another name, email or member type, or clear the filters to see the full team."
+            action={{ label: 'Clear filters', onClick: () => { setSearch(''); setKindFilter('all') } }}
+          />
         )}
       </div>
 
@@ -594,14 +678,14 @@ export default function People() {
       {/* Staff Offboarding Modal */}
       {showOffboard && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 shadow-xl">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-lg mx-4 shadow-xl">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <div className="flex items-center gap-2">
                   <UserMinus size={20} className="text-red-600" />
                   <h2 className="text-lg font-bold">Offboard {showOffboard.name}</h2>
                 </div>
-                <p className="text-sm text-black/60 mt-1">
+                <p className="text-sm text-[var(--av-text-secondary)] mt-1">
                   Their access will be removed, but their organization’s history stays intact.
                 </p>
               </div>
@@ -610,9 +694,9 @@ export default function People() {
               </button>
             </div>
 
-            <div className="rounded-xl border border-black/[0.08] p-4 mb-4 bg-black/[0.02]">
+            <div className="rounded-xl border border-[var(--av-border)] p-4 mb-4 bg-[var(--av-surface-2)]">
               <p className="text-sm font-semibold mb-2">What Avenize will do</p>
-              <ul className="space-y-2 text-sm text-black/70">
+              <ul className="space-y-2 text-sm text-[var(--av-text-secondary)]">
                 <li>• Disable {showOffboard.name}’s organization access.</li>
                 <li>• Keep their historical CRM, finance, HR, attendance, documents, meetings and audit history.</li>
                 <li>• Keep historical authorship as “{showOffboard.name} · Former Staff”.</li>
@@ -631,7 +715,7 @@ export default function People() {
                 <select
                   value={offboardSuccessor}
                   onChange={(e) => setOffboardSuccessor(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-4"
+                  className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-4"
                   disabled={offboarding}
                 >
                   <option value="">Choose a successor...</option>
@@ -646,7 +730,7 @@ export default function People() {
                   onChange={(e) => setOffboardReason(e.target.value)}
                   placeholder="Resigned, contract ended, terminated, transferred..."
                   rows={3}
-                  className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-5"
+                  className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-5"
                   disabled={offboarding}
                 />
 
@@ -660,7 +744,7 @@ export default function People() {
             )}
 
             <div className="flex gap-3">
-              <button onClick={closeOffboarding} disabled={offboarding} className="flex-1 px-4 py-2.5 rounded-lg border border-black/10 text-sm">
+              <button onClick={closeOffboarding} disabled={offboarding} className="flex-1 px-4 py-2.5 rounded-lg border border-[var(--av-border)] text-sm">
                 Cancel
               </button>
               <button
@@ -678,24 +762,24 @@ export default function People() {
       {/* Edit Roles Modal */}
       {editingRoles && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-md mx-4">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold">Edit Functional Roles</h2>
               <button onClick={cancelEditRoles} className="p-1 hover:bg-black/[0.05] rounded">
                 <X size={20} />
               </button>
             </div>
-            <p className="text-sm text-black/60 mb-4">
+            <p className="text-sm text-[var(--av-text-secondary)] mb-4">
               Select the functional roles for this team member. They'll see tools from all selected roles.
             </p>
             <div className="space-y-2 mb-6">
               {functionalRoles.length === 0 ? (
-                <p className="text-sm text-black">No roles configured yet.</p>
+                <p className="text-sm text-[var(--av-text)]">No roles configured yet.</p>
               ) : (
                 functionalRoles.map((role) => (
                   <label
                     key={role.id}
-                    className="flex items-center gap-3 p-3 rounded-lg border border-black/[0.06] hover:bg-black/10 cursor-pointer"
+                    className="flex items-center gap-3 p-3 rounded-lg border border-[var(--av-border)] hover:bg-[var(--av-surface-2)] cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -706,7 +790,7 @@ export default function People() {
                     <div>
                       <p className="font-medium text-sm">{role.name}</p>
                       {role.description && (
-                        <p className="text-xs text-black">{role.description}</p>
+                        <p className="text-xs text-[var(--av-text)]">{role.description}</p>
                       )}
                     </div>
                   </label>
@@ -716,7 +800,7 @@ export default function People() {
             <div className="flex gap-3">
               <button
                 onClick={cancelEditRoles}
-                className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm"
+                className="flex-1 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm"
               >
                 Cancel
               </button>
@@ -735,19 +819,19 @@ export default function People() {
       {/* Invite Modal */}
       {showInvite && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-md mx-4">
             <h2 className="text-lg font-bold mb-4">Invite Team Member</h2>
             <input
               type="email"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="Enter email address..."
-              className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-3"
             />
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value)}
-              className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-3"
             >
               <option value="staff">Staff</option>
               <option value="team_lead">Team Lead</option>
@@ -760,7 +844,7 @@ export default function People() {
             <select
               value={inviteKind}
               onChange={(e) => setInviteKind(e.target.value as MemberKind)}
-              className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-4"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-4"
             >
               {INVITABLE_KINDS.map((k) => (
                 <option key={k} value={k}>{memberKindLabel(k)}</option>
@@ -782,7 +866,7 @@ export default function People() {
             <div className="flex gap-3">
               <button
                 onClick={() => { setShowInvite(false); setLastInviteUrl(null) }}
-                className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm"
+                className="flex-1 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm"
               >
                 Close
               </button>
@@ -801,7 +885,7 @@ export default function People() {
       {/* Bulk Invite Modal */}
       {showBulk && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto">
             <h2 className="text-lg font-bold mb-1">Bulk Invite Team</h2>
             <p className="text-xs mb-4" style={{ color: 'var(--av-text-muted, #5F6368)' }}>
               Paste one email per line (or comma-separated). Each invite creates a join link you can share. Seats are enforced per invite.
@@ -809,7 +893,7 @@ export default function People() {
             <select
               value={bulkRole}
               onChange={(e) => setBulkRole(e.target.value)}
-              className="w-full rounded-lg border border-black/10 px-4 py-2.5 text-sm mb-3"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-2.5 text-sm mb-3"
             >
               <option value="staff">All Staff</option>
               <option value="team_lead">All Team Lead</option>
@@ -821,7 +905,7 @@ export default function People() {
               onChange={(e) => setBulkEmails(e.target.value)}
               placeholder={'ada@company.com\ntunde@company.com\nfatima@company.com'}
               rows={6}
-              className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm mb-3 font-mono"
+              className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm mb-3 font-mono"
             />
             {bulkResults.length > 0 && (
               <div className="mb-3 max-h-40 overflow-y-auto space-y-1">
@@ -839,7 +923,7 @@ export default function People() {
               </div>
             )}
             <div className="flex gap-3">
-              <button onClick={() => { setShowBulk(false); setBulkEmails(''); setBulkResults([]) }} className="flex-1 px-4 py-2 rounded-lg border border-black/10 text-sm">
+              <button onClick={() => { setShowBulk(false); setBulkEmails(''); setBulkResults([]) }} className="flex-1 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm">
                 Close
               </button>
               <button
@@ -856,14 +940,14 @@ export default function People() {
 
       {/* Pending Invites */}
       {pendingInvites.length > 0 && (
-        <div className="mt-6 bg-white rounded-xl border border-black/[0.06] p-4">
+        <div className="mt-6 bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
           <div className="flex items-center gap-2 mb-3">
             <Clock size={16} style={{ color: 'var(--av-text-muted, #5F6368)' }} />
             <h3 className="text-sm font-semibold">Pending Invites ({pendingInvites.length})</h3>
           </div>
           <div className="space-y-2">
             {pendingInvites.map(inv => (
-              <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-black/[0.04] last:border-0">
+              <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-[var(--av-border)] last:border-0">
                 <Mail size={14} style={{ color: 'var(--av-text-muted, #5F6368)' }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm truncate">{inv.email}</p>

@@ -51,6 +51,10 @@ function redirect(url: URL, destination: string, status = 308): Response {
   return Response.redirect(target.toString(), status)
 }
 
+function isPreviewHost(host: string): boolean {
+  return host.endsWith('.workers.dev')
+}
+
 function isAppPath(pathname: string): boolean {
   return [...APP_PATHS].some((path) => pathname === path || pathname.startsWith(`${path}/`))
 }
@@ -82,9 +86,16 @@ function spaShellRequest(request: Request): Request {
   return new Request(shellUrl.toString(), request)
 }
 
+function normalizePathname(pathname: string): string {
+  let normalized = pathname
+  while (normalized.length > 1 && normalized.endsWith('/')) normalized = normalized.slice(0, -1)
+  return normalized
+}
+
 async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): Promise<Response | null> {
-  if (!MARKETING_HOSTS.has(url.hostname.toLowerCase())) return null
-  const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+  const host = url.hostname.toLowerCase()
+  if (!MARKETING_HOSTS.has(host) && !isPreviewHost(host)) return null
+  const pathname = normalizePathname(url.pathname)
   const isStaticPrefix = STATIC_MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
   // A missing nested SEO route must not be rewritten to the SPA shell by the
@@ -108,11 +119,12 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
-  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
+  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
   // X-Robots-Tag is a host-level policy and is independent of caching.
-  if (host === APP_HOST) headers.set('X-Robots-Tag', 'noindex, nofollow')
+  const previewHost = isPreviewHost(host)
+  if (host === APP_HOST || previewHost) headers.set('X-Robots-Tag', 'noindex, nofollow')
 
   // Content-hashed assets are immutable regardless of host: Vite emits a new
   // filename whenever the contents change, so a cached copy can never be stale.
@@ -122,7 +134,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   // stays `no-store` so a new deployment is picked up immediately.
   if (pathname.startsWith('/assets/')) {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable')
-  } else if (host === APP_HOST) {
+  } else if (host === APP_HOST || previewHost) {
     headers.set('Cache-Control', 'private, no-cache, no-store, must-revalidate')
   } else if (pathname === '/sw.js') {
     headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
@@ -170,12 +182,24 @@ export default {
     // soft-404 (the asset fallback would answer index.html with `index, follow`
     // for any misspelled URL, which lets search engines index error pages).
     if (MARKETING_HOSTS.has(host) && !isStaticAssetPath(url.pathname)) {
-      const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/'
+      const pathname = normalizePathname(url.pathname)
       const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
       if (!isKnownStaticPage && !isKnownSpaRoute(pathname)) {
         const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
         return withSecurityHeaders(notFound, host, url.pathname)
       }
+    }
+
+    // Workers.dev preview host: serve the same public marketing artifacts and
+    // known SPA routes without redirecting to production domains. Preview
+    // credentials are supplied by the branch-specific Cloudflare Preview config.
+    if (isPreviewHost(host) && !isStaticAssetPath(url.pathname)) {
+      const pathname = normalizePathname(url.pathname)
+      if (!isKnownSpaRoute(pathname) && !isAppPath(pathname)) {
+        const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+        return withSecurityHeaders(notFound, host, url.pathname)
+      }
+      return withSecurityHeaders(await env.ASSETS.fetch(spaShellRequest(request)), host, url.pathname)
     }
 
     // App host: this is a SPA. Every non-asset path serves the shell so

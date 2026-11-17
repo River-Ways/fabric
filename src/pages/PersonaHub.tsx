@@ -39,7 +39,7 @@ export default function PersonaHub() {
       <div className="flex flex-wrap gap-1 mb-5 bg-[var(--av-surface)] p-1 rounded-xl">
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === t.key ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-elevation-1)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === t.key ? 'bg-[var(--av-surface-elevated)] text-[var(--av-primary)] shadow-[var(--av-elevation-1)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
             <t.icon size={16} /> {t.label}
           </button>
         ))}
@@ -114,7 +114,7 @@ function ProfilesTab({ bid }: { bid?: string }) {
         A dynamic profile captures identity, role, authority, responsibilities, objectives, KPIs, skills, workload, interaction preferences, common tasks, pain points, behaviour patterns, information/decision/automation needs and accessibility.
       </div>
       {unprofiled.length > 0 && (
-        <div className="rounded-xl border border-[var(--av-border)] bg-white p-4">
+        <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
           <div className="text-sm font-medium text-[var(--av-text)] mb-2">Staff without a persona profile</div>
           <div className="flex flex-wrap gap-2">
             {unprofiled.map(s => (
@@ -124,12 +124,12 @@ function ProfilesTab({ bid }: { bid?: string }) {
         </div>
       )}
       {profiles.map(p => (
-        <div key={p.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+        <div key={p.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
           {editing?.id === p.id ? (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <input placeholder="Persona type (CEO, CFO, Manager…)" value={editing.persona_type || ''} onChange={e => setEditing({ ...editing, persona_type: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm" />
-                <select value={editing.capability_level || 'intermediate'} onChange={e => setEditing({ ...editing, capability_level: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-white">
+                <select value={editing.capability_level || 'intermediate'} onChange={e => setEditing({ ...editing, capability_level: e.target.value })} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]">
                   <option value="beginner">beginner</option><option value="intermediate">intermediate</option><option value="advanced">advanced</option><option value="expert">expert</option>
                 </select>
               </div>
@@ -181,7 +181,7 @@ function NeedsTab({ bid }: { bid?: string }) {
         Needs are inferred from repeated questions, searches, errors, abandoned workflows, manual exports, support requests and repeated navigation. Each signal maps to a job-to-be-done.
       </div>
       {signals.length === 0 ? <Empty text="No need signals yet. As people use Avenize, friction and recurring needs appear here." /> : signals.map(s => (
-        <div key={s.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+        <div key={s.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-[var(--av-text)] capitalize">{s.signal_type.replace(/_/g,' ')}</span>
             {s.staff?.name && <span className="text-xs text-[var(--av-text-tertiary)]">{s.staff.name}</span>}
@@ -216,7 +216,7 @@ function JourneysTab({ bid }: { bid?: string }) {
         For every major persona and workflow: trigger → goal → information → decision → action → dependencies → expected outcome → possible failure → recovery path.
       </div>
       {journeys.length === 0 ? <Empty text="No journey maps yet. Document a persona workflow to make the handoffs explicit." /> : journeys.map(j => (
-        <div key={j.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+        <div key={j.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
           <div className="font-medium text-[var(--av-text)]">{j.persona_type} · {j.workflow}</div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 text-sm">
             {j.trigger && <Field label="Trigger" value={j.trigger} />}
@@ -253,7 +253,7 @@ function DiscoveryTab({ bid }: { bid?: string }) {
         Loop: observe → identify friction → infer underlying need → validate with user → adapt → measure outcome → learn. Each iteration improves the persona model.
       </div>
       {iterations.length === 0 ? <Empty text="No discovery iterations yet." /> : iterations.map(i => (
-        <div key={i.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+        <div key={i.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
           {i.staff?.name && <div className="text-xs text-[var(--av-text-tertiary)]">{i.staff.name}</div>}
           {i.observed_behavior && <div className="text-sm text-[var(--av-text)] mt-0.5"><b>Observed:</b> {i.observed_behavior}</div>}
           {i.inferred_need && <div className="text-sm text-[var(--av-primary)]"><b>Inferred:</b> {i.inferred_need}</div>}
@@ -266,7 +266,7 @@ function DiscoveryTab({ bid }: { bid?: string }) {
 }
 
 function Loading() { return <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div> }
-function Empty({ text }: { text: string }) { return <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{text}</div> }
+function Empty({ text }: { text: string }) { return <div className="rounded-xl bg-[var(--av-surface-elevated)] p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{text}</div> }
 function Field({ label, value }: { label: string; value: string }) {
   return <div><span className="text-[var(--av-text-tertiary)]">{label}: </span><span className="text-[var(--av-text)]">{value}</span></div>
 }

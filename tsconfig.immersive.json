@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.immersive.tsbuildinfo",
+    "noEmit": true
+  },
+  "include": [
+    "src/components/AvenizeBusinessConstellation.tsx",
+    "src/components/AvenizeLiquidMark.tsx",
+    "src/components/AvenizeShaderField.tsx",
+    "src/marketing/immersive.tsx"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

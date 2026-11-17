@@ -126,7 +126,7 @@ export default function CompanyWall() {
           return (
             <button key={t.k} onClick={() => setTab(t.k as any)}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                tab === t.k ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]'
+                tab === t.k ? 'bg-[var(--av-surface-elevated)] text-[var(--av-primary)] shadow-[var(--av-shadow-sm)]'
                 : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
               <Icon size={15} /> {t.label}
             </button>
@@ -139,11 +139,11 @@ export default function CompanyWall() {
       ) : (
         <div className="space-y-3">
           {filtered.length === 0 && (
-            <div className="rounded-2xl bg-white p-8 text-center shadow-[var(--av-shadow-sm)]">
+            <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-8 text-center shadow-[var(--av-shadow-sm)]">
               <p className="text-sm text-[var(--av-text-muted)]">Nothing here yet. Recognise a teammate or post an announcement to get the wall started.</p>
               <div className="flex justify-center gap-2 mt-4">
                 <Link to="/app/merit" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-primary)] text-white text-sm font-medium"><Award size={14} /> Recognise</Link>
-                <Link to="/app/announcements" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-[var(--av-text)] text-sm font-medium shadow-[var(--av-shadow-sm)]"><Megaphone size={14} /> Announce</Link>
+                <Link to="/app/announcements" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-surface-elevated)] text-[var(--av-text)] text-sm font-medium shadow-[var(--av-shadow-sm)]"><Megaphone size={14} /> Announce</Link>
               </div>
             </div>
           )}
@@ -217,7 +217,7 @@ function WallItem({ item }: { item: any }) {
   }
   if (item.kind === 'birthday') {
     return (
-      <div className={`rounded-2xl p-4 shadow-[var(--av-shadow-sm)] ${item.today ? 'bg-[var(--av-warning-soft)]' : 'bg-white'}`}>
+      <div className={`rounded-2xl p-4 shadow-[var(--av-shadow-sm)] ${item.today ? 'bg-[var(--av-warning-soft)]' : 'bg-[var(--av-surface-elevated)]'}`}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-[var(--av-warning-soft)] flex items-center justify-center shrink-0"><Cake size={18} className="text-[var(--av-warning)]" /></div>
           <div className="flex-1">

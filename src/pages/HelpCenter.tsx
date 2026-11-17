@@ -51,11 +51,11 @@ export default function HelpCenter() {
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
   
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[var(--av-surface)]">
       {/* Header */}
-      <header className="bg-white border-b border-black">
+      <header className="bg-[var(--av-surface)] border-b border-[var(--av-border)]">
         <div className="max-w-4xl mx-auto px-4 py-4">
-          <Link to="/" className="inline-flex items-center gap-2 text-black hover:text-black text-sm">
+          <Link to="/" className="inline-flex items-center gap-2 text-[var(--av-text)] hover:text-[var(--av-text)] text-sm">
             <ArrowLeft size={16} />
             {tr('backToAvenize', 'Back to Avenize')}
           </Link>
@@ -68,26 +68,26 @@ export default function HelpCenter() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--av-primary)]/10 mb-6">
             <HelpCircle className="w-8 h-8 text-[var(--av-primary)]" />
           </div>
-          <h1 className="text-4xl font-bold text-black mb-4">
+          <h1 className="text-4xl font-bold text-[var(--av-text)] mb-4">
             {tr('helpTitle', 'How can we help you?')}
           </h1>
-          <p className="text-lg text-black mb-8">
+          <p className="text-lg text-[var(--av-text)] mb-8">
             {tr('helpSubtitle', 'Find answers to common questions, or get in touch with our team.')}
           </p>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="py-12 px-4 bg-white">
+      <section className="py-12 px-4 bg-[var(--av-surface)]">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-bold text-black mb-8 text-center">
+          <h2 className="text-2xl font-bold text-[var(--av-text)] mb-8 text-center">
             {tr('faqTitle', 'Frequently Asked Questions')}
           </h2>
           <div className="space-y-6">
             {FAQ_ITEMS.map((item, i) => (
-              <div key={i} className="bg-white rounded-xl p-6">
-                <h3 className="font-semibold text-black mb-2">{item.q}</h3>
-                <p className="text-black">{item.a}</p>
+              <div key={i} className="bg-[var(--av-surface)] rounded-xl p-6">
+                <h3 className="font-semibold text-[var(--av-text)] mb-2">{item.q}</h3>
+                <p className="text-[var(--av-text)]">{item.a}</p>
               </div>
             ))}
           </div>
@@ -97,7 +97,7 @@ export default function HelpCenter() {
       {/* Resources */}
       <section className="py-12 px-4">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-bold text-black mb-8 text-center">
+          <h2 className="text-2xl font-bold text-[var(--av-text)] mb-8 text-center">
             {tr('resourcesTitle', 'More Resources')}
           </h2>
           <div className="grid md:grid-cols-3 gap-4">
@@ -107,13 +107,13 @@ export default function HelpCenter() {
                 <Link
                   key={i}
                   to={resource.link}
-                  className="bg-white rounded-xl p-6 hover:shadow-md transition group"
+                  className="bg-[var(--av-surface)] rounded-xl p-6 hover:shadow-md transition group"
                 >
                   <div className="w-10 h-10 rounded-lg bg-[var(--av-primary)]/5 flex items-center justify-center mb-4 group-hover:bg-[var(--av-primary)]/10 transition">
                     <Icon className="w-5 h-5 text-[var(--av-primary)]" />
                   </div>
-                  <h3 className="font-semibold text-black mb-1">{resource.title}</h3>
-                  <p className="text-sm text-black">{resource.description}</p>
+                  <h3 className="font-semibold text-[var(--av-text)] mb-1">{resource.title}</h3>
+                  <p className="text-sm text-[var(--av-text)]">{resource.description}</p>
                 </Link>
               )
             })}
@@ -133,7 +133,7 @@ export default function HelpCenter() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               to="/contact"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[var(--av-primary)] font-semibold rounded-lg hover:bg-[var(--av-primary)]/5 transition"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--av-surface)] text-[var(--av-primary)] font-semibold rounded-lg hover:bg-[var(--av-primary)]/5 transition"
             >
               <Mail size={18} />
               {tr('contactSupport', 'Contact Support')}

@@ -55,7 +55,7 @@ export default function RequireModule({
       <div className="flex justify-center gap-2">
         <button
           onClick={() => navigate('/app')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[var(--av-text)] text-sm font-medium shadow-[var(--av-shadow-sm)]"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--av-surface-elevated)] text-[var(--av-text)] text-sm font-medium shadow-[var(--av-shadow-sm)]"
         >
           <ArrowLeft size={14} /> Back to dashboard
         </button>

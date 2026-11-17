@@ -42,7 +42,7 @@ export default function GovernanceHub() {
       <div className="flex flex-wrap gap-1 mb-5 bg-[var(--av-surface)] p-1 rounded-xl">
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === t.key ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-elevation-1)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === t.key ? 'bg-[var(--av-surface-elevated)] text-[var(--av-primary)] shadow-[var(--av-elevation-1)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
             <t.icon size={16} /> {t.label}
           </button>
         ))}
@@ -95,7 +95,7 @@ function MemoryTab({ bid }: { bid?: string }) {
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {decisions.map(d => (
-          <div key={d.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+          <div key={d.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
             <div className="flex items-center justify-between">
               <h3 className="font-medium text-[var(--av-text)]">{d.title}</h3>
               <ClaimTag type="DECISION" />
@@ -147,7 +147,7 @@ function AuthorityTab({ bid }: { bid?: string; staffId?: string }) {
       {auth.length === 0 ? (
         <Empty text="No authority entries yet. Define who can approve what, up to which limit, and who delegates for them." />
       ) : (
-        <div className="rounded-xl bg-white shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
+        <div className="rounded-xl bg-[var(--av-surface-elevated)] shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
           {auth.map(a => (
             <div key={a.id} className="px-4 py-3 flex items-center justify-between">
               <div>
@@ -196,7 +196,7 @@ function AITab({ bid }: { bid?: string }) {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {agents.map(a => (
-          <div key={a.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+          <div key={a.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
             <div className="flex items-center justify-between">
               <h3 className="font-medium text-[var(--av-text)] flex items-center gap-2"><Brain size={16} className="text-[var(--av-primary)]" /> {a.name}</h3>
               <span className="text-[10px] uppercase font-bold text-[var(--av-text-tertiary)]">{a.role}</span>
@@ -243,7 +243,7 @@ function AutomationTab({ bid }: { bid?: string }) {
       </div>
       {props.length === 0 ? <Empty text="No automation proposals yet. As repeated patterns are observed, Avenize will propose automations here for you to confirm." />
         : props.map(p => (
-          <div key={p.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+          <div key={p.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
             <div className="flex items-center justify-between">
               <h3 className="font-medium text-[var(--av-text)]">{p.pattern}</h3>
               <span className="text-xs px-2 py-1 rounded-lg bg-[var(--av-warning)]/10 text-[var(--av-warning)] capitalize">{p.status}</span>
@@ -284,7 +284,7 @@ function ConvenienceTab({ bid }: { bid?: string }) {
       </div>
       {rows.length === 0 ? <Empty text="No friction data recorded yet. As workflows run, time-to-complete, steps and abandonment appear here." />
         : (
-          <div className="rounded-xl bg-white shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
+          <div className="rounded-xl bg-[var(--av-surface-elevated)] shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
             {rows.map((r, i) => (
               <div key={i} className="px-4 py-3 grid grid-cols-5 gap-2 text-sm">
                 <span className="font-medium text-[var(--av-text)]">{r.workflow.replace(/_/g,' ')}</span>
@@ -339,7 +339,7 @@ function ContinuityTab({ bid }: { bid?: string }) {
         </div>
       )}
       {status?.retention_policies?.length > 0 && (
-        <div className="rounded-xl bg-white shadow-[var(--av-elevation-1)] p-4">
+        <div className="rounded-xl bg-[var(--av-surface-elevated)] shadow-[var(--av-elevation-1)] p-4">
           <h3 className="font-medium text-[var(--av-text)] mb-2">Retention policies</h3>
           {status.retention_policies.map((p: any, i: number) => (
             <div key={i} className="flex justify-between text-sm py-1">
@@ -367,10 +367,10 @@ function LoadFailure({ message }: { message: string }) {
 }
 
 function Loading() { return <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div> }
-function Empty({ text }: { text: string }) { return <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{text}</div> }
+function Empty({ text }: { text: string }) { return <div className="rounded-xl bg-[var(--av-surface-elevated)] p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{text}</div> }
 function Stat({ label, value, tone }: { label: string; value: any; tone?: 'ok' | 'warn' }) {
   const c = tone === 'warn' ? 'var(--av-warning)' : tone === 'ok' ? 'var(--av-success)' : 'var(--av-text)'
-  return <div className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]"><div className="text-xs text-[var(--av-text-tertiary)]">{label}</div><div className="text-xl font-semibold mt-1" style={{ color: c }}>{String(value)}</div></div>
+  return <div className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]"><div className="text-xs text-[var(--av-text-tertiary)]">{label}</div><div className="text-xl font-semibold mt-1" style={{ color: c }}>{String(value)}</div></div>
 }
 function ClaimTag({ type }: { type: string }) {
   const map: Record<string, string> = { DECISION: 'var(--av-accent-hr)' }

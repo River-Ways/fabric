@@ -112,31 +112,31 @@ function Card({ tier, yearly, currency }: { tier: PricingTier; yearly: boolean; 
   const go = () => navigate(`/upgrade?plan=${encodeURIComponent(tier.plan_code)}&billing=${yearly ? 'yearly' : 'monthly'}&currency=${currency}`)
   const featured = tier.is_popular
   return (
-    <article className={`relative flex h-full flex-col rounded-3xl border p-6 sm:p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${featured ? 'border-[var(--av-primary)] bg-white shadow-lg ring-1 ring-[var(--av-primary)]/15' : 'border-black/10 bg-white shadow-sm hover:border-black/20'}`}>
+    <article className={`relative flex h-full flex-col rounded-3xl border p-6 sm:p-7 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${featured ? 'border-[var(--av-primary)] bg-[var(--av-surface-elevated)] shadow-lg ring-1 ring-[var(--av-primary)]/15' : 'border-[var(--av-border)] bg-[var(--av-surface-elevated)] shadow-sm hover:border-[var(--av-border)]'}`}>
       {featured && <span className="absolute -top-3 left-6 rounded-full bg-[var(--av-primary)] px-3 py-1 text-xs font-semibold text-white shadow-sm">Recommended for growing teams</span>}
       <div className="mb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-black/45">{tier.plan_code === 'starter' ? 'Get organised' : tier.plan_code === 'team' ? 'Work together' : tier.plan_code === 'business' ? 'Run your business' : tier.plan_code === 'pro' ? 'Scale with control' : 'Operate at scale'}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-text-secondary)]">{tier.plan_code === 'starter' ? 'Get organised' : tier.plan_code === 'team' ? 'Work together' : tier.plan_code === 'business' ? 'Run your business' : tier.plan_code === 'pro' ? 'Scale with control' : 'Operate at scale'}</p>
         <h3 className="mt-2 text-xl font-semibold tracking-tight text-[var(--av-text)]">{tier.display_name}</h3>
-        <p className="mt-2 min-h-10 text-sm leading-6 text-black/60">{tier.tagline}</p>
+        <p className="mt-2 min-h-10 text-sm leading-6 text-[var(--av-text-secondary)]">{tier.tagline}</p>
       </div>
-      <div className="border-b border-black/8 pb-5">
+      <div className="border-b border-[var(--av-border)] pb-5">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-3xl font-semibold tracking-tight text-[var(--av-text)] sm:text-[2rem]">{money(monthly, currency)}</span>
-          <span className="text-sm text-black/50">/ month</span>
+          <span className="text-sm text-[var(--av-text-secondary)]">/ month</span>
         </div>
         {currency === 'NGN'
-          ? <p className="mt-2 text-xs leading-5 text-black/50">Before VAT. Checkout total: {money(monthlyGross, currency)}/month equivalent.</p>
-          : <p className="mt-2 text-xs leading-5 text-black/50">International pricing in USD.</p>}
+          ? <p className="mt-2 text-xs leading-5 text-[var(--av-text-secondary)]">Before VAT. Checkout total: {money(monthlyGross, currency)}/month equivalent.</p>
+          : <p className="mt-2 text-xs leading-5 text-[var(--av-text-secondary)]">International pricing in USD.</p>}
         {yearly && <p className="mt-2 text-xs font-medium text-[var(--av-success)]">Billed annually at {money(annual, currency)}{currency === 'NGN' ? ' + VAT' : ''}</p>}
       </div>
       <div className="flex-1 pt-5">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-black/45">Included</p>
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--av-text-secondary)]">Included</p>
         <ul className="space-y-3">
           {tier.features.map((feature, i) => <li key={i} className="flex items-start gap-2.5 text-sm leading-5 text-[var(--av-text-secondary)]"><span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--av-success-soft)] text-[var(--av-success)]"><Check size={12} strokeWidth={2.5}/></span><span>{feature}</span></li>)}
         </ul>
       </div>
-      {tier.is_founding_price && tier.founding_label && <p className="mt-5 flex items-start gap-2 rounded-xl bg-[var(--av-surface-muted)] p-3 text-xs leading-5 text-black/60"><Lock size={13} className="mt-0.5 shrink-0 text-black/45"/><span><strong className="font-semibold text-black/75">{tier.founding_label}.</strong> Your price stays locked while subscribed.</span></p>}
-      <button onClick={go} className={`mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--av-primary)] ${featured ? 'bg-[var(--av-primary)] text-white shadow-sm hover:opacity-90' : 'border border-black/10 bg-white text-[var(--av-text)] hover:border-black/25 hover:bg-[var(--av-surface-2)]'}`}>Choose {tier.display_name}<ArrowRight size={16}/></button>
+      {tier.is_founding_price && tier.founding_label && <p className="mt-5 flex items-start gap-2 rounded-xl bg-[var(--av-surface-muted)] p-3 text-xs leading-5 text-[var(--av-text-secondary)]"><Lock size={13} className="mt-0.5 shrink-0 text-[var(--av-text-secondary)]"/><span><strong className="font-semibold text-[var(--av-text-secondary)]">{tier.founding_label}.</strong> Your price stays locked while subscribed.</span></p>}
+      <button onClick={go} className={`mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--av-primary)] ${featured ? 'bg-[var(--av-primary)] text-white shadow-sm hover:opacity-90' : 'border border-[var(--av-border)] bg-[var(--av-surface-elevated)] text-[var(--av-text)] hover:border-[var(--av-border)] hover:bg-[var(--av-surface-2)]'}`}>Choose {tier.display_name}<ArrowRight size={16}/></button>
     </article>
   )
 }
@@ -176,24 +176,24 @@ export default function Pricing() {
       <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
       <PricingNavbar />
       <main id="avenize-public-main" tabIndex={-1}>
-        <section className="relative overflow-hidden border-b border-black/5 bg-white px-4 pb-10 pt-28 sm:pb-14 sm:pt-32">
+        <section className="relative overflow-hidden border-b border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 pb-10 pt-28 sm:pb-14 sm:pt-32">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute -right-24 -top-36 h-96 w-96 rounded-full bg-[var(--av-primary)]/8 blur-3xl"/>
             <div className="absolute -left-32 top-24 h-72 w-72 rounded-full bg-[var(--av-accent)]/5 blur-3xl"/>
           </div>
           <div className="relative mx-auto max-w-4xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-black/8 bg-white px-3.5 py-1.5 text-xs font-semibold text-black/60 shadow-sm"><span className="h-1.5 w-1.5 rounded-full bg-[var(--av-primary)]"/> Straightforward plans. No surprises.</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--av-text-secondary)] shadow-sm"><span className="h-1.5 w-1.5 rounded-full bg-[var(--av-primary)]"/> Straightforward plans. No surprises.</span>
             <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-[-0.045em] text-[var(--av-text)] sm:text-5xl lg:text-6xl">One business. <span className="text-[var(--av-primary)]">Everything in sync.</span></h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-black/60 sm:text-lg sm:leading-8">Choose the level of support your business needs today. Bring customers, projects, people and finances into one clear place as you grow.</p>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--av-text-secondary)] sm:text-lg sm:leading-8">Choose the level of support your business needs today. Bring customers, projects, people and finances into one clear place as you grow.</p>
             <div className="mt-8 flex flex-col items-center gap-4">
-              <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-black/8 bg-[var(--av-surface-muted)] p-1.5">
-                <button onClick={() => setCurrency('NGN')} aria-pressed={currency === 'NGN'} className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${currency === 'NGN' ? 'bg-white text-[var(--av-text)] shadow-sm ring-1 ring-black/5' : 'text-black/55 hover:text-black'}`}>Nigeria · NGN</button>
-                <button onClick={() => setCurrency('USD')} aria-pressed={currency === 'USD'} className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${currency === 'USD' ? 'bg-white text-[var(--av-text)] shadow-sm ring-1 ring-black/5' : 'text-black/55 hover:text-black'}`}>International · USD</button>
+              <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-muted)] p-1.5">
+                <button onClick={() => setCurrency('NGN')} aria-pressed={currency === 'NGN'} className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${currency === 'NGN' ? 'bg-[var(--av-surface-elevated)] text-[var(--av-text)] shadow-sm ring-1 ring-[var(--av-border)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>Nigeria · NGN</button>
+                <button onClick={() => setCurrency('USD')} aria-pressed={currency === 'USD'} className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${currency === 'USD' ? 'bg-[var(--av-surface-elevated)] text-[var(--av-text)] shadow-sm ring-1 ring-[var(--av-border)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>International · USD</button>
               </div>
               <div className="flex items-center gap-3">
-                <span className={`text-sm ${!yearly ? 'font-semibold text-[var(--av-text)]' : 'text-black/50'}`}>Monthly</span>
-                <button type="button" role="switch" aria-checked={yearly} aria-label="Toggle annual billing" onClick={() => setYearly(!yearly)} className={`relative h-7 w-12 rounded-full transition ${yearly ? 'bg-[var(--av-primary)]' : 'bg-black/20'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${yearly ? 'left-6' : 'left-1'}`}/></button>
-                <span className={`text-sm ${yearly ? 'font-semibold text-[var(--av-text)]' : 'text-black/50'}`}>Yearly</span>
+                <span className={`text-sm ${!yearly ? 'font-semibold text-[var(--av-text)]' : 'text-[var(--av-text-secondary)]'}`}>Monthly</span>
+                <button type="button" role="switch" aria-checked={yearly} aria-label="Toggle annual billing" onClick={() => setYearly(!yearly)} className={`relative h-7 w-12 rounded-full transition ${yearly ? 'bg-[var(--av-primary)]' : 'bg-[var(--av-border)]'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-[var(--av-surface-elevated)] shadow-sm transition-all ${yearly ? 'left-6' : 'left-1'}`}/></button>
+                <span className={`text-sm ${yearly ? 'font-semibold text-[var(--av-text)]' : 'text-[var(--av-text-secondary)]'}`}>Yearly</span>
                 <span className="rounded-full bg-[var(--av-success-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--av-success)]">Save ~17%</span>
               </div>
             </div>
@@ -202,26 +202,26 @@ export default function Pricing() {
         <section className="px-4 py-10 sm:py-14">
           <div className="mx-auto max-w-6xl">
             <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div><h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Find your fit</h2><p className="mt-2 max-w-xl text-sm leading-6 text-black/55">Every plan gives your team one connected workspace. Choose based on the size and complexity of your operation.</p></div>
-              <p className="text-xs text-black/45">Secure checkout · No free trial</p>
+              <div><h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Find your fit</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[var(--av-text-secondary)]">Every plan gives your team one connected workspace. Choose based on the size and complexity of your operation.</p></div>
+              <p className="text-xs text-[var(--av-text-secondary)]">Secure checkout · No free trial</p>
             </div>
             {loadFailed && <div role="alert" className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between"><span>We couldn’t refresh current pricing. The last published prices are shown.</span><button onClick={() => window.location.reload()} className="font-semibold underline underline-offset-4">Try again</button></div>}
             {loading
-              ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading pricing plans">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-[31rem] animate-pulse rounded-3xl border border-black/5 bg-white"/> )}</div>
+              ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading pricing plans">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-[31rem] animate-pulse rounded-3xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)]"/> )}</div>
               : <div className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">{tiers.map(tier => <Card key={tier.plan_code} tier={tier} yearly={yearly} currency={currency}/>)}</div>}
-            <div className="mt-7 flex flex-col gap-3 rounded-2xl border border-black/5 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <div><p className="text-sm font-semibold text-[var(--av-text)]">Need help choosing?</p><p className="mt-1 text-sm text-black/55">Start with the way your business works today. You can change plans as your needs evolve.</p></div>
+            <div className="mt-7 flex flex-col gap-3 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div><p className="text-sm font-semibold text-[var(--av-text)]">Need help choosing?</p><p className="mt-1 text-sm text-[var(--av-text-secondary)]">Start with the way your business works today. You can change plans as your needs evolve.</p></div>
               <Link to="/answers" className="inline-flex min-h-10 shrink-0 items-center gap-2 text-sm font-semibold text-[var(--av-primary)] hover:underline">Explore answers <ArrowRight size={15}/></Link>
             </div>
           </div>
         </section>
-        <section className="border-y border-black/5 bg-white px-4 py-14 sm:py-16">
+        <section className="border-y border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 py-14 sm:py-16">
           <div className="mx-auto max-w-3xl">
-            <div className="text-center"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Good to know</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Clear answers before you commit</h2><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-black/55">The important details about billing, activation and changing plans.</p></div>
-            <div className="mt-8 divide-y divide-black/8 border-y border-black/8">
-              {faqs.map(([question, answer], i) => <div key={question} className="py-1"><button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left text-sm font-semibold text-[var(--av-text)]"><span>{question}</span><ChevronDown size={18} className={`shrink-0 text-black/45 transition-transform ${open === i ? 'rotate-180' : ''}`}/></button>{open === i && <p className="max-w-2xl pb-5 pr-8 text-sm leading-6 text-black/60">{answer}</p>}</div>)}
+            <div className="text-center"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Good to know</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Clear answers before you commit</h2><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--av-text-secondary)]">The important details about billing, activation and changing plans.</p></div>
+            <div className="mt-8 divide-y divide-black/8 border-y border-[var(--av-border)]">
+              {faqs.map(([question, answer], i) => <div key={question} className="py-1"><button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left text-sm font-semibold text-[var(--av-text)]"><span>{question}</span><ChevronDown size={18} className={`shrink-0 text-[var(--av-text-secondary)] transition-transform ${open === i ? 'rotate-180' : ''}`}/></button>{open === i && <p className="max-w-2xl pb-5 pr-8 text-sm leading-6 text-[var(--av-text-secondary)]">{answer}</p>}</div>)}
             </div>
-            <p className="mt-6 text-center text-xs leading-5 text-black/45">Nigerian prices are shown before 7.5% VAT; the checkout confirms the payable total. International plans are priced in USD.</p>
+            <p className="mt-6 text-center text-xs leading-5 text-[var(--av-text-secondary)]">Nigerian prices are shown before 7.5% VAT; the checkout confirms the payable total. International plans are priced in USD.</p>
           </div>
         </section>
       </main>

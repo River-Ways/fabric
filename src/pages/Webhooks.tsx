@@ -287,7 +287,7 @@ export default function WebhooksPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <div className="flex items-center justify-between">
@@ -402,7 +402,7 @@ export default function WebhooksPage() {
               filteredWebhooks.map((webhook) => (
                 <div key={webhook.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
                   <div
-                    className="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50"
+                    className="p-4 flex items-center gap-4 cursor-pointer hover:bg-[var(--av-surface-2)]"
                     onClick={() => setExpandedWebhook(expandedWebhook === webhook.id ? null : webhook.id)}
                   >
                     <div className={`p-2 rounded-lg ${webhook.is_active ? 'bg-[var(--av-success-soft)]' : 'bg-[var(--av-surface-2)]'}`}>
@@ -444,7 +444,7 @@ export default function WebhooksPage() {
                   </div>
 
                   {expandedWebhook === webhook.id && (
-                    <div className="border-t border-[var(--av-border)] p-4 bg-gray-50">
+                    <div className="border-t border-[var(--av-border)] p-4 bg-[var(--av-surface-2)]">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <h4 className="text-xs font-medium text-[var(--av-text-muted)] uppercase mb-2">Subscribed Events</h4>
@@ -479,7 +479,7 @@ export default function WebhooksPage() {
                             <div className="flex gap-2 pt-2">
                               <button
                                 onClick={() => openModal(webhook)}
-                                className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                                className="flex items-center gap-2 px-3 py-2 bg-[var(--av-surface)] border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                               >
                                 <Settings className="w-4 h-4" /> Edit
                               </button>
@@ -503,7 +503,7 @@ export default function WebhooksPage() {
           <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50 border-b border-[var(--av-border)]">
+                <thead className="bg-[var(--av-surface-2)] border-b border-[var(--av-border)]">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Event</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Status</th>
@@ -521,7 +521,7 @@ export default function WebhooksPage() {
                     </tr>
                   ) : (
                     deliveries.map((delivery) => (
-                      <tr key={delivery.id} className="hover:bg-gray-50">
+                      <tr key={delivery.id} className="hover:bg-[var(--av-surface-2)]">
                         <td className="px-4 py-3 text-sm text-[var(--av-text)]">{delivery.event_type}</td>
                         <td className="px-4 py-3">
                           <span className={`px-2 py-1 text-xs rounded-full ${
@@ -684,7 +684,7 @@ export default function WebhooksPage() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                 >
                   Cancel
                 </button>

@@ -149,8 +149,8 @@ export default function CustomerPortal() {
   if (loading) {
     return (
       <div className="animate-pulse space-y-4">
-        <div className="h-8 bg-black/10 rounded w-48" />
-        <div className="h-64 bg-black/10 rounded" />
+        <div className="h-8 bg-[var(--av-surface-2)] rounded w-48" />
+        <div className="h-64 bg-[var(--av-surface-2)] rounded" />
       </div>
     )
   }
@@ -169,8 +169,8 @@ export default function CustomerPortal() {
     <div className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-medium text-black">Customer Portal</h1>
-          <p className="text-sm text-black mt-0.5">Give clients self-service access</p>
+          <h1 className="text-xl font-medium text-[var(--av-text)]">Customer Portal</h1>
+          <p className="text-sm text-[var(--av-text)] mt-0.5">Give clients self-service access</p>
         </div>
         <button
           onClick={() => {
@@ -187,7 +187,7 @@ export default function CustomerPortal() {
       {/* Info Banner */}
       <div className="bg-[var(--av-surface-2)] border border-[var(--av-border)] rounded-2xl p-6 mb-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--av-surface-elevated)] shadow-sm flex items-center justify-center shrink-0">
             <Users className="w-6 h-6 text-[var(--av-primary)]" />
           </div>
           <div>
@@ -211,16 +211,16 @@ export default function CustomerPortal() {
       </div>
 
       {/* Invitations List */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
-        <div className="p-4 border-b border-black/[0.06]">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--av-border)]">
           <h2 className="font-medium">Client Access</h2>
         </div>
 
         {invitations.length === 0 ? (
           <div className="p-8 text-center">
-            <Users className="w-12 h-12 mx-auto text-black/50 mb-3" />
-            <p className="text-black">No client invitations yet</p>
-            <p className="text-xs text-black mt-1">Invite clients to give them portal access</p>
+            <Users className="w-12 h-12 mx-auto text-[var(--av-text-secondary)] mb-3" />
+            <p className="text-[var(--av-text)]">No client invitations yet</p>
+            <p className="text-xs text-[var(--av-text)] mt-1">Invite clients to give them portal access</p>
           </div>
         ) : (
           <div className="divide-y divide-black/[0.04]">
@@ -233,14 +233,14 @@ export default function CustomerPortal() {
                         ? 'bg-[var(--av-success-soft)]'
                         : invitation.status === 'pending'
                         ? 'bg-[var(--av-warning-soft)]'
-                        : 'bg-black/[0.05]'
+                        : 'bg-[var(--av-surface-2)]'
                     }`}>
                       {invitation.status === 'accepted' ? (
                         <Check className="w-5 h-5 text-[var(--av-success)]" />
                       ) : invitation.status === 'pending' ? (
                         <Mail className="w-5 h-5 text-[var(--av-warning)]" />
                       ) : (
-                        <X className="w-5 h-5 text-black" />
+                        <X className="w-5 h-5 text-[var(--av-text)]" />
                       )}
                     </div>
                     <div>
@@ -253,12 +253,12 @@ export default function CustomerPortal() {
                             ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]'
                             : invitation.status === 'pending'
                             ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]'
-                            : 'bg-black/[0.05]'
+                            : 'bg-[var(--av-surface-2)]'
                         }`}>
                           {invitation.status}
                         </span>
                       </div>
-                      <p className="text-sm text-black">{invitation.email}</p>
+                      <p className="text-sm text-[var(--av-text)]">{invitation.email}</p>
                       <div className="flex items-center gap-2 mt-1">
                         {invitation.can_view_invoices && (
                           <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
@@ -282,7 +282,7 @@ export default function CustomerPortal() {
                     {invitation.status === 'pending' && (
                       <button
                         onClick={() => resendInvitation(invitation)}
-                        className="p-2 hover:bg-black/[0.05] rounded-lg"
+                        className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
                         title="Copy invite link"
                       >
                         <Copy size={16} />
@@ -304,9 +304,9 @@ export default function CustomerPortal() {
 
       {/* Invite Modal */}
       {showInviteModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl">
-            <div className="p-6 border-b border-black/[0.06] flex items-center justify-between">
+        <div className="fixed inset-0 bg-[var(--av-surface-2)] flex items-center justify-center z-50 p-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg shadow-xl">
+            <div className="p-6 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="font-semibold">
                 {newInvitation ? 'Invitation Created!' : 'Invite Client'}
               </h2>
@@ -315,7 +315,7 @@ export default function CustomerPortal() {
                   setShowInviteModal(false)
                   resetForm()
                 }}
-                className="p-2 hover:bg-black/[0.05] rounded-lg"
+                className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
               >
                 <X size={20} />
               </button>
@@ -337,20 +337,20 @@ export default function CustomerPortal() {
                   <div>
                     <label className="text-sm font-medium block mb-1">Invitation Link</label>
                     <div className="flex gap-2">
-                      <code className="flex-1 px-4 py-3 rounded-xl bg-black/[0.05] font-mono text-xs break-all">
+                      <code className="flex-1 px-4 py-3 rounded-xl bg-[var(--av-surface-2)] font-mono text-xs break-all">
                         {newInvitation.url}
                       </code>
                       <button
                         onClick={() => copyLink(newInvitation.token)}
-                        className="px-3 py-2 rounded-xl border border-black/10 hover:bg-black/10"
+                        className="px-3 py-2 rounded-xl border border-[var(--av-border)] hover:bg-[var(--av-surface-2)]"
                       >
                         <Copy size={16} />
                       </button>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-black/[0.02]">
-                    <p className="text-sm text-black/60">
+                  <div className="p-4 rounded-xl bg-[var(--av-surface-2)]">
+                    <p className="text-sm text-[var(--av-text-secondary)]">
                       <strong>Note:</strong> This link will be sent manually. In production, 
                       we'd integrate with an email provider to send it automatically.
                     </p>
@@ -370,7 +370,7 @@ export default function CustomerPortal() {
                             className={`px-3 py-1.5 rounded-full text-sm border transition ${
                               email === contact.email
                                 ? 'avenize-gradient text-white border-transparent'
-                                : 'border-black/10 hover:bg-black/10'
+                                : 'border-[var(--av-border)] hover:bg-[var(--av-surface-2)]'
                             }`}
                           >
                             {contact.name || contact.email}
@@ -388,7 +388,7 @@ export default function CustomerPortal() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="client@company.com"
-                        className="w-full px-4 py-3 rounded-xl border border-black/10"
+                        className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                       />
                     </div>
                     <div>
@@ -397,7 +397,7 @@ export default function CustomerPortal() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Client Name"
-                        className="w-full px-4 py-3 rounded-xl border border-black/10"
+                        className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                       />
                     </div>
                   </div>
@@ -414,7 +414,7 @@ export default function CustomerPortal() {
                         />
                         <div>
                           <span className="text-sm">View Invoices</span>
-                          <p className="text-xs text-black">Allow viewing and downloading invoices</p>
+                          <p className="text-xs text-[var(--av-text)]">Allow viewing and downloading invoices</p>
                         </div>
                       </label>
                       <label className="flex items-center gap-3 cursor-pointer">
@@ -426,7 +426,7 @@ export default function CustomerPortal() {
                         />
                         <div>
                           <span className="text-sm">View Quotes</span>
-                          <p className="text-xs text-black">Allow viewing proposals and quotes</p>
+                          <p className="text-xs text-[var(--av-text)]">Allow viewing proposals and quotes</p>
                         </div>
                       </label>
                       <label className="flex items-center gap-3 cursor-pointer">
@@ -438,7 +438,7 @@ export default function CustomerPortal() {
                         />
                         <div>
                           <span className="text-sm">View Projects</span>
-                          <p className="text-xs text-black">Allow tracking project progress</p>
+                          <p className="text-xs text-[var(--av-text)]">Allow tracking project progress</p>
                         </div>
                       </label>
                       <label className="flex items-center gap-3 cursor-pointer">
@@ -450,7 +450,7 @@ export default function CustomerPortal() {
                         />
                         <div>
                           <span className="text-sm">Submit Tickets</span>
-                          <p className="text-xs text-black">Allow creating support requests</p>
+                          <p className="text-xs text-[var(--av-text)]">Allow creating support requests</p>
                         </div>
                       </label>
                     </div>
@@ -459,13 +459,13 @@ export default function CustomerPortal() {
               )}
             </div>
 
-            <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
+            <div className="px-6 py-4 border-t border-[var(--av-border)] flex justify-end gap-2">
               <button
                 onClick={() => {
                   setShowInviteModal(false)
                   resetForm()
                 }}
-                className="px-4 py-2 rounded-lg border border-black/10"
+                className="px-4 py-2 rounded-lg border border-[var(--av-border)]"
               >
                 {newInvitation ? 'Done' : 'Cancel'}
               </button>

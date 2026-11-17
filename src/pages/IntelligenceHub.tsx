@@ -96,7 +96,7 @@ function PanelCard({ panel }: { panel: Panel }) {
   const d = panel.data
   const type = d?.type || 'INFERENCE'
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]">
+    <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-5 shadow-[var(--av-elevation-1)]">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2"><Icon size={18} className="text-[var(--av-primary)]" />{panel.title}</h2>
         <ClaimTag type={type} />
@@ -224,7 +224,7 @@ function MarketPanel() {
   }
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-[var(--av-elevation-1)]">
+    <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-5 shadow-[var(--av-elevation-1)]">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2"><Globe size={18} className="text-[var(--av-primary)]" />Market Benchmarks</h2>
         <ClaimTag type="FACT" />

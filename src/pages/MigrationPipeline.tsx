@@ -70,11 +70,11 @@ export default function MigrationPipeline() {
       </div>
 
       {/* New job */}
-      <div className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)] mb-5">
+      <div className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)] mb-5">
         <h2 className="font-medium text-[var(--av-text)] mb-3 flex items-center gap-2"><Upload size={16} /> New migration job</h2>
         <div className="grid grid-cols-2 gap-3">
           <select value={form.source_system} onChange={e => setForm({ ...form, source_system: e.target.value })}
-            className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-white">
+            className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]">
             <option value="csv">CSV / Spreadsheet</option>
             <option value="quickbooks">QuickBooks</option>
             <option value="hubspot">HubSpot</option>
@@ -82,7 +82,7 @@ export default function MigrationPipeline() {
             <option value="other">Other</option>
           </select>
           <select value={form.target_entity_type} onChange={e => setForm({ ...form, target_entity_type: e.target.value })}
-            className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-white">
+            className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm bg-[var(--av-surface-elevated)]">
             <option value="customers">Customers</option>
             <option value="invoices">Invoices</option>
             <option value="products">Products</option>
@@ -101,11 +101,11 @@ export default function MigrationPipeline() {
       {/* Jobs + stage tracker */}
       <div className="space-y-3">
         {jobs.length === 0 ? (
-          <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">No migration jobs yet.</div>
+          <div className="rounded-xl bg-[var(--av-surface-elevated)] p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">No migration jobs yet.</div>
         ) : jobs.map(j => {
           const idx = STAGES.indexOf(j.stage as any)
           return (
-            <div key={j.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+            <div key={j.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <span className="font-medium text-[var(--av-text)]">{j.source_system} → {j.target_entity_type}</span>

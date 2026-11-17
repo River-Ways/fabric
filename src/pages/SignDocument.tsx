@@ -298,10 +298,10 @@ export default function SignDocument() {
   if (error && !signer) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F5F5F5] px-4">
-        <div className="max-w-md w-full bg-white rounded-2xl p-8 shadow-sm text-center">
+        <div className="max-w-md w-full bg-[var(--av-surface-elevated)] rounded-2xl p-8 shadow-sm text-center">
           <FileSignature size={48} className="mx-auto text-[#9AA0A6] mb-4" />
-          <h1 className="text-xl font-bold text-[#202124] mb-2">Unable to sign</h1>
-          <p className="text-[#5F6368] mb-6">{error}</p>
+          <h1 className="text-xl font-bold text-[var(--av-text)] mb-2">Unable to sign</h1>
+          <p className="text-[var(--av-text-secondary)] mb-6">{error}</p>
         </div>
       </div>
     )
@@ -314,37 +314,37 @@ export default function SignDocument() {
 
   return (
     <div className="min-h-screen bg-[#F5F5F5]">
-      <header className="bg-white border-b border-[#E8EAED]">
+      <header className="bg-[var(--av-surface-elevated)] border-b border-[var(--av-border)]">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center gap-3">
           <FileSignature size={24} className="text-[#111111]" />
-          <span className="font-semibold text-[#202124]">Avenize Sign</span>
+          <span className="font-semibold text-[var(--av-text)]">Avenize Sign</span>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-8">
         {done ? (
-          <div className="bg-white rounded-2xl p-8 shadow-sm text-center">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-8 shadow-sm text-center">
             <div className="w-16 h-16 rounded-full bg-[#34A853]/10 flex items-center justify-center mx-auto mb-4">
               <Check size={32} className="text-[#34A853]" />
             </div>
-            <h1 className="text-2xl font-bold text-[#202124] mb-2">Signature recorded</h1>
-            <p className="text-[#5F6368] mb-6">
+            <h1 className="text-2xl font-bold text-[var(--av-text)] mb-2">Signature recorded</h1>
+            <p className="text-[var(--av-text-secondary)] mb-6">
               Thank you, {signer.name}. Your signature has been recorded for
               "{request.title}".
             </p>
             <div className="bg-[#F5F5F5] rounded-xl p-4 text-left text-sm space-y-2">
               <div className="flex justify-between">
-                <span className="text-[#5F6368]">Signed at</span>
-                <span className="font-medium text-[#202124]">
+                <span className="text-[var(--av-text-secondary)]">Signed at</span>
+                <span className="font-medium text-[var(--av-text)]">
                   {formatDateTime(new Date())}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5F6368]">Signer</span>
-                <span className="font-medium text-[#202124]">{signer.email}</span>
+                <span className="text-[var(--av-text-secondary)]">Signer</span>
+                <span className="font-medium text-[var(--av-text)]">{signer.email}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5F6368]">Status</span>
+                <span className="text-[var(--av-text-secondary)]">Status</span>
                 <span className="font-medium text-[#34A853]">
                   {requestCompleted ? 'All parties signed — request complete' : 'Your signature recorded'}
                 </span>
@@ -369,25 +369,25 @@ export default function SignDocument() {
           <div className="grid md:grid-cols-3 gap-6">
             <div className="md:col-span-2 space-y-6">
               {/* Document */}
-              <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-                <div className="p-6 border-b border-[#E8EAED]">
-                  <h1 className="text-xl font-bold text-[#202124]">{request.title}</h1>
+              <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-sm overflow-hidden">
+                <div className="p-6 border-b border-[var(--av-border)]">
+                  <h1 className="text-xl font-bold text-[var(--av-text)]">{request.title}</h1>
                   {request.description && (
-                    <p className="text-sm text-[#5F6368] mt-1">{request.description}</p>
+                    <p className="text-sm text-[var(--av-text-secondary)] mt-1">{request.description}</p>
                   )}
                   {request.message && (
-                    <div className="mt-3 bg-[#F5F5F5] rounded-xl p-3 text-sm text-[#202124]">
+                    <div className="mt-3 bg-[#F5F5F5] rounded-xl p-3 text-sm text-[var(--av-text)]">
                       {request.message}
                     </div>
                   )}
                 </div>
                 <div className="p-6">
-                  <p className="text-sm font-medium text-[#5F6368] mb-2">Document</p>
+                  <p className="text-sm font-medium text-[var(--av-text-secondary)] mb-2">Document</p>
                   {request.document_url.endsWith('.pdf') ? (
                     <iframe
                       src={request.document_url}
                       title={request.document_name}
-                      className="w-full h-[600px] rounded-xl border border-[#E8EAED]"
+                      className="w-full h-[600px] rounded-xl border border-[var(--av-border)]"
                     />
                   ) : (
                     <a
@@ -405,21 +405,21 @@ export default function SignDocument() {
 
               {/* Signature pad */}
               {isExpired ? (
-                <div className="bg-white rounded-2xl p-6 shadow-sm text-center">
+                <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 shadow-sm text-center">
                   <Clock size={32} className="mx-auto text-[#9AA0A6] mb-2" />
-                  <p className="text-[#5F6368]">This document has expired and can no longer be signed.</p>
+                  <p className="text-[var(--av-text-secondary)]">This document has expired and can no longer be signed.</p>
                 </div>
               ) : signerState !== 'pending' ? (
-                <div className="bg-white rounded-2xl p-6 shadow-sm">
-                  <p className="text-[#5F6368]">
+                <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 shadow-sm">
+                  <p className="text-[var(--av-text-secondary)]">
                     Your status: <span className={`font-medium ${STATUS_CONFIG[signerState]?.color}`}>{STATUS_CONFIG[signerState]?.label}</span>
                   </p>
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl p-6 shadow-sm">
+                <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-6 shadow-sm">
                   <div className="flex items-center gap-2 mb-4">
                     <Pen size={18} className="text-[#111111]" />
-                    <h2 className="font-semibold text-[#202124]">Add your signature</h2>
+                    <h2 className="font-semibold text-[var(--av-text)]">Add your signature</h2>
                   </div>
 
                   <div className="flex gap-2 mb-4">
@@ -438,11 +438,11 @@ export default function SignDocument() {
                         onPointerMove={draw}
                         onPointerUp={endDraw}
                         onPointerLeave={endDraw}
-                        className="w-full bg-white rounded-xl border-2 border-[#E7E7E7] touch-none cursor-crosshair"
+                        className="w-full bg-white rounded-xl border-2 border-[var(--av-border)] touch-none cursor-crosshair"
                       />
                       <button
                         onClick={clearCanvas}
-                        className="mt-2 text-sm text-[#5F6368] hover:text-[#202124] transition"
+                        className="mt-2 text-sm text-[var(--av-text-secondary)] hover:text-[var(--av-text)] transition"
                       >
                         Clear
                       </button>
@@ -456,7 +456,7 @@ export default function SignDocument() {
                         value={typedName}
                         onChange={(e) => setTypedName(e.target.value)}
                         placeholder="Type your full name"
-                        className="w-full px-4 py-3 rounded-xl border border-[#E7E7E7] focus:ring-2 focus:ring-[#111111] transition"
+                        className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[#111111] transition"
                         style={{ fontFamily: '"Segoe Script", "Bradley Hand", cursive', fontSize: '24px' }}
                       />
                       <p className="text-xs text-[#9AA0A6] mt-2">
@@ -467,9 +467,9 @@ export default function SignDocument() {
 
                   {mode === 'upload' && (
                     <div>
-                      <label className="flex flex-col items-center justify-center gap-2 py-8 border-2 border-dashed border-[#E7E7E7] rounded-xl cursor-pointer hover:bg-[#F5F5F5] transition">
+                      <label className="flex flex-col items-center justify-center gap-2 py-8 border-2 border-dashed border-[var(--av-border)] rounded-xl cursor-pointer hover:bg-[#F5F5F5] transition">
                         <Upload size={24} className="text-[#9AA0A6]" />
-                        <span className="text-sm text-[#5F6368]">
+                        <span className="text-sm text-[var(--av-text-secondary)]">
                           {uploadedUrl ? 'Signature uploaded ✓' : 'Click to upload an image of your signature'}
                         </span>
                         <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
@@ -483,7 +483,7 @@ export default function SignDocument() {
                     <button
                       onClick={handleDecline}
                       disabled={submitting}
-                      className="px-4 py-2 border border-[#E7E7E7] rounded-xl text-[#5F6368] hover:bg-[#F5F5F5] transition disabled:opacity-50"
+                      className="px-4 py-2 border border-[var(--av-border)] rounded-xl text-[var(--av-text-secondary)] hover:bg-[#F5F5F5] transition disabled:opacity-50"
                     >
                       Decline
                     </button>
@@ -501,8 +501,8 @@ export default function SignDocument() {
 
             {/* Sidebar */}
             <aside className="space-y-4">
-              <div className="bg-white rounded-2xl p-5 shadow-sm">
-                <h3 className="font-semibold text-[#202124] mb-3">Signer progress</h3>
+              <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-5 shadow-sm">
+                <h3 className="font-semibold text-[var(--av-text)] mb-3">Signer progress</h3>
                 <ol className="space-y-3">
                   {allSigners.map((s) => (
                     <li key={s.id} className="flex items-center gap-3">
@@ -514,7 +514,7 @@ export default function SignDocument() {
                         {s.status === 'signed' ? <Check size={14} /> : s.order_index}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-[#202124] truncate">{s.name}</p>
+                        <p className="text-sm font-medium text-[var(--av-text)] truncate">{s.name}</p>
                         <p className="text-xs text-[#9AA0A6] capitalize">{s.status}</p>
                       </div>
                     </li>
@@ -527,21 +527,21 @@ export default function SignDocument() {
                 )}
               </div>
 
-              <div className="bg-white rounded-2xl p-5 shadow-sm">
+              <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-5 shadow-sm">
                 <div className="flex items-start gap-2">
                   <Shield size={16} className="text-[#34A853] mt-0.5 flex-shrink-0" />
-                  <div className="text-xs text-[#5F6368] space-y-1">
-                    <p className="font-medium text-[#202124]">Audit trail</p>
+                  <div className="text-xs text-[var(--av-text-secondary)] space-y-1">
+                    <p className="font-medium text-[var(--av-text)]">Audit trail</p>
                     <p>Your signature, IP address, and timestamp are recorded for legal verification.</p>
                   </div>
                 </div>
               </div>
 
               {request.expires_at && (
-                <div className="bg-white rounded-2xl p-5 shadow-sm">
+                <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-5 shadow-sm">
                   <div className="flex items-center gap-2 text-sm">
                     <Clock size={16} className="text-[#FBBC05]" />
-                    <span className="text-[#5F6368]">
+                    <span className="text-[var(--av-text-secondary)]">
                       Expires {formatDate(request.expires_at)}
                     </span>
                   </div>
@@ -567,7 +567,7 @@ function ModeButton({ active, onClick, icon, label }: {
       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition ${
         active
           ? 'bg-[#111111] text-white'
-          : 'bg-[#F5F5F5] text-[#5F6368] hover:bg-[#E7E7E7]'
+          : 'bg-[#F5F5F5] text-[var(--av-text-secondary)] hover:bg-[#E7E7E7]'
       }`}
     >
       {icon}

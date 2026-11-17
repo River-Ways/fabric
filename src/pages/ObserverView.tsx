@@ -112,7 +112,7 @@ export default function ObserverView() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {openExc.map(e => (
-              <div key={e.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+              <div key={e.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2">
                     <SevDot sev={e.severity} />
@@ -171,7 +171,7 @@ export default function ObserverView() {
             right={<span className="text-xs text-[var(--av-text-tertiary)]">explainable · click signals to drill in</span>} />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 mt-2">
             {Object.entries(indexes).map(([k, ix]) => (
-              <div key={k} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+              <div key={k} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium capitalize text-[var(--av-text)]">{k.replace('_', ' ')}</span>
                   <ScoreRing score={ix.score} />
@@ -197,7 +197,7 @@ export default function ObserverView() {
         {events.length === 0 ? (
           <EmptyCard text="Business events will appear here as they happen." />
         ) : (
-          <div className="rounded-xl bg-white shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
+          <div className="rounded-xl bg-[var(--av-surface-elevated)] shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
             {events.map(e => (
               <div key={e.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
                 <span className="flex items-center gap-2">
@@ -226,7 +226,7 @@ function SectionHead({ icon, title, right }: { icon: React.ReactNode; title: str
 
 function Tile({ icon, color, title, rows }: { icon: React.ReactNode; color: string; title: string; rows: [string, any, boolean?][] }) {
   return (
-    <div className="rounded-xl bg-white p-5 shadow-[var(--av-elevation-1)]">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-5 shadow-[var(--av-elevation-1)]">
       <div className="flex items-center gap-2 mb-3">
         <span className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: color + '18', color }}>{icon}</span>
         <span className="font-medium text-[var(--av-text)]">{title}</span>
@@ -267,7 +267,7 @@ function ScoreRing({ score }: { score: number }) {
 }
 
 function EmptyCard({ text, icon }: { text: string; icon?: React.ReactNode }) {
-  return <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{icon && <div className="flex justify-center mb-2">{icon}</div>}{text}</div>
+  return <div className="rounded-xl bg-[var(--av-surface-elevated)] p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{icon && <div className="flex justify-center mb-2">{icon}</div>}{text}</div>
 }
 
 function SevDot({ sev }: { sev: string }) {

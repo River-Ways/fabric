@@ -46,8 +46,8 @@ requireText(
   iosProject,
   /A11CE0000FAD202600000001\s*\/\* PrivacyInfo\.xcprivacy in Resources \*\//,
 )
-requireText('Cloudflare Worker config exists', wrangler, /\"name\"\s*:\s*\"avenize\"/)
-requireText('Cloudflare SPA asset routing', wrangler, /\"not_found_handling\"\s*:\s*\"single-page-application\"/)
+requireText('Cloudflare Worker config exists (fabric)', wrangler, /"name"\s*:\s*"fabric"/)
+requireText('Cloudflare SPA asset routing', wrangler, /"not_found_handling"\s*:\s*"single-page-application"/)
 requireText('Cloudflare production domains', wrangler, /avenize\.com|app\.avenize\.com/)
 requireText('Public privacy route', appRoutes, /path=\"\/privacy\"/)
 requireText('Public terms route', appRoutes, /path=\"\/terms\"/)

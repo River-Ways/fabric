@@ -190,7 +190,7 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 // Loading fallback component
 function PageLoader() {
   return (
-    <div className="min-h-screen p-6 bg-[#F8F9FA]">
+    <div className="min-h-screen p-6 bg-[var(--av-surface-2)]">
       <PageSkeleton />
     </div>
   )
@@ -232,8 +232,8 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="w-8 h-8 border-2 border-black border-t-blue-600 rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]">
+        <div className="w-8 h-8 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
       </div>
     )
   }
@@ -244,11 +244,11 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 }
 
 // Shared auth screens for the route guards. Kept deliberately small and
-// token-free (they render before the app shell exists).
+// design-token themed (they render before the app shell exists).
 function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => void }) {
   if (stuck) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]">
         <div className="flex flex-col items-center gap-4 text-center px-4">
           <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
           <p className="text-[var(--av-text)] font-medium">Taking a moment to load your workspace…</p>
@@ -264,7 +264,7 @@ function AuthLoadingScreen({ stuck, onRetry }: { stuck: boolean; onRetry: () => 
     )
   }
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]">
       <div className="flex flex-col items-center gap-4">
         <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
         <div className="w-8 h-8 border-2 border-[var(--av-border)] border-t-[var(--av-primary)] rounded-full animate-spin" />
@@ -312,7 +312,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   // The member record exists but was deactivated by the business.
   if (membership === 'deactivated') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-surface)]">
         <div className="flex flex-col items-center gap-4 text-center px-4 max-w-sm">
           <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)]" />
           <p className="text-[var(--av-text)] font-medium">Your access to this workspace was deactivated</p>

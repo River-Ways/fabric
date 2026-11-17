@@ -37,7 +37,7 @@ export default function GrowthTools() {
   return (
     <div>
       <main className="min-h-screen bg-[var(--av-home-bg)] text-[var(--av-text)]">
-      <header className="border-b border-[var(--av-border)] bg-white/80 backdrop-blur-xl">
+      <header className="border-b border-[var(--av-border)] bg-[var(--av-surface-elevated)] backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
           <Link to="/" className="inline-flex items-center gap-2 font-semibold tracking-tight text-lg"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link>
           <div className="flex items-center gap-2">
@@ -87,7 +87,7 @@ export default function GrowthTools() {
         </div>
       </section>
 
-      <section className="border-t border-[var(--av-border)] bg-white">
+      <section className="border-t border-[var(--av-border)] bg-[var(--av-surface-elevated)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-3 gap-5">
           {[
             [Gauge, 'See the state', 'Start with the numbers you already know.'],
@@ -125,7 +125,7 @@ function Field({ label, value, onChange, suffix }: { label: string; value: strin
   return (
     <label className="block">
       <span className="text-sm font-medium">{label}</span>
-      <div className="mt-2 flex items-center rounded-xl border border-[var(--av-border)] bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[var(--av-primary-soft)]">
+      <div className="mt-2 flex items-center rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] overflow-hidden focus-within:ring-2 focus-within:ring-[var(--av-primary-soft)]">
         <input value={value} onChange={(e) => onChange(e.target.value)} inputMode="decimal" className="w-full px-4 py-3 outline-none bg-transparent" />
         {suffix && <span className="px-3 text-sm text-[var(--av-text-secondary)]">{suffix}</span>}
       </div>

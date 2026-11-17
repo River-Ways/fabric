@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
 import { AvenizeIcon } from './ui'
 
-type StateAction = {
-  label: string
-  onClick?: () => void
-  href?: string
-}
+type StateAction =
+  | { label: string; onClick: () => void; href?: never }
+  | { label: string; href: string; onClick?: never }
 
 type StateKind =
   | 'loading'
@@ -30,14 +28,15 @@ type AvenizeStateProps = {
   children?: ReactNode
   compact?: boolean
   role?: 'status' | 'alert'
+  icon?: ReactNode
 }
 
 const defaults: Record<StateKind, { title: string; description: string }> = {
-  loading: { title: 'Loading', description: 'Getting things ready.' },
-  'first-use': { title: 'Start here', description: 'This is where your work will appear once you get started.' },
-  empty: { title: 'Nothing here yet', description: 'There is nothing to show yet.' },
-  refreshing: { title: 'Updating', description: 'Refreshing the latest information.' },
-  saving: { title: 'Saving', description: 'Your changes are being saved.' },
+  loading: { title: 'Preparing your workspace', description: 'We’re bringing the latest information into view. You can stay here while it loads.' },
+  'first-use': { title: 'A clear space to begin', description: 'Create your first item and this space will become your working view. You can build from a template or start with the essentials.' },
+  empty: { title: 'Nothing here yet', description: 'New items will appear here as your team creates them. Start with one useful action to give this space momentum.' },
+  refreshing: { title: 'Updating your view', description: 'We’re checking for the latest changes. Your current view stays available while we refresh it.' },
+  saving: { title: 'Saving your changes', description: 'Keep this view open while we securely save your update.' },
   success: { title: 'Done', description: 'Your changes were saved.' },
   error: { title: 'We couldn’t complete that', description: 'Try again or choose another action.' },
   partial: { title: 'Some information is unavailable', description: 'The rest of the page is still available.' },
@@ -67,6 +66,7 @@ export function AvenizeState({
   children,
   compact = false,
   role = kind === 'error' || kind === 'offline' || kind === 'permission' ? 'alert' : 'status',
+  icon,
 }: AvenizeStateProps) {
   const copy = defaults[kind]
   const isBusy = kind === 'loading' || kind === 'refreshing' || kind === 'saving'
@@ -84,7 +84,7 @@ export function AvenizeState({
     if (item.href) {
       return <a href={item.href} className={className} style={style}>{item.label}</a>
     }
-    return <button type="button" onClick={item.onClick} className={className} style={style}>{item.label}</button>
+    return <button type="button" onClick={item.onClick} className={`${className} focus-visible:ring-[var(--av-primary)]`} style={style}>{item.label}</button>
   }
 
   return (
@@ -100,7 +100,7 @@ export function AvenizeState({
           style={{ backgroundColor: 'var(--av-primary-soft)', color: 'var(--av-primary)' }}
           aria-hidden="true"
         >
-          <Icon kind={kind} />
+          {icon ?? <Icon kind={kind} />}
         </div>
 
         <h3 className="text-base font-semibold" style={{ color: 'var(--av-text)' }}>
@@ -110,6 +110,14 @@ export function AvenizeState({
         <p className="mt-1.5 text-sm leading-6" style={{ color: 'var(--av-text-secondary)' }}>
           {description ?? copy.description}
         </p>
+
+        {isBusy && (
+          <div className="av-state-loading-preview" aria-hidden="true">
+            <span className="av-state-loading-line av-state-loading-line--wide" />
+            <span className="av-state-loading-line av-state-loading-line--medium" />
+            <span className="av-state-loading-line av-state-loading-line--short" />
+          </div>
+        )}
 
         {children}
 

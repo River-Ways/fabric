@@ -140,17 +140,17 @@ export default function SSOSettings() {
       <div className="pb-20">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-xl font-medium text-black">Single Sign-On</h1>
-            <p className="text-sm text-black/60 mt-0.5">Enterprise identity provider integration</p>
+            <h1 className="text-xl font-medium text-[var(--av-text)]">Single Sign-On</h1>
+            <p className="text-sm text-[var(--av-text-secondary)] mt-0.5">Enterprise identity provider integration</p>
           </div>
           <BetaBadge />
         </div>
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-8">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-8">
           <div className="flex items-start gap-4">
             <Lock className="w-6 h-6 mt-1 text-[var(--av-primary)]" />
             <div>
               <h2 className="font-semibold mb-2">Enterprise SSO is not enabled</h2>
-              <p className="text-sm text-black/60 leading-relaxed">
+              <p className="text-sm text-[var(--av-text-secondary)] leading-relaxed">
                 The configuration surface is retained for enterprise rollout, but authentication is not advertised as active until the SSO provider flow and provisioning path are fully verified.
               </p>
             </div>
@@ -164,8 +164,8 @@ export default function SSOSettings() {
     <div className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-medium text-black">Single Sign-On</h1>
-          <p className="text-sm text-black/60 mt-0.5">Configure an enterprise SSO connection</p>
+          <h1 className="text-xl font-medium text-[var(--av-text)]">Single Sign-On</h1>
+          <p className="text-sm text-[var(--av-text-secondary)] mt-0.5">Configure an enterprise SSO connection</p>
         </div>
         <BetaBadge />
       </div>
@@ -179,13 +179,13 @@ export default function SSOSettings() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <h2 className="font-medium mb-3">Add a provider</h2>
         <div className="flex flex-wrap gap-2">
           {providers.map(provider => {
             const added = connections.some(c => c.provider_id === provider.id)
             return (
-              <button key={provider.id} onClick={() => add(provider)} disabled={added} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/[0.08] text-sm font-medium hover:bg-black/[0.03] disabled:opacity-40">
+              <button key={provider.id} onClick={() => add(provider)} disabled={added} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm font-medium hover:bg-[var(--av-surface-2)] disabled:opacity-40">
                 <Plus size={15} /> {provider.name} {added && <Check size={14} className="text-[var(--av-success)]" />}
               </button>
             )
@@ -194,27 +194,27 @@ export default function SSOSettings() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-black/50"><Loader2 size={20} className="animate-spin mr-2" />Loading configuration…</div>
+        <div className="flex items-center justify-center py-12 text-[var(--av-text-secondary)]"><Loader2 size={20} className="animate-spin mr-2" />Loading configuration…</div>
       ) : connections.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-12 text-center text-black/50">No SSO connections configured.</div>
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-12 text-center text-[var(--av-text-secondary)]">No SSO connections configured.</div>
       ) : (
         <div className="space-y-4">
           {connections.map(c => (
-            <div key={c.id || c.provider_id} className="bg-white rounded-2xl border border-black/[0.06] p-6">
+            <div key={c.id || c.provider_id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="font-medium">{c.provider.name}</h3>
-                  <p className="text-xs text-black/50">{c.provider.provider_type.toUpperCase()} • {c.status}</p>
+                  <p className="text-xs text-[var(--av-text-secondary)]">{c.provider.provider_type.toUpperCase()} • {c.status}</p>
                 </div>
                 <button onClick={() => void remove(c)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]" title="Remove"><Trash2 size={16} /></button>
               </div>
               <div className="grid md:grid-cols-2 gap-4">
-                <label className="text-sm font-medium">Email domain<input value={c.domain} onChange={e => update(c.id, c.provider_id, { domain: e.target.value })} placeholder="acme.com" className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
-                <label className="text-sm font-medium">Subdomain (optional)<input value={c.subdomain} onChange={e => update(c.id, c.provider_id, { subdomain: e.target.value })} placeholder="login" className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
-                {c.provider.provider_type === 'oidc' && <label className="text-sm font-medium">Client ID<input value={c.client_id} onChange={e => update(c.id, c.provider_id, { client_id: e.target.value })} className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>}
-                <label className="text-sm font-medium">SP Entity ID<input value={c.sp_entity_id} onChange={e => update(c.id, c.provider_id, { sp_entity_id: e.target.value })} className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
-                <label className="text-sm font-medium">SP ACS URL<input value={c.sp_acs_url} onChange={e => update(c.id, c.provider_id, { sp_acs_url: e.target.value })} className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
-                <label className="text-sm font-medium">SP metadata URL<input value={c.sp_metadata_url} onChange={e => update(c.id, c.provider_id, { sp_metadata_url: e.target.value })} className="mt-1 w-full px-3 py-2 border border-black/[0.1] rounded-lg" /></label>
+                <label className="text-sm font-medium">Email domain<input value={c.domain} onChange={e => update(c.id, c.provider_id, { domain: e.target.value })} placeholder="acme.com" className="mt-1 w-full px-3 py-2 border border-[var(--av-border)] rounded-lg" /></label>
+                <label className="text-sm font-medium">Subdomain (optional)<input value={c.subdomain} onChange={e => update(c.id, c.provider_id, { subdomain: e.target.value })} placeholder="login" className="mt-1 w-full px-3 py-2 border border-[var(--av-border)] rounded-lg" /></label>
+                {c.provider.provider_type === 'oidc' && <label className="text-sm font-medium">Client ID<input value={c.client_id} onChange={e => update(c.id, c.provider_id, { client_id: e.target.value })} className="mt-1 w-full px-3 py-2 border border-[var(--av-border)] rounded-lg" /></label>}
+                <label className="text-sm font-medium">SP Entity ID<input value={c.sp_entity_id} onChange={e => update(c.id, c.provider_id, { sp_entity_id: e.target.value })} className="mt-1 w-full px-3 py-2 border border-[var(--av-border)] rounded-lg" /></label>
+                <label className="text-sm font-medium">SP ACS URL<input value={c.sp_acs_url} onChange={e => update(c.id, c.provider_id, { sp_acs_url: e.target.value })} className="mt-1 w-full px-3 py-2 border border-[var(--av-border)] rounded-lg" /></label>
+                <label className="text-sm font-medium">SP metadata URL<input value={c.sp_metadata_url} onChange={e => update(c.id, c.provider_id, { sp_metadata_url: e.target.value })} className="mt-1 w-full px-3 py-2 border border-[var(--av-border)] rounded-lg" /></label>
               </div>
             </div>
           ))}

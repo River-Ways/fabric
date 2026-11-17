@@ -69,8 +69,8 @@ export default function BrandingSettings() {
   if (loading) {
     return (
       <div className="animate-pulse space-y-4">
-        <div className="h-8 bg-black/10 rounded w-48" />
-        <div className="h-64 bg-black/10 rounded" />
+        <div className="h-8 bg-[var(--av-surface-2)] rounded w-48" />
+        <div className="h-64 bg-[var(--av-surface-2)] rounded" />
       </div>
     )
   }
@@ -79,12 +79,12 @@ export default function BrandingSettings() {
     <div className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-medium text-black">Branding</h1>
-          <p className="text-sm text-black mt-0.5">Customize how your business appears</p>
+          <h1 className="text-xl font-medium text-[var(--av-text)]">Branding</h1>
+          <p className="text-sm text-[var(--av-text)] mt-0.5">Customize how your business appears</p>
         </div>
         <button
           onClick={handleReset}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm hover:bg-black/10"
+          className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm hover:bg-[var(--av-surface-2)]"
         >
           <RotateCcw size={14} />
           Reset
@@ -92,7 +92,7 @@ export default function BrandingSettings() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-white rounded-xl p-1 border border-black/[0.06] mb-6 w-fit">
+      <div className="flex gap-1 bg-[var(--av-surface-elevated)] rounded-xl p-1 border border-[var(--av-border)] mb-6 w-fit">
         {[
           { id: 'colors', label: 'Colors', icon: Palette },
           { id: 'logo', label: 'Logo', icon: Image },
@@ -107,7 +107,7 @@ export default function BrandingSettings() {
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition ${
                 activeTab === tab.id
                   ? 'avenize-gradient text-white'
-                  : 'text-black hover:text-black'
+                  : 'text-[var(--av-text)] hover:text-[var(--av-text)]'
               }`}
             >
               <Icon size={14} />
@@ -121,7 +121,7 @@ export default function BrandingSettings() {
       {activeTab === 'colors' && (
         <div className="space-y-6">
           {/* Preset Themes */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Quick Themes</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {PRESET_THEMES.map((theme) => (
@@ -131,7 +131,7 @@ export default function BrandingSettings() {
                   className={`p-4 rounded-xl border-2 transition ${
                     branding.primary_color === theme.primary
                       ? 'border-[var(--av-primary)]'
-                      : 'border-transparent bg-black/[0.02]'
+                      : 'border-transparent bg-[var(--av-surface-2)]'
                   }`}
                 >
                   <div className="flex gap-2 mb-2">
@@ -145,11 +145,11 @@ export default function BrandingSettings() {
           </div>
 
           {/* Custom Colors */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Custom Colors</h2>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-black block mb-1">Primary Color</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Primary Color</label>
                 <div className="flex gap-2">
                   <input
                     type="color"
@@ -164,11 +164,11 @@ export default function BrandingSettings() {
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-black mt-1">Used for buttons, links, highlights</p>
+                <p className="text-xs text-[var(--av-text)] mt-1">Used for buttons, links, highlights</p>
               </div>
 
               <div>
-                <label className="text-xs text-black block mb-1">Accent Color</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Accent Color</label>
                 <div className="flex gap-2">
                   <input
                     type="color"
@@ -183,11 +183,11 @@ export default function BrandingSettings() {
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-black mt-1">Used for secondary actions, badges</p>
+                <p className="text-xs text-[var(--av-text)] mt-1">Used for secondary actions, badges</p>
               </div>
 
               <div>
-                <label className="text-xs text-black block mb-1">Background</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Background</label>
                 <div className="flex gap-2">
                   <input
                     type="color"
@@ -205,7 +205,7 @@ export default function BrandingSettings() {
               </div>
 
               <div>
-                <label className="text-xs text-black block mb-1">Surface</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Surface</label>
                 <div className="flex gap-2">
                   <input
                     type="color"
@@ -225,11 +225,11 @@ export default function BrandingSettings() {
           </div>
 
           {/* Dark Mode Colors */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Dark Mode Colors</h2>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-black block mb-1">Primary (Dark)</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Primary (Dark)</label>
                 <div className="flex gap-2">
                   <input
                     type="color"
@@ -247,7 +247,7 @@ export default function BrandingSettings() {
               </div>
 
               <div>
-                <label className="text-xs text-black block mb-1">Background (Dark)</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Background (Dark)</label>
                 <div className="flex gap-2">
                   <input
                     type="color"
@@ -267,10 +267,10 @@ export default function BrandingSettings() {
           </div>
 
           {/* Preview */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Preview</h2>
             <div
-              className="rounded-xl p-6 border border-black/[0.06]"
+              className="rounded-xl p-6 border border-[var(--av-border)]"
               style={{ backgroundColor: branding.background_color }}
             >
               <div
@@ -318,7 +318,7 @@ export default function BrandingSettings() {
       {/* LOGO TAB */}
       {activeTab === 'logo' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Logo</h2>
             <div className="flex items-start gap-6">
               {/* Current Logo */}
@@ -351,7 +351,7 @@ export default function BrandingSettings() {
                     className="hidden"
                   />
                 </label>
-                <p className="text-xs text-black mt-2">Recommended: 200x200px, PNG or SVG</p>
+                <p className="text-xs text-[var(--av-text)] mt-2">Recommended: 200x200px, PNG or SVG</p>
                 <button
                   onClick={() => updateBranding({ logo_url: null })}
                   className="text-xs text-[var(--av-danger)] mt-2 hover:underline"
@@ -363,26 +363,26 @@ export default function BrandingSettings() {
           </div>
 
           {/* Business Name */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Display Name</h2>
             <div className="space-y-4">
               <div>
-                <label className="text-xs text-black block mb-1">Custom Name</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Custom Name</label>
                 <input
                   value={branding.custom_name || ''}
                   onChange={(e) => updateBranding({ custom_name: e.target.value || null })}
                   placeholder="Avenize"
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
-                <p className="text-xs text-black mt-1">Replace "Avenize" in the sidebar</p>
+                <p className="text-xs text-[var(--av-text)] mt-1">Replace "Avenize" in the sidebar</p>
               </div>
               <div>
-                <label className="text-xs text-black block mb-1">Tagline</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">Tagline</label>
                 <input
                   value={branding.custom_tagline || ''}
                   onChange={(e) => updateBranding({ custom_tagline: e.target.value || null })}
                   placeholder="Your Business OS"
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
               </div>
             </div>
@@ -394,7 +394,7 @@ export default function BrandingSettings() {
       {activeTab === 'theme' && (
         <div className="space-y-6">
           {/* Theme Mode */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Appearance</h2>
             <div className="grid grid-cols-3 gap-3">
               {[
@@ -410,7 +410,7 @@ export default function BrandingSettings() {
                     className={`p-4 rounded-xl border-2 transition flex flex-col items-center gap-2 ${
                       branding.theme_mode === option.value
                         ? 'border-[var(--av-primary)] avenize-gradient bg-opacity-10'
-                        : 'border-transparent bg-black/[0.02]'
+                        : 'border-transparent bg-[var(--av-surface-2)]'
                     }`}
                   >
                     <Icon size={24} className={branding.theme_mode === option.value ? 'text-[var(--av-primary)]' : ''} />
@@ -422,7 +422,7 @@ export default function BrandingSettings() {
           </div>
 
           {/* Border Radius */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Corner Radius</h2>
             <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
               {RADIUS_OPTIONS.map((option) => (
@@ -432,7 +432,7 @@ export default function BrandingSettings() {
                   className={`p-3 rounded-xl border-2 transition ${
                     branding.border_radius === option.value
                       ? 'border-[var(--av-primary)]'
-                      : 'border-transparent bg-black/[0.02]'
+                      : 'border-transparent bg-[var(--av-surface-2)]'
                   }`}
                 >
                   <div
@@ -446,12 +446,12 @@ export default function BrandingSettings() {
           </div>
 
           {/* Font */}
-          <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
             <h2 className="text-sm font-medium mb-4">Font</h2>
             <select
               value={branding.font_family}
               onChange={(e) => updateBranding({ font_family: e.target.value as any })}
-              className="w-full px-4 py-3 rounded-xl border border-black/10"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
             >
               {FONT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -463,9 +463,9 @@ export default function BrandingSettings() {
 
       {/* SOCIAL TAB */}
       {activeTab === 'social' && (
-        <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
+        <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
           <h2 className="text-sm font-medium mb-4">Social Links</h2>
-          <p className="text-xs text-black mb-6">These appear in your public profile and footer</p>
+          <p className="text-xs text-[var(--av-text)] mb-6">These appear in your public profile and footer</p>
           <div className="space-y-4">
             {[
               { key: 'website_url', label: 'Website', placeholder: 'https://yoursite.com' },
@@ -475,12 +475,12 @@ export default function BrandingSettings() {
               { key: 'instagram_url', label: 'Instagram', placeholder: 'https://instagram.com/yoursite' },
             ].map((field) => (
               <div key={field.key}>
-                <label className="text-xs text-black block mb-1">{field.label}</label>
+                <label className="text-xs text-[var(--av-text)] block mb-1">{field.label}</label>
                 <input
                   value={(branding as any)[field.key] || ''}
                   onChange={(e) => updateBranding({ [field.key]: e.target.value || null })}
                   placeholder={field.placeholder}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
               </div>
             ))}

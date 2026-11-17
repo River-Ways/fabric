@@ -44,7 +44,7 @@ export default function ControlAuditHub() {
       <div className="flex flex-wrap gap-1 mb-5 bg-[var(--av-surface)] p-1 rounded-xl">
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === t.key ? 'bg-white text-[var(--av-primary)] shadow-[var(--av-elevation-1)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === t.key ? 'bg-[var(--av-surface-elevated)] text-[var(--av-primary)] shadow-[var(--av-elevation-1)]' : 'text-[var(--av-text-secondary)] hover:text-[var(--av-text)]'}`}>
             <t.icon size={16} /> {t.label}
           </button>
         ))}
@@ -99,7 +99,7 @@ function AuditTab({ bid }: { bid?: string }) {
       ) : (
         <div className="space-y-2">
           {findings.map(f => (
-            <div key={f.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+            <div key={f.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-[var(--av-text)]">{f.title}</span>
                 <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full"
@@ -161,13 +161,13 @@ function ReconTab({ bid }: { bid?: string }) {
       <div className="flex flex-wrap gap-2">
         {CHECKS.map(c => (
           <button key={c.key} onClick={() => runCheck(c.key)} disabled={runningCheck === c.key}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white border border-[var(--av-border)] rounded-lg text-sm hover:border-[var(--av-primary)] disabled:opacity-50">
+            className="flex items-center gap-1.5 px-3 py-2 bg-[var(--av-surface-elevated)] border border-[var(--av-border)] rounded-lg text-sm hover:border-[var(--av-primary)] disabled:opacity-50">
             {runningCheck === c.key ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} {c.label}
           </button>
         ))}
       </div>
       {runs.length > 0 && (
-        <div className="rounded-xl bg-white shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
+        <div className="rounded-xl bg-[var(--av-surface-elevated)] shadow-[var(--av-elevation-1)] divide-y divide-[var(--av-border)]">
           {runs.map(r => (
             <div key={r.id} className="px-4 py-3 flex items-center justify-between">
               <div>
@@ -234,7 +234,7 @@ function IncidentsTab({ bid }: { bid?: string }) {
       {incidents.length === 0 ? <Empty text="No incidents recorded." /> : incidents.map(i => {
         const idx = STAGES.indexOf(i.status)
         return (
-          <div key={i.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+          <div key={i.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
             <div className="flex items-center justify-between mb-2">
               <span className="font-medium text-[var(--av-text)]">{i.title}</span>
               <span className="text-xs text-[var(--av-text-tertiary)]">{formatDateTime(new Date(i.detected_at))}</span>
@@ -279,7 +279,7 @@ function AnomaliesTab({ bid }: { bid?: string }) {
         Monitors unusual transaction volume, API activity, permission changes, payroll changes, exports and autonomous actions. Critical anomalies can trip the AI circuit breaker.
       </div>
       {events.length === 0 ? <Empty text="No anomalies detected." /> : events.map(e => (
-        <div key={e.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+        <div key={e.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
           <div className="flex items-center justify-between">
             <span className="font-medium text-[var(--av-text)] capitalize">{e.anomaly_type.replace(/_/g,' ')}</span>
             <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full" style={{ backgroundColor: e.severity === 'critical' ? 'rgba(234,67,53,0.15)' : 'rgba(251,188,5,0.15)', color: e.severity === 'critical' ? 'var(--av-error)' : 'var(--av-warning)' }}>{e.severity}</span>
@@ -315,7 +315,7 @@ function FlagsTab({ bid }: { bid?: string }) {
         Tenant-specific rollout, beta features, gradual deployment and emergency shutdown. All flags are opt-in and reversible.
       </div>
       {flags.length === 0 ? <Empty text="No feature flags configured." /> : flags.map(f => (
-        <div key={f.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)] flex items-center justify-between">
+        <div key={f.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)] flex items-center justify-between">
           <div>
             <div className="font-medium text-[var(--av-text)]">{f.flag_key}</div>
             <div className="text-xs text-[var(--av-text-tertiary)]">{f.description || '—'} · rollout {f.rollout_pct}%</div>
@@ -352,7 +352,7 @@ function DriftTab({ bid }: { bid?: string }) {
         Process drift compares designed workflows with actual execution and detects repeated shadow processes. Automation drift validates automations against current roles, policies and org structure.
       </div>
       {findings.length === 0 ? <Empty text="No drift findings. Avenize compares what's designed against what actually happens." /> : findings.map(f => (
-        <div key={f.id} className="rounded-xl bg-white p-4 shadow-[var(--av-elevation-1)]">
+        <div key={f.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-elevation-1)]">
           <div className="flex items-center justify-between">
             <span className="font-medium text-[var(--av-text)] capitalize">{f.drift_type.replace(/_/g,' ')}</span>
             <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-[var(--av-warning)]/15 text-[var(--av-warning)]">{f.severity}</span>
@@ -367,4 +367,4 @@ function DriftTab({ bid }: { bid?: string }) {
 }
 
 function Loading() { return <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div> }
-function Empty({ text }: { text: string }) { return <div className="rounded-xl bg-white p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{text}</div> }
+function Empty({ text }: { text: string }) { return <div className="rounded-xl bg-[var(--av-surface-elevated)] p-6 text-center text-sm text-[var(--av-text-tertiary)] shadow-[var(--av-elevation-1)]">{text}</div> }

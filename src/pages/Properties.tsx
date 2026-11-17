@@ -282,7 +282,7 @@ export default function PropertiesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--av-surface-2)]">
       {/* Header */}
       <div className="bg-[var(--av-surface)] border-b border-[var(--av-border)] px-6 py-4">
         <div className="flex items-center justify-between">
@@ -394,13 +394,13 @@ export default function PropertiesPage() {
             <div className="flex border border-[var(--av-border)] rounded-lg overflow-hidden">
               <button aria-label="Grid view"
                 onClick={() => setViewMode('grid')}
-                className={`px-3 py-2 ${viewMode === 'grid' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-gray-50'}`}
+                className={`px-3 py-2 ${viewMode === 'grid' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]'}`}
               >
                 <Grid className="w-4 h-4" />
               </button>
               <button aria-label="List view"
                 onClick={() => setViewMode('list')}
-                className={`px-3 py-2 ${viewMode === 'list' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-gray-50'}`}
+                className={`px-3 py-2 ${viewMode === 'list' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]'}`}
               >
                 <List className="w-4 h-4" />
               </button>
@@ -505,7 +505,7 @@ export default function PropertiesPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 border-t border-[var(--av-border)]">
                     <button
                       onClick={() => setSelectedProperty(property)}
-                      className="flex-1 px-3 py-2 text-sm text-[var(--av-text-muted)] hover:bg-gray-50 rounded-lg"
+                      className="flex-1 px-3 py-2 text-sm text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)] rounded-lg"
                     >
                       View
                     </button>
@@ -535,7 +535,7 @@ export default function PropertiesPage() {
         ) : (
           <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] overflow-hidden">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-[var(--av-border)]">
+              <thead className="bg-[var(--av-surface-2)] border-b border-[var(--av-border)]">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Property</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-muted)] uppercase">Type</th>
@@ -547,7 +547,7 @@ export default function PropertiesPage() {
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {filteredProperties.map((property) => (
-                  <tr key={property.id} className="hover:bg-gray-50">
+                  <tr key={property.id} className="hover:bg-[var(--av-surface-2)]">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded bg-[var(--av-surface-2)] flex items-center justify-center">
@@ -616,7 +616,7 @@ export default function PropertiesPage() {
 
       {/* Property Detail Modal */}
       {selectedProperty && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-[var(--av-surface-2)]0 flex items-center justify-center z-50 p-4">
           <div className="bg-[var(--av-surface-elevated)] rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-[var(--av-border)] flex items-center justify-between">
               <h2 className="text-lg font-semibold">{selectedProperty.title}</h2>
@@ -663,28 +663,28 @@ export default function PropertiesPage() {
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {selectedProperty.bedrooms && (
-                    <div className="bg-gray-50 rounded-lg p-3 text-center">
+                    <div className="bg-[var(--av-surface-2)] rounded-lg p-3 text-center">
                       <Bed className="w-6 h-6 text-[var(--av-text-disabled)] mx-auto" />
                       <p className="text-lg font-bold text-[var(--av-text)]">{selectedProperty.bedrooms}</p>
                       <p className="text-xs text-[var(--av-text-muted)]">Bedrooms</p>
                     </div>
                   )}
                   {selectedProperty.bathrooms && (
-                    <div className="bg-gray-50 rounded-lg p-3 text-center">
+                    <div className="bg-[var(--av-surface-2)] rounded-lg p-3 text-center">
                       <Bath className="w-6 h-6 text-[var(--av-text-disabled)] mx-auto" />
                       <p className="text-lg font-bold text-[var(--av-text)]">{selectedProperty.bathrooms}</p>
                       <p className="text-xs text-[var(--av-text-muted)]">Bathrooms</p>
                     </div>
                   )}
                   {selectedProperty.total_area_sqm && (
-                    <div className="bg-gray-50 rounded-lg p-3 text-center">
+                    <div className="bg-[var(--av-surface-2)] rounded-lg p-3 text-center">
                       <Home className="w-6 h-6 text-[var(--av-text-disabled)] mx-auto" />
                       <p className="text-lg font-bold text-[var(--av-text)]">{selectedProperty.total_area_sqm}m²</p>
                       <p className="text-xs text-[var(--av-text-muted)]">Area</p>
                     </div>
                   )}
                   {selectedProperty.furnished && (
-                    <div className="bg-gray-50 rounded-lg p-3 text-center">
+                    <div className="bg-[var(--av-surface-2)] rounded-lg p-3 text-center">
                       <CheckCircle2 className="w-6 h-6 text-[var(--av-success)] mx-auto" />
                       <p className="text-sm font-medium text-[var(--av-text)]">Furnished</p>
                     </div>
@@ -723,7 +723,7 @@ export default function PropertiesPage() {
 
       {/* Add/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-[var(--av-surface-2)]0 flex items-center justify-center z-50 p-4">
           <div className="bg-[var(--av-surface-elevated)] rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="text-lg font-semibold">
@@ -899,7 +899,7 @@ export default function PropertiesPage() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-gray-50"
+                  className="px-4 py-2 border border-[var(--av-border)] rounded-lg text-sm hover:bg-[var(--av-surface-2)]"
                 >
                   Cancel
                 </button>

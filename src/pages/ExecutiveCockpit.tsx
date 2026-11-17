@@ -1012,7 +1012,7 @@ function GoalsRow({ lens }: { lens: Lens }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {goals[lens].map(g => (
-          <Link key={g.to} to={g.to} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-sm text-[var(--av-text)] shadow-[var(--av-shadow-sm)] hover:shadow-[var(--av-shadow-md)] transition-shadow">
+          <Link key={g.to} to={g.to} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-surface-elevated)] text-sm text-[var(--av-text)] shadow-[var(--av-shadow-sm)] hover:shadow-[var(--av-shadow-md)] transition-shadow">
             {g.label} <ArrowRight size={12} className="text-[var(--av-text-muted)]" />
           </Link>
         ))}

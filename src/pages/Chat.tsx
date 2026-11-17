@@ -517,7 +517,7 @@ export default function Chat() {
         </div>
       ) : (
         // No channel selected
-        <div className="flex-1 flex items-center justify-center bg-[#F8F9FA]">
+        <div className="flex-1 flex items-center justify-center bg-[var(--av-surface-2)]">
           <div className="text-center">
             <Hash size={64} className="mx-auto mb-4 text-[var(--av-text)]/40" />
             <h2 className="text-lg font-medium text-[var(--av-text)]">Welcome to Avenize Chat</h2>

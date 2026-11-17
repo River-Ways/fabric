@@ -177,7 +177,7 @@ export default function RoleSettings() {
 
   return (
     <div className="pb-20">
-      <h1 className="text-xl font-medium text-black mb-6">Team Roles</h1>
+      <h1 className="text-xl font-medium text-[var(--av-text)] mb-6">Team Roles</h1>
 
       {/* Info Banner */}
       <div className="bg-[var(--av-primary-soft)] border border-[var(--av-primary)]/30 rounded-xl p-4 mb-6">
@@ -194,7 +194,7 @@ export default function RoleSettings() {
       </div>
 
       {/* New Role Form */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-6">
         {showNewForm ? (
           <div className="flex items-center gap-3">
             <input
@@ -202,7 +202,7 @@ export default function RoleSettings() {
               value={newRoleName}
               onChange={(e) => setNewRoleName(e.target.value)}
               placeholder="Role name (e.g., Customer Success)"
-              className="flex-1 px-3 py-2 border border-black/[0.1] rounded-lg text-sm"
+              className="flex-1 px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm"
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && createRole()}
             />
@@ -215,7 +215,7 @@ export default function RoleSettings() {
             </button>
             <button
               onClick={() => { setShowNewForm(false); setNewRoleName(''); }}
-              className="p-2 hover:bg-black/[0.05] rounded-lg"
+              className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg"
             >
               <X size={18} />
             </button>
@@ -233,20 +233,20 @@ export default function RoleSettings() {
 
       {/* Roles List */}
       {loading ? (
-        <div className="text-center py-12 text-black">Loading roles...</div>
+        <div className="text-center py-12 text-[var(--av-text)]">Loading roles...</div>
       ) : roles.length === 0 ? (
         <div className="text-center py-12">
-          <Users size={48} className="mx-auto text-black/50 mb-4" />
-          <p className="text-black">No roles configured</p>
-          <p className="text-sm text-black mt-1">Add roles to manage tool access</p>
+          <Users size={48} className="mx-auto text-[var(--av-text-secondary)] mb-4" />
+          <p className="text-[var(--av-text)]">No roles configured</p>
+          <p className="text-sm text-[var(--av-text)] mt-1">Add roles to manage tool access</p>
         </div>
       ) : (
         <div className="space-y-4">
           {roles.map((role) => (
-            <div key={role.id} className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
+            <div key={role.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
               {/* Role Header */}
               <div 
-                className="p-4 flex items-center justify-between cursor-pointer hover:bg-black/10"
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-[var(--av-surface-2)]"
                 onClick={() => setExpandedRole(expandedRole === role.id ? null : role.id)}
               >
                 <div className="flex items-center gap-3">
@@ -257,10 +257,10 @@ export default function RoleSettings() {
                     <div className="flex items-center gap-2">
                       <p className="font-medium">{role.name}</p>
                       {role.is_default && (
-                        <span className="px-2 py-0.5 rounded-full bg-white text-black text-xs">Default</span>
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--av-surface-elevated)] text-[var(--av-text)] text-xs">Default</span>
                       )}
                     </div>
-                    <p className="text-sm text-black">{role.tools.length} tools assigned</p>
+                    <p className="text-sm text-[var(--av-text)]">{role.tools.length} tools assigned</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -273,21 +273,21 @@ export default function RoleSettings() {
                   </button>
                   <ChevronRight 
                     size={20} 
-                    className={`text-black transition-transform ${expandedRole === role.id ? 'rotate-90' : ''}`}
+                    className={`text-[var(--av-text)] transition-transform ${expandedRole === role.id ? 'rotate-90' : ''}`}
                   />
                 </div>
               </div>
 
               {/* Tool Grid (expandable) */}
               {expandedRole === role.id && (
-                <div className="border-t border-black/[0.06] p-4 bg-white">
-                  <p className="text-sm font-medium text-black/70 mb-4">
+                <div className="border-t border-[var(--av-border)] p-4 bg-[var(--av-surface-elevated)]">
+                  <p className="text-sm font-medium text-[var(--av-text-secondary)] mb-4">
                     Check the tools this role can access:
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {TOOL_CATEGORIES.map((category) => (
-                      <div key={category.key} className="bg-white rounded-xl p-3">
-                        <p className="text-xs font-medium text-black uppercase tracking-wide mb-2">
+                      <div key={category.key} className="bg-[var(--av-surface-elevated)] rounded-xl p-3">
+                        <p className="text-xs font-medium text-[var(--av-text)] uppercase tracking-wide mb-2">
                           {category.label}
                         </p>
                         <div className="space-y-2">
@@ -297,14 +297,14 @@ export default function RoleSettings() {
                             return (
                               <label
                                 key={toolKey}
-                                className="flex items-center gap-2 cursor-pointer hover:bg-black/10 p-1 rounded"
+                                className="flex items-center gap-2 cursor-pointer hover:bg-[var(--av-surface-2)] p-1 rounded"
                               >
                                 <input
                                   type="checkbox"
                                   checked={hasTool}
                                   onChange={() => toggleTool(role.id, toolKey, role.tools)}
                                   disabled={saving}
-                                  className="w-4 h-4 rounded border-black/20 text-[var(--av-primary)] focus:ring-[var(--av-primary)]"
+                                  className="w-4 h-4 rounded border-[var(--av-border)] text-[var(--av-primary)] focus:ring-[var(--av-primary)]"
                                 />
                                 <span className="text-sm">{tool?.label || toolKey}</span>
                               </label>
@@ -322,7 +322,7 @@ export default function RoleSettings() {
       )}
 
       {/* §7.3: Approval threshold configuration — per-business, never global. */}
-      <div className="mt-6 p-5 bg-white rounded-2xl">
+      <div className="mt-6 p-5 bg-[var(--av-surface-elevated)] rounded-2xl">
         <div className="flex items-center gap-2 mb-1">
           <ShieldCheck size={18} className="text-[#155BB4]" />
           <h3 className="text-base font-semibold text-[var(--av-text)]">Approval thresholds</h3>
@@ -376,8 +376,8 @@ export default function RoleSettings() {
       </div>
 
       {/* Help Text */}
-      <div className="mt-6 p-4 bg-white rounded-xl">
-        <p className="text-sm text-black/60">
+      <div className="mt-6 p-4 bg-[var(--av-surface-elevated)] rounded-xl">
+        <p className="text-sm text-[var(--av-text-secondary)]">
           <strong>How it works:</strong> Create roles like "Sales" or "Support", then assign tools to each role. 
           When you invite team members in People settings, you can assign one or more roles to them. 
           They'll see the combined set of tools from all their roles. Owners and admins always see all tools.

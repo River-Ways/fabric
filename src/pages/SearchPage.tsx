@@ -188,9 +188,9 @@ export default function SearchPage() {
   return (
     <div className="max-w-4xl mx-auto pb-20">
       {/* Search Header */}
-      <div className="sticky top-0 bg-white z-10 pb-4 mb-6">
+      <div className="sticky top-0 bg-[var(--av-surface-elevated)] z-10 pb-4 mb-6">
         <div className="relative">
-          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-black" />
+          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
           <input
             ref={inputRef}
             type="text"
@@ -200,32 +200,32 @@ export default function SearchPage() {
             onKeyDown={handleKeyDown}
             onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
             onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-            className="w-full pl-12 pr-12 py-4 rounded-2xl border border-black/10 text-lg focus:outline-none focus:border-[var(--av-primary, var(--av-primary))]"
+            className="w-full pl-12 pr-12 py-4 rounded-2xl border border-[var(--av-border)] text-lg focus:outline-none focus:border-[var(--av-primary, var(--av-primary))]"
             autoFocus
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-black/10"
+              className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-[var(--av-surface-2)]"
             >
-              <X size={20} className="text-black" />
+              <X size={20} className="text-[var(--av-text)]" />
             </button>
           )}
           
           {/* Keyboard Shortcuts Hint */}
-          <div className="absolute right-4 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-2 text-xs text-black">
-            <kbd className="px-1.5 py-0.5 bg-black/10 rounded border border-black/10">↑↓</kbd>
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-2 text-xs text-[var(--av-text)]">
+            <kbd className="px-1.5 py-0.5 bg-[var(--av-surface-2)] rounded border border-[var(--av-border)]">↑↓</kbd>
             <span>navigate</span>
-            <kbd className="px-1.5 py-0.5 bg-black/10 rounded border border-black/10 ml-2">↵</kbd>
+            <kbd className="px-1.5 py-0.5 bg-[var(--av-surface-2)] rounded border border-[var(--av-border)] ml-2">↵</kbd>
             <span>select</span>
           </div>
         </div>
 
         {/* Autocomplete Suggestions */}
         {showSuggestions && suggestions.length > 0 && (
-          <div className="absolute left-0 right-0 mt-2 bg-white rounded-xl shadow-xl overflow-hidden">
+          <div className="absolute left-0 right-0 mt-2 bg-[var(--av-surface-elevated)] rounded-xl shadow-xl overflow-hidden">
             <div className="p-2">
-              <div className="text-xs text-black px-2 py-1 flex items-center gap-1">
+              <div className="text-xs text-[var(--av-text)] px-2 py-1 flex items-center gap-1">
                 <Sparkles size={10} />
                 Suggestions
               </div>
@@ -239,12 +239,12 @@ export default function SearchPage() {
                       handleSearch(suggestion.text)
                     }}
                     className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition ${
-                      selectedIndex === idx ? 'bg-[var(--av-primary, var(--av-primary))]/10 text-[var(--av-primary, var(--av-primary))]' : 'hover:bg-black/10'
+                      selectedIndex === idx ? 'bg-[var(--av-primary, var(--av-primary))]/10 text-[var(--av-primary, var(--av-primary))]' : 'hover:bg-[var(--av-surface-2)]'
                     }`}
                   >
-                    <Icon size={16} className="text-black" />
+                    <Icon size={16} className="text-[var(--av-text)]" />
                     <span className="flex-1 truncate">{suggestion.text}</span>
-                    <CornerDownLeft size={14} className="text-black" />
+                    <CornerDownLeft size={14} className="text-[var(--av-text)]" />
                   </button>
                 )
               })}
@@ -255,7 +255,7 @@ export default function SearchPage() {
         {/* Entity Filters */}
         {results.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-3">
-            <span className="text-sm text-black py-1">Filter:</span>
+            <span className="text-sm text-[var(--av-text)] py-1">Filter:</span>
             {entityTypes.map(type => {
               const isActive = entityFilter.includes(type)
               const Icon = ENTITY_ICONS[type] || FileText
@@ -270,7 +270,7 @@ export default function SearchPage() {
                   className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-sm transition ${
                     isActive 
                       ? 'bg-[var(--av-primary, var(--av-primary))] text-white' 
-                      : 'bg-black/10 text-black/60 hover:bg-black/10'
+                      : 'bg-[var(--av-surface-2)] text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)]'
                   }`}
                 >
                   <Icon size={12} />
@@ -295,12 +295,12 @@ export default function SearchPage() {
         <div className="space-y-3">
           {/* Result Actions */}
           <div className="flex items-center justify-between">
-            <span className="text-sm text-black">
+            <span className="text-sm text-[var(--av-text)]">
               {results.length} results{entityFilter.length > 0 && ` in ${entityFilter.join(', ')}`}
             </span>
             <button
               onClick={() => setShowSaveModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/10 text-sm hover:bg-black/10"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--av-surface-2)] text-sm hover:bg-[var(--av-surface-2)]"
             >
               <Bookmark size={14} />
               Save Search
@@ -310,7 +310,7 @@ export default function SearchPage() {
           {/* Results List */}
           {results.map((result, idx) => {
             const Icon = ENTITY_ICONS[result.entityType] || FileText
-            const colorClass = ENTITY_COLORS[result.entityType] || 'bg-white text-black'
+            const colorClass = ENTITY_COLORS[result.entityType] || 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
             const highlighted = highlightMatch(result.title, query)
 
             return (
@@ -321,7 +321,7 @@ export default function SearchPage() {
                 className={`w-full p-4 rounded-xl border transition text-left ${
                   selectedIndex === suggestions.length + idx 
                     ? 'border-[var(--av-primary, var(--av-primary))] bg-[var(--av-primary, var(--av-primary))]/5 shadow-md' 
-                    : 'border-black/[0.06] hover:border-[var(--av-primary, var(--av-primary))] hover:shadow-lg'
+                    : 'border-[var(--av-border)] hover:border-[var(--av-primary, var(--av-primary))] hover:shadow-lg'
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -330,7 +330,7 @@ export default function SearchPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs px-2 py-0.5 rounded bg-black/10 text-black uppercase">
+                      <span className="text-xs px-2 py-0.5 rounded bg-[var(--av-surface-2)] text-[var(--av-text)] uppercase">
                         {result.entityType}
                       </span>
                       {result.rank > 0.8 && (
@@ -351,11 +351,11 @@ export default function SearchPage() {
                         result.title
                       )}
                     </div>
-                    <div className="text-sm text-black line-clamp-2 mt-1">
+                    <div className="text-sm text-[var(--av-text)] line-clamp-2 mt-1">
                       {result.content?.slice(0, 150)}...
                     </div>
                   </div>
-                  <ChevronRight size={16} className="text-black shrink-0 mt-3" />
+                  <ChevronRight size={16} className="text-[var(--av-text)] shrink-0 mt-3" />
                 </div>
               </button>
             )
@@ -372,7 +372,7 @@ export default function SearchPage() {
           {/* Saved Searches */}
           {savedSearches.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-black mb-3 flex items-center gap-2">
+              <h3 className="text-sm font-medium text-[var(--av-text)] mb-3 flex items-center gap-2">
                 <Bookmark size={14} />
                 Saved Searches
               </h3>
@@ -381,15 +381,15 @@ export default function SearchPage() {
                   <button
                     key={saved.id}
                     onClick={() => loadSavedSearch(saved)}
-                    className="w-full p-3 rounded-xl bg-black/[0.02] hover:bg-black/[0.05] transition text-left flex items-center justify-between"
+                    className="w-full p-3 rounded-xl bg-[var(--av-surface-2)] hover:bg-[var(--av-surface-2)] transition text-left flex items-center justify-between"
                   >
                     <div>
                       <div className="font-medium">{saved.name}</div>
-                      <div className="text-xs text-black">
+                      <div className="text-xs text-[var(--av-text)]">
                         Used {saved.use_count} times
                       </div>
                     </div>
-                    <Tag size={14} className="text-black" />
+                    <Tag size={14} className="text-[var(--av-text)]" />
                   </button>
                 ))}
               </div>
@@ -399,7 +399,7 @@ export default function SearchPage() {
           {/* Recent Searches */}
           {recentSearches.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-black mb-3 flex items-center gap-2">
+              <h3 className="text-sm font-medium text-[var(--av-text)] mb-3 flex items-center gap-2">
                 <Clock size={14} />
                 Recent Searches
               </h3>
@@ -408,7 +408,7 @@ export default function SearchPage() {
                   <button
                     key={i}
                     onClick={() => setQuery(term)}
-                    className="px-3 py-1.5 rounded-full bg-black/[0.02] hover:bg-black/[0.05] text-sm transition"
+                    className="px-3 py-1.5 rounded-full bg-[var(--av-surface-2)] hover:bg-[var(--av-surface-2)] text-sm transition"
                   >
                     {term}
                   </button>
@@ -419,7 +419,7 @@ export default function SearchPage() {
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-sm font-medium text-black mb-3">Quick Access</h3>
+            <h3 className="text-sm font-medium text-[var(--av-text)] mb-3">Quick Access</h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
                 { icon: User, label: 'Contacts', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]500' },
@@ -459,21 +459,21 @@ export default function SearchPage() {
 
       {/* Save Search Modal */}
       {showSaveModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+        <div className="fixed inset-0 z-50 bg-[var(--av-surface-2)] flex items-center justify-center p-4">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-2xl w-full max-w-sm p-6">
             <h2 className="text-lg font-bold mb-4">Save Search</h2>
             <input
               type="text"
               placeholder="Search name..."
               value={saveName}
               onChange={(e) => setSaveName(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-black/10 mb-4"
+              className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] mb-4"
               autoFocus
             />
             <div className="flex gap-3">
               <button
                 onClick={() => setShowSaveModal(false)}
-                className="flex-1 px-4 py-3 rounded-xl border border-black/10 font-medium"
+                className="flex-1 px-4 py-3 rounded-xl border border-[var(--av-border)] font-medium"
               >
                 Cancel
               </button>

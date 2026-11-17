@@ -81,8 +81,8 @@ export default function Equipment() {
     <div className="pb-20">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-black">Equipment & Maintenance</h1>
-          <p className="text-sm text-black">Track assets and maintenance schedules</p>
+          <h1 className="text-xl font-semibold text-[var(--av-text)]">Equipment & Maintenance</h1>
+          <p className="text-sm text-[var(--av-text)]">Track assets and maintenance schedules</p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
@@ -92,7 +92,7 @@ export default function Equipment() {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="rounded-2xl p-4 text-white text-center">
           <CheckCircle2 size={24} className="mx-auto mb-1" />
           <div className="text-2xl font-bold">{operationalCount}</div>
@@ -111,19 +111,19 @@ export default function Equipment() {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-6 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-6 space-y-3">
           <input
             type="text"
             placeholder="Equipment Name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <select
             value={form.equipment_type}
             onChange={(e) => setForm({ ...form, equipment_type: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
           >
             <option value="general">General</option>
             <option value="machinery">Machinery</option>
@@ -137,14 +137,14 @@ export default function Equipment() {
               placeholder="Serial Number"
               value={form.serial_number}
               onChange={(e) => setForm({ ...form, serial_number: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Location"
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
           </div>
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary)] text-white">
@@ -154,17 +154,17 @@ export default function Equipment() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-black" /></div>
+        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : equipment.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-black/[0.06]">
-          <Wrench size={48} className="mx-auto text-black/50 mb-3" />
-          <p className="text-black">No equipment registered</p>
-          <p className="text-sm text-black mt-1">Add your first piece of equipment</p>
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
+          <Wrench size={48} className="mx-auto text-[var(--av-text-secondary)] mb-3" />
+          <p className="text-[var(--av-text)]">No equipment registered</p>
+          <p className="text-sm text-[var(--av-text)] mt-1">Add your first piece of equipment</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {equipment.map((item) => (
-            <div key={item.id} className="bg-white rounded-2xl border border-black/[0.06] p-4">
+            <div key={item.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
@@ -180,30 +180,30 @@ export default function Equipment() {
                   </div>
                   <div>
                     <h3 className="font-medium">{item.name}</h3>
-                    <p className="text-sm text-black capitalize">{item.equipment_type}</p>
+                    <p className="text-sm text-[var(--av-text)] capitalize">{item.equipment_type}</p>
                   </div>
                 </div>
                 <span className={`text-xs px-3 py-1 rounded-full capitalize ${
                   item.status === 'operational' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                   item.status === 'maintenance' ? 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]' :
                   item.status === 'broken' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
-                  'bg-white text-black'
+                  'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
                 }`}>
                   {item.status}
                 </span>
               </div>
               {item.serial_number && (
-                <div className="text-sm text-black mb-2">
+                <div className="text-sm text-[var(--av-text)] mb-2">
                   <span className="font-medium">S/N:</span> {item.serial_number}
                 </div>
               )}
               {item.location && (
-                <div className="text-sm text-black">
+                <div className="text-sm text-[var(--av-text)]">
                   <span className="font-medium">Location:</span> {item.location}
                 </div>
               )}
               {item.warranty_expiry && (
-                <div className="flex items-center gap-2 mt-3 text-xs text-black">
+                <div className="flex items-center gap-2 mt-3 text-xs text-[var(--av-text)]">
                   <Calendar size={14} />
                   <span>Warranty: {formatDate(item.warranty_expiry)}</span>
                 </div>

@@ -18,22 +18,44 @@ import { consumePendingPostLoginDestination, persistPendingPostLoginDestination,
 const BRAND = {
   primary: 'var(--av-primary)',
   primaryHover: 'var(--av-primary-hover)',
-  primaryActive: '#2A5DB0',
-  primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
-  surface2: '#F1F3F4',
-  surfaceElevated: '#FFFFFF',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#5F6368',
-  border: '#E8EAED',
-  borderMedium: '#DADCE0',
+  primaryActive: 'var(--av-primary-hover)',
+  primarySoft: 'var(--av-primary-soft)',
+  surface: 'var(--av-surface-2)',
+  surface2: 'var(--av-surface)',
+  surfaceElevated: 'var(--av-surface-elevated)',
+  text: 'var(--av-text)',
+  textSecondary: 'var(--av-text-secondary)',
+  textMuted: 'var(--av-text-muted)',
+  border: 'var(--av-border)',
+  borderMedium: 'var(--av-border)',
   success: 'var(--av-success)',
   danger: 'var(--av-danger)',
-  dangerSoft: 'rgba(234, 67, 53, 0.08)',
+  dangerSoft: 'var(--av-danger-soft)',
 }
 
 const MOBILE_TAP_TARGET = '44px'
+
+function toUserFacingAuthError(error: unknown): string {
+  const message = error instanceof Error
+    ? error.message
+    : typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message?: unknown }).message ?? '')
+      : String(error ?? '')
+
+  if (/invalid login credentials|invalid_credentials|invalid_grant/i.test(message)) {
+    return 'Email or password is incorrect.'
+  }
+  if (/too many requests|rate limit|\\b429\\b/i.test(message)) {
+    return 'Too many sign-in attempts. Wait a moment and try again.'
+  }
+  if (/provider.*not enabled|unsupported provider/i.test(message)) {
+    return 'This sign-in provider is unavailable. Use your email and password instead.'
+  }
+  if (/failed to fetch|fetch failed|network|econn|timeout|connection/i.test(message)) {
+    return "We couldn't reach the sign-in service. Check your connection and try again."
+  }
+  return 'Sign-in could not be completed. Please try again.'
+}
 
 export default function Login() {
   const navigate = useNavigate()
@@ -117,7 +139,7 @@ export default function Login() {
       if (!ok) setError('Passkey sign-in failed. Use your password instead.')
     } catch (e) {
       const msg = (e as Error)?.message || ''
-      if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
+      if (!/cancel|abort|notallowed/i.test(msg)) setError('Passkey sign-in could not be completed. Use your password instead.')
     } finally {
       setLoading(false)
     }
@@ -131,7 +153,7 @@ export default function Login() {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
+      setError(toUserFacingAuthError(error))
       setLoading(false)
       return
     }
@@ -163,7 +185,7 @@ export default function Login() {
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     })
     if (error) {
-      setError(error.message)
+      setError(toUserFacingAuthError(error))
       setOauthLoading(null)
     }
   }
@@ -180,8 +202,8 @@ export default function Login() {
         {mfaChallenge ? (
           <form onSubmit={handleMfaVerify} className="space-y-4 mb-4">
             <div>
-              <label className="text-sm font-medium block mb-2" style={{ color: BRAND.text }}>{useBackupCode ? 'Backup code' : 'Authentication code'}</label>
-              <input type="text" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.trim().slice(0, useBackupCode ? 20 : 6))} placeholder={useBackupCode ? 'XXXX-XXXX' : '000000'} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', textAlign: 'center', letterSpacing: useBackupCode ? '0.1em' : '0.4em', fontSize: useBackupCode ? '0.875rem' : '1.5rem' }} autoFocus autoComplete="one-time-code" inputMode={useBackupCode ? 'text' : 'numeric'} />
+              <label htmlFor="mfa-verification-code" className="text-sm font-medium block mb-2" style={{ color: BRAND.text }}>{useBackupCode ? 'Backup code' : 'Authentication code'}</label>
+              <input id="mfa-verification-code" type="text" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.trim().slice(0, useBackupCode ? 20 : 6))} placeholder={useBackupCode ? 'XXXX-XXXX' : '000000'} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', textAlign: 'center', letterSpacing: useBackupCode ? '0.1em' : '0.4em', fontSize: useBackupCode ? '0.875rem' : '1.5rem' }} autoFocus autoComplete="one-time-code" inputMode={useBackupCode ? 'text' : 'numeric'} />
               <p className="text-xs mt-2 text-center" style={{ color: BRAND.textSecondary }}>{useBackupCode ? 'Enter one of your saved backup codes' : 'Enter the 6-digit code from your authenticator app'}</p>
             </div>
             <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-white py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>

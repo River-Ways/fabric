@@ -116,7 +116,7 @@ export default function DataQuality() {
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : open.length === 0 ? (
-        <div className="rounded-2xl bg-white p-8 text-center shadow-[var(--av-shadow-sm)]">
+        <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-8 text-center shadow-[var(--av-shadow-sm)]">
           <CheckCircle2 size={32} className="mx-auto text-[var(--av-success)] mb-2" />
           <p className="text-sm text-[var(--av-text-muted)]">
             No data-quality issues detected. The data feeding your metrics and
@@ -132,7 +132,7 @@ export default function DataQuality() {
           </div>
           <div className="space-y-2">
             {open.map((f) => (
-              <div key={f.id} className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+              <div key={f.id} className="rounded-xl bg-[var(--av-surface-elevated)] p-4 shadow-[var(--av-shadow-sm)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -172,7 +172,7 @@ export default function DataQuality() {
 function Stat({ label, count, tone }: { label: string; count: number; tone: 'danger' | 'warn' | 'info' }) {
   const color = tone === 'danger' ? 'var(--av-danger)' : tone === 'warn' ? 'var(--av-warning)' : 'var(--av-info)'
   return (
-    <div className="rounded-xl bg-white p-3 shadow-[var(--av-shadow-sm)] text-center">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-3 shadow-[var(--av-shadow-sm)] text-center">
       <div className="text-2xl font-bold" style={{ color }}>{count}</div>
       <div className="text-[11px] text-[var(--av-text-muted)]">{label}</div>
     </div>

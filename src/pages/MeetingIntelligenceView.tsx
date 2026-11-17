@@ -14,16 +14,16 @@ import {
 
 const BRAND = {
   primary: 'var(--av-primary)',
-  primarySoft: 'rgba(21, 91, 180, 0.08)',
-  surface: '#FFFFFF',
-  surface2: '#F8F9FA',
+  primarySoft: 'var(--av-primary-soft)',
+  surface: 'var(--av-surface-elevated)',
+  surface2: 'var(--av-surface-2)',
   text: 'var(--av-text)',
   textSecondary: 'var(--av-text-secondary)',
-  textMuted: '#9AA0A6',
-  border: '#E8EAED',
-  success: '#157342',
-  danger: '#EA4335',
-  warning: '#B45309',
+  textMuted: 'var(--av-text-muted)',
+  border: 'var(--av-border)',
+  success: 'var(--av-success)',
+  danger: 'var(--av-danger)',
+  warning: 'var(--av-warning)',
 }
 
 const PRIORITY_COLOR: Record<string, string> = {
@@ -112,7 +112,7 @@ export default function MeetingIntelligenceView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface2 }}>
         <Loader2 className="animate-spin" size={32} style={{ color: BRAND.primary }} />
       </div>
     )
@@ -120,7 +120,7 @@ export default function MeetingIntelligenceView() {
 
   if (!intelligence) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface2 }}>
         <div className="text-center">
           <FileText size={48} className="mx-auto mb-3" style={{ color: BRAND.textMuted }} />
           <p className="text-sm" style={{ color: BRAND.textSecondary }}>
@@ -148,7 +148,7 @@ export default function MeetingIntelligenceView() {
   const hasActions = intelligence.actions.length > 0
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F8F9FA' }}>
+    <div className="min-h-screen" style={{ backgroundColor: BRAND.surface2 }}>
       <div className="max-w-5xl mx-auto p-4 md:p-6">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">

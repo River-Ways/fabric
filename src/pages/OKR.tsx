@@ -141,7 +141,7 @@ export default function OKRPage() {
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : objectives.length === 0 ? (
-        <div className="rounded-2xl bg-white p-10 text-center shadow-[var(--av-shadow-sm)]">
+        <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-10 text-center shadow-[var(--av-shadow-sm)]">
           <Target size={32} className="mx-auto text-[var(--av-text-muted)] mb-3" />
           <p className="text-sm text-[var(--av-text-secondary)]">
             No objectives yet. Create your first objective to start tracking what matters.
@@ -252,7 +252,7 @@ function KeyResultRow({ kr, onUpdate }: { kr: KeyResult; onUpdate: (patch: Parti
   const [val, setVal] = useState(String(kr.current_value ?? ''))
   const progTone = kr.progress >= 70 ? 'var(--av-success)' : kr.progress >= 40 ? 'var(--av-warning)' : 'var(--av-danger)'
   return (
-    <div className="rounded-xl bg-white p-3 border border-[var(--av-border)]">
+    <div className="rounded-xl bg-[var(--av-surface-elevated)] p-3 border border-[var(--av-border)]">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <p className="text-sm text-[var(--av-text)]">{kr.title}</p>
@@ -434,7 +434,7 @@ function Modal({ title, onClose, onSave, saving, children }: {
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-[var(--av-shadow-lg)] w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-[var(--av-shadow-lg)] w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-[var(--av-border)]">
           <h3 className="text-sm font-semibold text-[var(--av-text)]">{title}</h3>
           <button onClick={onClose} className="p-1 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-text)]"><X size={16} /></button>

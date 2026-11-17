@@ -1,7 +1,7 @@
 import { formatDate, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
@@ -37,11 +37,13 @@ const LEAVE_TYPES = [
   { value: 'vacation', label: 'Vacation', icon: Plane, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
   { value: 'sick', label: 'Sick Leave', icon: Heart, color: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' },
   { value: 'personal', label: 'Personal', icon: User, color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' },
-  { value: 'unpaid', label: 'Unpaid', icon: Clock, color: 'bg-white text-black' },
+  { value: 'unpaid', label: 'Unpaid', icon: Clock, color: 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]' },
 ]
 
 export default function TimeTracking() {
-  const { staff } = useAuth()
+  const { businessId, activeStaffId, activeRole, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
+  const canApproveTimesheets = activeRole === 'owner' || activeRole === 'admin' || activeRole === 'manager'
+  const requestIdRef = useRef(0)
   const { showToast } = useToast()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -91,81 +93,65 @@ export default function TimeTracking() {
   }
 
   async function loadData() {
-    if (!staff?.id) {
-      setLoadError('Sign in with an active staff profile to view time records.')
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = businessId
+    const targetStaffId = activeStaffId
+    if (!targetBusinessId || !targetStaffId) {
+      setActiveEntry(null)
+      setEntries([])
+      setSummaries([])
+      setTimesheet(null)
+      setLoadError(workspaceStaffError ?? 'Choose a workspace with a linked employee profile to view time records.')
       setLoading(false)
       return
     }
     setLoading(true)
     setLoadError(null)
-
     try {
-      // Check for active entry
-      const { data: active, error: activeError } = await supabase.rpc('get_active_time_entry')
+      const { data: active, error: activeError } = await supabase.from('time_entries').select('*')
+        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId).eq('status', 'active')
+        .order('start_time', { ascending: false }).limit(1).maybeSingle()
       if (activeError) throw activeError
-      if (active && active.length > 0) {
-        setActiveEntry(active[0] as TimeEntry)
-        const start = new Date(active[0].start_time).getTime()
-        setElapsed(Math.floor((Date.now() - start) / 1000))
+      if (requestId !== requestIdRef.current) return
+      if (active) {
+        setActiveEntry(active as TimeEntry)
+        setElapsed(Math.floor((Date.now() - new Date(active.start_time).getTime()) / 1000))
       } else {
         setActiveEntry(null)
         setElapsed(0)
       }
-
-      // Load entries for the week
       const startDate = weekStart.toISOString().split('T')[0]
-      const endDate = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-
-      const { data: entriesData, error: entriesError } = await supabase
-        .from('time_entries')
+      const endDate = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
+      const endExclusive = new Date(weekStart.getTime() + 7 * 86400000).toISOString()
+      const { data: entriesData, error: entriesError } = await supabase.from('time_entries')
         .select('*, task:tasks(title), project:projects(name)')
-        .eq('staff_id', staff?.id)
-        .gte('start_time', startDate)
-        .lte('start_time', endDate)
+        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId)
+        .gte('start_time', startDate).lt('start_time', endExclusive)
         .order('start_time', { ascending: false })
       if (entriesError) throw entriesError
-
-      // Replace the week slice even when it is empty; otherwise changing
-      // weeks can leave the previous week's entries visible as current data.
+      if (requestId !== requestIdRef.current) return
       setEntries((entriesData ?? []) as any[])
-
-      // Load daily summaries
-      const { data: summaryData, error: summaryError } = await supabase
-        .from('daily_time_summaries')
-        .select('*')
-        .eq('staff_id', staff?.id)
-        .gte('date', startDate)
-        .lte('date', endDate)
-        .order('date')
+      const { data: summaryData, error: summaryError } = await supabase.from('daily_time_summaries')
+        .select('*').eq('business_id', targetBusinessId).eq('staff_id', targetStaffId)
+        .gte('date', startDate).lte('date', endDate).order('date')
       if (summaryError) throw summaryError
-
-      if (summaryData) {
-        setSummaries(summaryData as DailySummary[])
-      }
-
-      // Load the week's timesheet (if any) so we can show its approval
-      // status and gate editing once submitted/approved.
+      if (requestId !== requestIdRef.current) return
+      setSummaries((summaryData ?? []) as DailySummary[])
       const ws = weekStart.toISOString().split('T')[0]
-      const { data: ts, error: timesheetError } = await supabase
-        .from('timesheets')
+      const { data: ts, error: timesheetError } = await supabase.from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
-        .eq('staff_id', staff?.id)
-        .eq('week_start', ws)
-        .maybeSingle()
+        .eq('business_id', targetBusinessId).eq('staff_id', targetStaffId).eq('week_start', ws).maybeSingle()
       if (timesheetError) throw timesheetError
+      if (requestId !== requestIdRef.current) return
       setTimesheet(ts as any)
     } catch (error) {
+      if (requestId !== requestIdRef.current) return
       console.error('Time tracking data could not be loaded:', error)
       setLoadError('Time entries, daily summaries or timesheet status could not be loaded. Existing records have been preserved.')
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current) setLoading(false)
     }
   }
-
-  useEffect(() => {
-    loadData()
-  }, [staff?.id, weekStart])
-
   // Timer effect
   useEffect(() => {
     if (!activeEntry) return
@@ -177,9 +163,14 @@ export default function TimeTracking() {
   }, [activeEntry])
 
   async function handleStart() {
+    if (!businessId || !activeStaffId) return
     setSaving(true)
     const { error } = await supabase.rpc('start_time_tracking', {
       p_description: 'Working...',
+      p_task_id: null,
+      p_project_id: null,
+      p_tags: [],
+      p_business_id: businessId,
     })
     if (error) {
       showToast('Failed to start', 'error')
@@ -191,8 +182,9 @@ export default function TimeTracking() {
   }
 
   async function handleStop() {
+    if (!businessId || !activeStaffId) return
     setSaving(true)
-    const { error } = await supabase.rpc('stop_time_tracking')
+    const { error } = await supabase.rpc('stop_time_tracking', { p_business_id: businessId })
     if (error) {
       showToast('Failed to stop', 'error')
     } else {
@@ -205,6 +197,7 @@ export default function TimeTracking() {
   }
 
   async function handleAddManual() {
+    if (!businessId || !activeStaffId) return
     setSaving(true)
     const startTime = `${manualForm.date}T${manualForm.startTime}:00`
     const endTime = `${manualForm.date}T${manualForm.endTime}:00`
@@ -214,6 +207,8 @@ export default function TimeTracking() {
       p_start_time: startTime,
       p_end_time: endTime,
       p_billable: manualForm.billable,
+      p_tags: [],
+      p_business_id: businessId,
     })
 
     if (error) {
@@ -227,6 +222,7 @@ export default function TimeTracking() {
   }
 
   async function handleRequestTimeOff() {
+    if (!businessId || !activeStaffId) return
     if (!timeOffForm.startDate || !timeOffForm.endDate) {
       showToast('Select dates', 'error')
       return
@@ -238,6 +234,7 @@ export default function TimeTracking() {
       p_start_date: timeOffForm.startDate,
       p_end_date: timeOffForm.endDate,
       p_reason: timeOffForm.reason || null,
+      p_business_id: businessId,
     })
 
     if (error) {
@@ -254,9 +251,9 @@ export default function TimeTracking() {
   // Uses the submit_timesheet RPC which flips status, recomputes totals,
   // links entries, and creates an approvals-engine request.
   async function submitWeek() {
-    if (!staff?.id) return
+    if (!businessId || !activeStaffId) return
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
-    if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
+    if (timesheet && !['draft', 'reopened'].includes(timesheet.status)) { showToast('This timesheet is not open for submission.', 'error'); return }
     setSubmitting(true)
     try {
       const ws = weekStart.toISOString().split('T')[0]
@@ -265,23 +262,15 @@ export default function TimeTracking() {
       const { data: ts, error: tsErr } = await supabase
         .from('timesheets')
         .upsert({
-          business_id: staff.business_id, staff_id: staff.id,
+          business_id: businessId, staff_id: activeStaffId,
           week_start: ws, week_end: we, status: 'draft',
         }, { onConflict: 'staff_id,week_start' })
         .select('id')
         .single()
       if (tsErr) throw tsErr
-      // Attach this week's entries to the timesheet so totals lock.
-      const { error: attachErr } = await supabase.from('time_entries')
-        .update({ timesheet_id: ts.id })
-        .eq('staff_id', staff.id)
-        .gte('start_time', ws)
-        .lte('start_time', we + 'T23:59:59')
-      // Submitting with unattached entries would lock a timesheet whose totals
-      // are wrong, so stop rather than proceed.
-      if (attachErr) throw attachErr
+      // The business-scoped submit RPC attaches entries and recomputes totals atomically.
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
-        p_timesheet_id: ts.id, p_submitter_id: staff.id,
+        p_timesheet_id: ts.id, p_submitter_id: activeStaffId, p_business_id: businessId,
       })
       if (rpcErr) throw rpcErr
       showToast('Week submitted for approval', 'success')
@@ -297,7 +286,7 @@ export default function TimeTracking() {
   // Manager-side approve/reject (the action handler in Approvals calls the
   // decide_timesheet RPC; this UI button is a convenience for managers).
   async function decideTimesheet(decision: 'approved' | 'rejected') {
-    if (!staff?.id || !timesheet) return
+    if (!businessId || !activeStaffId || !timesheet || !canApproveTimesheets) return
     const reason = decision === 'rejected'
       ? prompt('Reason for rejection?') || ''
       : ''
@@ -305,7 +294,7 @@ export default function TimeTracking() {
     try {
       const { error } = await supabase.rpc('decide_timesheet', {
         p_timesheet_id: timesheet.id, p_decision: decision,
-        p_approver_id: staff.id, p_reason: reason,
+        p_approver_id: activeStaffId, p_reason: reason, p_business_id: businessId,
       })
       if (error) throw error
       showToast(decision === 'approved' ? 'Timesheet approved' : 'Timesheet rejected', 'info')
@@ -332,18 +321,19 @@ export default function TimeTracking() {
   return (
     <EntitlementGate feature="time_tracking" modal={true}>
     <div className="pb-20">
+      {!workspaceStaffLoading && (!activeStaffId || workspaceStaffError) && <AvenizeState kind="partial" compact title="Employee profile needed" description={workspaceStaffError ?? 'Link your employee profile to this workspace to view your time records.'} />}
       <AvenizePageHeader title="Time Tracking" description="Track your work hours and request time off">
         <div className="flex gap-2">
           <button
-            onClick={() => setShowManualModal(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
+            onClick={() => setShowManualModal(true)} disabled={!activeStaffId || !businessId}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <Plus size={14} />
             Manual
           </button>
           <button
-            onClick={() => setShowTimeOffModal(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-black/10 text-sm"
+            onClick={() => setShowTimeOffModal(true)} disabled={!activeStaffId || !businessId}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--av-border)] text-sm"
           >
             <Calendar size={14} />
             Time Off
@@ -352,16 +342,15 @@ export default function TimeTracking() {
       </AvenizePageHeader>
 
       {/* Timer Card */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <div className="text-center">
-          <div className="text-5xl font-mono font-bold text-black mb-4">
+          <div className="text-5xl font-mono font-bold text-[var(--av-text)] mb-4">
             {formatElapsed(elapsed)}
           </div>
           <div className="flex justify-center gap-3">
             {activeEntry ? (
               <button
-                onClick={handleStop}
-                disabled={saving}
+                onClick={handleStop} disabled={saving || !activeStaffId || !businessId}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--av-danger-soft)]0 text-white font-medium disabled:opacity-50"
               >
                 <Square size={18} />
@@ -369,8 +358,7 @@ export default function TimeTracking() {
               </button>
             ) : (
               <button
-                onClick={handleStart}
-                disabled={saving}
+                onClick={handleStart} disabled={saving || !activeStaffId || !businessId}
                 className="flex items-center gap-2 px-6 py-3 rounded-xl avenize-gradient text-white font-medium disabled:opacity-50"
               >
                 <Play size={18} />
@@ -379,7 +367,7 @@ export default function TimeTracking() {
             )}
           </div>
           {activeEntry && (
-            <p className="text-sm text-black mt-3">
+            <p className="text-sm text-[var(--av-text)] mt-3">
               {activeEntry.description || 'Tracking time...'}
             </p>
           )}
@@ -404,7 +392,7 @@ export default function TimeTracking() {
               timesheet.status === 'approved' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
               timesheet.status === 'submitted' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' :
               timesheet.status === 'rejected' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
-              'bg-gray-100 text-gray-600'
+              'bg-[var(--av-surface-2)] text-[var(--av-text-secondary)]'
             }`}>
               {timesheet.status === 'reopened' ? 'needs edits' : timesheet.status}
             </span>
@@ -422,8 +410,7 @@ export default function TimeTracking() {
       <div className="flex items-center justify-end gap-2 mb-4">
         {!timesheet || timesheet.status === 'draft' || timesheet.status === 'reopened' ? (
           <button
-            onClick={submitWeek}
-            disabled={submitting || entries.length === 0}
+            onClick={submitWeek} disabled={submitting || !activeStaffId || !businessId || entries.length === 0}
             className="flex items-center gap-2 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl text-sm font-medium hover:bg-[var(--av-primary-hover)] disabled:opacity-50 transition"
           >
             <Send size={16} />
@@ -432,15 +419,13 @@ export default function TimeTracking() {
         ) : timesheet.status === 'submitted' ? (
           <>
             <button
-              onClick={() => decideTimesheet('approved')}
-              disabled={submitting}
+              onClick={() => decideTimesheet('approved')} disabled={submitting || !activeStaffId || !businessId || !canApproveTimesheets}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> Approve
             </button>
             <button
-              onClick={() => decideTimesheet('rejected')}
-              disabled={submitting}
+              onClick={() => decideTimesheet('rejected')} disabled={submitting || !activeStaffId || !businessId || !canApproveTimesheets}
               className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
             >
               Reject
@@ -456,14 +441,14 @@ export default function TimeTracking() {
           <div
             key={date.toISOString()}
             className={`p-3 rounded-xl text-center ${
-              isToday ? 'avenize-gradient text-white' : 'bg-white border border-black/[0.06]'
+              isToday ? 'avenize-gradient text-white' : 'bg-[var(--av-surface-elevated)] border border-[var(--av-border)]'
             }`}
           >
-            <p className={`text-xs ${isToday ? 'text-white/80' : 'text-black'}`}>
+            <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
               {WEEKDAYS[date.getDay()]}
             </p>
             <p className="text-lg font-bold">{date.getDate()}</p>
-            <p className={`text-xs ${isToday ? 'text-white/80' : 'text-black'}`}>
+            <p className={`text-xs ${isToday ? 'text-white/80' : 'text-[var(--av-text)]'}`}>
               {summary ? `${Math.round(summary.total_minutes / 60)}h` : '—'}
             </p>
             {summary?.goal_met && (
@@ -475,22 +460,22 @@ export default function TimeTracking() {
 
       {/* Week Summary */}
       <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <div className="flex items-center gap-2 text-black mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <div className="flex items-center gap-2 text-[var(--av-text)] mb-1">
             <Clock size={16} />
             <span className="text-xs">Total Hours</span>
           </div>
           <p className="text-2xl font-bold">{(weekTotal / 60).toFixed(1)}</p>
         </div>
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <div className="flex items-center gap-2 text-black mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <div className="flex items-center gap-2 text-[var(--av-text)] mb-1">
             <Target size={16} />
             <span className="text-xs">Target</span>
           </div>
           <p className="text-2xl font-bold">40h</p>
         </div>
-        <div className="bg-white rounded-xl border border-black/[0.06] p-4">
-          <div className="flex items-center gap-2 text-black mb-1">
+        <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
+          <div className="flex items-center gap-2 text-[var(--av-text)] mb-1">
             <TrendingUp size={16} />
             <span className="text-xs">Progress</span>
           </div>
@@ -504,13 +489,13 @@ export default function TimeTracking() {
       <h3 className="font-medium mb-3">This Week's Entries</h3>
       <div className="space-y-2">
         {entries.length === 0 ? (
-          <div className="bg-white rounded-xl border border-black/[0.06] p-6 text-center">
-            <Clock className="w-10 h-10 mx-auto text-black/50 mb-2" />
-            <p className="text-black">No time entries this week</p>
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-6 text-center">
+            <Clock className="w-10 h-10 mx-auto text-[var(--av-text-muted)] mb-2" />
+            <p className="text-[var(--av-text)]">No time entries this week</p>
           </div>
         ) : (
           entries.map((entry) => (
-            <div key={entry.id} className="bg-white rounded-xl border border-black/[0.06] p-4">
+            <div key={entry.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[var(--av-primary-soft)] flex items-center justify-center">
@@ -518,7 +503,7 @@ export default function TimeTracking() {
                   </div>
                   <div>
                     <p className="font-medium">{entry.description || 'No description'}</p>
-                    <p className="text-sm text-black">
+                    <p className="text-sm text-[var(--av-text)]">
                       {formatDate(new Date(entry.start_time))} •{' '}
                       {formatTime(entry.start_time)} -{' '}
                       {entry.end_time ? formatTime(entry.end_time) : 'now'}
@@ -530,7 +515,7 @@ export default function TimeTracking() {
                     {entry.duration_minutes ? `${Math.round(entry.duration_minutes / 60 * 10) / 10}h` : 'Active'}
                   </p>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${
-                    entry.billable ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-white text-black'
+                    entry.billable ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' : 'bg-[var(--av-surface-elevated)] text-[var(--av-text)]'
                   }`}>
                     {entry.billable ? 'Billable' : 'Non-billable'}
                   </span>
@@ -544,8 +529,8 @@ export default function TimeTracking() {
       {/* Manual Entry Modal */}
       {showManualModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl">
-            <div className="p-6 border-b border-black/[0.06]">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-md shadow-xl">
+            <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="font-semibold">Add Manual Entry</h2>
             </div>
             <div className="p-6 space-y-4">
@@ -555,7 +540,7 @@ export default function TimeTracking() {
                   value={manualForm.description}
                   onChange={(e) => setManualForm({ ...manualForm, description: e.target.value })}
                   placeholder="What did you work on?"
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
               </div>
               <div>
@@ -564,7 +549,7 @@ export default function TimeTracking() {
                   type="date"
                   value={manualForm.date}
                   onChange={(e) => setManualForm({ ...manualForm, date: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -574,7 +559,7 @@ export default function TimeTracking() {
                     type="time"
                     value={manualForm.startTime}
                     onChange={(e) => setManualForm({ ...manualForm, startTime: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
                 <div>
@@ -583,7 +568,7 @@ export default function TimeTracking() {
                     type="time"
                     value={manualForm.endTime}
                     onChange={(e) => setManualForm({ ...manualForm, endTime: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
               </div>
@@ -597,8 +582,8 @@ export default function TimeTracking() {
                 <span className="text-sm">Billable hours</span>
               </label>
             </div>
-            <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
-              <button onClick={() => setShowManualModal(false)} className="px-4 py-2 rounded-lg border border-black/10">
+            <div className="px-6 py-4 border-t border-[var(--av-border)] flex justify-end gap-2">
+              <button onClick={() => setShowManualModal(false)} className="px-4 py-2 rounded-lg border border-[var(--av-border)]">
                 Cancel
               </button>
               <button onClick={handleAddManual} disabled={saving} className="px-4 py-2 rounded-lg avenize-gradient text-white font-medium disabled:opacity-50">
@@ -612,8 +597,8 @@ export default function TimeTracking() {
       {/* Time Off Modal */}
       {showTimeOffModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl">
-            <div className="p-6 border-b border-black/[0.06]">
+          <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-md shadow-xl">
+            <div className="p-6 border-b border-[var(--av-border)]">
               <h2 className="font-semibold">Request Time Off</h2>
             </div>
             <div className="p-6 space-y-4">
@@ -629,7 +614,7 @@ export default function TimeTracking() {
                         className={`p-3 rounded-xl border text-left ${
                           timeOffForm.leaveType === type.value
                             ? `${type.color} border-transparent`
-                            : 'border-black/10'
+                            : 'border-[var(--av-border)]'
                         }`}
                       >
                         <Icon size={18} className="mb-1" />
@@ -646,7 +631,7 @@ export default function TimeTracking() {
                     type="date"
                     value={timeOffForm.startDate}
                     onChange={(e) => setTimeOffForm({ ...timeOffForm, startDate: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
                 <div>
@@ -655,7 +640,7 @@ export default function TimeTracking() {
                     type="date"
                     value={timeOffForm.endDate}
                     onChange={(e) => setTimeOffForm({ ...timeOffForm, endDate: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl border border-black/10"
+                    className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
                   />
                 </div>
               </div>
@@ -666,12 +651,12 @@ export default function TimeTracking() {
                   onChange={(e) => setTimeOffForm({ ...timeOffForm, reason: e.target.value })}
                   placeholder="Any additional details..."
                   rows={2}
-                  className="w-full px-4 py-3 rounded-xl border border-black/10 resize-none"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] resize-none"
                 />
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-black/[0.06] flex justify-end gap-2">
-              <button onClick={() => setShowTimeOffModal(false)} className="px-4 py-2 rounded-lg border border-black/10">
+            <div className="px-6 py-4 border-t border-[var(--av-border)] flex justify-end gap-2">
+              <button onClick={() => setShowTimeOffModal(false)} className="px-4 py-2 rounded-lg border border-[var(--av-border)]">
                 Cancel
               </button>
               <button onClick={handleRequestTimeOff} disabled={saving} className="px-4 py-2 rounded-lg avenize-gradient text-white font-medium disabled:opacity-50">

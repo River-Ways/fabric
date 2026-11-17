@@ -62,17 +62,28 @@ describe('marketing landing excellence contract', () => {
     expect(reduceBlock).toContain('animation:none!important')
   })
 
+  it('keeps every static marketing subpage legible in system dark mode', () => {
+    expect(discovery).toContain('@media (prefers-color-scheme: dark)')
+    expect(discovery).toContain('body:not(.avenize-home)')
+    expect(discovery).toContain('--av-public-paper: #111719')
+    expect(discovery).toContain('--av-public-accent: #D7FB69')
+    expect(discovery).toContain('body:not(.avenize-home) .card')
+    expect(discovery).toContain('color: var(--av-public-on-accent) !important')
+  })
+
   it('keeps the mobile navigation keyboard-addressable', () => {
     expect(landing).toContain('aria-label={open ? \'Close navigation\' : \'Open navigation\'}')
     expect(landing).toContain('aria-expanded={open}')
   })
 
-  it('labels the business map as an illustrative example, not real customer data', () => {
-    // The map shows a named company and naira figures; without this it reads as
-    // a real customer outcome.
-    expect(landing).toContain('Illustrative example')
-    expect(landing).toContain('not real customer data')
-    expect(landing).toContain('av-map-example')
+  it('keeps the business map abstract and free of fabricated customer outcomes', () => {
+    // The current canonical map uses category-level relationships, not a
+    // named customer or sample financial result that could be mistaken for data.
+    expect(landing).toContain('className="av-business-stage"')
+    expect(landing).toContain('aria-label="Avenize connects the business"')
+    expect(landing).not.toContain('Acme Industries')
+    expect(landing).not.toContain('Northstar Consulting')
+    expect(landing).not.toContain('₦2.4m')
   })
 })
 
@@ -106,5 +117,13 @@ describe('calm homepage design refinement', () => {
     expect(discovery).toContain('max-width: 640px')
     expect(discovery).toContain('min-width: 0')
     expect(discovery).toContain('@media (max-width: 620px)')
+  })
+})
+
+describe('static marketing responsive safety', () => {
+  const discovery = readFileSync(discoveryPath, 'utf8')
+
+  it('stacks the hero product preview before tablet widths can squeeze the two-column layout', () => {
+    expect(discovery).toContain('@media(max-width:1024px){.avenize-home .home-hero-grid{grid-template-columns:minmax(0,1fr);min-height:0}.avenize-home .home-product{max-width:640px;width:100%;margin:0 auto}}')
   })
 })

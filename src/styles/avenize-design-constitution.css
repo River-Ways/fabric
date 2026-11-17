@@ -253,7 +253,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 [data-avenize-perspective] .shadow-xl { box-shadow: var(--av-shadow-md) !important; }
 [data-avenize-perspective] .shadow-lg { box-shadow: var(--av-shadow-sm) !important; }
 [data-avenize-perspective] .rounded-3xl,
-[data-avenize-perspective] .rounded-[2rem] { border-radius: var(--av-radius-xl) !important; }
+[data-avenize-perspective] [class~="rounded-[2rem]"] { border-radius: var(--av-radius-xl) !important; }
 
 @media (max-width: 767px) {
   [data-avenize-perspective] { padding-inline: 0; }
@@ -1830,23 +1830,23 @@ textarea {
    Phases 2-7 progressively consume these primitives.
 */
 :root {
-  --av-design-bg: #fbfcfe;
-  --av-design-surface: #ffffff;
-  --av-design-surface-muted: #f5f7fa;
-  --av-design-text: #202124;
-  --av-design-text-muted: #667085;
-  --av-design-line: #e4e8ef;
+  --av-design-bg: var(--av-home-bg, #fbfcfe);
+  --av-design-surface: var(--av-surface, #ffffff);
+  --av-design-surface-muted: var(--av-surface-2, #f5f7fa);
+  --av-design-text: var(--av-text, #202124);
+  --av-design-text-muted: var(--av-text-muted, #667085);
+  --av-design-line: var(--av-border, #e4e8ef);
   --av-design-primary: var(--av-primary);
   --av-design-primary-soft: var(--av-primary-soft);
-  --av-design-success: #157342;
-  --av-design-warning: #a85a18;
-  --av-design-danger: #b3261e;
+  --av-design-success: var(--av-success, #157342);
+  --av-design-warning: var(--av-warning, #a85a18);
+  --av-design-danger: var(--av-danger, #b3261e);
   --av-design-radius-sm: 8px;
   --av-design-radius-md: 12px;
   --av-design-radius-lg: 16px;
   --av-design-radius-xl: 24px;
-  --av-design-shadow: 0 1px 2px rgba(32,33,36,.05), 0 8px 24px rgba(32,33,36,.045);
-  --av-design-shadow-hover: 0 2px 4px rgba(32,33,36,.06), 0 14px 34px rgba(32,33,36,.075);
+  --av-design-shadow: var(--av-shadow-sm, 0 1px 2px rgba(32,33,36,.05), 0 8px 24px rgba(32,33,36,.045));
+  --av-design-shadow-hover: var(--av-shadow-md, 0 2px 4px rgba(32,33,36,.06), 0 14px 34px rgba(32,33,36,.075));
   --av-design-ease: cubic-bezier(.2,0,0,1);
 }
 
@@ -1858,16 +1858,16 @@ textarea {
 
 .av-backdrop > aside,
 .av-shell-sidebar {
-  background: rgba(255,255,255,.96) !important;
+  background: var(--av-glass-bg-strong, var(--av-design-surface)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-color: var(--av-design-line) !important;
-  box-shadow: 1px 0 0 rgba(32,33,36,.025);
+  box-shadow: 1px 0 0 color-mix(in srgb, var(--av-design-text) 3%, transparent);
 }
 
 .av-shell-sidebar nav {
   scrollbar-width: thin;
-  scrollbar-color: #d9dee7 transparent;
+  scrollbar-color: var(--av-border-strong, var(--av-design-line)) transparent;
 }
 
 .av-shell-sidebar nav a,
@@ -1886,7 +1886,7 @@ textarea {
 }
 
 .av-backdrop > header {
-  background: rgba(255,255,255,.96) !important;
+  background: var(--av-glass-bg-strong, var(--av-design-surface)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-color: var(--av-design-line) !important;
@@ -1954,7 +1954,7 @@ textarea {
 .av-skeleton {
   position: relative;
   overflow: hidden;
-  background: #edf1f5;
+  background: var(--av-surface-2, var(--av-design-surface-muted));
   border-radius: var(--av-design-radius-md);
 }
 .av-skeleton::after {
@@ -2211,6 +2211,11 @@ button, a, input, select, textarea {
 .av-state {
   width: 100%;
   color: var(--av-design-text);
+  /* State panels are self-contained surfaces: never inherit a dark parent
+     background while retaining a light-theme foreground (or vice versa). */
+  background-color: var(--av-design-surface);
+  border: 1px solid var(--av-design-line);
+  border-radius: var(--av-design-radius-xl);
 }
 .av-state-loading,
 .av-state-refreshing,
@@ -2375,7 +2380,6 @@ button, a, input, select, textarea {
 }
 
 [data-avenize-surface="app"] .av-shell-sidebar {
-  width: 15rem;
   background: var(--av-design-surface) !important;
   border-color: var(--av-design-line) !important;
   box-shadow: 1px 0 0 rgba(32,33,36,.025) !important;
@@ -2397,13 +2401,13 @@ button, a, input, select, textarea {
 }
 
 [data-avenize-surface="app"] .av-shell-sidebar nav a[aria-current="page"] {
-  background: var(--av-design-text) !important;
-  color: #fff !important;
+  background: var(--av-primary) !important;
+  color: var(--av-on-primary, var(--av-surface)) !important;
   box-shadow: none !important;
 }
 
 [data-avenize-surface="app"] .av-shell-sidebar nav a[aria-current="page"] svg {
-  color: #fff;
+  color: var(--av-on-primary, var(--av-surface));
 }
 
 [data-avenize-surface="app"] .av-visual-card {
@@ -2444,8 +2448,7 @@ button, a, input, select, textarea {
 }
 
 @media (max-width: 767px) {
-  [data-avenize-surface="app"] .av-shell-sidebar { width: auto; }
-  [data-avenize-surface="app"] .av-shell-header.md\\:hidden {
+  [data-avenize-surface="app"] .av-shell-header.md\:hidden {
     background: var(--av-design-surface) !important;
     border-color: var(--av-design-line) !important;
   }
@@ -2560,6 +2563,13 @@ button, a, input, select, textarea {
 [data-avenize-surface="app"] main [class~="text-slate-400"] {
   color: var(--av-design-text-muted) !important;
 }
+
+/* Legacy black utilities must follow the selected workspace theme.
+   Keep opaque and translucent text roles distinct; scope this to authenticated
+   product content so logos and public artwork remain untouched. */
+[data-avenize-surface="app"] main [class~="text-black"] { color: var(--av-design-text) !important; }
+[data-avenize-surface="app"] main :is([class~="text-black/70"],[class~="text-black/60"],[class~="text-black/50"],[class~="text-black/40"]) { color: var(--av-design-text-muted) !important; }
+[data-avenize-surface="app"] main :is([class~="border-black/10"],[class~="border-black/5"],[class~="border-black/[0.06]"]) { border-color: var(--av-design-line) !important; }
 
 /* Utility-composed tab bars become quiet grouped controls rather than
    floating mini-cards. */
@@ -2732,9 +2742,9 @@ button, a, input, select, textarea {
 
 
 [data-avenize-surface="app"] .av-ask-button {
-  background: var(--av-design-text) !important;
-  color: #fff !important;
-  border: 1px solid var(--av-design-text);
+  background: var(--av-primary) !important;
+  color: var(--av-on-primary, var(--av-surface)) !important;
+  border: 1px solid var(--av-primary);
   min-height: 40px;
   padding-inline: 16px;
   border-radius: 12px !important;
@@ -3192,7 +3202,7 @@ button, a, input, select, textarea {
 #root .rounded-3xl {
   border-radius: var(--av-radius-xl, 20px) !important;
 }
-#root .rounded-[2rem] {
+#root [class~="rounded-[2rem]"] {
   border-radius: var(--av-radius-xl, 20px) !important;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3321,3 +3331,109 @@ button, a, input, select, textarea {
   --avenize-surface: var(--av-surface);
   --avenize-text: var(--av-text);
 }
+
+
+/* Selective liquid hierarchy — translucent chrome only, never the content canvas.
+   Solid surfaces remain the baseline; capable browsers receive restrained blur.
+   Reduced-transparency and forced-colour preferences always win. */
+.av-shell-sidebar,
+.av-shell-header,
+.av-shell-nav {
+  background: var(--av-design-surface) !important;
+  border-color: var(--av-design-line) !important;
+}
+
+@supports ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+  .av-shell-sidebar,
+  .av-shell-header,
+  .av-shell-nav {
+    background: color-mix(in srgb, var(--av-design-surface) 88%, transparent) !important;
+    backdrop-filter: blur(16px) saturate(125%);
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .av-shell-sidebar,
+  .av-shell-header,
+  .av-shell-nav {
+    background: var(--av-design-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .av-shell-sidebar,
+  .av-shell-header,
+  .av-shell-nav {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: CanvasText !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Public React surfaces (pricing, answers and the product explorer) share the
+   same theme contract. Legacy black/white utilities must not undo dark mode. */
+[data-avenize-surface="public"] [class~="bg-white"] {
+  background: var(--av-design-surface) !important;
+}
+[data-avenize-surface="public"] [class~="text-black"] {
+  color: var(--av-design-text) !important;
+}
+[data-avenize-surface="public"] [class*="text-black/"] {
+  color: var(--av-design-text-muted) !important;
+}
+[data-avenize-surface="public"] [class*="border-black/"] {
+  border-color: var(--av-design-line) !important;
+}
+[data-avenize-surface="public"] [class*="ring-black/"] {
+  --tw-ring-color: var(--av-design-line) !important;
+}
+[data-avenize-surface="public"] [class~="bg-[var(--av-primary)]"][class~="text-white"] {
+  color: var(--av-on-primary, var(--av-surface)) !important;
+}
+[data-avenize-surface="public"] [class~="hover:text-black"]:hover {
+  color: var(--av-design-text) !important;
+}
+
+/* Helpful loading states: show the shape of incoming content without inventing
+   progress percentages or shifting the page when data arrives. */
+.av-state-loading-preview {
+  display: grid;
+  gap: 7px;
+  width: min(100%, 248px);
+  margin-top: 22px;
+  padding: 13px 15px;
+  border: 1px solid var(--av-design-line);
+  border-radius: var(--av-design-radius-lg, 14px);
+  background: var(--av-design-bg);
+}
+.av-state-loading-line {
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--av-design-line) 0%, var(--av-design-surface) 48%, var(--av-design-line) 100%);
+  background-size: 220% 100%;
+  animation: av-state-shimmer 1.8s ease-in-out infinite;
+}
+.av-state-loading-line--wide { width: 92%; }
+.av-state-loading-line--medium { width: 70%; }
+.av-state-loading-line--short { width: 44%; }
+@keyframes av-state-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-state-loading-line {
+    animation: none;
+    background: var(--av-design-line);
+  }
+}
+@media (forced-colors: active) {
+  .av-state-loading-preview { border-color: CanvasText; background: Canvas; }
+  .av-state-loading-line { background: CanvasText; forced-color-adjust: none; }
+}
+

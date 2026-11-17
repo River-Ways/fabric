@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
 import {
@@ -18,9 +19,45 @@ type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'pe
 
 export default function HumanResources() {
   const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
+  const [staffContextLoading, setStaffContextLoading] = useState(false)
+  const [staffContextError, setStaffContextError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
   
+
+  useEffect(() => {
+    let cancelled = false
+    setActiveStaffId(null)
+    setStaffContextError(null)
+    if (!businessId || !staff?.user_id) {
+      setStaffContextLoading(false)
+      return
+    }
+    setStaffContextLoading(true)
+    supabase.from('staff').select('id')
+      .eq('business_id', businessId)
+      .eq('user_id', staff.user_id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) {
+          setActiveStaffId(null)
+          setStaffContextError('We could not confirm your employee profile in this workspace.')
+        } else {
+          setActiveStaffId(data?.id ?? null)
+        }
+        setStaffContextLoading(false)
+      }, (error: unknown) => {
+        if (cancelled) return
+        console.error('Employee profile lookup failed:', error)
+        setActiveStaffId(null)
+        setStaffContextError('We could not reach the employee directory. Check your connection and try again.')
+        setStaffContextLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [businessId, staff?.user_id])
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -35,22 +72,29 @@ export default function HumanResources() {
     { id: 'training', label: 'Training', icon: GraduationCap },
   ]
 
+  if (!businessId) return <AvenizeState kind="empty" title="Choose a business workspace" description="Select a subsidiary to view and manage its HR operations." />
+
+  const needsPersonalProfile = ['leave', 'attendance', 'payroll', 'benefits'].includes(activeTab)
+  if (needsPersonalProfile && staffContextLoading) return <AvenizeState kind="loading" title="Checking your employee profile" description="Confirming your access in the selected business workspace." />
+  if (needsPersonalProfile && staffContextError) return <AvenizeState kind="error" title="Employee profile unavailable" description={staffContextError} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
+  if (needsPersonalProfile && !activeStaffId) return <AvenizeState kind="empty" title="No employee profile in this workspace" description="Your account does not have an employee record in this subsidiary. You can still manage its HR directory and other HR operations." />
+
   return (
     <div className="pb-20" data-avenize-surface="people" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <AvenizePageHeader title="Human Resources" description="Staff management & HR operations" />
 
       <AvenizeSegmentedControl label="People and HR sections" items={tabs} value={activeTab} onChange={(value) => setActiveTab(value as HRTab)} className="mb-6" />
 
-      {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
-      {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
-      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
-      {activeTab === 'recruitment' && <RecruitmentTab businessId={businessId} />}
-      {activeTab === 'contracts' && <ContractsTab businessId={businessId} />}
-      {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'training' && <TrainingTab businessId={businessId} />}
+      {activeTab === 'overview' && <OverviewTab key={businessId} businessId={businessId} />}
+      {activeTab === 'employees' && <EmployeesTab key={businessId} businessId={businessId} staff={staff} />}
+      {activeTab === 'leave' && <LeaveTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'attendance' && <AttendanceTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'payroll' && <PayrollTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'performance' && <PerformanceTab key={businessId} businessId={businessId} />}
+      {activeTab === 'recruitment' && <RecruitmentTab key={businessId} businessId={businessId} />}
+      {activeTab === 'contracts' && <ContractsTab key={businessId} businessId={businessId} />}
+      {activeTab === 'benefits' && <BenefitsTab key={businessId} businessId={businessId} staffId={activeStaffId ?? undefined} />}
+      {activeTab === 'training' && <TrainingTab key={businessId} businessId={businessId} />}
     </div>
   )
 }
@@ -261,13 +305,13 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <div>
             <label className="block text-sm font-medium mb-1">Leave Type</label>
             <select
               value={form.leave_type}
               onChange={(e) => setForm({ ...form, leave_type: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             >
               {leaveTypes.map((lt) => (
                 <option key={lt.id} value={lt.id}>{lt.label} ({lt.days} days)</option>
@@ -281,7 +325,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
                 type="date"
                 value={form.start_date}
                 onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
                 required
               />
             </div>
@@ -291,7 +335,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
                 type="date"
                 value={form.end_date}
                 onChange={(e) => setForm({ ...form, end_date: e.target.value })}
-                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
                 required
               />
             </div>
@@ -301,7 +345,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
             <textarea
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
               rows={3}
               placeholder="Brief reason for leave..."
             />
@@ -315,14 +359,14 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : requests.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <Calendar size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No leave requests</p>
         </div>
       ) : (
         <div className="space-y-3">
           {requests.map((req) => (
-            <div key={req.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+            <div key={req.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-medium">{leaveTypes.find(l => l.id === req.leave_type_id)?.label || 'Leave'}</span>
@@ -408,7 +452,7 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
   return (
     <div>
       {/* Quick Check In/Out */}
-      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-6 mb-6">
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6 mb-6">
         <div className="text-center">
           <div className="text-4xl font-bold mb-2">{formatTime(new Date())}</div>
           <div className="text-[var(--av-text)] mb-4">{formatDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</div>
@@ -438,15 +482,15 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
       {/* Today's Status */}
       {todayRecord && (
         <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-4 text-center">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 text-center">
             <div className="text-sm text-[var(--av-text)]">Check In</div>
             <div className="text-lg font-semibold">{todayRecord.check_in || '--:--'}</div>
           </div>
-          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-4 text-center">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 text-center">
             <div className="text-sm text-[var(--av-text)]">Check Out</div>
             <div className="text-lg font-semibold">{todayRecord.check_out || '--:--'}</div>
           </div>
-          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-4 text-center">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-4 text-center">
             <div className="text-sm text-[var(--av-text)]">Status</div>
             <div className={`text-lg font-semibold capitalize ${
               todayRecord.status === 'present' ? 'text-[var(--av-success)]' :
@@ -464,7 +508,7 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
       ) : (
         <div className="space-y-2">
           {records.slice(0, 14).map((record) => (
-            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-3 flex items-center justify-between">
+            <div key={record.id} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-3 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Calendar size={16} className="text-[var(--av-text)]" />
                 <span className="text-sm font-medium">{formatDate(record.date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
@@ -510,14 +554,14 @@ function PerformanceTab(_props: { businessId?: string }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : reviews.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <Award size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No performance reviews yet</p>
         </div>
       ) : (
         <div className="space-y-4">
           {reviews.map((review) => (
-            <div key={review.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+            <div key={review.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-medium">{review.review_period || 'Review'}</span>
                 <div className="flex items-center gap-1">
@@ -628,13 +672,13 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
       </div>
 
       {showJobForm && (
-        <form onSubmit={handleCreateJob} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleCreateJob} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="Job Title"
             value={jobForm.title}
             onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <div className="grid grid-cols-2 gap-3">
@@ -643,20 +687,20 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
               placeholder="Department"
               value={jobForm.department}
               onChange={(e) => setJobForm({ ...jobForm, department: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Location"
               value={jobForm.location}
               onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
           </div>
           <select
             value={jobForm.employment_type}
             onChange={(e) => setJobForm({ ...jobForm, employment_type: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
           >
             <option value="full_time">Full Time</option>
             <option value="part_time">Part Time</option>
@@ -667,7 +711,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
             placeholder="Job Description"
             value={jobForm.description}
             onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             rows={3}
           />
           <input
@@ -675,7 +719,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
             placeholder="Salary Range (e.g. ₦200,000 - ₦400,000)"
             value={jobForm.salary_range}
             onChange={(e) => setJobForm({ ...jobForm, salary_range: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
           />
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
             Publish Job
@@ -688,7 +732,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
       ) : (
         <div className="space-y-3">
           {jobs.map((job) => (
-            <div key={job.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+            <div key={job.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-medium">{job.title}</h3>
@@ -708,7 +752,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
             <>
               <h3 className="font-medium mt-6 mb-3">Recent Applications ({applications.length})</h3>
               {applications.map((app) => (
-                <div key={app.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+                <div key={app.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="font-medium">{app.full_name}</h4>
@@ -762,14 +806,14 @@ function ContractsTab(_props: { businessId?: string }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : contracts.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <FileText size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No contracts found</p>
         </div>
       ) : (
         <div className="space-y-3">
           {contracts.map((contract) => (
-            <div key={contract.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+            <div key={contract.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${typeColors[contract.contract_type]}`}>
@@ -833,7 +877,7 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
       {/* Department Distribution */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {Object.entries(departmentStats).map(([dept, count]) => (
-          <div key={dept} className="bg-[var(--av-surface-elevated)] rounded-xl border border-black/[0.06] p-3">
+          <div key={dept} className="bg-[var(--av-surface-elevated)] rounded-xl border border-[var(--av-border)] p-3">
             <div className="text-xs text-[var(--av-text)]">{dept}</div>
             <div className="text-xl font-semibold">{count as number}</div>
           </div>
@@ -843,14 +887,14 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : employees.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <Users size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No employees found</p>
         </div>
       ) : (
         <div className="space-y-3">
           {employees.map((emp) => (
-            <div key={emp.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+            <div key={emp.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center gap-3">
                 <Avatar name={emp.full_name || emp.name || 'Staff'} src={emp.avatar_url} size={48} />
                 <div className="flex-1">
@@ -960,7 +1004,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : payslips.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <Wallet size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No payslips available</p>
           <p className="text-sm text-[var(--av-text)] mt-1">Payslips will appear after payroll processing</p>
@@ -970,7 +1014,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
           {payslips.map((payslip) => (
             <div 
               key={payslip.id} 
-              className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 cursor-pointer hover:bg-[var(--av-surface-2)]"
+              className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 cursor-pointer hover:bg-[var(--av-surface-2)]"
               onClick={() => setSelectedPayslip(payslip)}
             >
               <div className="flex items-center justify-between">
@@ -998,7 +1042,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
       {selectedPayslip && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-[var(--av-surface-elevated)] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-auto">
-            <div className="p-4 border-b border-black/[0.06] flex items-center justify-between">
+            <div className="p-4 border-b border-[var(--av-border)] flex items-center justify-between">
               <h3 className="font-semibold">Payslip - {formatDate(selectedPayslip.pay_period, { month: 'long', year: 'numeric' })}</h3>
               <button onClick={() => setSelectedPayslip(null)} className="p-1 hover:bg-[var(--av-surface-2)] rounded">
                 <X size={20} />
@@ -1025,7 +1069,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
                 </p>
               )}
 
-              <div className="space-y-2 border-t border-black/10 pt-3">
+              <div className="space-y-2 border-t border-[var(--av-border)] pt-3">
                 <div className="flex justify-between font-semibold">
                   <span>Gross Pay</span>
                   <span>{formatCurrency(selectedPayslip.gross_pay)}</span>
@@ -1092,7 +1136,7 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {benefits.map((benefit) => (
-          <div key={benefit.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+          <div key={benefit.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
             <div className="flex items-center gap-3 mb-3">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                 benefit.id === 'health' ? 'bg-red-100 text-[var(--av-danger)]' :
@@ -1187,20 +1231,20 @@ function TrainingTab(_props: { businessId?: string }) {
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
+        <form onSubmit={handleSubmit} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4 mb-4 space-y-3">
           <input
             type="text"
             placeholder="Training Title"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             required
           />
           <div className="grid grid-cols-2 gap-3">
             <select
               value={form.type}
               onChange={(e) => setForm({ ...form, type: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             >
               <option value="internal">Internal Training</option>
               <option value="external">External Course</option>
@@ -1210,7 +1254,7 @@ function TrainingTab(_props: { businessId?: string }) {
             <select
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             >
               <option value="completed">Completed</option>
               <option value="in_progress">In Progress</option>
@@ -1222,20 +1266,20 @@ function TrainingTab(_props: { businessId?: string }) {
             placeholder="Provider/Organizer"
             value={form.provider}
             onChange={(e) => setForm({ ...form, provider: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
           />
           <div className="grid grid-cols-2 gap-3">
             <input
               type="date"
               value={form.start_date}
               onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
             <input
               type="date"
               value={form.end_date}
               onChange={(e) => setForm({ ...form, end_date: e.target.value })}
-              className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
             />
           </div>
           <input
@@ -1243,7 +1287,7 @@ function TrainingTab(_props: { businessId?: string }) {
             placeholder="Certificate (if obtained)"
             value={form.certificate}
             onChange={(e) => setForm({ ...form, certificate: e.target.value })}
-            className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm"
           />
           <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
             Save Training
@@ -1254,7 +1298,7 @@ function TrainingTab(_props: { businessId?: string }) {
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[var(--av-text)]" /></div>
       ) : trainings.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06]">
+        <div className="text-center py-12 bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)]">
           <GraduationCap size={48} className="mx-auto text-[var(--av-text)]/50 mb-3" />
           <p className="text-[var(--av-text)]">No training records</p>
           <p className="text-sm text-[var(--av-text)] mt-1">Add your completed trainings and certifications</p>
@@ -1262,7 +1306,7 @@ function TrainingTab(_props: { businessId?: string }) {
       ) : (
         <div className="space-y-3">
           {trainings.map((training) => (
-            <div key={training.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
+            <div key={training.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-4">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-3">
                   <GraduationCap size={20} className="text-[var(--av-text)]" />

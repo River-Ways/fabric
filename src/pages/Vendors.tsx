@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, MapPin, Building2, CreditCard } from 'lucide-react'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { supabase } from '../lib/supabase'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -18,7 +18,8 @@ interface Vendor {
 }
 
 export default function Vendors() {
-  const { staff } = useAuth()
+  const { businessId, activeStaffId, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
+  const requestIdRef = useRef(0)
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -35,10 +36,16 @@ export default function Vendors() {
     is_active: true,
   })
 
-  useEffect(() => { fetchVendors() }, [staff])
+  useEffect(() => {
+    setVendors([])
+    void fetchVendors()
+    return () => { requestIdRef.current += 1 }
+  }, [businessId])
 
   async function fetchVendors() {
-    if (!staff?.business_id) {
+    const requestId = ++requestIdRef.current
+    const targetBusinessId = businessId
+    if (!targetBusinessId) {
       setLoadError('Choose a business workspace to view its vendors.')
       setLoading(false)
       return
@@ -48,8 +55,9 @@ export default function Vendors() {
     const { data, error } = await supabase
       .from('vendors')
       .select('*')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', targetBusinessId)
       .order('name')
+    if (requestId !== requestIdRef.current) return
     if (error) {
       console.error('Error loading vendors:', error)
       setLoadError('Vendor records could not be loaded. Your existing records have not been changed.')
@@ -80,9 +88,9 @@ export default function Vendors() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId || !activeStaffId) return
     const payload = {
-      business_id: staff.business_id,
+      business_id: businessId,
       name: form.name,
       email: form.email || null,
       phone: form.phone || null,
@@ -92,7 +100,7 @@ export default function Vendors() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id)
+        const { error } = await supabase.from('vendors').update(payload).eq('id', editing.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('vendors').insert(payload)
@@ -108,7 +116,7 @@ export default function Vendors() {
 
   async function remove(v: Vendor) {
     if (!confirm(`Remove ${v.name}? Existing POs keep their vendor link.`)) return
-    const { error } = await supabase.from('vendors').delete().eq('id', v.id)
+    const { error } = await supabase.from('vendors').delete().eq('id', v.id).eq('business_id', businessId)
     if (error) { alert('Could not remove the vendor — they may be referenced by purchase orders.'); return }
     fetchVendors()
   }
@@ -127,6 +135,7 @@ export default function Vendors() {
   return (
     <div className="p-6">
       {loadError && <AvenizeState kind="partial" compact title="Vendor list may be out of date" description={loadError} action={{ label: 'Retry', onClick: () => void fetchVendors() }} />}
+      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. You can view suppliers, but supplier changes require a workspace employee profile.'}</p>}
       <AvenizePageHeader title="Vendors" description="Suppliers you purchase goods from">
         <button
           onClick={openCreate}
@@ -149,15 +158,15 @@ export default function Vendors() {
         />
       ) : (
         <>
-          <div className="bg-white rounded-xl p-4 shadow-sm mb-6">
+          <div className="bg-[var(--av-surface-elevated)] rounded-xl p-4 shadow-sm mb-6">
             <div className="flex-1 relative">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-black/40" />
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" />
               <input
                 type="text"
                 placeholder="Search vendors..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface-2)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
           </div>
@@ -167,29 +176,29 @@ export default function Vendors() {
           ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map(v => (
-              <div key={v.id} className="bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition">
+              <div key={v.id} className="bg-[var(--av-surface-elevated)] rounded-xl shadow-sm p-5 hover:shadow-md transition">
                 <div className="flex items-start justify-between mb-3">
                   <div className="w-10 h-10 rounded-lg bg-[var(--av-primary)]/10 flex items-center justify-center">
                     <Building2 size={20} className="text-[var(--av-primary)]" />
                   </div>
                   <div className="flex gap-1">
-                    <button onClick={() => openEdit(v)} className="p-2 hover:bg-black/5 rounded-lg transition" title="Edit">
-                      <Edit size={16} className="text-black/60" />
+                    <button onClick={() => openEdit(v)} className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition" title="Edit">
+                      <Edit size={16} className="text-[var(--av-text-secondary)]" />
                     </button>
                     <button onClick={() => remove(v)} className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg transition" title="Remove">
                       <Trash2 size={16} className="text-[var(--av-danger)]" />
                     </button>
                   </div>
                 </div>
-                <h3 className="font-semibold text-black mb-2">{v.name}</h3>
-                <div className="space-y-1 text-sm text-black/60">
+                <h3 className="font-semibold text-[var(--av-text)] mb-2">{v.name}</h3>
+                <div className="space-y-1 text-sm text-[var(--av-text-secondary)]">
                   {v.email && <div className="flex items-center gap-2"><Mail size={14} /> {v.email}</div>}
                   {v.phone && <div className="flex items-center gap-2"><Phone size={14} /> {v.phone}</div>}
                   {v.address && <div className="flex items-center gap-2"><MapPin size={14} /> {v.address}</div>}
                   {v.payment_terms && <div className="flex items-center gap-2"><CreditCard size={14} /> {v.payment_terms}</div>}
                 </div>
-                <div className="mt-4 pt-4 border-t border-black/5">
-                  <span className={`px-3 py-1 rounded-lg text-xs font-medium ${v.is_active ? 'bg-[var(--av-success)]/10 text-[var(--av-success)]' : 'bg-black/5 text-black/40'}`}>
+                <div className="mt-4 pt-4 border-t border-[var(--av-border)]">
+                  <span className={`px-3 py-1 rounded-lg text-xs font-medium ${v.is_active ? 'bg-[var(--av-success)]/10 text-[var(--av-success)]' : 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]'}`}>
                     {v.is_active ? 'Active' : 'Inactive'}
                   </span>
                 </div>
@@ -205,36 +214,36 @@ export default function Vendors() {
           <div>
             <label className="block text-sm font-medium mb-1">Vendor Name *</label>
             <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="e.g., ABC Supplies Ltd" />
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="e.g., ABC Supplies Ltd" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">Email</label>
               <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="vendor@email.com" />
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="vendor@email.com" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Phone</label>
               <input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="+234..." />
+                className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="+234..." />
             </div>
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Address</label>
             <input type="text" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="Street, City" />
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="Street, City" />
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Payment Terms</label>
             <input type="text" value={form.payment_terms} onChange={(e) => setForm({ ...form, payment_terms: e.target.value })}
-              className="w-full px-4 py-2 rounded-xl border border-black/10 focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="Net 30, COD, etc." />
+              className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)] focus:ring-2 focus:ring-[var(--av-primary)] transition" placeholder="Net 30, COD, etc." />
           </div>
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="rounded" />
             Active vendor
           </label>
           <div className="flex gap-3 pt-4">
-            <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border border-black/10 rounded-xl font-medium hover:bg-black/5 transition">Cancel</button>
+            <button type="button" onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 border border-[var(--av-border)] rounded-xl font-medium hover:bg-[var(--av-surface-2)] transition">Cancel</button>
             <button type="submit" className="flex-1 px-4 py-2 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition">{editing ? 'Save Changes' : 'Create Vendor'}</button>
           </div>
         </form>

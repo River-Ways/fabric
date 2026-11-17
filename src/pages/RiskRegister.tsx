@@ -134,7 +134,7 @@ export default function RiskRegister() {
       {loading ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : risks.length === 0 ? (
-        <div className="rounded-2xl bg-white p-10 text-center shadow-[var(--av-shadow-sm)]">
+        <div className="rounded-2xl bg-[var(--av-surface-elevated)] p-10 text-center shadow-[var(--av-shadow-sm)]">
           <ShieldAlert size={32} className="mx-auto text-[var(--av-text-muted)] mb-3" />
           <p className="text-sm text-[var(--av-text-secondary)]">
             No risks recorded yet. Identifying and tracking risks is how a business stays ahead of problems.
@@ -198,7 +198,7 @@ function RiskRow({ risk, onEdit, onDelete, onStatusChange }: {
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <select value={risk.status} onChange={e => onStatusChange(e.target.value)}
-            className="text-[10px] px-1.5 py-1 rounded-lg border border-[var(--av-border)] bg-white capitalize outline-none">
+            className="text-[10px] px-1.5 py-1 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-elevated)] capitalize outline-none">
             {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
           <button onClick={onEdit} className="p-1.5 rounded-lg text-[var(--av-text-muted)] hover:text-[var(--av-primary)]"><Edit2 size={14} /></button>
@@ -252,7 +252,7 @@ function RiskModal({ businessId, staffList, risk, onClose, onSaved }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-[var(--av-shadow-lg)] w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-[var(--av-shadow-lg)] w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-[var(--av-border)]">
           <h3 className="text-sm font-semibold text-[var(--av-text)]">{risk ? 'Edit Risk' : 'New Risk'}</h3>
           <button onClick={onClose} className="p-1 rounded-lg text-[var(--av-text-muted)]"><X size={16} /></button>
