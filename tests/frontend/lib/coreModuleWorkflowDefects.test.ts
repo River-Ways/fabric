@@ -555,3 +555,15 @@ describe('CRM tenant-bound UI resets on workspace switches', () => {
     expect(effect).toContain("setNewContactForm({ full_name: '', email: '', phone: '', company: '' })")
   })
 })
+
+
+describe('Sarah clear conversation removes persisted history', () => {
+  it('deletes the signed-in user history before clearing the visible conversation', () => {
+    const clear = sarahSource.slice(sarahSource.indexOf('const clearConversation = async'))
+    const body = clear.slice(0, clear.indexOf('const openObject'))
+    expect(body).toContain("from('copilot_messages').delete().eq('user_id', staff.user_id)")
+    expect(body.indexOf("from('copilot_messages').delete()")).toBeLessThan(body.indexOf('setMessages([])'))
+    expect(body).toContain('if (error)')
+    expect(body).toContain("showToast('Your saved conversation could not be cleared. Please try again.', 'error')")
+  })
+})
