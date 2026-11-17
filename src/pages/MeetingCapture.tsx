@@ -182,7 +182,7 @@ export default function MeetingCapture(){
    if(!meeting||!staff?.id){recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
    const blob=new Blob(recordChunks.current,{type:resolvedMime});const {data:pathData,error:pathError}=await supabase.rpc('create_recording_upload_path',{p_meeting_id:meeting.id,p_capture_id:null,p_media_type:'recording'})
    if(pathError||!pathData){showToast('Recording upload path could not be created','error');recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
-   const storagePath=String(pathData);const {error:up}=await supabase.storage.from('meeting-recordings').upload(storagePath,blob,{contentType:resolvedMime,upsert:false})
+   const storagePath=String(pathData);const {error:up}=await supabase.storage.from('meeting-recordings').upload(storagePath,blob,{contentType:resolvedMime.split(';',1)[0].trim().toLowerCase(),upsert:false})
    if(up){showToast('Meeting recording upload failed','error');recordingStopResolverRef.current?.();recordingStopResolverRef.current=null;return}
    const duration=recordingSecondsRef.current
    // The upload already landed, so the recording is safe; but the media row is only
