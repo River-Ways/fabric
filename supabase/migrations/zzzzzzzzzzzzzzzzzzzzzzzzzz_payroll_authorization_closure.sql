@@ -534,7 +534,7 @@ CREATE OR REPLACE FUNCTION public.timesheet_recompute_on_entry_change()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $trigger$
 BEGIN
   IF TG_OP = 'DELETE' THEN
@@ -574,7 +574,7 @@ CREATE OR REPLACE FUNCTION public.start_time_tracking(
 RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $start$
 DECLARE
   v_staff RECORD;
@@ -616,7 +616,7 @@ CREATE OR REPLACE FUNCTION public.stop_time_tracking()
 RETURNS INTEGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $stop$
 DECLARE
   v_staff_id UUID;
@@ -643,7 +643,7 @@ CREATE OR REPLACE FUNCTION public.get_active_time_entry()
 RETURNS public.time_entries
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $active$
 DECLARE
   v_staff_id UUID;
@@ -675,7 +675,7 @@ CREATE OR REPLACE FUNCTION public.add_manual_time_entry(
 RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $manual$
 DECLARE
   v_staff RECORD;
@@ -744,7 +744,7 @@ CREATE OR REPLACE FUNCTION public.recompute_timesheet_totals(p_timesheet_id UUID
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $totals$
 DECLARE
   mins INTEGER;
@@ -796,7 +796,7 @@ CREATE OR REPLACE FUNCTION public.submit_timesheet(
 RETURNS TABLE(id UUID, status TEXT, approval_id UUID)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $submit$
 DECLARE
   ts RECORD;
