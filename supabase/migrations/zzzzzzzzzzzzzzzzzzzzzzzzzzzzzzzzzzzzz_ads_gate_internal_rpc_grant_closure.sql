@@ -47,7 +47,13 @@ BEGIN
     'maintain_task_actual_hours',
     'mark_automation_run_failed',
     'mark_automation_run_success',
-    'notify_email_channel'
+    'notify_email_channel',
+    -- Explicitly revoked cross-business aggregates and the trial trigger helper
+    -- must remain non-callable from browser roles after the 998 blanket grant.
+    'sector_module_usage',
+    'usage_cross_business_adoption',
+    'onboarding_conversion',
+    'start_trial_on_new_entitlement'
   ] LOOP
     v_found := false;
     FOR v_oid IN
