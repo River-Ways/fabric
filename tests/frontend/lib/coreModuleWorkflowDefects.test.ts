@@ -575,6 +575,8 @@ describe('Sarah follows the selected subsidiary with server-side membership vali
   const orchestrator = readFileSync(resolve(root, 'src/lib/sarahOrchestrator.ts'), 'utf8')
   const adjudication = readFileSync(resolve(root, 'src/lib/sarahAdjudication.ts'), 'utf8')
   const businessContext = readFileSync(resolve(root, 'supabase/functions/_shared/sarah-business-context.ts'), 'utf8')
+  const searchMigration = readFileSync(resolve(root, 'supabase/migrations/20261117194500_business_search_selected_business.sql'), 'utf8')
+  const answerFunction = readFileSync(resolve(root, 'supabase/functions/ask-avenize/index.ts'), 'utf8')
 
   it('uses the active subsidiary for chat, history, approvals, and clear-history operations', () => {
     expect(sarahPage).toContain('const activeBusinessId = useActiveBusinessId(staff)')
@@ -594,6 +596,10 @@ describe('Sarah follows the selected subsidiary with server-side membership vali
     expect(businessContext).toContain("client.rpc('get_current_accessible_businesses')")
     expect(businessContext).toContain("accessible.some((row: any) => row.business_id === businessId)")
     expect(businessContext).toContain("throw new Error('The selected business is not accessible to this account.')")
+    expect(searchMigration).toContain('public.get_current_accessible_businesses()')
+    expect(searchMigration).toContain('p_business_id UUID DEFAULT NULL')
+    expect(answerFunction).toContain('p_business_id: ctx.businessId')
+    expect(answerFunction).toContain(".eq('business_id',businessId).lt('due_date'")
   })
 
   it('uses the shared server-side resolver in every Sarah endpoint that reads or changes business data', () => {
@@ -607,6 +613,9 @@ describe('Sarah follows the selected subsidiary with server-side membership vali
       const source = readFileSync(resolve(root, path), 'utf8')
       expect(source, path).toContain('resolveSarahBusinessContext')
       expect(source, path).toContain('body?.business_id')
+      if (path.endsWith('sarah-execute/index.ts') || path.endsWith('sarah-approval/index.ts')) {
+        expect(source, path).toContain('body?.business_id, true')
+      }
     }
   })
 })
