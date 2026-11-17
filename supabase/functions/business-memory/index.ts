@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { readBoundedRequestBody } from '../_shared/boundedRequest.ts'
-import { resolveSingleBusinessMembership } from '../_shared/businessMemoryMembership.ts'
+import { resolveSelectedBusinessMembership } from '../_shared/businessMemoryMembership.ts'
 
 const MODEL = '@cf/baai/bge-m3'
 const EMBEDDING_DIMENSIONS = 1024
@@ -112,23 +112,6 @@ Deno.serve(async (request) => {
   const { data: authData, error: authError } = await userClient.auth.getUser(jwt)
   if (authError || !authData.user) return json({ error: 'Unauthorized.' }, 401, origin)
 
-  // Resolve membership using the verified user's JWT. This endpoint has no
-  // selected-business input yet, so multi-business users must be denied rather
-  // than silently routed to whichever staff row PostgREST returns first.
-  const { data: staffRows, error: staffError } = await userClient
-    .from('staff')
-    .select('id,business_id,active,is_active')
-    .eq('user_id', authData.user.id)
-  if (staffError) return json({ error: 'Unable to resolve business membership.' }, 500, origin)
-  const membership = resolveSingleBusinessMembership(staffRows)
-  if (!('businessId' in membership)) {
-    const message = membership.error === 'BUSINESS_SELECTION_REQUIRED'
-      ? 'Select a business before using Business Memory.'
-      : 'An active business membership is required.'
-    return json({ error: message }, membership.status, origin)
-  }
-  const staff = { business_id: membership.businessId }
-
   let body: unknown
   try {
     const rawBody = await readBoundedRequestBody(request, 50000)
@@ -142,6 +125,27 @@ Deno.serve(async (request) => {
   if (!isRecord(body) || typeof body.operation !== 'string') {
     return json({ error: 'An operation is required.' }, 400, origin)
   }
+
+  const { data: accessibleRows, error: accessError } = await userClient.rpc('get_current_accessible_businesses')
+  if (accessError) return json({ error: 'Unable to resolve accessible businesses.' }, 500, origin)
+  const { data: staffRows, error: staffError } = await userClient
+    .from('staff')
+    .select('id,business_id,active,is_active')
+    .eq('user_id', authData.user.id)
+    .eq('business_id', body.business_id)
+  if (staffError) return json({ error: 'Unable to resolve selected business membership.' }, 500, origin)
+
+  const membership = resolveSelectedBusinessMembership(accessibleRows, staffRows, body.business_id)
+  if (!('staff' in membership)) {
+    const messages = {
+      BUSINESS_SELECTION_REQUIRED: 'Select an active business before using Business Memory.',
+      BUSINESS_NOT_ACCESSIBLE: 'You do not have access to the selected business.',
+      DIRECT_MEMBERSHIP_REQUIRED: 'Business Memory requires a direct active staff membership in the selected business.',
+      AMBIGUOUS_MEMBERSHIP: 'Multiple active staff memberships exist for the selected business; access is blocked.',
+    } as const
+    return json({ error: messages[membership.error] }, membership.status, origin)
+  }
+  const staff = membership.staff
 
   try {
     const limits: Record<string, number> = {
