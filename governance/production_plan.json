@@ -1,5 +1,5 @@
 {
-  "total": 215,
+  "total": 217,
   "genuine_production": [
     {
       "order": 3,
@@ -2532,6 +2532,30 @@
       "repairable": false,
       "signatures": [
         "p_user_id uuid, p_session_id text, p_event_type text, p_feature_name text, p_duration_seconds int4"
+      ]
+    },
+    {
+      "order": 214,
+      "name": "create_direct_channel",
+      "kind": "function",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_business_id uuid, p_other_staff_id uuid"
+      ]
+    },
+    {
+      "order": 215,
+      "name": "join_channel",
+      "kind": "function",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_channel_id uuid, p_business_id uuid"
       ]
     }
   ],
