@@ -28,3 +28,19 @@ describe('meeting participant invitation persistence', () => {
     expect(create).toContain('else await load()')
   })
 })
+
+const businessOS = readFileSync(resolve(root, 'src/lib/businessOS.ts'), 'utf8')
+const inviteHelper = businessOS.slice(
+  businessOS.indexOf('export async function inviteMeetingParticipant'),
+  businessOS.indexOf('export async function fetchMeetingEvidence'),
+)
+
+describe('meeting invitation evidence contract', () => {
+  it('uses the atomic server RPC rather than writing participant rows directly', () => {
+    expect(inviteHelper).toContain("supabase.rpc('invite_meeting_participant'")
+    expect(inviteHelper).toContain('p_meeting_id: meetingId')
+    expect(inviteHelper).toContain('p_staff_id: staffId')
+    expect(inviteHelper).toContain('return data === true')
+    expect(inviteHelper).not.toContain(".from('meeting_participants')")
+  })
+})
