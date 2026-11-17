@@ -16,16 +16,16 @@ DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 
 def clamd_command(command: bytes) -> str:
     with socket.create_connection((CLAMD_HOST, CLAMD_PORT), timeout=10) as sock:
-        sock.sendall(command + b"\\0")
+        sock.sendall(command + b"\0")
         chunks = []
         while True:
             part = sock.recv(4096)
             if not part:
                 break
             chunks.append(part)
-            if b"\\0" in part:
+            if b"\0" in part:
                 break
-        return b"".join(chunks).split(b"\\0", 1)[0].decode("utf-8", "replace")
+        return b"".join(chunks).split(b"\0", 1)[0].decode("utf-8", "replace")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -75,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with socket.create_connection((CLAMD_HOST, CLAMD_PORT), timeout=15) as clamd:
                 clamd.settimeout(180)
-                clamd.sendall(b"zINSTREAM\\0")
+                clamd.sendall(b"zINSTREAM\0")
                 while remaining:
                     chunk = self.rfile.read(min(1024 * 1024, remaining))
                     if not chunk:
@@ -92,9 +92,9 @@ class Handler(BaseHTTPRequestHandler):
                     if not part:
                         break
                     response.extend(part)
-                    if b"\\0" in part:
+                    if b"\0" in part:
                         break
-                clamd_reply = bytes(response).split(b"\\0", 1)[0].decode("utf-8", "replace")
+                clamd_reply = bytes(response).split(b"\0", 1)[0].decode("utf-8", "replace")
 
             actual = digest.hexdigest()
             if scanned_bytes == 0 or (expected and actual != expected):
