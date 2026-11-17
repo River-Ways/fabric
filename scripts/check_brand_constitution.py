@@ -228,7 +228,7 @@ def main() -> int:
     print("=== Avenize Brand Constitution gate ===")
     print("brand: The Avenue for Business")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
+    print("visual identity: Obsidian + Electric Lime, neutral-first restraint, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
 
     failures.extend(check_runtime_identity())
