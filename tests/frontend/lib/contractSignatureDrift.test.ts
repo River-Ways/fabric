@@ -150,3 +150,17 @@ describe('contract integrity seed refresh preserves current enforcement metadata
     }
   })
 })
+
+
+describe('database integrity scanner checks the complete RPC overload set', () => {
+  it('treats unexpected live overloads as signature drift', () => {
+    const migration = readFileSync(
+      resolve(root, 'supabase/migrations/20261117190000_contract_function_overload_exactness.sql'),
+      'utf8',
+    )
+    expect(migration).toContain('v_live = v_expected')
+    expect(migration).toContain('array_agg(')
+    expect(migration).toContain('return \'drift\'')
+    expect(migration).not.toContain('if v_actual = v_expected then')
+  })
+})
