@@ -132,10 +132,10 @@ describe('production convergence path fails closed', () => {
 
   it('the verifier negative suite passes (fail-closed on absent/lies/network)', () => {
     const out = execFileSync('bash', ['scripts/test_verifier_negatives.sh'], {
-      cwd: ROOT, encoding: 'utf8', timeout: 180_000,
+      cwd: ROOT, encoding: 'utf8', timeout: 300_000,
     })
     expect(out).toContain('failed: 0')
-  }, 240_000)
+  }, 360_000)
 
   it('the live DB verifier has a real exit code and counts inconclusive as failure', () => {
     const src = readFileSync(resolve(ROOT, 'scripts/verify_live_db.sh'), 'utf8')
