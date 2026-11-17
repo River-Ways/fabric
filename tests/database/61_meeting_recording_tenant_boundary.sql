@@ -46,6 +46,9 @@ BEGIN
   VALUES
     (v_staff_a, v_business_a, v_user_a, 'recording-a@test.invalid', 'Recording A', 'owner', true),
     (v_staff_b, v_business_b, v_user_b, 'recording-b@test.invalid', 'Recording B', 'owner', true);
+  INSERT INTO public.meeting_media (meeting_id, media_type, storage_path, processing_status)
+  VALUES (v_meeting_b, 'recording', v_foreign_path, 'pending');
+
   INSERT INTO public.meetings (id, business_id, staff_id, title, date, start_time)
   VALUES
     (v_meeting_a, v_business_a, v_staff_a, 'Tenant A meeting', CURRENT_DATE, TIME '09:00'),
