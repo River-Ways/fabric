@@ -1,0 +1,44 @@
+"""Regression tests for the Avenize brand gate's CSS declaration checks."""
+from pathlib import Path
+import unittest
+
+from check_brand_constitution import last_css_declaration
+
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class LastCssDeclarationTests(unittest.TestCase):
+    def test_actual_homepage_primary_uses_lime_and_obsidian(self):
+        css = (ROOT / "src/styles/avenize-homepage-excellence.css").read_text(encoding="utf-8")
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#C6F36A")
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "color"), "#171D20")
+
+    def test_actual_homepage_hover_uses_lime_hover(self):
+        css = (ROOT / "src/styles/avenize-homepage-excellence.css").read_text(encoding="utf-8")
+        self.assertEqual(last_css_declaration(css, ".av-home-primary:hover", "background"), "#D5FA8D")
+
+    def test_responsive_hide_rule_does_not_erase_navigation_brand_colors(self):
+        css = (ROOT / "src/styles/avenize-homepage-excellence.css").read_text(encoding="utf-8")
+        self.assertEqual(last_css_declaration(css, ".av-home-nav__cta", "background"), "#C6F36A")
+        self.assertEqual(last_css_declaration(css, ".av-home-nav__cta", "color"), "#171D20")
+
+    def test_later_matching_property_override_wins(self):
+        css = ".av-home-primary{background:#C6F36A;color:#171D20}\n.av-home-primary{background:#D5FA8D;}"
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#D5FA8D")
+
+    def test_grouped_selector_is_supported(self):
+        css = ".av-home-primary,.av-home-secondary{color:#171D20;}"
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "color"), "#171D20")
+
+    def test_important_suffix_is_normalized(self):
+        css = ".av-home-primary{background:#C6F36A !important;}"
+        self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#C6F36A")
+
+    def test_missing_property_returns_none(self):
+        css = ".av-home-primary{display:flex;}"
+        self.assertIsNone(last_css_declaration(css, ".av-home-primary", "background"))
+
+
+if __name__ == "__main__":
+    unittest.main()

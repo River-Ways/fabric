@@ -43,6 +43,33 @@ def fail(message: str, failures: list[str]) -> None:
     failures.append(message)
 
 
+def last_css_declaration(css: str, selector: str, property_name: str) -> str | None:
+    """Return the final source-order declaration for a selector/property pair.
+
+    A later rule that omits the property (for example a responsive
+    display:none rule) must not erase an earlier color declaration.
+    Grouped selectors are supported. This is a narrow source-level check,
+    not a replacement for the browser's full CSS cascade.
+    """
+    source = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
+    rule_pattern = re.compile(r"(?ms)([^{}]+)\{([^{}]*)\}")
+    declaration_pattern = re.compile(
+        rf"(?:^|;)\s*{re.escape(property_name)}\s*:\s*([^;}}]*)",
+        re.IGNORECASE,
+    )
+    last_value: str | None = None
+    for selector_source, declarations in rule_pattern.findall(source):
+        selectors = [candidate.strip() for candidate in selector_source.split(",")]
+        if selector not in selectors:
+            continue
+        matches = declaration_pattern.findall(declarations)
+        if matches:
+            last_value = matches[-1].strip()
+    if last_value is None:
+        return None
+    return re.sub(r"\s*!important\s*$", "", last_value, flags=re.IGNORECASE).strip()
+
+
 def check_runtime_identity() -> list[str]:
     """Scan shipped application source for retired visual identity patterns."""
     failures: list[str] = []
@@ -315,16 +342,13 @@ def main() -> int:
         if fragment not in homepage_css:
             fail(f"homepage primary actions must use Electric Lime with Obsidian text: {fragment}", failures)
 
-    # Validate the final matching cascade rules, not only earlier declarations
-    # that can be silently overridden by retired homepage styles further down.
-    final_primary_rules = re.findall(r"(?m)^\\s*\\.av-home-primary\\s*\\{([^}]*)\\}", homepage_css)
-    final_primary_hover_rules = re.findall(r"(?m)^\\s*\\.av-home-primary:hover\\s*\\{([^}]*)\\}", homepage_css)
-    final_nav_cta_rules = re.findall(r"(?m)^\\s*\\.av-home-nav__cta\\s*\\{([^}]*)\\}", homepage_css)
-    if not final_primary_rules or not re.search(r"background:\\s*#C6F36A", final_primary_rules[-1]) or not re.search(r"color:\\s*#171D20", final_primary_rules[-1]):
+    # Check the final declaration for each property independently. Responsive
+    # rules may later hide a CTA without redefining its brand colors.
+    if last_css_declaration(homepage_css, ".av-home-primary", "background") != "#C6F36A" or last_css_declaration(homepage_css, ".av-home-primary", "color") != "#171D20":
         fail("the final effective homepage hero action must be Electric Lime with Obsidian text", failures)
-    if not final_primary_hover_rules or not re.search(r"background:\\s*#D5FA8D", final_primary_hover_rules[-1]):
+    if last_css_declaration(homepage_css, ".av-home-primary:hover", "background") != "#D5FA8D":
         fail("the final effective homepage hero action hover must remain Electric Lime", failures)
-    if not final_nav_cta_rules or not re.search(r"background:\\s*#C6F36A", final_nav_cta_rules[-1]) or not re.search(r"color:\\s*#171D20", final_nav_cta_rules[-1]):
+    if last_css_declaration(homepage_css, ".av-home-nav__cta", "background") != "#C6F36A" or last_css_declaration(homepage_css, ".av-home-nav__cta", "color") != "#171D20":
         fail("the final effective homepage navigation action must be Electric Lime with Obsidian text", failures)
     if "rgba(72,101,185,.10)" in homepage_css:
         fail("homepage hero must not retain the retired blue atmospheric accent", failures)
