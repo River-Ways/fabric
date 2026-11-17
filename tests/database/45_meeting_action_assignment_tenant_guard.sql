@@ -69,6 +69,44 @@ INSERT INTO public.meetings (
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- Visibility fixtures: staff A is not the host of the private meeting, but is
+-- an invited participant in the participant-only meeting.
+INSERT INTO public.meetings (
+  id, business_id, staff_id, created_by, title, date, start_time, status, visibility
+) VALUES
+  ('d5003000-0000-0000-0000-000000000003',
+   'd5002000-0000-0000-0000-000000000001',
+   'd5000000-0000-0000-0000-000000000001',
+   'd5000000-0000-0000-0000-000000000001',
+   'Private meeting visibility regression', CURRENT_DATE, TIME '12:00', 'completed', 'private'),
+  ('d5003000-0000-0000-0000-000000000004',
+   'd5002000-0000-0000-0000-000000000001',
+   'd5000000-0000-0000-0000-000000000001',
+   'd5000000-0000-0000-0000-000000000001',
+   'Participant meeting visibility regression', CURRENT_DATE, TIME '13:00', 'completed', 'participants')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.meeting_participants (meeting_id, user_id, staff_id, role, status)
+VALUES (
+  'd5003000-0000-0000-0000-000000000004',
+  'd5000000-0000-0000-0000-000000000002',
+  'd5000000-0000-0000-0000-000000000002',
+  'participant',
+  'invited'
+)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.meeting_actions (
+  id, business_id, meeting_id, action_text, status
+) VALUES (
+  'd5004000-0000-0000-0000-000000000001',
+  'd5002000-0000-0000-0000-000000000001',
+  'd5003000-0000-0000-0000-000000000003',
+  'Private meeting action',
+  'open'
+)
+ON CONFLICT (id) DO NOTHING;
+
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('d5000000-0000-0000-0000-000000000001');
 
@@ -175,6 +213,82 @@ BEGIN
   RAISE NOTICE 'PASS: task promotion is idempotent and linked to the source action';
 END
 $test$;
+
+-- A same-business member cannot write to a private meeting, but an invited
+-- participant can contribute to a participant-only meeting.
+SELECT tests.set_user('d5000000-0000-0000-0000-000000000002');
+
+DO $visibility$
+DECLARE
+  v_denied boolean := false;
+  v_action_id uuid;
+  v_task_id uuid;
+BEGIN
+  BEGIN
+    PERFORM public.save_meeting_decision(
+      'd5003000-0000-0000-0000-000000000003',
+      'Unauthorized private decision',
+      NULL,
+      'decided'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL: non-host business member wrote a private meeting decision';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.save_meeting_action(
+      'd5003000-0000-0000-0000-000000000003',
+      'Unauthorized private action',
+      NULL,
+      NULL,
+      'medium'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL: non-host business member wrote a private meeting action';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM public.create_action_task(
+      'd5004000-0000-0000-0000-000000000001',
+      'Unauthorized private task',
+      NULL,
+      NULL,
+      'medium'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL: non-host business member promoted a private meeting action';
+  END IF;
+
+  v_action_id := public.save_meeting_action(
+    'd5003000-0000-0000-0000-000000000004',
+    'Participant-owned action',
+    'd5000000-0000-0000-0000-000000000002',
+    CURRENT_DATE + 1,
+    'medium'
+  );
+  v_task_id := public.create_action_task(
+    v_action_id,
+    'Participant-owned action task',
+    'd5000000-0000-0000-0000-000000000002',
+    CURRENT_DATE + 1,
+    'medium'
+  );
+  IF v_task_id IS NULL THEN
+    RAISE EXCEPTION 'FAIL: authorized participant could not promote a meeting action';
+  END IF;
+END
+$visibility$;
 
 -- Multi-business actor: target-business staff identity must drive both the
 -- decision attribution and action/task writes, independent of home membership.
