@@ -82,6 +82,12 @@ BEGIN
   IF public.has_business_role(v_business, ARRAY['owner','admin']) IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'has_business_role accepted roleless claims';
   END IF;
+  BEGIN
+    PERFORM public.ads_gate_require_business(v_business);
+    RAISE EXCEPTION 'ads_gate_require_business accepted roleless claims';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 END
 $roleless$;
 
@@ -128,6 +134,12 @@ BEGIN
   IF public.has_business_role(v_business, ARRAY['owner','admin']) IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'non-member authenticated subject received a business role';
   END IF;
+  BEGIN
+    PERFORM public.ads_gate_require_business(v_business);
+    RAISE EXCEPTION 'ads_gate_require_business accepted a foreign authenticated user';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 END
 $foreign_user$;
 
