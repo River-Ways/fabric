@@ -10,7 +10,9 @@ metadata tables (meeting_media, capture_attachments, receipt_documents,
 company_documents/staff_documents).
 
 **States:** upload pending → scan pending/scanning → clean → available; infected →
-failed/rejected; scanner error → quarantined and retryable. Only the trusted
+failed/rejected; scanner error → quarantined and retryable. The canonical `documents`
+ledger also covers `company_documents` and signature-request uploads; external
+signers receive a short-lived URL only after the document scan is clean. Only the trusted
 service-role scanner may write scan evidence. Existing historical files default
 to pending and must be rescanned before they can be previewed or processed.
 Retention → expired (expire_recordings sweeper); deletion returns the path for
@@ -33,8 +35,8 @@ storage RLS policies per bucket.
 **APIs:** create_recording_upload_path / finalize_recording /
 generate_recording_signed_url; create_capture_attachment / finalize /
 generate_capture_attachment_url; create_receipt_upload_path /
-generate_receipt_signed_path; list_pending_upload_scans /
-complete_upload_malware_scan; brand-assets bucket.
+generate_receipt_signed_path; claim_pending_upload_scans /
+complete_upload_malware_scan; `scan-uploads` and `signature-document` Edge Functions.
 
 **Events:** uploads/captures emit business_events via their parent flows.
 
@@ -65,7 +67,8 @@ signed URLs short-lived.
 
 **Tests:** quickCaptureMultimodal (path boundary, caps); capture malware E2E
 (quarantine → service-role clean verdict → unlock + cross-business denial);
-receipt suite (signed-URL boundary, cross-business denial).
+`16_upload_malware_quarantine_contract.sql` (scan columns, triggers, role grants,
+storage SELECT gates, and no tenant overwrite policies).
 
 **Definition of Done:** no file is publicly addressable; every file traces to a
 tenant; retention and deletion are real, not aspirational.
