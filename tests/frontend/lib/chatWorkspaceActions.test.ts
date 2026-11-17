@@ -44,3 +44,18 @@ describe('Chat async actions cannot leak stale UI state across workspace switche
     expect(chat).toContain('if (workspaceKeyRef.current !== actionWorkspace) return\n    if (error || !data?.signedUrl)')
   })
 })
+
+
+describe('Chat reads and realtime events are bound to the active workspace generation', () => {
+  it('discards channel and message loader responses after a workspace switch', () => {
+    expect(chat).toContain('const requestWorkspace = workspaceKey')
+    expect(chat).toContain('const stillCurrent = () => isCurrent() && workspaceKeyRef.current === requestWorkspace')
+    expect(chat).toContain('if (stillCurrent()) setLoading(false)')
+  })
+
+  it('discards realtime inserts and sender lookups after a workspace switch', () => {
+    expect(chat).toContain('const subscriptionWorkspace = workspaceKey')
+    expect(chat).toContain('const isSubscriptionCurrent = () => current && workspaceKeyRef.current === subscriptionWorkspace')
+    expect(chat).toContain('if (!isSubscriptionCurrent()) return')
+  })
+})
