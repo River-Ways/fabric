@@ -84,5 +84,5 @@ BEGIN
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.is_business_in_trial(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_business_in_trial(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_business_in_trial(uuid) TO authenticated;
