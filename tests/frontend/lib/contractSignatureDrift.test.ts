@@ -137,6 +137,12 @@ describe('contract integrity seed refresh preserves current enforcement metadata
     const generator = readFileSync(resolve(root, 'scripts/generate_contract_manifest.py'), 'utf8')
     const seed = readFileSync(resolve(root, 'supabase/contract/contract_integrity_seed.sql'), 'utf8')
     const migration = readFileSync(resolve(root, 'supabase/migrations/20261111100000_contract_integrity_seed_refresh.sql'), 'utf8')
+    expect(generator).toContain('repair_action,contract,contract_status) values (')
+    expect(seed).toContain("'registered') on conflict(rule_key) do update")
+    expect(migration).toContain("'registered') on conflict(rule_key) do update")
+    expect(generator).toContain("and contract_status = 'registered'")
+    expect(seed).toContain("and contract_status = 'registered'")
+    expect(migration).toContain("and contract_status = 'registered'")
     for (const field of expected) {
       expect(generator).toContain(field)
       expect(seed).toContain(field)
