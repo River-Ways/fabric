@@ -136,19 +136,22 @@ export default function Meetings(){
  const remind=async(m:Meeting)=>{
   const contextGeneration=businessContextRef.current.generation
   const mutationBusinessId=businessId
-  const recipients=[...(m.attendees||[])]
   if(!mutationBusinessId||m.business_id!==mutationBusinessId)return
-  if(!recipients.length){showToast('No participants to remind','error');return}
+  const {data:participantRows,error:rosterError}=await supabase.from('meeting_participants').select('staff_id').eq('meeting_id',m.id).neq('status','removed').not('staff_id','is',null)
+  if(!isBusinessContextCurrent(businessContextRef,mutationBusinessId,contextGeneration))return
+  if(rosterError){showToast('Could not load the current meeting roster. Try again.','error');return}
+  const recipientIds=[...new Set((participantRows||[]).map((row:any)=>row.staff_id).filter((id:any):id is string=>typeof id==='string'&&id.length>0))]
+  if(!recipientIds.length){showToast('No active participants to remind','error');return}
   let sent=0
-  for(const a of recipients){
+  for(const staffId of recipientIds){
    if(!isBusinessContextCurrent(businessContextRef,mutationBusinessId,contextGeneration))return
-   const {error}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:a.id,title:'Meeting Reminder',body:m.title+' starts at '+time12(m.start_time),type:'reminder',related_id:m.id})
+   const {error}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:staffId,title:'Meeting Reminder',body:m.title+' starts at '+time12(m.start_time),type:'reminder',related_id:m.id})
    if(!isBusinessContextCurrent(businessContextRef,mutationBusinessId,contextGeneration))return
    if(!error)sent++
   }
   if(!isBusinessContextCurrent(businessContextRef,mutationBusinessId,contextGeneration))return
   if(sent===0){showToast('Reminders could not be sent — please try again','error');return}
-  showToast(sent===recipients.length?'Reminders sent to '+sent+' participant'+(sent===1?'':'s'):'Sent '+sent+' of '+recipients.length+' reminders',sent===recipients.length?'success':'error')
+  showToast(sent===recipientIds.length?'Reminders sent to '+sent+' participant'+(sent===1?'':'s'):'Sent '+sent+' of '+recipientIds.length+' reminders',sent===recipientIds.length?'success':'error')
  }
  if(loading)return <AvenizeState kind="loading" title="Preparing meetings" description="Loading your schedule and participants." />
  if(loadError)return <AvenizeState kind="error" title="Meetings are unavailable" description={loadError} action={{label:"Retry",onClick:()=>void load()}} />
