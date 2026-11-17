@@ -21,6 +21,7 @@ const isBusinessContextCurrent=(context:{current:{businessId:string|null;generat
 const today=()=>{const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 const parseAgenda=(value?:string|null):AgendaItem[]=>{if(!value)return [];try{const parsed:unknown=JSON.parse(value);if(!Array.isArray(parsed))return [];return parsed.filter((item):item is AgendaItem=>Boolean(item&&typeof item==='object'&&typeof (item as AgendaItem).id==='string'&&typeof (item as AgendaItem).title==='string'&&Number.isFinite((item as AgendaItem).duration_minutes)&&typeof (item as AgendaItem).completed==='boolean'))}catch{return []}}
 const time12=(v:string)=>{if(!v)return '';const [hh,mm]=v.split(':');const h=Number(hh);return `${h%12||12}:${mm} ${h>=12?'PM':'AM'}`}
+const isValidMeetingTimeRange=(start:string,end?:string)=>/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(start)&&(!end||(/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(end)&&end>start))
 const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'numeric',month:'short',year:'numeric'})
 
 export default function Meetings(){
@@ -57,6 +58,7 @@ export default function Meetings(){
   const selectedInvitees=[...invitees]
   const selectedAgenda=[...agenda]
   if(!mutationBusinessId||!staff?.id||!meetingForm.title.trim()){showToast('Meeting title is required','error');return}
+  if(!isValidMeetingTimeRange(meetingForm.start_time,meetingForm.end_time)){showToast('End time must be later than the start time.','error');return}
   const scheduledStart=`${meetingForm.date}T${meetingForm.start_time}:00`;const scheduledEnd=meetingForm.end_time?`${meetingForm.date}T${meetingForm.end_time}:00`:undefined
   const created=await createMeeting(mutationBusinessId,meetingForm.title.trim(),{scheduledStart,scheduledEnd,description:meetingForm.description||undefined,createdBy:staff.id})
   if(!isBusinessContextCurrent(businessContextRef,mutationBusinessId,contextGeneration))return
@@ -96,6 +98,7 @@ export default function Meetings(){
   const selectedInvitees=[...invitees]
   const selectedAgenda=[...agenda]
   if(!mutationBusinessId||!meeting||meeting.business_id!==mutationBusinessId||!meetingForm.title.trim())return
+  if(!isValidMeetingTimeRange(meetingForm.start_time,meetingForm.end_time)){showToast('End time must be later than the start time.','error');return}
   const {data,error}=await supabase.from('meetings').update({title:meetingForm.title.trim(),description:meetingForm.description||null,date:meetingForm.date,start_time:meetingForm.start_time,end_time:meetingForm.end_time||null,location:meetingForm.location||null,agenda:selectedAgenda.length?JSON.stringify(selectedAgenda):null,notes:meetingForm.notes||null,updated_at:new Date().toISOString()}).eq('id',meeting.id).eq('business_id',mutationBusinessId).select().single()
   if(!isBusinessContextCurrent(businessContextRef,mutationBusinessId,contextGeneration))return
   if(error){showToast('Failed to update meeting','error');return}
