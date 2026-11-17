@@ -199,3 +199,12 @@ describe('leave duration uses calendar dates rather than local DST offsets', () 
     expect(leaveMgmt).not.toContain('Math.ceil((new Date(form.end_date)')
   })
 })
+
+
+describe('leave approval visibility matches server authorization', () => {
+  it('exposes the approval queue to managers as well as owners and admins', () => {
+    expect(leaveMgmt).toContain("staff?.role === 'manager'")
+    expect(leaveMgmt).toContain('{canApprove && (')
+    expect(leaveMgmt).toContain("tab === 'approvals' && canApprove")
+  })
+})
