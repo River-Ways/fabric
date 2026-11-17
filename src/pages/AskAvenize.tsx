@@ -245,6 +245,9 @@ export default function AskAvenize() {
 
   useEffect(() => {
     let cancelled = false
+    const requestedBusinessId = staff?.business_id ?? null
+    const contextGeneration = businessContextRef.current.generation
+    const isCurrentHistory = () => Boolean(requestedBusinessId && isCurrentBusiness(requestedBusinessId, contextGeneration))
     setHistoryLoaded(false)
     setMessages([])
     setPendingApprovals([])
@@ -263,7 +266,7 @@ export default function AskAvenize() {
       .then(({ data, error }) => {
         // A workspace/account switch can finish a previous history request
         // after the new one. Never let that stale response replace this chat.
-        if (cancelled) return
+        if (cancelled || !isCurrentHistory()) return
         if (error) {
           console.warn('[sarah-history]', error.message)
           showToast('Recent conversation history could not be restored.', 'error')
@@ -282,13 +285,13 @@ export default function AskAvenize() {
         }
       })
       .catch((error) => {
-        if (!cancelled) {
+        if (!cancelled && isCurrentHistory()) {
           console.warn('[sarah-history]', error)
           showToast('Recent conversation history could not be restored.', 'error')
         }
       })
       .finally(() => {
-        if (!cancelled) setHistoryLoaded(true)
+        if (!cancelled && isCurrentHistory()) setHistoryLoaded(true)
       })
     void loadApprovals()
     return () => {
@@ -471,6 +474,7 @@ export default function AskAvenize() {
         settle({ state: 'cancelled', content: '' })
         return
       }
+      if (!isCurrentTurn()) return
       console.error('[ask-avenize]', e)
       showToast('Sarah could not answer right now.', 'error')
       settle({ state: 'error', content: '' })
