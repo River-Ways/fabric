@@ -10,7 +10,6 @@
 -- Payroll items are additionally required to reference staff in the same
 -- business as their parent payroll run.
 
-\set ON_ERROR_STOP on
 
 DO $drop$
 DECLARE
