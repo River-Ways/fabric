@@ -13,6 +13,7 @@ SET search_path TO 'public', 'auth', 'pg_temp'
 AS $function$
 DECLARE
   v_staff_id uuid;
+  v_staff_count integer;
   v_channel_type text;
   v_is_member boolean;
 BEGIN
@@ -21,12 +22,16 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT s.id INTO STRICT v_staff_id
+  SELECT count(*), min(s.id) INTO v_staff_count, v_staff_id
   FROM public.staff s
   WHERE s.user_id = (SELECT auth.uid())
     AND s.business_id = p_business_id
     AND s.active IS NOT FALSE
     AND s.is_active IS NOT FALSE;
+  IF v_staff_count <> 1 THEN
+    RAISE EXCEPTION 'Selected business membership is missing or ambiguous'
+      USING ERRCODE = '42501';
+  END IF;
 
   SELECT c.type INTO v_channel_type
   FROM public.channels c
@@ -73,20 +78,35 @@ DECLARE
   v_other public.staff%ROWTYPE;
   v_name text;
   v_channel_id uuid;
+  v_staff_count integer;
 BEGIN
   IF auth.uid() IS NULL OR p_business_id IS NULL OR p_other_staff_id IS NULL THEN
     RAISE EXCEPTION 'Authenticated user, business and recipient are required'
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT s.id INTO STRICT v_me_id
+  SELECT count(*), min(s.id) INTO v_staff_count, v_me_id
   FROM public.staff s
   WHERE s.user_id = (SELECT auth.uid())
     AND s.business_id = p_business_id
     AND s.active IS NOT FALSE
     AND s.is_active IS NOT FALSE;
+  IF v_staff_count <> 1 THEN
+    RAISE EXCEPTION 'Selected business membership is missing or ambiguous'
+      USING ERRCODE = '42501';
+  END IF;
 
-  SELECT s.* INTO STRICT v_other
+  SELECT count(*) INTO v_staff_count
+  FROM public.staff s
+  WHERE s.id = p_other_staff_id
+    AND s.business_id = p_business_id
+    AND s.active IS NOT FALSE
+    AND s.is_active IS NOT FALSE;
+  IF v_staff_count <> 1 THEN
+    RAISE EXCEPTION 'Direct-message recipient is unavailable in this business'
+      USING ERRCODE = '42501';
+  END IF;
+  SELECT s.* INTO v_other
   FROM public.staff s
   WHERE s.id = p_other_staff_id
     AND s.business_id = p_business_id
