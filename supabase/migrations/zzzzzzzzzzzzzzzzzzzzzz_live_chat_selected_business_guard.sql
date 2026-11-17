@@ -1,5 +1,5 @@
 -- Make Live Chat management authorization resolve the conversation's
--- business explicitly instead of choosing an arbitrary row from get_current_staff().
+-- business explicitly instead of choosing an arbitrary ambient staff row.
 -- Also preserve legacy staff rows whose activity flags are NULL.
 
 DROP POLICY IF EXISTS chat_conversations_update_manager ON public.chat_conversations;
