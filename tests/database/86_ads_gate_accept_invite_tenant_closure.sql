@@ -184,5 +184,52 @@ BEGIN
   );
 END $control$;
 
+-- F3/F4: an explicitly set roleless claim set is not a server-side session.
+DO $f3f4$
+DECLARE
+  v_member boolean;
+  v_role boolean;
+  v_real_member boolean;
+  v_real_role boolean;
+BEGIN
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', '{}', true);
+  SELECT public.is_business_member('bbbbbbbb-0000-4000-8000-0000000000b2'::uuid)
+    INTO v_member;
+  SELECT public.has_business_role(
+    'bbbbbbbb-0000-4000-8000-0000000000b2'::uuid,
+    ARRAY['owner']
+  ) INTO v_role;
+  RESET ROLE;
+
+  PERFORM tests.avz_invite_assert_true(
+    v_member IS NOT TRUE,
+    'F3: is_business_member denies a roleless claim set for a foreign business'
+  );
+  PERFORM tests.avz_invite_assert_true(
+    v_role IS NOT TRUE,
+    'F4: has_business_role denies a roleless claim set for a foreign business'
+  );
+
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.avz_invite_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid);
+  SELECT public.is_business_member('bbbbbbbb-0000-4000-8000-0000000000b2'::uuid)
+    INTO v_real_member;
+  SELECT public.has_business_role(
+    'bbbbbbbb-0000-4000-8000-0000000000b2'::uuid,
+    ARRAY['owner']
+  ) INTO v_real_role;
+  RESET ROLE;
+
+  PERFORM tests.avz_invite_assert_true(
+    v_real_member IS TRUE,
+    'F3 control: a real active tenant member remains authorized'
+  );
+  PERFORM tests.avz_invite_assert_true(
+    v_real_role IS TRUE,
+    'F4 control: a real tenant owner retains the requested role'
+  );
+END $f3f4$;
+
 ROLLBACK;
 \echo 'ALL CHECKS PASSED: 86_ads_gate_accept_invite_tenant_closure'
