@@ -499,9 +499,21 @@ export default function AskAvenize() {
     void ask(failed.question)
   }
 
-  const clearConversation = () => {
+  const clearConversation = async () => {
+    // Stop an active turn before clearing so its client response cannot repaint the chat.
     inFlight.current?.abort()
+    if (!staff?.user_id) {
+      showToast('Sign in again to clear your saved conversation.', 'error')
+      return
+    }
+    const { error } = await supabase.from('copilot_messages').delete().eq('user_id', staff.user_id)
+    if (error) {
+      console.error('[sarah-history-clear]', error)
+      showToast('Your saved conversation could not be cleared. Please try again.', 'error')
+      return
+    }
     setMessages([])
+    showToast('Conversation history cleared.', 'success')
   }
 
   const openObject = (object: BusinessObject) => navigate(object.route || businessObjectRoute(object.type, null))
