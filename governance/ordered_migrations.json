@@ -448,5 +448,11 @@
     "082_schema_drift_repair.sql": [
       "signatures"
     ]
-  }
+  },
+  "20261117100000_upload_malware_quarantine.sql": [
+    "complete_upload_malware_scan",
+    "generate_receipt_signed_path",
+    "guard_upload_malware_state",
+    "list_pending_upload_scans"
+  ]
 }
