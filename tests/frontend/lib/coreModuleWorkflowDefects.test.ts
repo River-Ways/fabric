@@ -507,3 +507,15 @@ describe('Sarah history and chat reject stale work before effect cleanup', () =>
     expect(ask).toContain("if (!isCurrentTurn()) return\n      console.error('[ask-avenize]'")
   })
 })
+
+
+describe('Sarah request controllers remain owned by their originating turn', () => {
+  const sarahSource = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+
+  it('does not let an older aborted turn clear a newer in-flight controller', () => {
+    const ask = sarahSource.slice(sarahSource.indexOf('const ask = async (question: string)'))
+    const finalizer = ask.slice(ask.indexOf('    } finally {'), ask.indexOf('\n    }\n  }', ask.indexOf('    } finally {')))
+    expect(finalizer).toContain('if (inFlight.current === controller) inFlight.current = null')
+    expect(finalizer).not.toContain('inFlight.current = null\n')
+  })
+})
