@@ -109,9 +109,13 @@ BEGIN
   -- Bank account details must not be selectable by browser roles. The
   -- payroll UI does not currently consume these fields; service-role payment
   -- processing remains outside the authenticated browser grant.
-  IF has_column_privilege('authenticated', 'public.payroll_items', 'bank_name', 'SELECT')
+  IF has_column_privilege('public', 'public.payroll_items', 'bank_name', 'SELECT')
+     OR has_column_privilege('public', 'public.payroll_items', 'account_number', 'SELECT')
+     OR has_column_privilege('anon', 'public.payroll_items', 'bank_name', 'SELECT')
+     OR has_column_privilege('anon', 'public.payroll_items', 'account_number', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.payroll_items', 'bank_name', 'SELECT')
      OR has_column_privilege('authenticated', 'public.payroll_items', 'account_number', 'SELECT') THEN
-    RAISE EXCEPTION 'FAIL: authenticated clients can read payroll bank details';
+    RAISE EXCEPTION 'FAIL: browser/public roles can read payroll bank details';
   END IF;
   IF NOT has_column_privilege('authenticated', 'public.payroll_items', 'net_salary', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL: authenticated payroll viewers lost access to net_salary';
