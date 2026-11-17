@@ -58,12 +58,12 @@ export default function HumanResources() {
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
       {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={activeStaffId} />}
-      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={staff?.id} />}
-      {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={activeStaffId} />}
+      {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={activeStaffId} />}
       {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
       {activeTab === 'recruitment' && <RecruitmentTab businessId={businessId} />}
       {activeTab === 'contracts' && <ContractsTab businessId={businessId} />}
-      {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'benefits' && <BenefitsTab businessId={businessId} staffId={activeStaffId} />}
       {activeTab === 'training' && <TrainingTab businessId={businessId} />}
     </div>
   )
