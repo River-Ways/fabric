@@ -230,9 +230,8 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
       showToast('Choose a valid leave type for this business.', 'error')
       return
     }
-    const start = new Date(form.start_date + 'T00:00:00')
-    const end = new Date(form.end_date + 'T00:00:00')
-    const days = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    // Calendar-day arithmetic in UTC avoids DST-dependent duration changes.
+    const days = Math.round((Date.parse(form.end_date + 'T00:00:00Z') - Date.parse(form.start_date + 'T00:00:00Z')) / 86400000) + 1
     if (!form.start_date || !form.end_date || !Number.isFinite(days) || days < 1) {
       showToast('Choose a valid date range.', 'error')
       return
