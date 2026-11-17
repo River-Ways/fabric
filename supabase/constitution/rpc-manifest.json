@@ -900,11 +900,11 @@
       "signature": ""
     },
     {
-      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
       "frontend_referenced": true,
       "name": "create_direct_channel",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "p_business_id uuid, p_other_staff_id uuid"
     },
     {
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_06_field_visit_explicit_business_scope.sql",
@@ -2307,11 +2307,11 @@
       "signature": ""
     },
     {
-      "defined_in": "005_chat.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
       "frontend_referenced": true,
       "name": "join_channel",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "p_channel_id uuid, p_business_id uuid"
     },
     {
       "defined_in": "20260926152533_meeting_attendance_recovery_stage1.sql",
