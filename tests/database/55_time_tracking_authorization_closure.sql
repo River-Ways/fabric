@@ -77,13 +77,13 @@ BEGIN
 
   SELECT EXISTS (
     SELECT 1 FROM pg_proc p, LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
-    WHERE p.oid = 'public.submit_timesheet(uuid,uuid,timestamp with time zone,timestamp with time zone)'::regprocedure
+    WHERE p.oid = 'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)'::regprocedure
       AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'
   ) INTO v_public_execute;
   IF has_function_privilege('anon', 'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)', 'EXECUTE') OR v_public_execute THEN
     RAISE EXCEPTION 'FAIL: public/anon can execute submit_timesheet';
   END IF;
-  IF NOT has_function_privilege('authenticated', 'public.submit_timesheet(uuid,uuid)', 'EXECUTE') THEN
+  IF NOT has_function_privilege('authenticated', 'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL: authenticated lost submit_timesheet';
   END IF;
   IF has_function_privilege('anon', 'public.start_time_tracking(text,uuid,uuid,text[])', 'EXECUTE')
@@ -93,7 +93,7 @@ BEGIN
 
   SELECT pg_get_functiondef(p.oid), p.proconfig
   INTO v_submit_def, v_submit_config
-  FROM pg_proc p WHERE p.oid = 'public.submit_timesheet(uuid,uuid)'::regprocedure;
+  FROM pg_proc p WHERE p.oid = 'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)'::regprocedure;
   IF position('auth.uid()' IN v_submit_def) = 0
      OR position('v_staff.id' IN v_submit_def) = 0
      OR NOT (COALESCE(v_submit_config, '{}'::text[]) @> ARRAY['search_path=public']) THEN
