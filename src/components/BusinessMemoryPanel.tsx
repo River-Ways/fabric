@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Search, Save, Loader2, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
 import {
   deleteBusinessMemoryNote,
@@ -20,9 +20,19 @@ export function BusinessMemoryPanel({ businessId }: { businessId: string | null 
   const [searchMode, setSearchMode] = useState<'semantic' | 'text' | 'mixed' | null>(null)
   const [busy, setBusy] = useState<'save' | 'search' | string | null>(null)
   const [notice, setNotice] = useState('')
+  const businessIdRef = useRef(businessId)
+  businessIdRef.current = businessId
+
+  useEffect(() => {
+    setResults([])
+    setSearchMode(null)
+    setNotice('')
+    setBusy(null)
+  }, [businessId])
 
   const saveNote = async () => {
     if (busy || !businessId || !title.trim() || content.trim().length < 20) return
+    const requestedBusinessId = businessId
     setBusy('save')
     setNotice('')
     try {
@@ -32,45 +42,50 @@ export function BusinessMemoryPanel({ businessId }: { businessId: string | null 
         title: title.trim(),
         content: content.trim(),
       })
+      if (businessIdRef.current !== requestedBusinessId) return
       setTitle('')
       setContent('')
       setNotice('Saved to your business memory. Sarah can now retrieve it when relevant.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The note could not be saved.')
     } finally {
-      setBusy(null)
+      if (businessIdRef.current === requestedBusinessId) setBusy(null)
     }
   }
 
   const runSearch = async () => {
     if (busy || !businessId || query.trim().length < 3) return
+    const requestedBusinessId = businessId
     setBusy('search')
     setNotice('')
     try {
       const response = await searchBusinessMemory(query.trim(), businessId, 8)
+      if (businessIdRef.current !== requestedBusinessId) return
       setResults(response.results)
       setSearchMode(response.search_mode ?? 'semantic')
       setNotice(response.results.length ? `${response.results.length} relevant memory item(s) found.` : 'No matching business memory found yet.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Business memory search failed.')
     } finally {
-      setBusy(null)
+      if (businessIdRef.current === requestedBusinessId) setBusy(null)
     }
   }
 
   const removeNote = async (sourceId: string) => {
     if (busy) return
+    const requestedBusinessId = businessId
     setBusy(sourceId)
     setNotice('')
     try {
       if (!businessId) throw new Error('Select a business before deleting a memory note.')
       await deleteBusinessMemoryNote(sourceId, businessId)
+      if (businessIdRef.current !== requestedBusinessId) return
       setResults((items) => items.filter((item) => item.source_id !== sourceId))
       setNotice('Your note was removed from business memory.')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The note could not be removed.')
     } finally {
-      setBusy(null)
+      if (businessIdRef.current === requestedBusinessId) setBusy(null)
     }
   }
 
