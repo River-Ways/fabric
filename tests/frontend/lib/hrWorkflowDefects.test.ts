@@ -233,3 +233,19 @@ describe('leave request overlap protection', () => {
     expect(atomicLeaveDecision).toContain('AND p_half_day')
   })
 })
+
+
+describe('leave balance UI preserves unlimited allowances and tenant scope', () => {
+  it('represents NULL annual caps as unlimited instead of zero days', () => {
+    expect(leaveMgmt).toContain('days_per_year: number | null')
+    expect(leaveMgmt).toContain('totalDays === null ? null')
+    expect(leaveMgmt).toContain("bal.available_days === null ? 'Unlimited'")
+    expect(leaveMgmt).toContain("type.days_per_year === null ? 'Unlimited'")
+  })
+
+  it('filters personal leave requests by both business and staff', () => {
+    const requestQuery = leaveMgmt.slice(leaveMgmt.indexOf(".from('leave_requests')"), leaveMgmt.indexOf(".from('leave_requests')") + 400)
+    expect(requestQuery).toContain(".eq('business_id', staff.business_id)")
+    expect(requestQuery).toContain(".eq('staff_id', staff.id)")
+  })
+})
