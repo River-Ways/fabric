@@ -188,8 +188,14 @@ export default function CRM() {
       showToast('Your CRM workspace is still being prepared. Please try again.', 'error')
       return
     }
-    if (!newDealForm.title || !newDealForm.contact_name || !bid) {
-      showToast('Please fill required fields', 'error')
+    if (!mutationBusinessId) {
+      showToast('Choose a business workspace before creating a deal.', 'error')
+      return
+    }
+    const dealTitle = newDealForm.title.trim()
+    const contactName = newDealForm.contact_name.trim()
+    if (!dealTitle || !contactName) {
+      showToast('Enter a deal title and contact name.', 'error')
       return
     }
     const dealValue = newDealForm.value.trim() === '' ? 0 : Number(newDealForm.value)
@@ -201,10 +207,10 @@ export default function CRM() {
     try {
       const { data, error } = await supabase.from('deals').insert({
         business_id: mutationBusinessId,
-        title: newDealForm.title,
-        contact_name: newDealForm.contact_name,
-        contact_email: newDealForm.contact_email || null,
-        contact_phone: newDealForm.contact_phone || null,
+        title: dealTitle,
+        contact_name: contactName,
+        contact_email: newDealForm.contact_email.trim() || null,
+        contact_phone: newDealForm.contact_phone.trim() || null,
         stage: newDealForm.stage,
         value: dealValue,
         probability: stageInfo?.probability ?? 50,
@@ -229,16 +235,24 @@ export default function CRM() {
   const updateDeal = async (deal: Deal) => {
     const contextGeneration = businessContextRef.current.generation
     const mutationBusinessId = bid
+    if (!mutationBusinessId) {
+      showToast('Choose a business workspace before updating a deal.', 'error')
+      return
+    }
+    if (!deal.title.trim() || !deal.contact_name.trim()) {
+      showToast('Enter a deal title and contact name.', 'error')
+      return
+    }
     if (!Number.isFinite(deal.value) || deal.value < 0) {
       showToast('Enter a valid non-negative deal value', 'error')
       return
     }
     try {
       const { data, error } = await supabase.from('deals').update({
-        title: deal.title,
-        contact_name: deal.contact_name,
-        contact_email: deal.contact_email,
-        contact_phone: deal.contact_phone,
+        title: deal.title.trim(),
+        contact_name: deal.contact_name.trim(),
+        contact_email: deal.contact_email?.trim() || null,
+        contact_phone: deal.contact_phone?.trim() || null,
         stage: deal.stage,
         probability: STAGES.find(s => s.key === deal.stage)?.probability ?? deal.probability ?? 50,
         value: deal.value,
