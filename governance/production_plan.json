@@ -2562,7 +2562,7 @@
       "order": 216,
       "name": "create_task_from_message",
       "kind": "function",
-      "defined_in": "zzzzzzzzzzzz_chat_message_task_conversion.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
       "repairable": false,
