@@ -226,7 +226,7 @@ export default function Chat() {
   }
 
   const shareDocument = async (doc: SharedDocument) => {
-    if (!selectedChannel || !activeStaff) return
+    if (!selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId || !documents.some((item) => item.id === doc.id)) return
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id, sender_id: activeStaff.id,
       content: `Shared document: ${doc.title}`, message_type: 'file',
@@ -245,7 +245,7 @@ export default function Chat() {
   }
 
   const sendMessage = async () => {
-    if (!newMessage.trim() || !selectedChannel || !staff) return
+    if (!newMessage.trim() || !selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId) return
 
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
@@ -308,6 +308,7 @@ export default function Chat() {
   }
 
   const addReaction = async (messageId: string, emoji: string) => {
+    if (!selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId) return
     const { error } = await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: activeStaff.id, emoji })
     if (error) {
       showToast('Could not add that reaction. Please try again.', 'error')
@@ -317,7 +318,8 @@ export default function Chat() {
   }
 
   const deleteMessage = async (messageId: string) => {
-    const { error } = await supabase.from('messages').delete().eq('id', messageId)
+    if (!selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId) return
+    const { error } = await supabase.from('messages').delete().eq('id', messageId).eq('channel_id', selectedChannel.id)
     if (error) { showToast('Could not delete the message. Please try again.', 'error'); return }
     setMessages((prev) => prev.filter((m) => m.id !== messageId))
     showToast('Message deleted', 'info')
