@@ -45,6 +45,7 @@ describe('static HTML is compatible with the production script-src policy', () =
     for (const path of ['public/marketing/index.html', 'public/download/index.html']) {
       const html = read(path)
       const executableInline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+        .filter((match) => !/\\bsrc\\s*=/.test(match[1]))
         .filter((match) => !/\\btype\\s*=\\s*["']application\\/ld\\+json["']/i.test(match[1]))
       expect(executableInline, path).toHaveLength(0)
     }
