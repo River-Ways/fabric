@@ -37,11 +37,10 @@ begin
        where s.id = new.owner_id
          and s.business_id = new.business_id
     ) then
-      new.owner_id := null;
+      raise exception 'Deal owner must belong to the deal business.'
+        using errcode = '42501';
     end if;
-  end if;
-
-  if new.owner_id is null then
+  elsif tg_op = 'INSERT' then
     -- Resolve the member of THIS deal's business. A user may belong to more
     -- than one business (subsidiaries), so never take an arbitrary row.
     select cs.id into v_staff_id
@@ -58,7 +57,7 @@ $$;
 
 drop trigger if exists bridge_deal_owner_trg on public.deals;
 create trigger bridge_deal_owner_trg
-  before insert on public.deals
+  before insert or update of owner_id, business_id on public.deals
   for each row
   execute function public.bridge_deal_owner();
 
