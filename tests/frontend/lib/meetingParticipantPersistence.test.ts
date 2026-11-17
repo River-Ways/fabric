@@ -202,7 +202,7 @@ describe('Meetings mutations are tenant-scoped and workspace-switch safe', () =>
 
 
 it('does not send meeting reminders from a stale business context', () => {
-  const remind = meetingsSource.slice(meetingsSource.indexOf('const remind=async'))
+  const remind = meetings.slice(meetings.indexOf('const remind=async'))
   expect(remind).toContain('m.business_id!==mutationBusinessId')
   expect(remind).toContain('business_id:mutationBusinessId')
   expect(remind).toContain('if(activeBusinessRef.current!==mutationBusinessId)return')
