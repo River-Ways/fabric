@@ -449,3 +449,29 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Avenize homepage responsive closeout: prevent the two-column hero from squeezing at tablet/mobile widths. */
+@media (max-width: 900px) {
+  .avenize-home .home-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+  .avenize-home .home-product {
+    width: 100%;
+    max-width: 640px;
+    min-width: 0;
+    justify-self: center;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 620px) {
+  .avenize-home .home-hero-grid,
+  .avenize-home .home-product,
+  .avenize-home .home-product-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .avenize-home .home-product {
+    padding: 17px;
+  }
+}
