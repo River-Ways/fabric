@@ -111,7 +111,7 @@ BEGIN
     source_type, source_id, link, is_read
   ) VALUES (
     NEW.business_id, v_recipient, 'handoff', v_title, v_message, 'handoff',
-    'in_app', 'handoff', NEW.id, '/app/handoffs', false
+    'in_app', 'social', NEW.id, '/app/handoffs', false
   );
 
   RETURN NEW;
