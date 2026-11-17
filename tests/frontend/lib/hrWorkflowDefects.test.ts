@@ -124,3 +124,19 @@ describe('HR views follow the selected business and membership', () => {
     expect(hr).toContain("insert({ ...form, business_id: businessId })")
   })
 })
+
+
+describe('HR leave types use the selected business schema', () => {
+  it('loads real UUID leave types from the selected business instead of placeholder strings', () => {
+    expect(hr).toContain(".from('leave_types').select('id,name,days_per_year')")
+    expect(hr).toContain(".eq('business_id', businessId).eq('is_active', true)")
+    expect(hr).toContain('leave_type_id: form.leave_type')
+    expect(hr).not.toContain("{ id: 'annual', label: 'Annual Leave'")
+  })
+
+  it('keeps leave request reads inside the active business and displays canonical total_days', () => {
+    const leaveTab = hr.slice(hr.indexOf('// Leave Tab'), hr.indexOf('// Attendance Tab'))
+    expect(leaveTab).toContain(".eq('business_id', businessId)")
+    expect(leaveTab).toContain('{req.total_days ?? req.days_requested')
+  })
+})
