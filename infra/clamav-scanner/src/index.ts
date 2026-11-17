@@ -31,18 +31,17 @@ export class ScannerContainer extends DurableObject<Env> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/health" && request.method === "GET") {
-      const instance = env.CLAMAV.getByName("shared-clamav-scanner");
-      return instance.fetch(new Request("http://container/health"));
-    }
-    if (url.pathname !== "/scan" || request.method !== "POST") {
-      return new Response("Not found", { status: 404 });
-    }
+    const isHealth = url.pathname === "/health" && request.method === "GET";
+    const isScan = url.pathname === "/scan" && request.method === "POST";
+    if (!isHealth && !isScan) return new Response("Not found", { status: 404 });
 
     const supplied = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!env.SCANNER_TOKEN || !supplied || !constantTimeEqual(env.SCANNER_TOKEN, supplied)) {
       return Response.json({ error: "unauthorized" }, { status: 401 });
     }
+
+    const instance = env.CLAMAV.getByName("shared-clamav-scanner");
+    if (isHealth) return instance.fetch(new Request("http://container/health"));
 
     const headers = new Headers(request.headers);
     headers.delete("Authorization");
@@ -51,7 +50,6 @@ export default {
       headers,
       body: request.body,
     });
-    const instance = env.CLAMAV.getByName("shared-clamav-scanner");
     return instance.fetch(forwarded);
   },
 
