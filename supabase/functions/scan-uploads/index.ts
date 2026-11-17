@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     auth: { autoRefreshToken: false, persistSession: false },
   })
 
-  const { data: jobs, error: claimError } = await admin.rpc('claim_pending_upload_scans', { p_limit: 25 })
+  const { data: jobs, error: claimError } = await admin.rpc('claim_pending_upload_scans', { p_limit: 1 })
   if (claimError) {
     console.error('[scan-uploads] claim failed:', claimError.code || 'database_error')
     return json({ error: 'Could not claim upload scan jobs' }, 500)
