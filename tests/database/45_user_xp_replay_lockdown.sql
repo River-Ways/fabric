@@ -87,7 +87,7 @@ ON CONFLICT (user_id) DO UPDATE SET xp = EXCLUDED.xp;
 
 SET LOCAL ROLE anon;
 
-DO $
+DO $$
 DECLARE
   v_rows integer;
 BEGIN
@@ -104,7 +104,7 @@ BEGIN
     WHEN insufficient_privilege THEN
       NULL;
   END;
-END $;
+END $$;
 
 
 -- The tenant RPC closure must also survive replay: the last definition must
