@@ -642,3 +642,6 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
     color: var(--av-public-ink);
   }
 }
+
+/* Tablet safety: stack the marketing hero before the two-panel preview becomes cramped. */
+@media(max-width:1024px){.avenize-home .home-hero-grid{grid-template-columns:minmax(0,1fr);min-height:0}.avenize-home .home-product{max-width:640px;width:100%;margin:0 auto}}

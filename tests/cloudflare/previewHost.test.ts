@@ -51,6 +51,16 @@ describe('Cloudflare Workers.dev preview routing', () => {
     expect(response.headers.get('Location')).toBeNull()
   })
 
+  it('allows the Cloudflare Web Analytics beacon without weakening inline-script policy', async () => {
+    const { env } = makeEnv()
+    const response = await worker.fetch(new Request('https://branch.fabric.workers.dev/'), env as never)
+    const policy = response.headers.get('Content-Security-Policy') ?? ''
+
+    const scriptSrc = policy.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+    expect(scriptSrc).toContain('https://static.cloudflareinsights.com')
+    expect(scriptSrc).not.toContain("'unsafe-inline'")
+  })
+
   it('returns a real 404 for unknown preview paths', async () => {
     const { env, requests } = makeEnv()
     const response = await worker.fetch(

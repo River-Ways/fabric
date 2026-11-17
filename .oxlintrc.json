@@ -10,7 +10,7 @@
     "react/only-export-components": "off"
   },
   "ignorePatterns": [
-    "public/**",
+    "public/tesseract/**",
     "dist/**",
     "coverage/**"
   ]

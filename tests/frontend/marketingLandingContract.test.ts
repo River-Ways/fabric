@@ -111,3 +111,11 @@ describe('calm homepage design refinement', () => {
     expect(landing).toContain('to="/login"')
   })
 })
+
+describe('static marketing responsive safety', () => {
+  const discovery = readFileSync(discoveryPath, 'utf8')
+
+  it('stacks the hero product preview before tablet widths can squeeze the two-column layout', () => {
+    expect(discovery).toContain('@media(max-width:1024px){.avenize-home .home-hero-grid{grid-template-columns:minmax(0,1fr);min-height:0}.avenize-home .home-product{max-width:640px;width:100%;margin:0 auto}}')
+  })
+})

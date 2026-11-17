@@ -505,6 +505,11 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_time_tracking_workspace_scope.sql
 
+      - name: Ads Gate invite acceptance and token privacy
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/86_ads_gate_accept_invite_tenant_closure.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
