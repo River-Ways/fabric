@@ -104,6 +104,7 @@ export default function CRM() {
   const [ownerStaffId, setOwnerStaffId] = useState<string | null>(staff?.id && staff.business_id === bid ? staff.id : null)
   useEffect(() => {
     let cancelled = false
+    const contextGeneration = businessContextRef.current.generation
     // Clear the previous workspace owner immediately. Otherwise a fast create
     // after switching subsidiaries can submit the prior tenant's staff id.
     setOwnerStaffId(null)
@@ -138,6 +139,8 @@ export default function CRM() {
 
   const loadData = async () => {
     const requestId = ++loadRequestId.current
+    const contextGeneration = businessContextRef.current.generation
+    const requestedBusinessId = bid
     if (!bid) {
       setLoading(false)
       setLoadError('Choose a business workspace to use CRM.')
@@ -160,7 +163,7 @@ export default function CRM() {
       setDeals(dealsResult.data ?? [])
       setContacts(contactsResult.data ?? [])
     } catch (error) {
-      if (requestId !== loadRequestId.current) return
+      if (requestId !== loadRequestId.current || !isCurrentBusiness(requestedBusinessId, contextGeneration)) return
       console.error('Error loading CRM data:', error)
       setLoadError('We could not load your CRM data. Please try again.')
       showToast('Failed to load data', 'error')
