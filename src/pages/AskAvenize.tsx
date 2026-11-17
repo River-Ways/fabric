@@ -226,25 +226,37 @@ export default function AskAvenize() {
     const requestId = ++approvalsRequestId.current
     const requestedBusinessId = activeBusinessId ?? null
     const contextGeneration = businessContextRef.current.generation
-    if (!activeBusinessId || !staff?.id) {
+    if (!requestedBusinessId || !staff?.user_id) {
+      setPendingApprovals([])
+      return
+    }
+    const { data: activeStaff, error: staffError } = await supabase
+      .from('staff')
+      .select('id')
+      .eq('user_id', staff.user_id)
+      .eq('business_id', requestedBusinessId)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (requestId !== approvalsRequestId.current || !isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) return
+    if (staffError || !activeStaff?.id) {
       setPendingApprovals([])
       return
     }
     const { data, error } = await supabase
       .from('sarah_action_runs')
       .select('id,requester_id,question,node_id,action_type,action_payload,risk,status,expires_at,created_at')
-      .eq('business_id', activeBusinessId)
+      .eq('business_id', requestedBusinessId)
       .eq('status', 'awaiting_approval')
-      .neq('requester_id', staff.id)
+      .neq('requester_id', activeStaff.id)
       .order('created_at', { ascending: true })
       .limit(20)
-    if (requestId !== approvalsRequestId.current || !requestedBusinessId || !isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) return
+    if (requestId !== approvalsRequestId.current || !isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) return
     if (error) {
       console.warn('[sarah-approvals]', error.message)
       return
     }
     setPendingApprovals((data ?? []) as PendingApproval[])
-  }, [activeBusinessId, staff?.id])
+  }, [activeBusinessId, staff?.user_id])
 
   useEffect(() => {
     let cancelled = false
