@@ -82,8 +82,13 @@ begin
     raise exception 'business_id is required';
   end if;
 
-  -- Same guard the zzzz tenant-rpc closure injects; declared inline so the
-  -- body stays correct when this migration is re-applied on its own.
+  -- Chart-of-accounts creation changes financial configuration. Membership
+  -- alone is insufficient: only business owners and admins may mutate it.
+  IF NOT public.has_business_role(p_business_id, ARRAY['owner','admin']) THEN
+    RAISE EXCEPTION 'Unauthorized: owner or admin role required' USING ERRCODE = '42501';
+  END IF;
+
+  -- Keep the tenant guard inline so re-applying this migration cannot strip it.
   perform public.assert_business_access(p_business_id);
 
   select cs.id into v_staff_id
@@ -161,6 +166,12 @@ begin
   if coalesce(btrim(p_account_name), '') = '' then
     raise exception 'Account name is required';
   end if;
+
+  -- This SECURITY DEFINER RPC bypasses table RLS, so enforce the finance
+  -- administration role explicitly at the function boundary.
+  IF NOT public.has_business_role(p_business_id, ARRAY['owner','admin']) THEN
+    RAISE EXCEPTION 'Unauthorized: owner or admin role required' USING ERRCODE = '42501';
+  END IF;
 
   perform public.assert_business_access(p_business_id);
 
