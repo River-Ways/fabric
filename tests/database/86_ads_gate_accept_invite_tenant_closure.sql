@@ -231,5 +231,90 @@ BEGIN
   );
 END $f3f4$;
 
+-- F5: roleless claims cannot bypass membership in inline-guarded writers.
+DO $f5$
+DECLARE
+  v_meeting uuid := 'bbbbbbbb-0000-4000-8000-0000000000b7';
+  v_invite uuid := 'bbbbbbbb-0000-4000-8000-0000000000b8';
+  v_staff uuid := 'bbbbbbbb-0000-4000-8000-0000000000b4';
+  v_blocked int := 0;
+BEGIN
+  INSERT INTO public.meetings (id, business_id, staff_id, title)
+    VALUES (v_meeting, 'bbbbbbbb-0000-4000-8000-0000000000b2', v_staff, 'F5 roleless meeting')
+    ON CONFLICT DO NOTHING;
+  INSERT INTO public.portal_invitations (id, business_id, email, name, token, status, expires_at)
+    VALUES (v_invite, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'c@avz.test', 'C',
+            'F5-PORTAL-' || repeat('z', 30), 'pending', now() + interval '7 days')
+    ON CONFLICT DO NOTHING;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', '{}', true);
+
+  BEGIN
+    PERFORM public.set_reporting_manager(v_staff, NULL, 'Injected', 'X');
+  EXCEPTION WHEN others THEN v_blocked := v_blocked + 1;
+  END;
+
+  BEGIN
+    PERFORM public.create_portal_session(v_invite);
+  EXCEPTION WHEN others THEN v_blocked := v_blocked + 1;
+  END;
+
+  BEGIN
+    PERFORM public.save_meeting_decisions(v_meeting, '[{"text":"injected"}]'::jsonb, NULL);
+  EXCEPTION WHEN others THEN v_blocked := v_blocked + 1;
+  END;
+  RESET ROLE;
+
+  PERFORM tests.avz_invite_assert_true(
+    v_blocked = 3,
+    'F5: all three inline-guarded writers reject roleless claims'
+  );
+END $f5$;
+
+-- F5 control: a real owner in the target business retains the intended paths.
+DO $f5control$
+DECLARE
+  v_meeting uuid := 'bbbbbbbb-0000-4000-8000-0000000000b9';
+  v_invite uuid := 'bbbbbbbb-0000-4000-8000-0000000000ba';
+  v_staff uuid := 'bbbbbbbb-0000-4000-8000-0000000000b4';
+  v_token text;
+  v_decisions jsonb;
+  v_manager_ok boolean := false;
+BEGIN
+  INSERT INTO public.meetings (id, business_id, staff_id, title)
+    VALUES (v_meeting, 'bbbbbbbb-0000-4000-8000-0000000000b2', v_staff, 'F5 owner meeting')
+    ON CONFLICT DO NOTHING;
+  INSERT INTO public.portal_invitations (id, business_id, email, name, token, status, expires_at)
+    VALUES (v_invite, 'bbbbbbbb-0000-4000-8000-0000000000b2', 'c@avz.test', 'C',
+            'F5-MEMBER-' || repeat('y', 30), 'pending', now() + interval '7 days')
+    ON CONFLICT DO NOTHING;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.avz_invite_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid);
+
+  BEGIN
+    PERFORM public.set_reporting_manager(v_staff, NULL, 'CEO', 'Exec');
+    v_manager_ok := true;
+  EXCEPTION WHEN others THEN v_manager_ok := false;
+  END;
+  v_token := public.create_portal_session(v_invite);
+  v_decisions := public.save_meeting_decisions(v_meeting, '[{"text":"ship"}]'::jsonb, NULL);
+  RESET ROLE;
+
+  PERFORM tests.avz_invite_assert_true(
+    v_manager_ok,
+    'F5 control: an active owner can set a reporting manager'
+  );
+  PERFORM tests.avz_invite_assert_true(
+    v_token IS NOT NULL,
+    'F5 control: an active owner can create a portal session'
+  );
+  PERFORM tests.avz_invite_assert_true(
+    (v_decisions->>'decisions_saved')::int = 1,
+    'F5 control: an active owner can save meeting decisions'
+  );
+END $f5control$;
+
 ROLLBACK;
 \echo 'ALL CHECKS PASSED: 86_ads_gate_accept_invite_tenant_closure'
