@@ -101,6 +101,11 @@ describe('HR views follow the selected business and membership', () => {
     expect(hr).toContain(".eq('id', todayRecord.id).eq('business_id', businessId)")
   })
 
+  it('passes the active-business employee ID to every self-service tab', () => {
+    expect(hr).not.toContain('staffId={staff?.id}')
+    expect(hr.match(/staffId={activeStaffId}/g)?.length).toBe(4)
+  })
+
   it('resolves the current employee row in the active business', () => {
     expect(hr).toContain('activeBusinessId, loading: businessLoading')
     expect(hr).toContain("setWorkspaceStaff({ businessId, staffId: data.id })")
