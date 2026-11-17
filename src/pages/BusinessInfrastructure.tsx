@@ -16,8 +16,11 @@ export default function BusinessInfrastructure() {
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const businessId = staff?.business_id
   const role = staff?.role as Role | undefined
-  const canViewLoans = role ? ['owner', 'admin', 'manager'].includes(role) : false
-  const canManageLoans = role ? ['owner', 'admin'].includes(role) : false
+  const canViewFinance = role ? ['owner', 'admin', 'manager'].includes(role) : false
+  const canManageFinance = role ? ['owner', 'admin'].includes(role) : false
+  const canCreateRecurring = canViewFinance
+  const canViewLoans = canViewFinance
+  const canManageLoans = canManageFinance
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -29,7 +32,7 @@ export default function BusinessInfrastructure() {
     { id: 'branches', label: 'Branches', icon: MapPin },
     { id: 'recurring', label: 'Recurring', icon: Receipt },
     { id: 'time', label: 'Time Track', icon: Clock },
-  ].filter(tab => tab.id !== 'loans' || canViewLoans)
+  ].filter(tab => !['loans', 'commissions', 'assets', 'liabilities', 'recurring'].includes(tab.id) || canViewFinance)
 
   return (
     <div className="pb-20">
@@ -63,11 +66,11 @@ export default function BusinessInfrastructure() {
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'payroll' && <PayrollTab businessId={businessId} />}
       {activeTab === 'loans' && canViewLoans && <LoansTab businessId={businessId} canManage={canManageLoans} />}
-      {activeTab === 'commissions' && <CommissionsTab businessId={businessId} />}
-      {activeTab === 'assets' && <AssetsTab businessId={businessId} />}
-      {activeTab === 'liabilities' && <LiabilitiesTab businessId={businessId} />}
+      {activeTab === 'commissions' && canViewFinance && <CommissionsTab businessId={businessId} canManage={canManageFinance} />}
+      {activeTab === 'assets' && canViewFinance && <AssetsTab businessId={businessId} canManage={canManageFinance} />}
+      {activeTab === 'liabilities' && canViewFinance && <LiabilitiesTab businessId={businessId} canManage={canManageFinance} />}
       {activeTab === 'branches' && <BranchesTab businessId={businessId} />}
-      {activeTab === 'recurring' && <RecurringTab businessId={businessId} />}
+      {activeTab === 'recurring' && canViewFinance && <RecurringTab businessId={businessId} canManage={canManageFinance} canCreate={canCreateRecurring} />}
       {activeTab === 'time' && <TimeTrackingTab businessId={businessId} staffId={staff?.id} />}
     </div>
   )
@@ -372,7 +375,7 @@ function LoansTab({ businessId, canManage }: { businessId?: string; canManage: b
 }
 
 // Commissions Tab
-function CommissionsTab({ businessId }: { businessId?: string }) {
+function CommissionsTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [commissions, setCommissions] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -408,13 +411,13 @@ function CommissionsTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Commission
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <select value={form.commission_type} onChange={(e) => setForm({ ...form, commission_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
             <option value="sales">Sales Commission</option>
@@ -449,7 +452,7 @@ function CommissionsTab({ businessId }: { businessId?: string }) {
 }
 
 // Assets Tab
-function AssetsTab({ businessId }: { businessId?: string }) {
+function AssetsTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [assets, setAssets] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -490,13 +493,13 @@ function AssetsTab({ businessId }: { businessId?: string }) {
         <div className="text-xl font-semibold">{formatCurrency(totalValue)}</div>
       </div>
 
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Asset
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Asset Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <select value={form.asset_type} onChange={(e) => setForm({ ...form, asset_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
@@ -540,7 +543,7 @@ function AssetsTab({ businessId }: { businessId?: string }) {
 }
 
 // Liabilities Tab
-function LiabilitiesTab({ businessId }: { businessId?: string }) {
+function LiabilitiesTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [liabilities, setLiabilities] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -581,13 +584,13 @@ function LiabilitiesTab({ businessId }: { businessId?: string }) {
         <div className="text-xl font-semibold text-[var(--av-danger)]">{formatCurrency(totalBalance)}</div>
       </div>
 
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Liability
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Liability Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <select value={form.liability_type} onChange={(e) => setForm({ ...form, liability_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
@@ -630,7 +633,7 @@ function LiabilitiesTab({ businessId }: { businessId?: string }) {
 }
 
 // Recurring Expenses Tab
-function RecurringTab({ businessId }: { businessId?: string }) {
+function RecurringTab({ businessId, canManage, canCreate }: { businessId?: string; canManage: boolean; canCreate: boolean }) {
   const [expenses, setExpenses] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -675,7 +678,7 @@ function RecurringTab({ businessId }: { businessId?: string }) {
         </button>
       </div>
 
-      {showForm && (
+      {canCreate && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Expense Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <div className="grid grid-cols-2 gap-3">
