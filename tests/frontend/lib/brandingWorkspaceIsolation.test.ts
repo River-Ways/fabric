@@ -29,13 +29,21 @@ describe('branding operations stay bound to their initiating workspace', () => {
     expect(branding).toContain('Serialize reset after any already-started save')
   })
 
-  it('keeps authenticated app tokens connected to workspace branding', () => {
-    const appStyles = readFileSync(resolve(root, 'src/styles/app-brand-overrides.css'), 'utf8')
-    expect(appStyles).toContain('--av-primary: var(--avenize-primary, #171D20)')
-    expect(appStyles).toContain('--av-text: var(--avenize-text, #171D20)')
-    expect(appStyles).toContain('--av-surface: var(--avenize-surface, #FFFFFF)')
-    expect(appStyles).not.toContain('--av-primary: #171D20')
-    expect(appStyles).not.toContain('--av-text: #171D20')
+  it('keeps tenant palette values outside the Avenize product token namespace', () => {
+    expect(branding).toContain("root.style.setProperty('--av-tenant-primary', branding.primary_color)")
+    expect(branding).toContain("root.style.setProperty('--av-tenant-accent', branding.accent_color)")
+    expect(branding).toContain("root.style.setProperty('--av-primary', palette.primary)")
+    expect(branding).toContain("root.style.setProperty('--av-accent', '#C6F36A')")
+    expect(branding).not.toContain("root.style.setProperty('--av-primary', primary)")
+    expect(branding).not.toContain("root.style.setProperty('--av-accent', accent)")
+  })
+
+  it('keeps the Avenize product palette stable in both theme modes', () => {
+    expect(branding).toContain("primary: '#171D20'")
+    expect(branding).toContain("primary: '#C6F36A'")
+    expect(branding).toContain("root.style.setProperty('--avenize-primary', palette.primary)")
+    expect(branding).toContain("root.style.setProperty('--av-on-primary', palette.actionText)")
+    expect(branding).toContain('Hanken Grotesk Variable')
   })
 
   it('announces the account control as a popup menu', () => {
