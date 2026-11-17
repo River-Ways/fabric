@@ -108,3 +108,18 @@ describe('calm homepage design refinement', () => {
     expect(discovery).toContain('@media (max-width: 620px)')
   })
 })
+
+
+describe('public marketing brand constitution', () => {
+  const publicLanding = readFileSync(resolve(process.cwd(), 'public/marketing/index.html'), 'utf8')
+
+  it('keeps the canonical brand line visible and in social metadata', () => {
+    expect(publicLanding).toContain('THE AVENUE FOR BUSINESS')
+    expect(publicLanding).toContain('og:site_name" content="Avenize — The Avenue for Business')
+  })
+
+  it('keeps the global market positioning in the public promise', () => {
+    expect(publicLanding).toContain('businesses everywhere')
+    expect(publicLanding).toContain('State of the business.')
+  })
+})
