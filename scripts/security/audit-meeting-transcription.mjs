@@ -9,7 +9,8 @@ if (!/rejectUnknownFields\(body,\s*\['meeting_id',\s*'storage_path',\s*'duration
 if (!/storagePath\.startsWith\(\x60meetings\/\$\{meetingId\}\/\x60\)/.test(source)) failures.push('transcription path must be scoped to the requested meeting')
 if (!/from\(['"]meeting_media['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq\(['"]storage_path['"],\s*storagePath\)/s.test(source)) failures.push('transcription must verify a registered media row for this exact meeting and path')
 if (!/from\(['"]meetings['"]\).*?eq\(['"]business_id['"],\s*staff\.business_id\)/s.test(source)) failures.push('transcription must verify meeting tenant ownership')
-if (!/select\(['"]id,business_id,created_by['"]\)/.test(source) || !/meeting\.created_by\s*!==\s*staff\.id/.test(source)) failures.push('transcription must authorize the canonical meeting host identity (created_by)')
+if (!/select\(['"]id,business_id,created_by,visibility['"]\)/.test(source) || !/meeting\.created_by\s*!==\s*staff\.id/.test(source)) failures.push('transcription must load visibility and authorize the canonical meeting host identity (created_by)')
+if (!/meeting\.visibility\s*===\s*['"]private['"]\s*&&\s*meeting\.created_by\s*!==\s*staff\.id/.test(source)) failures.push('private meeting transcription must be restricted to the organizer')
 if (!/from\(['"]meeting_participants['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq\(['"]staff_id['"],\s*staff\.id\).*?in\(['"]status['"],\s*\[['"]invited['"],\s*['"]joined['"],\s*['"]left['"]\]\)/s.test(source)) failures.push('removed or declined participants must not access meeting recordings')
 if (!/from\(['"]meeting_participants['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq\(['"]staff_id['"],\s*staff\.id\)/s.test(source)) failures.push('non-organizer transcription requests must prove explicit staff participation')
 if (!/update\(\{transcript_status:\s*['"]processing['"]\}\)[\s\S]*?\.eq\(['"]business_id['"],\s*staff\.business_id\)[\s\S]*?\.or\(['"]transcript_status\.is\.null,transcript_status\.in\.\(none,queued,pending,failed\)['"]\)/.test(source)) failures.push('transcription must atomically claim an eligible meeting in the selected business')
@@ -19,7 +20,7 @@ if (!/\.eq\(['"]business_id['"],businessId\)[\s\S]*?\.eq\(['"]transcript_status[
 if (/update\(\{transcript_status:\s*['"]failed['"]\}\)[\s\S]{0,160}\.eq\(['"]id['"],meetingId\)(?![\s\S]{0,100}\.eq\(['"]business_id['"])/.test(source)) failures.push('unscoped failure status updates are forbidden')
 
 
-if (!/model:\s*['"]gpt-6-luna['"]/.test(source)) failures.push('meeting summary generation must use a supported Responses API model identifier')
+if (!/model:\s*['"]gpt-4o-mini['"]/.test(source)) failures.push('meeting summary generation must use the configured supported Responses API model identifier')
 if (!/admin\.rpc\(['"]save_transcript['"]/.test(source) || !/p_actor_user_id:\s*user\.id/.test(source)) failures.push('transcript persistence must use the server-only RPC with the JWT-verified actor id')
 if (!/\.eq\(['"]business_id['"],\s*staff\.business_id\)/.test(source)) failures.push('the selected business must be verified before transcript persistence')
 if (/userClient\.rpc\(['"]save_transcript['"]/.test(source)) failures.push('clients must not execute the transcript persistence RPC directly')
