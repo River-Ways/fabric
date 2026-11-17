@@ -93,3 +93,20 @@ describe('tenant consistency is enforced server-side', () => {
     expect(closure).toContain('new.total_days := new.days_requested')
   })
 })
+
+
+describe('HumanResources leave requests use real tenant-owned leave types', () => {
+  it('loads leave type UUIDs from the active business instead of hard-coded labels', () => {
+    const leaveTab = hr.slice(hr.indexOf('function LeaveTab('), hr.indexOf('// Attendance Tab'))
+    expect(leaveTab).toContain("from('leave_types')")
+    expect(leaveTab).toContain(".eq('business_id', businessId)")
+    expect(leaveTab).toContain('leave_type_id: form.leave_type')
+    expect(leaveTab).not.toContain("id: 'annual'")
+  })
+
+  it('rejects a leave type owned by a different business on insert and update', () => {
+    expect(closure).toContain('lt.business_id = v_business_id')
+    expect(closure).toContain('leave_type_id, total_days, days_requested on public.leave_requests')
+    expect(closure).toContain('must use a leave type from the same business')
+  })
+})
