@@ -241,3 +241,19 @@ describe('meeting reminders use the persisted active participant roster', () => 
     expect(remind).toContain("if(rosterError){showToast('Could not load the current meeting roster.")
   })
 })
+
+
+describe('Sarah conversation clearing stays in its originating workspace', () => {
+  it('captures the business generation and ignores stale delete completions', () => {
+    const clear = askAvenize.slice(
+      askAvenize.indexOf('const clearConversation = async'),
+      askAvenize.indexOf('\n\n  const openObject', askAvenize.indexOf('const clearConversation = async')),
+    )
+    expect(clear).toContain('const requestedBusinessId = activeBusinessId ?? null')
+    expect(clear).toContain('const contextGeneration = businessContextRef.current.generation')
+    expect(clear).toContain('isBusinessContextCurrent(businessContextRef, requestedBusinessId, contextGeneration)')
+    expect(clear.indexOf('if (!isCurrentClear()) return')).toBeGreaterThan(clear.indexOf("from('copilot_messages').delete()"))
+    expect(clear.indexOf('if (!isCurrentClear()) return')).toBeLessThan(clear.indexOf('setMessages([])'))
+    expect(clear).toContain(".eq('business_id', requestedBusinessId)")
+  })
+})
