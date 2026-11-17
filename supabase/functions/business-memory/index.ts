@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { readBoundedRequestBody } from '../_shared/boundedRequest.ts'
+import { resolveSingleBusinessMembership } from '../_shared/businessMemoryMembership.ts'
 
 const MODEL = '@cf/baai/bge-m3'
 const EMBEDDING_DIMENSIONS = 1024
@@ -111,18 +112,22 @@ Deno.serve(async (request) => {
   const { data: authData, error: authError } = await userClient.auth.getUser(jwt)
   if (authError || !authData.user) return json({ error: 'Unauthorized.' }, 401, origin)
 
-  // Use the verified user's JWT for membership lookup. Never accept a business_id
-  // from the caller and never use service-role membership lookup as authorization.
-  const { data: staff, error: staffError } = await userClient
+  // Resolve membership using the verified user's JWT. This endpoint has no
+  // selected-business input yet, so multi-business users must be denied rather
+  // than silently routed to whichever staff row PostgREST returns first.
+  const { data: staffRows, error: staffError } = await userClient
     .from('staff')
-    .select('id,business_id')
+    .select('id,business_id,active,is_active')
     .eq('user_id', authData.user.id)
-    .eq('is_active', true)
-    .limit(1)
-    .maybeSingle()
-  if (staffError || !staff?.business_id) {
-    return json({ error: 'An active business membership is required.' }, 403, origin)
+  if (staffError) return json({ error: 'Unable to resolve business membership.' }, 500, origin)
+  const membership = resolveSingleBusinessMembership(staffRows)
+  if (!membership.businessId) {
+    const message = membership.error === 'BUSINESS_SELECTION_REQUIRED'
+      ? 'Select a business before using Business Memory.'
+      : 'An active business membership is required.'
+    return json({ error: message }, membership.status, origin)
   }
+  const staff = { business_id: membership.businessId }
 
   let body: unknown
   try {
