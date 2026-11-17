@@ -59,6 +59,7 @@ GRANT EXECUTE ON FUNCTION public.can_join_public_channel(uuid, uuid) TO authenti
 GRANT EXECUTE ON FUNCTION public.can_add_channel_member(uuid, uuid) TO authenticated;
 
 DROP POLICY IF EXISTS "Channel members join" ON public.channel_members;
+DROP POLICY IF EXISTS channel_members_insert_authorized ON public.channel_members;
 DROP POLICY IF EXISTS "Members can join as themselves" ON public.channel_members;
 DROP POLICY IF EXISTS "Channel creators can add members" ON public.channel_members;
 
