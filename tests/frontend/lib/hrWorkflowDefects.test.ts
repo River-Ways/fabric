@@ -36,11 +36,12 @@ const atomicLeaveDecision = readFileSync(
 )
 
 describe('HR leave requests supply the canonical required columns', () => {
-  it('HumanResources LeaveTab passes business_id and total_days', () => {
-    const insert = hr.slice(hr.indexOf("from('leave_requests').insert("))
-    const body = insert.slice(0, insert.indexOf('})'))
-    expect(body).toContain('business_id: businessId')
-    expect(body).toContain('total_days: days')
+  it('HumanResources LeaveTab submits through the atomic request-and-balance RPC', () => {
+    const leaveTab = hr.slice(hr.indexOf('function LeaveTab('), hr.indexOf('// Attendance Tab'))
+    expect(leaveTab).toContain("rpc('submit_leave_request'")
+    expect(leaveTab).toContain('p_leave_type_id: form.leave_type')
+    expect(leaveTab).toContain('p_total_days: days')
+    expect(leaveTab).not.toContain("from('leave_requests').insert(")
   })
 
   it('HumanResources LeaveTab destructures businessId so it is in scope', () => {
