@@ -128,7 +128,7 @@ values
   (:'auditor_user', 'auditor', :'owner_one', 'CI auditor matrix');
 
 -- Verify every role against every permission in the final 18-key map.
-do $
+do $$
 declare
   v_role record;
   v_permission record;
