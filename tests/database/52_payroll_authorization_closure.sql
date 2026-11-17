@@ -106,6 +106,17 @@ BEGIN
     RAISE EXCEPTION 'FAIL: payroll write policy is not owner/admin scoped in every applicable expression';
   END IF;
 
+  -- Bank account details must not be selectable by browser roles. The
+  -- payroll UI does not currently consume these fields; service-role payment
+  -- processing remains outside the authenticated browser grant.
+  IF has_column_privilege('authenticated', 'public.payroll_items', 'bank_name', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.payroll_items', 'account_number', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL: authenticated clients can read payroll bank details';
+  END IF;
+  IF NOT has_column_privilege('authenticated', 'public.payroll_items', 'net_salary', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL: authenticated payroll viewers lost access to net_salary';
+  END IF;
+
   RAISE NOTICE 'PASS: payroll RLS is command-specific and role-gated';
 END
 $verify$;
