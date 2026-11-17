@@ -5,7 +5,7 @@ mkdir -p /run/clamav /var/lib/clamav
 chown -R clamav:clamav /run/clamav /var/lib/clamav
 
 # Signature updates are required before the scanner becomes healthy.
-su -s /bin/sh clamav -c 'freshclam --stdout' || true
+su -s /bin/sh clamav -c 'freshclam --stdout'
 su -s /bin/sh clamav -c 'clamd --foreground=true --config-file=/etc/clamav/clamd.conf' &
 
 python3 - <<'PY'
