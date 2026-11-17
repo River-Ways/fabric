@@ -89,11 +89,14 @@ export default function CRM() {
   // row for the ACTIVE business: the server drops a cross-business owner_id
   // (bridge_deal_owner), which would leave the deal unattributed and invisible
   // to the owner's own "My deals" filter.
-  const [ownerStaffId, setOwnerStaffId] = useState<string | null>(staff?.id ?? null)
+  const [ownerStaffId, setOwnerStaffId] = useState<string | null>(staff?.id && staff.business_id === bid ? staff.id : null)
   useEffect(() => {
     let cancelled = false
+    // Clear the previous workspace owner immediately. Otherwise a fast create
+    // after switching subsidiaries can submit the prior tenant's staff id.
+    setOwnerStaffId(null)
     const resolve = async () => {
-      if (!bid) { setOwnerStaffId(null); return }
+      if (!bid) { return }
       if (staff?.id && staff.business_id === bid) { setOwnerStaffId(staff.id); return }
       const { data } = await supabase
         .from('staff')
@@ -155,6 +158,10 @@ export default function CRM() {
   }
 
   const addDeal = async () => {
+    if (isSalesIndividual && !ownerStaffId) {
+      showToast('Your CRM workspace is still being prepared. Please try again.', 'error')
+      return
+    }
     if (!newDealForm.title || !newDealForm.contact_name || !bid) {
       showToast('Please fill required fields', 'error')
       return
