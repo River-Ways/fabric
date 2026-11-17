@@ -226,8 +226,8 @@ BEGIN
     END IF;
   END LOOP;
   IF to_regprocedure('public.bootstrap_business(text,text,uuid)') IS NOT NULL
-     AND has_function_privilege('authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'authenticated can execute obsolete bootstrap_business';
+     AND NOT has_function_privilege('authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated lost the current bootstrap_business product path';
   END IF;
   IF to_regprocedure('public.seed_golden_dataset(text)') IS NOT NULL
      AND has_function_privilege('authenticated', 'public.seed_golden_dataset(text)', 'EXECUTE') THEN

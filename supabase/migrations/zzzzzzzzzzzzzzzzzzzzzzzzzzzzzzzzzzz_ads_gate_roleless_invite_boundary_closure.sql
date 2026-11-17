@@ -23,18 +23,14 @@ DROP POLICY IF EXISTS "Invites viewable by token or business" ON public.invites;
 DROP POLICY IF EXISTS invites_select_tenant_scoped ON public.invites;
 DROP POLICY IF EXISTS "Owners/managers manage invites" ON public.invites;
 
-CREATE POLICY "Owners/managers manage invites"
+-- Keep the broad manager policy out of SELECT: permissive policies are
+-- OR-combined, so an ALL policy would bypass the pending-only read predicate.
+-- Invite creation/acceptance is handled by SECURITY DEFINER RPCs.
+CREATE POLICY "Owners/managers delete invites"
   ON public.invites
-  FOR ALL
+  FOR DELETE
   TO authenticated
   USING (
-    business_id IN (
-      SELECT cs.business_id
-      FROM public.get_current_staff() cs
-      WHERE cs.role IN ('owner', 'admin', 'manager')
-    )
-  )
-  WITH CHECK (
     business_id IN (
       SELECT cs.business_id
       FROM public.get_current_staff() cs
