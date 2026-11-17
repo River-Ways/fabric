@@ -41,7 +41,9 @@ describe('branding operations stay bound to their initiating workspace', () => {
   it('announces the account control as a popup menu', () => {
     const shell = readFileSync(resolve(root, 'src/components/Shell.tsx'), 'utf8')
     expect(shell).toContain("aria-label={`${staff?.full_name ?? staff?.name ?? 'User'} account menu`}")
-    expect(shell).toContain('aria-haspopup="true" aria-expanded={userMenuOpen}')
+    expect(shell).toContain('aria-controls="shell-user-menu" aria-expanded={userMenuOpen}')
+    expect(shell).toContain('if (sidebarCollapsed) setSidebarCollapsed(false)')
+    expect(shell).toContain('{userMenuOpen && (')
   })
 
   it('uses workspace contrast for the Ask Avenize primary action', () => {
