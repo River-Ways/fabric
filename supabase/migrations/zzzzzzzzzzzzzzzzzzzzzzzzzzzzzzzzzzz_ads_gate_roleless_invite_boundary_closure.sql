@@ -409,11 +409,10 @@ DECLARE
     'public.approve_time_off(uuid)'
   ];
 BEGIN
-  -- bootstrap_business is a dead duplicate of create_business_and_owner;
-  -- no frontend, edge-function, or script caller exists in the repository.
+  -- The four-argument legacy overload is obsolete and service-only.
+  -- Preserve the authenticated three-argument compatibility path above.
   FOREACH v_sig IN ARRAY ARRAY[
-    'public.bootstrap_business(text,text,text,text)',
-    'public.bootstrap_business(text,text,uuid)'
+    'public.bootstrap_business(text,text,text,text)'
   ] LOOP
     IF to_regprocedure(v_sig) IS NOT NULL THEN
       EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC, authenticated', v_sig);
