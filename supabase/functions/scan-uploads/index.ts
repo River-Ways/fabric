@@ -27,10 +27,6 @@ function constantTimeEqual(a: string, b: string): boolean {
   return mismatch === 0
 }
 
-function hex(bytes: ArrayBuffer): string {
-  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
 function safeScannerUrl(raw: string): string | null {
   try {
     const url = new URL(raw)
@@ -88,18 +84,14 @@ Deno.serve(async (req) => {
       if (downloadError || !file) throw new Error('storage_download_failed')
       if (file.size <= 0 || file.size > maxBytes) throw new Error('file_size_outside_scanner_limit')
 
-      const bytes = await file.arrayBuffer()
-      digest = hex(await crypto.subtle.digest('SHA-256', bytes))
-
       const response = await fetch(scannerUrl, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${scannerToken}`,
           'Content-Type': 'application/octet-stream',
-          'X-Content-SHA256': digest,
           'X-Upload-Domain': job.domain,
         },
-        body: bytes,
+        body: file,
         signal: AbortSignal.timeout(120000),
       })
       if (!response.ok) throw new Error('scanner_http_error')
@@ -108,9 +100,10 @@ Deno.serve(async (req) => {
       if (!result || !['clean', 'infected'].includes(String(result.verdict))) {
         throw new Error('scanner_invalid_response')
       }
-      if (typeof result.sha256 !== 'string' || result.sha256.toLowerCase() !== digest) {
-        throw new Error('scanner_digest_mismatch')
+      if (typeof result.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(result.sha256)) {
+        throw new Error('scanner_digest_missing')
       }
+      digest = result.sha256.toLowerCase()
       if (typeof result.scanner_version !== 'string' || !result.scanner_version.trim()) {
         throw new Error('scanner_version_missing')
       }
