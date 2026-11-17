@@ -214,8 +214,6 @@ export default function AskAvenize() {
   if (businessContextRef.current.businessId !== (staff?.business_id ?? null)) {
     businessContextRef.current = { businessId: staff?.business_id ?? null, generation: businessContextRef.current.generation + 1 }
   }
-  const isCurrentBusiness = (id: string, generation: number) =>
-    businessContextRef.current.businessId === id && businessContextRef.current.generation === generation
 
   const busy = isAiMessageBusy(messages[messages.length - 1]?.state ?? 'complete')
 
@@ -235,7 +233,7 @@ export default function AskAvenize() {
       .neq('requester_id', staff.id)
       .order('created_at', { ascending: true })
       .limit(20)
-    if (requestId !== approvalsRequestId.current || !requestedBusinessId || !isCurrentBusiness(requestedBusinessId, contextGeneration)) return
+    if (requestId !== approvalsRequestId.current || !requestedBusinessId || !isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) return
     if (error) {
       console.warn('[sarah-approvals]', error.message)
       return
@@ -247,7 +245,7 @@ export default function AskAvenize() {
     let cancelled = false
     const requestedBusinessId = staff?.business_id ?? null
     const contextGeneration = businessContextRef.current.generation
-    const isCurrentHistory = () => Boolean(requestedBusinessId && isCurrentBusiness(requestedBusinessId, contextGeneration))
+    const isCurrentHistory = () => Boolean(requestedBusinessId && isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration))
     setHistoryLoaded(false)
     setMessages([])
     setPendingApprovals([])
@@ -321,14 +319,14 @@ export default function AskAvenize() {
     setExecutingIndex(index)
     try {
       const result = await executeSarahPlanNode(plan.objective, 'act', action)
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, execution: result } : msg)))
       if (result.status === 'verified') showToast('Sarah completed the action and verified it.', 'success')
       else showToast(result.error || 'Sarah could not complete that action.', 'error')
     } catch (e) {
-      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Sarah could not execute that action.', 'error')
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Sarah could not execute that action.', 'error')
     } finally {
-      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) setExecutingIndex(null)
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) setExecutingIndex(null)
     }
   }
 
@@ -341,14 +339,14 @@ export default function AskAvenize() {
     try {
       const intent = getSarahActionIntent(plan.objective, action)
       const result = await requestSarahApproval(plan.objective, 'act', action, intent)
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent } } : msg)))
       showToast('Sarah submitted the action for authorized approval.', 'success')
       await loadApprovals()
     } catch (e) {
-      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Sarah could not request approval.', 'error')
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Sarah could not request approval.', 'error')
     } finally {
-      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) setExecutingIndex(null)
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) setExecutingIndex(null)
     }
   }
 
@@ -358,16 +356,16 @@ export default function AskAvenize() {
     if (!mutationBusinessId || reviewingRun) return
     setReviewingRun(run.id)
     try {
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       if (approve) await approveSarahAction(run.id)
       else await rejectSarahAction(run.id, 'Declined by authorized approver.')
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       showToast(approve ? 'Sarah action approved.' : 'Sarah action declined.', 'success')
       await loadApprovals()
     } catch (e) {
-      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Approval could not be completed.', 'error')
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Approval could not be completed.', 'error')
     } finally {
-      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) setReviewingRun(null)
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) setReviewingRun(null)
     }
   }
 
@@ -379,7 +377,7 @@ export default function AskAvenize() {
   const ask = async (question: string) => {
     const requestedBusinessId = staff?.business_id ?? null
     const contextGeneration = businessContextRef.current.generation
-    const isCurrentTurn = () => Boolean(requestedBusinessId && isCurrentBusiness(requestedBusinessId, contextGeneration))
+    const isCurrentTurn = () => Boolean(requestedBusinessId && isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration))
     const q = question.trim()
     if (!q || inFlight.current || !historyLoaded) return
     setInput('')
