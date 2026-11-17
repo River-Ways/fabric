@@ -17,7 +17,8 @@ interface Attendee { id:string; name:string; email:string; status:'pending'|'acc
 interface Meeting { id:string; title:string; description?:string; date:string; start_time:string; end_time?:string; location?:string; meeting_link?:string; attendees:Attendee[]; agenda?:string; notes?:string; status:'scheduled'|'in_progress'|'completed'|'cancelled'; staff_id:string; business_id:string }
 interface AgendaItem { id:string; title:string; duration_minutes:number; completed:boolean }
 type Mode='list'|'create'|'detail'|'edit'
-const today=()=>new Date().toISOString().slice(0,10)
+const today=()=>{const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
+const parseAgenda=(value?:string|null):AgendaItem[]=>{if(!value)return [];try{const parsed:unknown=JSON.parse(value);if(!Array.isArray(parsed))return [];return parsed.filter((item):item is AgendaItem=>Boolean(item&&typeof item==='object'&&typeof (item as AgendaItem).id==='string'&&typeof (item as AgendaItem).title==='string'&&Number.isFinite((item as AgendaItem).duration_minutes)&&typeof (item as AgendaItem).completed==='boolean'))}catch{return []}}
 const time12=(v:string)=>{if(!v)return '';const [hh,mm]=v.split(':');const h=Number(hh);return `${h%12||12}:${mm} ${h>=12?'PM':'AM'}`}
 const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'numeric',month:'short',year:'numeric'})
 
@@ -28,7 +29,7 @@ export default function Meetings(){
  const load=useCallback(async()=>{if(!businessId){setLoading(false);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,showToast])
  useEffect(()=>{void load()},[load]); useEffect(()=>{if(businessId)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data})=>setStaffList(data||[]))},[businessId])
  const reset=()=>{setForm({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''});setInvitees([]);setAgenda([])}
- const openCreate=()=>{reset();setMode('create')}; const openEdit=(m:Meeting)=>{setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(m.attendees||[]);setAgenda(m.agenda?JSON.parse(m.agenda):[]);setMode('edit')}
+ const openCreate=()=>{reset();setMode('create')}; const openEdit=(m:Meeting)=>{setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(m.attendees||[]);setAgenda(parseAgenda(m.agenda));setMode('edit')}
  const create=async()=>{if(!businessId||!staff?.id||!form.title.trim()){showToast('Meeting title is required','error');return}
   const scheduledStart=`${form.date}T${form.start_time}:00`;const scheduledEnd=form.end_time?`${form.date}T${form.end_time}:00`:undefined
   const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:staff.id})
