@@ -69,6 +69,7 @@ RESET ROLE;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', false);
+SELECT set_config('request.jwt.claim.role', 'authenticated', false);
 SELECT public.generate_capture_attachment_url((SELECT v FROM tmp_ids WHERE k='attachment')) IS NOT NULL AS url_ok_after_clean_scan;
 RESET ROLE;
 
