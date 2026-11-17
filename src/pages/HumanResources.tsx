@@ -234,6 +234,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId || !staffId) { showToast('Your active business membership is still loading. Please retry.', 'error'); return }
     const start = new Date(form.start_date)
     const end = new Date(form.end_date)
     const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
@@ -385,6 +386,7 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
   }
 
   async function handleCheckIn() {
+    if (!businessId || !staffId) { showToast('Your active business membership is still loading. Please retry.', 'error'); return }
     setCheckingIn(true)
     const now = new Date()
     const today = now.toISOString().split('T')[0]
@@ -404,13 +406,14 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
   }
 
   async function handleCheckOut() {
+    if (!businessId || !staffId) { showToast('Your active business membership is still loading. Please retry.', 'error'); return }
     const now = new Date()
     const today = new Date().toISOString().split('T')[0]
     const time = now.toTimeString().split(' ')[0]
 
     const todayRecord = records.find(r => r.date === today)
     if (todayRecord) {
-      const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id)
+      const { error } = await supabase.from('attendance_records').update({ check_out: time }).eq('id', todayRecord.id).eq('business_id', businessId)
       if (error) { showToast('Could not save: ' + error.message, 'error'); return }
       showToast('Checked out successfully!', 'success')
       loadRecords()
