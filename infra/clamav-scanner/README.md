@@ -14,8 +14,9 @@ the existing `wrangler.jsonc`, app deployment, or production resources.
 - The container recomputes SHA-256 while streaming the object into ClamAV's
   `INSTREAM` protocol. A mismatch never returns a clean verdict.
 - Request bodies, filenames, storage paths, and secrets are never logged.
-- Signature updates run when the container starts. Internet egress is enabled
-  only because ClamAV must fetch current signature databases.
+- Signature updates are required at startup and refreshed every four hours.
+  If fresh signatures cannot be loaded at startup, the container does not become
+  healthy. Internet egress is enabled only because ClamAV must fetch signature databases.
 
 ## Provisioning (not performed)
 
