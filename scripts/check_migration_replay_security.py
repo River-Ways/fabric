@@ -64,7 +64,7 @@ ORDER BY 1, 2, 3, 4, 5;
 
 def privilege_snapshot(env: dict[str, str]) -> list[str]:
     result = run(
-        ["psql", "-X", "-A", "-t", "-c", PRIVILEGE_SNAPSHOT_SQL],
+        ["psql", "-X", "-A", "-t", "-F", "\\t", "-c", PRIVILEGE_SNAPSHOT_SQL],
         env=env,
         capture=True,
     )
