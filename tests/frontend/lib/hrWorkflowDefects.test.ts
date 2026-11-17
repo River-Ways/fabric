@@ -190,3 +190,12 @@ describe('leave request submission reserves balance atomically', () => {
     expect(atomicLeaveDecision).toContain('p_half_day_period IS NULL OR p_half_day_period NOT IN')
   })
 })
+
+
+describe('leave duration uses calendar dates rather than local DST offsets', () => {
+  it('uses UTC date-only arithmetic in both leave request forms', () => {
+    expect(leaveMgmt).toContain("Date.parse(form.end_date + 'T00:00:00Z')")
+    expect(hr).toContain("Date.parse(form.end_date + 'T00:00:00Z')")
+    expect(leaveMgmt).not.toContain('Math.ceil((new Date(form.end_date)')
+  })
+})
