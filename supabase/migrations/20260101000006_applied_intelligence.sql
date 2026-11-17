@@ -129,7 +129,7 @@ RETURNS TABLE (
   variance_label TEXT
 ) LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $ic$
   -- The later role-closure migration can abort before its guarded replacement
   -- on replay. Keep this earliest definition tenant-safe as well, so a replay
   -- cannot restore the original unguarded SQL body.
@@ -155,7 +155,7 @@ AS $
            ELSE 'normal'
          END
   FROM loads l CROSS JOIN agg;
-$;
+$ic$;
 
 REVOKE ALL ON FUNCTION public.intelligence_capacity(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.intelligence_capacity(uuid) TO authenticated;
