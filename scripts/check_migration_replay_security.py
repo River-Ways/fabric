@@ -28,7 +28,7 @@ PRIVILEGE_SNAPSHOT_SQL = r"""
 SELECT object_kind, grantee_name, object_identity, privilege_type, is_grantable
 FROM (
   SELECT
-    CASE WHEN c.relkind = 'S' THEN 'sequence' ELSE 'table' END AS object_kind,
+    CASE WHEN c.relkind = 'S' THEN 'sequence' ELSE 'relation' END AS object_kind,
     COALESCE(grantee.rolname, 'PUBLIC') AS grantee_name,
     format('%I.%I', n.nspname, c.relname) AS object_identity,
     acl.privilege_type,
@@ -36,10 +36,10 @@ FROM (
   FROM pg_class c
   JOIN pg_namespace n ON n.oid = c.relnamespace
   CROSS JOIN LATERAL aclexplode(
-    COALESCE(c.relacl, acldefault(CASE WHEN c.relkind = 'S' THEN 'S' ELSE 'r' END, c.relowner))
+    COALESCE(c.relacl, acldefault(CASE WHEN c.relkind = 'S' THEN 'S'::\"char\" ELSE 'r'::\"char\" END, c.relowner))
   ) AS acl
   LEFT JOIN pg_roles grantee ON grantee.oid = acl.grantee
-  WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'S')
+  WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
     AND COALESCE(grantee.rolname, 'PUBLIC') IN ('PUBLIC', 'anon', 'authenticated', 'service_role')
 
   UNION ALL
