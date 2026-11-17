@@ -74,7 +74,7 @@ SELECT set_config('request.jwt.claim.role', 'authenticated', false);
 SELECT public.generate_capture_attachment_url((SELECT v FROM tmp_ids WHERE k='attachment')) IS NOT NULL AS url_ok_after_clean_scan;
 RESET ROLE;
 
-DO $
+DO $$
 DECLARE
   v_a UUID := (SELECT v FROM tmp_ids WHERE k='attachment');
   v_e UUID := (SELECT v FROM tmp_ids WHERE k='event');
