@@ -111,6 +111,8 @@ jobs:
       # fixtures prove the convergence apply path refuses unsafe inputs.
       - name: Run fail-closed convergence guard harness
         run: bash scripts/test_convergence_guards.sh
+      - name: Run fail-closed production verifier negative controls
+        run: bash scripts/test_verifier_negatives.sh
 
   session-lifecycle:
     name: Session Lifecycle Contract
