@@ -1,3 +1,51 @@
+-- Enforce meeting visibility in SECURITY DEFINER write paths. Tenant membership
+-- is not sufficient to contribute to a private or participant-only meeting.
+CREATE OR REPLACE FUNCTION public.assert_meeting_actor_access(
+  p_meeting_id UUID,
+  p_staff_id UUID
+) RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO public, pg_temp
+AS $$
+DECLARE
+  v_visibility TEXT;
+  v_host_id UUID;
+BEGIN
+  SELECT COALESCE(m.visibility, 'business'), m.created_by
+    INTO v_visibility, v_host_id
+    FROM public.meetings m
+   WHERE m.id = p_meeting_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Meeting not found or not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_visibility NOT IN ('business', 'participants', 'private') THEN
+    RAISE EXCEPTION 'Meeting visibility is invalid' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_visibility = 'private' AND v_host_id IS DISTINCT FROM p_staff_id THEN
+    RAISE EXCEPTION 'Private meeting access is restricted to its host' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_visibility = 'participants'
+     AND v_host_id IS DISTINCT FROM p_staff_id
+     AND NOT EXISTS (
+       SELECT 1
+         FROM public.meeting_participants mp
+        WHERE mp.meeting_id = p_meeting_id
+          AND mp.staff_id = p_staff_id
+          AND mp.role IN ('host', 'co_host', 'participant')
+          AND mp.status IN ('invited', 'joined', 'left')
+     ) THEN
+    RAISE EXCEPTION 'Meeting participant access is required' USING ERRCODE = '42501';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.assert_meeting_actor_access(UUID, UUID) FROM PUBLIC, anon, authenticated;
+
 -- Meeting creation must attribute the actor to the exact active membership
 -- in the requested business. Never accept a caller-selected created_by row.
 CREATE OR REPLACE FUNCTION public.create_meeting(
@@ -211,6 +259,8 @@ BEGIN
     AND COALESCE(s.active, true)
     AND COALESCE(s.is_active, true);
 
+  PERFORM public.assert_meeting_actor_access(p_meeting_id, v_staff.id);
+
   IF NULLIF(BTRIM(p_decision_text), '') IS NULL THEN
     RAISE EXCEPTION 'Decision text is required' USING ERRCODE = '22023';
   END IF;
@@ -282,6 +332,8 @@ BEGIN
     AND s.business_id = v_business_id
     AND COALESCE(s.active, true)
     AND COALESCE(s.is_active, true);
+
+  PERFORM public.assert_meeting_actor_access(p_meeting_id, v_staff.id);
 
   IF NULLIF(BTRIM(p_action_text), '') IS NULL THEN
     RAISE EXCEPTION 'Action text is required' USING ERRCODE = '22023';
@@ -376,6 +428,8 @@ BEGIN
   IF v_action.id IS NULL THEN
     RAISE EXCEPTION 'Meeting action not found or not authorized' USING ERRCODE = '42501';
   END IF;
+
+  PERFORM public.assert_meeting_actor_access(v_action.meeting_id, v_staff.id);
 
   IF v_action.task_id IS NOT NULL THEN
     RETURN v_action.task_id;
