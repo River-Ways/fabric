@@ -74,7 +74,7 @@ BEGIN
 
   RETURN QUERY SELECT v_run.id, 'rejected'::TEXT, v_approver_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
 REVOKE ALL ON FUNCTION reject_sarah_action(UUID, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION reject_sarah_action(UUID, TEXT) TO authenticated;
