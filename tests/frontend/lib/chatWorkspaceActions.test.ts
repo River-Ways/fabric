@@ -89,6 +89,7 @@ describe('Message-to-task conversion preserves the task lifecycle and idempotenc
     expect(messageTaskMigration).toContain('FOR UPDATE OF m')
     expect(messageTaskMigration).toContain('message_id uuid UNIQUE')
     expect(messageTaskMigration).toContain('WHERE l.message_id = p_message_id')
+    expect(messageTaskMigration).toContain("m.message_type <> 'system'")
   })
 
   it('creates a todo task and never writes a completed state', () => {
