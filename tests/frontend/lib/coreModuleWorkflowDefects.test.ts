@@ -255,8 +255,10 @@ describe('CRM stage probabilities preserve the full 0–100 range', () => {
 
 
 describe('Sarah stops old-account requests during history context changes', () => {
+  const askAvenizeSource = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+
   it('aborts an in-flight answer when the history effect is cleaned up', () => {
-    const effect = sarah.slice(sarah.indexOf('useEffect(() => {\n    let cancelled = false'))
+    const effect = askAvenizeSource.slice(askAvenizeSource.indexOf('useEffect(() => {\n    let cancelled = false'))
     const cleanup = effect.slice(effect.lastIndexOf('return () => {'))
     expect(cleanup).toContain('cancelled = true')
     expect(cleanup).toContain('inFlight.current?.abort()')
