@@ -116,6 +116,7 @@ export default function TimeTracking() {
 
       // Load entries for the week
       const startDate = localDateKey(weekStart)
+      const endDate = localDateKey(new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000))
       const endExclusive = new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
 
       const { data: entriesData } = await supabase
@@ -257,7 +258,7 @@ export default function TimeTracking() {
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
     try {
-      const ws = weekStart.toISOString().split('T')[0]
+      const ws = localDateKey(weekStart)
       const we = localDateKey(new Date(weekStart.getTime() + 6 * 86400000))
       // Upsert the timesheet row (draft if first submit, reopen if rejected).
       const { data: ts, error: tsErr } = await supabase
