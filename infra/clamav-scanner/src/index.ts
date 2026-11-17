@@ -36,7 +36,7 @@ export default {
       return new Response("Not found", { status: 404 });
     }
 
-    const supplied = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const supplied = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!env.SCANNER_TOKEN || !supplied || !constantTimeEqual(env.SCANNER_TOKEN, supplied)) {
       return Response.json({ error: "unauthorized" }, { status: 401 });
     }
