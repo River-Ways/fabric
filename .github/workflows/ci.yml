@@ -275,6 +275,7 @@ jobs:
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/57_private_hr_data_lockdown.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/58_attendance_rpc_write_boundary.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/59_active_role_tenant_boundary.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/60_legacy_contract_rpc_search_path.sql
 
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
