@@ -97,6 +97,11 @@ describe('calm homepage design refinement', () => {
     expect(discovery).toContain('.avenize-home .home-hero-grid')
     expect(discovery).toContain('grid-template-columns: minmax(0, 1fr)')
     expect(discovery).toContain('max-width: 640px')
+    expect(discovery).toContain('.avenize-home .product-metrics')
+    expect(discovery).toContain('.avenize-home .metric-card')
+    expect(discovery).toContain('overflow-wrap: anywhere')
+    expect(discovery).toContain('@media (max-width: 380px)')
+    expect(discovery).toContain('grid-template-columns: minmax(0, 1fr)')
     expect(discovery).toContain('min-width: 0')
   })
 
