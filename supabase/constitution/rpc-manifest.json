@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 627
+    "functions": 629
   },
   "functions": [
     {
@@ -438,6 +438,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql",
+      "frontend_referenced": false,
+      "name": "can_add_channel_member",
+      "security_sensitive": true,
+      "signature": "(uuid, uuid)"
+    },
+    {
       "defined_in": "20260818330000_board_members_seats_invites.sql",
       "frontend_referenced": false,
       "name": "can_add_team_member",
@@ -450,6 +457,13 @@
       "name": "can_approve",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql",
+      "frontend_referenced": false,
+      "name": "can_join_public_channel",
+      "security_sensitive": true,
+      "signature": "(uuid, uuid)"
     },
     {
       "defined_in": "20260917090000_account_deletion_requests.sql",
