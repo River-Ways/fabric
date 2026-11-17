@@ -185,7 +185,7 @@ if [ "$WITH_DB" = "1" ]; then
         python3 scripts/check_migration_apply.py \
           --replay-migration 059_event_emitter_triggers.sql \
           --replay-migration 072_rls_backfill_cross_tenant_tables.sql \
-          --replay-migration 078_enable_rls_unprotected_tables.sql
+          --replay-migration 078_enable_rls_unprotected_tables.sql \
           --replay-migration zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql
       db_specs=(
         04_rls_attack_suite
