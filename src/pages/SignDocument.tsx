@@ -94,10 +94,10 @@ export default function SignDocument() {
         const { data: access, error: accessError } = await supabase.functions.invoke('signature-document', {
           body: { token },
         })
-        let accessPayload: any = access
+        let accessPayload = access as { signed_url?: string; error?: string; message?: string } | null
         if (accessError) {
           const context = (accessError as unknown as { context?: Response }).context
-          if (context) accessPayload = await context.clone().json().catch(() => access)
+          if (context) accessPayload = await context.clone().json().catch(() => accessPayload) as { signed_url?: string; error?: string; message?: string } | null
         }
         if (accessError || !accessPayload?.signed_url) {
           setError(accessPayload?.message || (accessPayload?.error === 'scan_pending'
