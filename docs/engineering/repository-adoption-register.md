@@ -138,4 +138,6 @@ Upstream source review identified a material deployment risk: PentAGI's document
 6. Use synthetic test data and a dedicated, budget-limited model credential. Never supply Avenize production keys, service-role keys, customer data or payment credentials.
 7. Confirm written target authorization, time window, prohibited techniques and stop conditions before execution.
 
+**Reviewed upstream revision:** `vxcontrol/pentagi@cffed9485aa1cca70762cd08a57ac62a80406258`. This is a source pin, not proof that a matching container image has been built or deployed. Verify image provenance and digest against this source before use.
+
 **Current state:** source/configuration review only. PentAGI has not been installed or run, and no Avenize target has been scanned. The exact staging target and approved scope remain prerequisites.
