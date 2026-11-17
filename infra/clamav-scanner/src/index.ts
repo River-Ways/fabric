@@ -16,15 +16,47 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 export class ScannerContainer extends DurableObject<Env> {
-  async fetch(request: Request): Promise<Response> {
-    const port = this.ctx.container.getTcpPort(8080);
-    if (!this.ctx.container.running) {
-      this.ctx.container.start({
-        image: this.ctx.container.images.base,
-        enableInternet: true,
-      });
+  private readiness: Promise<void> | null = null;
+
+  private async ensureReady(): Promise<void> {
+    if (!this.readiness) {
+      this.readiness = (async () => {
+        const container = this.ctx.container;
+        if (!container) throw new Error("ClamAV container binding is unavailable");
+        if (!container.running) {
+          container.start({
+            image: container.images.base,
+            instance: "standard-1",
+            enableInternet: true,
+          });
+        }
+        const port = container.getTcpPort(8080);
+        let lastError: unknown;
+        for (let attempt = 0; attempt < 100; attempt++) {
+          try {
+            const response = await port.fetch("http://container/health");
+            if (response.ok) return;
+            lastError = new Error(`ClamAV readiness returned ${response.status}`);
+          } catch (error) {
+            lastError = error;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+        throw new Error("ClamAV container did not become ready", { cause: lastError });
+      })();
     }
-    return port.fetch(request);
+    try {
+      await this.readiness;
+    } finally {
+      this.readiness = null;
+    }
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    await this.ensureReady();
+    const container = this.ctx.container;
+    if (!container) throw new Error("ClamAV container binding is unavailable");
+    return container.getTcpPort(8080).fetch(request);
   }
 }
 
