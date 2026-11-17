@@ -75,6 +75,10 @@ BEGIN
     RAISE EXCEPTION 'FAIL: browser can alter timesheet approval or computed fields';
   END IF;
 
+  IF to_regprocedure('public.submit_timesheet(uuid,uuid)') IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: obsolete two-argument submit_timesheet remains callable';
+  END IF;
+
   SELECT EXISTS (
     SELECT 1 FROM pg_proc p, LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
     WHERE p.oid = 'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)'::regprocedure
