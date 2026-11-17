@@ -94,10 +94,10 @@ def check_runtime_css_identity() -> list[str]:
     entrypoints = [ROOT / "src" / "styles" / "avenize.css"]
     visited: set[Path] = set()
     prohibited = re.compile(
-        r"#(?:0b1f44|d4af37|155bb4|1247a0|8b5cf6|6366f1|086cff|0ed7ff)\\b"
-        r"|rgba?\\(\\s*(?:72\\s*,\\s*101\\s*,\\s*185|11\\s*,\\s*31\\s*,\\s*68)\\b"
-        r"|\\b(?:Google Sans|Geist(?: Sans| Mono)?)\\b",
-        re.IGNORECASE,
+        r"""#(?:0b1f44|d4af37|155bb4|1247a0|8b5cf6|6366f1|086cff|0ed7ff)\b
+        |rgba?\(\s*(?:72\s*,\s*101\s*,\s*185|11\s*,\s*31\s*,\s*68)\b
+        |\b(?:Google Sans|Geist(?: Sans| Mono)?)\b""",
+        re.IGNORECASE | re.VERBOSE,
     )
 
     while entrypoints:
@@ -107,12 +107,12 @@ def check_runtime_css_identity() -> list[str]:
         visited.add(path)
         source = path.read_text(encoding="utf-8", errors="ignore")
         for match in prohibited.finditer(source):
-            line = source.count("\\n", 0, match.start()) + 1
+            line = source.count("\n", 0, match.start()) + 1
             failures.append(
                 f"retired visual identity token {match.group(0)!r} found in "
                 f"{path.relative_to(ROOT)}:{line}"
             )
-        for imported in re.findall(r"@import\\s+[\\"']([^\\"']+)[\\"']", source):
+        for imported in re.findall(r"""@import\s+["']([^"']+)["']""", source):
             if imported.startswith(("http://", "https://", "//", "data:")):
                 continue
             resolved = (path.parent / imported.split("?", 1)[0]).resolve()
