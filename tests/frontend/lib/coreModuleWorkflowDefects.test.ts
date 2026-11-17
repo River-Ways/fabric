@@ -475,3 +475,35 @@ describe('HR attendance and leave writes preserve staff-business integrity', () 
     expect(hrMigration).toContain('before insert or update of staff_id, business_id, total_days, days_requested on public.leave_requests')
   })
 })
+
+
+describe('CRM reads reject stale workspace work before effect cleanup', () => {
+  const crmSource = readFileSync(resolve(root, 'src/pages/CRM.tsx'), 'utf8')
+
+  it('captures the workspace generation for CRM list and owner lookups', () => {
+    const load = crmSource.slice(crmSource.indexOf('const loadData = async'))
+    expect(load).toContain('const contextGeneration = businessContextRef.current.generation')
+    expect(load).toContain('const requestedBusinessId = bid')
+    expect(load).toContain('!isCurrentBusiness(requestedBusinessId, contextGeneration)')
+    const ownerEffect = crmSource.slice(crmSource.indexOf('useEffect(() => {\n    let cancelled = false'))
+    expect(ownerEffect).toContain('const contextGeneration = businessContextRef.current.generation')
+    expect(ownerEffect).toContain('!cancelled && isCurrentBusiness(bid, contextGeneration)')
+  })
+})
+
+describe('Sarah history and chat reject stale work before effect cleanup', () => {
+  const sarahSource = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+
+  it('guards history results and loading completion with the captured workspace generation', () => {
+    const historyEffect = sarahSource.slice(sarahSource.indexOf('useEffect(() => {\n    let cancelled = false'))
+    expect(historyEffect).toContain('const contextGeneration = businessContextRef.current.generation')
+    expect(historyEffect).toContain('cancelled || !isCurrentHistory()')
+    expect(historyEffect).toContain('!cancelled && isCurrentHistory()')
+  })
+
+  it('does not publish chat answers or errors after a workspace generation changes', () => {
+    const ask = sarahSource.slice(sarahSource.indexOf('const ask = async (question: string)'))
+    expect(ask).toContain('const isCurrentTurn = () => Boolean(requestedBusinessId && isCurrentBusiness(requestedBusinessId, contextGeneration))')
+    expect(ask).toContain("if (!isCurrentTurn()) return\n      console.error('[ask-avenize]'")
+  })
+})
