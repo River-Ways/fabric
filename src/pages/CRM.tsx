@@ -181,7 +181,7 @@ export default function CRM() {
         contact_phone: newDealForm.contact_phone || null,
         stage: newDealForm.stage,
         value: dealValue,
-        probability: stageInfo?.probability || 50,
+        probability: stageInfo?.probability ?? 50,
         notes: newDealForm.notes || null,
         // Record ownership so the deal is attributed to whoever created it.
         // Without this the default "My deals" view for sales roles was empty.
@@ -206,6 +206,7 @@ export default function CRM() {
         contact_email: deal.contact_email,
         contact_phone: deal.contact_phone,
         stage: deal.stage,
+        probability: STAGES.find(s => s.key === deal.stage)?.probability ?? deal.probability ?? 50,
         value: deal.value,
         notes: deal.notes,
       }).eq('id', deal.id).eq('business_id', bid).select('id').maybeSingle()
