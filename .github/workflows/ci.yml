@@ -352,6 +352,27 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_ads_gate_roleless_invite_boundary.sql
 
+      - name: Notification preference channel convergence regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/52_notification_preferences_channel_repair.sql
+
+      - name: Inventory category fresh-apply convergence regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_inventory_categories_convergence_repair.sql
+
+      # These fixtures use disposable local files/HTTP only. They must run as
+      # blocking checks so a fail-open convergence planner or verifier cannot
+      # silently disappear from the release gate.
+      - name: Migration convergence guard negative controls
+        run: bash scripts/test_convergence_guards.sh
+
+      - name: Production verifier negative controls (local fixture only)
+        run: bash scripts/test_verifier_negatives.sh
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
