@@ -268,7 +268,10 @@ export default function AskAvenize() {
         if (!cancelled) setHistoryLoaded(true)
       })
     void loadApprovals()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      inFlight.current?.abort()
+    }
   }, [staff?.business_id, staff?.user_id, loadApprovals, showToast])
 
   useEffect(() => {
