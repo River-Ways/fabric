@@ -302,6 +302,17 @@ def main() -> int:
     for fragment in ("--av-home-ink:#171D20", "--av-home-gold:#C6F36A", "--av-home-dark:#171D20", ".av-skip-link:focus"):
         if fragment not in homepage_css:
             fail(f"homepage runtime is missing v4 identity/accessibility rule: {fragment}", failures)
+
+    for fragment in (
+        ".av-home-nav__cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;align-self:stretch;padding:0 22px;background:#C6F36A;color:#171D20",
+        ".av-home-primary{background:#C6F36A;color:#171D20",
+        ".av-home-primary:hover{transform:translateY(-2px);background:#D5FA8D",
+        ".av-home-nav__mobile-actions a:last-child{background:#C6F36A;color:#171D20}",
+    ):
+        if fragment not in homepage_css:
+            fail(f"homepage primary actions must use Electric Lime with Obsidian text: {fragment}", failures)
+    if "rgba(72,101,185,.10)" in homepage_css:
+        fail("homepage hero must not retain the retired blue atmospheric accent", failures)
     for retired in ("#0b1f44", "#d4af37", "#3659e8", "#8a43c7"):
         if retired in homepage_css.lower():
             fail(f"retired homepage identity colour remains: {retired}", failures)
