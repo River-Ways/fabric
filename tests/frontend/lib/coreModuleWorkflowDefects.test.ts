@@ -330,3 +330,24 @@ describe('CRM deal edits preserve monetary precision', () => {
     expect(guard).toContain('return')
   })
 })
+
+
+describe('CRM contact records support tenant-scoped editing and deletion', () => {
+  it('updates a contact only inside the active business and checks the affected row', () => {
+    const save = crm.slice(crm.indexOf('const addContact = async'))
+    const body = save.slice(0, save.indexOf('const deleteContact'))
+    expect(body).toContain(".eq('id', editingContact.id).eq('business_id', mutationBusinessId).select().maybeSingle()")
+    expect(body).toContain('if (!data) throw new Error')
+    expect(body).toContain('activeBusinessRef.current !== mutationBusinessId')
+  })
+  it('deletes contacts only inside the active business and checks the affected row', () => {
+    const remove = crm.slice(crm.indexOf('const deleteContact'))
+    const body = remove.slice(0, remove.indexOf('const filteredDeals'))
+    expect(body).toContain(".eq('id', contact.id).eq('business_id', mutationBusinessId).select('id').maybeSingle()")
+    expect(body).toContain('if (!data) throw new Error')
+  })
+  it('enforces contact edit and delete affordances from the CRM role matrix', () => {
+    expect(crm).toContain("disabled={!canEdit(role, 'clients')}")
+    expect(crm).toContain("disabled={!canDelete(role, 'clients')}")
+  })
+})
