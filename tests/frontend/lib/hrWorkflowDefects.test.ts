@@ -128,3 +128,17 @@ describe('Leave Management approvals update the requester exactly once', () => {
     expect(leaveMgmt).toContain('if (updateError || !approvedRow)')
   })
 })
+
+
+describe('Leave Management rejection reconciles the requester's pending balance', () => {
+  it('uses the pending approval record and a conditional pending transition', () => {
+    expect(leaveMgmt).toContain("status: 'rejected'")
+    expect(leaveMgmt).toContain(".eq('status', 'pending').select('id').maybeSingle()")
+    expect(leaveMgmt).toContain('if (updateError || !rejectedRow)')
+  })
+
+  it('releases pending days against the requester leave balance', () => {
+    expect(leaveMgmt).toContain("p_staff_id: req.staff_id")
+    expect(leaveMgmt).toContain("p_type: 'reject'")
+  })
+})
