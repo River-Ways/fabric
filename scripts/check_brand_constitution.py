@@ -97,8 +97,10 @@ def main() -> int:
         fail("Avenize product primary must remain invariant across tenant branding", failures)
     if "root.style.setProperty('--av-accent', '#C6F36A')" not in branding_context:
         fail("Avenize product accent must remain Electric Lime across tenant branding", failures)
-    if "branding.primary_color)" in branding_context.split("root.style.setProperty('--av-primary',", 1)[-1].split("\\n", 1)[0]:
-        fail("tenant primary colour must never feed the Avenize product primary token", failures)
+    if "root.style.setProperty('--av-primary', branding.primary_color)" in branding_context or "root.style.setProperty('--av-accent', branding.accent_color)" in branding_context:
+        fail("tenant palette values must never feed Avenize product tokens", failures)
+    if "root.style.setProperty('--av-tenant-dark-primary', branding.dark_primary_color)" not in branding_context:
+        fail("dark tenant colours must remain available only through tenant-scoped tokens", failures)
     if "Hanken Grotesk Variable" not in branding_context:
         fail("workspace branding provider must enforce Hanken Grotesk Variable", failures)
 
