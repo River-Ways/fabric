@@ -238,19 +238,20 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
       return
     }
 
-    const { error } = await supabase.from('leave_requests').insert({
-      business_id: businessId,
-      staff_id: staffId,
-      leave_type_id: form.leave_type,
-      start_date: form.start_date,
-      end_date: form.end_date,
-      // total_days is the canonical NOT NULL column (039_operations_backbone).
-      // days_requested is a legacy twin; sending only that left total_days null.
-      total_days: days,
-      reason: form.reason,
-      status: 'pending',
+    const { error } = await supabase.rpc('submit_leave_request', {
+      p_leave_type_id: form.leave_type,
+      p_start_date: form.start_date,
+      p_end_date: form.end_date,
+      p_total_days: days,
+      p_half_day: false,
+      p_half_day_period: null,
+      p_reason: form.reason || null,
     })
-    if (error) { showToast('Could not save: ' + error.message, 'error'); return }
+    if (error) {
+      console.error('[hr] atomic leave submission failed:', error)
+      showToast('Could not submit leave request. Check the dates and available balance.', 'error')
+      return
+    }
     showToast('Leave request submitted!', 'success')
     setShowForm(false)
     setForm({ leave_type: leaveTypes[0]?.id || '', start_date: '', end_date: '', reason: '' })
