@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 542,
     "views": 6
   },
   "tables": [
@@ -3249,6 +3249,12 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "xp_transactions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzz_chat_message_task_conversion.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "message_task_links"
     }
   ],
   "views": [
