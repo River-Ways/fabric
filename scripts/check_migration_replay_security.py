@@ -84,24 +84,34 @@ def main() -> int:
             print(f"FAIL: CI compatibility shim failed: {(shim.stderr or shim.stdout).strip()}", file=sys.stderr)
             return 1
 
-        failures: list[tuple[str, str]] = []
-        for path in files:
-            result = run(
-                ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(path)],
-                env=replay_env,
-                capture=True,
-            )
-            if result.returncode:
-                output = (result.stderr or result.stdout or "").strip()
-                first_error = next(
-                    (line.strip() for line in output.splitlines() if "ERROR:" in line),
-                    output.splitlines()[0] if output.splitlines() else "unknown error",
+        def apply_pass(pass_name: str) -> list[tuple[str, str]]:
+            pass_failures: list[tuple[str, str]] = []
+            for migration_path in files:
+                result = run(
+                    ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(migration_path)],
+                    env=replay_env,
+                    capture=True,
                 )
-                failures.append((path.name, first_error))
+                if result.returncode:
+                    output = (result.stderr or result.stdout or "").strip()
+                    first_error = next(
+                        (line.strip() for line in output.splitlines() if "ERROR:" in line),
+                        output.splitlines()[0] if output.splitlines() else "unknown error",
+                    )
+                    pass_failures.append((migration_path.name, first_error))
+            print(
+                f"{pass_name}: attempted {len(files)} migrations; "
+                f"{len(pass_failures)} execution failure(s)."
+            )
+            for name, error in pass_failures:
+                print(f"  {pass_name.upper()}-ERROR {name}: {error}")
+            return pass_failures
 
-        print(f"Fresh replay: attempted {len(files)} migrations; {len(failures)} legacy execution failure(s).")
-        for name, error in failures:
-            print(f"  REPLAY-ERROR {name}: {error}")
+        first_apply_failures = apply_pass("First apply")
+        # The second pass runs against the exact same database, in the same
+        # filename order. This is the idempotency acceptance test; a fresh
+        # database created for a separate single pass is not a replay test.
+        replay_failures = apply_pass("Second apply (idempotency replay)")
 
         for regression_path in REGRESSIONS:
             regression = run(
@@ -114,9 +124,11 @@ def main() -> int:
                 print((regression.stderr or regression.stdout or "unknown SQL regression failure").strip(), file=sys.stderr)
                 return 1
 
-        if failures:
+        if first_apply_failures or replay_failures:
             print(
-                f"FAIL: fresh migration replay is not clean ({len(failures)} migration execution failure(s)); "
+                "FAIL: migration chain is not certified: "
+                f"{len(first_apply_failures)} first-apply failure(s), "
+                f"{len(replay_failures)} second-apply replay failure(s); "
                 "post-replay regression assertions passed, but this is not an Ads Gate replay PASS.",
                 file=sys.stderr,
             )
