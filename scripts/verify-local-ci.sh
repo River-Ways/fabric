@@ -181,7 +181,11 @@ if [ "$WITH_DB" = "1" ]; then
       done
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
-      run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
+      run_gate "migrations apply + targeted replays" "db-migrations" \
+        python3 scripts/check_migration_apply.py \
+          --replay-migration 059_event_emitter_triggers.sql \
+          --replay-migration 072_rls_backfill_cross_tenant_tables.sql \
+          --replay-migration 078_enable_rls_unprotected_tables.sql
       db_specs=(
         04_rls_attack_suite
         17_money_table_write_lockdown
@@ -214,6 +218,9 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        49_user_xp_replay_lockdown
+        50_automation_service_role_grants
+        51_intelligence_capacity_replay_guard
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
