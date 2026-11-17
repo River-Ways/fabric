@@ -114,7 +114,7 @@ export default function Receipts() {
       showToast('Receipt images must be 5MB or smaller.', 'error')
       return
     }
-    if (!file.type.startsWith('image/')) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       showToast('Please upload a receipt image (jpg, png, webp).', 'error')
       return
     }
