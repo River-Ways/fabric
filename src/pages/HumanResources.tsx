@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { Avatar } from '../components/ImageComponents'
 import {
@@ -18,7 +19,20 @@ type HRTab = 'overview' | 'employees' | 'leave' | 'attendance' | 'payroll' | 'pe
 
 export default function HumanResources() {
   const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = businessLoading ? undefined : (activeBusinessId ?? staff?.business_id)
+  const [workspaceStaff, setWorkspaceStaff] = useState<{ businessId: string; staffId: string } | null>(null)
+  const activeStaffId = workspaceStaff?.businessId === businessId ? workspaceStaff.staffId : undefined
+  useEffect(() => {
+    let cancelled = false
+    setWorkspaceStaff(null)
+    if (businessLoading || !businessId || !staff?.user_id) return () => { cancelled = true }
+    void supabase.from('staff').select('id').eq('business_id', businessId).eq('user_id', staff.user_id).eq('active', true).eq('is_active', true).maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled && !error && data?.id) setWorkspaceStaff({ businessId, staffId: data.id })
+      })
+    return () => { cancelled = true }
+  }, [businessId, businessLoading, staff?.user_id])
   const [activeTab, setActiveTab] = useState<HRTab>('overview')
   
 
@@ -43,7 +57,7 @@ export default function HumanResources() {
 
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'employees' && <EmployeesTab businessId={businessId} staff={staff} />}
-      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={staff?.id} />}
+      {activeTab === 'leave' && <LeaveTab businessId={businessId} staffId={activeStaffId} />}
       {activeTab === 'attendance' && <AttendanceTab businessId={businessId} staffId={staff?.id} />}
       {activeTab === 'payroll' && <PayrollTab businessId={businessId} staffId={staff?.id} />}
       {activeTab === 'performance' && <PerformanceTab businessId={businessId} />}
