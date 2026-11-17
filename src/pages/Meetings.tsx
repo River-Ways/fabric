@@ -29,7 +29,19 @@ export default function Meetings(){
  const load=useCallback(async()=>{if(!businessId){setLoading(false);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,showToast])
  useEffect(()=>{void load()},[load]); useEffect(()=>{if(businessId)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data})=>setStaffList(data||[]))},[businessId])
  const reset=()=>{setForm({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''});setInvitees([]);setAgenda([])}
- const openCreate=()=>{reset();setMode('create')}; const openEdit=(m:Meeting)=>{setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(m.attendees||[]);setAgenda(parseAgenda(m.agenda));setMode('edit')}
+ const openCreate=()=>{reset();setMode('create')}
+ const openEdit=async(m:Meeting)=>{
+  const {data:participantRows,error:participantError}=await supabase.from('meeting_participants').select('staff_id').eq('meeting_id',m.id).neq('status','removed').not('staff_id','is',null)
+  if(participantError){showToast('Could not load the meeting attendee roster. Try again.','error');return}
+  const participantIds=(participantRows||[]).map((row:any)=>row.staff_id).filter(Boolean)
+  let attendees:Attendee[]=[]
+  if(participantIds.length){
+   const {data:staffRows,error:staffError}=await supabase.from('staff').select('id,full_name,email').in('id',participantIds).eq('business_id',businessId)
+   if(staffError){showToast('Could not load attendee details. Try again.','error');return}
+   attendees=(staffRows||[]).map((person:any)=>({id:person.id,name:person.full_name||person.email||'Team member',email:person.email||'',status:'pending' as const}))
+  }
+  setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(attendees);setAgenda(parseAgenda(m.agenda));setMode('edit')
+ }
  const create=async()=>{if(!businessId||!staff?.id||!form.title.trim()){showToast('Meeting title is required','error');return}
   const scheduledStart=`${form.date}T${form.start_time}:00`;const scheduledEnd=form.end_time?`${form.date}T${form.end_time}:00`:undefined
   const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:staff.id})
@@ -58,7 +70,30 @@ export default function Meetings(){
   if(unnotified)warnings.push(`${unnotified} invitation notification${unnotified===1?'':'s'} could not be delivered`)
   showToast(warnings.length?`Meeting scheduled, but ${warnings.join('; ')}.`:'Meeting scheduled',warnings.length?'error':'success')
   logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId,result:'completed',payload:{title:form.title.trim()}})}
- const update=async()=>{if(!selected||!form.title.trim())return;const {data,error}=await supabase.from('meetings').update({title:form.title.trim(),description:form.description||null,date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null,updated_at:new Date().toISOString()}).eq('id',selected.id).select().single();if(error){showToast('Failed to update meeting','error');return}setMeetings(v=>v.map(m=>m.id===selected.id?data:m));setSelected(data);setMode('detail');showToast('Meeting updated','success')}
+ const update=async()=>{
+  if(!selected||!form.title.trim())return
+  const {data,error}=await supabase.from('meetings').update({title:form.title.trim(),description:form.description||null,date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null,updated_at:new Date().toISOString()}).eq('id',selected.id).select().single()
+  if(error){showToast('Failed to update meeting','error');return}
+  const {data:syncData,error:syncError}=await supabase.rpc('sync_meeting_participants',{p_meeting_id:selected.id,p_staff_ids:invitees.map(a=>a.id)})
+  if(syncError){
+   console.error('[meetings] attendee roster sync failed:',syncError)
+   await load()
+   setSelected({...data,attendees:selected.attendees||[]})
+   setMode('detail')
+   showToast('Meeting details saved, but attendee changes could not be saved. Reopen the meeting and retry.','error')
+   return
+  }
+  const addedIds=Array.isArray(syncData?.added_staff_ids)?syncData.added_staff_ids as string[]:[]
+  let notificationFailures=0
+  for(const attendee of invitees.filter(a=>addedIds.includes(a.id))){
+   const {error:notificationError}=await supabase.from('notifications').insert({business_id:businessId,staff_id:attendee.id,title:'Meeting Invitation',body:"You've been invited to "+form.title.trim()+" on "+dateLabel(form.date)+" at "+time12(form.start_time),type:'meeting',related_id:selected.id})
+   if(notificationError)notificationFailures++
+  }
+  const updatedMeeting={...data,attendees:invitees}
+  setMeetings(v=>v.map(m=>m.id===selected.id?updatedMeeting:m))
+  setSelected(updatedMeeting);setMode('detail')
+  showToast(notificationFailures?'Meeting updated; '+notificationFailures+' invitation notification(s) could not be delivered.':'Meeting and attendee roster updated',notificationFailures?'error':'success')
+ }
  const remove=async(id:string)=>{if(!confirm('Delete this meeting?'))return;const {error}=await supabase.from('meetings').delete().eq('id',id);if(error){showToast('Failed to delete meeting','error');return}setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')}
  const remind=async(m:Meeting)=>{const recipients=m.attendees||[];if(!recipients.length){showToast('No participants to remind','error');return}let sent=0;for(const a of recipients){const {error}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Reminder',body:`${m.title} starts at ${time12(m.start_time)}`,type:'reminder',related_id:m.id});if(!error)sent++}if(sent===0){showToast('Reminders could not be sent — please try again','error');return}showToast(sent===recipients.length?`Reminders sent to ${sent} participant${sent===1?'':'s'}`:`Sent ${sent} of ${recipients.length} reminders`,sent===recipients.length?'success':'error')}
  if(loading)return <AvenizeState kind="loading" title="Preparing meetings" description="Loading your schedule and participants." />
