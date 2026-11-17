@@ -174,4 +174,4 @@ GRANT EXECUTE ON FUNCTION public.business_search(TEXT, TEXT[], INT, UUID) TO aut
 COMMENT ON FUNCTION public.business_search(TEXT, TEXT[], INT, UUID) IS
   'Unified tenant-scoped search across staff/contacts/leads/meetings/objectives/quotes/orders/tasks/activities. Membership-guarded; exact>prefix>substring ranking; per-type caps.';
 
-
+NOTIFY pgrst, 'reload schema';
