@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock3, GitBranch, Loader2, RotateCcw, Send, ShieldCheck, Sparkles, Square, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { useActiveBusinessId } from '../lib/BusinessContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import {
   approveSarahAction,
@@ -194,6 +194,7 @@ function PlanCard({
 export default function AskAvenize() {
   const { staff } = useAuth()
   const activeBusinessId = useActiveBusinessId(staff)
+  const { loading: businessContextLoading } = useBusiness()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -443,7 +444,7 @@ export default function AskAvenize() {
         ) : null}
       </div>
 
-      <BusinessMemoryPanel businessId={activeBusinessId} />
+      <BusinessMemoryPanel businessId={businessContextLoading ? null : activeBusinessId} />
 
       {pendingApprovals.length > 0 ? (
         <div className="mb-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-3">
