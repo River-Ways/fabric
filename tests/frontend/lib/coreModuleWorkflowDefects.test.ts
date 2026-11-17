@@ -277,3 +277,41 @@ describe('CRM Lost-stage probability stays visibly zero', () => {
     expect(crm).not.toContain('{deal.probability || 50}% likely')
   })
 })
+
+
+describe('CRM async mutations stay isolated across workspace switches', () => {
+  it('tracks the currently active business independently of mutation closures', () => {
+    expect(crm).toContain('const activeBusinessRef = useRef(bid)')
+    expect(crm).toContain('activeBusinessRef.current = bid')
+  })
+
+  it('does not publish a deal created for the previous workspace into current state', () => {
+    const addDeal = crm.slice(crm.indexOf('const addDeal = async () =>'))
+    const body = addDeal.slice(0, addDeal.indexOf('const updateDeal'))
+    expect(body).toContain('const mutationBusinessId = bid')
+    expect(body).toContain('business_id: mutationBusinessId')
+    expect(body).toContain('if (activeBusinessRef.current !== mutationBusinessId) return')
+  })
+
+  it('does not publish deal updates or deletes into a newly selected workspace', () => {
+    const update = crm.slice(crm.indexOf('const updateDeal = async'))
+    const updateBody = update.slice(0, update.indexOf('const deleteDeal'))
+    expect(updateBody).toContain(".eq('business_id', mutationBusinessId)")
+    expect(updateBody).toContain('if (activeBusinessRef.current !== mutationBusinessId) return')
+    const remove = crm.slice(crm.indexOf('const deleteDeal = async'))
+    const removeBody = remove.slice(0, remove.indexOf('const addContact'))
+    expect(removeBody).toContain(".eq('business_id', mutationBusinessId)")
+    expect(removeBody).toContain('if (activeBusinessRef.current !== mutationBusinessId) return')
+  })
+
+  it('does not publish a contact created for the previous workspace into current state', () => {
+    const addContact = crm.slice(crm.indexOf('const addContact = async'))
+    const body = addContact.slice(0, addContact.indexOf('const filteredDeals'))
+    expect(body).toContain('business_id: mutationBusinessId')
+    expect(body).toContain('if (activeBusinessRef.current !== mutationBusinessId) return')
+  })
+
+  it('resets the default My-deals filter when the active staff role changes', () => {
+    expect(crm).toContain('useEffect(() => { setMineOnly(isSalesIndividual) }, [isSalesIndividual])')
+  })
+})
