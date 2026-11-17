@@ -377,7 +377,7 @@ export default function Chat() {
       })
       if (workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return
       if (error || !data) throw error || new Error('Task creation returned no task id')
-      showToast('Task created from this message', 'success')
+      showToast('Task linked to this message', 'success')
     } catch (error) {
       if (workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return
       console.error('Could not create task from chat message:', error)
