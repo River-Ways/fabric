@@ -87,6 +87,7 @@ def main() -> int:
     foundation_brand_css = read("src/styles/avenize-brand.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    marketing_html = read("public/marketing/index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -110,6 +111,15 @@ def main() -> int:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
+    for fragment in (
+        'name="title" content="Avenize — The Avenue for Business"',
+        'property="og:title" content="Avenize — The Avenue for Business"',
+        'name="twitter:title" content="Avenize — The Avenue for Business"',
+    ):
+        if fragment not in index_html:
+            fail(f"public metadata is missing canonical brand title: {fragment}", failures)
+    if "<title>Avenize — The Avenue for Business</title>" not in marketing_html:
+        fail("the static marketing surface must use the canonical brand title", failures)
     if 'name="theme-color" content="#171D20"' not in index_html:
         fail("index.html theme-color must use canonical Obsidian", failures)
     if '<p className="av-home-kicker">The Avenue for Business</p>' not in landing:
