@@ -463,6 +463,7 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   font-family: "Hanken Grotesk Variable", "Hanken Grotesk", Inter, system-ui, sans-serif;
 }
 .avenize-home .home-nav-cta,
+.avenize-home .navlinks .button.home-nav-cta,
 .avenize-home .home-primary {
   background: #C6F36A !important;
   border-color: #C6F36A !important;
@@ -470,6 +471,7 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   box-shadow: none;
 }
 .avenize-home .home-nav-cta:hover,
+.avenize-home .navlinks .button.home-nav-cta:hover,
 .avenize-home .home-primary:hover {
   background: #D5FA8D !important;
   border-color: #D5FA8D !important;
