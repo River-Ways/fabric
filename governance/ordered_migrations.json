@@ -81,7 +81,8 @@
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_07_timesheet_and_approval_trigger_scope.sql",
     "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql",
     "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
-    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_live_chat_selected_business_guard.sql"
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_live_chat_selected_business_guard.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
