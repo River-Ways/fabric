@@ -42,11 +42,11 @@ export default function Meetings(){
   let attendees:Attendee[]=[]
   if(participantIds.length){
    const {data:staffRows,error:staffError}=await supabase.from('staff').select('id,full_name,email').in('id',participantIds).eq('business_id',businessId)
-   if(activeBusinessRef.current!==requestedBusinessId)return
+   if(!isCurrentBusiness(requestedBusinessId,contextGeneration))return
    if(staffError){showToast('Could not load attendee details. Try again.','error');return}
    attendees=(staffRows||[]).map((person:any)=>({id:person.id,name:person.full_name||person.email||'Team member',email:person.email||'',status:'pending' as const}))
   }
-  if(activeBusinessRef.current!==requestedBusinessId)return
+  if(!isCurrentBusiness(requestedBusinessId,contextGeneration))return
   setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(attendees);setAgenda(parseAgenda(m.agenda));setMode('edit')
  }
  const create=async()=>{
@@ -62,23 +62,23 @@ export default function Meetings(){
   if(!created){showToast('Failed to schedule meeting','error');return}
   const mid=created.meeting_id
   const {data,error}=await supabase.from('meetings').update({date:meetingForm.date,start_time:meetingForm.start_time,end_time:meetingForm.end_time||null,location:meetingForm.location||null,agenda:selectedAgenda.length?JSON.stringify(selectedAgenda):null,notes:meetingForm.notes||null}).eq('id',mid).eq('business_id',mutationBusinessId).select().single()
-  if(activeBusinessRef.current!==mutationBusinessId)return
+  if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
   if(error)console.error(error)
   const invitedAttendees:Attendee[]=[]
   let inviteFailures=0;let unnotified=0
   for(const a of selectedInvitees){
-   if(activeBusinessRef.current!==mutationBusinessId)return
+   if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
    const invited=await inviteMeetingParticipant(mid,a.id)
-   if(activeBusinessRef.current!==mutationBusinessId)return
+   if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
    if(!invited){inviteFailures++;continue}
    invitedAttendees.push(a)
    const {error:nErr}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${meetingForm.title.trim()} on ${dateLabel(meetingForm.date)} at ${time12(meetingForm.start_time)}`,type:'meeting',related_id:mid})
-   if(activeBusinessRef.current!==mutationBusinessId)return
+   if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
    if(nErr)unnotified++
   }
   if(data)setMeetings(v=>[...v,{...data,attendees:invitedAttendees}])
   else await load()
-  if(activeBusinessRef.current!==mutationBusinessId)return
+  if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
   reset();setMode('list')
   const warnings:string[]=[]
   if(error)warnings.push('some meeting details could not be saved')
@@ -96,14 +96,14 @@ export default function Meetings(){
   const selectedAgenda=[...agenda]
   if(!mutationBusinessId||!meeting||meeting.business_id!==mutationBusinessId||!meetingForm.title.trim())return
   const {data,error}=await supabase.from('meetings').update({title:meetingForm.title.trim(),description:meetingForm.description||null,date:meetingForm.date,start_time:meetingForm.start_time,end_time:meetingForm.end_time||null,location:meetingForm.location||null,agenda:selectedAgenda.length?JSON.stringify(selectedAgenda):null,notes:meetingForm.notes||null,updated_at:new Date().toISOString()}).eq('id',meeting.id).eq('business_id',mutationBusinessId).select().single()
-  if(activeBusinessRef.current!==mutationBusinessId)return
+  if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
   if(error){showToast('Failed to update meeting','error');return}
   const {data:syncData,error:syncError}=await supabase.rpc('sync_meeting_participants',{p_meeting_id:meeting.id,p_staff_ids:selectedInvitees.map(a=>a.id)})
-  if(activeBusinessRef.current!==mutationBusinessId)return
+  if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
   if(syncError){
    console.error('[meetings] attendee roster sync failed:',syncError)
    await load()
-   if(activeBusinessRef.current!==mutationBusinessId)return
+   if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
    setSelected({...data,attendees:meeting.attendees||[]})
    setMode('detail')
    showToast('Meeting details saved, but attendee changes could not be saved. Reopen the meeting and retry.','error')
@@ -112,9 +112,9 @@ export default function Meetings(){
   const addedIds=Array.isArray(syncData?.added_staff_ids)?syncData.added_staff_ids as string[]:[]
   let notificationFailures=0
   for(const attendee of selectedInvitees.filter(a=>addedIds.includes(a.id))){
-   if(activeBusinessRef.current!==mutationBusinessId)return
+   if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
    const {error:notificationError}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:attendee.id,title:'Meeting Invitation',body:"You've been invited to "+meetingForm.title.trim()+" on "+dateLabel(meetingForm.date)+" at "+time12(meetingForm.start_time),type:'meeting',related_id:meeting.id})
-   if(activeBusinessRef.current!==mutationBusinessId)return
+   if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
    if(notificationError)notificationFailures++
   }
   const updatedMeeting={...data,attendees:selectedInvitees}
@@ -128,12 +128,27 @@ export default function Meetings(){
   const meeting=meetings.find(item=>item.id===id)
   if(!mutationBusinessId||!meeting||meeting.business_id!==mutationBusinessId||!confirm('Delete this meeting?'))return
   const {data,error}=await supabase.from('meetings').delete().eq('id',id).eq('business_id',mutationBusinessId).select('id').maybeSingle()
-  if(activeBusinessRef.current!==mutationBusinessId)return
+  if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
   if(error||!data){showToast('Failed to delete meeting','error');return}
   setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')
  }
  const remind=async(m:Meeting)=>{
-  const contextGeneration=businessContextRef.current.generationconst mutationBusinessId=businessId;const recipients=[...(m.attendees||[])];if(!mutationBusinessId||m.business_id!==mutationBusinessId)return;if(!recipients.length){showToast('No participants to remind','error');return}let sent=0;for(const a of recipients){if(activeBusinessRef.current!==mutationBusinessId)return;const {error}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:a.id,title:'Meeting Reminder',body:`${m.title} starts at ${time12(m.start_time)}`,type:'reminder',related_id:m.id});if(activeBusinessRef.current!==mutationBusinessId)return;if(!error)sent++}if(activeBusinessRef.current!==mutationBusinessId)return;if(sent===0){showToast('Reminders could not be sent — please try again','error');return}showToast(sent===recipients.length?`Reminders sent to ${sent} participant${sent===1?'':'s'}`:`Sent ${sent} of ${recipients.length} reminders`,sent===recipients.length?'success':'error')}
+  const contextGeneration=businessContextRef.current.generation
+  const mutationBusinessId=businessId
+  const recipients=[...(m.attendees||[])]
+  if(!mutationBusinessId||m.business_id!==mutationBusinessId)return
+  if(!recipients.length){showToast('No participants to remind','error');return}
+  let sent=0
+  for(const a of recipients){
+   if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
+   const {error}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:a.id,title:'Meeting Reminder',body:m.title+' starts at '+time12(m.start_time),type:'reminder',related_id:m.id})
+   if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
+   if(!error)sent++
+  }
+  if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
+  if(sent===0){showToast('Reminders could not be sent — please try again','error');return}
+  showToast(sent===recipients.length?'Reminders sent to '+sent+' participant'+(sent===1?'':'s'):'Sent '+sent+' of '+recipients.length+' reminders',sent===recipients.length?'success':'error')
+ }
  if(loading)return <AvenizeState kind="loading" title="Preparing meetings" description="Loading your schedule and participants." />
  if(loadError)return <AvenizeState kind="error" title="Meetings are unavailable" description={loadError} action={{label:"Retry",onClick:()=>void load()}} />
  const filtered=meetings.filter(m=>m.title.toLowerCase().includes(query.toLowerCase()))
