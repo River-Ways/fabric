@@ -4,6 +4,7 @@ import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import AvenizeState from '../components/AvenizeState'
 import {
@@ -15,7 +16,8 @@ type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditor
 
 export default function FinanceCenter() {
   const { staff } = useAuth()
-  const businessId = staff?.business_id
+  const { activeBusinessId, loading: businessLoading } = useBusiness()
+  const businessId = businessLoading ? undefined : (activeBusinessId ?? staff?.business_id)
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
   
 
