@@ -56,7 +56,8 @@ describe('meeting attendee edits reconcile the database roster', () => {
   it('loads the persisted participant roster rather than trusting the legacy attendees JSON', () => {
     const openEdit = meetingsPage.slice(meetingsPage.indexOf('const openEdit=async'))
     expect(openEdit).toContain(".from('meeting_participants').select('staff_id')")
-    expect(openEdit).toContain(".neq('status','removed')")
+    expect(openEdit).toContain(".in('status',['invited','joined'])")
+    expect(openEdit).not.toContain(".neq('status','removed')")
     expect(openEdit).toContain(".from('staff').select('id,full_name,email')")
     expect(openEdit).not.toContain('setInvitees(m.attendees')
   })
@@ -228,10 +229,11 @@ describe('Meetings async work rejects A-to-B-to-A stale completions', () => {
 
 
 describe('meeting reminders use the persisted active participant roster', () => {
-  it('loads non-removed participant rows before sending reminders and ignores legacy attendees JSON', () => {
+  it('loads only invited or joined participant rows before sending reminders and ignores legacy attendees JSON', () => {
     const remind = meetings.slice(meetings.indexOf('const remind=async'))
     expect(remind).toContain(".from('meeting_participants').select('staff_id')")
-    expect(remind).toContain(".neq('status','removed')")
+    expect(remind).toContain(".in('status',['invited','joined'])")
+    expect(remind).not.toContain(".neq('status','removed')")
     expect(remind).toContain(".not('staff_id','is',null)")
     expect(remind).toContain('const recipientIds=[...new Set(')
     expect(remind.indexOf("from('meeting_participants')")).toBeLessThan(remind.indexOf("from('notifications').insert"))
