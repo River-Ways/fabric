@@ -1,0 +1,74 @@
+-- Final-order reconciliation for internal-only RPC helpers.
+-- 998_create_all_missing_tables.sql blanket-grants EXECUTE to authenticated
+-- after the dated hardening migration. This closure must run after every
+-- function creator and restore the intended API-role boundary.
+DO $ads_gate_internal_rpc_grants$
+DECLARE
+  v_name text;
+  v_oid oid;
+BEGIN
+  FOREACH v_name IN ARRAY ARRAY[
+    'advance_action_step',
+    'apply_goods_receipt',
+    'audit_procurement_event',
+    'audit_property_commission',
+    'audit_row_change',
+    'audit_signature_event',
+    'award_xp',
+    'cancel_registration',
+    'check_achievements',
+    'check_in_attendee',
+    'cleanup_expired_rate_limits',
+    'cleanup_golden_datasets',
+    'deny_time_off',
+    'detect_contracts_expiring',
+    'detect_contracts_expiring_all',
+    'detect_customer_inactive_all',
+    'detect_payroll_due',
+    'detect_payroll_due_all',
+    'emit_campaign_converted',
+    'emit_deal_lost',
+    'emit_deal_won',
+    'emit_inventory_low',
+    'emit_invoice_overdue',
+    'emit_payment_received',
+    'emit_project_delayed',
+    'emit_staff_event',
+    'emit_staff_joined',
+    'emit_task_completed',
+    'enforce_approval_on_status_change',
+    'execute_automation_action',
+    'execute_due_automations',
+    'handler_derive_relationships',
+    'handler_propagate_capture',
+    'handler_update_entity_freshness',
+    'increment_automation_stats',
+    'maintain_task_actual_hours',
+    'mark_automation_run_failed',
+    'mark_automation_run_success',
+    'notify_email_channel'
+  ] LOOP
+    FOR v_oid IN
+      SELECT p.oid
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND p.proname = v_name
+    LOOP
+      EXECUTE format(
+        'REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated',
+        v_oid::regprocedure
+      );
+      EXECUTE format(
+        'GRANT EXECUTE ON FUNCTION %s TO service_role',
+        v_oid::regprocedure
+      );
+      IF has_function_privilege('anon', v_oid, 'EXECUTE')
+         OR has_function_privilege('authenticated', v_oid, 'EXECUTE')
+         OR NOT has_function_privilege('service_role', v_oid, 'EXECUTE') THEN
+        RAISE EXCEPTION 'internal RPC grant closure failed for %', v_oid::regprocedure;
+      END IF;
+    END LOOP;
+  END LOOP;
+END
+$ads_gate_internal_rpc_grants$;
