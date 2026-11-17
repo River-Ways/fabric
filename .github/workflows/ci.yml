@@ -235,13 +235,17 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
-      - name: Apply every migration and fail on any NEW migration error
+      - name: Apply migrations and replay selected security migrations in-chain
         env:
           PGHOST: localhost
           PGUSER: postgres
           PGPASSWORD: postgres
           PGDATABASE: test_avenize
-        run: python3 scripts/check_migration_apply.py
+        run: |
+          python3 scripts/check_migration_apply.py \
+            --replay-migration 059_event_emitter_triggers.sql \
+            --replay-migration 072_rls_backfill_cross_tenant_tables.sql \
+            --replay-migration 078_enable_rls_unprotected_tables.sql
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres
@@ -254,28 +258,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_money_table_write_lockdown.sql
-      - name: Replay changed security migrations atomically
+      - name: Focused security regression assertions
         env:
-          PGHOST: localhost
-          PGUSER: postgres
           PGPASSWORD: postgres
-          PGDATABASE: test_avenize
         run: |
-          # The full chain is applied above from a clean database. Re-run only
-          # the migrations changed for replay safety here: replaying every
-          # historical migration would turn known legacy non-idempotence into
-          # an unrelated permanent CI failure.
-          for m in \
-            supabase/migrations/059_event_emitter_triggers.sql \
-            supabase/migrations/072_rls_backfill_cross_tenant_tables.sql \
-            supabase/migrations/078_enable_rls_unprotected_tables.sql; do
-            echo "REPLAY: $(basename "$m")"
-            psql -v ON_ERROR_STOP=1 --single-transaction -q -f "$m"
-          done
-          # Retain focused security assertions after the targeted replay.
-          psql -v ON_ERROR_STOP=1 -f tests/database/49_user_xp_replay_lockdown.sql
-          psql -v ON_ERROR_STOP=1 -f tests/database/50_automation_service_role_grants.sql
-          psql -v ON_ERROR_STOP=1 -f tests/database/51_intelligence_capacity_replay_guard.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_user_xp_replay_lockdown.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_automation_service_role_grants.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_intelligence_capacity_replay_guard.sql
 
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
