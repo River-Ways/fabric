@@ -317,3 +317,40 @@ body {
     color: var(--av-text-muted);
   }
 }
+
+
+/* Dark-mode normalization for legacy neutral utility surfaces in shared panels. */
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="border-black/5"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="border-black/10"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="border-black/[0.06]"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="border-black/[0.08]"] {
+  border-color: var(--av-border) !important;
+}
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-black/[0.02]"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-black/[0.05]"] {
+  background-color: var(--av-surface-2) !important;
+}
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="hover:bg-black/10"]:hover {
+  background-color: var(--av-surface-3) !important;
+}
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-[var(--av-primary)]"] {
+  color: var(--av-action-text) !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="border-black/5"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="border-black/10"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="border-black/[0.06]"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="border-black/[0.08]"] {
+    border-color: var(--av-border) !important;
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-black/[0.02]"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-black/[0.05]"] {
+    background-color: var(--av-surface-2) !important;
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="hover:bg-black/10"]:hover {
+    background-color: var(--av-surface-3) !important;
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-[var(--av-primary)]"] {
+    color: var(--av-action-text) !important;
+  }
+}
