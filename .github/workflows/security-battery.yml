@@ -62,8 +62,8 @@ jobs:
           error_file="$RUNNER_TEMP/trufflehog-stderr.log"
           set +e
           docker run --rm -v "$GITHUB_WORKSPACE:/repo" -w /repo \
-            trufflesecurity/trufflehog@sha256:2ec535840f860aa27f11fee20222fb790326ecd66325c96bd49d02ec6af46eca \
-            git file:///repo --since-commit "$BASE_SHA" --branch "$HEAD_SHA" \
+            ghcr.io/trufflesecurity/trufflehog@sha256:2ec535840f860aa27f11fee20222fb790326ecd66325c96bd49d02ec6af46eca \
+            git file:///repo --since-commit "$BASE_SHA" --branch HEAD \
             --no-verification --results=unverified --json --fail --fail-on-scan-errors \
             >"$result_file" 2>"$error_file"
           scan_status=$?
