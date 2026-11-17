@@ -538,3 +538,20 @@ describe('Sarah retry and clear actions preserve conversation turn integrity', (
     expect(sarahSource).toContain('onClick={clearConversation}')
   })
 })
+
+
+describe('CRM tenant-bound UI resets on workspace switches', () => {
+  const crmSource = readFileSync(resolve(root, 'src/pages/CRM.tsx'), 'utf8')
+
+  it('clears prior tenant records, edit targets and unsaved forms before loading the next workspace', () => {
+    const effect = crmSource.slice(crmSource.indexOf('// Never leave another workspace'), crmSource.indexOf('const loadData = async'))
+    expect(effect).toContain('setDeals([])')
+    expect(effect).toContain('setContacts([])')
+    expect(effect).toContain('setEditingDeal(null)')
+    expect(effect).toContain('setEditingContact(null)')
+    expect(effect).toContain('setShowAddDeal(false)')
+    expect(effect).toContain('setShowAddContact(false)')
+    expect(effect).toContain("setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })")
+    expect(effect).toContain("setNewContactForm({ full_name: '', email: '', phone: '', company: '' })")
+  })
+})
