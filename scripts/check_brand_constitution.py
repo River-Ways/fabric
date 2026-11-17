@@ -244,6 +244,9 @@ def main() -> int:
     for fragment in required_css_fragments:
         if fragment not in brand_css:
             fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+
+    if "input::placeholder,\ntextarea::placeholder" not in brand_css:
+        fail("light-theme form placeholders must use the readable shared text-muted token", failures)
     dark_theme_fragments = [
         ':root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"])',
         '--av-surface: #171D20',
