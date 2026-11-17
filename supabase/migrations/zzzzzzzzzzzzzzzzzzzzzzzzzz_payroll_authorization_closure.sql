@@ -1417,3 +1417,50 @@ BEGIN
   END IF;
 END
 $verify_private_hr$;
+
+
+-- Internal HR aggregates, history and role/payroll backing tables are consumed
+-- through server-side workflows, not direct browser queries. Keep the service
+-- role and SECURITY DEFINER RPC paths intact while removing PostgREST access.
+DO $lock_internal_hr_tables$
+DECLARE
+  v_table text;
+  p record;
+  v_tables text[] := ARRAY[
+    'attendance_settings',
+    'attendance_summary',
+    'leave_request_history',
+    'staff_secondary_roles',
+    'avenize_payroll_runs',
+    'avenize_payroll_lines'
+  ];
+BEGIN
+  FOREACH v_table IN ARRAY v_tables LOOP
+    IF to_regclass(format('public.%I', v_table)) IS NULL THEN
+      CONTINUE;
+    END IF;
+
+    FOR p IN
+      SELECT policyname
+      FROM pg_policies
+      WHERE schemaname = 'public' AND tablename = v_table
+    LOOP
+      EXECUTE format('DROP POLICY %I ON public.%I', p.policyname, v_table);
+    END LOOP;
+
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', v_table);
+    EXECUTE format(
+      'REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated',
+      v_table
+    );
+
+    IF has_table_privilege('authenticated', format('public.%I', v_table), 'SELECT')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'INSERT')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'UPDATE')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'DELETE')
+       OR has_table_privilege('anon', format('public.%I', v_table), 'SELECT') THEN
+      RAISE EXCEPTION 'browser privileges remain on internal HR table %', v_table;
+    END IF;
+  END LOOP;
+END
+$lock_internal_hr_tables$;
