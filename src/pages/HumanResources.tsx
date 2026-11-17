@@ -183,50 +183,65 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 // Leave Tab
 function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [requests, setRequests] = useState<any[]>([])
+  const [leaveTypes, setLeaveTypes] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
   const { showToast } = useToast()
 
   const [form, setForm] = useState({
-    leave_type: 'annual',
+    leave_type: '',
     start_date: '',
     end_date: '',
     reason: '',
   })
 
-  const leaveTypes = [
-    { id: 'annual', label: 'Annual Leave', days: 21 },
-    { id: 'sick', label: 'Sick Leave', days: 14 },
-    { id: 'maternity', label: 'Maternity Leave', days: 84 },
-    { id: 'paternity', label: 'Paternity Leave', days: 14 },
-    { id: 'compassionate', label: 'Compassionate Leave', days: 5 },
-  ]
-
   useEffect(() => {
-    loadRequests()
-  }, [])
+    void loadRequests()
+  }, [businessId, staffId])
 
   async function loadRequests() {
+    if (!businessId || !staffId) {
+      setRequests([])
+      setLeaveTypes([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase
-      .from('leave_requests')
-      .select('*')
-      .eq('staff_id', staffId)
-      .order('created_at', { ascending: false })
-    setRequests(data || [])
+    const [typesResult, requestsResult] = await Promise.all([
+      supabase.from('leave_types').select('id,name,days_per_year').eq('business_id', businessId).eq('is_active', true).order('name'),
+      supabase.from('leave_requests').select('*').eq('business_id', businessId).eq('staff_id', staffId).order('created_at', { ascending: false }),
+    ])
+    if (typesResult.error || requestsResult.error) {
+      console.error('[hr] leave data load failed:', typesResult.error || requestsResult.error)
+      showToast('Leave types or requests could not be loaded.', 'error')
+      setLoading(false)
+      return
+    }
+    const types = typesResult.data || []
+    setLeaveTypes(types)
+    setForm(current => ({ ...current, leave_type: types.some(type => type.id === current.leave_type) ? current.leave_type : (types[0]?.id || '') }))
+    setRequests(requestsResult.data || [])
     setLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const start = new Date(form.start_date)
-    const end = new Date(form.end_date)
-    const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    if (!businessId || !staffId || !leaveTypes.some(type => type.id === form.leave_type)) {
+      showToast('Choose a valid leave type for this business.', 'error')
+      return
+    }
+    const start = new Date(form.start_date + 'T00:00:00')
+    const end = new Date(form.end_date + 'T00:00:00')
+    const days = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    if (!form.start_date || !form.end_date || !Number.isFinite(days) || days < 1) {
+      showToast('Choose a valid date range.', 'error')
+      return
+    }
 
     const { error } = await supabase.from('leave_requests').insert({
       business_id: businessId,
       staff_id: staffId,
-      leave_type_id: leaveTypes.find(l => l.id === form.leave_type)?.id || '',
+      leave_type_id: form.leave_type,
       start_date: form.start_date,
       end_date: form.end_date,
       // total_days is the canonical NOT NULL column (039_operations_backbone).
@@ -238,7 +253,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Leave request submitted!', 'success')
     setShowForm(false)
-    setForm({ leave_type: 'annual', start_date: '', end_date: '', reason: '' })
+    setForm({ leave_type: leaveTypes[0]?.id || '', start_date: '', end_date: '', reason: '' })
     loadRequests()
   }
 
@@ -267,10 +282,12 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
             <select
               value={form.leave_type}
               onChange={(e) => setForm({ ...form, leave_type: e.target.value })}
+              required
+              disabled={leaveTypes.length === 0}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             >
               {leaveTypes.map((lt) => (
-                <option key={lt.id} value={lt.id}>{lt.label} ({lt.days} days)</option>
+                <option key={lt.id} value={lt.id}>{lt.name} ({lt.days_per_year} days)</option>
               ))}
             </select>
           </div>
@@ -306,7 +323,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
               placeholder="Brief reason for leave..."
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
+          <button type="submit" disabled={leaveTypes.length === 0} className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white disabled:opacity-50">
             Submit Request
           </button>
         </form>
@@ -325,11 +342,11 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
             <div key={req.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-black/[0.06] p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="font-medium">{leaveTypes.find(l => l.id === req.leave_type_id)?.label || 'Leave'}</span>
+                  <span className="font-medium">{leaveTypes.find(l => l.id === req.leave_type_id)?.name || 'Leave'}</span>
                   <p className="text-sm text-[var(--av-text)]">
                     {formatDate(req.start_date)} - {formatDate(req.end_date)}
                   </p>
-                  <p className="text-sm text-[var(--av-text)]">{req.days_requested} day(s)</p>
+                  <p className="text-sm text-[var(--av-text)]">{req.total_days} day(s)</p>
                 </div>
                 <span className={`text-xs px-3 py-1 rounded-full ${statusColors[req.status]}`}>
                   {req.status}
