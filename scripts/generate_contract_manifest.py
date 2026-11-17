@@ -390,12 +390,12 @@ def main():
         severity = "critical" if obj["security_sensitive"] else "warning"
         auto_repair = "false"  # repairs go through the canonical migration, never inline DDL
         lines.append(
-            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract) values ("
+            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract,contract_status) values ("
             f"{sql_quote(rule_key)},{sql_quote('Contract: ' + obj['kind'] + ' ' + obj['name'])},"
             f"{sql_quote('Production contract object defined in ' + obj['defined_in'])},"
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
-            + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
+            + f",{sql_quote(contract_json)}::jsonb,'registered') on conflict(rule_key) do update"
             + " set name = excluded.name, description = excluded.description, severity = excluded.severity, auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
     # The rules table mirrors the contract exactly: remove rules for objects
@@ -404,7 +404,7 @@ def main():
     keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
     lines.append(
         "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
+        + f" and contract_status = 'registered' and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
     SEED_SQL.write_text("\n".join(lines), encoding="utf-8")
