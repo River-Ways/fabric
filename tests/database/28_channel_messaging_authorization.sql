@@ -273,6 +273,52 @@ SELECT tests.assert_denied(
            ''22222222-2222-2222-2222-222222222222'', ''member'')',
   'Channel creator cannot invite staff from another business');
 
+-- TEST GROUP 9: converting a message creates one ordinary open task, and the
+-- source message must remain visible in the selected business.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_results_eq(
+  'SELECT (
+     public.create_task_from_message(
+       ''e0000000-0000-0000-0000-00000000000a'',
+       ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+       ''Follow up from message'',
+       ''public note''
+     ) =
+     public.create_task_from_message(
+       ''e0000000-0000-0000-0000-00000000000a'',
+       ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+       ''Follow up from message'',
+       ''public note''
+     )
+   )::text',
+  ARRAY['true'], 'Retrying message-to-task conversion returns the same task id');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.tasks
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND title = ''Follow up from message''
+      AND status = ''todo''',
+  ARRAY['1'], 'Message conversion creates exactly one task in todo state');
+
+SELECT tests.assert_denied(
+  'SELECT public.create_task_from_message(
+     ''e0000000-0000-0000-0000-00000000000a'',
+     ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'',
+     ''Cross-business task'',
+     NULL
+   )',
+  'Message conversion refuses a mismatched business id');
+SELECT tests.assert_denied(
+  'SELECT public.create_task_from_message(
+     ''e0000000-0000-0000-0000-00000000000b'',
+     ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+     ''Private message task'',
+     NULL
+   )',
+  'Message conversion refuses a private message the caller cannot access');
+SELECT tests.assert_denied(
+  'SELECT count(*) FROM public.message_task_links',
+  'Clients cannot read the private message-task idempotency table');
+
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
