@@ -110,6 +110,10 @@ export default function Receipts() {
   }
 
   const handleFile = async (file: File) => {
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Receipt images must be 5MB or smaller.', 'error')
+      return
+    }
     if (!file.type.startsWith('image/')) {
       showToast('Please upload a receipt image (jpg, png, webp).', 'error')
       return
