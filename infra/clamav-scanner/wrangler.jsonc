@@ -1,0 +1,35 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "avenize-clamav-scanner",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-17",
+  "containers": [
+    {
+      "class_name": "ScannerContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile",
+          "build_context": "."
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CLAMAV",
+        "class_name": "ScannerContainer"
+      }
+    ]
+  },
+  "exports": {
+    "ScannerContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "observability": {
+    "enabled": true
+  }
+}
