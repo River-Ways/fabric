@@ -36,6 +36,31 @@ BEGIN
   END LOOP;
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+      AND tablename = 'commissions' AND policyname = 'commissions_authorized_select'
+      AND cmd = 'SELECT'
+      AND position('owner' IN lower(COALESCE(qual, ''))) > 0
+      AND position('admin' IN lower(COALESCE(qual, ''))) > 0
+      AND position('manager' IN lower(COALESCE(qual, ''))) > 0
+  ) THEN RAISE EXCEPTION 'FAIL: commission management read policy is not role-scoped'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+      AND tablename = 'recurring_expenses' AND cmd = 'INSERT'
+      AND position('manager' IN lower(COALESCE(with_check, ''))) = 0
+  ) THEN RAISE EXCEPTION 'FAIL: recurring expense create permission omits manager'; END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+      AND tablename IN ('commissions', 'assets', 'liabilities', 'recurring_expenses')
+      AND cmd = 'UPDATE'
+      AND (
+        position('owner' IN lower(COALESCE(with_check, ''))) = 0
+        OR position('admin' IN lower(COALESCE(with_check, ''))) = 0
+      )
+  ) THEN RAISE EXCEPTION 'FAIL: finance UPDATE WITH CHECK is not owner/admin scoped'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE schemaname = 'public'
       AND tablename = 'commissions' AND policyname = 'commissions_own_select'
       AND cmd = 'SELECT' AND position('auth.uid' IN lower(COALESCE(qual, ''))) > 0
   ) THEN RAISE EXCEPTION 'FAIL: staff own-commission policy missing'; END IF;
