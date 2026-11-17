@@ -1495,3 +1495,37 @@ ALTER FUNCTION public.deny_time_off(uuid, text)
   SET search_path = pg_catalog, public, pg_temp;
 ALTER FUNCTION public.decide_timesheet(uuid, text, uuid, text)
   SET search_path = pg_catalog, public, pg_temp;
+
+-- Pin the legacy production-contract SECURITY DEFINER entrypoints. Their
+-- bodies are intentionally unchanged; this prevents caller-controlled
+-- schemas from shadowing objects during privileged execution.
+ALTER FUNCTION public.create_lead_request(uuid,text,text,text,uuid,numeric,text,numeric,text,jsonb)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.create_quote(uuid,text,jsonb,uuid,numeric,numeric,timestamptz,uuid)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.my_workspace_arrangement()
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.is_platform_admin()
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.builder_dashboard()
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.business_search(text,text[],integer)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.create_capture(text,text,text,uuid)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.finalize_recording(text,integer,bigint,uuid,uuid)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.generate_recording_signed_url(text,integer)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.increment_capture_view(uuid)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.send_meeting_chat_guest(uuid,text,text)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.send_meeting_chat(uuid,text)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.get_meeting_reports(uuid)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.generate_meeting_report(uuid,boolean)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.business_relationships(uuid,text,uuid,integer)
+  SET search_path = pg_catalog, public, pg_temp;
