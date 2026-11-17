@@ -79,3 +79,28 @@ describe('meeting attendee edits reconcile the database roster', () => {
     expect(rosterMigration).toContain('Not authorized to manage meeting participants')
   })
 })
+
+ 
+const askAvenize = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+const approvalLoader = askAvenize.slice(
+  askAvenize.indexOf('const loadApprovals = useCallback'),
+  askAvenize.indexOf('\n\n  useEffect(() => {', askAvenize.indexOf('const loadApprovals = useCallback')),
+)
+
+describe('Sarah approval inbox workspace isolation', () => {
+  it('rejects stale approval responses after a newer workspace request', () => {
+    expect(approvalLoader).toContain('const requestId = ++approvalsRequestId.current')
+    expect(approvalLoader).toContain('if (requestId !== approvalsRequestId.current) return')
+    expect(approvalLoader.indexOf('if (requestId !== approvalsRequestId.current) return')).toBeLessThan(
+      approvalLoader.indexOf('setPendingApprovals((data ?? []) as PendingApproval[])'),
+    )
+  })
+
+  it('invalidates pending approval reads when the chat workspace effect cleans up', () => {
+    const historyEffect = askAvenize.slice(
+      askAvenize.indexOf('useEffect(() => {', askAvenize.indexOf('const loadApprovals = useCallback')),
+      askAvenize.indexOf('\n\n  useEffect(() => {', askAvenize.indexOf('const loadApprovals = useCallback') + 1),
+    )
+    expect(historyEffect).toContain('approvalsRequestId.current += 1')
+  })
+})
