@@ -94,10 +94,8 @@ def check_runtime_css_identity() -> list[str]:
     entrypoints = [ROOT / "src" / "styles" / "avenize.css"]
     visited: set[Path] = set()
     prohibited = re.compile(
-        r"""#(?:0b1f44|d4af37|155bb4|1247a0|8b5cf6|6366f1|086cff|0ed7ff)\b
-        |rgba?\(\s*(?:72\s*,\s*101\s*,\s*185|11\s*,\s*31\s*,\s*68)\b
-        |\b(?:Google Sans|Geist(?: Sans| Mono)?)\b""",
-        re.IGNORECASE | re.VERBOSE,
+        r"#(?:0b1f44|d4af37|155bb4|1247a0|8b5cf6|6366f1|086cff|0ed7ff)\b|rgba?\(\s*(?:72\s*,\s*101\s*,\s*185|11\s*,\s*31\s*,\s*68)\b|\b(?:Google Sans|Geist(?: Sans| Mono)?)\b",
+        re.IGNORECASE,
     )
 
     while entrypoints:
