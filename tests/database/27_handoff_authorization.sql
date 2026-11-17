@@ -146,6 +146,13 @@ SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.handoffs WHERE id = ''11000000-0000-0000-0000-000000000001''',
   ARRAY['1'], 'Staff A (participant) can read the handoff they are part of');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE source_type = ''handoff''
+      AND source_id = ''11000000-0000-0000-0000-000000000001''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000003''
+      AND title = ''New handoff assigned''',
+  ARRAY['1'], 'Dispatch creates an in-app notification for the recipient');
 
 SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
 SELECT tests.assert_results_eq(
@@ -183,16 +190,48 @@ SELECT tests.assert_results_eq(
   'SELECT (accepted_at IS NOT NULL)::text FROM public.handoffs
     WHERE id = ''11000000-0000-0000-0000-000000000001''',
   ARRAY['true'], 'Accepting stamps accepted_at');
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE source_type = ''handoff''
+      AND source_id = ''11000000-0000-0000-0000-000000000001''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000004''
+      AND title = ''Handoff accepted''',
+  ARRAY['1'], 'Accepting creates an in-app notification for the sender');
 
 -- TEST GROUP 4: a dispatch role (manager) can manage any handoff in the business.
 SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
 SELECT tests.assert_allowed(
-  'INSERT INTO public.handoffs (business_id, from_staff_id, to_staff_id, context, status)
-   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+  'INSERT INTO public.handoffs (id, business_id, from_staff_id, to_staff_id, context, status)
+   VALUES (''11000000-0000-0000-0000-000000000002'',
+           ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
            ''aa000000-0000-0000-0000-000000000002'',
            ''aa000000-0000-0000-0000-000000000003'',
            ''dispatched by manager'', ''handed_off'')',
   'Manager can dispatch a handoff across the team');
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE source_type = ''handoff''
+      AND source_id = ''11000000-0000-0000-0000-000000000002''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000003''
+      AND title = ''New handoff assigned''',
+  ARRAY['1'], 'Manager dispatch notifies the selected recipient');
+
+SELECT tests.assert_allowed(
+  'UPDATE public.handoffs SET status = ''declined''
+    WHERE id = ''11000000-0000-0000-0000-000000000002''',
+  'Recipient can decline the handoff');
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE source_type = ''handoff''
+      AND source_id = ''11000000-0000-0000-0000-000000000002''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000002''
+      AND title = ''Handoff declined''',
+  ARRAY['1'], 'Declining creates an in-app notification for the sender');
 
 -- TEST GROUP 4b: dispatch authority does not permit cross-business participants.
 -- The RLS manager role permits dispatch within Business A; the trigger must
