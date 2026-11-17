@@ -187,6 +187,8 @@ if [ "$WITH_DB" = "1" ]; then
           --replay-migration 072_rls_backfill_cross_tenant_tables.sql \
           --replay-migration 078_enable_rls_unprotected_tables.sql \
           --replay-migration zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql
+      AVENIZE_ALLOW_DISPOSABLE_REPLAY=1 run_gate "full migration replay + security regressions" "db-full-replay" \
+        python3 scripts/check_migration_replay_security.py
       db_specs=(
         04_rls_attack_suite
         17_money_table_write_lockdown
@@ -219,7 +221,12 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_user_xp_replay_lockdown
         49_user_xp_replay_lockdown
+        51_ads_gate_roleless_invite_boundary
+        52_notification_preferences_channel_repair
+        53_inventory_categories_convergence_repair
+        54_internal_rpc_execute_grants
         50_automation_service_role_grants
         51_intelligence_capacity_replay_guard
         52_payroll_authorization_closure
