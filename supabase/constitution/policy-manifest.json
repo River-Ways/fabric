@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 342
   },
   "policies": [
     {
@@ -29,16 +29,6 @@
       "table": "adaptive_experience_overrides"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "policy": "guardrail_managing",
-      "table": "agent_guardrail_checks"
-    },
-    {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "policy": "guardrail_viewable",
-      "table": "agent_guardrail_checks"
-    },
-    {
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
       "policy": "ai_agent_logs_managing",
       "table": "ai_agent_logs"
@@ -57,16 +47,6 @@
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
       "policy": "ai_agents_viewable",
       "table": "ai_agents"
-    },
-    {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "policy": "aicap_managing",
-      "table": "ai_capability_authorities"
-    },
-    {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "policy": "aicap_viewable",
-      "table": "ai_capability_authorities"
     },
     {
       "defined_in": "20260930160000_ai_capability_memory_and_skills.sql",
@@ -99,6 +79,16 @@
       "table": "ai_skill_definitions"
     },
     {
+      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "policy": "aicap_managing",
+      "table": "ai_capability_authorities"
+    },
+    {
+      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "policy": "aicap_viewable",
+      "table": "ai_capability_authorities"
+    },
+    {
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "anomaly_managing",
       "table": "anomaly_events"
@@ -112,16 +102,6 @@
       "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "api_keys_owner_manage",
       "table": "api_keys"
-    },
-    {
-      "defined_in": "070_enforcement_gate.sql",
-      "policy": "enforcement_log_managing",
-      "table": "approval_enforcement_logs"
-    },
-    {
-      "defined_in": "070_enforcement_gate.sql",
-      "policy": "enforcement_log_viewable",
-      "table": "approval_enforcement_logs"
     },
     {
       "defined_in": "20260817110000_presence_field_schema.sql",
@@ -152,6 +132,16 @@
       "defined_in": "061_observer_exceptions_indexes.sql",
       "policy": "attention_viewable",
       "table": "attention_exceptions"
+    },
+    {
+      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "policy": "audit_managing",
+      "table": "self_audit_findings"
+    },
+    {
+      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "policy": "audit_viewable",
+      "table": "self_audit_findings"
     },
     {
       "defined_in": "064_org_memory_authority_multicompany.sql",
@@ -279,6 +269,16 @@
       "table": "board_committee_members"
     },
     {
+      "defined_in": "063_intelligence_domains.sql",
+      "policy": "benchmarks_managing",
+      "table": "market_benchmarks"
+    },
+    {
+      "defined_in": "063_intelligence_domains.sql",
+      "policy": "benchmarks_viewable",
+      "table": "market_benchmarks"
+    },
+    {
       "defined_in": "20260822120000_governance_layer.sql",
       "policy": "board_committees_read",
       "table": "board_committees"
@@ -327,6 +327,11 @@
       "defined_in": "20260822120000_governance_layer.sql",
       "policy": "board_resolutions_write",
       "table": "board_resolutions"
+    },
+    {
+      "defined_in": "20260822135000_brand_assets_bucket.sql",
+      "policy": "brand_assets_member_write",
+      "table": "storage"
     },
     {
       "defined_in": "20260825180000_live_gaps_repair.sql",
@@ -479,6 +484,11 @@
       "table": "capture_attachments"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql",
+      "policy": "channel_members_insert_authorized",
+      "table": "channel_members"
+    },
+    {
       "defined_in": "20260927051301_live_chat_management_boundary.sql",
       "policy": "chat_conversations_update_manager",
       "table": "chat_conversations"
@@ -534,11 +544,6 @@
       "table": "configuration_changes"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "policy": "config_viewable",
-      "table": "configuration_changes"
-    },
-    {
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "config_versions_managing",
       "table": "configuration_versions"
@@ -547,6 +552,11 @@
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "config_versions_viewable",
       "table": "configuration_versions"
+    },
+    {
+      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "policy": "config_viewable",
+      "table": "configuration_changes"
     },
     {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
@@ -602,16 +612,6 @@
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
       "policy": "customer_success_actions_tenant",
       "table": "customer_success_actions"
-    },
-    {
-      "defined_in": "060_context_graph_ontology_trust.sql",
-      "policy": "dq_managing",
-      "table": "data_quality_checks"
-    },
-    {
-      "defined_in": "060_context_graph_ontology_trust.sql",
-      "policy": "dq_viewable",
-      "table": "data_quality_checks"
     },
     {
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
@@ -674,6 +674,36 @@
       "table": "diagnosis_rules"
     },
     {
+      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "policy": "discovery_managing",
+      "table": "persona_discovery_iterations"
+    },
+    {
+      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "policy": "discovery_viewable",
+      "table": "persona_discovery_iterations"
+    },
+    {
+      "defined_in": "060_context_graph_ontology_trust.sql",
+      "policy": "dq_managing",
+      "table": "data_quality_checks"
+    },
+    {
+      "defined_in": "060_context_graph_ontology_trust.sql",
+      "policy": "dq_viewable",
+      "table": "data_quality_checks"
+    },
+    {
+      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "policy": "drift_managing",
+      "table": "process_drift_findings"
+    },
+    {
+      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "policy": "drift_viewable",
+      "table": "process_drift_findings"
+    },
+    {
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "dup_auto_managing",
       "table": "duplicate_automation_findings"
@@ -687,6 +717,16 @@
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "policy": "email_events_member_read",
       "table": "email_events"
+    },
+    {
+      "defined_in": "070_enforcement_gate.sql",
+      "policy": "enforcement_log_managing",
+      "table": "approval_enforcement_logs"
+    },
+    {
+      "defined_in": "070_enforcement_gate.sql",
+      "policy": "enforcement_log_viewable",
+      "table": "approval_enforcement_logs"
     },
     {
       "defined_in": "20260825180000_live_gaps_repair.sql",
@@ -724,16 +764,6 @@
       "table": "escalation_rules"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "policy": "flags_managing",
-      "table": "feature_flags"
-    },
-    {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "policy": "flags_viewable",
-      "table": "feature_flags"
-    },
-    {
       "defined_in": "20260817110000_presence_field_schema.sql",
       "policy": "field_visit_events_select",
       "table": "field_visit_events"
@@ -742,6 +772,16 @@
       "defined_in": "20260817110000_presence_field_schema.sql",
       "policy": "field_visits_select",
       "table": "field_visits"
+    },
+    {
+      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "policy": "flags_managing",
+      "table": "feature_flags"
+    },
+    {
+      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "policy": "flags_viewable",
+      "table": "feature_flags"
     },
     {
       "defined_in": "069_four_reality_persona_intelligence.sql",
@@ -762,6 +802,16 @@
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
       "policy": "friction_viewable",
       "table": "friction_metrics"
+    },
+    {
+      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "policy": "guardrail_managing",
+      "table": "agent_guardrail_checks"
+    },
+    {
+      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "policy": "guardrail_viewable",
+      "table": "agent_guardrail_checks"
     },
     {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
@@ -809,6 +859,16 @@
       "table": "intercompany_transactions"
     },
     {
+      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "policy": "journeys_managing",
+      "table": "persona_journeys"
+    },
+    {
+      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "policy": "journeys_viewable",
+      "table": "persona_journeys"
+    },
+    {
       "defined_in": "094_okr_engine.sql",
       "policy": "key_results_delete",
       "table": "key_results"
@@ -854,16 +914,6 @@
       "table": "maintenance_records"
     },
     {
-      "defined_in": "063_intelligence_domains.sql",
-      "policy": "benchmarks_managing",
-      "table": "market_benchmarks"
-    },
-    {
-      "defined_in": "063_intelligence_domains.sql",
-      "policy": "benchmarks_viewable",
-      "table": "market_benchmarks"
-    },
-    {
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
       "policy": "marketplace_fee_schedules_read",
       "table": "marketplace_fee_schedules"
@@ -887,6 +937,21 @@
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
       "policy": "meeting_actions_update",
       "table": "meeting_actions"
+    },
+    {
+      "defined_in": "20260820210000_native_meetings.sql",
+      "policy": "meeting_capture_objects_delete",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260820210000_native_meetings.sql",
+      "policy": "meeting_capture_objects_insert",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260820210000_native_meetings.sql",
+      "policy": "meeting_capture_objects_select",
+      "table": "storage"
     },
     {
       "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
@@ -1124,19 +1189,39 @@
       "table": "module_value_propositions"
     },
     {
+      "defined_in": "20260820210000_native_meetings.sql",
+      "policy": "native_meeting_realtime_insert",
+      "table": "realtime"
+    },
+    {
+      "defined_in": "20260820210000_native_meetings.sql",
+      "policy": "native_meeting_realtime_select",
+      "table": "realtime"
+    },
+    {
+      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "policy": "need_signals_managing",
+      "table": "persona_need_signals"
+    },
+    {
+      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "policy": "need_signals_viewable",
+      "table": "persona_need_signals"
+    },
+    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "notifications_member_manage",
       "table": "notifications"
     },
     {
-      "defined_in": "20260926224005_global_business_structure_v1.sql",
-      "policy": "operating_units_select_member",
-      "table": "operating_units"
+      "defined_in": "063_intelligence_domains.sql",
+      "policy": "objectives_managing",
+      "table": "strategic_objectives"
     },
     {
-      "defined_in": "20260926224005_global_business_structure_v1.sql",
-      "policy": "operating_units_write_admin",
-      "table": "operating_units"
+      "defined_in": "063_intelligence_domains.sql",
+      "policy": "objectives_viewable",
+      "table": "strategic_objectives"
     },
     {
       "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
@@ -1204,9 +1289,14 @@
       "table": "operational_intelligence_saved_views"
     },
     {
-      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
-      "policy": "organization_retention_policy_admin",
-      "table": "organization_data_retention_policies"
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "policy": "operating_units_select_member",
+      "table": "operating_units"
+    },
+    {
+      "defined_in": "20260926224005_global_business_structure_v1.sql",
+      "policy": "operating_units_write_admin",
+      "table": "operating_units"
     },
     {
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
@@ -1227,6 +1317,11 @@
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
       "policy": "organization_memberships_select_self",
       "table": "organization_memberships"
+    },
+    {
+      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "policy": "organization_retention_policy_admin",
+      "table": "organization_data_retention_policies"
     },
     {
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_accessible_businesses_active_flags.sql",
@@ -1262,36 +1357,6 @@
       "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "payments_member_read",
       "table": "payments"
-    },
-    {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
-      "policy": "discovery_managing",
-      "table": "persona_discovery_iterations"
-    },
-    {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
-      "policy": "discovery_viewable",
-      "table": "persona_discovery_iterations"
-    },
-    {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
-      "policy": "journeys_managing",
-      "table": "persona_journeys"
-    },
-    {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
-      "policy": "journeys_viewable",
-      "table": "persona_journeys"
-    },
-    {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
-      "policy": "need_signals_managing",
-      "table": "persona_need_signals"
-    },
-    {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
-      "policy": "need_signals_viewable",
-      "table": "persona_need_signals"
     },
     {
       "defined_in": "069_four_reality_persona_intelligence.sql",
@@ -1339,16 +1404,6 @@
       "table": "privacy_processing_runs"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "policy": "drift_managing",
-      "table": "process_drift_findings"
-    },
-    {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "policy": "drift_viewable",
-      "table": "process_drift_findings"
-    },
-    {
       "defined_in": "20260824170000_cost_governor.sql",
       "policy": "provider_cost_catalog_read",
       "table": "provider_cost_catalog"
@@ -1362,16 +1417,6 @@
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "quotes_member_manage",
       "table": "quotes"
-    },
-    {
-      "defined_in": "20260820210000_native_meetings.sql",
-      "policy": "native_meeting_realtime_insert",
-      "table": "realtime"
-    },
-    {
-      "defined_in": "20260820210000_native_meetings.sql",
-      "policy": "native_meeting_realtime_select",
-      "table": "realtime"
     },
     {
       "defined_in": "20260819025000_receipt_ocr.sql",
@@ -1444,26 +1489,6 @@
       "table": "sarah_specialist_runs"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "policy": "audit_managing",
-      "table": "self_audit_findings"
-    },
-    {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "policy": "audit_viewable",
-      "table": "self_audit_findings"
-    },
-    {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "policy": "sod_managing",
-      "table": "separation_of_duties_rules"
-    },
-    {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "policy": "sod_viewable",
-      "table": "separation_of_duties_rules"
-    },
-    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "settings_member_manage",
       "table": "settings"
@@ -1490,11 +1515,6 @@
     },
     {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "policy": "sla_viewable",
-      "table": "sla_definitions"
-    },
-    {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "sla_track_managing",
       "table": "sla_trackers"
     },
@@ -1504,18 +1524,23 @@
       "table": "sla_trackers"
     },
     {
+      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "policy": "sla_viewable",
+      "table": "sla_definitions"
+    },
+    {
+      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "policy": "sod_managing",
+      "table": "separation_of_duties_rules"
+    },
+    {
+      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "policy": "sod_viewable",
+      "table": "separation_of_duties_rules"
+    },
+    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "staff_member_read",
-      "table": "staff"
-    },
-    {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
-      "policy": "staff_owner_admin_manage",
-      "table": "staff"
-    },
-    {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
-      "policy": "staff_self_update",
       "table": "staff"
     },
     {
@@ -1529,34 +1554,14 @@
       "table": "staff_offboarding_items"
     },
     {
-      "defined_in": "20260822135000_brand_assets_bucket.sql",
-      "policy": "brand_assets_member_write",
-      "table": "storage"
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "staff_owner_admin_manage",
+      "table": "staff"
     },
     {
-      "defined_in": "20260820210000_native_meetings.sql",
-      "policy": "meeting_capture_objects_delete",
-      "table": "storage"
-    },
-    {
-      "defined_in": "20260820210000_native_meetings.sql",
-      "policy": "meeting_capture_objects_insert",
-      "table": "storage"
-    },
-    {
-      "defined_in": "20260820210000_native_meetings.sql",
-      "policy": "meeting_capture_objects_select",
-      "table": "storage"
-    },
-    {
-      "defined_in": "063_intelligence_domains.sql",
-      "policy": "objectives_managing",
-      "table": "strategic_objectives"
-    },
-    {
-      "defined_in": "063_intelligence_domains.sql",
-      "policy": "objectives_viewable",
-      "table": "strategic_objectives"
+      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
+      "policy": "staff_self_update",
+      "table": "staff"
     },
     {
       "defined_in": "094_okr_engine.sql",
