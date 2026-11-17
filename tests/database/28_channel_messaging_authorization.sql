@@ -240,6 +240,24 @@ SELECT tests.assert_allowed(
            ''33333333-3333-3333-3333-333333333333'', ''member'')',
   'Staff A can self-join a same-business public channel with legacy nullable activity flags');
 
+-- Selected-business RPC contracts: explicit tenant arguments must match both
+-- the caller's membership and the target channel/recipient.
+SELECT tests.assert_ok(
+  'SELECT public.join_channel(''c0000000-0000-0000-0000-00000000000e'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')',
+  'join_channel accepts the selected business and a same-business public channel');
+SELECT tests.assert_denied(
+  'SELECT public.join_channel(''c0000000-0000-0000-0000-00000000000d'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')',
+  'join_channel refuses a channel outside the supplied business');
+SELECT tests.assert_denied(
+  'SELECT public.join_channel(''c0000000-0000-0000-0000-00000000000b'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'')',
+  'join_channel refuses self-joining a private channel');
+SELECT tests.assert_ok(
+  'SELECT public.create_direct_channel(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''aa000000-0000-0000-0000-000000000001'')',
+  'create_direct_channel creates a direct channel for a same-business recipient');
+SELECT tests.assert_denied(
+  'SELECT public.create_direct_channel(''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''bb000000-0000-0000-0000-000000000001'')',
+  'create_direct_channel refuses a recipient from another business');
+
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 SELECT tests.assert_allowed(
   'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
