@@ -104,3 +104,21 @@ describe('Sarah approval inbox workspace isolation', () => {
     expect(historyEffect).toContain('approvalsRequestId.current += 1')
   })
 })
+
+
+describe('meeting participants can be re-invited after leaving or declining', () => {
+  it('reactivates every non-active prior status in the atomic invite RPC', () => {
+    const inviteMigration = readFileSync(
+      resolve(root, 'supabase/migrations/20261117180000_meeting_invitation_evidence.sql'),
+      'utf8',
+    )
+    expect(inviteMigration).toContain("v_existing_status NOT IN ('invited', 'joined')")
+    expect(inviteMigration).toContain("SET status = 'invited'")
+  })
+
+  it('reactivates prior left, declined, no-show and removed roster entries on edit', () => {
+    expect(rosterMigration).toContain("v_existing_status NOT IN ('invited', 'joined')")
+    expect(rosterMigration).toContain("SET status = 'invited'")
+    expect(rosterMigration).toContain("'reinvited', true")
+  })
+})
