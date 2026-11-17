@@ -24,8 +24,8 @@ downloads are blocked until the clean verdict is recorded.
 
 **Permissions:** metadata RPCs verify membership; storage SELECT policies also
 require a matching clean-scanned metadata row, so direct createSignedUrl calls
-cannot bypass the malware gate. Storage UPDATE policies prohibit overwriting a
-clean-scanned object. Tenant path checks use TEXT comparisons where applicable.
+cannot bypass the malware gate. Upload objects are immutable after initial write; no tenant UPDATE policy
+permits replacing bytes before or after a scan. Tenant path checks use TEXT comparisons where applicable.
 
 **Database:** bucket creation migrations (030/046/1001/20260819050000/...);
 storage RLS policies per bucket.
