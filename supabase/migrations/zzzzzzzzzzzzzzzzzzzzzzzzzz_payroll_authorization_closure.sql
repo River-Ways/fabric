@@ -1483,3 +1483,15 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.clear_active_role(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.clear_active_role(uuid) TO authenticated;
+
+-- Normalize the remaining time-off and timesheet SECURITY DEFINER RPC
+-- namespaces. These functions already enforce auth.uid() and tenant/role
+-- checks; this prevents caller-controlled schemas from shadowing objects.
+ALTER FUNCTION public.request_time_off(text, date, date, text)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.approve_time_off(uuid)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.deny_time_off(uuid, text)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.decide_timesheet(uuid, text, uuid, text)
+  SET search_path = pg_catalog, public, pg_temp;
