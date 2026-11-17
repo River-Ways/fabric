@@ -16,7 +16,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
 SHIM = ROOT / "tests" / "database" / "ci_shim.sql"
-REGRESSION = ROOT / "tests" / "database" / "45_user_xp_replay_lockdown.sql"
+REGRESSIONS = [
+    ROOT / "tests" / "database" / "45_user_xp_replay_lockdown.sql",
+    ROOT / "tests" / "database" / "51_ads_gate_roleless_invite_boundary.sql",
+]
 
 
 def run(command: list[str], *, env: dict[str, str], capture: bool = False) -> subprocess.CompletedProcess[str]:
@@ -43,7 +46,7 @@ def main() -> int:
     if not files:
         print("FAIL: no migration files found", file=sys.stderr)
         return 1
-    if not SHIM.is_file() or not REGRESSION.is_file():
+    if not SHIM.is_file() or any(not path.is_file() for path in REGRESSIONS):
         print("FAIL: required CI shim or replay regression SQL is missing", file=sys.stderr)
         return 1
 
@@ -98,17 +101,18 @@ def main() -> int:
         for name, error in failures:
             print(f"  REPLAY-ERROR {name}: {error}")
 
-        regression = run(
-            ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(REGRESSION)],
-            env=replay_env,
-            capture=True,
-        )
-        if regression.returncode:
-            print("FAIL: post-replay security regression did not pass.", file=sys.stderr)
-            print((regression.stderr or regression.stdout or "unknown SQL regression failure").strip(), file=sys.stderr)
-            return 1
+        for regression_path in REGRESSIONS:
+            regression = run(
+                ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(regression_path)],
+                env=replay_env,
+                capture=True,
+            )
+            if regression.returncode:
+                print(f"FAIL: post-replay security regression did not pass: {regression_path.name}", file=sys.stderr)
+                print((regression.stderr or regression.stdout or "unknown SQL regression failure").strip(), file=sys.stderr)
+                return 1
 
-        print("PASS: user_xp RLS and tenant RPC security assertions hold after fresh-chain replay.")
+        print("PASS: user_xp, invite-token, and roleless-claims security assertions hold after fresh-chain replay.")
         if failures:
             print("NOTE: legacy migration failures remain; this PASS covers only the explicit post-replay security assertions.")
         return 0
