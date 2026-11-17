@@ -40,7 +40,7 @@
   --av-chrome-bg:#0B0B0B; --av-chrome-surface:#141414; --av-chrome-surface-hover:#1D1D1D; --av-chrome-text:#FFFFFF; --av-chrome-text-secondary:#C7C7C7; --av-chrome-border:rgba(255,255,255,.10);
   /* Semantic aliases consumed by components/pages. Declaring them here keeps
      every var(--av-*) reference resolvable instead of computing to nothing. */
-  --av-on-primary:var(--av-surface); --av-primary-contrast:var(--av-surface); --av-primary-soft-hover:rgba(11,31,68,.12);
+  --av-on-primary:var(--av-surface); --av-primary-contrast:var(--av-surface); --av-primary-soft-hover:rgba(23,29,32,.12);
   --av-border-subtle:var(--av-border); --av-surface-1:var(--av-surface); --av-bg:var(--av-surface);
   --av-text-tertiary:var(--av-text-muted); --av-text-faint:var(--av-text-disabled); --av-error:var(--av-danger);
   --av-radius-pill:var(--av-radius-full); --av-elevation-4:var(--av-shadow-lg); --av-info-bg:var(--av-info-soft);
