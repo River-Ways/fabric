@@ -168,6 +168,17 @@ begin
       using errcode = '42501';
   end if;
 
+  -- The FK proves that a leave type exists globally, not that it belongs to
+  -- this tenant. Enforce the tenant relationship on insert and mutation.
+  if new.leave_type_id is null or not exists (
+    select 1 from public.leave_types lt
+     where lt.id = new.leave_type_id
+       and lt.business_id = v_business_id
+  ) then
+    raise exception 'A leave request must use a leave type from the same business.'
+      using errcode = '42501';
+  end if;
+
   -- The HumanResources surface sent days_requested; the canonical column is
   -- total_days. Accept either so the row is complete whichever the caller used.
   if new.total_days is null and new.days_requested is not null then
@@ -186,7 +197,7 @@ revoke all on function public.bridge_leave_request_tenant() from public, anon, a
 
 drop trigger if exists trg_bridge_leave_request_tenant on public.leave_requests;
 create trigger trg_bridge_leave_request_tenant
-before insert or update of staff_id, business_id, total_days, days_requested on public.leave_requests
+before insert or update of staff_id, business_id, leave_type_id, total_days, days_requested on public.leave_requests
 for each row execute function public.bridge_leave_request_tenant();
 
 notify pgrst, 'reload schema';
