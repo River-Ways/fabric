@@ -501,8 +501,245 @@ CREATE POLICY timesheets_self_update_draft ON public.timesheets
     )
   );
 
--- The legacy two-argument overload is removed below; only the timestamp-validated
--- four-argument submission RPC remains available to authenticated clients.
+-- The totals calculator is an internal helper; only the trigger/RPC owner and
+-- service role should call it directly. The trigger remains functional.
+REVOKE ALL ON FUNCTION public.recompute_timesheet_totals(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.recompute_timesheet_totals(UUID) TO service_role;
+REVOKE ALL ON FUNCTION public.timesheet_recompute_on_entry_change() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.timesheet_recompute_on_entry_change() TO service_role;
+
+DO $verify_time_policies$
+DECLARE v_count integer; v_bad text;
+BEGIN
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'time_entries'
+    AND policyname IN ('time_entries_self_select', 'time_entries_management_select');
+  IF v_count <> 2 THEN RAISE EXCEPTION 'expected 2 time_entries policies, found %', v_count; END IF;
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'timesheets'
+    AND policyname IN ('timesheets_self_select_authorized', 'timesheets_management_select_authorized', 'timesheets_self_insert_draft', 'timesheets_self_update_draft');
+  IF v_count <> 4 THEN RAISE EXCEPTION 'expected 4 timesheets policies, found %', v_count; END IF;
+  SELECT string_agg(tablename || '.' || policyname, ', ') INTO v_bad
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename IN ('time_entries', 'timesheets') AND cmd = 'ALL';
+  IF v_bad IS NOT NULL THEN RAISE EXCEPTION 'broad time policy remains: %', v_bad; END IF;
+END
+$verify_time_policies$;
+
+
+-- Recompute both sides when an entry is moved/unlinked during an editable
+-- draft. The original trigger refreshed only NEW.timesheet_id and could leave
+-- the previous sheet's totals stale.
+CREATE OR REPLACE FUNCTION public.timesheet_recompute_on_entry_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $trigger$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.timesheet_id IS NOT NULL THEN
+      PERFORM public.recompute_timesheet_totals(OLD.timesheet_id);
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND OLD.timesheet_id IS NOT NULL
+     AND OLD.timesheet_id IS DISTINCT FROM NEW.timesheet_id THEN
+    PERFORM public.recompute_timesheet_totals(OLD.timesheet_id);
+  END IF;
+  IF NEW.timesheet_id IS NOT NULL THEN
+    PERFORM public.recompute_timesheet_totals(NEW.timesheet_id);
+  END IF;
+  RETURN NEW;
+END;
+$trigger$;
+
+REVOKE ALL ON FUNCTION public.timesheet_recompute_on_entry_change() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.timesheet_recompute_on_entry_change() TO service_role;
+
+
+-- Browser clients never edit time-entry rows directly. All timer/manual-entry
+-- writes are mediated by the authenticated, self-scoped RPCs below.
+DROP POLICY IF EXISTS time_entries_attach_own_editable_timesheet ON public.time_entries;
+REVOKE UPDATE ON TABLE public.time_entries FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.start_time_tracking(
+  p_description TEXT DEFAULT NULL,
+  p_task_id UUID DEFAULT NULL,
+  p_project_id UUID DEFAULT NULL,
+  p_tags TEXT[] DEFAULT '{}'
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $start$
+DECLARE
+  v_staff RECORD;
+  v_entry_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id, s.business_id INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '42501';
+  END IF;
+  IF p_task_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.tasks t WHERE t.id = p_task_id AND t.business_id = v_staff.business_id
+  ) THEN
+    RAISE EXCEPTION 'Task does not belong to your business' USING ERRCODE = '42501';
+  END IF;
+  IF p_project_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.projects p WHERE p.id = p_project_id AND p.business_id = v_staff.business_id
+  ) THEN
+    RAISE EXCEPTION 'Project does not belong to your business' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.time_entries
+  SET status = 'stopped', end_time = NOW()
+  WHERE staff_id = v_staff.id AND business_id = v_staff.business_id AND status = 'active';
+
+  INSERT INTO public.time_entries (business_id, staff_id, task_id, project_id, description, tags)
+  VALUES (v_staff.business_id, v_staff.id, p_task_id, p_project_id, p_description, COALESCE(p_tags, '{}'::text[]))
+  RETURNING id INTO v_entry_id;
+  RETURN v_entry_id;
+END;
+$start$;
+
+CREATE OR REPLACE FUNCTION public.stop_time_tracking()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $stop$
+DECLARE
+  v_staff_id UUID;
+  v_duration INTEGER;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id INTO v_staff_id FROM public.staff s
+  WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF v_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.time_entries
+  SET status = 'stopped', end_time = NOW()
+  WHERE staff_id = v_staff_id AND status = 'active'
+  RETURNING EXTRACT(EPOCH FROM (NOW() - start_time)) / 60 INTO v_duration;
+  RETURN COALESCE(v_duration, 0)::INTEGER;
+END;
+$stop$;
+
+CREATE OR REPLACE FUNCTION public.get_active_time_entry()
+RETURNS public.time_entries
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $active$
+DECLARE
+  v_staff_id UUID;
+  v_result public.time_entries;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id INTO v_staff_id FROM public.staff s
+  WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF v_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '42501';
+  END IF;
+  SELECT te.* INTO v_result FROM public.time_entries te
+  WHERE te.staff_id = v_staff_id AND te.status = 'active'
+  ORDER BY te.start_time DESC LIMIT 1;
+  RETURN v_result;
+END;
+$active$;
+
+CREATE OR REPLACE FUNCTION public.add_manual_time_entry(
+  p_description TEXT,
+  p_start_time TIMESTAMPTZ,
+  p_end_time TIMESTAMPTZ,
+  p_billable BOOLEAN DEFAULT TRUE,
+  p_tags TEXT[] DEFAULT '{}'
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $manual$
+DECLARE
+  v_staff RECORD;
+  v_entry_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id, s.business_id INTO v_staff FROM public.staff s
+  WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '42501';
+  END IF;
+  IF p_start_time IS NULL OR p_end_time IS NULL OR p_end_time <= p_start_time THEN
+    RAISE EXCEPTION 'Manual time entry requires a positive time range';
+  END IF;
+  IF p_end_time - p_start_time > INTERVAL '24 hours' THEN
+    RAISE EXCEPTION 'Manual time entry cannot exceed 24 hours';
+  END IF;
+
+  INSERT INTO public.time_entries (
+    business_id, staff_id, description, start_time, end_time,
+    is_manual, billable, tags, status
+  )
+  VALUES (
+    v_staff.business_id, v_staff.id, p_description, p_start_time, p_end_time,
+    TRUE, COALESCE(p_billable, TRUE), COALESCE(p_tags, '{}'::text[]), 'stopped'
+  )
+  RETURNING id INTO v_entry_id;
+  RETURN v_entry_id;
+END;
+$manual$;
+
+REVOKE ALL ON FUNCTION public.start_time_tracking(TEXT, UUID, UUID, TEXT[]) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.stop_time_tracking() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_active_time_entry() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.start_time_tracking(TEXT, UUID, UUID, TEXT[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.stop_time_tracking() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_active_time_entry() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]) TO authenticated;
+
+-- Remove the earlier column-level link grant as well as table-level UPDATE.
+REVOKE UPDATE (timesheet_id) ON TABLE public.time_entries FROM PUBLIC, anon, authenticated;
+
+-- Final assertion after direct browser UPDATE is revoked: only the two read
+-- policies remain on time_entries.
+DO $verify_final_time_policies$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'time_entries';
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'expected exactly two time_entries read policies after lockdown, found %', v_count;
+  END IF;
+  IF has_any_column_privilege('authenticated', 'public.time_entries', 'UPDATE') THEN
+    RAISE EXCEPTION 'authenticated still has column-level time_entries UPDATE';
+  END IF;
+END
+$verify_final_time_policies$;
+
+
+-- Pin the totals helper's namespace even when called by an internal role.
 CREATE OR REPLACE FUNCTION public.recompute_timesheet_totals(p_timesheet_id UUID)
 RETURNS VOID
 LANGUAGE plpgsql
