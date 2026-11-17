@@ -24,10 +24,7 @@ Operational detail: root `BUSINESS_EVENT_CATALOG.md`.
   ONLY client writer. SECURITY DEFINER fills actor server-side;
   `sanitize_platform_payload` strips credential-shaped keys (password/token/secret/
   credential/api_key/totp/session) BEFORE insert. RLS denies ALL clients.
-- **Readers:** 10 Riverways RPCs, each gated by `is_riverways_admin()` returning
-  `{authorized:false}` with NO payload otherwise: activity_feed, global_search,
-  user/org activity, ai_activity (metadata only — contents never stored),
-  billing_activity, security_center, error_center, self_healing, platform_analytics.
+- **Readers:** sensitive RPCs use explicit, fail-closed platform permissions rather than the broad console-entry allowlist: activity feed/org activity/integrity (`platform.activity.read`, `platform.org_activity.read`, `platform.integrity.read`); user activity/global search (platform-owner only); AI activity (`platform.ai_activity.read`); billing/payment operations (`finance.operations`); security center (`security.audit.read`); error center (`platform.errors.read`); and aggregate analytics (`platform.operations.read`).
 - **Event keys:** auth.sign_in/out, onboarding.completed, leads.imported/converted,
   meetings.scheduled, tasks.created, ai.completed/ai.failed (+duration_ms),
   checkout.started/failed, subscription.cancel, security.permission_changed.

@@ -120,16 +120,34 @@ begin
   if p_reason is null or length(trim(p_reason)) < 8 or length(p_reason) > 1000 then
     raise exception 'grant reason is required' using errcode = '22023';
   end if;
-  if not exists (select 1 from public.riverways_platform_role_grants
-                 where user_id = p_actor_user_id and role_key = 'platform_owner'
-                   and revoked_at is null) then
+  -- Lock the actor's authority row so a concurrent revocation cannot
+  -- race past this authorization check and permit a stale owner action.
+  perform 1 from public.riverways_platform_role_grants
+   where user_id = p_actor_user_id and role_key = 'platform_owner'
+     and revoked_at is null
+   for update;
+  if not found then
     raise exception 'actor must hold an active platform_owner grant' using errcode = '42501';
   end if;
+  -- Lock both identity and allowlist rows against concurrent email changes
+  -- or allowlist removal until the grant and its audit row are committed.
+  select lower(u.email) into v_email
+  from auth.users u
+  join public.riverways_admins a on lower(a.email) = lower(u.email)
+  where u.id = p_actor_user_id
+  for share of u, a;
+  if not found then
+    raise exception 'actor must remain an explicitly allowlisted River Ways operator'
+      using errcode = '42501';
+  end if;
 
-  select lower(email) into v_email from auth.users where id = p_user_id;
-  if v_email is null or not exists (
-    select 1 from public.riverways_admins a where lower(a.email) = v_email
-  ) then
+  -- The target must remain allowlisted for the duration of this transaction too.
+  select lower(u.email) into v_email
+  from auth.users u
+  join public.riverways_admins a on lower(a.email) = lower(u.email)
+  where u.id = p_user_id
+  for share of u, a;
+  if not found then
     raise exception 'target must already be an explicitly allowlisted River Ways operator'
       using errcode = '42501';
   end if;
@@ -162,6 +180,7 @@ set search_path = public, auth, pg_temp
 as $$
 declare
   v_grant_id uuid;
+  v_actor_email text;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'unauthorized' using errcode = '42501';
@@ -175,16 +194,35 @@ begin
   if p_reason is null or length(trim(p_reason)) < 8 or length(p_reason) > 1000 then
     raise exception 'revocation reason is required' using errcode = '22023';
   end if;
-  if not exists (select 1 from public.riverways_platform_role_grants
-                 where user_id = p_actor_user_id and role_key = 'platform_owner'
-                   and revoked_at is null) then
+  if p_role_key = 'platform_owner' then
+    -- Lock all owner grants in a stable order before locking/checking the actor.
+    -- This serializes concurrent owner revocations without lock-order inversion.
+    perform 1 from public.riverways_platform_role_grants
+     where role_key = 'platform_owner' and revoked_at is null
+     order by user_id, id
+     for update;
+  end if;
+  -- Lock the actor's authority row so a concurrent revocation cannot
+  -- race past this authorization check and permit a stale owner action.
+  perform 1 from public.riverways_platform_role_grants
+   where user_id = p_actor_user_id and role_key = 'platform_owner'
+     and revoked_at is null
+   for update;
+  if not found then
     raise exception 'actor must hold an active platform_owner grant' using errcode = '42501';
+  end if;
+  -- Keep the actor identity and allowlist entry stable through revocation.
+  select lower(u.email) into v_actor_email
+  from auth.users u
+  join public.riverways_admins a on lower(a.email) = lower(u.email)
+  where u.id = p_actor_user_id
+  for share of u, a;
+  if not found then
+    raise exception 'actor must remain an explicitly allowlisted River Ways operator'
+      using errcode = '42501';
   end if;
 
   if p_role_key = 'platform_owner' then
-    perform 1 from public.riverways_platform_role_grants
-      where role_key = 'platform_owner' and revoked_at is null
-      for update;
     if (select count(*) from public.riverways_platform_role_grants
         where role_key = 'platform_owner' and revoked_at is null) <= 1
        and exists (select 1 from public.riverways_platform_role_grants
@@ -196,7 +234,7 @@ begin
   end if;
 
   update public.riverways_platform_role_grants
-     set revoked_at = now(), revoked_by = auth.uid()
+     set revoked_at = now(), revoked_by = p_actor_user_id
    where user_id = p_user_id and role_key = p_role_key
      and revoked_at is null
   returning id into v_grant_id;

@@ -279,8 +279,8 @@ export function SecurityPanel() {
         <Stat label="Suspicious events" value={d.suspicious ?? 0} warn={(d.suspicious ?? 0) > 10} />
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="RLS violations" value={d.rls_violations ?? 0} warn={(d.rls_violations ?? 0) > 0} />
-        <Stat label="Tenant isolation violations" value={d.tenant_isolation_violations ?? 0} warn={(d.tenant_isolation_violations ?? 0) > 0} />
+        <Stat label="RLS violations" value={d.rls_violations == null ? 'Not measured' : d.rls_violations} warn={(d.rls_violations ?? 0) > 0} />
+        <Stat label="Tenant isolation violations" value={d.tenant_isolation_violations == null ? 'Not measured' : d.tenant_isolation_violations} warn={(d.tenant_isolation_violations ?? 0) > 0} />
         <Stat label="Admin actions (30d)" value={d.admin_actions ?? 0} />
       </div>
       {d.critical_stream && d.critical_stream.length > 0 && (

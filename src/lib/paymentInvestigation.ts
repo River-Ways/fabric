@@ -7,8 +7,9 @@
  *   checkout -> provider -> webhook -> verification -> ledger
  *     -> subscription -> entitlement
  *
- * The RPC is is_riverways_admin()-gated server-side; this wrapper fails
- * closed (returns { authorized: false }) for everyone else. Best-effort:
+ * The RPC requires the explicit finance.operations platform permission
+ * server-side; this wrapper fails closed (returns { authorized: false }) for
+ * callers without that grant. Best-effort:
  * returns null when the migration is not deployed yet (§24).
  */
 
