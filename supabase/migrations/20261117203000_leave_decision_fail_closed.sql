@@ -73,7 +73,8 @@ BEGIN
   END IF;
 
   IF p_decision = 'approve' THEN
-    IF COALESCE(v_balance.used_days, 0) + v_request.total_days > COALESCE(v_balance.total_days, 0) THEN
+    IF v_balance.total_days IS NOT NULL
+       AND COALESCE(v_balance.used_days, 0) + v_request.total_days > v_balance.total_days THEN
       RAISE EXCEPTION 'Leave balance exceeded.' USING ERRCODE = '23514';
     END IF;
 
