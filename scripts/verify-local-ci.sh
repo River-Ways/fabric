@@ -232,6 +232,7 @@ if [ "$WITH_DB" = "1" ]; then
         58_attendance_rpc_write_boundary
         59_active_role_tenant_boundary
         60_legacy_contract_rpc_search_path
+        61_meeting_recording_tenant_boundary
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
