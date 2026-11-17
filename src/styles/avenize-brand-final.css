@@ -71,6 +71,12 @@ body {
   color: var(--av-text);
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--av-text-muted);
+  opacity: 1;
+}
+
 /* The “living” layer is movement and state, not blur/glow. */
 .av-backdrop {
   background-color: var(--av-home-bg) !important;
