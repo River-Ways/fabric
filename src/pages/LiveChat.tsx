@@ -48,7 +48,15 @@ const STATUS_COLORS = {
 
 export default function LiveChatPage() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
+  const { loading: businessLoading } = useBusiness()
   const { showToast } = useToast()
+  const workspaceKey = businessId && activeStaff?.id && activeStaff.business_id === businessId
+    ? `${businessId}:${activeStaff.id}`
+    : ''
+  const workspaceKeyRef = useRef(workspaceKey)
+  workspaceKeyRef.current = workspaceKey
 
   const [conversations, setConversations] = useState<ChatConversation[]>([])
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -89,33 +97,33 @@ export default function LiveChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  // Realtime: refresh the conversation list when any conversation in this
-  // business is updated (new message, assignment, status change), and
-  // live-append new messages to the open conversation so agents see replies
-  // without manual refresh. This is the "routed to an available agent via
-  // Supabase Realtime" behaviour the Live Chat spec requires.
+  // Realtime events are tenant-filtered and invalidated when the selected
+  // business or direct staff identity changes.
   useEffect(() => {
-    if (!staff?.business_id) return
+    if (!businessId || !workspaceKey || businessLoading || activeStaffLoading) return
+    const subscriptionWorkspace = workspaceKey
+    const isCurrent = () => workspaceKeyRef.current === subscriptionWorkspace
     const channel = supabase
-      .channel('live-chat')
+      .channel(`live-chat:${businessId}:${activeStaff?.id}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'chat_conversations', filter: `business_id=eq.${staff.business_id}` },
-        () => fetchConversations()
+        { event: '*', schema: 'public', table: 'chat_conversations', filter: `business_id=eq.${businessId}` },
+        () => { if (isCurrent()) void fetchConversations() }
       )
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'chat_messages' },
+        { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `business_id=eq.${businessId}` },
         (payload) => {
+          if (!isCurrent()) return
           const msg = payload.new as ChatMessage
-          if (selectedConversation && msg.conversation_id === selectedConversation.id) {
+          if (selectedConversation?.business_id === businessId && msg.conversation_id === selectedConversation.id) {
             setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg])
           }
         }
       )
       .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [staff?.business_id, selectedConversation])
+    return () => { void supabase.removeChannel(channel) }
+  }, [businessId, activeStaff?.id, workspaceKey, businessLoading, activeStaffLoading, selectedConversation?.id])
 
   async function fetchConversations() {
     const requestWorkspace = workspaceKeyRef.current
@@ -265,23 +273,25 @@ export default function LiveChatPage() {
 
   // Filter conversations
   const filteredConversations = useMemo(() => {
-    if (!searchQuery) return conversations
+    const scoped = conversations.filter(c => c.business_id === businessId)
+    if (!searchQuery) return scoped
     const query = searchQuery.toLowerCase()
-    return conversations.filter(c =>
+    return scoped.filter(c =>
       c.client_name.toLowerCase().includes(query) ||
       c.client_email?.toLowerCase().includes(query) ||
       c.last_message?.toLowerCase().includes(query)
     )
-  }, [conversations, searchQuery])
+  }, [conversations, searchQuery, businessId])
 
   // Stats
   const stats = useMemo(() => {
-    const open = conversations.filter(c => c.status === 'open').length
-    const pending = conversations.filter(c => c.status === 'pending').length
-    const closed = conversations.filter(c => c.status === 'closed').length
-    const totalUnread = conversations.reduce((sum, c) => sum + c.unread_count, 0)
+    const scoped = conversations.filter(c => c.business_id === businessId)
+    const open = scoped.filter(c => c.status === 'open').length
+    const pending = scoped.filter(c => c.status === 'pending').length
+    const closed = scoped.filter(c => c.status === 'closed').length
+    const totalUnread = scoped.reduce((sum, c) => sum + c.unread_count, 0)
     return { open, pending, closed, totalUnread }
-  }, [conversations])
+  }, [conversations, businessId])
 
   function formatTime(dateStr: string): string {
     const date = new Date(dateStr)
@@ -421,7 +431,7 @@ export default function LiveChatPage() {
       </div>
 
       {/* Chat Panel */}
-      {selectedConversation ? (
+      {selectedConversation?.business_id === businessId ? (
         <div className={`flex-1 flex flex-col bg-[var(--av-surface)] ${isMinimized ? 'h-16' : ''}`}>
           {/* Chat Header */}
           <div className="px-4 py-3 border-b border-[var(--av-border)] flex items-center justify-between">
