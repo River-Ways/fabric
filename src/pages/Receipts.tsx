@@ -20,14 +20,6 @@ const CONF_STYLE: Record<string, string> = {
   low: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
 }
 
-const STATUS_STYLE: Record<string, string> = {
-  uploaded: 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]',
-  processing: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
-  extracted: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
-  confirmed: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
-  rejected: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
-}
-
 function ConfChip({ field, confidence }: { field: string; confidence?: string }) {
   if (!confidence) return null
   return (
@@ -207,7 +199,7 @@ export default function Receipts() {
             <Receipt size={20} className="text-[var(--av-primary)]" /> Receipts
           </h1>
           <p className="text-sm text-[var(--av-text-muted)] mt-1">
-            Snap a receipt — Avenize reads it, extracts the details, and you confirm before it becomes an expense.
+            Upload a receipt — Avenize scans it for malware first, then extracts the details for your confirmation.
           </p>
         </div>
       </div>
@@ -355,6 +347,7 @@ export default function Receipts() {
         <div className="px-4 py-3 border-b border-[var(--av-border)] flex items-center gap-2">
           <FileText size={15} className="text-[var(--av-text-muted)]" />
           <span className="text-sm font-medium text-[var(--av-text)]">Your receipts</span>
+          <button onClick={() => void load()} className="ml-auto text-xs text-[var(--av-primary)]">Refresh scan status</button>
         </div>
         {loading ? (
           <div className="p-6 text-center"><Loader2 size={20} className="animate-spin mx-auto text-[var(--av-primary)]" /></div>
@@ -362,7 +355,7 @@ export default function Receipts() {
           <div className="p-8 text-center space-y-2">
             <p className="text-sm font-medium text-[var(--av-text)]">Your first receipt</p>
             <p className="text-xs text-[var(--av-text-muted)] max-w-sm mx-auto">
-              Snap a photo of any receipt. Avenize reads the vendor, amounts and date — you confirm, and the expense is tracked automatically.
+              Upload a receipt photo. Avenize checks it first, then reads the vendor, amounts and date for you to confirm.
             </p>
           </div>
         ) : (
