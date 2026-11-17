@@ -123,7 +123,10 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.time_blocks', 'SELECT')
      OR has_table_privilege('authenticated', 'public.time_blocks', 'INSERT')
      OR has_table_privilege('authenticated', 'public.time_blocks', 'UPDATE')
-     OR has_table_privilege('authenticated', 'public.time_blocks', 'DELETE') THEN
+     OR has_table_privilege('authenticated', 'public.time_blocks', 'DELETE')
+     OR has_any_column_privilege('authenticated', 'public.time_blocks', 'SELECT')
+     OR has_any_column_privilege('authenticated', 'public.time_blocks', 'INSERT')
+     OR has_any_column_privilege('authenticated', 'public.time_blocks', 'UPDATE') THEN
     RAISE EXCEPTION 'FAIL: unused time_blocks is exposed to browser clients';
   END IF;
   IF has_function_privilege('authenticated', 'public.get_active_time_entry(uuid)', 'EXECUTE')
@@ -136,6 +139,8 @@ BEGIN
   FROM pg_proc p WHERE p.oid = 'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)'::regprocedure;
   IF position('auth.uid()' IN v_submit_def) = 0
      OR position('v_staff.id' IN v_submit_def) = 0
+     OR position('604800' IN v_submit_def) = 0
+     OR position('week_end <> ts.week_start + 6' IN v_submit_def) = 0
      OR NOT (COALESCE(v_submit_config, '{}'::text[]) @> ARRAY['search_path=public']) THEN
     RAISE EXCEPTION 'FAIL: submit_timesheet caller guard/search_path missing';
   END IF;
