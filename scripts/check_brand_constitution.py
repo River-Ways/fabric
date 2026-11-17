@@ -47,7 +47,7 @@ def check_runtime_identity() -> list[str]:
     """Scan shipped application source for retired visual identity patterns."""
     failures: list[str] = []
     runtime_dirs = [ROOT / "src/pages", ROOT / "src/components", ROOT / "src/lib", ROOT / "src/hooks"]
-    prohibited = ("#8B5CF6", "#6366F1", "bg-purple-", "text-purple-", "border-purple-", "from-purple-", "via-purple-", "to-purple-", "bg-violet-", "text-violet-", "border-violet-", "from-violet-", "via-violet-", "to-violet-")
+    prohibited = ("#155BB4", "#1247A0", "#8B5CF6", "#6366F1", "bg-purple-", "text-purple-", "border-purple-", "from-purple-", "via-purple-", "to-purple-", "bg-violet-", "text-violet-", "border-violet-", "from-violet-", "via-violet-", "to-violet-")
     for base in runtime_dirs:
         if not base.exists():
             continue
