@@ -42,8 +42,6 @@ interface PayrollItem {
   other_deductions: number
   total_deductions?: number
   net_salary?: number
-  bank_name?: string
-  account_number?: string
   created_at: string
   staff_name?: string
 }
