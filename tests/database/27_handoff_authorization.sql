@@ -233,6 +233,20 @@ SELECT tests.assert_results_eq(
       AND title = ''Handoff declined''',
   ARRAY['1'], 'Declining creates an in-app notification for the sender');
 
+SELECT tests.assert_allowed(
+  'UPDATE public.handoffs SET status = ''handed_off''
+    WHERE id = ''11000000-0000-0000-0000-000000000002''',
+  'Sender can re-dispatch a declined handoff');
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE source_type = ''handoff''
+      AND source_id = ''11000000-0000-0000-0000-000000000002''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000003''
+      AND title = ''Handoff reassigned''',
+  ARRAY['2'], 'Re-dispatch notifies the recipient again');
+
 -- TEST GROUP 4b: dispatch authority does not permit cross-business participants.
 -- The RLS manager role permits dispatch within Business A; the trigger must
 -- still reject a Business B recipient and reassignment to a Business B sender.
