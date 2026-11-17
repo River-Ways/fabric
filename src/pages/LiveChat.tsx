@@ -4,6 +4,7 @@ import { formatTime, formatDate } from '../lib/format'
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { hasPermission } from '../lib/permissions'
@@ -13,6 +14,7 @@ import {
 
 interface ChatConversation {
   id: string
+  business_id: string
   client_id?: string
   client_name: string
   client_email?: string
@@ -59,20 +61,28 @@ export default function LiveChatPage() {
   const [isMinimized, setIsMinimized] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const canManage = staff ? ['owner', 'admin', 'manager'].includes(staff.role || 'staff') : false
+  const canManage = activeStaff ? ['owner', 'admin', 'manager'].includes(activeStaff.role || 'staff') : false
 
   useEffect(() => {
-    if (staff?.business_id) {
-      fetchConversations()
+    if (businessLoading || activeStaffLoading) return
+    if (!businessId || !activeStaff || activeStaff.business_id !== businessId) {
+      setConversations([])
+      setMessages([])
+      setSelectedConversation(null)
+      setLoading(false)
+      return
     }
-  }, [staff?.business_id, statusFilter])
+    void fetchConversations()
+  }, [businessId, activeStaff?.id, activeStaff?.business_id, businessLoading, activeStaffLoading, statusFilter])
 
   useEffect(() => {
-    if (selectedConversation) {
-      fetchMessages(selectedConversation.id)
-      markAsRead(selectedConversation.id)
+    if (selectedConversation && selectedConversation.business_id === businessId && workspaceKey) {
+      void fetchMessages(selectedConversation.id)
+      void markAsRead(selectedConversation.id)
+    } else {
+      setMessages([])
     }
-  }, [selectedConversation])
+  }, [selectedConversation?.id, selectedConversation?.business_id, businessId, workspaceKey])
 
   useEffect(() => {
     // Scroll to bottom on new messages
@@ -108,8 +118,8 @@ export default function LiveChatPage() {
   }, [staff?.business_id, selectedConversation])
 
   async function fetchConversations() {
-    if (!staff?.business_id) return
-
+    const requestWorkspace = workspaceKeyRef.current
+    if (businessLoading || activeStaffLoading || !businessId || !activeStaff || activeStaff.business_id !== businessId) return
     try {
       setLoading(true)
       let query = supabase
@@ -118,132 +128,136 @@ export default function LiveChatPage() {
           *,
           assigned_staff:assigned_to(full_name)
         `)
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('last_message_at', { ascending: false })
 
-      if (statusFilter !== 'all') {
-        query = query.eq('status', statusFilter)
-      }
-
+      if (statusFilter !== 'all') query = query.eq('status', statusFilter)
       const { data, error } = await query
-
+      if (workspaceKeyRef.current !== requestWorkspace) return
       if (error) throw error
-
       const convosWithNames = (data || []).map(c => ({
         ...c,
         assigned_name: c.assigned_staff?.full_name,
       }))
-
       setConversations(convosWithNames)
+      if (selectedConversation && !convosWithNames.some(c => c.id === selectedConversation.id)) {
+        setSelectedConversation(null)
+        setMessages([])
+      }
     } catch (error) {
-      console.error('Error fetching conversations:', error)
-      showToast('Failed to load conversations', 'error')
+      if (workspaceKeyRef.current === requestWorkspace) {
+        console.error('Error fetching conversations:', error)
+        showToast('Failed to load conversations', 'error')
+      }
     } finally {
-      setLoading(false)
+      if (workspaceKeyRef.current === requestWorkspace) setLoading(false)
     }
   }
 
   async function fetchMessages(conversationId: string) {
+    const requestWorkspace = workspaceKeyRef.current
+    const requestBusiness = businessId
     try {
       const { data, error } = await supabase
         .from('chat_messages')
         .select('*')
+        .eq('business_id', requestBusiness)
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true })
-
+      if (workspaceKeyRef.current !== requestWorkspace) return
       if (error) throw error
+      if (selectedConversation?.id !== conversationId) return
       setMessages(data || [])
     } catch (error) {
-      console.error('Error fetching messages:', error)
+      if (workspaceKeyRef.current === requestWorkspace) console.error('Error fetching messages:', error)
     }
   }
 
   async function markAsRead(conversationId: string) {
+    const requestWorkspace = workspaceKeyRef.current
+    if (!activeStaff || !businessId) return
     try {
       const { error } = await supabase.rpc('mark_chat_conversation_read', {
         p_conversation_id: conversationId,
       })
       if (error) throw error
-
-      // Update local state
+      if (workspaceKeyRef.current !== requestWorkspace) return
       setConversations(prev =>
-        prev.map(c => c.id === conversationId ? { ...c, unread_count: 0 } : c)
+        prev.map(c => c.id === conversationId && c.business_id === businessId ? { ...c, unread_count: 0 } : c)
       )
     } catch (error) {
+      if (workspaceKeyRef.current !== requestWorkspace) return
       console.error('Error marking as read:', error)
-      // The local badge is only cleared on success, so the UI still shows the
-      // unread count — but say the save failed rather than leaving the user to
-      // wonder why it keeps coming back.
       showToast('That conversation could not be marked as read — please try again.', 'error')
     }
   }
 
   async function sendMessage() {
-    if (!newMessage.trim() || !selectedConversation || !staff) return
-
+    if (!newMessage.trim() || !selectedConversation || !activeStaff || !businessId) return
+    if (selectedConversation.business_id !== businessId || activeStaff.business_id !== businessId) return
+    const requestWorkspace = workspaceKeyRef.current
+    const conversationId = selectedConversation.id
+    const messageData = {
+      business_id: businessId,
+      conversation_id: conversationId,
+      sender_type: 'agent' as const,
+      sender_id: activeStaff.id,
+      sender_name: activeStaff.full_name,
+      message: newMessage.trim(),
+    }
     setSending(true)
     try {
-      const messageData = {
-        conversation_id: selectedConversation.id,
-        sender_type: 'agent' as const,
-        sender_id: staff.id,
-        sender_name: staff.full_name,
-        message: newMessage.trim(),
-      }
-
-      const { error } = await supabase
-        .from('chat_messages')
-        .insert(messageData)
-
+      const { error } = await supabase.from('chat_messages').insert(messageData)
       if (error) throw error
-
-      // The database trigger updates the conversation preview, unread count and
-      // reopen state from the persisted message. Agents do not write those
-      // derived fields directly.
-      // Refresh messages and conversations
-      fetchMessages(selectedConversation.id)
-      fetchConversations()
+      if (workspaceKeyRef.current !== requestWorkspace) return
+      if (selectedConversation?.id !== conversationId) return
+      void fetchMessages(conversationId)
+      void fetchConversations()
       setNewMessage('')
     } catch (error) {
+      if (workspaceKeyRef.current !== requestWorkspace) return
       console.error('Error sending message:', error)
       showToast('Failed to send message', 'error')
     } finally {
-      setSending(false)
+      if (workspaceKeyRef.current === requestWorkspace) setSending(false)
     }
   }
 
   async function assignConversation(conversation: ChatConversation) {
-    if (!staff) return
-
+    if (!activeStaff || !businessId || !canManage || conversation.business_id !== businessId) return
+    const requestWorkspace = workspaceKeyRef.current
     try {
       const { error } = await supabase
         .from('chat_conversations')
-        .update({
-          assigned_to: staff.id,
-          status: 'open',
-        })
+        .update({ assigned_to: activeStaff.id, status: 'open' })
         .eq('id', conversation.id)
-
+        .eq('business_id', businessId)
       if (error) throw error
+      if (workspaceKeyRef.current !== requestWorkspace) return
       showToast('Conversation assigned', 'success')
-      fetchConversations()
+      void fetchConversations()
     } catch (error) {
+      if (workspaceKeyRef.current !== requestWorkspace) return
       console.error('Error assigning conversation:', error)
       showToast('Failed to assign conversation', 'error')
     }
   }
 
   async function closeConversation(conversation: ChatConversation) {
+    if (!activeStaff || !businessId || !canManage || conversation.business_id !== businessId) return
+    const requestWorkspace = workspaceKeyRef.current
     try {
       const { error } = await supabase
         .from('chat_conversations')
         .update({ status: 'closed' })
         .eq('id', conversation.id)
-
+        .eq('business_id', businessId)
       if (error) throw error
+      if (workspaceKeyRef.current !== requestWorkspace) return
       showToast('Conversation closed', 'success')
-      fetchConversations()
+      void fetchConversations()
     } catch (error) {
+      if (workspaceKeyRef.current !== requestWorkspace) return
       console.error('Error closing conversation:', error)
       showToast('Failed to close conversation', 'error')
     }
@@ -437,7 +451,7 @@ export default function LiveChatPage() {
                   Close
                 </button>
               )}
-              {(!selectedConversation.assigned_to || selectedConversation.assigned_to !== staff?.id) && canManage && (
+              {(!selectedConversation.assigned_to || selectedConversation.assigned_to !== activeStaff?.id) && canManage && (
                 <button
                   onClick={() => assignConversation(selectedConversation)}
                   className="px-3 py-1.5 text-sm bg-[var(--av-primary)] text-white rounded-lg hover:bg-[var(--av-primary-hover)]"
