@@ -1,6 +1,20 @@
 -- Regression: rejection authority must match Sarah approval risk tiers.
 BEGIN;
 
+DO $search_path_contract$
+DECLARE
+  v_config text[];
+BEGIN
+  SELECT proconfig INTO v_config
+  FROM pg_proc
+  WHERE oid = 'public.reject_sarah_action(uuid,text)'::regprocedure;
+
+  IF NOT ('search_path=public, pg_temp' = ANY(COALESCE(v_config, ARRAY[]::text[]))) THEN
+    RAISE EXCEPTION 'TEST FAIL: reject_sarah_action must pin public before pg_temp';
+  END IF;
+END;
+$search_path_contract$;
+
 CREATE SCHEMA IF NOT EXISTS tests;
 
 CREATE OR REPLACE FUNCTION tests.set_sarah_user(p_user_uuid UUID)
