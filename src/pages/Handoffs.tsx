@@ -65,7 +65,7 @@ export default function Handoffs() {
         supabase.from('handoffs').select('id,business_id,from_staff_id,to_staff_id,context,objective,status,next_action,deadline,created_at,accepted_at')
           .eq('business_id', requestBusiness).order('created_at', { ascending: false }),
         supabase.from('staff').select('id,full_name,name,job_title')
-          .eq('business_id', requestBusiness).eq('active', true).order('full_name'),
+          .eq('business_id', requestBusiness).or('active.is.null,active.eq.true').or('is_active.is.null,is_active.eq.true').order('full_name'),
       ])
       if (handoffs.error) throw handoffs.error
       if (requestGeneration !== generation.current || workspaceRef.current !== requestBusiness) return
@@ -126,8 +126,10 @@ export default function Handoffs() {
     if (!businessId || !activeStaff || handoff.business_id !== businessId) return
     const allowed = status === 'accepted' || status === 'declined'
       ? handoff.to_staff_id === activeStaff.id && handoff.status === 'handed_off'
-      : status === 'completed' && (handoff.status === 'accepted') &&
-        (handoff.from_staff_id === activeStaff.id || handoff.to_staff_id === activeStaff.id)
+      : status === 'handed_off'
+        ? handoff.from_staff_id === activeStaff.id && handoff.status === 'declined'
+        : status === 'completed' && handoff.status === 'accepted' &&
+          (handoff.from_staff_id === activeStaff.id || handoff.to_staff_id === activeStaff.id)
     if (!allowed) return
     try {
       const { data, error } = await supabase.from('handoffs').update({ status })
