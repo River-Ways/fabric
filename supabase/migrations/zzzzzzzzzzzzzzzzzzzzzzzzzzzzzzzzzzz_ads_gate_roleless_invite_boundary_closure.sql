@@ -376,3 +376,55 @@ GRANT EXECUTE ON FUNCTION public.set_reporting_manager(uuid, uuid, text, text) T
 
 REVOKE ALL ON FUNCTION public.save_meeting_decisions(uuid, jsonb, jsonb) FROM anon, PUBLIC;
 GRANT EXECUTE ON FUNCTION public.save_meeting_decisions(uuid, jsonb, jsonb) TO authenticated, service_role;
+
+
+-- F6/F8/F9/F10: remove anonymous/PUBLIC execution from additional
+-- SECURITY DEFINER writer RPCs identified by the repository's RPC attack
+-- matrix. Preserve the authenticated and service-role contracts unless the
+-- function is a test-only bootstrap helper.
+DO $ads_gate_writer_grants$
+DECLARE
+  v_sig text;
+  v_authenticated_only text[] := ARRAY[
+    'public.seed_golden_dataset(text)',
+    'public.provision_sso_user(uuid,text,text,text,jsonb)',
+    'public.generate_portal_invitation(text,text,boolean,boolean,boolean,boolean)',
+    'public.send_notification(uuid,text,text,text,jsonb,text)',
+    'public.create_notification(uuid,uuid,text,text,notification_category,notification_channel,text,uuid,jsonb,text,text,timestamptz)',
+    'public.advance_incident(uuid,text)',
+    'public.advance_migration(uuid,text)',
+    'public.record_otp_verification(text,boolean)',
+    'public.record_check(uuid,text,integer,integer,text,text)',
+    'public.notify_critical_recommendation()',
+    'public.acknowledge_incident(uuid,text)',
+    'public.resolve_incident(uuid,text,text)',
+    'public.record_heartbeat(uuid)',
+    'public.send_email_notification(uuid)',
+    'public.check_api_key_usage(uuid)',
+    'public.update_user_engagement(uuid,text,text,text,integer)',
+    'public.update_user_engagement(uuid,text,text,integer)',
+    'public.submit_requisition(uuid)',
+    'public.resubmit_requisition(uuid,jsonb)',
+    'public.approve_time_off(uuid)'
+  ];
+BEGIN
+  -- bootstrap_business is a dead duplicate of create_business_and_owner;
+  -- no frontend, edge-function, or script caller exists in the repository.
+  FOREACH v_sig IN ARRAY ARRAY[
+    'public.bootstrap_business(text,text,text,text)',
+    'public.bootstrap_business(text,text,uuid)'
+  ] LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC, authenticated', v_sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', v_sig);
+    END IF;
+  END LOOP;
+
+  FOREACH v_sig IN ARRAY v_authenticated_only LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC', v_sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', v_sig);
+    END IF;
+  END LOOP;
+END
+$ads_gate_writer_grants$;

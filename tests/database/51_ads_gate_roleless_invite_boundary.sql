@@ -175,4 +175,49 @@ BEGIN
 END
 $f7_contract$;
 
+-- The repository's writer RPC inventory includes legacy functions that were
+-- SECURITY DEFINER and inherited PUBLIC execution. Assert that none of the
+-- identified writer signatures remain callable by anon after the final grant
+-- reconciliation. Missing historical overloads are intentionally skipped.
+DO $writer_grant_contract$
+DECLARE
+  v_sig text;
+  v_signatures text[] := ARRAY[
+    'public.seed_golden_dataset(text)',
+    'public.provision_sso_user(uuid,text,text,text,jsonb)',
+    'public.generate_portal_invitation(text,text,boolean,boolean,boolean,boolean)',
+    'public.send_notification(uuid,text,text,text,jsonb,text)',
+    'public.create_notification(uuid,uuid,text,text,notification_category,notification_channel,text,uuid,jsonb,text,text,timestamptz)',
+    'public.advance_incident(uuid,text)',
+    'public.advance_migration(uuid,text)',
+    'public.record_otp_verification(text,boolean)',
+    'public.record_check(uuid,text,integer,integer,text,text)',
+    'public.notify_critical_recommendation()',
+    'public.acknowledge_incident(uuid,text)',
+    'public.resolve_incident(uuid,text,text)',
+    'public.record_heartbeat(uuid)',
+    'public.send_email_notification(uuid)',
+    'public.check_api_key_usage(uuid)',
+    'public.update_user_engagement(uuid,text,text,text,integer)',
+    'public.update_user_engagement(uuid,text,text,integer)',
+    'public.submit_requisition(uuid)',
+    'public.resubmit_requisition(uuid,jsonb)',
+    'public.approve_time_off(uuid)',
+    'public.bootstrap_business(text,text,text,text)',
+    'public.bootstrap_business(text,text,uuid)'
+  ];
+BEGIN
+  FOREACH v_sig IN ARRAY v_signatures LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL
+       AND has_function_privilege('anon', v_sig, 'EXECUTE') THEN
+      RAISE EXCEPTION 'anon retains EXECUTE on privileged writer %', v_sig;
+    END IF;
+  END LOOP;
+  IF to_regprocedure('public.bootstrap_business(text,text,uuid)') IS NOT NULL
+     AND has_function_privilege('authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can execute obsolete bootstrap_business';
+  END IF;
+END
+$writer_grant_contract$;
+
 ROLLBACK;
