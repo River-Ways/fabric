@@ -1036,3 +1036,183 @@ $submit$;
 
 REVOKE ALL ON FUNCTION public.submit_timesheet(UUID, UUID, TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_timesheet(UUID, UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated;
+
+
+-- ============================================================================
+-- TIME-OFF REQUEST AUTHORIZATION
+-- ============================================================================
+-- The legacy 018 policies allowed broad manager updates and the SECURITY
+-- DEFINER approve/deny RPCs trusted any caller. There is no direct UI mutation
+-- consumer, so browser clients read their own requests (or management scope)
+-- and all writes go through authenticated, tenant-scoped RPCs.
+
+DO $drop_time_off_policies$
+DECLARE p record;
+BEGIN
+  FOR p IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'time_off_requests'
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.time_off_requests', p.policyname);
+  END LOOP;
+END
+$drop_time_off_policies$;
+
+ALTER TABLE public.time_off_requests ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.time_off_requests FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.time_off_requests TO authenticated;
+
+CREATE POLICY time_off_requests_self_select
+  ON public.time_off_requests FOR SELECT TO authenticated
+  USING (staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid()));
+CREATE POLICY time_off_requests_management_select
+  ON public.time_off_requests FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+
+CREATE OR REPLACE FUNCTION public.request_time_off(
+  p_leave_type TEXT,
+  p_start_date DATE,
+  p_end_date DATE,
+  p_reason TEXT DEFAULT NULL
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $request$
+DECLARE
+  v_staff RECORD;
+  v_request_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id, s.business_id INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Active staff membership required' USING ERRCODE = '42501';
+  END IF;
+  IF p_start_date IS NULL OR p_end_date IS NULL OR p_end_date < p_start_date THEN
+    RAISE EXCEPTION 'Invalid time-off date range';
+  END IF;
+  IF p_end_date - p_start_date > 366 THEN
+    RAISE EXCEPTION 'Time-off request cannot exceed 367 calendar days';
+  END IF;
+
+  INSERT INTO public.time_off_requests (
+    business_id, staff_id, leave_type, start_date, end_date, total_days, reason
+  )
+  VALUES (
+    v_staff.business_id, v_staff.id, p_leave_type, p_start_date, p_end_date,
+    p_end_date - p_start_date + 1, p_reason
+  )
+  RETURNING id INTO v_request_id;
+  RETURN v_request_id;
+END;
+$request$;
+
+CREATE OR REPLACE FUNCTION public.approve_time_off(p_request_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $approve$
+DECLARE
+  v_staff RECORD;
+  v_request RECORD;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id, s.business_id, s.role INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+  SELECT r.id, r.business_id, r.staff_id, r.status INTO v_request
+  FROM public.time_off_requests r
+  WHERE r.id = p_request_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Time-off request not found' USING ERRCODE = 'P0002'; END IF;
+  IF v_request.business_id IS DISTINCT FROM v_staff.business_id
+     OR v_staff.role NOT IN ('owner', 'admin', 'manager')
+     OR v_request.staff_id = v_staff.id THEN
+    RAISE EXCEPTION 'Not authorized to approve this request' USING ERRCODE = '42501';
+  END IF;
+  IF v_request.status <> 'pending' THEN
+    RAISE EXCEPTION 'Only pending time-off requests can be approved';
+  END IF;
+  UPDATE public.time_off_requests
+  SET status = 'approved', approved_by = v_staff.id, approved_at = NOW()
+  WHERE id = p_request_id;
+END;
+$approve$;
+
+CREATE OR REPLACE FUNCTION public.deny_time_off(p_request_id UUID, p_reason TEXT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $deny$
+DECLARE
+  v_staff RECORD;
+  v_request RECORD;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id, s.business_id, s.role INTO v_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid() AND COALESCE(s.is_active, s.active, true)
+  LIMIT 1;
+  IF v_staff.id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+  SELECT r.id, r.business_id, r.staff_id, r.status INTO v_request
+  FROM public.time_off_requests r
+  WHERE r.id = p_request_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Time-off request not found' USING ERRCODE = 'P0002'; END IF;
+  IF v_request.business_id IS DISTINCT FROM v_staff.business_id
+     OR v_staff.role NOT IN ('owner', 'admin', 'manager')
+     OR v_request.staff_id = v_staff.id THEN
+    RAISE EXCEPTION 'Not authorized to deny this request' USING ERRCODE = '42501';
+  END IF;
+  IF v_request.status <> 'pending' THEN
+    RAISE EXCEPTION 'Only pending time-off requests can be denied';
+  END IF;
+  UPDATE public.time_off_requests
+  SET status = 'denied', denial_reason = p_reason,
+      approved_by = v_staff.id, approved_at = NOW()
+  WHERE id = p_request_id;
+END;
+$deny$;
+
+REVOKE ALL ON FUNCTION public.request_time_off(TEXT, DATE, DATE, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.approve_time_off(UUID) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.deny_time_off(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.request_time_off(TEXT, DATE, DATE, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.approve_time_off(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.deny_time_off(UUID, TEXT) TO authenticated;
+
+DO $verify_time_off$
+DECLARE v_count integer; v_bad text;
+BEGIN
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'time_off_requests'
+    AND policyname IN ('time_off_requests_self_select', 'time_off_requests_management_select');
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'expected two time-off read policies, found %', v_count;
+  END IF;
+  SELECT string_agg(policyname || ' (' || cmd || ')', ', ') INTO v_bad
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'time_off_requests' AND cmd = 'ALL';
+  IF v_bad IS NOT NULL THEN
+    RAISE EXCEPTION 'broad time-off policy remains: %', v_bad;
+  END IF;
+END
+$verify_time_off$;
