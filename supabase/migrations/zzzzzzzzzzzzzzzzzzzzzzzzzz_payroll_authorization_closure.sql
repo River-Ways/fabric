@@ -911,6 +911,7 @@ DECLARE
   ts RECORD;
   v_staff RECORD;
   appr_id UUID;
+  v_week_start_utc TIMESTAMPTZ;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -947,8 +948,14 @@ BEGIN
   IF ts.status NOT IN ('draft', 'reopened') THEN
     RAISE EXCEPTION 'Timesheet is not in a submittable state';
   END IF;
-  IF ts.week_end < ts.week_start THEN
-    RAISE EXCEPTION 'Invalid timesheet date range';
+  IF ts.week_end <> ts.week_start + 6 THEN
+    RAISE EXCEPTION 'Invalid timesheet calendar week';
+  END IF;
+  v_week_start_utc := ts.week_start::timestamp AT TIME ZONE 'UTC';
+  -- Local midnight can map only to UTC-14h through UTC+12h globally.
+  IF p_start_at < v_week_start_utc - INTERVAL '14 hours'
+     OR p_start_at > v_week_start_utc + INTERVAL '12 hours' THEN
+    RAISE EXCEPTION 'Submitted timestamp range does not match the timesheet week';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.time_entries te
