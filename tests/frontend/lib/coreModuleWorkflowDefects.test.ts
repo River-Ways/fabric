@@ -264,3 +264,16 @@ describe('Sarah stops old-account requests during history context changes', () =
     expect(cleanup).toContain('inFlight.current?.abort()')
   })
 })
+
+
+describe('CRM Lost-stage probability stays visibly zero', () => {
+  it('preserves zero when selecting Lost in the deal editor', () => {
+    expect(crm).toContain("probability: STAGES.find(s => s.key === e.target.value)?.probability ?? 50")
+    expect(crm).not.toContain("probability: STAGES.find(s => s.key === e.target.value)?.probability || 50")
+  })
+
+  it('renders a zero probability instead of the 50% fallback on deal cards', () => {
+    expect(crm).toContain('{deal.probability ?? 50}% likely')
+    expect(crm).not.toContain('{deal.probability || 50}% likely')
+  })
+})
