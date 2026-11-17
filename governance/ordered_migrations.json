@@ -83,7 +83,8 @@
     "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
     "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_live_chat_selected_business_guard.sql",
     "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql",
-    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_realtime.sql"
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_realtime.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_handoff_participant_tenant_guard.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
