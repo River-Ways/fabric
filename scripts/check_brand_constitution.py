@@ -114,7 +114,7 @@ def main() -> int:
         fail("index.html theme-color must use canonical Obsidian", failures)
     if '<p className="av-home-kicker">The Avenue for Business</p>' not in landing:
         fail("the public homepage must lead with the canonical Avenize brand line", failures)
-    if re.search(r"Acme Industries|₦(?:2\\.4m|480k)|Owner · Ada", landing, re.IGNORECASE):
+    if re.search(r"Acme Industries|₦(?:2\.4m|480k)|Owner · Ada", landing, re.IGNORECASE):
         fail("the public homepage must not present fictional customer or financial records as real", failures)
     if "Not real customer data" not in landing or "Skip to main content" not in landing:
         fail("the public homepage must disclose illustrative workflow content and expose a skip link", failures)
