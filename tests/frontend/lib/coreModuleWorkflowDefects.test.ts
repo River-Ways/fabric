@@ -598,6 +598,7 @@ describe('Sarah follows the selected subsidiary with server-side membership vali
     expect(businessContext).toContain("throw new Error('The selected business is not accessible to this account.')")
     expect(searchMigration).toContain('public.get_current_accessible_businesses()')
     expect(searchMigration).toContain('p_business_id UUID DEFAULT NULL')
+    expect(searchMigration).toContain('DROP FUNCTION IF EXISTS public.business_search(TEXT, TEXT[], INT);')
     expect(answerFunction).toContain('p_business_id: ctx.businessId')
     expect(answerFunction).toContain(".eq('business_id',businessId).lt('due_date'")
   })
