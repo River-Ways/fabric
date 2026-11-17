@@ -400,3 +400,20 @@ describe('Finance account setup enforces owner/admin authority', () => {
     expect(guard).toContain('perform public.assert_business_access(p_business_id)')
   })
 })
+
+
+describe('CRM deal ownership remains tenant-safe after creation', () => {
+  it('validates owner_id on both inserts and updates and rejects cross-business owners', () => {
+    const fn = migration.slice(migration.indexOf('function public.bridge_deal_owner'))
+    const body = fn.slice(0, fn.indexOf('$$;'))
+    expect(body).toContain("raise exception 'Deal owner must belong to the deal business.'")
+    expect(body).toContain("using errcode = '42501'")
+    expect(migration).toContain('before insert or update of owner_id, business_id on public.deals')
+  })
+
+  it('only defaults the creating member on insert, not on ordinary updates', () => {
+    const fn = migration.slice(migration.indexOf('function public.bridge_deal_owner'))
+    const body = fn.slice(0, fn.indexOf('$$;'))
+    expect(body).toContain("elsif tg_op = 'INSERT' then")
+  })
+})
