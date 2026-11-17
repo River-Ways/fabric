@@ -67,6 +67,7 @@ BEGIN
   JOIN public.channels c ON c.id = m.channel_id
   WHERE m.id = p_message_id
     AND c.business_id = p_business_id
+    AND m.message_type <> 'system'
     AND public.can_access_channel(c.id)
   FOR UPDATE OF m;
 
