@@ -1216,3 +1216,19 @@ BEGIN
   END IF;
 END
 $verify_time_off$;
+
+
+-- Daily summaries are read by the Time Tracking page; writes are produced by
+-- the internal summary job. The legacy broad grant from 998 is not needed.
+REVOKE ALL ON TABLE public.daily_time_summaries FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.daily_time_summaries TO authenticated;
+
+-- No application code calls the legacy range-report helper. Keep it internal
+-- until a dedicated caller contract is implemented; the UI reads through the
+-- row-scoped table policy instead.
+REVOKE ALL ON FUNCTION public.get_time_entries_range(DATE, DATE) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_time_entries_range(DATE, DATE) TO service_role;
+
+-- The summary refresh is a scheduled/internal write path, not a browser RPC.
+REVOKE ALL ON FUNCTION public.update_daily_summary(DATE) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.update_daily_summary(DATE) TO service_role;
