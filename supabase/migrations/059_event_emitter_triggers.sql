@@ -50,8 +50,11 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+-- Replaying this migration must replace, not duplicate, its triggers.
+DROP TRIGGER IF EXISTS evt_payment_received_insert ON payments;
 CREATE TRIGGER evt_payment_received_insert AFTER INSERT ON payments
   FOR EACH ROW EXECUTE FUNCTION emit_payment_received();
+DROP TRIGGER IF EXISTS evt_invoice_paid ON invoices;
 CREATE TRIGGER evt_invoice_paid AFTER UPDATE OF status ON invoices
   FOR EACH ROW WHEN (NEW.status = 'paid')
   EXECUTE FUNCTION emit_payment_received();
@@ -116,6 +119,7 @@ DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables
              WHERE table_schema='public' AND table_name='products') THEN
     EXECUTE $sql$
+      DROP TRIGGER IF EXISTS evt_inventory_low ON products;
       CREATE TRIGGER evt_inventory_low AFTER INSERT OR UPDATE ON products
         FOR EACH ROW EXECUTE FUNCTION emit_inventory_low();
     $sql$;
@@ -161,6 +165,9 @@ BEGIN
         RETURN NEW;
       END;
       $f$ LANGUAGE plpgsql SECURITY DEFINER;
+      DROP TRIGGER IF EXISTS evt_staff_joined ON staff;
+      DROP TRIGGER IF EXISTS evt_staff_exited ON staff;
+      DROP TRIGGER IF EXISTS evt_staff_joined ON staff;
       CREATE TRIGGER evt_staff_joined AFTER INSERT ON staff
         FOR EACH ROW EXECUTE FUNCTION emit_staff_event();
       CREATE TRIGGER evt_staff_exited AFTER UPDATE OF status ON staff
