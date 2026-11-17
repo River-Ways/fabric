@@ -396,7 +396,7 @@ def main():
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + " set name = excluded.name, description = excluded.description, severity = excluded.severity, auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only
