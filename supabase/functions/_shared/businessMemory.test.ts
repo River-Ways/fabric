@@ -1,5 +1,6 @@
 import { assertEquals, assertThrows, assertRejects } from 'https://deno.land/std@0.224.0/assert/mod.ts'
 import { readBoundedRequestBody } from './boundedRequest.ts'
+import { resolveSingleBusinessMembership } from './businessMemoryMembership.ts'
 
 function validUuid(value: unknown): value is string {
   return typeof value === 'string' &&
@@ -59,4 +60,38 @@ Deno.test('bounded request reader rejects oversized chunked bodies before buffer
 Deno.test('bounded request reader counts UTF-8 bytes rather than JavaScript characters', async () => {
   const request = new Request('https://example.test', { method: 'POST', body: '🙂🙂' })
   await assertRejects(() => readBoundedRequestBody(request, 7), Error, 'BODY_TOO_LARGE')
+})
+
+Deno.test('business memory rejects missing active membership', () => {
+  assertEquals(resolveSingleBusinessMembership([]), {
+    error: 'NO_ACTIVE_MEMBERSHIP',
+    status: 403,
+  })
+})
+
+Deno.test('business memory fails closed when multiple active businesses exist', () => {
+  assertEquals(resolveSingleBusinessMembership([
+    { business_id: '11111111-1111-4111-8111-111111111111', active: true, is_active: true },
+    { business_id: '22222222-2222-4222-8222-222222222222', active: true, is_active: true },
+  ]), {
+    error: 'BUSINESS_SELECTION_REQUIRED',
+    status: 409,
+  })
+})
+
+Deno.test('business memory resolves exactly one active membership and preserves legacy null flags', () => {
+  assertEquals(resolveSingleBusinessMembership([
+    { business_id: '11111111-1111-4111-8111-111111111111', active: null, is_active: true },
+  ]), {
+    businessId: '11111111-1111-4111-8111-111111111111',
+  })
+})
+
+Deno.test('business memory ignores explicitly inactive memberships', () => {
+  assertEquals(resolveSingleBusinessMembership([
+    { business_id: '11111111-1111-4111-8111-111111111111', active: false, is_active: true },
+    { business_id: '22222222-2222-4222-8222-222222222222', active: true, is_active: true },
+  ]), {
+    businessId: '22222222-2222-4222-8222-222222222222',
+  })
 })
