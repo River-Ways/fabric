@@ -44,3 +44,38 @@ describe('meeting invitation evidence contract', () => {
     expect(inviteHelper).not.toContain(".from('meeting_participants')")
   })
 })
+
+
+describe('meeting attendee edits reconcile the database roster', () => {
+  const meetingsPage = readFileSync(resolve(root, 'src/pages/Meetings.tsx'), 'utf8')
+  const rosterMigration = readFileSync(
+    resolve(root, 'supabase/migrations/20261117183000_meeting_attendee_roster_sync.sql'),
+    'utf8',
+  )
+
+  it('loads the persisted participant roster rather than trusting the legacy attendees JSON', () => {
+    const openEdit = meetingsPage.slice(meetingsPage.indexOf('const openEdit=async'))
+    expect(openEdit).toContain(".from('meeting_participants').select('staff_id')")
+    expect(openEdit).toContain(".neq('status','removed')")
+    expect(openEdit).toContain(".from('staff').select('id,full_name,email')")
+    expect(openEdit).not.toContain('setInvitees(m.attendees')
+  })
+
+  it('synchronizes selected attendees through the guarded RPC before notifying additions', () => {
+    const update = meetingsPage.slice(meetingsPage.indexOf('const update=async'))
+    expect(update).toContain("rpc('sync_meeting_participants'")
+    expect(update).toContain('p_staff_ids:invitees.map(a=>a.id)')
+    expect(update.indexOf("rpc('sync_meeting_participants'")).toBeLessThan(update.indexOf("from('notifications').insert"))
+    expect(update).toContain('if(syncError)')
+  })
+
+  it('writes append-only invited and removed evidence while retaining active participants', () => {
+    expect(rosterMigration).toContain("event_type, metadata)")
+    expect(rosterMigration).toContain("'invited'")
+    expect(rosterMigration).toContain("'removed'")
+    expect(rosterMigration).toContain("SET status = 'removed'")
+    expect(rosterMigration).toContain("SET status = 'invited'")
+    expect(rosterMigration).toContain('Every participant must belong to the meeting business')
+    expect(rosterMigration).toContain('Not authorized to manage meeting participants')
+  })
+})
