@@ -360,3 +360,68 @@ textarea::placeholder {
     color: var(--av-action-text) !important;
   }
 }
+
+
+/* The app root is also the theme root. Re-assert dark tokens after the
+   app-scoped light defaults above; otherwise those same-element declarations
+   win by source order and force authenticated screens back to light mode. */
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"])[data-avenize-surface="app"] {
+  --av-primary: #C6F36A;
+  --av-primary-hover: #D5FA8D;
+  --av-primary-active: #B8E95A;
+  --av-primary-soft: rgba(198,243,106,.14);
+  --av-primary-soft-hover: rgba(198,243,106,.12);
+  --av-primary-subtle: rgba(198,243,106,.08);
+  --av-action-text: #171D20;
+  --av-text: #F4F6F1;
+  --av-text-primary: #F4F6F1;
+  --av-text-secondary: #D2D9D2;
+  --av-text-muted: #A7B1AA;
+  --av-text-disabled: #77827B;
+  --av-border: #354044;
+  --av-border-strong: #52605A;
+  --av-surface: #171D20;
+  --av-surface-2: #20282B;
+  --av-surface-3: #2A3437;
+  --av-surface-muted: #20282B;
+  --av-surface-elevated: #20282B;
+  --av-home-bg: #111719;
+  --av-bg: #111719;
+  --av-background: #111719;
+  --av-glass-bg: rgba(32,40,43,.96);
+  --av-glass-bg-strong: #20282B;
+  --av-glass-border: rgba(244,246,241,.12);
+  --av-gradient: none;
+  --av-atmosphere: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"])[data-avenize-surface="app"] {
+    --av-primary: #C6F36A;
+    --av-primary-hover: #D5FA8D;
+    --av-primary-active: #B8E95A;
+    --av-primary-soft: rgba(198,243,106,.14);
+    --av-primary-soft-hover: rgba(198,243,106,.12);
+    --av-primary-subtle: rgba(198,243,106,.08);
+    --av-action-text: #171D20;
+    --av-text: #F4F6F1;
+    --av-text-primary: #F4F6F1;
+    --av-text-secondary: #D2D9D2;
+    --av-text-muted: #A7B1AA;
+    --av-text-disabled: #77827B;
+    --av-border: #354044;
+    --av-border-strong: #52605A;
+    --av-surface: #171D20;
+    --av-surface-2: #20282B;
+    --av-surface-3: #2A3437;
+    --av-surface-muted: #20282B;
+    --av-surface-elevated: #20282B;
+    --av-home-bg: #111719;
+    --av-bg: #111719;
+    --av-background: #111719;
+    --av-glass-bg: rgba(32,40,43,.96);
+    --av-glass-bg-strong: #20282B;
+    --av-glass-border: rgba(244,246,241,.12);
+    --av-gradient: none;
+    --av-atmosphere: none;
+  }
+}
