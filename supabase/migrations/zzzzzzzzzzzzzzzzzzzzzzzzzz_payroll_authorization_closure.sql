@@ -439,7 +439,6 @@ ALTER TABLE public.timesheets ENABLE ROW LEVEL SECURITY;
 -- clients may only update the timesheet link; timer writes use guarded RPCs.
 REVOKE ALL ON TABLE public.time_entries FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.time_entries TO authenticated;
-GRANT UPDATE (timesheet_id) ON TABLE public.time_entries TO authenticated;
 
 CREATE POLICY time_entries_self_select ON public.time_entries
   FOR SELECT TO authenticated
@@ -447,34 +446,8 @@ CREATE POLICY time_entries_self_select ON public.time_entries
 CREATE POLICY time_entries_management_select ON public.time_entries
   FOR SELECT TO authenticated
   USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
-CREATE POLICY time_entries_attach_own_editable_timesheet ON public.time_entries
-  FOR UPDATE TO authenticated
-  USING (
-    staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid())
-    AND (
-      timesheet_id IS NULL
-      OR EXISTS (
-        SELECT 1 FROM public.timesheets ts
-        WHERE ts.id = time_entries.timesheet_id
-          AND ts.staff_id = time_entries.staff_id
-          AND ts.business_id = time_entries.business_id
-          AND ts.status IN ('draft', 'reopened')
-      )
-    )
-  )
-  WITH CHECK (
-    staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid())
-    AND (
-      timesheet_id IS NULL
-      OR EXISTS (
-        SELECT 1 FROM public.timesheets ts
-        WHERE ts.id = time_entries.timesheet_id
-          AND ts.staff_id = time_entries.staff_id
-          AND ts.business_id = time_entries.business_id
-          AND ts.status IN ('draft', 'reopened')
-      )
-    )
-  );
+-- Timesheet entry attachment is performed only by submit_timesheet SECURITY DEFINER RPC.
+
 
 -- Timesheets: staff can read and maintain only their own draft/reopened sheet;
 -- owner/admin/manager can read business sheets, but decisions use the guarded
@@ -1232,3 +1205,48 @@ GRANT EXECUTE ON FUNCTION public.get_time_entries_range(DATE, DATE) TO service_r
 -- The summary refresh is a scheduled/internal write path, not a browser RPC.
 REVOKE ALL ON FUNCTION public.update_daily_summary(DATE) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.update_daily_summary(DATE) TO service_role;
+
+
+-- The time_blocks table has no frontend consumer (confirmed by the schema
+-- manifest and code search). Remove its legacy self/business FOR ALL policies
+-- and keep it internal until a supported scheduling workflow is introduced.
+DO $drop_time_block_policies$
+DECLARE p record;
+BEGIN
+  FOR p IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'time_blocks'
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.time_blocks', p.policyname);
+  END LOOP;
+END
+$drop_time_block_policies$;
+ALTER TABLE public.time_blocks ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.time_blocks FROM PUBLIC, anon, authenticated;
+
+-- The legacy parameterized helper accepts an arbitrary staff ID and is not
+-- called by application code. Keep it service-only; the zero-argument,
+-- auth.uid()-scoped helper remains the browser-facing active-entry read.
+REVOKE ALL ON FUNCTION public.get_active_time_entry(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_active_time_entry(UUID) TO service_role;
+
+DO $verify_time_block_and_active_entry$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'time_blocks';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'time_blocks must have no browser policies until a consumer exists';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.time_blocks', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.time_blocks', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.time_blocks', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.time_blocks', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated retains unused time_blocks privileges';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.get_active_time_entry(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_active_time_entry(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'parameterized get_active_time_entry remains browser-callable';
+  END IF;
+END
+$verify_time_block_and_active_entry$;
