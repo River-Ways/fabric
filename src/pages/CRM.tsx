@@ -89,20 +89,31 @@ export default function CRM() {
   // row for the ACTIVE business: the server drops a cross-business owner_id
   // (bridge_deal_owner), which would leave the deal unattributed and invisible
   // to the owner's own "My deals" filter.
-  const [ownerStaffId, setOwnerStaffId] = useState<string | null>(staff?.id ?? null)
+  const [ownerStaff, setOwnerStaff] = useState<{ businessId: string; staffId: string } | null>(
+    staff?.id && staff.business_id ? { businessId: staff.business_id, staffId: staff.id } : null,
+  )
+  // A staff ID is valid only for the business it was resolved against. This
+  // prevents one render after a workspace switch from submitting the old owner.
+  const ownerStaffId = ownerStaff?.businessId === bid ? ownerStaff.staffId : null
   useEffect(() => {
     let cancelled = false
     const resolve = async () => {
-      if (!bid) { setOwnerStaffId(null); return }
-      if (staff?.id && staff.business_id === bid) { setOwnerStaffId(staff.id); return }
+      if (!bid) { setOwnerStaff(null); return }
+      if (staff?.id && staff.business_id === bid) {
+        setOwnerStaff({ businessId: bid, staffId: staff.id })
+        return
+      }
+      setOwnerStaff(null)
       const { data } = await supabase
         .from('staff')
         .select('id')
         .eq('business_id', bid)
         .eq('user_id', staff?.user_id ?? '')
-        .limit(1)
         .maybeSingle()
-      if (!cancelled) setOwnerStaffId((data as { id?: string } | null)?.id ?? null)
+      if (!cancelled) {
+        const resolvedId = (data as { id?: string } | null)?.id
+        setOwnerStaff(resolvedId ? { businessId: bid, staffId: resolvedId } : null)
+      }
     }
     void resolve()
     return () => { cancelled = true }
@@ -157,6 +168,10 @@ export default function CRM() {
   const addDeal = async () => {
     if (!newDealForm.title || !newDealForm.contact_name || !bid) {
       showToast('Please fill required fields', 'error')
+      return
+    }
+    if (!ownerStaffId) {
+      showToast('Your membership for this business is still loading or ambiguous. Please retry.', 'error')
       return
     }
     const stageInfo = STAGES.find(s => s.key === newDealForm.stage)
