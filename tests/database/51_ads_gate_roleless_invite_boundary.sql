@@ -154,6 +154,18 @@ BEGIN
   IF has_function_privilege('anon', 'public.set_active_role(uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute set_active_role';
   END IF;
+  IF has_function_privilege('anon', 'public.create_portal_session(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute create_portal_session';
+  END IF;
+  IF has_function_privilege('anon', 'public.set_reporting_manager(uuid,uuid,text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute set_reporting_manager';
+  END IF;
+  IF has_function_privilege('anon', 'public.save_meeting_decisions(uuid,jsonb,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute save_meeting_decisions';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.save_meeting_decisions(uuid,jsonb,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated lost save_meeting_decisions product access';
+  END IF;
   IF has_function_privilege('authenticated', 'public.update_account_balances(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated can directly execute update_account_balances';
   END IF;

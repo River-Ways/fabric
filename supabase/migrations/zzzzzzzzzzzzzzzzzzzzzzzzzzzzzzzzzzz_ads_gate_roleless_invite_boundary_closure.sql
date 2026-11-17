@@ -362,3 +362,17 @@ GRANT EXECUTE ON FUNCTION public.set_active_role(uuid, text) TO authenticated, s
 -- no browser or anonymous caller needs direct execution.
 REVOKE ALL ON FUNCTION public.update_account_balances(uuid) FROM anon, authenticated, PUBLIC;
 GRANT EXECUTE ON FUNCTION public.update_account_balances(uuid) TO service_role;
+
+
+-- F8: SECURITY DEFINER writer RPCs are authenticated product operations,
+-- never anonymous/public entry points. The older save_meeting_decisions
+-- migration granted authenticated but left PostgreSQL's default PUBLIC
+-- EXECUTE privilege intact.
+REVOKE ALL ON FUNCTION public.create_portal_session(uuid) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_portal_session(uuid) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.set_reporting_manager(uuid, uuid, text, text) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.set_reporting_manager(uuid, uuid, text, text) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.save_meeting_decisions(uuid, jsonb, jsonb) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.save_meeting_decisions(uuid, jsonb, jsonb) TO authenticated, service_role;
