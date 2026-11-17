@@ -30,6 +30,29 @@ $drop$;
 ALTER TABLE public.payroll_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payroll_items ENABLE ROW LEVEL SECURITY;
 
+-- Loans and loan repayments have no browser-facing application consumer.
+-- The legacy membership-only FOR ALL policies let every member mutate loan
+-- balances and repayment records. Keep these internal until a role-specific
+-- finance workflow is designed; service_role retains operational access.
+DO $drop_loan_policies$
+DECLARE
+  p record;
+BEGIN
+  FOR p IN
+    SELECT tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('loans', 'loan_repayments')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', p.policyname, p.tablename);
+  END LOOP;
+END
+$drop_loan_policies$;
+
+ALTER TABLE public.loans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.loan_repayments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.loans, public.loan_repayments FROM PUBLIC, anon, authenticated;
+
 -- Bank details are not currently consumed by the application UI. Keep them
 -- unavailable to browser-authenticated clients until a separately authorized
 -- payment workflow is implemented. Column grants preserve read access to
