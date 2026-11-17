@@ -23,6 +23,20 @@ class LastCssDeclarationTests(unittest.TestCase):
         self.assertEqual(last_css_declaration(css, ".av-home-nav__cta", "background"), "#C6F36A")
         self.assertEqual(last_css_declaration(css, ".av-home-nav__cta", "color"), "#171D20")
 
+
+    def test_authenticated_app_dark_theme_overrides_scoped_light_defaults(self):
+        css = (ROOT / "src/styles/avenize-brand-final.css").read_text(encoding="utf-8")
+        selector = ':root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"])[data-avenize-surface="app"]'
+        self.assertIn(selector, css)
+        for token in (
+            "--av-text: #F4F6F1",
+            "--av-surface: #171D20",
+            "--av-surface-2: #20282B",
+            "--av-action-text: #171D20",
+        ):
+            self.assertIn(token, css)
+        self.assertIn("prefers-color-scheme: dark", css)
+
     def test_later_matching_property_override_wins(self):
         css = ".av-home-primary{background:#C6F36A;color:#171D20}\n.av-home-primary{background:#D5FA8D;}"
         self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#D5FA8D")
