@@ -1,4 +1,5 @@
--- Regression: notification_preferences must contain the full channel/category contract.
+-- Regression: notification_preferences must contain the complete 036/040 contract.
+-- Check both the original in-app/email/SMS vocabulary and later channel/category fields.
 DO $$
 DECLARE
   v_missing text[];
@@ -11,9 +12,11 @@ BEGIN
     'email_onboarding','email_tasks','email_payments','email_reminders',
     'email_marketing','email_weekly_digest','email_monthly_report',
     'email_feature_updates','email_tips_tricks','email_promotions',
-    'whatsapp_enabled','invoice_notifications','payment_notifications',
-    'leave_notifications','task_notifications','mention_notifications',
-    'reminder_notifications','marketing_notifications'
+    'sms_onboarding','sms_tasks','sms_payments','sms_reminders',
+    'sms_marketing','sms_security',
+    'whatsapp_enabled','invoice_notifications','leave_notifications',
+    'marketing_notifications','mention_notifications','payment_notifications',
+    'reminder_notifications','task_notifications','mentions','timezone'
   ]) AS required(column_name)
   WHERE NOT EXISTS (
     SELECT 1 FROM information_schema.columns c
