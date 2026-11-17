@@ -221,3 +221,20 @@ describe('Sarah conversation history is isolated across account/workspace change
     expect(effect).toContain(".eq('user_id', staff.user_id)")
   })
 })
+
+
+describe('CRM only reports deal mutations when the active-tenant row was affected', () => {
+  it('checks the returned row for deal updates and scopes by business', () => {
+    const update = crm.slice(crm.indexOf('const updateDeal = async'))
+    const body = update.slice(0, update.indexOf('const deleteDeal'))
+    expect(body).toContain(".eq('business_id', bid).select('id').maybeSingle()")
+    expect(body).toContain('if (!data) throw new Error')
+  })
+
+  it('checks the returned row for deal deletes and scopes by business', () => {
+    const remove = crm.slice(crm.indexOf('const deleteDeal = async'))
+    const body = remove.slice(0, remove.indexOf('const addContact'))
+    expect(body).toContain(".eq('business_id', bid).select('id').maybeSingle()")
+    expect(body).toContain('if (!data) throw new Error')
+  })
+})
