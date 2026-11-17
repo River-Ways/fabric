@@ -30,7 +30,7 @@ function constantTimeEqual(a: string, b: string): boolean {
 function safeScannerUrl(raw: string): string | null {
   try {
     const url = new URL(raw)
-    if (url.protocol !== 'https:' || url.username || url.password || url.hash) return null
+    if (url.protocol !== 'https:' || url.username || url.password || url.hash || url.search || url.port || url.pathname !== '/scan') return null
     return url.toString()
   } catch {
     return null
@@ -83,6 +83,7 @@ Deno.serve(async (req) => {
         .download(job.storage_path)
       if (downloadError || !file) throw new Error('storage_download_failed')
       if (file.size <= 0 || file.size > maxBytes) throw new Error('file_size_outside_scanner_limit')
+      if (job.size_bytes !== null && Number(job.size_bytes) !== file.size) throw new Error('metadata_size_mismatch')
 
       const response = await fetch(scannerUrl, {
         method: 'POST',
