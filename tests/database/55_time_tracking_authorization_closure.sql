@@ -148,6 +148,37 @@ BEGIN
     RAISE EXCEPTION 'FAIL: submit_timesheet caller guard/search_path missing';
   END IF;
 
+  SELECT string_agg(p.proname, ', ')
+  INTO v_bad
+  FROM pg_proc p
+  WHERE p.oid IN (
+    'public.recompute_timesheet_totals(uuid)'::regprocedure,
+    'public.timesheet_recompute_on_entry_change()'::regprocedure,
+    'public.start_time_tracking(text,uuid,uuid,text[])'::regprocedure,
+    'public.stop_time_tracking()'::regprocedure,
+    'public.get_active_time_entry()'::regprocedure,
+    'public.add_manual_time_entry(text,timestamptz,timestamptz,boolean,text[])'::regprocedure,
+    'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)'::regprocedure
+  )
+  AND NOT (
+    COALESCE(p.proconfig, '{}'::text[])
+      @> ARRAY['search_path=pg_catalog, public, pg_temp']
+  );
+  IF v_bad IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: SECURITY DEFINER time-tracking functions lack pinned search_path: %', v_bad;
+  END IF;
+
+  IF has_function_privilege('anon', 'public.start_time_tracking(text,uuid,uuid,text[])', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.stop_time_tracking()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_active_time_entry()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.add_manual_time_entry(text,timestamptz,timestamptz,boolean,text[])', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.start_time_tracking(text,uuid,uuid,text[])', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.stop_time_tracking()', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.get_active_time_entry()', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.add_manual_time_entry(text,timestamptz,timestamptz,boolean,text[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL: time-tracking RPC browser execution grants are incorrect';
+  END IF;
+
   RAISE NOTICE 'PASS: time entries are read-only to browser clients; own timesheet submission is guarded';
 END
 $verify$;
