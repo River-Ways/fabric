@@ -86,6 +86,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
         name: Oxlint
+      - run: node scripts/security/audit-internal-rpc-exposure.mjs
+        name: Block frontend calls to internal-only RPC helpers
 
   schema-drift:
     name: Schema Drift Check
