@@ -19,6 +19,7 @@ interface Document {
   folder_id: string | null
   url: string
   mime_type: string
+  scan_status: 'pending' | 'scanning' | 'clean' | 'infected' | 'error'
   is_starred: boolean
   created_at: string
   updated_at: string
@@ -217,16 +218,15 @@ export default function DocumentsHub() {
     if (!staff?.business_id || !files?.length) return
     setLoading(true)
     try {
+      const allowedMimeTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
       for (const file of Array.from(files)) {
-        if (file.size > 50 * 1024 * 1024) throw new Error(`${file.name} is larger than the 50MB limit.`)
+        if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name} is larger than the 10MB secure-upload limit.`)
+        if (!allowedMimeTypes.has(file.type)) throw new Error(`${file.name} is not a supported file type. Use PDF, JPG, PNG, or WebP.`)
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
         const path = `${staff.business_id}/${crypto.randomUUID()}-${safeName}`
-        const { error: uploadError } = await supabase.storage.from('documents').upload(path, file, {
-          contentType: file.type || 'application/octet-stream',
-          upsert: false,
-        })
-        if (uploadError) throw uploadError
         const documentType = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || 'file' : 'file'
+
+        // Create the pending scan record first. Storage INSERT policy requires it.
         const { data: insertedDocument, error: insertError } = await supabase.from('documents').insert({
           business_id: staff.business_id,
           name: file.name,
@@ -234,14 +234,19 @@ export default function DocumentsHub() {
           size: file.size,
           folder_id: currentFolder,
           url: path,
-          mime_type: file.type || 'application/octet-stream',
+          mime_type: file.type,
           is_starred: false,
           category: 'business',
         }).select('id').single()
-        if (insertError || !insertedDocument) {
-          const { error: storageError } = await supabase.storage.from('documents').remove([path])
-          if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
-          throw insertError || new Error('Could not create the document record.')
+        if (insertError || !insertedDocument) throw insertError || new Error('Could not create the document record.')
+
+        const { error: uploadError } = await supabase.storage.from('documents').upload(path, file, {
+          contentType: file.type,
+          upsert: false,
+        })
+        if (uploadError) {
+          await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', staff.business_id)
+          throw uploadError
         }
 
         // Keep uploaded business files available to the person-to-person document sharing flow.
@@ -256,14 +261,13 @@ export default function DocumentsHub() {
           const { error: rollbackError } = await supabase.from('documents').delete().eq('id', insertedDocument.id).eq('business_id', staff.business_id)
           const { error: storageError } = await supabase.storage.from('documents').remove([path])
           if (storageError) console.error('Rollback failed — an orphaned object remains:', storageError)
-          if (rollbackError) {
-            console.error('Rollback failed — an orphaned document row remains:', rollbackError)
-          }
+          if (rollbackError) console.error('Rollback failed — an orphaned document row remains:', rollbackError)
           throw shareableInsertError
         }
       }
       setShowUploadModal(false)
       await fetchDocuments()
+      showToast('Files uploaded to quarantine. Previews unlock after security scanning.', 'success')
     } catch (error) {
       console.error('Document upload failed:', error)
       showToast(error instanceof Error ? error.message : 'Could not upload the document.', 'error')
@@ -273,6 +277,7 @@ export default function DocumentsHub() {
   }
 
   const openDocument = async (doc: Document) => {
+    if (doc.scan_status !== 'clean') { showToast('This file is available after a clean security scan.', 'error'); return }
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300)
     if (error || !data?.signedUrl) {
       console.error('Could not open document:', error)
@@ -283,6 +288,7 @@ export default function DocumentsHub() {
   }
 
   const downloadDocument = async (doc: Document) => {
+    if (doc.scan_status !== 'clean') { showToast('This file is available after a clean security scan.', 'error'); return }
     const { data, error } = await supabase.storage.from('documents').createSignedUrl(doc.url, 300, { download: doc.name })
     if (error || !data?.signedUrl) {
       console.error('Could not download document:', error)
