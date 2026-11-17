@@ -4381,7 +4381,7 @@
     {
       "defined_in": "20261117100000_upload_malware_quarantine.sql",
       "frontend_referenced": false,
-      "name": "list_pending_upload_scans",
+      "name": "claim_pending_upload_scans",
       "security_sensitive": true,
       "signature": ""
     }
