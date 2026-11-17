@@ -39,7 +39,7 @@ BEGIN
     RAISE EXCEPTION 'Not a member of this business' USING ERRCODE = '42501';
   END IF;
 
-  IF v_actor_role NOT IN ('owner', 'admin', 'manager')
+  IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager')
      AND NOT EXISTS (
        SELECT 1 FROM public.meetings m
         WHERE m.id = p_meeting_id
