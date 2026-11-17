@@ -24,18 +24,19 @@ const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'nu
 
 export default function Meetings(){
  const {staff}=useAuth(); const {activeBusinessId}=useBusiness(); const {showToast}=useToast(); const businessId=activeBusinessId??staff?.business_id??null
- const activeBusinessRef=useRef(businessId); activeBusinessRef.current=businessId; const loadRequestId=useRef(0)
+ const businessContextRef=useRef({businessId,generation:0}); if(businessContextRef.current.businessId!==businessId)businessContextRef.current={businessId,generation:businessContextRef.current.generation+1}; const isCurrentBusiness=(id:string|null,generation:number)=>businessContextRef.current.businessId===id&&businessContextRef.current.generation===generation; const loadRequestId=useRef(0)
  const [meetings,setMeetings]=useState<Meeting[]>([]); const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState<string|null>(null); const [mode,setMode]=useState<Mode>('list'); const [selected,setSelected]=useState<Meeting|null>(null); const [query,setQuery]=useState(''); const [staffList,setStaffList]=useState<any[]>([]); const [invitees,setInvitees]=useState<Attendee[]>([]); const [agenda,setAgenda]=useState<AgendaItem[]>([])
  const [form,setForm]=useState({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''})
- const load=useCallback(async()=>{const requestId=++loadRequestId.current;const requestedBusinessId=businessId;if(!requestedBusinessId){setMeetings([]);setStaffList([]);setLoading(false);setLoadError(null);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',requestedBusinessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(requestId!==loadRequestId.current||activeBusinessRef.current!==requestedBusinessId)return;if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,showToast])
- useEffect(()=>{void load()},[load]); useEffect(()=>{let cancelled=false;setStaffList([]);if(businessId)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data,error})=>{if(!cancelled&&!error&&activeBusinessRef.current===businessId)setStaffList(data||[])});return()=>{cancelled=true}},[businessId])
+ const load=useCallback(async()=>{const requestId=++loadRequestId.current;const requestedBusinessId=businessId;const contextGeneration=businessContextRef.current.generation;if(!requestedBusinessId){setMeetings([]);setStaffList([]);setLoading(false);setLoadError(null);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',requestedBusinessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(requestId!==loadRequestId.current||!isCurrentBusiness(requestedBusinessId,contextGeneration))return;if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,showToast])
+ useEffect(()=>{void load()},[load]); useEffect(()=>{let cancelled=false;const contextGeneration=businessContextRef.current.generation;setStaffList([]);if(businessId)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data,error})=>{if(!cancelled&&!error&&isCurrentBusiness(businessId,contextGeneration))setStaffList(data||[])});return()=>{cancelled=true}},[businessId])
  const reset=()=>{setForm({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''});setInvitees([]);setAgenda([])}
  const openCreate=()=>{reset();setMode('create')}
  const openEdit=async(m:Meeting)=>{
   const requestedBusinessId=businessId
+  const contextGeneration=businessContextRef.current.generation
   if(!requestedBusinessId||m.business_id!==requestedBusinessId)return
   const {data:participantRows,error:participantError}=await supabase.from('meeting_participants').select('staff_id').eq('meeting_id',m.id).neq('status','removed').not('staff_id','is',null)
-  if(activeBusinessRef.current!==requestedBusinessId)return
+  if(!isCurrentBusiness(requestedBusinessId,contextGeneration))return
   if(participantError){showToast('Could not load the meeting attendee roster. Try again.','error');return}
   const participantIds=(participantRows||[]).map((row:any)=>row.staff_id).filter(Boolean)
   let attendees:Attendee[]=[]
@@ -49,6 +50,7 @@ export default function Meetings(){
   setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(attendees);setAgenda(parseAgenda(m.agenda));setMode('edit')
  }
  const create=async()=>{
+  const contextGeneration=businessContextRef.current.generation
   const mutationBusinessId=businessId
   const meetingForm={...form}
   const selectedInvitees=[...invitees]
@@ -56,7 +58,7 @@ export default function Meetings(){
   if(!mutationBusinessId||!staff?.id||!meetingForm.title.trim()){showToast('Meeting title is required','error');return}
   const scheduledStart=`${meetingForm.date}T${meetingForm.start_time}:00`;const scheduledEnd=meetingForm.end_time?`${meetingForm.date}T${meetingForm.end_time}:00`:undefined
   const created=await createMeeting(mutationBusinessId,meetingForm.title.trim(),{scheduledStart,scheduledEnd,description:meetingForm.description||undefined,createdBy:staff.id})
-  if(activeBusinessRef.current!==mutationBusinessId)return
+  if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return
   if(!created){showToast('Failed to schedule meeting','error');return}
   const mid=created.meeting_id
   const {data,error}=await supabase.from('meetings').update({date:meetingForm.date,start_time:meetingForm.start_time,end_time:meetingForm.end_time||null,location:meetingForm.location||null,agenda:selectedAgenda.length?JSON.stringify(selectedAgenda):null,notes:meetingForm.notes||null}).eq('id',mid).eq('business_id',mutationBusinessId).select().single()
@@ -86,6 +88,7 @@ export default function Meetings(){
   logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId:mutationBusinessId,result:'completed',payload:{title:meetingForm.title.trim()}})
  }
  const update=async()=>{
+  const contextGeneration=businessContextRef.current.generation
   const mutationBusinessId=businessId
   const meeting=selected
   const meetingForm={...form}
@@ -120,6 +123,7 @@ export default function Meetings(){
   showToast(notificationFailures?'Meeting updated; '+notificationFailures+' invitation notification(s) could not be delivered.':'Meeting and attendee roster updated',notificationFailures?'error':'success')
  }
  const remove=async(id:string)=>{
+  const contextGeneration=businessContextRef.current.generation
   const mutationBusinessId=businessId
   const meeting=meetings.find(item=>item.id===id)
   if(!mutationBusinessId||!meeting||meeting.business_id!==mutationBusinessId||!confirm('Delete this meeting?'))return
@@ -128,7 +132,8 @@ export default function Meetings(){
   if(error||!data){showToast('Failed to delete meeting','error');return}
   setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')
  }
- const remind=async(m:Meeting)=>{const mutationBusinessId=businessId;const recipients=[...(m.attendees||[])];if(!mutationBusinessId||m.business_id!==mutationBusinessId)return;if(!recipients.length){showToast('No participants to remind','error');return}let sent=0;for(const a of recipients){if(activeBusinessRef.current!==mutationBusinessId)return;const {error}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:a.id,title:'Meeting Reminder',body:`${m.title} starts at ${time12(m.start_time)}`,type:'reminder',related_id:m.id});if(activeBusinessRef.current!==mutationBusinessId)return;if(!error)sent++}if(activeBusinessRef.current!==mutationBusinessId)return;if(sent===0){showToast('Reminders could not be sent — please try again','error');return}showToast(sent===recipients.length?`Reminders sent to ${sent} participant${sent===1?'':'s'}`:`Sent ${sent} of ${recipients.length} reminders`,sent===recipients.length?'success':'error')}
+ const remind=async(m:Meeting)=>{
+  const contextGeneration=businessContextRef.current.generationconst mutationBusinessId=businessId;const recipients=[...(m.attendees||[])];if(!mutationBusinessId||m.business_id!==mutationBusinessId)return;if(!recipients.length){showToast('No participants to remind','error');return}let sent=0;for(const a of recipients){if(activeBusinessRef.current!==mutationBusinessId)return;const {error}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:a.id,title:'Meeting Reminder',body:`${m.title} starts at ${time12(m.start_time)}`,type:'reminder',related_id:m.id});if(activeBusinessRef.current!==mutationBusinessId)return;if(!error)sent++}if(activeBusinessRef.current!==mutationBusinessId)return;if(sent===0){showToast('Reminders could not be sent — please try again','error');return}showToast(sent===recipients.length?`Reminders sent to ${sent} participant${sent===1?'':'s'}`:`Sent ${sent} of ${recipients.length} reminders`,sent===recipients.length?'success':'error')}
  if(loading)return <AvenizeState kind="loading" title="Preparing meetings" description="Loading your schedule and participants." />
  if(loadError)return <AvenizeState kind="error" title="Meetings are unavailable" description={loadError} action={{label:"Retry",onClick:()=>void load()}} />
  const filtered=meetings.filter(m=>m.title.toLowerCase().includes(query.toLowerCase()))
