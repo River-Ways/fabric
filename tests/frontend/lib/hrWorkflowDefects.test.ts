@@ -110,3 +110,21 @@ describe('HumanResources leave requests use real tenant-owned leave types', () =
     expect(closure).toContain('must use a leave type from the same business')
   })
 })
+
+
+describe('Leave Management approvals update the requester exactly once', () => {
+  it('resolves team approvals from the pending approvals collection', () => {
+    expect(leaveMgmt).toContain('pendingApprovals.find(item => item.id === requestId)?.request')
+    expect(leaveMgmt).not.toContain('const req = requests.find(r => r.id === requestId)')
+  })
+
+  it('updates the requester balance, not the approver balance', () => {
+    expect(leaveMgmt).toContain('p_staff_id: req.staff_id')
+    expect(leaveMgmt).not.toContain('p_staff_id: staff?.id')
+  })
+
+  it('uses a conditional pending transition before changing balances', () => {
+    expect(leaveMgmt).toContain(".eq('status', 'pending').select('id').maybeSingle()")
+    expect(leaveMgmt).toContain('if (updateError || !approvedRow)')
+  })
+})
