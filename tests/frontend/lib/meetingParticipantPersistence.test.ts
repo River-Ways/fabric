@@ -64,7 +64,7 @@ describe('meeting attendee edits reconcile the database roster', () => {
   it('synchronizes selected attendees through the guarded RPC before notifying additions', () => {
     const update = meetingsPage.slice(meetingsPage.indexOf('const update=async'))
     expect(update).toContain("rpc('sync_meeting_participants'")
-    expect(update).toContain('p_staff_ids:invitees.map(a=>a.id)')
+    expect(update).toContain('p_staff_ids:selectedInvitees.map(a=>a.id)')
     expect(update.indexOf("rpc('sync_meeting_participants'")).toBeLessThan(update.indexOf("from('notifications').insert"))
     expect(update).toContain('if(syncError)')
   })
