@@ -57,7 +57,7 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil((async () => {
-      const response = await fetch(`${env.SUPABASE_URL.replace(/\\/$/, "")}/functions/v1/scan-uploads`, {
+      const response = await fetch(`${env.SUPABASE_URL.replace(/\/$/, "")}/functions/v1/scan-uploads`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
