@@ -60,7 +60,8 @@ BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
     ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
-    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test')
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'staff-a-isolated@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.organizations (id, name) VALUES
@@ -76,6 +77,8 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind) VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Staff A Isolated', 'staff-a-isolated@biz-a.test', 'staff', 'staff'),
+    ('bb000000-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '33333333-3333-3333-3333-333333333333', 'Staff A Manager B', 'staff-a-manager-b@biz-b.test', 'manager', 'staff'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner')
   ON CONFLICT (id) DO NOTHING;
 
@@ -93,7 +96,7 @@ END $fixture$;
 SET LOCAL ROLE authenticated;
 
 -- TEST GROUP 1: a business member can read their own business's conversations.
-SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.chat_conversations
     WHERE id = ''f0000000-0000-0000-0000-00000000000a''',
@@ -112,6 +115,26 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.chat_messages
     WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
   ARRAY['0'], 'Staff A cannot read Business B live-chat messages');
+
+-- A user with memberships in both businesses must still manage the explicitly
+-- selected tenant; get_current_staff() LIMIT 1 is not a valid tenant selector.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_results_eq(
+  'WITH changed AS (
+     UPDATE public.chat_conversations
+     SET status = ''pending''
+     WHERE id = ''f0000000-0000-0000-0000-00000000000b''
+       AND business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''
+     RETURNING id
+   ) SELECT count(*) FROM changed',
+  ARRAY['1'], 'Multi-business manager can update the selected Business B conversation');
+
+-- Legacy nullable activity flags remain eligible for read-state updates.
+UPDATE public.staff SET active = NULL, is_active = NULL
+WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT tests.assert_results_eq(
+  'SELECT public.mark_chat_conversation_read(''f0000000-0000-0000-0000-00000000000a'')::text',
+  ARRAY['true'], 'Legacy active-null staff can mark their business conversation read');
 
 -- TEST GROUP 3: deletion is dispatch-only.
 SELECT tests.assert_denied(
