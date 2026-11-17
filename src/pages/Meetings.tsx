@@ -20,13 +20,14 @@ const time12=(v:string)=>{if(!v)return '';const [hh,mm]=v.split(':');const h=Num
 const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'numeric',month:'short',year:'numeric'})
 
 export default function Meetings(){
- const {staff}=useAuth(); const {activeBusinessId}=useBusiness(); const {showToast}=useToast(); const businessId=activeBusinessId??staff?.business_id??null
+ const {staff}=useAuth(); const {activeBusinessId,loading:businessLoading}=useBusiness(); const {showToast}=useToast(); const businessId=businessLoading?null:(activeBusinessId??staff?.business_id??null)
  const loadGenerationRef=useRef(0); const businessIdRef=useRef<string|null>(businessId); businessIdRef.current=businessId
  const [activeStaffId,setActiveStaffId]=useState<string|null>(null)
  const [meetings,setMeetings]=useState<Meeting[]>([]); const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState<string|null>(null); const [mode,setMode]=useState<Mode>('list'); const [selected,setSelected]=useState<Meeting|null>(null); const [query,setQuery]=useState(''); const [staffList,setStaffList]=useState<any[]>([]); const [invitees,setInvitees]=useState<Attendee[]>([]); const [agenda,setAgenda]=useState<AgendaItem[]>([])
  const [form,setForm]=useState({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''})
  const load=useCallback(async()=>{
   const generation=++loadGenerationRef.current
+  if(businessLoading){setLoading(true);return}
   if(!businessId||!staff?.user_id){setMeetings([]);setStaffList([]);setActiveStaffId(null);setSelected(null);setMode('list');setLoading(false);return}
   setLoading(true);setLoadError(null);setMeetings([]);setStaffList([]);setActiveStaffId(null);setSelected(null);setMode('list')
   const [{data,error},{data:members},{data:activeMember,error:activeMemberError}]=await Promise.all([
@@ -39,7 +40,7 @@ export default function Meetings(){
   else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})))
   if(!activeMemberError)setActiveStaffId(activeMember?.id??null)
   setStaffList(members||[]);setLoading(false)
- },[businessId,staff?.user_id,showToast])
+ },[businessId,businessLoading,staff?.user_id,showToast])
  useEffect(()=>{void load()},[load])
  const reset=()=>{setForm({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''});setInvitees([]);setAgenda([])}
  const openCreate=()=>{reset();setMode('create')}; const openEdit=(m:Meeting)=>{setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(m.attendees||[]);setAgenda(m.agenda?JSON.parse(m.agenda):[]);setMode('edit')}
@@ -48,8 +49,12 @@ export default function Meetings(){
   const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:activeStaffId})
   if(!created){showToast('Failed to schedule meeting','error');return}
   const mid=created.meeting_id
-  // Persist the extended fields the RPC doesn't take (location, agenda, notes)
-  const {data,error}=await supabase.from('meetings').update({date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null}).eq('id',mid).select().single()
+  // A workspace switch can happen while the create RPC is in flight. Never
+  // let the old request update or repopulate the newly selected workspace.
+  if(businessIdRef.current!==businessId)return
+  // Persist extended fields only inside the business that created the meeting.
+  const {data,error}=await supabase.from('meetings').update({date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null}).eq('id',mid).eq('business_id',businessId).select().single()
+  if(businessIdRef.current!==businessId)return
   if(error){console.error(error);showToast('Meeting created but details failed to save','error')}
   // Invite attendees as relational participants (evidence model) + notify.
   let unnotified=0;for(const a of invitees){await inviteMeetingParticipant(mid,a.id);const {error:nErr}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:mid});if(nErr)unnotified++}
