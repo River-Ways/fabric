@@ -218,7 +218,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
 
   useEffect(() => {
     loadRequests()
-  }, [])
+  }, [staffId])
 
   async function loadRequests() {
     setLoading(true)
@@ -367,7 +367,7 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
 
   useEffect(() => {
     loadRecords()
-  }, [])
+  }, [staffId])
 
   async function loadRecords() {
     setLoading(true)
@@ -500,17 +500,18 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
 }
 
 // Performance Tab
-function PerformanceTab(_props: { businessId?: string }) {
+function PerformanceTab({ businessId }: { businessId?: string }) {
   const [reviews, setReviews] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     loadReviews()
-  }, [])
+  }, [businessId])
 
   async function loadReviews() {
+    if (!businessId) { setReviews([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase.from('performance_reviews').select('*').order('created_at', { ascending: false })
+    const { data } = await supabase.from('performance_reviews').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
     setReviews(data || [])
     setLoading(false)
   }
@@ -597,13 +598,13 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
 
   useEffect(() => {
     loadData()
-  }, [])
+  }, [businessId])
 
   async function loadData() {
     setLoading(true)
     const [jobsRes, appsRes] = await Promise.all([
       supabase.from('job_postings').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
-      supabase.from('job_applications').select('*, job_postings(title)').order('created_at', { ascending: false }),
+      supabase.from('job_applications').select('*, job_postings!inner(title,business_id)').eq('job_postings.business_id', businessId).order('created_at', { ascending: false }),
     ])
     setJobs(jobsRes.data || [])
     setApplications(appsRes.data || [])
@@ -747,17 +748,18 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
 }
 
 // Contracts Tab
-function ContractsTab(_props: { businessId?: string }) {
+function ContractsTab({ businessId }: { businessId?: string }) {
   const [contracts, setContracts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     loadContracts()
-  }, [])
+  }, [businessId])
 
   async function loadContracts() {
+    if (!businessId) { setContracts([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase.from('staff_contracts').select('*').order('created_at', { ascending: false })
+    const { data } = await supabase.from('staff_contracts').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
     setContracts(data || [])
     setLoading(false)
   }
@@ -819,9 +821,10 @@ function EmployeesTab({ businessId }: { businessId?: string; staff?: any }) {
 
   useEffect(() => {
     loadEmployees()
-  }, [])
+  }, [businessId])
 
   async function loadEmployees() {
+    if (!businessId) { setEmployees([]); setLoading(false); return }
     setLoading(true)
     const { data } = await supabase
       .from('staff')
@@ -927,7 +930,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
 
   useEffect(() => {
     loadPayslips()
-  }, [])
+  }, [staffId])
 
   async function loadPayslips() {
     setLoading(true)
@@ -1089,7 +1092,7 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
 
   useEffect(() => {
     loadBenefits()
-  }, [])
+  }, [staffId])
 
   async function loadBenefits() {
     setLoading(true)
@@ -1146,7 +1149,7 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
 }
 
 // Training Tab
-function TrainingTab(_props: { businessId?: string }) {
+function TrainingTab({ businessId }: { businessId?: string }) {
   const [trainings, setTrainings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const { showToast } = useToast()
@@ -1163,18 +1166,20 @@ function TrainingTab(_props: { businessId?: string }) {
 
   useEffect(() => {
     loadTrainings()
-  }, [])
+  }, [businessId])
 
   async function loadTrainings() {
+    if (!businessId) { setTrainings([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase.from('training_records').select('*').order('created_at', { ascending: false })
+    const { data } = await supabase.from('training_records').select('*').eq('business_id', businessId).order('created_at', { ascending: false })
     setTrainings(data || [])
     setLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('training_records').insert(form)
+    if (!businessId) { showToast('Choose a business workspace first.', 'error'); return }
+    const { error } = await supabase.from('training_records').insert({ ...form, business_id: businessId })
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Training record added!', 'success')
     setShowForm(false)
