@@ -207,12 +207,19 @@ export default function AskAvenize() {
   const bottomRef = useRef<HTMLDivElement>(null)
   /** In-flight AI request. Held in a ref so Stop works without a re-render. */
   const inFlight = useRef<AbortController | null>(null)
+  // Approval inbox reads are independent of chat history. Guard them as well:
+  // a slow response from the previous workspace must never leak into this one.
+  const approvalsRequestId = useRef(0)
 
   const busy = isAiMessageBusy(messages[messages.length - 1]?.state ?? 'complete')
 
   const loadApprovals = useCallback(async () => {
-    if (!staff?.business_id || !staff.id) return
-    const { data } = await supabase
+    const requestId = ++approvalsRequestId.current
+    if (!staff?.business_id || !staff.id) {
+      setPendingApprovals([])
+      return
+    }
+    const { data, error } = await supabase
       .from('sarah_action_runs')
       .select('id,requester_id,question,node_id,action_type,action_payload,risk,status,expires_at,created_at')
       .eq('business_id', staff.business_id)
@@ -220,6 +227,11 @@ export default function AskAvenize() {
       .neq('requester_id', staff.id)
       .order('created_at', { ascending: true })
       .limit(20)
+    if (requestId !== approvalsRequestId.current) return
+    if (error) {
+      console.warn('[sarah-approvals]', error.message)
+      return
+    }
     setPendingApprovals((data ?? []) as PendingApproval[])
   }, [staff?.business_id, staff?.id])
 
@@ -270,6 +282,7 @@ export default function AskAvenize() {
     void loadApprovals()
     return () => {
       cancelled = true
+      approvalsRequestId.current += 1
       inFlight.current?.abort()
     }
   }, [staff?.business_id, staff?.user_id, loadApprovals, showToast])
