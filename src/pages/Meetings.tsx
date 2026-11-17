@@ -48,59 +48,86 @@ export default function Meetings(){
   if(activeBusinessRef.current!==requestedBusinessId)return
   setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(attendees);setAgenda(parseAgenda(m.agenda));setMode('edit')
  }
- const create=async()=>{if(!businessId||!staff?.id||!form.title.trim()){showToast('Meeting title is required','error');return}
-  const scheduledStart=`${form.date}T${form.start_time}:00`;const scheduledEnd=form.end_time?`${form.date}T${form.end_time}:00`:undefined
-  const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:staff.id})
+ const create=async()=>{
+  const mutationBusinessId=businessId
+  const meetingForm={...form}
+  const selectedInvitees=[...invitees]
+  const selectedAgenda=[...agenda]
+  if(!mutationBusinessId||!staff?.id||!meetingForm.title.trim()){showToast('Meeting title is required','error');return}
+  const scheduledStart=`${meetingForm.date}T${meetingForm.start_time}:00`;const scheduledEnd=meetingForm.end_time?`${meetingForm.date}T${meetingForm.end_time}:00`:undefined
+  const created=await createMeeting(mutationBusinessId,meetingForm.title.trim(),{scheduledStart,scheduledEnd,description:meetingForm.description||undefined,createdBy:staff.id})
+  if(activeBusinessRef.current!==mutationBusinessId)return
   if(!created){showToast('Failed to schedule meeting','error');return}
   const mid=created.meeting_id
-  // Persist the extended fields the RPC doesn't take (location, agenda, notes)
-  const {data,error}=await supabase.from('meetings').update({date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null}).eq('id',mid).select().single()
-  if(error){console.error(error)}
-  // Persist each participant before sending a notification. The helper returns
-  // false on a failed upsert; never show an unpersisted attendee as invited.
+  const {data,error}=await supabase.from('meetings').update({date:meetingForm.date,start_time:meetingForm.start_time,end_time:meetingForm.end_time||null,location:meetingForm.location||null,agenda:selectedAgenda.length?JSON.stringify(selectedAgenda):null,notes:meetingForm.notes||null}).eq('id',mid).eq('business_id',mutationBusinessId).select().single()
+  if(activeBusinessRef.current!==mutationBusinessId)return
+  if(error)console.error(error)
   const invitedAttendees:Attendee[]=[]
   let inviteFailures=0;let unnotified=0
-  for(const a of invitees){
+  for(const a of selectedInvitees){
+   if(activeBusinessRef.current!==mutationBusinessId)return
    const invited=await inviteMeetingParticipant(mid,a.id)
+   if(activeBusinessRef.current!==mutationBusinessId)return
    if(!invited){inviteFailures++;continue}
    invitedAttendees.push(a)
-   const {error:nErr}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:mid})
+   const {error:nErr}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${meetingForm.title.trim()} on ${dateLabel(meetingForm.date)} at ${time12(meetingForm.start_time)}`,type:'meeting',related_id:mid})
+   if(activeBusinessRef.current!==mutationBusinessId)return
    if(nErr)unnotified++
   }
   if(data)setMeetings(v=>[...v,{...data,attendees:invitedAttendees}])
   else await load()
+  if(activeBusinessRef.current!==mutationBusinessId)return
   reset();setMode('list')
   const warnings:string[]=[]
   if(error)warnings.push('some meeting details could not be saved')
   if(inviteFailures)warnings.push(`${inviteFailures} participant invitation${inviteFailures===1?'':'s'} could not be saved`)
   if(unnotified)warnings.push(`${unnotified} invitation notification${unnotified===1?'':'s'} could not be delivered`)
   showToast(warnings.length?`Meeting scheduled, but ${warnings.join('; ')}.`:'Meeting scheduled',warnings.length?'error':'success')
-  logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId,result:'completed',payload:{title:form.title.trim()}})}
+  logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId:mutationBusinessId,result:'completed',payload:{title:meetingForm.title.trim()}})
+ }
  const update=async()=>{
-  if(!selected||!form.title.trim())return
-  const {data,error}=await supabase.from('meetings').update({title:form.title.trim(),description:form.description||null,date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null,updated_at:new Date().toISOString()}).eq('id',selected.id).select().single()
+  const mutationBusinessId=businessId
+  const meeting=selected
+  const meetingForm={...form}
+  const selectedInvitees=[...invitees]
+  const selectedAgenda=[...agenda]
+  if(!mutationBusinessId||!meeting||meeting.business_id!==mutationBusinessId||!meetingForm.title.trim())return
+  const {data,error}=await supabase.from('meetings').update({title:meetingForm.title.trim(),description:meetingForm.description||null,date:meetingForm.date,start_time:meetingForm.start_time,end_time:meetingForm.end_time||null,location:meetingForm.location||null,agenda:selectedAgenda.length?JSON.stringify(selectedAgenda):null,notes:meetingForm.notes||null,updated_at:new Date().toISOString()}).eq('id',meeting.id).eq('business_id',mutationBusinessId).select().single()
+  if(activeBusinessRef.current!==mutationBusinessId)return
   if(error){showToast('Failed to update meeting','error');return}
-  const {data:syncData,error:syncError}=await supabase.rpc('sync_meeting_participants',{p_meeting_id:selected.id,p_staff_ids:invitees.map(a=>a.id)})
+  const {data:syncData,error:syncError}=await supabase.rpc('sync_meeting_participants',{p_meeting_id:meeting.id,p_staff_ids:selectedInvitees.map(a=>a.id)})
+  if(activeBusinessRef.current!==mutationBusinessId)return
   if(syncError){
    console.error('[meetings] attendee roster sync failed:',syncError)
    await load()
-   setSelected({...data,attendees:selected.attendees||[]})
+   if(activeBusinessRef.current!==mutationBusinessId)return
+   setSelected({...data,attendees:meeting.attendees||[]})
    setMode('detail')
    showToast('Meeting details saved, but attendee changes could not be saved. Reopen the meeting and retry.','error')
    return
   }
   const addedIds=Array.isArray(syncData?.added_staff_ids)?syncData.added_staff_ids as string[]:[]
   let notificationFailures=0
-  for(const attendee of invitees.filter(a=>addedIds.includes(a.id))){
-   const {error:notificationError}=await supabase.from('notifications').insert({business_id:businessId,staff_id:attendee.id,title:'Meeting Invitation',body:"You've been invited to "+form.title.trim()+" on "+dateLabel(form.date)+" at "+time12(form.start_time),type:'meeting',related_id:selected.id})
+  for(const attendee of selectedInvitees.filter(a=>addedIds.includes(a.id))){
+   if(activeBusinessRef.current!==mutationBusinessId)return
+   const {error:notificationError}=await supabase.from('notifications').insert({business_id:mutationBusinessId,staff_id:attendee.id,title:'Meeting Invitation',body:"You've been invited to "+meetingForm.title.trim()+" on "+dateLabel(meetingForm.date)+" at "+time12(meetingForm.start_time),type:'meeting',related_id:meeting.id})
+   if(activeBusinessRef.current!==mutationBusinessId)return
    if(notificationError)notificationFailures++
   }
-  const updatedMeeting={...data,attendees:invitees}
-  setMeetings(v=>v.map(m=>m.id===selected.id?updatedMeeting:m))
+  const updatedMeeting={...data,attendees:selectedInvitees}
+  setMeetings(v=>v.map(m=>m.id===meeting.id?updatedMeeting:m))
   setSelected(updatedMeeting);setMode('detail')
   showToast(notificationFailures?'Meeting updated; '+notificationFailures+' invitation notification(s) could not be delivered.':'Meeting and attendee roster updated',notificationFailures?'error':'success')
  }
- const remove=async(id:string)=>{if(!confirm('Delete this meeting?'))return;const {error}=await supabase.from('meetings').delete().eq('id',id);if(error){showToast('Failed to delete meeting','error');return}setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')}
+ const remove=async(id:string)=>{
+  const mutationBusinessId=businessId
+  const meeting=meetings.find(item=>item.id===id)
+  if(!mutationBusinessId||!meeting||meeting.business_id!==mutationBusinessId||!confirm('Delete this meeting?'))return
+  const {data,error}=await supabase.from('meetings').delete().eq('id',id).eq('business_id',mutationBusinessId).select('id').maybeSingle()
+  if(activeBusinessRef.current!==mutationBusinessId)return
+  if(error||!data){showToast('Failed to delete meeting','error');return}
+  setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')
+ }
  const remind=async(m:Meeting)=>{const recipients=m.attendees||[];if(!recipients.length){showToast('No participants to remind','error');return}let sent=0;for(const a of recipients){const {error}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Reminder',body:`${m.title} starts at ${time12(m.start_time)}`,type:'reminder',related_id:m.id});if(!error)sent++}if(sent===0){showToast('Reminders could not be sent — please try again','error');return}showToast(sent===recipients.length?`Reminders sent to ${sent} participant${sent===1?'':'s'}`:`Sent ${sent} of ${recipients.length} reminders`,sent===recipients.length?'success':'error')}
  if(loading)return <AvenizeState kind="loading" title="Preparing meetings" description="Loading your schedule and participants." />
  if(loadError)return <AvenizeState kind="error" title="Meetings are unavailable" description={loadError} action={{label:"Retry",onClick:()=>void load()}} />
