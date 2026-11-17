@@ -50,6 +50,19 @@ BEGIN
     RAISE EXCEPTION 'FAIL: offboard_staff RPC no longer callable';
   END IF;
 
+  IF (
+    SELECT count(*)
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN ('get_staff_roles', 'set_active_role', 'clear_active_role')
+      AND p.prosecdef
+      AND COALESCE(array_to_string(p.proconfig, ','), '') ILIKE
+          '%search_path=pg_catalog, public, pg_temp%'
+  ) <> 3 THEN
+    RAISE EXCEPTION 'FAIL: role-switching SECURITY DEFINER RPC search_path is not pinned';
+  END IF;
+
   RAISE NOTICE 'PASS: private HR backing tables are inaccessible directly; guarded RPC paths remain available';
 END
 $test$;
