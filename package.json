@@ -73,7 +73,7 @@
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.17"
+    "dompurify": "^3.4.18"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
