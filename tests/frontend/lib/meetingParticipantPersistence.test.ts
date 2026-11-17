@@ -122,3 +122,18 @@ describe('meeting participants can be re-invited after leaving or declining', ()
     expect(rosterMigration).toContain("'reinvited', true")
   })
 })
+
+
+describe('meeting participant RPC authorization fails closed', () => {
+  it('treats a missing actor role as unauthorized in the invitation RPC', () => {
+    const inviteMigration = readFileSync(
+      resolve(root, 'supabase/migrations/20261117180000_meeting_invitation_evidence.sql'),
+      'utf8',
+    )
+    expect(inviteMigration).toContain("IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager')")
+  })
+
+  it('treats a missing actor role as unauthorized in the roster-sync RPC', () => {
+    expect(rosterMigration).toContain("IF COALESCE(v_actor_role, '') NOT IN ('owner', 'admin', 'manager')")
+  })
+})
