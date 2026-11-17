@@ -74,7 +74,7 @@ BEGIN
     INSERT INTO public.meeting_participant_events (meeting_id, participant_id, event_type, metadata)
     VALUES (p_meeting_id, v_participant_id, 'invited',
             jsonb_build_object('source', 'meeting_scheduler'));
-  ELSIF v_existing_status = 'removed' THEN
+  ELSIF v_existing_status NOT IN ('invited', 'joined') THEN
     UPDATE public.meeting_participants
        SET status = 'invited', invited_at = NOW(), left_at = NULL, updated_at = NOW()
      WHERE id = v_existing_id;
