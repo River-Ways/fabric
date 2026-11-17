@@ -1681,3 +1681,220 @@ REVOKE ALL ON FUNCTION public.create_capture(TEXT, TEXT, TEXT, UUID) FROM PUBLIC
 GRANT EXECUTE ON FUNCTION public.create_capture(TEXT, TEXT, TEXT, UUID) TO authenticated;
 REVOKE ALL ON FUNCTION public.finalize_recording(TEXT, INTEGER, BIGINT, UUID, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.finalize_recording(TEXT, INTEGER, BIGINT, UUID, UUID) TO authenticated;
+
+
+-- Leave decisions must update request state and the employee's balance in one
+-- transaction. The prior UI split these writes and passed the approver's staff
+-- ID as the balance target, so the request could be approved without updating
+-- the employee's balance. Resolve the approver in the target business and
+-- reject self-approval before touching either row.
+CREATE OR REPLACE FUNCTION public.approve_leave_request(
+  p_request_id UUID,
+  p_approved_by UUID,
+  p_comments TEXT DEFAULT NULL
+)
+RETURNS public.leave_requests
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $approve_leave_request$
+DECLARE
+  v_request public.leave_requests%ROWTYPE;
+  v_actor public.staff%ROWTYPE;
+  v_target_business_id UUID;
+  v_actor_count INTEGER;
+  v_balance_count INTEGER;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT lr.business_id, lr.staff_id
+    INTO v_target_business_id, v_request.staff_id
+  FROM public.leave_requests lr
+  WHERE lr.id = p_request_id;
+  IF NOT FOUND OR v_request.staff_id IS NULL THEN
+    RAISE EXCEPTION 'Leave request not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF v_target_business_id IS NULL THEN
+    SELECT s.business_id INTO v_target_business_id
+    FROM public.staff s WHERE s.id = v_request.staff_id;
+  END IF;
+  IF v_target_business_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.staff target
+    WHERE target.id = v_request.staff_id
+      AND target.business_id = v_target_business_id
+  ) THEN
+    RAISE EXCEPTION 'Leave request tenant mismatch' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
+  FOR UPDATE;
+
+  IF v_actor.role NOT IN ('owner', 'admin', 'manager')
+     OR p_approved_by IS DISTINCT FROM v_actor.id
+     OR v_request.staff_id = v_actor.id THEN
+    RAISE EXCEPTION 'Not authorized to approve this leave request' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.leave_requests lr
+  WHERE lr.id = p_request_id
+    AND COALESCE(lr.business_id, v_target_business_id) = v_target_business_id
+  FOR UPDATE;
+  IF v_request.id IS NULL OR v_request.status <> 'pending' THEN
+    RAISE EXCEPTION 'Only pending leave requests can be approved';
+  END IF;
+
+  UPDATE public.leave_requests
+  SET status = 'approved',
+      approved_by = v_actor.id,
+      approved_at = now(),
+      rejection_reason = p_comments,
+      updated_at = now()
+  WHERE id = p_request_id;
+
+  UPDATE public.leave_balances
+  SET used_days = used_days + v_request.total_days,
+      pending_days = greatest(pending_days - v_request.total_days, 0),
+      updated_at = now()
+  WHERE staff_id = v_request.staff_id
+    AND leave_type_id = v_request.leave_type_id
+    AND year = EXTRACT(YEAR FROM v_request.start_date)::INTEGER;
+  GET DIAGNOSTICS v_balance_count = ROW_COUNT;
+  IF v_balance_count <> 1 THEN
+    RAISE EXCEPTION 'Leave balance row is missing; approval rolled back';
+  END IF;
+
+  INSERT INTO public.leave_request_history(leave_request_id, action, actor_id, comment)
+  VALUES (p_request_id, 'approved', v_actor.id, p_comments);
+
+  RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
+END;
+$approve_leave_request$;
+
+CREATE OR REPLACE FUNCTION public.reject_leave_request(
+  p_request_id UUID,
+  p_rejected_by UUID,
+  p_reason TEXT
+)
+RETURNS public.leave_requests
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $reject_leave_request$
+DECLARE
+  v_request public.leave_requests%ROWTYPE;
+  v_actor public.staff%ROWTYPE;
+  v_target_business_id UUID;
+  v_actor_count INTEGER;
+  v_balance_count INTEGER;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF p_reason IS NULL OR length(btrim(p_reason)) = 0 THEN
+    RAISE EXCEPTION 'A rejection reason is required';
+  END IF;
+
+  SELECT lr.business_id, lr.staff_id
+    INTO v_target_business_id, v_request.staff_id
+  FROM public.leave_requests lr
+  WHERE lr.id = p_request_id;
+  IF NOT FOUND OR v_request.staff_id IS NULL THEN
+    RAISE EXCEPTION 'Leave request not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_target_business_id IS NULL THEN
+    SELECT s.business_id INTO v_target_business_id
+    FROM public.staff s WHERE s.id = v_request.staff_id;
+  END IF;
+  IF v_target_business_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.staff target
+    WHERE target.id = v_request.staff_id
+      AND target.business_id = v_target_business_id
+  ) THEN
+    RAISE EXCEPTION 'Leave request tenant mismatch' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT count(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true);
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target business' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
+  FOR UPDATE;
+  IF v_actor.role NOT IN ('owner', 'admin', 'manager')
+     OR p_rejected_by IS DISTINCT FROM v_actor.id
+     OR v_request.staff_id = v_actor.id THEN
+    RAISE EXCEPTION 'Not authorized to reject this leave request' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_request
+  FROM public.leave_requests lr
+  WHERE lr.id = p_request_id
+    AND COALESCE(lr.business_id, v_target_business_id) = v_target_business_id
+  FOR UPDATE;
+  IF v_request.id IS NULL OR v_request.status <> 'pending' THEN
+    RAISE EXCEPTION 'Only pending leave requests can be rejected';
+  END IF;
+
+  UPDATE public.leave_requests
+  SET status = 'rejected',
+      approved_by = v_actor.id,
+      approved_at = now(),
+      rejection_reason = p_reason,
+      updated_at = now()
+  WHERE id = p_request_id;
+
+  UPDATE public.leave_balances
+  SET pending_days = greatest(pending_days - v_request.total_days, 0),
+      updated_at = now()
+  WHERE staff_id = v_request.staff_id
+    AND leave_type_id = v_request.leave_type_id
+    AND year = EXTRACT(YEAR FROM v_request.start_date)::INTEGER;
+  GET DIAGNOSTICS v_balance_count = ROW_COUNT;
+  IF v_balance_count <> 1 THEN
+    RAISE EXCEPTION 'Leave balance row is missing; rejection rolled back';
+  END IF;
+
+  INSERT INTO public.leave_request_history(leave_request_id, action, actor_id, comment)
+  VALUES (p_request_id, 'rejected', v_actor.id, p_reason);
+
+  RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
+END;
+$reject_leave_request$;
+
+REVOKE ALL ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_leave_request(UUID, UUID, TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reject_leave_request(UUID, UUID, TEXT) TO authenticated;
+
+-- The old parameterized balance mutator has no remaining browser consumer.
+REVOKE ALL ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.update_leave_balance(UUID, UUID, NUMERIC, TEXT) TO service_role;
