@@ -156,6 +156,11 @@ def main() -> int:
         'background: #C6F36A !important',
         'color: #171D20 !important',
         ':not([data-theme="light"])',
+        '[class~="bg-white"]',
+        '[class~="text-black"]',
+        'prefers-color-scheme: dark',
+        'background-color: var(--av-surface-elevated) !important',
+        'outline-color: #C6F36A',
     ]
     for fragment in dark_theme_fragments:
         if fragment not in brand_css:
