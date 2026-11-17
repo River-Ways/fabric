@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const chat = readFileSync(resolve(root, 'src/pages/Chat.tsx'), 'utf8')
+const messageTaskMigration = readFileSync(
+  resolve(root, 'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql'),
+  'utf8',
+)
 
 describe('Chat mutations require the active business identity', () => {
   it('does not send a message when active staff is unresolved or belongs to another business', () => {
@@ -72,5 +76,26 @@ describe('Chat message-to-task conversion', () => {
   it('prevents conversion from stale or inaccessible workspace context', () => {
     expect(chat).toContain('selectedChannel.id !== message.channel_id')
     expect(chat).toContain('workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel')
+  })
+})
+
+
+describe('Message-to-task conversion preserves the task lifecycle and idempotency', () => {
+  it('serializes retries on the source message and enforces one link per message', () => {
+    expect(messageTaskMigration).toContain('FOR UPDATE OF m')
+    expect(messageTaskMigration).toContain('message_id uuid UNIQUE')
+    expect(messageTaskMigration).toContain('WHERE l.message_id = p_message_id')
+  })
+
+  it('creates a todo task and never writes a completed state', () => {
+    expect(messageTaskMigration).toContain("'todo'")
+    expect(messageTaskMigration).toContain("'medium'")
+    expect(messageTaskMigration).not.toContain("'done'")
+  })
+
+  it('keeps the idempotency table private and exposes only the validated RPC', () => {
+    expect(messageTaskMigration).toContain('ENABLE ROW LEVEL SECURITY')
+    expect(messageTaskMigration).toContain('REVOKE ALL ON TABLE public.message_task_links')
+    expect(messageTaskMigration).toContain('GRANT EXECUTE ON FUNCTION public.create_task_from_message')
   })
 })
