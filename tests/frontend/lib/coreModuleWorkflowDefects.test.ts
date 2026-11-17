@@ -519,3 +519,22 @@ describe('Sarah request controllers remain owned by their originating turn', () 
     expect(finalizer).not.toContain('inFlight.current = null\n')
   })
 })
+
+
+describe('Sarah retry and clear actions preserve conversation turn integrity', () => {
+  const sarahSource = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+
+  it('removes the failed assistant response and its matching user prompt before retrying', () => {
+    const retry = sarahSource.slice(sarahSource.indexOf('const retry = (index: number)'), sarahSource.indexOf('const clearConversation'))
+    expect(retry).toContain('if (i === index) return false')
+    expect(retry).toContain('if (i === index - 1 && message.role === \'user\') return false')
+    expect(retry).toContain('void ask(failed.question)')
+  })
+
+  it('aborts the active Sarah request when clearing the conversation', () => {
+    const clear = sarahSource.slice(sarahSource.indexOf('const clearConversation'), sarahSource.indexOf('const openObject'))
+    expect(clear).toContain('inFlight.current?.abort()')
+    expect(clear).toContain('setMessages([])')
+    expect(sarahSource).toContain('onClick={clearConversation}')
+  })
+})
