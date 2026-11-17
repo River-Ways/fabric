@@ -132,6 +132,7 @@ export default function LeaveManagementPage() {
         const { data: allRequests, error: approvalsError } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
+          .eq('business_id', staff.business_id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
         if (approvalsError) throw approvalsError
@@ -145,6 +146,8 @@ export default function LeaveManagementPage() {
           requester: req.staff,
         }))
         setPendingApprovals(pending)
+      } else {
+        setPendingApprovals([])
       }
     } catch (e) {
       console.error('Failed to load leave data:', e)
