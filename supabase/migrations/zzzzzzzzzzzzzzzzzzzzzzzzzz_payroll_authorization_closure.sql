@@ -1464,3 +1464,13 @@ BEGIN
   END LOOP;
 END
 $lock_internal_hr_tables$;
+
+
+-- Pin search_path on legacy SECURITY DEFINER role-switching RPCs before
+-- removing direct access to staff_secondary_roles.
+ALTER FUNCTION public.get_staff_roles(uuid)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.set_active_role(uuid, text)
+  SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION public.clear_active_role(uuid)
+  SET search_path = pg_catalog, public, pg_temp;
