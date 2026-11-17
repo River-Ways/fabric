@@ -27,6 +27,8 @@ DROP POLICY IF EXISTS "Allow all on businesses" ON businesses;
 DROP POLICY IF EXISTS "Users see own business" ON businesses;
 DROP POLICY IF EXISTS "Authenticated users can create businesses" ON businesses;
 DROP POLICY IF EXISTS "Businesses insert" ON businesses;
+DROP POLICY IF EXISTS "businesses_own_select" ON businesses;
+DROP POLICY IF EXISTS "businesses_own_update" ON businesses;
 
 -- Users can see the business they belong to
 CREATE POLICY "businesses_own_select"
@@ -54,6 +56,9 @@ DROP POLICY IF EXISTS "Staff see same business" ON staff;
 DROP POLICY IF EXISTS "Owners/managers can manage staff" ON staff;
 DROP POLICY IF EXISTS "Authenticated users can create staff" ON staff;
 DROP POLICY IF EXISTS "Staff insert" ON staff;
+DROP POLICY IF EXISTS "staff_business_select" ON staff;
+DROP POLICY IF EXISTS "staff_self_update" ON staff;
+DROP POLICY IF EXISTS "staff_admin_manage" ON staff;
 DROP POLICY IF EXISTS "staff_update_own_profile" ON staff;
 DROP POLICY IF EXISTS "staff_read_own_profile" ON staff;
 
@@ -93,6 +98,9 @@ DROP POLICY IF EXISTS "Allow all on branding" ON business_branding;
 DROP POLICY IF EXISTS "Allow all on business_branding" ON business_branding;
 DROP POLICY IF EXISTS "Authenticated users can create branding" ON business_branding;
 DROP POLICY IF EXISTS "Branding insert" ON business_branding;
+DROP POLICY IF EXISTS "branding_business_select" ON business_branding;
+DROP POLICY IF EXISTS "branding_business_update" ON business_branding;
+DROP POLICY IF EXISTS "branding_business_insert" ON business_branding;
 
 -- Users can see their own business branding
 CREATE POLICY "branding_business_select"
