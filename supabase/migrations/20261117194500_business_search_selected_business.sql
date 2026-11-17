@@ -1,7 +1,7 @@
 -- Sarah and other consumers can search an explicitly selected subsidiary.
 -- The requested business is validated against the same server-side access RPC
 -- used by BusinessContext; callers cannot select an arbitrary tenant.
-DROP FUNCTION IF EXISTS public.business_search(TEXT, TEXT[], INT, UUID);
+DROP FUNCTION IF EXISTS public.business_search(TEXT, TEXT[], INT);
 
 CREATE FUNCTION public.business_search(
   p_query TEXT,
