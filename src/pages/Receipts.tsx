@@ -65,27 +65,17 @@ export default function Receipts() {
     load()
   }, [staff?.business_id, load])
 
-  const handleFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      showToast('Please upload a receipt image (jpg, png, webp).', 'error')
-      return
-    }
+  const processReceipt = async (receiptId: string, storagePath: string) => {
     setProcessing(true)
     try {
-      setProcessingStep('Preparing upload…')
-      const up = await createReceiptUploadPath(file.name)
-      if (!up) { showToast('Could not prepare the upload.', 'error'); return }
-
-      setProcessingStep('Uploading…')
-      const { error: upErr } = await supabase.storage
-        .from('receipts')
-        .upload(up.storagePath, file, { contentType: file.type })
-      if (upErr) { showToast('Upload failed: ' + upErr.message, 'error'); return }
-
+      setProcessingStep('Downloading the malware-cleared receipt…')
+      const { data: file, error: downloadError } = await supabase.storage.from('receipts').download(storagePath)
+      if (downloadError || !file) {
+        showToast('The receipt is not available for processing yet.', 'error')
+        return
+      }
       setProcessingStep('Reading the receipt…')
       const { createWorker } = await import('tesseract.js')
-      // Fully self-hosted: worker script, wasm core, and language data are
-      // vendored under /public/tesseract — no CDN fetch at runtime.
       const worker = await createWorker('eng', 1, {
         workerPath: '/tesseract/worker.min.js',
         corePath: '/tesseract',
@@ -96,31 +86,55 @@ export default function Receipts() {
         const { data } = await worker.recognize(file)
         const parsed = parseReceiptText(data.text || '')
         setDraft(parsed)
-        setDraftReceiptId(up.receiptId)
+        setDraftReceiptId(receiptId)
         setProcessingStep('Saving extraction…')
-        const ok = await finalizeReceiptExtraction(up.receiptId, data.text || '', {
-          vendor: parsed.vendor,
-          receipt_number: parsed.receipt_number,
-          receipt_date: parsed.receipt_date,
-          currency: parsed.currency,
-          subtotal: parsed.subtotal,
-          tax: parsed.tax,
-          discount: parsed.discount,
-          total: parsed.total,
-          payment_method: parsed.payment_method,
-          category: parsed.category,
-          expense_account: parsed.expense_account,
-          line_items: parsed.line_items,
-          field_confidence: parsed.field_confidence,
+        const ok = await finalizeReceiptExtraction(receiptId, data.text || '', {
+          vendor: parsed.vendor, receipt_number: parsed.receipt_number,
+          receipt_date: parsed.receipt_date, currency: parsed.currency,
+          subtotal: parsed.subtotal, tax: parsed.tax, discount: parsed.discount,
+          total: parsed.total, payment_method: parsed.payment_method,
+          category: parsed.category, expense_account: parsed.expense_account,
+          line_items: parsed.line_items, field_confidence: parsed.field_confidence,
           overall_confidence: parsed.overall_confidence,
         })
-        if (!ok) showToast('Extraction saved locally but could not be stored.', 'error')
+        if (!ok) {
+          setDraft(null)
+          setDraftReceiptId(null)
+          showToast('The malware-cleared file could not be saved for review.', 'error')
+        } else {
+          showToast('Receipt ready for your review.', 'success')
+        }
       } finally {
         await worker.terminate()
       }
+      await load()
     } catch (e) {
       console.error('[receipts] process failed:', e)
       showToast('Could not read that image. Try a clearer photo.', 'error')
+    } finally {
+      setProcessing(false)
+      setProcessingStep('')
+    }
+  }
+
+  const handleFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showToast('Please upload a receipt image (jpg, png, webp).', 'error')
+      return
+    }
+    setProcessing(true)
+    try {
+      setProcessingStep('Preparing upload…')
+      const up = await createReceiptUploadPath(file.name)
+      if (!up) { showToast('Could not prepare the upload.', 'error'); return }
+      setProcessingStep('Uploading to quarantine…')
+      const { error: upErr } = await supabase.storage.from('receipts').upload(up.storagePath, file, { contentType: file.type })
+      if (upErr) { showToast('Upload failed: ' + upErr.message, 'error'); return }
+      showToast('Receipt uploaded. OCR and preview unlock after the security scan.', 'success')
+      await load()
+    } catch (e) {
+      console.error('[receipts] upload failed:', e)
+      showToast('Could not upload that image. Please try again.', 'error')
     } finally {
       setProcessing(false)
       setProcessingStep('')
@@ -176,8 +190,8 @@ export default function Receipts() {
     await load()
   }
 
-  const viewOriginal = async (path: string) => {
-    const url = await receiptSignedUrl(path)
+  const viewOriginal = async (receiptId: string) => {
+    const url = await receiptSignedUrl(receiptId)
     if (url) window.open(url, '_blank', 'noopener')
     else showToast('Could not open the original image.', 'error')
   }
@@ -365,8 +379,9 @@ export default function Receipts() {
                     {r.overall_confidence != null && ` · ${Math.round(r.overall_confidence * 100)}% confidence`}
                   </p>
                 </div>
-                <span className={`text-[10px] px-2 py-1 rounded-full capitalize ${STATUS_STYLE[r.status] || ''}`}>{r.status}</span>
-                <button onClick={() => viewOriginal(r.storage_path)} title="View original"
+                <span className="text-[10px] px-2 py-1 rounded-full capitalize bg-[var(--av-surface-2)] text-[var(--av-text-muted)]">{r.scan_status === 'pending' || r.scan_status === 'scanning' ? 'Security scan pending' : r.scan_status === 'error' ? 'Scan retry needed' : r.scan_status === 'infected' ? 'Blocked: infected' : r.status}</span>
+                {r.scan_status === 'clean' && r.status === 'uploaded' && <button onClick={() => void processReceipt(r.id, r.storage_path)} disabled={processing} className="text-xs font-medium text-[var(--av-primary)] disabled:opacity-50">Process</button>}
+                <button onClick={() => viewOriginal(r.id)} disabled={r.scan_status !== 'clean'} title={r.scan_status === 'clean' ? 'View original' : 'Available after a clean security scan'}
                   className="p-1.5 rounded-lg text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]">
                   <Eye size={15} />
                 </button>
