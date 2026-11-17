@@ -109,9 +109,7 @@ BEGIN
   -- Bank account details must not be selectable by browser roles. The
   -- payroll UI does not currently consume these fields; service-role payment
   -- processing remains outside the authenticated browser grant.
-  IF has_column_privilege('public', 'public.payroll_items', 'bank_name', 'SELECT')
-     OR has_column_privilege('public', 'public.payroll_items', 'account_number', 'SELECT')
-     OR has_column_privilege('anon', 'public.payroll_items', 'bank_name', 'SELECT')
+  IF has_column_privilege('anon', 'public.payroll_items', 'bank_name', 'SELECT')
      OR has_column_privilege('anon', 'public.payroll_items', 'account_number', 'SELECT')
      OR has_column_privilege('authenticated', 'public.payroll_items', 'bank_name', 'SELECT')
      OR has_column_privilege('authenticated', 'public.payroll_items', 'account_number', 'SELECT') THEN
@@ -119,6 +117,27 @@ BEGIN
   END IF;
   IF NOT has_column_privilege('authenticated', 'public.payroll_items', 'net_salary', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL: authenticated payroll viewers lost access to net_salary';
+  END IF;
+
+  -- Unused legacy loan tables are not exposed to browser roles. A broad
+  -- PUBLIC grant would also be reflected in these role-specific checks.
+  IF has_table_privilege('anon', 'public.loans', 'SELECT')
+     OR has_table_privilege('anon', 'public.loans', 'INSERT')
+     OR has_table_privilege('anon', 'public.loans', 'UPDATE')
+     OR has_table_privilege('anon', 'public.loans', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.loans', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.loans', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.loans', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.loans', 'DELETE')
+     OR has_table_privilege('anon', 'public.loan_repayments', 'SELECT')
+     OR has_table_privilege('anon', 'public.loan_repayments', 'INSERT')
+     OR has_table_privilege('anon', 'public.loan_repayments', 'UPDATE')
+     OR has_table_privilege('anon', 'public.loan_repayments', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.loan_repayments', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.loan_repayments', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.loan_repayments', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.loan_repayments', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: browser roles retain access to internal loan tables';
   END IF;
 
   RAISE NOTICE 'PASS: payroll RLS is command-specific and role-gated';
