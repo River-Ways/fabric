@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS ai_agents (
 );
 
 ALTER TABLE ai_agents ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ai_agents_viewable ON ai_agents;
 CREATE POLICY ai_agents_viewable ON ai_agents FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY ai_agents_managing ON ai_agents FOR ALL

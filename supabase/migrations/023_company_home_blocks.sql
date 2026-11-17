@@ -2,7 +2,7 @@
 -- Enables businesses to create/edit a customizable company home page
 
 -- Main table for home page content blocks
-CREATE TABLE company_home_blocks (
+CREATE TABLE IF NOT EXISTS company_home_blocks (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   block_type TEXT NOT NULL CHECK (block_type IN (
@@ -34,9 +34,9 @@ CREATE TABLE company_home_blocks (
 );
 
 -- Index for efficient queries
-CREATE INDEX idx_company_home_blocks_business ON company_home_blocks(business_id);
-CREATE INDEX idx_company_home_blocks_order ON company_home_blocks(business_id, "order");
-CREATE INDEX idx_company_home_blocks_published ON company_home_blocks(business_id, published);
+CREATE INDEX IF NOT EXISTS idx_company_home_blocks_business ON company_home_blocks(business_id);
+CREATE INDEX IF NOT EXISTS idx_company_home_blocks_order ON company_home_blocks(business_id, "order");
+CREATE INDEX IF NOT EXISTS idx_company_home_blocks_published ON company_home_blocks(business_id, published);
 
 -- RLS Policies
 ALTER TABLE company_home_blocks ENABLE ROW LEVEL SECURITY;
@@ -87,7 +87,7 @@ CREATE POLICY "Delete blocks" ON company_home_blocks
   );
 
 -- Comments on announcements
-CREATE TABLE home_block_comments (
+CREATE TABLE IF NOT EXISTS home_block_comments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   block_id UUID NOT NULL REFERENCES company_home_blocks(id) ON DELETE CASCADE,
   staff_id UUID NOT NULL REFERENCES staff(id),
@@ -126,7 +126,7 @@ CREATE POLICY "Delete own comments" ON home_block_comments
   FOR DELETE USING (staff_id = auth.uid());
 
 -- Reactions on announcements
-CREATE TABLE home_block_reactions (
+CREATE TABLE IF NOT EXISTS home_block_reactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   block_id UUID NOT NULL REFERENCES company_home_blocks(id) ON DELETE CASCADE,
   staff_id UUID NOT NULL REFERENCES staff(id),
@@ -166,10 +166,12 @@ CREATE POLICY "Update own reactions" ON home_block_reactions
   FOR UPDATE USING (staff_id = auth.uid());
 
 -- Trigger to update updated_at
+DROP TRIGGER IF EXISTS update_company_home_blocks_updated_at ON company_home_blocks;
 CREATE TRIGGER update_company_home_blocks_updated_at
   BEFORE UPDATE ON company_home_blocks
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_home_block_comments_updated_at ON home_block_comments;
 CREATE TRIGGER update_home_block_comments_updated_at
   BEFORE UPDATE ON home_block_comments
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -745,9 +747,15 @@ ON CONFLICT DO NOTHING;
 -- ============================================
 -- UPDATED_AT TRIGGERS
 -- ============================================
+DROP TRIGGER IF EXISTS reporting_structure_updated_at ON reporting_structure;
 CREATE TRIGGER reporting_structure_updated_at BEFORE UPDATE ON reporting_structure FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS organogram_nodes_updated_at ON organogram_nodes;
 CREATE TRIGGER organogram_nodes_updated_at BEFORE UPDATE ON organogram_nodes FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS reporting_channels_updated_at ON reporting_channels;
 CREATE TRIGGER reporting_channels_updated_at BEFORE UPDATE ON reporting_channels FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS escalation_paths_updated_at ON escalation_paths;
 CREATE TRIGGER escalation_paths_updated_at BEFORE UPDATE ON escalation_paths FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS performance_reviews_updated_at ON performance_reviews;
 CREATE TRIGGER performance_reviews_updated_at BEFORE UPDATE ON performance_reviews FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+DROP TRIGGER IF EXISTS departments_updated_at ON departments;
 CREATE TRIGGER departments_updated_at BEFORE UPDATE ON departments FOR EACH ROW EXECUTE FUNCTION update_updated_at();

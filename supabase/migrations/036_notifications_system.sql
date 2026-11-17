@@ -4,7 +4,7 @@
 -- ============================================
 
 -- Notification categories
-CREATE TYPE notification_category AS ENUM (
+DO $$ BEGIN CREATE TYPE notification_category AS ENUM (
   'onboarding',      -- Welcome, first steps
   'task',           -- Task completion, assignments
   'payment',        -- Payment success, subscription
@@ -12,14 +12,14 @@ CREATE TYPE notification_category AS ENUM (
   'marketing',      -- Feature highlights, tips
   'social',         -- Team activity, mentions
   'system'          -- Security, account updates
-);
+); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- Notification channels
-CREATE TYPE notification_channel AS ENUM (
+DO $$ BEGIN CREATE TYPE notification_channel AS ENUM (
   'in_app',         -- In-application notifications
   'email',          -- Email notifications
   'both'            -- Both channels
-);
+); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- Notifications table
 CREATE TABLE IF NOT EXISTS notifications (
@@ -386,10 +386,12 @@ CREATE POLICY "Authenticated users can view templates"
 -- ============================================
 -- Triggers
 -- ============================================
+DROP TRIGGER IF EXISTS update_notification_preferences_updated_at ON notification_preferences;
 CREATE TRIGGER update_notification_preferences_updated_at
   BEFORE UPDATE ON notification_preferences
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_notification_templates_updated_at ON notification_templates;
 CREATE TRIGGER update_notification_templates_updated_at
   BEFORE UPDATE ON notification_templates
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

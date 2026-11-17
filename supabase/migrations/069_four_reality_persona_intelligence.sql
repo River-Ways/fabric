@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS four_reality_assessments (
 );
 
 ALTER TABLE four_reality_assessments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS four_reality_viewable ON four_reality_assessments;
 CREATE POLICY four_reality_viewable ON four_reality_assessments FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY four_reality_managing ON four_reality_assessments FOR ALL

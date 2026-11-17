@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS public.property_owners (
 );
 ALTER TABLE public.property_owners ENABLE ROW LEVEL SECURITY;
 -- Business staff manage owners within their tenancy.
+DROP POLICY IF EXISTS "owners_business_all" ON public.property_owners;
 CREATE POLICY "owners_business_all" ON public.property_owners
   FOR ALL USING (business_id = (SELECT business_id FROM public.get_current_staff()))
   WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));

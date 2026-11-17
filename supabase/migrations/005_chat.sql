@@ -85,6 +85,7 @@ CREATE POLICY "Channels visible to business"
   );
 
 -- Channels: can create if in same business
+DROP POLICY IF EXISTS "Channels create" ON channels;
 CREATE POLICY "Channels create"
   ON channels FOR INSERT
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));

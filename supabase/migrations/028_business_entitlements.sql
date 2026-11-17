@@ -152,6 +152,7 @@ CREATE POLICY "Admins can manage business entitlements"
   );
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_business_entitlements_updated_at ON business_entitlements;
 CREATE TRIGGER update_business_entitlements_updated_at
   BEFORE UPDATE ON business_entitlements
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

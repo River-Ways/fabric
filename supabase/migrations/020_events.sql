@@ -280,6 +280,7 @@ ALTER TABLE event_emails ENABLE ROW LEVEL SECURITY;
 ALTER TABLE event_analytics ENABLE ROW LEVEL SECURITY;
 
 -- Event types
+DROP POLICY IF EXISTS "Event types view" ON event_types;
 CREATE POLICY "Event types view"
   ON event_types FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

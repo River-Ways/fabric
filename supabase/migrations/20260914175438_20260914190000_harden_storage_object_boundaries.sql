@@ -10,6 +10,7 @@ DROP POLICY IF EXISTS "documents_insert_auth" ON storage.objects;
 DROP POLICY IF EXISTS "documents_update_auth" ON storage.objects;
 DROP POLICY IF EXISTS "documents_delete_auth" ON storage.objects;
 
+DROP POLICY IF EXISTS "documents_business_read" ON storage.objects;
 CREATE POLICY "documents_business_read" ON storage.objects
   FOR SELECT TO authenticated
   USING (

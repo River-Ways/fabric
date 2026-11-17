@@ -555,6 +555,11 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- get_events_in_range function
+-- On replay the later tenant-guards closure has already installed a canonical
+-- TABLE return shape. This migration's legacy shape differs, so CREATE OR
+-- REPLACE cannot replace it. Drop the intermediate signature; the final
+-- tenant-guards closure below the migration chain recreates the canonical RPC.
+DROP FUNCTION IF EXISTS public.get_events_in_range(uuid, timestamptz, timestamptz);
 CREATE OR REPLACE FUNCTION get_events_in_range(
   p_business_id UUID,
   p_start_date TIMESTAMPTZ,

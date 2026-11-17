@@ -317,6 +317,7 @@ ALTER TABLE qc_reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE calibration_records ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
+DROP POLICY IF EXISTS "Staff access sales_targets" ON sales_targets;
 CREATE POLICY "Staff access sales_targets" ON sales_targets FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 CREATE POLICY "Staff access commission_rules" ON commission_rules FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 CREATE POLICY "Staff access staff_commissions" ON staff_commissions FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));

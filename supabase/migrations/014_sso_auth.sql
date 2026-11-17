@@ -123,6 +123,7 @@ ALTER TABLE sso_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sso_audit_log ENABLE ROW LEVEL SECURITY;
 
 -- SSO Providers: viewable by all (for login selection)
+DROP POLICY IF EXISTS "SSO Providers view" ON sso_providers;
 CREATE POLICY "SSO Providers view"
   ON sso_providers FOR SELECT
   USING (is_enabled = TRUE);

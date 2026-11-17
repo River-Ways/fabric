@@ -135,6 +135,7 @@ CREATE POLICY "Branding update"
   USING (business_id IN (SELECT business_id FROM get_current_staff() WHERE role IN ('owner', 'manager')));
 
 -- Custom Domains: business owner can manage
+DROP POLICY IF EXISTS "Domains view" ON custom_domains;
 CREATE POLICY "Domains view"
   ON custom_domains FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

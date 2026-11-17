@@ -508,6 +508,7 @@ ALTER TABLE cost_centers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cost_allocations ENABLE ROW LEVEL SECURITY;
 
 -- RLS policies (staff can only access their business's data)
+DROP POLICY IF EXISTS "Staff can access their business branches" ON branches;
 CREATE POLICY "Staff can access their business branches" ON branches
   FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 

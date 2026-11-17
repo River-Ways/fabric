@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS task_comments (
 CREATE INDEX IF NOT EXISTS idx_task_comments_task_id ON task_comments(task_id);
 
 ALTER TABLE task_comments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "task_comments same business read" ON task_comments;
 CREATE POLICY "task_comments same business read"
   ON task_comments FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

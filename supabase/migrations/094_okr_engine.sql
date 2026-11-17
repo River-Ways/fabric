@@ -85,6 +85,7 @@ CREATE INDEX IF NOT EXISTS idx_kr_business ON key_results(business_id);
 CREATE INDEX IF NOT EXISTS idx_kr_objective ON key_results(objective_id);
 
 -- updated_at trigger (uses the helper from 007).
+DROP TRIGGER IF EXISTS key_results_updated_at ON key_results;
 CREATE TRIGGER key_results_updated_at
   BEFORE UPDATE ON key_results
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();

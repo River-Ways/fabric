@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS self_audit_findings (
 );
 
 ALTER TABLE self_audit_findings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS audit_viewable ON self_audit_findings;
 CREATE POLICY audit_viewable ON self_audit_findings FOR SELECT
   USING (business_id IN (SELECT id FROM businesses));
 CREATE POLICY audit_managing ON self_audit_findings FOR ALL

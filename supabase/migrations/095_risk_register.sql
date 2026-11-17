@@ -62,9 +62,11 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS business_risks_before_insert ON business_risks;
 CREATE TRIGGER business_risks_before_insert
   BEFORE INSERT ON business_risks
   FOR EACH ROW EXECUTE FUNCTION br_set_risk_score();
+DROP TRIGGER IF EXISTS business_risks_before_update ON business_risks;
 CREATE TRIGGER business_risks_before_update
   BEFORE UPDATE ON business_risks
   FOR EACH ROW EXECUTE FUNCTION br_set_risk_score();

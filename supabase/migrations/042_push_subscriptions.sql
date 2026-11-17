@@ -15,8 +15,8 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 
 -- Indexes
-CREATE INDEX idx_push_subscriptions_user ON push_subscriptions(user_id);
-CREATE INDEX idx_push_subscriptions_endpoint ON push_subscriptions(endpoint);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_endpoint ON push_subscriptions(endpoint);
 
 -- RLS
 ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;
@@ -27,6 +27,7 @@ CREATE POLICY "Users can manage own subscriptions"
   USING (user_id = auth.uid());
 
 -- Trigger for updated_at
+DROP TRIGGER IF EXISTS update_push_subscriptions_updated_at ON push_subscriptions;
 CREATE TRIGGER update_push_subscriptions_updated_at
   BEFORE UPDATE ON push_subscriptions
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -245,6 +246,7 @@ CREATE POLICY "Service role can manage invoices"
 -- Triggers
 -- ============================================
 
+DROP TRIGGER IF EXISTS update_business_subscriptions_updated_at ON business_subscriptions;
 CREATE TRIGGER update_business_subscriptions_updated_at
   BEFORE UPDATE ON business_subscriptions
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

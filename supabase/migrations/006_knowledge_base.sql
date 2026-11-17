@@ -101,6 +101,7 @@ ALTER TABLE kb_page_comments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE kb_templates ENABLE ROW LEVEL SECURITY;
 
 -- Spaces: visible to all in business
+DROP POLICY IF EXISTS "Spaces visible to business" ON kb_spaces;
 CREATE POLICY "Spaces visible to business"
   ON kb_spaces FOR SELECT
   USING (business_id IN (SELECT business_id FROM get_current_staff()));

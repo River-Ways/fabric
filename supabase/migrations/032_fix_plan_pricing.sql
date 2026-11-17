@@ -292,6 +292,7 @@ ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS business_id UUID;
 ALTER TABLE recruitment_stages ADD COLUMN IF NOT EXISTS business_id UUID;
 
 -- RLS Policies
+DROP POLICY IF EXISTS "Staff access leave_types" ON leave_types;
 CREATE POLICY "Staff access leave_types" ON leave_types FOR ALL USING (business_id IN (SELECT business_id FROM staff WHERE user_id = auth.uid()));
 CREATE POLICY "Staff access own leave_balances" ON leave_balances FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));
 CREATE POLICY "Staff access own leave_requests" ON leave_requests FOR ALL USING (staff_id IN (SELECT id FROM staff WHERE user_id = auth.uid()));

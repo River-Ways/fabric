@@ -59,8 +59,8 @@ CREATE TABLE IF NOT EXISTS teams (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_teams_business ON teams(business_id);
-CREATE INDEX idx_teams_department ON teams(department_id);
+CREATE INDEX IF NOT EXISTS idx_teams_business ON teams(business_id);
+CREATE INDEX IF NOT EXISTS idx_teams_department ON teams(department_id);
 
 -- Positions/Job Titles
 CREATE TABLE IF NOT EXISTS positions (
@@ -77,8 +77,8 @@ CREATE TABLE IF NOT EXISTS positions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_positions_business ON positions(business_id);
-CREATE INDEX idx_positions_department ON positions(department_id);
+CREATE INDEX IF NOT EXISTS idx_positions_business ON positions(business_id);
+CREATE INDEX IF NOT EXISTS idx_positions_department ON positions(department_id);
 
 -- Staff Assignments (Department/Team/Position)
 CREATE TABLE IF NOT EXISTS staff_assignments (
@@ -97,9 +97,9 @@ CREATE TABLE IF NOT EXISTS staff_assignments (
   UNIQUE(staff_id, department_id, team_id, is_primary)
 );
 
-CREATE INDEX idx_assignments_staff ON staff_assignments(staff_id);
-CREATE INDEX idx_assignments_dept ON staff_assignments(department_id);
-CREATE INDEX idx_assignments_team ON staff_assignments(team_id);
+CREATE INDEX IF NOT EXISTS idx_assignments_staff ON staff_assignments(staff_id);
+CREATE INDEX IF NOT EXISTS idx_assignments_dept ON staff_assignments(department_id);
+CREATE INDEX IF NOT EXISTS idx_assignments_team ON staff_assignments(team_id);
 
 -- ============================================
 -- PART 2: LEAVE MANAGEMENT
@@ -141,8 +141,8 @@ CREATE TABLE IF NOT EXISTS leave_balances (
   UNIQUE(staff_id, leave_type_id, year)
 );
 
-CREATE INDEX idx_balances_staff ON leave_balances(staff_id);
-CREATE INDEX idx_balances_year ON leave_balances(year);
+CREATE INDEX IF NOT EXISTS idx_balances_staff ON leave_balances(staff_id);
+CREATE INDEX IF NOT EXISTS idx_balances_year ON leave_balances(year);
 
 -- Leave Requests
 CREATE TABLE IF NOT EXISTS leave_requests (
@@ -177,9 +177,9 @@ CREATE TABLE IF NOT EXISTS leave_requests (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_leave_staff ON leave_requests(staff_id);
-CREATE INDEX idx_leave_dates ON leave_requests(start_date, end_date);
-CREATE INDEX idx_leave_status ON leave_requests(status);
+CREATE INDEX IF NOT EXISTS idx_leave_staff ON leave_requests(staff_id);
+CREATE INDEX IF NOT EXISTS idx_leave_dates ON leave_requests(start_date, end_date);
+CREATE INDEX IF NOT EXISTS idx_leave_status ON leave_requests(status);
 
 -- Leave Request History
 CREATE TABLE IF NOT EXISTS leave_request_history (
@@ -216,7 +216,7 @@ CREATE TABLE IF NOT EXISTS approval_templates (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_approval_templates_entity ON approval_templates(entity_type);
+CREATE INDEX IF NOT EXISTS idx_approval_templates_entity ON approval_templates(entity_type);
 
 -- Active Approvals
 CREATE TABLE IF NOT EXISTS approvals (
@@ -245,9 +245,9 @@ CREATE TABLE IF NOT EXISTS approvals (
   UNIQUE(entity_type, entity_id)
 );
 
-CREATE INDEX idx_approvals_entity ON approvals(entity_type, entity_id);
-CREATE INDEX idx_approvals_status ON approvals(status);
-CREATE INDEX idx_approvals_requester ON approvals(requester_id);
+CREATE INDEX IF NOT EXISTS idx_approvals_entity ON approvals(entity_type, entity_id);
+CREATE INDEX IF NOT EXISTS idx_approvals_status ON approvals(status);
+CREATE INDEX IF NOT EXISTS idx_approvals_requester ON approvals(requester_id);
 
 -- Approval Actions (Each step's action)
 CREATE TABLE IF NOT EXISTS approval_actions (
@@ -271,7 +271,7 @@ CREATE TABLE IF NOT EXISTS approval_actions (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_actions_approval ON approval_actions(approval_id);
+CREATE INDEX IF NOT EXISTS idx_actions_approval ON approval_actions(approval_id);
 
 -- Escalation Rules
 CREATE TABLE IF NOT EXISTS escalation_rules (
@@ -304,7 +304,7 @@ CREATE TABLE IF NOT EXISTS cost_centers (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_cost_centers_business ON cost_centers(business_id);
+CREATE INDEX IF NOT EXISTS idx_cost_centers_business ON cost_centers(business_id);
 
 -- Budgets
 CREATE TABLE IF NOT EXISTS budgets (
@@ -333,8 +333,8 @@ CREATE TABLE IF NOT EXISTS budgets (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_budgets_business ON budgets(business_id);
-CREATE INDEX idx_budgets_fiscal ON budgets(fiscal_year);
+CREATE INDEX IF NOT EXISTS idx_budgets_business ON budgets(business_id);
+CREATE INDEX IF NOT EXISTS idx_budgets_fiscal ON budgets(fiscal_year);
 
 -- Budget Allocations
 CREATE TABLE IF NOT EXISTS budget_allocations (
@@ -406,9 +406,9 @@ CREATE TABLE IF NOT EXISTS expense_claims (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_expense_staff ON expense_claims(staff_id);
-CREATE INDEX idx_expense_status ON expense_claims(status);
-CREATE INDEX idx_expense_date ON expense_claims(expense_date);
+CREATE INDEX IF NOT EXISTS idx_expense_staff ON expense_claims(staff_id);
+CREATE INDEX IF NOT EXISTS idx_expense_status ON expense_claims(status);
+CREATE INDEX IF NOT EXISTS idx_expense_date ON expense_claims(expense_date);
 
 -- ============================================
 -- PART 5: ASSET MANAGEMENT
@@ -647,7 +647,7 @@ CREATE TABLE IF NOT EXISTS email_templates (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_email_templates_category ON email_templates(category);
+CREATE INDEX IF NOT EXISTS idx_email_templates_category ON email_templates(category);
 
 -- Email Template Variables (for common templates)
 CREATE TABLE IF NOT EXISTS email_variables (
@@ -704,9 +704,9 @@ CREATE TABLE IF NOT EXISTS resources (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_resources_business ON resources(business_id);
-CREATE INDEX idx_resources_type ON resources(type);
-CREATE INDEX idx_resources_active ON resources(is_active);
+CREATE INDEX IF NOT EXISTS idx_resources_business ON resources(business_id);
+CREATE INDEX IF NOT EXISTS idx_resources_type ON resources(type);
+CREATE INDEX IF NOT EXISTS idx_resources_active ON resources(is_active);
 
 -- Resource Availability Rules
 CREATE TABLE IF NOT EXISTS resource_availability (
@@ -758,9 +758,9 @@ CREATE TABLE IF NOT EXISTS resource_bookings (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_bookings_resource ON resource_bookings(resource_id);
-CREATE INDEX idx_bookings_time ON resource_bookings(start_time, end_time);
-CREATE INDEX idx_bookings_status ON resource_bookings(status);
+CREATE INDEX IF NOT EXISTS idx_bookings_resource ON resource_bookings(resource_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_time ON resource_bookings(start_time, end_time);
+CREATE INDEX IF NOT EXISTS idx_bookings_status ON resource_bookings(status);
 
 -- Booking Conflicts (for conflict detection)
 CREATE TABLE IF NOT EXISTS booking_conflicts (
@@ -856,9 +856,9 @@ CREATE TABLE IF NOT EXISTS attendance_records (
   UNIQUE(staff_id, date)
 );
 
-CREATE INDEX idx_attendance_staff ON attendance_records(staff_id);
-CREATE INDEX idx_attendance_date ON attendance_records(date);
-CREATE INDEX idx_attendance_status ON attendance_records(status);
+CREATE INDEX IF NOT EXISTS idx_attendance_staff ON attendance_records(staff_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance_records(date);
+CREATE INDEX IF NOT EXISTS idx_attendance_status ON attendance_records(status);
 
 -- Attendance Summary (Monthly)
 CREATE TABLE IF NOT EXISTS attendance_summary (
@@ -892,8 +892,8 @@ CREATE TABLE IF NOT EXISTS attendance_summary (
   UNIQUE(staff_id, year, month)
 );
 
-CREATE INDEX idx_attendance_summary_staff ON attendance_summary(staff_id);
-CREATE INDEX idx_attendance_summary_period ON attendance_summary(year, month);
+CREATE INDEX IF NOT EXISTS idx_attendance_summary_staff ON attendance_summary(staff_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_summary_period ON attendance_summary(year, month);
 
 -- ============================================
 -- HELPER FUNCTIONS & TRIGGERS
@@ -909,19 +909,33 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Create triggers for updated_at
+DROP TRIGGER IF EXISTS update_departments_updated_at ON departments;
 CREATE TRIGGER update_departments_updated_at BEFORE UPDATE ON departments FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_teams_updated_at ON teams;
 CREATE TRIGGER update_teams_updated_at BEFORE UPDATE ON teams FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_leave_balances_updated_at ON leave_balances;
 CREATE TRIGGER update_leave_balances_updated_at BEFORE UPDATE ON leave_balances FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_leave_requests_updated_at ON leave_requests;
 CREATE TRIGGER update_leave_requests_updated_at BEFORE UPDATE ON leave_requests FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_approvals_updated_at ON approvals;
 CREATE TRIGGER update_approvals_updated_at BEFORE UPDATE ON approvals FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_budgets_updated_at ON budgets;
 CREATE TRIGGER update_budgets_updated_at BEFORE UPDATE ON budgets FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_expense_claims_updated_at ON expense_claims;
 CREATE TRIGGER update_expense_claims_updated_at BEFORE UPDATE ON expense_claims FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_assets_updated_at ON assets;
 CREATE TRIGGER update_assets_updated_at BEFORE UPDATE ON assets FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_maintenance_records_updated_at ON maintenance_records;
 CREATE TRIGGER update_maintenance_records_updated_at BEFORE UPDATE ON maintenance_records FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_announcements_updated_at ON announcements;
 CREATE TRIGGER update_announcements_updated_at BEFORE UPDATE ON announcements FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_email_templates_updated_at ON email_templates;
 CREATE TRIGGER update_email_templates_updated_at BEFORE UPDATE ON email_templates FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_resource_bookings_updated_at ON resource_bookings;
 CREATE TRIGGER update_resource_bookings_updated_at BEFORE UPDATE ON resource_bookings FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_attendance_records_updated_at ON attendance_records;
 CREATE TRIGGER update_attendance_records_updated_at BEFORE UPDATE ON attendance_records FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_attendance_summary_updated_at ON attendance_summary;
 CREATE TRIGGER update_attendance_summary_updated_at BEFORE UPDATE ON attendance_summary FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- ============================================
@@ -1346,6 +1360,7 @@ CREATE INDEX IF NOT EXISTS idx_properties_status ON properties(status);
 CREATE INDEX IF NOT EXISTS idx_properties_listing ON properties(listing_type);
 CREATE INDEX IF NOT EXISTS idx_properties_location ON properties(city, state);
 
+DROP TRIGGER IF EXISTS properties_updated_at ON properties;
 CREATE TRIGGER properties_updated_at BEFORE UPDATE ON properties
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -1442,6 +1457,7 @@ CREATE INDEX IF NOT EXISTS idx_leases_property ON lease_agreements(property_id);
 CREATE INDEX IF NOT EXISTS idx_leases_tenant ON lease_agreements(tenant_id);
 CREATE INDEX IF NOT EXISTS idx_leases_status ON lease_agreements(status);
 
+DROP TRIGGER IF EXISTS leases_updated_at ON lease_agreements;
 CREATE TRIGGER leases_updated_at BEFORE UPDATE ON lease_agreements
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -1540,6 +1556,7 @@ CREATE INDEX IF NOT EXISTS idx_maintenance_property ON maintenance_requests(prop
 CREATE INDEX IF NOT EXISTS idx_maintenance_status ON maintenance_requests(status);
 CREATE INDEX IF NOT EXISTS idx_maintenance_priority ON maintenance_requests(priority);
 
+DROP TRIGGER IF EXISTS maintenance_updated_at ON maintenance_requests;
 CREATE TRIGGER maintenance_updated_at BEFORE UPDATE ON maintenance_requests
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
@@ -1621,6 +1638,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS new_values JSONB;
 ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS old_values JSONB;
 
+DROP TRIGGER IF EXISTS update_property_on_lease_change ON lease_agreements;
 CREATE TRIGGER update_property_on_lease_change
   AFTER INSERT OR UPDATE OR DELETE ON lease_agreements
   FOR EACH ROW EXECUTE FUNCTION update_property_status();

@@ -82,6 +82,7 @@ DROP POLICY IF EXISTS "Members can view channels" ON public.channels;
 DROP POLICY IF EXISTS "Staff can view business channels" ON public.channels;
 DROP POLICY IF EXISTS "Channels visible to members" ON public.channels;
 
+DROP POLICY IF EXISTS channels_select ON public.channels;
 CREATE POLICY channels_select ON public.channels
   FOR SELECT
   USING (public.can_access_channel(id));

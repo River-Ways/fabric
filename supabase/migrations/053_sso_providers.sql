@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS public.sso_providers (
 ALTER TABLE public.sso_providers ADD COLUMN IF NOT EXISTS business_id UUID;
 ALTER TABLE public.sso_providers ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "sso_business_select" ON public.sso_providers;
 CREATE POLICY "sso_business_select" ON public.sso_providers
   FOR SELECT USING (business_id = (SELECT business_id FROM public.get_current_staff()));
 CREATE POLICY "sso_business_modify" ON public.sso_providers

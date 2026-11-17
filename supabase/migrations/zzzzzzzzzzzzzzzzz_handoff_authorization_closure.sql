@@ -69,6 +69,7 @@ CREATE POLICY handoffs_viewable ON public.handoffs
 -- Create: dispatch roles, or the caller creating a handoff they send/receive.
 -- The WITH CHECK on the NEW row stops a non-dispatcher from authoring a handoff
 -- under someone else's name.
+DROP POLICY IF EXISTS handoffs_insert ON public.handoffs;
 CREATE POLICY handoffs_insert ON public.handoffs
   FOR INSERT
   WITH CHECK (public.can_manage_handoff(business_id, from_staff_id, to_staff_id));
