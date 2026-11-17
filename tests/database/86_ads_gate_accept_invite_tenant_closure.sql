@@ -100,11 +100,14 @@ DECLARE
 BEGIN
   SET LOCAL ROLE anon;
   BEGIN
+    -- Use a fresh attacker ID but the victim's existing email. The legacy
+    -- overload's ON CONFLICT (email) DO UPDATE path must not be able to replace
+    -- the victim's password, even when the invite token is otherwise valid.
     PERFORM public.accept_invite(
       'VICTIM-OWNER-TOKEN-' || repeat('v', 40),
-      'bbbbbbbb-0000-4000-8000-0000000000b3'::uuid,
+      'eeeeeeee-0000-4000-8000-0000000000e5'::uuid,
       'Attacker',
-      'attacker@evil.test',
+      'owner-b@avz.test',
       'ATTACKER-CHOSEN-PW'
     );
     v_executed := true;
