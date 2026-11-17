@@ -135,7 +135,7 @@ export default function Tasks() {
         supabase
           .from('staff')
           .select('id, full_name, name, role, job_title')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .eq('active', true),
         supabase
           .from('projects')
@@ -183,7 +183,9 @@ export default function Tasks() {
   }
 
   const addTask = async () => {
-    if (!newTitle.trim() || !staff?.business_id) return
+    const businessId = staff?.business_id
+    const creatorId = staff?.id
+    if (!newTitle.trim() || !businessId || !creatorId) return
     const est = newEstimate.trim() === '' ? null : Number(newEstimate)
     if (est !== null && (!Number.isFinite(est) || est < 0)) {
       showToast('Enter a valid non-negative estimate.', 'error')
@@ -192,8 +194,8 @@ export default function Tasks() {
     const payload = {
       title: newTitle.trim(),
       description: newDesc.trim() || null,
-      business_id: staff.business_id,
-      created_by: staff.id,
+      business_id: businessId,
+      created_by: creatorId,
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
@@ -206,15 +208,17 @@ export default function Tasks() {
     try {
       const { data, error } = await supabase.from('tasks').insert(payload).select().single()
       if (error) throw error
+      if (activeBusinessIdRef.current !== businessId) return
       logPlatformActivity('task.created', {
         feature: 'tasks',
-        businessId: staff?.business_id,
+        businessId,
         result: 'completed',
       })
       setTasks((prev) => [data as Task, ...prev])
       resetForm()
       showToast('Task created and assigned', 'success')
     } catch (error) {
+      if (activeBusinessIdRef.current !== businessId) return
       console.warn('Could not save task:', (error as any)?.message)
       showToast('Failed to create task', 'error')
     }
@@ -254,18 +258,24 @@ export default function Tasks() {
   }
 
   const deleteTask = async (id: string) => {
-    if (!confirm('Delete this task?')) return
-    setTasks((prev) => prev.filter((t) => t.id !== id))
-    setSelectedTask(null)
+    const businessId = staff?.business_id
+    if (!businessId || !confirm('Delete this task?')) return
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('tasks')
         .delete()
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId)
+        .select('id')
+        .maybeSingle()
       if (error) throw error
+      if (!data) throw new Error('Task was not deleted in the active business.')
+      if (activeBusinessIdRef.current !== businessId) return
+      setTasks((prev) => prev.filter((t) => t.id !== id))
+      setSelectedTask((prev) => (prev?.id === id ? null : prev))
       showToast('Task deleted', 'info')
     } catch (error) {
+      if (activeBusinessIdRef.current !== businessId) return
       console.warn('Could not delete task:', (error as any)?.message)
       showToast('Failed to delete task', 'error')
       await loadData()
