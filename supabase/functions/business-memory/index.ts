@@ -125,6 +125,9 @@ Deno.serve(async (request) => {
   if (!isRecord(body) || typeof body.operation !== 'string') {
     return json({ error: 'An operation is required.' }, 400, origin)
   }
+  if (!validUuid(body.business_id)) {
+    return json({ error: 'Select an active business before using Business Memory.' }, 400, origin)
+  }
 
   const { data: accessibleRows, error: accessError } = await userClient.rpc('get_current_accessible_businesses')
   if (accessError) return json({ error: 'Unable to resolve accessible businesses.' }, 500, origin)
