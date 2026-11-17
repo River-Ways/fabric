@@ -20,7 +20,8 @@ AS $function$
     JOIN public.staff s
       ON s.id = p_staff_id
      AND s.user_id = (SELECT auth.uid())
-     AND s.is_active = true
+     AND s.active IS NOT FALSE
+     AND s.is_active IS NOT FALSE
      AND s.business_id = c.business_id
     WHERE c.id = p_channel_id
       AND c.type = 'public'
@@ -43,12 +44,14 @@ AS $function$
     JOIN public.staff creator
       ON creator.id = c.created_by
      AND creator.user_id = (SELECT auth.uid())
-     AND creator.is_active = true
+     AND creator.active IS NOT FALSE
+     AND creator.is_active IS NOT FALSE
      AND creator.business_id = c.business_id
     JOIN public.staff target
       ON target.id = p_staff_id
      AND target.business_id = c.business_id
-     AND target.is_active = true
+     AND target.active IS NOT FALSE
+     AND target.is_active IS NOT FALSE
     WHERE c.id = p_channel_id
   );
 $function$;
