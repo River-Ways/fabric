@@ -112,6 +112,8 @@ def main() -> int:
     cookie_consent = read("src/components/CookieConsent.tsx")
     onboarding = read("src/pages/Onboarding.tsx")
     avatar_images = read("src/lib/images.ts")
+    signup_entry = read("src/components/SignupEntryChoice.tsx")
+    signup_page = read("src/pages/Signup.tsx")
     branding_context = read("src/lib/BrandingContext.tsx")
     foundation_brand_tokens = read("src/styles/avenize-brand.css")
     branding_settings = read("src/pages/BrandingSettings.tsx")
@@ -191,6 +193,22 @@ def main() -> int:
         fail("generated avatar palette must retain the canonical Obsidian brand anchor", failures)
     if "#155BB4" in avatar_images:
         fail("generated avatar palette must not use the retired blue brand anchor", failures)
+
+    for fragment in (
+        "bg-[var(--av-surface-elevated)]",
+        "text-[var(--av-action-text)]",
+        "text-[var(--av-text-secondary)]",
+    ):
+        if fragment not in signup_entry:
+            fail(f"signup entry choice is missing shared theme tokens: {fragment}", failures)
+    if "bg-white" in signup_entry or "text-white" in signup_entry:
+        fail("signup entry choice must not use fixed white surfaces or fixed white action text", failures)
+    for fragment in (
+        "bg-[var(--av-primary)] text-[var(--av-action-text)] py-3.5",
+        "bg-[var(--av-primary)] text-[var(--av-action-text)] text-xs",
+    ):
+        if fragment not in signup_page:
+            fail(f"signup form actions are missing theme-aware action contrast: {fragment}", failures)
     for fragment in (
         "surface: 'var(--av-home-bg)'",
         "surface2: 'var(--av-surface-2)'",
