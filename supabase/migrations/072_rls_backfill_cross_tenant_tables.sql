@@ -13,7 +13,7 @@
 DO $$ BEGIN
   ALTER TABLE recognition ENABLE ROW LEVEL SECURITY;
   DROP POLICY IF EXISTS "recognition business read" ON recognition;
-CREATE POLICY "recognition business read"
+  CREATE POLICY "recognition business read"
     ON recognition FOR SELECT
     USING (business_id IN (SELECT business_id FROM get_current_staff()));
   DROP POLICY IF EXISTS "recognition business write" ON recognition;
@@ -66,7 +66,7 @@ DO $$ BEGIN
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 DROP POLICY IF EXISTS "legal_cases business write" ON legal_cases;
-CREATE POLICY "legal_cases business write"
+  CREATE POLICY "legal_cases business write"
   ON legal_cases FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -83,7 +83,7 @@ DO $$ BEGIN
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 DROP POLICY IF EXISTS "legal_contracts business write" ON legal_contracts;
-CREATE POLICY "legal_contracts business write"
+  CREATE POLICY "legal_contracts business write"
   ON legal_contracts FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -100,7 +100,7 @@ DO $$ BEGIN
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 DROP POLICY IF EXISTS "legal_obligations business write" ON legal_obligations;
-CREATE POLICY "legal_obligations business write"
+  CREATE POLICY "legal_obligations business write"
   ON legal_obligations FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
@@ -151,7 +151,7 @@ DO $$ BEGIN
   USING (business_id IN (SELECT business_id FROM get_current_staff()));
 
 DROP POLICY IF EXISTS "reality_gaps business write" ON reality_gaps;
-CREATE POLICY "reality_gaps business write"
+  CREATE POLICY "reality_gaps business write"
   ON reality_gaps FOR ALL
   USING (business_id IN (SELECT business_id FROM get_current_staff()))
   WITH CHECK (business_id IN (SELECT business_id FROM get_current_staff()));
