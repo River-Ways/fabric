@@ -8,6 +8,7 @@
   --av-font-numeric: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 
   --av-primary: #171D20;
+  --av-action-text: #FFFFFF;
   --av-primary-hover: #101416;
   --av-primary-active: #101416;
   --av-primary-soft: rgba(23, 29, 32, 0.08);
@@ -166,7 +167,7 @@ body {
 /* Brand v4 dark surfaces: explicit theme choice wins over OS preference. */
 :root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) {
   color-scheme: dark;
-  --av-primary: #C6F36A; --av-primary-hover: #D5FA8D; --av-primary-active: #B8E95A;
+  --av-primary: #C6F36A; --av-action-text: #171D20; --av-primary-hover: #D5FA8D; --av-primary-active: #B8E95A;
   --av-primary-soft: rgba(198,243,106,.14); --av-primary-subtle: rgba(198,243,106,.08);
   --av-surface: #171D20; --av-surface-2: #20282B; --av-surface-3: #2A3437;
   --av-surface-muted: #20282B; --av-surface-elevated: #20282B; --av-home-bg: #111719;
