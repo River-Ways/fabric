@@ -256,8 +256,10 @@ export default function AskAvenize() {
 
   /** Stop generation. The request is aborted and the turn settles as cancelled. */
   const stop = () => {
+    // Keep the active controller registered until its async turn settles.
+    // Clearing it here lets a second ask start while the first is unwinding;
+    // the first turn's finally block could then clear the second turn's ref.
     inFlight.current?.abort()
-    inFlight.current = null
   }
 
   const executeTask = async (index: number, plan: SarahPlan) => {
@@ -405,7 +407,8 @@ export default function AskAvenize() {
       showToast('Sarah could not answer right now.', 'error')
       settle({ state: 'error', content: '' })
     } finally {
-      inFlight.current = null
+      // An aborted/older turn must never clear a newer request controller.
+      if (inFlight.current === controller) inFlight.current = null
     }
   }
 
