@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
+import { resolveSarahBusinessContext } from '../_shared/sarah-business-context.ts'
 
 const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...H,'Content-Type':'application/json'}})
@@ -14,19 +15,20 @@ Deno.serve(async req=>{
   const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
   try{
     const {data:u}=await client.auth.getUser(); if(!u?.user)return reply({error:'Unauthorized'},401)
-    const {data:staff}=await client.from('staff').select('id,business_id').eq('user_id',u.user.id).eq('is_active',true).limit(1).maybeSingle()
-    if(!staff?.business_id)return reply({error:'No active business membership.'},403)
-    const body=await req.json().catch(()=>null); const operation=String(body?.operation||'')
+    const body=await req.json().catch(()=>null)
+    let context:any;try{context=await resolveSarahBusinessContext(client,u.user.id,body?.business_id)}catch{return reply({error:'The selected business is not accessible to this account.'},403)}
+    const {staff,businessId}=context
+    const operation=String(body?.operation||'')
 
     if(operation==='request'){
       const question=String(body?.question||'').trim(),nodeId=String(body?.node_id||'').trim(),action=body?.action,intent=body?.intent
       if(!question||!nodeId||!action||!intent)return reply({error:'question, node_id, action and intent are required.'},400)
-      const plan=createSarahPlan({businessId:staff.business_id,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})
+      const plan=createSarahPlan({businessId:businessId,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})
       const node=plan.nodes.find(n=>n.id===nodeId)
       if(!node)return reply({error:'Sarah plan node not found.'},400)
       if(!intent.requiresApproval)return reply({error:'This action does not require approval.'},400)
       if(intent.actionType!==action.type)return reply({error:'Action intent does not match the requested action.'},400)
-      const {data:runId,error}=await client.rpc('create_sarah_action_run',{p_business_id:staff.business_id,p_question:question,p_node_id:nodeId,p_action_type:action.type,p_action_payload:action,p_risk:intent.risk,p_approval_required:true})
+      const {data:runId,error}=await client.rpc('create_sarah_action_run',{p_business_id:businessId,p_question:question,p_node_id:nodeId,p_action_type:action.type,p_action_payload:action,p_risk:intent.risk,p_approval_required:true})
       if(error)throw error
       return reply({runId,status:'awaiting_approval',intent,expiresAt:new Date(Date.now()+30*60*1000).toISOString()})
     }
