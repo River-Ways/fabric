@@ -153,6 +153,8 @@ def main() -> int:
         '--av-text: #F4F6F1',
         '--av-accent',
         'prefers-color-scheme: dark',
+        'background: #C6F36A !important',
+        'color: #171D20 !important',
         ':not([data-theme="light"])',
     ]
     for fragment in dark_theme_fragments:
