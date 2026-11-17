@@ -6,6 +6,7 @@ DO $ads_gate_internal_rpc_grants$
 DECLARE
   v_name text;
   v_oid oid;
+  v_found boolean;
 BEGIN
   FOREACH v_name IN ARRAY ARRAY[
     'advance_action_step',
@@ -48,6 +49,7 @@ BEGIN
     'mark_automation_run_success',
     'notify_email_channel'
   ] LOOP
+    v_found := false;
     FOR v_oid IN
       SELECT p.oid
       FROM pg_proc p
@@ -55,6 +57,7 @@ BEGIN
       WHERE n.nspname = 'public'
         AND p.proname = v_name
     LOOP
+      v_found := true;
       EXECUTE format(
         'REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated',
         v_oid::regprocedure
@@ -69,6 +72,9 @@ BEGIN
         RAISE EXCEPTION 'internal RPC grant closure failed for %', v_oid::regprocedure;
       END IF;
     END LOOP;
+    IF NOT v_found THEN
+      RAISE EXCEPTION 'expected internal RPC helper % is missing from public schema', v_name;
+    END IF;
   END LOOP;
 END
 $ads_gate_internal_rpc_grants$;
