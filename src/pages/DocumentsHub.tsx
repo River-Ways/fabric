@@ -623,6 +623,9 @@ export default function DocumentsHub() {
                   <span>{formatFileSize(doc.size)}</span>
                   <span>•</span>
                   <span>{formatDate(doc.updated_at)}</span>
+                  <span className={doc.scan_status === 'clean' ? 'text-[var(--av-success)]' : 'text-[var(--av-warning)]'}>
+                    {doc.scan_status === 'clean' ? 'Security checked' : doc.scan_status === 'infected' ? 'Blocked' : doc.scan_status === 'error' ? 'Scan retry' : 'Security scan pending'}
+                  </span>
                 </div>
               </div>
             )
