@@ -22,6 +22,7 @@ BEGIN
      OR position('meeting_participants' IN v_definition) = 0
      OR position('m.created_by = v_staff_id' IN v_definition) = 0
      OR position('mp.status IN (''invited'', ''joined'', ''left'')' IN v_definition) = 0
+     OR position('m.visibility = ''private''' IN v_definition) = 0
      OR position('COALESCE(s.active, true)' IN v_definition) = 0
      OR position('COALESCE(s.is_active, true)' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: transcript RPC lacks organizer/participant authorization, uses arbitrary membership, or drops legacy active-flag semantics';
@@ -65,6 +66,7 @@ DECLARE
   v_joined_meeting uuid := 'c0000000-0000-4000-8000-000000000021';
   v_removed_meeting uuid := 'c0000000-0000-4000-8000-000000000022';
   v_cross_tenant_meeting uuid := 'c0000000-0000-4000-8000-000000000023';
+  v_private_meeting uuid := 'c0000000-0000-4000-8000-000000000024';
 BEGIN
   INSERT INTO public.organizations(id,name)
   VALUES (v_org,'Transcript RPC Test Org')
@@ -96,12 +98,16 @@ BEGIN
     (v_host_meeting,v_biz,v_host_staff,v_host_staff,'Host transcript access',CURRENT_DATE,TIME '09:00','processing'),
     (v_joined_meeting,v_biz,v_host_staff,v_host_staff,'Joined participant access',CURRENT_DATE,TIME '10:00','processing'),
     (v_removed_meeting,v_biz,v_host_staff,v_host_staff,'Removed participant denied',CURRENT_DATE,TIME '11:00','processing'),
-    (v_cross_tenant_meeting,v_other_biz,v_other_staff,v_other_staff,'Cross tenant denied',CURRENT_DATE,TIME '12:00','processing')
+    (v_cross_tenant_meeting,v_other_biz,v_other_staff,v_other_staff,'Cross tenant denied',CURRENT_DATE,TIME '12:00','processing'),
+    (v_private_meeting,v_biz,v_host_staff,v_host_staff,'Private meeting organizer only',CURRENT_DATE,TIME '13:00','processing')
   ON CONFLICT (id) DO UPDATE SET transcript_status='processing';
+
+  UPDATE public.meetings SET visibility='private' WHERE id=v_private_meeting;
 
   INSERT INTO public.meeting_participants(meeting_id,staff_id,user_id,role,status)
   VALUES
     (v_joined_meeting,v_participant_staff,v_participant,'participant','joined'),
+    (v_private_meeting,v_participant_staff,v_participant,'participant','joined'),
     (v_removed_meeting,v_participant_staff,v_participant,'participant','removed')
   ON CONFLICT DO NOTHING;
 END
@@ -140,6 +146,22 @@ BEGIN
   RAISE NOTICE 'PASS: active meeting participant can save transcript';
 END
 $joined_access$;
+
+DO $private_participant_denied$
+BEGIN
+  BEGIN
+    PERFORM public.save_transcript(
+      'c0000000-0000-4000-8000-000000000005',
+      'c0000000-0000-4000-8000-000000000024',
+      'Private meeting must remain organizer-only',
+      'en', 10, NULL, NULL, NULL
+    );
+    RAISE EXCEPTION 'TEST FAIL: participant saved a transcript for a private meeting';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: private meeting transcript is organizer-only';
+  END;
+END
+$private_participant_denied$;
 
 DO $removed_denied$
 BEGIN
