@@ -449,3 +449,61 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Avenize v4 static marketing surface: Obsidian + Electric Lime, neutral-first. */
+.avenize-home {
+  --ink: #171D20;
+  --muted: #68716C;
+  --line: #E7EBE2;
+  --paper: #F4F6F1;
+  --soft: #E7EBE2;
+  --accent: #C6F36A;
+  color: var(--ink);
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", Inter, system-ui, sans-serif;
+}
+.avenize-home .home-nav-cta,
+.avenize-home .home-primary {
+  background: #C6F36A !important;
+  border-color: #C6F36A !important;
+  color: #171D20 !important;
+  box-shadow: none;
+}
+.avenize-home .home-nav-cta:hover,
+.avenize-home .home-primary:hover {
+  background: #D5FA8D !important;
+  border-color: #D5FA8D !important;
+  color: #171D20 !important;
+}
+.avenize-home .home-hero {
+  background:
+    radial-gradient(ellipse at 78% 24%, rgba(198,243,106,.16), transparent 38%),
+    linear-gradient(180deg, #F4F6F1, #FAFAF7);
+}
+.avenize-home .brand-symbol,
+.avenize-home .center-mark {
+  background: #171D20;
+  color: #C6F36A;
+}
+.avenize-home .eyebrow-dot,
+.avenize-home .product-live i {
+  background: #C6F36A;
+  box-shadow: 0 0 0 4px rgba(198,243,106,.18);
+}
+.avenize-home .home-roles {
+  background: #171D20;
+}
+.avenize-home .home-roles .role-symbol {
+  background: #2A3437;
+  color: #C6F36A;
+}
+.avenize-home .home-roles .role-stack {
+  border-color: #354044;
+}
+.avenize-home .home-roles .role-stack article {
+  border-color: #354044;
+}
+.avenize-home :is(a,button,summary):focus-visible {
+  outline: 2px solid #C6F36A;
+  outline-offset: 3px;
+}
