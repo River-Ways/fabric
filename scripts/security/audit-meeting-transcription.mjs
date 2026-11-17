@@ -7,6 +7,8 @@ if (!/parseStrictJsonObject/.test(source)) failures.push('transcription must rej
 if (!/rejectUnknownFields\(body,\s*\['meeting_id',\s*'storage_path',\s*'duration_seconds'\]\)/.test(source)) failures.push('transcription must reject unknown request fields')
 if (!/storagePath\.startsWith\(\x60meetings\/\$\{meetingId\}\/\x60\)/.test(source)) failures.push('transcription path must be scoped to the requested meeting')
 if (!/from\(['"]meeting_media['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq\(['"]storage_path['"],\s*storagePath\)/s.test(source)) failures.push('transcription must verify a registered media row for this exact meeting and path')
+if (!/from\(['"]meeting_captures['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq\(['"]storage_path['"],\s*storagePath\)/s.test(source)) failures.push('transcription must recheck any paired capture row before a service-role download')
+if (!/pairedCapture\.scan_status\s*!==\s*['"]clean['"]/.test(source) || !/pairedCapture\.processing_status\s*!==\s*['"]available['"]/.test(source)) failures.push('transcription must fail closed on a non-clean or unavailable paired capture')
 if (!/from\(['"]meetings['"]\).*?eq\(['"]business_id['"],\s*staff\.business_id\)/s.test(source)) failures.push('transcription must verify meeting tenant ownership')
 if (!/select\(['"]id,business_id,staff_id['"]\)/.test(source) || !/meeting\.staff_id\s*!==\s*staff\.id/.test(source)) failures.push('transcription must identify and authorize the meeting organizer')
 if (!/from\(['"]meeting_participants['"]\).*?eq\(['"]meeting_id['"],\s*meetingId\).*?eq\(['"]staff_id['"],\s*staff\.id\)/s.test(source)) failures.push('non-organizer transcription requests must prove explicit staff participation')
