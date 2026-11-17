@@ -21,7 +21,7 @@ const isBusinessContextCurrent=(context:{current:{businessId:string|null;generat
 const today=()=>{const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 const parseAgenda=(value?:string|null):AgendaItem[]=>{if(!value)return [];try{const parsed:unknown=JSON.parse(value);if(!Array.isArray(parsed))return [];return parsed.filter((item):item is AgendaItem=>Boolean(item&&typeof item==='object'&&typeof (item as AgendaItem).id==='string'&&typeof (item as AgendaItem).title==='string'&&Number.isFinite((item as AgendaItem).duration_minutes)&&typeof (item as AgendaItem).completed==='boolean'))}catch{return []}}
 const time12=(v:string)=>{if(!v)return '';const [hh,mm]=v.split(':');const h=Number(hh);return `${h%12||12}:${mm} ${h>=12?'PM':'AM'}`}
-const isValidMeetingTimeRange=(start:string,end?:string)=>/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(start)&&(!end||(/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(end)&&end>start))
+const isValidMeetingTimeRange=(start:string,end?:string)=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(start)&&(!end||(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(end)&&end>start))
 const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'numeric',month:'short',year:'numeric'})
 
 export default function Meetings(){
