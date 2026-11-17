@@ -272,7 +272,10 @@ export default function TimeTracking() {
       if (tsErr) throw tsErr
       // The guarded server RPC attaches the complete date range atomically.
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
-        p_timesheet_id: ts.id, p_submitter_id: staff.id,
+        p_timesheet_id: ts.id,
+        p_submitter_id: staff.id,
+        p_start_at: weekStart.toISOString(),
+        p_end_at: new Date(weekStart.getTime() + 7 * 86400000).toISOString(),
       })
       if (rpcErr) throw rpcErr
       showToast('Week submitted for approval', 'success')
