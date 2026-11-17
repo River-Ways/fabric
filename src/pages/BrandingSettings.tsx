@@ -119,7 +119,8 @@ export default function BrandingSettings() {
         <div className="space-y-6">
           {/* Preset Themes */}
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Quick Themes</h2>
+            <h2 className="text-sm font-medium mb-2">Quick Themes</h2>
+            <p className="text-xs text-[var(--av-text-muted)] mb-4">These colours are saved for tenant-branded exports and customer-facing assets. They do not recolour Avenize navigation, controls or workspace chrome.</p>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {PRESET_THEMES.map((theme) => (
                 <button
@@ -143,7 +144,8 @@ export default function BrandingSettings() {
 
           {/* Custom Colors */}
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
-            <h2 className="text-sm font-medium mb-4">Custom Colors</h2>
+            <h2 className="text-sm font-medium mb-2">Custom Colors</h2>
+            <p className="text-xs text-[var(--av-text-muted)] mb-4">Your organisation’s palette is preserved separately from Avenize’s Obsidian and Electric Lime product identity.</p>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs text-black block mb-1">Primary Color</label>
@@ -161,7 +163,7 @@ export default function BrandingSettings() {
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-black mt-1">Used for buttons, links, highlights</p>
+                <p className="text-xs text-black mt-1">Used in tenant-branded exports and customer-facing assets</p>
               </div>
 
               <div>
@@ -180,7 +182,7 @@ export default function BrandingSettings() {
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-black mt-1">Used for secondary actions, badges</p>
+                <p className="text-xs text-black mt-1">Used for tenant accents in branded materials</p>
               </div>
 
               <div>
