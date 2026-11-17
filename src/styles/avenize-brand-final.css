@@ -240,3 +240,19 @@ body {
 :root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) :is(button,a,input,select,textarea):focus-visible {
   outline-color: #C6F36A;
 }
+
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-white"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-gray-50"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-gray-100"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-slate-50"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-slate-100"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-zinc-50"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="bg-zinc-100"] {
+  background-color: var(--av-surface-elevated) !important;
+}
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="text-black"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="text-gray-900"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="text-slate-900"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="text-zinc-900"] {
+  color: var(--av-text) !important;
+}
