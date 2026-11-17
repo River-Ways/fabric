@@ -15,6 +15,9 @@ import CRMIntelligenceSurface from '../components/CRMIntelligenceSurface'
 import CRMSalesOSPanel from '../components/CRMSalesOSPanel'
 import AvenizeState from '../components/AvenizeState'
 
+const isBusinessContextCurrent = (context: { current: { businessId: string | null; generation: number } }, id: string | null, generation: number) =>
+  context.current.businessId === id && context.current.generation === generation
+
 type Deal = {
   id: string
   business_id: string
@@ -91,8 +94,6 @@ export default function CRM() {
   if (businessContextRef.current.businessId !== bid) {
     businessContextRef.current = { businessId: bid, generation: businessContextRef.current.generation + 1 }
   }
-  const isCurrentBusiness = (id: string | null, generation: number) =>
-    businessContextRef.current.businessId === id && businessContextRef.current.generation === generation
 
   useEffect(() => { setMineOnly(isSalesIndividual) }, [isSalesIndividual])
 
@@ -118,7 +119,7 @@ export default function CRM() {
         .eq('user_id', staff?.user_id ?? '')
         .limit(1)
         .maybeSingle()
-      if (!cancelled && isCurrentBusiness(bid, contextGeneration)) setOwnerStaffId((data as { id?: string } | null)?.id ?? null)
+      if (!cancelled && isBusinessContextCurrent(businessContextRef,bid, contextGeneration)) setOwnerStaffId((data as { id?: string } | null)?.id ?? null)
     }
     void resolve()
     return () => { cancelled = true }
@@ -159,16 +160,16 @@ export default function CRM() {
       if (contactsResult.error) throw new Error(`Could not load contacts: ${contactsResult.error.message}`)
       // Ignore results from an earlier workspace if the user switched while the
       // request was in flight; never let old-tenant data replace the active view.
-      if (requestId !== loadRequestId.current || !isCurrentBusiness(requestedBusinessId, contextGeneration)) return
+      if (requestId !== loadRequestId.current || !isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) return
       setDeals(dealsResult.data ?? [])
       setContacts(contactsResult.data ?? [])
     } catch (error) {
-      if (requestId !== loadRequestId.current || !isCurrentBusiness(requestedBusinessId, contextGeneration)) return
+      if (requestId !== loadRequestId.current || !isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) return
       console.error('Error loading CRM data:', error)
       setLoadError('We could not load your CRM data. Please try again.')
       showToast('Failed to load data', 'error')
     } finally {
-      if (requestId === loadRequestId.current && isCurrentBusiness(requestedBusinessId, contextGeneration)) setLoading(false)
+      if (requestId === loadRequestId.current && isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)) setLoading(false)
     }
   }
 
@@ -205,13 +206,13 @@ export default function CRM() {
         owner_id: ownerStaffId,
       }).select().single()
       if (error) throw error
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setDeals(prev => [data, ...prev])
       setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
       setShowAddDeal(false)
       showToast('Deal created!', 'success')
     } catch (error) {
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       console.error('Error creating deal:', error)
       showToast('Failed to create deal', 'error')
     }
@@ -237,12 +238,12 @@ export default function CRM() {
       }).eq('id', deal.id).eq('business_id', mutationBusinessId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('Deal was not updated in the active business. Check your access and try again.')
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
     } catch (error) {
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       console.error('Error updating deal:', error)
       showToast('Failed to update deal', 'error')
     }
@@ -256,12 +257,12 @@ export default function CRM() {
       const { data, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', mutationBusinessId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('Deal was not deleted in the active business. Check your access and try again.')
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
     } catch (error) {
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       console.error('Error deleting deal:', error)
       showToast('Failed to delete deal', 'error')
     }
@@ -286,13 +287,13 @@ export default function CRM() {
           .eq('id', editingContact.id).eq('business_id', mutationBusinessId).select().maybeSingle()
         if (error) throw error
         if (!data) throw new Error('Contact was not updated in the active business. Check your access and try again.')
-        if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+        if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
         setContacts(prev => prev.map(contact => contact.id === editingContact.id ? data : contact))
         showToast('Contact updated', 'success')
       } else {
         const { data, error } = await supabase.from('contacts').insert({ business_id: mutationBusinessId, ...values }).select().single()
         if (error) throw error
-        if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+        if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
         setContacts(prev => [data, ...prev])
         showToast('Contact created!', 'success')
       }
@@ -301,7 +302,7 @@ export default function CRM() {
       setShowAddContact(false)
     } catch (error) {
       console.error('Error saving contact:', error)
-      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast(editingContact ? 'Failed to update contact' : 'Failed to create contact', 'error')
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) showToast(editingContact ? 'Failed to update contact' : 'Failed to create contact', 'error')
     }
   }
 
@@ -314,12 +315,12 @@ export default function CRM() {
         .eq('id', contact.id).eq('business_id', mutationBusinessId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('Contact was not deleted in the active business. Check your access and try again.')
-      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
+      if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setContacts(prev => prev.filter(item => item.id !== contact.id))
       showToast('Contact deleted', 'success')
     } catch (error) {
       console.error('Error deleting contact:', error)
-      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast('Failed to delete contact', 'error')
+      if (isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) showToast('Failed to delete contact', 'error')
     }
   }
 
