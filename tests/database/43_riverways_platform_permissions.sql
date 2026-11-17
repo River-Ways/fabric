@@ -15,6 +15,7 @@ $$;
 \set security_user 'aaaa0000-0000-4000-8000-00000000dd06'
 \set support_user 'aaaa0000-0000-4000-8000-00000000dd07'
 \set auditor_user 'aaaa0000-0000-4000-8000-00000000dd08'
+\set finance_matrix_user 'aaaa0000-0000-4000-8000-00000000dd09'
 select set_config('riverways.test.owner_one', :'owner_one', false);
 select set_config('riverways.test.owner_two', :'owner_two', false);
 select set_config('riverways.test.finance_user', :'finance_user', false);
@@ -23,6 +24,7 @@ select set_config('riverways.test.outsider', :'outsider', false);
 select set_config('riverways.test.security_user', :'security_user', false);
 select set_config('riverways.test.support_user', :'support_user', false);
 select set_config('riverways.test.auditor_user', :'auditor_user', false);
+select set_config('riverways.test.finance_matrix_user', :'finance_matrix_user', false);
 
 insert into auth.users(id,email) values
   (:'owner_one','platform-owner-one@riverways.test'),
@@ -32,7 +34,8 @@ insert into auth.users(id,email) values
   (:'outsider','platform-outsider@riverways.test'),
   (:'security_user','platform-security@riverways.test'),
   (:'support_user','platform-support@riverways.test'),
-  (:'auditor_user','platform-auditor@riverways.test')
+  (:'auditor_user','platform-auditor@riverways.test'),
+  (:'finance_matrix_user','platform-finance-matrix@riverways.test')
 on conflict (id) do update set email = excluded.email;
 
 insert into public.riverways_admins(email) values
@@ -42,7 +45,8 @@ insert into public.riverways_admins(email) values
   ('platform-allowlisted@riverways.test'),
   ('platform-security@riverways.test'),
   ('platform-support@riverways.test'),
-  ('platform-auditor@riverways.test')
+  ('platform-auditor@riverways.test'),
+  ('platform-finance-matrix@riverways.test')
 on conflict (email) do nothing;
 
 -- Verify the actual PostgreSQL function ACLs, not only the in-function role checks.
@@ -118,7 +122,7 @@ from first_grant;
 insert into public.riverways_platform_role_grants(user_id, role_key, granted_by, reason)
 values
   (:'owner_two', 'platform_admin', :'owner_one', 'CI platform admin matrix'),
-  (:'finance_user', 'finance_admin', :'owner_one', 'CI finance matrix'),
+  (:'finance_matrix_user', 'finance_admin', :'owner_one', 'CI finance matrix'),
   (:'security_user', 'security_admin', :'owner_one', 'CI security matrix'),
   (:'support_user', 'support_operator', :'owner_one', 'CI support matrix'),
   (:'auditor_user', 'auditor', :'owner_one', 'CI auditor matrix');
@@ -147,7 +151,7 @@ begin
        array['security.reports.read','security.reports.manage','security.audit.read']),
       ('support_operator', current_setting('riverways.test.support_user')::uuid,
        array['support.cases.read']),
-      ('finance_admin', current_setting('riverways.test.finance_user')::uuid,
+      ('finance_admin', current_setting('riverways.test.finance_matrix_user')::uuid,
        array['finance.operations','finance.payment.confirm']),
       ('auditor', current_setting('riverways.test.auditor_user')::uuid,
        array['platform.operations.read','security.audit.read','platform.audit.read'])
