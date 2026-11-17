@@ -131,4 +131,36 @@ BEGIN
 END
 $foreign_user$;
 
+-- F7: prevent cross-tenant active-role writes and direct account-balance RPCs.
+DO $f7_contract$
+DECLARE
+  v_source text;
+BEGIN
+  SELECT p.prosrc INTO v_source
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.proname = 'clear_active_role'
+  LIMIT 1;
+
+  IF v_source IS NULL
+     OR v_source NOT ILIKE '%v_caller.business_id = v_staff.business_id%'
+     OR v_source NOT ILIKE '%v_caller.role IN%' THEN
+    RAISE EXCEPTION 'clear_active_role lacks same-business owner/admin authorization';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.clear_active_role(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute clear_active_role';
+  END IF;
+  IF has_function_privilege('anon', 'public.set_active_role(uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute set_active_role';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.update_account_balances(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can directly execute update_account_balances';
+  END IF;
+  IF has_function_privilege('anon', 'public.update_account_balances(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can directly execute update_account_balances';
+  END IF;
+END
+$f7_contract$;
+
 ROLLBACK;

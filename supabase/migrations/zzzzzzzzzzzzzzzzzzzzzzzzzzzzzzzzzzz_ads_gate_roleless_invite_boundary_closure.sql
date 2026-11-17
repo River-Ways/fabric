@@ -315,3 +315,50 @@ BEGIN
   );
 END;
 $function$;
+
+
+-- F7: active-role reset must be tenant-scoped, and balance recomputation is
+-- an internal accounting writer rather than a client RPC.
+CREATE OR REPLACE FUNCTION public.clear_active_role(p_staff_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_staff RECORD;
+  v_caller RECORD;
+  v_authorized BOOLEAN := false;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE id = p_staff_id;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_caller FROM public.get_current_staff();
+  IF FOUND THEN
+    v_authorized := (v_caller.id = p_staff_id)
+      OR (
+        v_caller.business_id = v_staff.business_id
+        AND v_caller.role IN ('owner', 'admin')
+      );
+  END IF;
+
+  IF NOT v_authorized THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.staff SET active_role = NULL WHERE id = p_staff_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.clear_active_role(uuid) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.clear_active_role(uuid) TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.set_active_role(uuid, text) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.set_active_role(uuid, text) TO authenticated, service_role;
+
+-- create_journal_entry invokes this under its SECURITY DEFINER owner context;
+-- no browser or anonymous caller needs direct execution.
+REVOKE ALL ON FUNCTION public.update_account_balances(uuid) FROM anon, authenticated, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.update_account_balances(uuid) TO service_role;
