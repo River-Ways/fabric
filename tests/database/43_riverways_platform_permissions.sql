@@ -12,25 +12,37 @@ $$;
 \set finance_user 'aaaa0000-0000-4000-8000-00000000dd03'
 \set allowlisted_ungranted 'aaaa0000-0000-4000-8000-00000000dd04'
 \set outsider 'aaaa0000-0000-4000-8000-00000000dd05'
+\set security_user 'aaaa0000-0000-4000-8000-00000000dd06'
+\set support_user 'aaaa0000-0000-4000-8000-00000000dd07'
+\set auditor_user 'aaaa0000-0000-4000-8000-00000000dd08'
 select set_config('riverways.test.owner_one', :'owner_one', false);
 select set_config('riverways.test.owner_two', :'owner_two', false);
 select set_config('riverways.test.finance_user', :'finance_user', false);
 select set_config('riverways.test.allowlisted_ungranted', :'allowlisted_ungranted', false);
 select set_config('riverways.test.outsider', :'outsider', false);
+select set_config('riverways.test.security_user', :'security_user', false);
+select set_config('riverways.test.support_user', :'support_user', false);
+select set_config('riverways.test.auditor_user', :'auditor_user', false);
 
 insert into auth.users(id,email) values
   (:'owner_one','platform-owner-one@riverways.test'),
   (:'owner_two','platform-owner-two@riverways.test'),
   (:'finance_user','platform-finance@riverways.test'),
   (:'allowlisted_ungranted','platform-allowlisted@riverways.test'),
-  (:'outsider','platform-outsider@riverways.test')
+  (:'outsider','platform-outsider@riverways.test'),
+  (:'security_user','platform-security@riverways.test'),
+  (:'support_user','platform-support@riverways.test'),
+  (:'auditor_user','platform-auditor@riverways.test')
 on conflict (id) do update set email = excluded.email;
 
 insert into public.riverways_admins(email) values
   ('platform-owner-one@riverways.test'),
   ('platform-owner-two@riverways.test'),
   ('platform-finance@riverways.test'),
-  ('platform-allowlisted@riverways.test')
+  ('platform-allowlisted@riverways.test'),
+  ('platform-security@riverways.test'),
+  ('platform-support@riverways.test'),
+  ('platform-auditor@riverways.test')
 on conflict (email) do nothing;
 
 -- Verify the actual PostgreSQL function ACLs, not only the in-function role checks.
@@ -100,6 +112,69 @@ insert into public.riverways_platform_role_audit
   (grant_id, target_user_id, role_key, action, actor_user_id, actor_role, reason)
 select id, user_id, role_key, 'granted', null, 'bootstrap_operator', reason
 from first_grant;
+
+-- Seed one fixture for each remaining role so the complete permission matrix
+-- is exercised independently of the grant/revoke audit-count assertions.
+insert into public.riverways_platform_role_grants(user_id, role_key, granted_by, reason)
+values
+  (:'owner_two', 'platform_admin', :'owner_one', 'CI platform admin matrix'),
+  (:'finance_user', 'finance_admin', :'owner_one', 'CI finance matrix'),
+  (:'security_user', 'security_admin', :'owner_one', 'CI security matrix'),
+  (:'support_user', 'support_operator', :'owner_one', 'CI support matrix'),
+  (:'auditor_user', 'auditor', :'owner_one', 'CI auditor matrix');
+
+-- Verify every role against every permission in the final 18-key map.
+do $
+declare
+  v_role record;
+  v_permission record;
+  v_expected boolean;
+begin
+  for v_role in
+    select * from (values
+      ('platform_owner', current_setting('riverways.test.owner_one')::uuid,
+       array['platform.governance','platform.accounts.read','platform.errors.read',
+         'platform.ai_activity.read','platform.operations.read','platform.accounts.manage',
+         'security.reports.read','security.reports.manage','security.audit.read',
+         'support.cases.read','finance.operations','platform.audit.read',
+         'platform.activity.read','platform.org_activity.read','platform.integrity.read',
+         'platform.user_activity.read','platform.global_search.read','finance.payment.confirm']),
+      ('platform_admin', current_setting('riverways.test.owner_two')::uuid,
+       array['platform.accounts.read','platform.errors.read','platform.ai_activity.read',
+         'platform.operations.read','platform.accounts.manage','support.cases.read',
+         'platform.activity.read','platform.org_activity.read','platform.integrity.read']),
+      ('security_admin', current_setting('riverways.test.security_user')::uuid,
+       array['security.reports.read','security.reports.manage','security.audit.read']),
+      ('support_operator', current_setting('riverways.test.support_user')::uuid,
+       array['support.cases.read']),
+      ('finance_admin', current_setting('riverways.test.finance_user')::uuid,
+       array['finance.operations','finance.payment.confirm']),
+      ('auditor', current_setting('riverways.test.auditor_user')::uuid,
+       array['platform.operations.read','security.audit.read','platform.audit.read'])
+    ) as roles(role_key, user_id, allowed_permissions)
+  loop
+    perform set_config('request.jwt.claims',
+      json_build_object('sub', v_role.user_id)::text, false);
+    perform set_config('request.jwt.claim.role', 'authenticated', false);
+    for v_permission in
+      select permission_key from (values
+        ('platform.governance'),('platform.accounts.read'),('platform.errors.read'),
+        ('platform.ai_activity.read'),('platform.operations.read'),('platform.accounts.manage'),
+        ('security.reports.read'),('security.reports.manage'),('security.audit.read'),
+        ('support.cases.read'),('finance.operations'),('platform.audit.read'),
+        ('platform.activity.read'),('platform.org_activity.read'),('platform.integrity.read'),
+        ('platform.user_activity.read'),('platform.global_search.read'),('finance.payment.confirm'),
+        ('not.a.real.permission')
+      ) as permissions(permission_key)
+    loop
+      v_expected := v_permission.permission_key = any(v_role.allowed_permissions);
+      if public.has_riverways_permission(v_permission.permission_key) is distinct from v_expected then
+        raise exception 'permission matrix mismatch: role %, permission %, expected %',
+          v_role.role_key, v_permission.permission_key, v_expected;
+      end if;
+    end loop;
+  end loop;
+end $;
 
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_one')::text, false);
 select set_config('request.jwt.claim.role', 'service_role', false);
