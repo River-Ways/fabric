@@ -194,6 +194,30 @@ SELECT tests.assert_allowed(
            ''dispatched by manager'', ''handed_off'')',
   'Manager can dispatch a handoff across the team');
 
+-- TEST GROUP 4b: dispatch authority does not permit cross-business participants.
+-- The RLS manager role permits dispatch within Business A; the trigger must
+-- still reject a Business B recipient and reassignment to a Business B sender.
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_denied(
+  'INSERT INTO public.handoffs (business_id, from_staff_id, to_staff_id, context, status)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''aa000000-0000-0000-0000-000000000002'',
+           ''bb000000-0000-0000-0000-000000000001'',
+           ''cross-business recipient'', ''handed_off'')',
+  'Manager cannot dispatch a handoff to staff in another business');
+
+SELECT tests.assert_denied(
+  'UPDATE public.handoffs
+      SET to_staff_id = ''bb000000-0000-0000-0000-000000000001''
+    WHERE id = ''11000000-0000-0000-0000-000000000001''',
+  'Manager cannot reassign an existing handoff to another business');
+
+SELECT tests.assert_denied(
+  'UPDATE public.handoffs
+      SET from_staff_id = ''bb000000-0000-0000-0000-000000000001''
+    WHERE id = ''11000000-0000-0000-0000-000000000001''',
+  'Manager cannot forge a sender from another business');
+
 -- TEST GROUP 5: illegal status transitions are rejected.
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 DO $$
