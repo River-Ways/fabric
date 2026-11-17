@@ -81,6 +81,8 @@ def main() -> int:
     landing = read("src/pages/LandingCanonical.tsx")
     login_page = read("src/pages/Login.tsx")
     cookie_consent = read("src/components/CookieConsent.tsx")
+    onboarding = read("src/pages/Onboarding.tsx")
+    avatar_images = read("src/lib/images.ts")
     branding_context = read("src/lib/BrandingContext.tsx")
     foundation_brand_tokens = read("src/styles/avenize-brand.css")
     branding_settings = read("src/pages/BrandingSettings.tsx")
@@ -146,6 +148,19 @@ def main() -> int:
     ):
         if fragment not in cookie_consent:
             fail(f"cookie consent controls are missing shared brand tokens: {fragment}", failures)
+
+    for fragment in (
+        "bg-[var(--av-primary)] text-[var(--av-action-text)]",
+        "hover:bg-[var(--av-primary-hover)]",
+    ):
+        if fragment not in onboarding:
+            fail(f"onboarding actions are missing theme-aware brand tokens: {fragment}", failures)
+    if "#1247A0" in onboarding:
+        fail("onboarding must not restore the retired blue action hover", failures)
+    if "'#171D20'" not in avatar_images:
+        fail("generated avatar palette must retain the canonical Obsidian brand anchor", failures)
+    if "#155BB4" in avatar_images:
+        fail("generated avatar palette must not use the retired blue brand anchor", failures)
     for fragment in (
         "surface: 'var(--av-home-bg)'",
         "surface2: 'var(--av-surface-2)'",
