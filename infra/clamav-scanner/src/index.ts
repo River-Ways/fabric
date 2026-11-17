@@ -14,13 +14,14 @@ function constantTimeEqual(a: string, b: string): boolean {
 
 export class ScannerContainer extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
+    const port = this.ctx.container.getTcpPort(8080);
     if (!this.ctx.container.running) {
-      await this.ctx.container.start({
+      this.ctx.container.start({
         image: this.ctx.container.images.base,
         enableInternet: true,
       });
     }
-    return this.ctx.container.fetch(request);
+    return port.fetch(request);
   }
 }
 
