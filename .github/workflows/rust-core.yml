@@ -57,7 +57,10 @@ jobs:
         run: cargo test --workspace --locked
 
   gpui-desktop:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/experiment/rust-gpui-desktop-foundation'
+    # Windows-hosted verification is manual and owner-triggered only.
+    # PR checks use the free Linux core job; desktop's zero-cost self-hosted
+    # path remains in rust-desktop.yml and is owner-push-only.
+    if: github.event_name == 'workflow_dispatch' && github.actor == 'akinsify00511-cpu'
     name: GPUI Desktop Compile Gate
     runs-on: windows-latest
     timeout-minutes: 30
