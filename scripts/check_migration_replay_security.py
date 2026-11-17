@@ -25,8 +25,7 @@ REGRESSIONS = [
 ]
 
 PRIVILEGE_SNAPSHOT_SQL = r"""
-SELECT object_kind || E'\\t' || grantee_name || E'\\t' || object_identity
-       || E'\\t' || privilege_type || E'\\t' || is_grantable
+SELECT object_kind, grantee_name, object_identity, privilege_type, is_grantable
 FROM (
   SELECT
     CASE WHEN c.relkind = 'S' THEN 'sequence' ELSE 'table' END AS object_kind,
@@ -64,7 +63,7 @@ ORDER BY 1, 2, 3, 4, 5;
 
 def privilege_snapshot(env: dict[str, str]) -> list[str]:
     result = run(
-        ["psql", "-X", "-A", "-t", "-F", "\\t", "-c", PRIVILEGE_SNAPSHOT_SQL],
+        ["psql", "-X", "-A", "-t", "-F", "\t", "-c", PRIVILEGE_SNAPSHOT_SQL],
         env=env,
         capture=True,
     )
