@@ -742,7 +742,9 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
 
   async function loadEntries() {
     setLoading(true)
-    const { data } = await supabase.from('time_entries').select('*').eq('business_id', businessId).order('date', { ascending: false }).limit(20)
+    const { data } = await supabase.from('time_entries')
+      .select('id, description, start_time, end_time, duration_minutes, billable')
+      .eq('business_id', businessId).order('start_time', { ascending: false }).limit(20)
     setEntries(data || [])
     setLoading(false)
   }
@@ -750,15 +752,27 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!businessId || !staffId) return
-    const { error } = await supabase.from('time_entries').insert({ ...form, business_id: businessId, staff_id: staffId, hours: parseFloat(form.hours) })
+    const hours = Number(form.hours)
+    if (!Number.isFinite(hours) || hours <= 0 || hours > 24) {
+      alert('Enter a duration greater than 0 and no more than 24 hours.')
+      return
+    }
+    const start = new Date(`${form.date}T09:00:00`)
+    const end = new Date(start.getTime() + hours * 60 * 60 * 1000)
+    const { error } = await supabase.rpc('add_manual_time_entry', {
+      p_description: form.description || null,
+      p_start_time: start.toISOString(),
+      p_end_time: end.toISOString(),
+      p_billable: form.billable,
+    })
     if (error) { alert('Failed to save time entry: ' + error.message); return }
     setForm({ date: new Date().toISOString().split('T')[0], hours: '', description: '', billable: true })
     setShowForm(false)
     loadEntries()
   }
 
-  const totalHours = entries.reduce((sum, e) => sum + e.hours, 0)
-  const billableHours = entries.filter(e => e.billable).reduce((sum, e) => sum + e.hours, 0)
+  const totalHours = entries.reduce((sum, e) => sum + (e.duration_minutes || 0) / 60, 0)
+  const billableHours = entries.filter(e => e.billable).reduce((sum, e) => sum + (e.duration_minutes || 0) / 60, 0)
 
   return (
     <div>
@@ -800,12 +814,12 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
           {entries.map((entry) => (
             <div key={entry.id} className="bg-white rounded-2xl border border-black/[0.06] p-4 flex items-center justify-between">
               <div>
-                <div className="flex items-center gap-2"><span className="font-medium">{entry.hours}h</span>
+                <div className="flex items-center gap-2"><span className="font-medium">{((entry.duration_minutes || 0) / 60).toFixed(1)}h</span>
                   {entry.billable && <span className="text-xs bg-[var(--av-success-soft)] text-[var(--av-success)] px-2 py-0.5 rounded">Billable</span>}
                 </div>
                 <p className="text-sm text-black">{entry.description || 'No description'}</p>
               </div>
-              <div className="text-sm text-black">{formatDate(new Date(entry.date))}</div>
+              <div className="text-sm text-black">{formatDate(new Date(entry.start_time))}</div>
             </div>
           ))}
         </div>
