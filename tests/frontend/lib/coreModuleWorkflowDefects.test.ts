@@ -26,6 +26,10 @@ const migration = readFileSync(
   resolve(root, 'supabase/migrations/20261111090000_core_module_workflow_closure.sql'),
   'utf8',
 )
+const hrMigration = readFileSync(
+  resolve(root, 'supabase/migrations/20261110120000_hr_workflow_defect_closure.sql'),
+  'utf8',
+)
 
 describe('CRM deals record an owner so "My deals" is never empty', () => {
   it('addDeal sends owner_id resolved for the active business', () => {
@@ -450,5 +454,24 @@ describe('CRM mutations reject A-to-B-to-A stale completions', () => {
     expect(crmSource).toContain('const contextGeneration = businessContextRef.current.generation')
     expect(crmSource).toContain('!isCurrentBusiness(mutationBusinessId, contextGeneration)')
     expect(crmSource).not.toContain('activeBusinessRef.current !== mutationBusinessId')
+  })
+})
+
+
+describe('HR attendance and leave writes preserve staff-business integrity', () => {
+  it('rejects attendance rows whose staff member is missing or belongs to another business', () => {
+    const fn = hrMigration.slice(hrMigration.indexOf('function public.sync_legacy_attendance_writer'))
+    const body = fn.slice(0, fn.indexOf('$$;'))
+    expect(body).toContain('Attendance must reference a valid business staff member.')
+    expect(body).toContain('Attendance staff and business must match.')
+    expect(body).toContain('new.business_id is distinct from v_business_id')
+  })
+
+  it('revalidates leave-request tenant ownership when staff or business changes', () => {
+    const fn = hrMigration.slice(hrMigration.indexOf('function public.bridge_leave_request_tenant'))
+    const body = fn.slice(0, fn.indexOf('$$;'))
+    expect(body).toContain('A leave request must reference a valid business staff member.')
+    expect(body).toContain('new.business_id is distinct from v_business_id')
+    expect(hrMigration).toContain('before insert or update of staff_id, business_id, total_days, days_requested on public.leave_requests')
   })
 })
