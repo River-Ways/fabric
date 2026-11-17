@@ -87,17 +87,24 @@ ON CONFLICT (user_id) DO UPDATE SET xp = EXCLUDED.xp;
 
 SET LOCAL ROLE anon;
 
-DO $$
+DO $
 DECLARE
   v_rows integer;
 BEGIN
-  SELECT count(*) INTO v_rows FROM public.user_xp
-   WHERE user_id = '00000000-0000-4000-8000-000000000042';
+  BEGIN
+    SELECT count(*) INTO v_rows FROM public.user_xp
+     WHERE user_id = '00000000-0000-4000-8000-000000000042';
 
-  IF v_rows <> 0 THEN
-    RAISE EXCEPTION 'user_xp replay regression: anon can read % seeded row(s)', v_rows;
-  END IF;
-END $$;
+    IF v_rows <> 0 THEN
+      RAISE EXCEPTION 'user_xp replay regression: anon can read % seeded row(s)', v_rows;
+    END IF;
+  EXCEPTION
+    -- A table-level privilege denial is also a secure outcome. The policy
+    -- catalog assertions above separately prove anon/PUBLIC policies absent.
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+END $;
 
 
 -- The tenant RPC closure must also survive replay: the last definition must
