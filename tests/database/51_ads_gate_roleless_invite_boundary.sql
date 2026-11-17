@@ -220,4 +220,63 @@ BEGIN
 END
 $writer_grant_contract$;
 
+-- Client-facing writers must reject a foreign business through the shared
+-- guard; internal-only monitoring/notification writers are service-role only.
+DO $tenant_writer_contract$
+DECLARE
+  v_source text;
+BEGIN
+  SELECT p.prosrc INTO v_source
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.proname = 'advance_incident'
+  ORDER BY p.oid DESC LIMIT 1;
+  IF v_source IS NULL OR v_source NOT ILIKE '%ads_gate_require_business%' THEN
+    RAISE EXCEPTION 'advance_incident lacks tenant authorization';
+  END IF;
+
+  SELECT p.prosrc INTO v_source
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.proname = 'advance_migration'
+  ORDER BY p.oid DESC LIMIT 1;
+  IF v_source IS NULL OR v_source NOT ILIKE '%ads_gate_require_business%' THEN
+    RAISE EXCEPTION 'advance_migration lacks tenant authorization';
+  END IF;
+
+  SELECT p.prosrc INTO v_source
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.proname = 'submit_requisition'
+  ORDER BY p.oid DESC LIMIT 1;
+  IF v_source IS NULL OR v_source NOT ILIKE '%ads_gate_require_business%' THEN
+    RAISE EXCEPTION 'submit_requisition lacks tenant authorization';
+  END IF;
+
+  SELECT p.prosrc INTO v_source
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.proname = 'resubmit_requisition'
+  ORDER BY p.oid DESC LIMIT 1;
+  IF v_source IS NULL OR v_source NOT ILIKE '%ads_gate_require_business%' THEN
+    RAISE EXCEPTION 'resubmit_requisition lacks tenant authorization';
+  END IF;
+
+  IF to_regprocedure('public.approve_time_off(uuid)') IS NOT NULL THEN
+    SELECT p.prosrc INTO v_source FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'approve_time_off'
+    ORDER BY p.oid DESC LIMIT 1;
+    IF v_source IS NULL OR v_source NOT ILIKE '%has_business_role%' THEN
+      RAISE EXCEPTION 'approve_time_off lacks manager authorization';
+    END IF;
+  END IF;
+
+  IF has_function_privilege('authenticated', 'public.update_user_engagement(uuid,text,text,text,integer)', 'EXECUTE')
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'public' AND p.proname = 'update_user_engagement'
+         AND p.prosrc ILIKE '%auth.uid() IS DISTINCT FROM p_user_id%'
+     ) THEN
+    RAISE EXCEPTION 'update_user_engagement lacks user self-authorization';
+  END IF;
+END
+$tenant_writer_contract$;
+
 ROLLBACK;

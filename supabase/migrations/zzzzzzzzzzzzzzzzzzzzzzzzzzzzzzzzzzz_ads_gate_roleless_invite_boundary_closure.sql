@@ -434,3 +434,273 @@ BEGIN
   END LOOP;
 END
 $ads_gate_writer_grants$;
+
+
+-- F9/F10: reusable tenant gate for SECURITY DEFINER business writers.
+CREATE OR REPLACE FUNCTION public.ads_gate_require_business(p_business_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  IF p_business_id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized: no business context' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT public.jwt_is_server_side_session()
+     AND NOT public.is_business_member(p_business_id) THEN
+    RAISE EXCEPTION 'Not authorized for this business' USING ERRCODE = '42501';
+  END IF;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.ads_gate_require_business(uuid) FROM anon, PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ads_gate_require_business(uuid) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.advance_incident(p_incident_id uuid, p_stage text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business_id uuid;
+BEGIN
+  SELECT business_id INTO v_business_id FROM public.incidents WHERE id = p_incident_id;
+  IF v_business_id IS NULL THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_business_id);
+
+  UPDATE public.incidents SET status = p_stage,
+    classified_at = CASE WHEN p_stage = 'classified' THEN NOW() ELSE classified_at END,
+    contained_at = CASE WHEN p_stage = 'contained' THEN NOW() ELSE contained_at END,
+    escalated_at = CASE WHEN p_stage = 'escalated' THEN NOW() ELSE escalated_at END,
+    recovered_at = CASE WHEN p_stage = 'recovered' THEN NOW() ELSE recovered_at END,
+    verified_at = CASE WHEN p_stage = 'verified' THEN NOW() ELSE verified_at END,
+    reported_at = CASE WHEN p_stage = 'reported' THEN NOW() ELSE reported_at END
+  WHERE id = p_incident_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.advance_migration(p_job_id uuid, p_stage text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business_id uuid;
+BEGIN
+  SELECT business_id INTO v_business_id FROM public.migration_jobs WHERE id = p_job_id;
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Job not found';
+  END IF;
+  PERFORM public.ads_gate_require_business(v_business_id);
+
+  UPDATE public.migration_jobs SET stage = p_stage, updated_at = NOW()
+  WHERE id = p_job_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.submit_requisition(p_requisition_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_req RECORD;
+  v_category RECORD;
+BEGIN
+  SELECT * INTO v_req FROM public.requisitions WHERE id = p_requisition_id;
+  IF NOT FOUND THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_req.business_id);
+
+  SELECT * INTO v_category FROM public.requisition_categories WHERE id = v_req.category_id;
+
+  IF v_category.auto_approve_below IS NOT NULL
+     AND v_req.amount <= v_category.auto_approve_below
+     AND v_category.requires_approval = FALSE THEN
+    UPDATE public.requisitions SET status = 'approved', resolved_at = NOW() WHERE id = p_requisition_id;
+    INSERT INTO public.approval_workflow_log (requisition_id, action, actor_type, details)
+    VALUES (p_requisition_id, 'auto_approved', 'system', '{"reason": "Below auto-approve threshold"}');
+    RETURN;
+  END IF;
+
+  UPDATE public.requisitions
+  SET status = 'pending_approval', submitted_at = NOW(), updated_at = NOW()
+  WHERE id = p_requisition_id;
+
+  INSERT INTO public.approval_workflow_log (requisition_id, action, actor_id, actor_type)
+  SELECT p_requisition_id, 'submitted', id, 'staff' FROM public.staff WHERE user_id = auth.uid();
+
+  INSERT INTO public.requisition_follow_ups (
+    requisition_id, target_id, target_type, type, subject, message
+  )
+  SELECT p_requisition_id, s.id, 'approver', 'approval_request',
+    'New requisition requires your approval: ' || v_req.title,
+    'A requisition has been submitted and requires your approval.'
+  FROM public.staff s
+  WHERE s.business_id = v_req.business_id AND s.role IN ('manager', 'owner');
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.resubmit_requisition(
+  p_requisition_id uuid,
+  p_changes jsonb DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_req RECORD;
+BEGIN
+  SELECT * INTO v_req FROM public.requisitions WHERE id = p_requisition_id;
+  IF NOT FOUND THEN RETURN; END IF;
+  PERFORM public.ads_gate_require_business(v_req.business_id);
+
+  IF v_req.status IS DISTINCT FROM 'denied' THEN
+    RAISE EXCEPTION 'Can only resubmit denied requisitions';
+  END IF;
+
+  IF p_changes IS NOT NULL THEN
+    UPDATE public.requisitions
+    SET title = COALESCE(p_changes->>'title', title),
+        description = COALESCE(p_changes->>'description', description),
+        amount = COALESCE((p_changes->>'amount')::numeric, amount),
+        items = COALESCE(p_changes->'items', items),
+        reason = COALESCE(p_changes->>'reason', reason),
+        status = 'pending_approval',
+        denial_reason = NULL, denial_notes = NULL, denied_by = NULL, denied_at = NULL,
+        submitted_at = NOW(), updated_at = NOW()
+    WHERE id = p_requisition_id;
+  ELSE
+    UPDATE public.requisitions
+    SET status = 'pending_approval',
+        denial_reason = NULL, denial_notes = NULL, denied_by = NULL, denied_at = NULL,
+        submitted_at = NOW(), updated_at = NOW()
+    WHERE id = p_requisition_id;
+  END IF;
+
+  INSERT INTO public.approval_workflow_log (requisition_id, action, actor_id, actor_type)
+  SELECT p_requisition_id, 'resubmitted', id, 'staff' FROM public.staff WHERE user_id = auth.uid();
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.approve_time_off(p_request_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business_id uuid;
+BEGIN
+  SELECT business_id INTO v_business_id
+  FROM public.time_off_requests
+  WHERE id = p_request_id;
+
+  IF v_business_id IS NULL THEN RETURN; END IF;
+
+  IF NOT public.jwt_is_server_side_session()
+     AND NOT public.has_business_role(v_business_id, ARRAY['owner', 'admin', 'manager']) THEN
+    RAISE EXCEPTION 'Not authorized to approve time off' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.time_off_requests
+  SET status = 'approved',
+      approved_by = (SELECT id FROM public.staff WHERE user_id = auth.uid()),
+      approved_at = NOW()
+  WHERE id = p_request_id;
+END;
+$function$;
+
+-- Engagement events are user-scoped, not business-scoped. A browser caller
+-- may only update its own auth user; server-side telemetry keeps its contract.
+CREATE OR REPLACE FUNCTION public.update_user_engagement(
+  p_user_id uuid,
+  p_session_id text,
+  p_event_type text,
+  p_feature_name text DEFAULT NULL,
+  p_duration_seconds integer DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_engagement RECORD;
+  v_today DATE := CURRENT_DATE;
+BEGIN
+  IF NOT public.jwt_is_server_side_session() AND auth.uid() IS DISTINCT FROM p_user_id THEN
+    RAISE EXCEPTION 'Not authorized to update another user engagement record' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_engagement FROM public.user_engagement
+  WHERE user_id = p_user_id AND session_id = p_session_id;
+
+  IF NOT FOUND THEN
+    INSERT INTO public.user_engagement (user_id, session_id, session_start, last_active_date)
+    VALUES (p_user_id, p_session_id, NOW(), v_today)
+    ON CONFLICT (user_id) WHERE session_id = p_session_id DO UPDATE SET
+      session_start = NOW(), last_active_date = v_today;
+
+    SELECT * INTO v_engagement FROM public.user_engagement WHERE user_id = p_user_id;
+  END IF;
+
+  CASE p_event_type
+    WHEN 'session_end' THEN
+      UPDATE public.user_engagement SET
+        session_end = NOW(),
+        session_duration_seconds = EXTRACT(EPOCH FROM (NOW() - session_start))::INTEGER,
+        updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+      PERFORM public.update_user_streak(p_user_id);
+      PERFORM public.update_daily_activity(p_user_id, v_today);
+    WHEN 'page_view' THEN
+      UPDATE public.user_engagement SET pages_visited = pages_visited + 1, updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+    WHEN 'action' THEN
+      UPDATE public.user_engagement SET actions_performed = actions_performed + 1, updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+    WHEN 'feature_used' THEN
+      UPDATE public.user_engagement SET
+        features_used = array_append(features_used, p_feature_name),
+        actions_performed = actions_performed + 1, updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+    WHEN 'search' THEN
+      UPDATE public.user_engagement SET searches_made = searches_made + 1, updated_at = NOW()
+      WHERE user_id = p_user_id AND session_id = p_session_id;
+  END CASE;
+END;
+$function$;
+
+-- Internal monitoring, OTP, notification and API-key writers have no direct
+-- browser RPC caller. Keep their service-role contract and remove client access.
+DO $ads_gate_internal_writers$
+DECLARE
+  v_sig text;
+  v_service_only text[] := ARRAY[
+    'public.send_notification(uuid,text,text,text,jsonb,text)',
+    'public.create_notification(uuid,uuid,text,text,notification_category,notification_channel,text,uuid,jsonb,text,text,timestamptz)',
+    'public.record_otp_verification(text,boolean)',
+    'public.record_check(uuid,text,integer,integer,text,text)',
+    'public.notify_critical_recommendation()',
+    'public.acknowledge_incident(uuid,text)',
+    'public.resolve_incident(uuid,text,text)',
+    'public.record_heartbeat(uuid)',
+    'public.send_email_notification(uuid)',
+    'public.check_api_key_usage(uuid)'
+  ];
+BEGIN
+  FOREACH v_sig IN ARRAY v_service_only LOOP
+    IF to_regprocedure(v_sig) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon, PUBLIC, authenticated', v_sig);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', v_sig);
+    END IF;
+  END LOOP;
+END
+$ads_gate_internal_writers$;
