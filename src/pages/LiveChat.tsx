@@ -200,18 +200,23 @@ export default function LiveChatPage() {
 
   async function markAsRead(conversationId: string) {
     const requestWorkspace = workspaceKeyRef.current
-    if (!activeStaff || !businessId) return
+    // The read RPC is actor-scoped; never invoke it with a staff identity from
+    // another business or after the agent has moved to a different conversation.
+    if (!activeStaff || !businessId || activeStaff.business_id !== businessId ||
+        selectedConversationIdRef.current !== conversationId) return
     try {
       const { error } = await supabase.rpc('mark_chat_conversation_read', {
         p_conversation_id: conversationId,
       })
       if (error) throw error
-      if (workspaceKeyRef.current !== requestWorkspace) return
+      if (workspaceKeyRef.current !== requestWorkspace ||
+          selectedConversationIdRef.current !== conversationId) return
       setConversations(prev =>
         prev.map(c => c.id === conversationId && c.business_id === businessId ? { ...c, unread_count: 0 } : c)
       )
     } catch (error) {
-      if (workspaceKeyRef.current !== requestWorkspace) return
+      if (workspaceKeyRef.current !== requestWorkspace ||
+          selectedConversationIdRef.current !== conversationId) return
       console.error('Error marking as read:', error)
       showToast('That conversation could not be marked as read — please try again.', 'error')
     }
