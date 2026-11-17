@@ -851,3 +851,6 @@ GRANT EXECUTE ON FUNCTION public.start_time_tracking(TEXT, UUID, UUID, TEXT[]) T
 GRANT EXECUTE ON FUNCTION public.stop_time_tracking() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_active_time_entry() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMESTAMPTZ, BOOLEAN, TEXT[]) TO authenticated;
+
+-- Remove the earlier column-level link grant as well as table-level UPDATE.
+REVOKE UPDATE (timesheet_id) ON TABLE public.time_entries FROM PUBLIC, anon, authenticated;
