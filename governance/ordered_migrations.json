@@ -450,9 +450,15 @@
     ]
   },
   "20261117100000_upload_malware_quarantine.sql": [
+    "claim_pending_upload_scans",
     "complete_upload_malware_scan",
+    "create_recording_upload_path",
+    "finalize_capture_attachment",
+    "finalize_receipt_extraction",
+    "finalize_recording",
+    "generate_capture_attachment_url",
     "generate_receipt_signed_path",
-    "guard_upload_malware_state",
-    "claim_pending_upload_scans"
+    "generate_recording_signed_url",
+    "guard_upload_malware_state"
   ]
 }
