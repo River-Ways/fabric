@@ -261,15 +261,7 @@ export default function TimeTracking() {
         .select('id')
         .single()
       if (tsErr) throw tsErr
-      // Attach this week's entries to the timesheet so totals lock.
-      const { error: attachErr } = await supabase.from('time_entries')
-        .update({ timesheet_id: ts.id })
-        .eq('staff_id', staff.id)
-        .gte('start_time', ws)
-        .lte('start_time', we + 'T23:59:59')
-      // Submitting with unattached entries would lock a timesheet whose totals
-      // are wrong, so stop rather than proceed.
-      if (attachErr) throw attachErr
+      // The guarded server RPC attaches the complete date range atomically.
       const { error: rpcErr } = await supabase.rpc('submit_timesheet', {
         p_timesheet_id: ts.id, p_submitter_id: staff.id,
       })
@@ -420,24 +412,9 @@ export default function TimeTracking() {
             <Send size={16} />
             Submit Week for Approval
           </button>
-        ) : timesheet.status === 'submitted' ? (
-          <>
-            <button
-              onClick={() => decideTimesheet('approved')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-success)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              <CheckCircle2 size={16} /> Approve
-            </button>
-            <button
-              onClick={() => decideTimesheet('rejected')}
-              disabled={submitting}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--av-error)] text-white rounded-xl text-sm font-medium hover:opacity-90 disabled:opacity-50 transition"
-            >
-              Reject
-            </button>
-          </>
         ) : null}
+        {/* Approval decisions are handled in the Approvals workspace; this page
+            only displays the signed-in staff member's own timesheet. */}
       </div>
 
 
