@@ -30,6 +30,18 @@ $drop$;
 ALTER TABLE public.payroll_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payroll_items ENABLE ROW LEVEL SECURITY;
 
+-- Bank details are not currently consumed by the application UI. Keep them
+-- unavailable to browser-authenticated clients until a separately authorized
+-- payment workflow is implemented. Column grants preserve read access to
+-- payroll calculations while preventing broad table SELECT from exposing
+-- account numbers.
+REVOKE SELECT ON TABLE public.payroll_items FROM anon, authenticated;
+GRANT SELECT (
+  id, payroll_run_id, staff_id, basic_salary, allowances, overtime, bonuses,
+  gross_salary, pension, paye, nhf, nsitf, other_deductions,
+  total_deductions, net_salary, created_at
+) ON TABLE public.payroll_items TO authenticated;
+
 -- Payroll run reads: owner/admin/manager (matches hasPermission(..., payroll, view)).
 CREATE POLICY payroll_runs_authorized_select
   ON public.payroll_runs
