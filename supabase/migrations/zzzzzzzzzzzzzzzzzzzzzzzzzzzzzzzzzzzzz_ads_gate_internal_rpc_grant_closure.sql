@@ -53,7 +53,12 @@ BEGIN
     'sector_module_usage',
     'usage_cross_business_adoption',
     'onboarding_conversion',
-    'start_trial_on_new_entitlement'
+    'start_trial_on_new_entitlement',
+    -- Cross-business statistics and arbitrary-object progress RPCs explicitly
+    -- revoked by 20260902094500 must not be re-opened by 998.
+    'get_campaign_stats',
+    'get_ticket_stats',
+    'objective_progress'
   ] LOOP
     v_found := false;
     FOR v_oid IN
