@@ -1,4 +1,4 @@
-import { formatTime, formatDate } from '../lib/format'
+import { formatDate } from '../lib/format'
 // Live Chat Page
 // Real-time customer support chat
 
@@ -7,7 +7,6 @@ import { useAuth } from '../lib/AuthContext'
 import { useActiveBusinessId, useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { hasPermission } from '../lib/permissions'
 import {
   MessageSquare, Send, Search, Circle, X, Minimize2, Maximize2, CheckCircle2, Check
 } from 'lucide-react'
@@ -61,6 +60,8 @@ export default function LiveChatPage() {
   const [conversations, setConversations] = useState<ChatConversation[]>([])
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [selectedConversation, setSelectedConversation] = useState<ChatConversation | null>(null)
+  const selectedConversationIdRef = useRef<string | null>(null)
+  selectedConversationIdRef.current = selectedConversation?.id ?? null
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('open')
@@ -70,6 +71,13 @@ export default function LiveChatPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const canManage = activeStaff ? ['owner', 'admin', 'manager'].includes(activeStaff.role || 'staff') : false
+
+  useEffect(() => {
+    setSelectedConversation(null)
+    setMessages([])
+    setNewMessage('')
+    setSending(false)
+  }, [workspaceKey])
 
   useEffect(() => {
     if (businessLoading || activeStaffLoading) return
@@ -174,7 +182,7 @@ export default function LiveChatPage() {
         .order('created_at', { ascending: true })
       if (workspaceKeyRef.current !== requestWorkspace) return
       if (error) throw error
-      if (selectedConversation?.id !== conversationId) return
+      if (selectedConversationIdRef.current !== conversationId) return
       setMessages(data || [])
     } catch (error) {
       if (workspaceKeyRef.current === requestWorkspace) console.error('Error fetching messages:', error)
@@ -218,7 +226,7 @@ export default function LiveChatPage() {
       const { error } = await supabase.from('chat_messages').insert(messageData)
       if (error) throw error
       if (workspaceKeyRef.current !== requestWorkspace) return
-      if (selectedConversation?.id !== conversationId) return
+      if (selectedConversationIdRef.current !== conversationId) return
       void fetchMessages(conversationId)
       void fetchConversations()
       setNewMessage('')
