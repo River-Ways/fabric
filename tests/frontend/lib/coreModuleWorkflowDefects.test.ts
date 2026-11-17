@@ -582,7 +582,9 @@ describe('Sarah follows the selected subsidiary with server-side membership vali
     expect(sarahPage).toContain('const activeBusinessId = useActiveBusinessId(staff)')
     expect(sarahPage).toContain(".eq('business_id', requestedBusinessId)")
     expect(sarahPage).toContain('business_id: requestedBusinessId')
-    expect(sarahPage).toContain(".delete().eq('user_id', staff.user_id).eq('business_id', activeBusinessId)")
+    expect(sarahPage).toContain("const requestedBusinessId = activeBusinessId ?? null")
+    expect(sarahPage).toContain(".eq('business_id', requestedBusinessId)")
+    expect(sarahPage).toContain('if (!isCurrentClear()) return')
   })
 
   it('passes the selected business to every Sarah orchestration request', () => {
