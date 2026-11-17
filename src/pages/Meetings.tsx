@@ -1,7 +1,7 @@
 import { formatDate } from '../lib/format'
 import AvenizeState from '../components/AvenizeState'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
@@ -24,22 +24,28 @@ const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'nu
 
 export default function Meetings(){
  const {staff}=useAuth(); const {activeBusinessId}=useBusiness(); const {showToast}=useToast(); const businessId=activeBusinessId??staff?.business_id??null
+ const activeBusinessRef=useRef(businessId); activeBusinessRef.current=businessId; const loadRequestId=useRef(0)
  const [meetings,setMeetings]=useState<Meeting[]>([]); const [loading,setLoading]=useState(true); const [loadError,setLoadError]=useState<string|null>(null); const [mode,setMode]=useState<Mode>('list'); const [selected,setSelected]=useState<Meeting|null>(null); const [query,setQuery]=useState(''); const [staffList,setStaffList]=useState<any[]>([]); const [invitees,setInvitees]=useState<Attendee[]>([]); const [agenda,setAgenda]=useState<AgendaItem[]>([])
  const [form,setForm]=useState({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''})
- const load=useCallback(async()=>{if(!businessId){setLoading(false);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,showToast])
- useEffect(()=>{void load()},[load]); useEffect(()=>{if(businessId)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data})=>setStaffList(data||[]))},[businessId])
+ const load=useCallback(async()=>{const requestId=++loadRequestId.current;const requestedBusinessId=businessId;if(!requestedBusinessId){setMeetings([]);setStaffList([]);setLoading(false);setLoadError(null);return}setLoading(true);setLoadError(null);const {data,error}=await supabase.from('meetings').select('*').eq('business_id',requestedBusinessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100);if(requestId!==loadRequestId.current||activeBusinessRef.current!==requestedBusinessId)return;if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})));setLoading(false)},[businessId,showToast])
+ useEffect(()=>{void load()},[load]); useEffect(()=>{let cancelled=false;setStaffList([]);if(businessId)supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).then(({data,error})=>{if(!cancelled&&!error&&activeBusinessRef.current===businessId)setStaffList(data||[])});return()=>{cancelled=true}},[businessId])
  const reset=()=>{setForm({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''});setInvitees([]);setAgenda([])}
  const openCreate=()=>{reset();setMode('create')}
  const openEdit=async(m:Meeting)=>{
+  const requestedBusinessId=businessId
+  if(!requestedBusinessId||m.business_id!==requestedBusinessId)return
   const {data:participantRows,error:participantError}=await supabase.from('meeting_participants').select('staff_id').eq('meeting_id',m.id).neq('status','removed').not('staff_id','is',null)
+  if(activeBusinessRef.current!==requestedBusinessId)return
   if(participantError){showToast('Could not load the meeting attendee roster. Try again.','error');return}
   const participantIds=(participantRows||[]).map((row:any)=>row.staff_id).filter(Boolean)
   let attendees:Attendee[]=[]
   if(participantIds.length){
    const {data:staffRows,error:staffError}=await supabase.from('staff').select('id,full_name,email').in('id',participantIds).eq('business_id',businessId)
+   if(activeBusinessRef.current!==requestedBusinessId)return
    if(staffError){showToast('Could not load attendee details. Try again.','error');return}
    attendees=(staffRows||[]).map((person:any)=>({id:person.id,name:person.full_name||person.email||'Team member',email:person.email||'',status:'pending' as const}))
   }
+  if(activeBusinessRef.current!==requestedBusinessId)return
   setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(attendees);setAgenda(parseAgenda(m.agenda));setMode('edit')
  }
  const create=async()=>{if(!businessId||!staff?.id||!form.title.trim()){showToast('Meeting title is required','error');return}
