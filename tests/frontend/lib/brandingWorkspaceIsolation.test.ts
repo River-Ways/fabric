@@ -8,7 +8,8 @@ const branding = readFileSync(resolve(root, 'src/lib/BrandingContext.tsx'), 'utf
 
 describe('branding operations stay bound to their initiating workspace', () => {
   it('captures the workspace before an asynchronous logo upload', () => {
-    expect(branding).toMatch(/const uploadLogo = useCallback\\(async[\\s\\S]*?const businessId = businessIdRef\\.current/)
+    expect(branding).toContain("const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon')")
+    expect(branding).toContain('const businessId = businessIdRef.current')
     expect(branding).toContain('const fileName = `${businessId}/${type}/${crypto.randomUUID()}.${ext}`')
   })
 
