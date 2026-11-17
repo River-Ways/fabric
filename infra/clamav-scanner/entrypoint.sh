@@ -16,7 +16,7 @@ import time
 for _ in range(90):
     try:
         with socket.create_connection(("127.0.0.1", 3310), timeout=1) as sock:
-            sock.sendall(b"zPING\\0")
+            sock.sendall(b"zPING\0")
             if b"PONG" in sock.recv(64):
                 sys.exit(0)
     except OSError:
