@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 type ScanJob = {
-  domain: 'capture_attachment' | 'meeting_media' | 'meeting_capture' | 'receipt'
+  domain: 'capture_attachment' | 'meeting_media' | 'meeting_capture' | 'receipt' | 'document'
   record_id: string
   bucket_id: string
   storage_path: string
