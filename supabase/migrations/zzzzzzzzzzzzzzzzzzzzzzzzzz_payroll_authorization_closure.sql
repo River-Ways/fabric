@@ -552,6 +552,10 @@ BEGIN
   IF ts.week_end < ts.week_start THEN
     RAISE EXCEPTION 'Invalid timesheet date range';
   END IF;
+  IF ts.week_end <> ts.week_start + 6
+     OR ABS((p_start_at AT TIME ZONE 'UTC')::date - ts.week_start) > 1 THEN
+    RAISE EXCEPTION 'Submitted timestamp range does not match the timesheet week';
+  END IF;
 
   -- Refuse an attempt to steal entries already assigned to another sheet.
   IF EXISTS (
@@ -914,7 +918,7 @@ BEGIN
   END IF;
   IF p_start_at IS NULL OR p_end_at IS NULL
      OR p_end_at <= p_start_at
-     OR p_end_at - p_start_at > INTERVAL '8 days' THEN
+     OR ABS(EXTRACT(EPOCH FROM (p_end_at - p_start_at)) - 604800) > 1 THEN
     RAISE EXCEPTION 'Invalid timesheet timestamp range';
   END IF;
 
@@ -1223,6 +1227,8 @@ END
 $drop_time_block_policies$;
 ALTER TABLE public.time_blocks ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.time_blocks FROM PUBLIC, anon, authenticated;
+REVOKE ALL (id, business_id, staff_id, start_time, end_time, title, description, block_type, created_at, updated_at)
+  ON TABLE public.time_blocks FROM PUBLIC, anon, authenticated;
 
 -- The legacy parameterized helper accepts an arbitrary staff ID and is not
 -- called by application code. Keep it service-only; the zero-argument,
