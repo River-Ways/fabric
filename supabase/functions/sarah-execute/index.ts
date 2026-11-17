@@ -33,7 +33,7 @@ Deno.serve(async req => {
 
     const b = await req.json().catch(() => null)
     let context: any
-    try { context = await resolveSarahBusinessContext(db, u.user.id, b?.business_id) }
+    try { context = await resolveSarahBusinessContext(db, u.user.id, b?.business_id, true) }
     catch { return reply({ error: 'The selected business is not accessible to this account.' }, 403, cors) }
     const { staff, businessId } = context
     const question = String(b?.question || '').trim()
