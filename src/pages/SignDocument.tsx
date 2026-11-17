@@ -89,7 +89,7 @@ export default function SignDocument() {
 
       const s = data.signer as SignerInfo
       const r = data.request as RequestInfo
-      const canViewDocument = r.status !== 'expired' && r.status !== 'voided' && r.status !== 'declined' && s.status !== 'declined'
+      const canViewDocument = r.status !== 'draft' && r.status !== 'expired' && r.status !== 'voided' && r.status !== 'declined' && s.status !== 'declined'
       if (canViewDocument) {
         const { data: access, error: accessError } = await supabase.functions.invoke('signature-document', {
           body: { token },
