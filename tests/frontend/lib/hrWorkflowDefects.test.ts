@@ -218,3 +218,18 @@ describe('unlimited leave types preserve NULL balance caps', () => {
     expect(leaveDecisionFailClosed).not.toContain('> COALESCE(v_balance.total_days, 0)')
   })
 })
+
+
+describe('leave request overlap protection', () => {
+  it('serializes requests per staff member and rejects overlapping active leave', () => {
+    expect(atomicLeaveDecision).toContain('LIMIT 1\n   FOR UPDATE')
+    expect(atomicLeaveDecision).toContain("lr.status IN ('pending', 'approved')")
+    expect(atomicLeaveDecision).toContain("daterange(lr.start_date, lr.end_date, '[]')")
+    expect(atomicLeaveDecision).toContain("USING ERRCODE = '23P01'")
+  })
+
+  it('allows distinct half-day periods on the same date without allowing full-day overlap', () => {
+    expect(atomicLeaveDecision).toContain('lr.half_day_period IS DISTINCT FROM p_half_day_period')
+    expect(atomicLeaveDecision).toContain('AND p_half_day')
+  })
+})
