@@ -242,10 +242,13 @@ export default function ElectronicSignatures() {
    * never removes an unrelated object.
    */
   const storagePathFromUrl = (url: string): string | null => {
+    const businessPrefix = staff?.business_id ? `${staff.business_id}/` : ''
+    if (businessPrefix && url.startsWith(businessPrefix) && !url.includes('..')) return url
     const marker = '/storage/v1/object/public/documents/'
     const index = url.indexOf(marker)
     if (index === -1) return null
-    return decodeURIComponent(url.slice(index + marker.length)) || null
+    const path = decodeURIComponent(url.slice(index + marker.length))
+    return businessPrefix && path.startsWith(businessPrefix) && !path.includes('..') ? path : null
   }
 
   /**
@@ -270,6 +273,11 @@ export default function ElectronicSignatures() {
       // uploaded file behind with nothing recording it.
       const { error: storageError } = await supabase.storage.from('documents').remove([storagePath])
       if (storageError) console.error('Could not remove the stored document:', storageError)
+      else {
+        const { error: metadataError } = await supabase.from('documents').delete()
+          .eq('url', storagePath).eq('business_id', staff?.business_id)
+        if (metadataError) console.error('Could not remove document scan metadata:', metadataError)
+      }
     }
     fetchRequests()
   }
