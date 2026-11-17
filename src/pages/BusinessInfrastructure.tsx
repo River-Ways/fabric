@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { hasPermission, type Role } from '../lib/permissions'
+import type { Role } from '../lib/permissions'
 import { 
   Building2, Landmark, Clock, Receipt, TrendingUp, DollarSign, 
   MapPin, CreditCard, Plus, Loader2, Percent
