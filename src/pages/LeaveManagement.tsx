@@ -166,6 +166,7 @@ export default function LeaveManagementPage() {
       // and rejects duplicate/concurrent decisions at the database boundary.
       const { error } = await supabase.rpc('decide_leave_request', {
         p_request_id: requestId,
+        p_business_id: staff?.business_id,
         p_decision: 'approve',
         p_rejection_reason: null,
       })
@@ -193,6 +194,7 @@ export default function LeaveManagementPage() {
 
       const { error } = await supabase.rpc('decide_leave_request', {
         p_request_id: requestId,
+        p_business_id: staff?.business_id,
         p_decision: 'reject',
         p_rejection_reason: reason,
       })
@@ -473,6 +475,8 @@ function LeaveRequestModal({
         p_half_day: form.half_day,
         p_half_day_period: form.half_day ? form.half_day_period : null,
         p_reason: form.reason || null,
+        p_business_id: staff.business_id,
+        p_staff_id: staff.id,
       })
       if (error) {
         console.error('Atomic leave submission failed:', error)
