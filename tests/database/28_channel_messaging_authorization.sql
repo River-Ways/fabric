@@ -309,7 +309,7 @@ SELECT tests.assert_denied(
   'Message conversion refuses a mismatched business id');
 SELECT tests.assert_denied(
   'SELECT public.create_task_from_message(
-     ''e0000000-0000-0000-0000-00000000000b'',
+     ''e0000000-0000-0000-0000-00000000000c'',
      ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
      ''Private message task'',
      NULL
