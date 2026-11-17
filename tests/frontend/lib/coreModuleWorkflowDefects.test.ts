@@ -351,3 +351,33 @@ describe('CRM contact records support tenant-scoped editing and deletion', () =>
     expect(crm).toContain("disabled={!canDelete(role, 'clients')}")
   })
 })
+
+
+describe('Sarah action and approval UI is isolated across business switches', () => {
+  const sarahSource = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+
+  it('clears pending approvals and action state before loading a new workspace', () => {
+    const effect = sarahSource.slice(sarahSource.indexOf('useEffect(() => {\n    let cancelled = false'))
+    const reset = effect.slice(0, effect.indexOf('if (!staff?.business_id'))
+    expect(reset).toContain('setPendingApprovals([])')
+    expect(reset).toContain('setExecutingIndex(null)')
+    expect(reset).toContain('setReviewingRun(null)')
+  })
+
+  it('does not publish completed Sarah actions into a different workspace', () => {
+    const execute = sarahSource.slice(sarahSource.indexOf('const executeTask = async'))
+    const body = execute.slice(0, execute.indexOf('const requestApprovalFor'))
+    expect(body).toContain('const mutationBusinessId = staff?.business_id')
+    expect(body).toContain('activeBusinessRef.current !== mutationBusinessId')
+  })
+
+  it('does not publish stale approval requests or review results into a different workspace', () => {
+    const request = sarahSource.slice(sarahSource.indexOf('const requestApprovalFor'))
+    const requestBody = request.slice(0, request.indexOf('const reviewApproval'))
+    expect(requestBody).toContain('activeBusinessRef.current !== mutationBusinessId')
+    const review = sarahSource.slice(sarahSource.indexOf('const reviewApproval'))
+    const reviewBody = review.slice(0, review.indexOf('const ask = async'))
+    expect(reviewBody).toContain('if (activeBusinessRef.current !== mutationBusinessId) return')
+    expect(reviewBody).toContain('activeBusinessRef.current === mutationBusinessId')
+  })
+})
