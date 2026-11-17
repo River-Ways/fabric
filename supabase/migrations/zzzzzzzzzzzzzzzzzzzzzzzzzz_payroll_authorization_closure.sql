@@ -1529,3 +1529,155 @@ ALTER FUNCTION public.generate_meeting_report(uuid,boolean)
   SET search_path = pg_catalog, public, pg_temp;
 ALTER FUNCTION public.business_relationships(uuid,text,uuid,integer)
   SET search_path = pg_catalog, public, pg_temp;
+
+
+-- Meeting recording finalization must authorize the registered media row, not
+-- infer tenant ownership from a caller-controlled storage-path substring.
+-- create_recording_upload_path stores paths under meetings/<meeting UUID>/...,
+-- so the former business-UUID substring check rejected every normal upload.
+CREATE OR REPLACE FUNCTION public.finalize_recording(
+  p_storage_path TEXT,
+  p_duration_seconds INTEGER DEFAULT NULL,
+  p_size_bytes BIGINT DEFAULT NULL,
+  p_meeting_id UUID DEFAULT NULL,
+  p_capture_id UUID DEFAULT NULL
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $finalize_recording$
+DECLARE
+  v_staff RECORD;
+  v_meeting_id UUID;
+  v_capture_id UUID;
+  v_has_media BOOLEAN := false;
+  v_has_capture BOOLEAN := false;
+  v_entity_id UUID;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.get_current_staff()
+  LIMIT 1;
+
+  IF v_staff.business_id IS NULL
+     OR p_storage_path IS NULL
+     OR length(btrim(p_storage_path)) = 0 THEN
+    RETURN false;
+  END IF;
+
+  SELECT mm.meeting_id INTO v_meeting_id
+  FROM public.meeting_media mm
+  JOIN public.meetings m ON m.id = mm.meeting_id
+  WHERE mm.storage_path = p_storage_path
+    AND m.business_id = v_staff.business_id
+    AND (p_meeting_id IS NULL OR mm.meeting_id = p_meeting_id)
+  LIMIT 1;
+  v_has_media := FOUND;
+
+  SELECT c.id, c.meeting_id
+    INTO v_capture_id, v_entity_id
+  FROM public.meeting_captures c
+  WHERE c.storage_path = p_storage_path
+    AND c.business_id = v_staff.business_id
+    AND (p_capture_id IS NULL OR c.id = p_capture_id)
+    AND (p_meeting_id IS NULL OR c.meeting_id = p_meeting_id)
+  LIMIT 1;
+  v_has_capture := FOUND;
+
+  IF (p_meeting_id IS NOT NULL AND NOT v_has_media AND NOT v_has_capture)
+     OR (p_capture_id IS NOT NULL AND NOT v_has_capture)
+     OR (NOT v_has_media AND NOT v_has_capture) THEN
+    RETURN false;
+  END IF;
+
+  UPDATE public.meeting_media mm
+  SET processing_status = 'available',
+      duration_seconds = CASE WHEN p_duration_seconds IS NULL THEN NULL ELSE GREATEST(p_duration_seconds, 0) END,
+      size_bytes = CASE WHEN p_size_bytes IS NULL THEN NULL ELSE GREATEST(p_size_bytes, 0) END
+  FROM public.meetings m
+  WHERE mm.meeting_id = m.id
+    AND mm.storage_path = p_storage_path
+    AND m.business_id = v_staff.business_id
+    AND (p_meeting_id IS NULL OR mm.meeting_id = p_meeting_id);
+
+  UPDATE public.meeting_captures c
+  SET processing_status = 'available',
+      duration_seconds = CASE WHEN p_duration_seconds IS NULL THEN NULL ELSE GREATEST(p_duration_seconds, 0) END,
+      size_bytes = CASE WHEN p_size_bytes IS NULL THEN NULL ELSE GREATEST(p_size_bytes, 0) END
+  WHERE c.storage_path = p_storage_path
+    AND c.business_id = v_staff.business_id
+    AND (p_capture_id IS NULL OR c.id = p_capture_id)
+    AND (p_meeting_id IS NULL OR c.meeting_id = p_meeting_id);
+
+  v_entity_id := COALESCE(v_meeting_id, v_entity_id, v_capture_id);
+  BEGIN
+    PERFORM public.emit_business_event(
+      v_staff.business_id,
+      'recording_finalized',
+      v_entity_id,
+      jsonb_build_object('duration', p_duration_seconds, 'size', p_size_bytes)
+    );
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  RETURN true;
+END;
+$finalize_recording$;
+
+-- create_capture is a tenant-scoped entry point. A caller may attach a capture
+-- to a meeting only when that meeting belongs to the caller's active business.
+CREATE OR REPLACE FUNCTION public.create_capture(
+  p_title TEXT,
+  p_capture_type TEXT DEFAULT 'screen',
+  p_description TEXT DEFAULT NULL,
+  p_meeting_id UUID DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $create_capture$
+DECLARE
+  v_staff RECORD;
+  v_capture_id UUID;
+  v_path TEXT;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.get_current_staff()
+  LIMIT 1;
+
+  IF v_staff.business_id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_meeting_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM public.meetings m
+    WHERE m.id = p_meeting_id
+      AND m.business_id = v_staff.business_id
+  ) THEN
+    RAISE EXCEPTION 'Meeting not found or not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  v_path := 'meetings/capture-' || extract(epoch from now())::bigint::TEXT
+    || '-' || gen_random_uuid()::TEXT;
+
+  INSERT INTO public.meeting_captures(
+    business_id, title, description, capture_type, storage_path,
+    processing_status, creator_id, meeting_id
+  )
+  VALUES (
+    v_staff.business_id, p_title, p_description, p_capture_type, v_path,
+    'pending', v_staff.id, p_meeting_id
+  )
+  RETURNING id INTO v_capture_id;
+
+  RETURN jsonb_build_object('capture_id', v_capture_id, 'upload_path', v_path);
+END;
+$create_capture$;
+
+REVOKE ALL ON FUNCTION public.create_capture(TEXT, TEXT, TEXT, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_capture(TEXT, TEXT, TEXT, UUID) TO authenticated;
+REVOKE ALL ON FUNCTION public.finalize_recording(TEXT, INTEGER, BIGINT, UUID, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.finalize_recording(TEXT, INTEGER, BIGINT, UUID, UUID) TO authenticated;
