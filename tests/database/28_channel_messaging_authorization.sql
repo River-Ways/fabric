@@ -319,6 +319,25 @@ SELECT tests.assert_denied(
   'SELECT count(*) FROM public.message_task_links',
   'Clients cannot read the private message-task idempotency table');
 
+DO $realtime$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'messages'
+    ) OR NOT EXISTS (
+      SELECT 1 FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'message_reactions'
+    ) THEN
+      RAISE EXCEPTION 'Chat message and reaction tables are not registered for Realtime';
+    END IF;
+    RAISE NOTICE 'ok: Chat messages and reactions are published for Realtime';
+  ELSE
+    RAISE NOTICE 'skip: supabase_realtime publication is absent in this database';
+  END IF;
+END
+$realtime$;
+
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
