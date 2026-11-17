@@ -22,7 +22,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT count(*), min(s.id) INTO v_staff_count, v_staff_id
+  SELECT count(*) INTO v_staff_count
   FROM public.staff s
   WHERE s.user_id = (SELECT auth.uid())
     AND s.business_id = p_business_id
@@ -32,6 +32,12 @@ BEGIN
     RAISE EXCEPTION 'Selected business membership is missing or ambiguous'
       USING ERRCODE = '42501';
   END IF;
+  SELECT s.id INTO v_staff_id
+  FROM public.staff s
+  WHERE s.user_id = (SELECT auth.uid())
+    AND s.business_id = p_business_id
+    AND s.active IS NOT FALSE
+    AND s.is_active IS NOT FALSE;
 
   SELECT c.type INTO v_channel_type
   FROM public.channels c
@@ -85,7 +91,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT count(*), min(s.id) INTO v_staff_count, v_me_id
+  SELECT count(*) INTO v_staff_count
   FROM public.staff s
   WHERE s.user_id = (SELECT auth.uid())
     AND s.business_id = p_business_id
@@ -95,6 +101,12 @@ BEGIN
     RAISE EXCEPTION 'Selected business membership is missing or ambiguous'
       USING ERRCODE = '42501';
   END IF;
+  SELECT s.id INTO v_me_id
+  FROM public.staff s
+  WHERE s.user_id = (SELECT auth.uid())
+    AND s.business_id = p_business_id
+    AND s.active IS NOT FALSE
+    AND s.is_active IS NOT FALSE;
 
   SELECT count(*) INTO v_staff_count
   FROM public.staff s
