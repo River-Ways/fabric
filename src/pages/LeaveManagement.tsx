@@ -150,31 +150,21 @@ export default function LeaveManagementPage() {
         return
       }
 
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      // The RPC locks the pending request, verifies the approver's
+      // membership/role in its business, and updates the employee balance
+      // in the same transaction. A failed balance write rolls back approval.
+      const { error } = await supabase.rpc('approve_leave_request', {
+        p_request_id: requestId,
+        p_approved_by: staff?.id,
+        p_comments: null,
+      })
 
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
+      if (error) {
+        showToast('Failed to approve request: ' + error.message, 'error')
         return
       }
 
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
-      })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
-
+      showToast('Leave request approved', 'success')
       loadData()
     } catch (e) {
       console.error('Failed to approve:', e)
@@ -189,15 +179,14 @@ export default function LeaveManagementPage() {
         showToast('This request can no longer be rejected.', 'error')
         return
       }
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      const { error } = await supabase.rpc('reject_leave_request', {
+        p_request_id: requestId,
+        p_rejected_by: staff?.id,
+        p_reason: reason,
+      })
 
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
+      if (error) {
+        showToast('Failed to reject request: ' + error.message, 'error')
         return
       }
       showToast('Leave request rejected', 'success')
