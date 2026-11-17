@@ -37,11 +37,27 @@ export default function Meetings(){
   const mid=created.meeting_id
   // Persist the extended fields the RPC doesn't take (location, agenda, notes)
   const {data,error}=await supabase.from('meetings').update({date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null}).eq('id',mid).select().single()
-  if(error){console.error(error);showToast('Meeting created but details failed to save','error')}
-  // Invite attendees as relational participants (evidence model) + notify.
-  let unnotified=0;for(const a of invitees){await inviteMeetingParticipant(mid,a.id);const {error:nErr}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:mid});if(nErr)unnotified++}
-  if(data)setMeetings(v=>[...v,{...data,attendees:invitees}])
-  reset();setMode('list');showToast(unnotified?`Meeting scheduled, but ${unnotified} invitee${unnotified===1?'':'s'} could not be notified`:'Meeting scheduled',unnotified?'error':'success');logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId,result:'completed',payload:{title:form.title.trim()}})}
+  if(error){console.error(error)}
+  // Persist each participant before sending a notification. The helper returns
+  // false on a failed upsert; never show an unpersisted attendee as invited.
+  const invitedAttendees:Attendee[]=[]
+  let inviteFailures=0;let unnotified=0
+  for(const a of invitees){
+   const invited=await inviteMeetingParticipant(mid,a.id)
+   if(!invited){inviteFailures++;continue}
+   invitedAttendees.push(a)
+   const {error:nErr}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:mid})
+   if(nErr)unnotified++
+  }
+  if(data)setMeetings(v=>[...v,{...data,attendees:invitedAttendees}])
+  else await load()
+  reset();setMode('list')
+  const warnings:string[]=[]
+  if(error)warnings.push('some meeting details could not be saved')
+  if(inviteFailures)warnings.push(`${inviteFailures} participant invitation${inviteFailures===1?'':'s'} could not be saved`)
+  if(unnotified)warnings.push(`${unnotified} invitation notification${unnotified===1?'':'s'} could not be delivered`)
+  showToast(warnings.length?`Meeting scheduled, but ${warnings.join('; ')}.`:'Meeting scheduled',warnings.length?'error':'success')
+  logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId,result:'completed',payload:{title:form.title.trim()}})}
  const update=async()=>{if(!selected||!form.title.trim())return;const {data,error}=await supabase.from('meetings').update({title:form.title.trim(),description:form.description||null,date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null,updated_at:new Date().toISOString()}).eq('id',selected.id).select().single();if(error){showToast('Failed to update meeting','error');return}setMeetings(v=>v.map(m=>m.id===selected.id?data:m));setSelected(data);setMode('detail');showToast('Meeting updated','success')}
  const remove=async(id:string)=>{if(!confirm('Delete this meeting?'))return;const {error}=await supabase.from('meetings').delete().eq('id',id);if(error){showToast('Failed to delete meeting','error');return}setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')}
  const remind=async(m:Meeting)=>{const recipients=m.attendees||[];if(!recipients.length){showToast('No participants to remind','error');return}let sent=0;for(const a of recipients){const {error}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Reminder',body:`${m.title} starts at ${time12(m.start_time)}`,type:'reminder',related_id:m.id});if(!error)sent++}if(sent===0){showToast('Reminders could not be sent — please try again','error');return}showToast(sent===recipients.length?`Reminders sent to ${sent} participant${sent===1?'':'s'}`:`Sent ${sent} of ${recipients.length} reminders`,sent===recipients.length?'success':'error')}
