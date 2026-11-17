@@ -172,7 +172,11 @@ export default function Tasks() {
 
   const addTask = async () => {
     if (!newTitle.trim() || !staff?.business_id) return
-    const est = newEstimate.trim() ? parseFloat(newEstimate) : null
+    const est = newEstimate.trim() === '' ? null : Number(newEstimate)
+    if (est !== null && (!Number.isFinite(est) || est < 0)) {
+      showToast('Enter a valid non-negative estimate.', 'error')
+      return
+    }
     const payload = {
       title: newTitle.trim(),
       description: newDesc.trim() || null,
@@ -182,7 +186,7 @@ export default function Tasks() {
       priority: newPriority,
       assignee_id: newAssignee || null,
       due_date: newDue || null,
-      estimated_hours: est && !isNaN(est) ? est : null,
+      estimated_hours: est,
       // tasks.project_id existed but nothing ever set it, so a task could never
       // be attached to the project it belongs to.
       project_id: newProject || null,
@@ -650,8 +654,8 @@ function TaskDetail({
   }
 
   const logTime = async () => {
-    const hours = parseFloat(logHours)
-    if (!hours || hours <= 0 || !businessId || !currentUserId) return
+    const hours = Number(logHours)
+    if (!Number.isFinite(hours) || hours <= 0 || !businessId || !currentUserId) return
     const payload = {
       task_id: task.id,
       business_id: businessId,
