@@ -57,11 +57,15 @@ Deno.serve(async (req)=>{
   const staff=resolution.membership
   if(!staff.id) return json({error:'Meeting transcription requires a direct active staff membership in the selected business.'},403)
 
-  const {data:meeting}=await admin.from('meetings').select('id,business_id,created_by').eq('id',meetingId).eq('business_id',staff.business_id).maybeSingle()
+  const {data:meeting}=await admin.from('meetings').select('id,business_id,created_by,visibility').eq('id',meetingId).eq('business_id',staff.business_id).maybeSingle()
   if(!meeting) return json({error:'Meeting not found'},404)
 
-  // Tenant membership alone is not permission to access every recording in that tenant.
-  // Restrict transcription to the meeting organizer or an explicitly listed staff participant.
+  // Private recordings are organizer-only. For other visibility modes, require
+  // the organizer or an explicitly listed staff participant; tenant membership
+  // alone never grants access to a recording.
+  if (meeting.visibility === 'private' && meeting.created_by !== staff.id) {
+    return json({error:'Not authorized for this meeting'},403)
+  }
   if (meeting.created_by !== staff.id) {
     const {data:participation,error:participationError}=await admin.from('meeting_participants').select('id').eq('meeting_id',meetingId).eq('staff_id',staff.id).in('status',['invited','joined','left']).maybeSingle()
     if (participationError || !participation) return json({error:'Not authorized for this meeting'},403)
@@ -125,7 +129,7 @@ Deno.serve(async (req)=>{
       method:'POST',
       headers:{Authorization:`Bearer ${openaiKey}`,'Content-Type':'application/json'},
       body:JSON.stringify({
-        model:'gpt-6-luna',
+        model:'gpt-4o-mini',
         input:[
           {role:'system',content:[{type:'input_text',text:'Summarize a business meeting transcript. Return concise JSON with summary and key_points. Do not invent facts, decisions, owners, dates, or numbers not present in the transcript.'}]},
           {role:'user',content:[{type:'input_text',text:transcription.text}]},
