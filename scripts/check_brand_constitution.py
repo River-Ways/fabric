@@ -77,6 +77,7 @@ def main() -> int:
         return 1
 
     main_ts = read("src/main.tsx")
+    branding_context = read("src/lib/BrandingContext.tsx")
     index_css = read("src/index.css")
     dark_theme_css = read("src/styles/dark-theme-overrides.css")
     css_entry = read("src/styles/avenize.css")
@@ -89,6 +90,17 @@ def main() -> int:
     public_marketing_html = read("public/marketing/index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
+
+    if "root.style.setProperty('--av-tenant-primary', branding.primary_color)" not in branding_context or "root.style.setProperty('--av-tenant-accent', branding.accent_color)" not in branding_context:
+        fail("tenant brand colours must be isolated to --av-tenant-* tokens", failures)
+    if "root.style.setProperty('--av-primary', palette.primary)" not in branding_context or "primary: '#171D20'" not in branding_context or "primary: '#C6F36A'" not in branding_context:
+        fail("Avenize product primary must remain invariant across tenant branding", failures)
+    if "root.style.setProperty('--av-accent', '#C6F36A')" not in branding_context:
+        fail("Avenize product accent must remain Electric Lime across tenant branding", failures)
+    if "branding.primary_color)" in branding_context.split("root.style.setProperty('--av-primary',", 1)[-1].split("\\n", 1)[0]:
+        fail("tenant primary colour must never feed the Avenize product primary token", failures)
+    if "Hanken Grotesk Variable" not in branding_context:
+        fail("workspace branding provider must enforce Hanken Grotesk Variable", failures)
 
     deps = package.get("dependencies", {})
     if deps.get("@fontsource-variable/hanken-grotesk") != "5.3.0":
