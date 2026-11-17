@@ -157,38 +157,25 @@ export default function LeaveManagementPage() {
   async function handleApprove(requestId: string) {
     try {
       const req = pendingApprovals.find(item => item.id === requestId)?.request
-      // Approval rows come from pendingApprovals, not the current user's own
-      // request list. The requester's staff_id is the balance owner.
       if (!req || req.status !== 'pending' || req.business_id !== staff?.business_id) {
         showToast('This request can no longer be approved.', 'error')
         return
       }
 
-      const { data: approvedRow, error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
-
-      if (updateError || !approvedRow) {
-        showToast('Failed to approve request. Please try again.', 'error')
+      // The RPC locks the request and balance, changes both in one transaction,
+      // and rejects duplicate/concurrent decisions at the database boundary.
+      const { error } = await supabase.rpc('decide_leave_request', {
+        p_request_id: requestId,
+        p_decision: 'approve',
+        p_rejection_reason: null,
+      })
+      if (error) {
+        console.error('Atomic leave approval failed:', error)
+        showToast('The request could not be approved. Refresh and try again.', 'error')
         return
       }
 
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: req.staff_id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
-      })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
-
+      showToast('Leave request approved', 'success')
       loadData()
     } catch (e) {
       console.error('Failed to approve:', e)
@@ -203,29 +190,19 @@ export default function LeaveManagementPage() {
         showToast('This request can no longer be rejected.', 'error')
         return
       }
-      const { data: rejectedRow, error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
 
-      if (updateError || !rejectedRow) {
-        showToast('Failed to reject request. Please try again.', 'error')
+      const { error } = await supabase.rpc('decide_leave_request', {
+        p_request_id: requestId,
+        p_decision: 'reject',
+        p_rejection_reason: reason,
+      })
+      if (error) {
+        console.error('Atomic leave rejection failed:', error)
+        showToast('The request could not be rejected. Refresh and try again.', 'error')
         return
       }
-      const { error: balanceError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: req.staff_id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'reject',
-      })
-      if (balanceError) {
-        console.error('update_leave_balance rejection failed:', balanceError)
-        showToast('Request rejected, but the pending balance could not be adjusted. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request rejected', 'success')
-      }
+
+      showToast('Leave request rejected', 'success')
       loadData()
     } catch (e) {
       console.error('Failed to reject:', e)
