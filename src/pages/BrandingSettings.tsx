@@ -464,22 +464,35 @@ export default function BrandingSettings() {
       {activeTab === 'social' && (
         <div className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-6">
           <h2 className="text-sm font-medium mb-4">Social Links</h2>
-          <p className="text-xs text-[var(--av-text)] mb-6">These appear in your public profile and footer</p>
+          <p className="text-xs text-[var(--av-text-secondary)] mb-6">These appear in your public profile and footer</p>
           <div className="space-y-4">
-            {[
-              { key: 'website_url', label: 'Website', placeholder: 'https://yoursite.com' },
-              { key: 'twitter_url', label: 'Twitter / X', placeholder: 'https://twitter.com/yoursite' },
-              { key: 'linkedin_url', label: 'LinkedIn', placeholder: 'https://linkedin.com/company/yoursite' },
-              { key: 'facebook_url', label: 'Facebook', placeholder: 'https://facebook.com/yoursite' },
-              { key: 'instagram_url', label: 'Instagram', placeholder: 'https://instagram.com/yoursite' },
-            ].map((field) => (
+            <div>
+              <label className="text-xs text-[var(--av-text)] block mb-1">Website</label>
+              <input
+                type="url"
+                value={branding.website || ''}
+                onChange={(e) => updateBranding({ website: e.target.value || null })}
+                placeholder="https://yoursite.com"
+                className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] text-[var(--av-text)]"
+              />
+            </div>
+            {([
+              { key: 'twitter', label: 'Twitter / X', placeholder: 'https://x.com/yoursite' },
+              { key: 'linkedin', label: 'LinkedIn', placeholder: 'https://linkedin.com/company/yoursite' },
+              { key: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/yoursite' },
+              { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/yoursite' },
+              { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@yoursite' },
+            ] as const).map((field) => (
               <div key={field.key}>
                 <label className="text-xs text-[var(--av-text)] block mb-1">{field.label}</label>
                 <input
-                  value={(branding as any)[field.key] || ''}
-                  onChange={(e) => updateBranding({ [field.key]: e.target.value || null })}
+                  type="url"
+                  value={branding.social_links?.[field.key] || ''}
+                  onChange={(e) => updateBranding({
+                    social_links: { ...branding.social_links, [field.key]: e.target.value || undefined },
+                  })}
                   placeholder={field.placeholder}
-                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)]"
+                  className="w-full px-4 py-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] text-[var(--av-text)]"
                 />
               </div>
             ))}
