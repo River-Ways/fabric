@@ -52,7 +52,7 @@ def last_css_declaration(css: str, selector: str, property_name: str) -> str | N
     not a replacement for the browser's full CSS cascade.
     """
     source = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
-    rule_pattern = re.compile(r"(?ms)([^{}]+)\{([^{}]*)\}")
+    rule_pattern = re.compile(r"(?ms)(?:^|\})([^{}]+)\{([^{}]*)\}")
     declaration_pattern = re.compile(
         rf"(?:^|;)\s*{re.escape(property_name)}\s*:\s*([^;}}]*)",
         re.IGNORECASE,
