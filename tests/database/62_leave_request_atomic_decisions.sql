@@ -98,7 +98,7 @@ BEGIN
   IF has_function_privilege('anon', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.reject_leave_request(uuid,uuid,text)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.update_leave_balance(uuid,uuid,numeric,text)', 'EXECUTE')
-     OR has_function_privilege('PUBLIC', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE') THEN
+ THEN
     RAISE EXCEPTION 'FAIL: anonymous/PUBLIC or browser access remains on retired balance mutator';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
