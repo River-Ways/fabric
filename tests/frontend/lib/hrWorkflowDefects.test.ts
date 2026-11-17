@@ -178,5 +178,11 @@ describe('leave request submission reserves balance atomically', () => {
   it('uses the request start year for the balance on both submission and decision', () => {
     expect(atomicLeaveDecision).toContain('EXTRACT(YEAR FROM p_start_date)')
     expect(atomicLeaveDecision).toContain('EXTRACT(YEAR FROM v_request.start_date)')
+    expect(leaveDecisionFailClosed).toContain('EXTRACT(YEAR FROM v_request.start_date)')
+  })
+
+  it('rejects NULL half-day flags and periods instead of accepting incomplete input', () => {
+    expect(atomicLeaveDecision).toContain('OR p_half_day IS NULL')
+    expect(atomicLeaveDecision).toContain('p_half_day_period IS NULL OR p_half_day_period NOT IN')
   })
 })
