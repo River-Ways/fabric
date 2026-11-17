@@ -126,13 +126,21 @@ export default function CRM() {
   }, [bid, staff?.id, staff?.user_id, staff?.business_id])
 
   useEffect(() => {
+    // Never leave another workspace's records or edit form visible while the
+    // new tenant's CRM is loading.
+    setDeals([])
+    setContacts([])
+    setEditingDeal(null)
+    setEditingContact(null)
+    setShowAddDeal(false)
+    setShowAddContact(false)
+    setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
+    setNewContactForm({ full_name: '', email: '', phone: '', company: '' })
     if (bid) {
       void loadData()
     } else if (!businessLoading) {
       // Invalidate in-flight reads when the active workspace is cleared.
       loadRequestId.current += 1
-      setDeals([])
-      setContacts([])
       setLoading(false)
       setLoadError('Choose a business workspace to use CRM.')
     }
