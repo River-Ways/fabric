@@ -278,7 +278,7 @@ if [ "$fail" = "1" ]; then
   exit 1
 fi
 if grep -q '^BLOCKED' "$SUMMARY"; then
-  echo "RESULT: PASS with BLOCKED entries — executed gates passed; see reasons above."
-  exit 0
+  echo "RESULT: BLOCKED — one or more required gates could not execute; this is not a certification PASS."
+  exit 2
 fi
-echo "RESULT: PASS — every executed gate passed."
+echo "RESULT: PASS — every required gate executed and passed."
