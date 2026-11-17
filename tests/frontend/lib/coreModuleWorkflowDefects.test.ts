@@ -568,3 +568,45 @@ describe('Sarah clear conversation removes persisted history', () => {
     expect(body).toContain("showToast('Your saved conversation could not be cleared. Please try again.', 'error')")
   })
 })
+
+
+describe('Sarah follows the selected subsidiary with server-side membership validation', () => {
+  const sarahPage = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+  const orchestrator = readFileSync(resolve(root, 'src/lib/sarahOrchestrator.ts'), 'utf8')
+  const adjudication = readFileSync(resolve(root, 'src/lib/sarahAdjudication.ts'), 'utf8')
+  const businessContext = readFileSync(resolve(root, 'supabase/functions/_shared/sarah-business-context.ts'), 'utf8')
+
+  it('uses the active subsidiary for chat, history, approvals, and clear-history operations', () => {
+    expect(sarahPage).toContain('const activeBusinessId = useActiveBusinessId(staff)')
+    expect(sarahPage).toContain(".eq('business_id', requestedBusinessId)")
+    expect(sarahPage).toContain('business_id: requestedBusinessId')
+    expect(sarahPage).toContain(".delete().eq('user_id', staff.user_id).eq('business_id', activeBusinessId)")
+  })
+
+  it('passes the selected business to every Sarah orchestration request', () => {
+    expect(orchestrator).toContain("body:{question,permissions,business_id:businessId}")
+    expect(orchestrator).toContain("body:{operation:'request',question,node_id:nodeId,action,intent,business_id:businessId}")
+    expect(orchestrator).toContain("body:{question,node_id:nodeId,action,run_id:runId,business_id:businessId}")
+    expect(adjudication).toContain("body:{question:q,business_id:businessId}")
+  })
+
+  it('validates the selected business against the authenticated accessible-business RPC', () => {
+    expect(businessContext).toContain("client.rpc('get_current_accessible_businesses')")
+    expect(businessContext).toContain("accessible.some((row: any) => row.business_id === businessId)")
+    expect(businessContext).toContain("throw new Error('The selected business is not accessible to this account.')")
+  })
+
+  it('uses the shared server-side resolver in every Sarah endpoint that reads or changes business data', () => {
+    for (const path of [
+      'supabase/functions/ask-avenize/index.ts',
+      'supabase/functions/sarah-plan/index.ts',
+      'supabase/functions/sarah-adjudicate/index.ts',
+      'supabase/functions/sarah-execute/index.ts',
+      'supabase/functions/sarah-approval/index.ts',
+    ]) {
+      const source = readFileSync(resolve(root, path), 'utf8')
+      expect(source, path).toContain('resolveSarahBusinessContext')
+      expect(source, path).toContain('body?.business_id')
+    }
+  })
+})
