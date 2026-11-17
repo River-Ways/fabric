@@ -632,6 +632,7 @@ function TaskDetail({
   const [dependencyRows, setDependencyRows] = useState<Array<{ id: string; prerequisite_id: string; satisfied: boolean }>>([])
 
   useEffect(() => {
+    let cancelled = false
     const load = async () => {
       try {
         const [cRes, tRes, dRes] = await Promise.all([
@@ -652,14 +653,19 @@ function TaskDetail({
             .eq('dependent_id', task.id)
             .eq('prerequisite_type', 'task'),
         ])
+        if (cancelled) return
         setComments((cRes.data as TaskComment[]) || [])
         setTimeLogs((tRes.data as TimeLog[]) || [])
         setDependencyRows((dRes.data as typeof dependencyRows) || [])
       } catch (error) {
+        if (cancelled) return
         console.warn('Could not load task detail:', (error as any)?.message)
       }
     }
     load()
+    return () => {
+      cancelled = true
+    }
   }, [task.id])
 
   const addComment = async () => {
