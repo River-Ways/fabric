@@ -167,3 +167,18 @@ describe('meeting and Sarah workflows survive common client-side edge cases', ()
     expect(sarah).not.toContain('const stop = () => {\n    inFlight.current?.abort()\n    inFlight.current = null')
   })
 })
+
+
+describe('CRM owner resolution stays inside the selected workspace', () => {
+  it('clears the previous workspace owner before resolving the next one', () => {
+    expect(crm).toContain('setOwnerStaffId(null)')
+    expect(crm).toContain('staff.business_id === bid')
+  })
+
+  it('prevents sales users creating an unattributed deal while owner resolution is pending', () => {
+    const addDeal = crm.slice(crm.indexOf('const addDeal = async () =>'))
+    const guard = addDeal.slice(0, addDeal.indexOf("if (!newDealForm.title"))
+    expect(guard).toContain('isSalesIndividual && !ownerStaffId')
+    expect(guard).toContain('Please try again.')
+  })
+})
