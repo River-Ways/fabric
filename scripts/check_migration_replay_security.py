@@ -114,7 +114,7 @@ def main() -> int:
                 print((regression.stderr or regression.stdout or "unknown SQL regression failure").strip(), file=sys.stderr)
                 return 1
 
-        print("PASS: user_xp, invite-token, and roleless-claims security assertions hold after fresh-chain replay.")
+        print("PASS: all four user_xp, invite-token, roleless-claims, notification-preferences, and inventory-category post-replay regressions hold after fresh-chain replay.")
         if failures:
             print("NOTE: legacy migration failures remain; this PASS covers only the explicit post-replay security assertions.")
         return 0
