@@ -221,6 +221,8 @@ export default function AskAvenize() {
 
   const loadApprovals = useCallback(async () => {
     const requestId = ++approvalsRequestId.current
+    const requestedBusinessId = staff?.business_id ?? null
+    const contextGeneration = businessContextRef.current.generation
     if (!staff?.business_id || !staff.id) {
       setPendingApprovals([])
       return
@@ -233,7 +235,7 @@ export default function AskAvenize() {
       .neq('requester_id', staff.id)
       .order('created_at', { ascending: true })
       .limit(20)
-    if (requestId !== approvalsRequestId.current) return
+    if (requestId !== approvalsRequestId.current || !requestedBusinessId || !isCurrentBusiness(requestedBusinessId, contextGeneration)) return
     if (error) {
       console.warn('[sarah-approvals]', error.message)
       return
@@ -372,6 +374,9 @@ export default function AskAvenize() {
    * never silently disappears.
    */
   const ask = async (question: string) => {
+    const requestedBusinessId = staff?.business_id ?? null
+    const contextGeneration = businessContextRef.current.generation
+    const isCurrentTurn = () => Boolean(requestedBusinessId && isCurrentBusiness(requestedBusinessId, contextGeneration))
     const q = question.trim()
     if (!q || inFlight.current || !historyLoaded) return
     setInput('')
@@ -387,11 +392,14 @@ export default function AskAvenize() {
     const controller = new AbortController()
     inFlight.current = controller
 
-    const settle = (patch: Partial<ChatMessage>) =>
+    const settle = (patch: Partial<ChatMessage>) => {
+      if (!isCurrentTurn()) return
       setMessages((m) => m.map((msg, i) => (i === assistantIndex.current ? { ...msg, ...patch } : msg)))
+    }
 
     try {
       const { data: { session } } = await supabase.auth.getSession()
+      if (!isCurrentTurn()) return
       if (!session?.access_token) {
         showToast('Your session has expired. Please sign in again.', 'error')
         settle({ state: 'error', content: '' })
@@ -404,6 +412,7 @@ export default function AskAvenize() {
       } catch (e) {
         console.warn('[sarah-plan]', e)
       }
+      if (!isCurrentTurn()) return
       // Stop was pressed while the plan was being built — do not spend another
       // round trip on the answer.
       if (controller.signal.aborted) {
@@ -423,6 +432,7 @@ export default function AskAvenize() {
         signal: controller.signal,
       })
 
+      if (!isCurrentTurn()) return
       let data: { answer?: string; sources?: string[]; confidence?: string; provider?: string; objects?: BusinessObject[]; error?: string } = {}
       try {
         data = await res.json()
@@ -436,6 +446,7 @@ export default function AskAvenize() {
         return
       }
 
+      if (!isCurrentTurn()) return
       let adjudication: SarahAdjudicationResult | undefined
       try {
         adjudication = await adjudicateSarahQuestion(q)
@@ -443,6 +454,7 @@ export default function AskAvenize() {
         console.warn('[sarah-adjudicate]', e)
       }
 
+      if (!isCurrentTurn()) return
       settle({
         state: 'complete',
         content: data.answer ?? '',
