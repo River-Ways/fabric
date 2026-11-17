@@ -93,3 +93,23 @@ describe('tenant consistency is enforced server-side', () => {
     expect(closure).toContain('new.total_days := new.days_requested')
   })
 })
+
+describe('HR views follow the selected business and membership', () => {
+  it('resolves the current employee row in the active business', () => {
+    expect(hr).toContain('activeBusinessId, loading: businessLoading')
+    expect(hr).toContain("setWorkspaceStaff({ businessId, staffId: data.id })")
+    expect(hr).toContain('workspaceStaff?.businessId === businessId')
+  })
+
+  it('reloads staff-scoped views when the selected business or membership changes', () => {
+    expect(hr).toContain('}, [businessId, staffId])')
+    expect(hr).toContain("eq('staff_id', staffId)")
+  })
+
+  it('scopes HR records to the active business and reloads on switch', () => {
+    expect(hr).toContain(".from('performance_reviews').select('*').eq('business_id', businessId)")
+    expect(hr).toContain(".from('staff_contracts').select('*').eq('business_id', businessId)")
+    expect(hr).toContain(".from('training_records').select('*').eq('business_id', businessId)")
+    expect(hr).toContain("insert({ ...form, business_id: businessId })")
+  })
+})
