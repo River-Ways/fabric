@@ -121,6 +121,14 @@ def main() -> int:
     for fragment in required_css_fragments:
         if fragment not in brand_css:
             fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+    required_app_fragments = [
+        "--av-primary: #171D20",
+        "--av-accent: #C6F36A",
+        "--av-surface-2: #F4F6F1",
+    ]
+    for fragment in required_app_fragments:
+        if fragment not in app_css:
+            fail(f"authenticated app palette missing v4 token: {fragment}", failures)
     if "--av-font-editorial:" not in visual_css or "Hanken Grotesk Variable" not in visual_css:
         fail("the visual system must use Hanken Grotesk Variable for editorial and product typography", failures)
     if re.search(r"Georgia|Times New Roman|Playfair Display", visual_css, re.IGNORECASE):
