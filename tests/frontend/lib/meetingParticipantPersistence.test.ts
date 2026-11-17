@@ -225,3 +225,17 @@ describe('Meetings async work rejects A-to-B-to-A stale completions', () => {
     expect(meetingsSource).not.toContain('activeBusinessRef.current')
   })
 })
+
+
+describe('meeting reminders use the persisted active participant roster', () => {
+  it('loads non-removed participant rows before sending reminders and ignores legacy attendees JSON', () => {
+    const remind = meetings.slice(meetings.indexOf('const remind=async'))
+    expect(remind).toContain(".from('meeting_participants').select('staff_id')")
+    expect(remind).toContain(".neq('status','removed')")
+    expect(remind).toContain(".not('staff_id','is',null)")
+    expect(remind).toContain('const recipientIds=[...new Set(')
+    expect(remind.indexOf("from('meeting_participants')")).toBeLessThan(remind.indexOf("from('notifications').insert"))
+    expect(remind).not.toContain('m.attendees')
+    expect(remind).toContain("if(rosterError){showToast('Could not load the current meeting roster.")
+  })
+})
