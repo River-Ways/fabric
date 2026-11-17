@@ -434,3 +434,20 @@ describe('Sarah actions reject A-to-B-to-A stale completions', () => {
     expect(sarahSource).not.toContain('activeBusinessRef.current')
   })
 })
+
+
+describe('CRM mutations reject A-to-B-to-A stale completions', () => {
+  const crmSource = readFileSync(resolve(root, 'src/pages/CRM.tsx'), 'utf8')
+
+  it('increments a workspace generation when the active business changes', () => {
+    expect(crmSource).toContain('useRef({ businessId: bid, generation: 0 })')
+    expect(crmSource).toContain('generation: businessContextRef.current.generation + 1')
+    expect(crmSource).toContain('businessContextRef.current.businessId === id && businessContextRef.current.generation === generation')
+  })
+
+  it('guards create, update, delete and contact mutations with their captured generation', () => {
+    expect(crmSource).toContain('const contextGeneration = businessContextRef.current.generation')
+    expect(crmSource).toContain('!isCurrentBusiness(mutationBusinessId, contextGeneration)')
+    expect(crmSource).not.toContain('activeBusinessRef.current !== mutationBusinessId')
+  })
+})
