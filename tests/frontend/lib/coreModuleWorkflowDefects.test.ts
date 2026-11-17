@@ -238,3 +238,17 @@ describe('CRM only reports deal mutations when the active-tenant row was affecte
     expect(body).toContain('if (!data) throw new Error')
   })
 })
+
+
+describe('CRM stage probabilities preserve the full 0–100 range', () => {
+  it('does not replace the Lost stage zero probability with the default', () => {
+    expect(crm).toContain('probability: stageInfo?.probability ?? 50')
+    expect(crm).not.toContain('probability: stageInfo?.probability || 50')
+  })
+
+  it('updates probability when a deal changes stage', () => {
+    const update = crm.slice(crm.indexOf('const updateDeal = async'))
+    const body = update.slice(0, update.indexOf('const deleteDeal'))
+    expect(body).toContain('probability: STAGES.find(s => s.key === deal.stage)?.probability ?? deal.probability ?? 50')
+  })
+})
