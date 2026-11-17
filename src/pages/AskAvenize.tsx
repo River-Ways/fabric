@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock3, GitBranch, Loader2, RotateCcw, Send, ShieldCheck, Sparkles, Square, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import {
   approveSarahAction,
@@ -196,6 +197,7 @@ function PlanCard({
 
 export default function AskAvenize() {
   const { staff } = useAuth()
+  const activeBusinessId = useActiveBusinessId(staff)
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -213,25 +215,25 @@ export default function AskAvenize() {
   // Approval inbox reads are independent of chat history. Guard them as well:
   // a slow response from the previous workspace must never leak into this one.
   const approvalsRequestId = useRef(0)
-  const businessContextRef = useRef({ businessId: staff?.business_id ?? null, generation: 0 })
-  if (businessContextRef.current.businessId !== (staff?.business_id ?? null)) {
-    businessContextRef.current = { businessId: staff?.business_id ?? null, generation: businessContextRef.current.generation + 1 }
+  const businessContextRef = useRef({ businessId: activeBusinessId ?? null, generation: 0 })
+  if (businessContextRef.current.businessId !== (activeBusinessId ?? null)) {
+    businessContextRef.current = { businessId: activeBusinessId ?? null, generation: businessContextRef.current.generation + 1 }
   }
 
   const busy = isAiMessageBusy(messages[messages.length - 1]?.state ?? 'complete')
 
   const loadApprovals = useCallback(async () => {
     const requestId = ++approvalsRequestId.current
-    const requestedBusinessId = staff?.business_id ?? null
+    const requestedBusinessId = activeBusinessId ?? null
     const contextGeneration = businessContextRef.current.generation
-    if (!staff?.business_id || !staff.id) {
+    if (!activeBusinessId || !staff?.id) {
       setPendingApprovals([])
       return
     }
     const { data, error } = await supabase
       .from('sarah_action_runs')
       .select('id,requester_id,question,node_id,action_type,action_payload,risk,status,expires_at,created_at')
-      .eq('business_id', staff.business_id)
+      .eq('business_id', activeBusinessId)
       .eq('status', 'awaiting_approval')
       .neq('requester_id', staff.id)
       .order('created_at', { ascending: true })
@@ -242,11 +244,11 @@ export default function AskAvenize() {
       return
     }
     setPendingApprovals((data ?? []) as PendingApproval[])
-  }, [staff?.business_id, staff?.id])
+  }, [activeBusinessId, staff?.id])
 
   useEffect(() => {
     let cancelled = false
-    const requestedBusinessId = staff?.business_id ?? null
+    const requestedBusinessId = activeBusinessId ?? null
     const contextGeneration = businessContextRef.current.generation
     const isCurrentHistory = () => Boolean(requestedBusinessId && isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration))
     setHistoryLoaded(false)
@@ -254,7 +256,7 @@ export default function AskAvenize() {
     setPendingApprovals([])
     setExecutingIndex(null)
     setReviewingRun(null)
-    if (!staff?.business_id || !staff.user_id) {
+    if (!activeBusinessId || !staff?.user_id) {
       setHistoryLoaded(true)
       return () => { cancelled = true }
     }
@@ -262,6 +264,7 @@ export default function AskAvenize() {
       .from('copilot_messages')
       .select('role,content,provider,sources')
       .eq('user_id', staff.user_id)
+      .eq('business_id', requestedBusinessId)
       .order('created_at', { ascending: false })
       .limit(20)
       .then(({ data, error }) => {
@@ -300,7 +303,7 @@ export default function AskAvenize() {
       approvalsRequestId.current += 1
       inFlight.current?.abort()
     }
-  }, [staff?.business_id, staff?.user_id, loadApprovals, showToast])
+  }, [activeBusinessId, staff?.user_id, loadApprovals, showToast])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -317,11 +320,11 @@ export default function AskAvenize() {
   const executeTask = async (index: number, plan: SarahPlan) => {
     const contextGeneration = businessContextRef.current.generation
     const action = actionForPlan(plan)
-    const mutationBusinessId = staff?.business_id
+    const mutationBusinessId = activeBusinessId
     if (!action || !mutationBusinessId || executingIndex !== null) return
     setExecutingIndex(index)
     try {
-      const result = await executeSarahPlanNode(plan.objective, 'act', action)
+      const result = await executeSarahPlanNode(plan.objective, 'act', action, undefined, mutationBusinessId)
       if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, execution: result } : msg)))
       if (result.status === 'verified') showToast('Sarah completed the action and verified it.', 'success')
@@ -336,12 +339,12 @@ export default function AskAvenize() {
   const requestApprovalFor = async (index: number, plan: SarahPlan) => {
     const contextGeneration = businessContextRef.current.generation
     const action = actionForPlan(plan)
-    const mutationBusinessId = staff?.business_id
+    const mutationBusinessId = activeBusinessId
     if (!action || !mutationBusinessId || executingIndex !== null) return
     setExecutingIndex(index)
     try {
       const intent = getSarahActionIntent(plan.objective, action)
-      const result = await requestSarahApproval(plan.objective, 'act', action, intent)
+      const result = await requestSarahApproval(plan.objective, 'act', action, intent, mutationBusinessId)
       if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent } } : msg)))
       showToast('Sarah submitted the action for authorized approval.', 'success')
@@ -355,13 +358,13 @@ export default function AskAvenize() {
 
   const reviewApproval = async (run: PendingApproval, approve: boolean) => {
     const contextGeneration = businessContextRef.current.generation
-    const mutationBusinessId = staff?.business_id
+    const mutationBusinessId = activeBusinessId
     if (!mutationBusinessId || reviewingRun) return
     setReviewingRun(run.id)
     try {
       if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
-      if (approve) await approveSarahAction(run.id)
-      else await rejectSarahAction(run.id, 'Declined by authorized approver.')
+      if (approve) await approveSarahAction(run.id, mutationBusinessId)
+      else await rejectSarahAction(run.id, 'Declined by authorized approver.', mutationBusinessId)
       if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return
       showToast(approve ? 'Sarah action approved.' : 'Sarah action declined.', 'success')
       await loadApprovals()
@@ -378,7 +381,7 @@ export default function AskAvenize() {
    * never silently disappears.
    */
   const ask = async (question: string) => {
-    const requestedBusinessId = staff?.business_id ?? null
+    const requestedBusinessId = activeBusinessId ?? null
     const contextGeneration = businessContextRef.current.generation
     const isCurrentTurn = () => Boolean(requestedBusinessId && isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration))
     const q = question.trim()
@@ -412,7 +415,7 @@ export default function AskAvenize() {
 
       let plan: SarahPlan | undefined
       try {
-        plan = await createSarahPlan(q)
+        plan = await createSarahPlan(q, [], requestedBusinessId ?? undefined)
       } catch (e) {
         console.warn('[sarah-plan]', e)
       }
@@ -432,7 +435,7 @@ export default function AskAvenize() {
           Authorization: `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ question: q }),
+        body: JSON.stringify({ question: q, business_id: requestedBusinessId }),
         signal: controller.signal,
       })
 
@@ -453,7 +456,7 @@ export default function AskAvenize() {
       if (!isCurrentTurn()) return
       let adjudication: SarahAdjudicationResult | undefined
       try {
-        adjudication = await adjudicateSarahQuestion(q)
+        adjudication = await adjudicateSarahQuestion(q, requestedBusinessId ?? undefined)
       } catch (e) {
         console.warn('[sarah-adjudicate]', e)
       }
@@ -506,7 +509,7 @@ export default function AskAvenize() {
       showToast('Sign in again to clear your saved conversation.', 'error')
       return
     }
-    const { error } = await supabase.from('copilot_messages').delete().eq('user_id', staff.user_id)
+    const { error } = await supabase.from('copilot_messages').delete().eq('user_id', staff.user_id).eq('business_id', activeBusinessId)
     if (error) {
       console.error('[sarah-history-clear]', error)
       showToast('Your saved conversation could not be cleared. Please try again.', 'error')
