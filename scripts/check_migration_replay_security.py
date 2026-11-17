@@ -21,6 +21,7 @@ REGRESSIONS = [
     ROOT / "tests" / "database" / "51_ads_gate_roleless_invite_boundary.sql",
     ROOT / "tests" / "database" / "52_notification_preferences_channel_repair.sql",
     ROOT / "tests" / "database" / "53_inventory_categories_convergence_repair.sql",
+    ROOT / "tests" / "database" / "54_internal_rpc_execute_grants.sql",
 ]
 
 
