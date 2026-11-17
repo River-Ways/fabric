@@ -112,6 +112,25 @@ BEGIN
     RAISE EXCEPTION 'FAIL: anon can execute a time-entry mutation RPC';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'time_entries'
+      AND cmd = 'UPDATE'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: direct time-entry UPDATE policy remains';
+  END IF;
+  IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'time_blocks') <> 0
+     OR has_table_privilege('authenticated', 'public.time_blocks', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.time_blocks', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.time_blocks', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.time_blocks', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: unused time_blocks is exposed to browser clients';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.get_active_time_entry(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_active_time_entry(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL: arbitrary-staff active-entry helper remains browser-callable';
+  END IF;
+
   SELECT pg_get_functiondef(p.oid), p.proconfig
   INTO v_submit_def, v_submit_config
   FROM pg_proc p WHERE p.oid = 'public.submit_timesheet(uuid,uuid,timestamptz,timestamptz)'::regprocedure;
