@@ -10,7 +10,7 @@ the existing `wrangler.jsonc`, app deployment, or production resources.
   The container computes SHA-256 while streaming into ClamAV. An optional
   `X-Content-SHA256` header, when supplied, is verified. Returns
   `{ verdict: "clean" | "infected", sha256, scanner_version }`.
-- `GET /health`: readiness and ClamAV version only.
+- `GET /health`: readiness and ClamAV version only; the Worker requires the same Bearer token as `/scan`.
 - The container recomputes SHA-256 while streaming the object into ClamAV's
   `INSTREAM` protocol. A mismatch never returns a clean verdict.
 - Request bodies, filenames, storage paths, and secrets are never logged.
