@@ -56,7 +56,7 @@ interface PendingApproval {
   created_at: string
 }
 
-const isBusinessContextCurrent = (context: { current: { businessId: string | null; generation: number } }, id: string, generation: number) =>
+const isBusinessContextCurrent = (context: { current: { businessId: string | null; generation: number } }, id: string | null, generation: number) =>
   context.current.businessId === id && context.current.generation === generation
 
 const SUGGESTIONS = [
