@@ -210,8 +210,12 @@ export default function AskAvenize() {
   // Approval inbox reads are independent of chat history. Guard them as well:
   // a slow response from the previous workspace must never leak into this one.
   const approvalsRequestId = useRef(0)
-  const activeBusinessRef = useRef(staff?.business_id ?? null)
-  activeBusinessRef.current = staff?.business_id ?? null
+  const businessContextRef = useRef({ businessId: staff?.business_id ?? null, generation: 0 })
+  if (businessContextRef.current.businessId !== (staff?.business_id ?? null)) {
+    businessContextRef.current = { businessId: staff?.business_id ?? null, generation: businessContextRef.current.generation + 1 }
+  }
+  const isCurrentBusiness = (id: string, generation: number) =>
+    businessContextRef.current.businessId === id && businessContextRef.current.generation === generation
 
   const busy = isAiMessageBusy(messages[messages.length - 1]?.state ?? 'complete')
 
@@ -305,24 +309,26 @@ export default function AskAvenize() {
   }
 
   const executeTask = async (index: number, plan: SarahPlan) => {
+    const contextGeneration = businessContextRef.current.generation
     const action = actionForPlan(plan)
     const mutationBusinessId = staff?.business_id
     if (!action || !mutationBusinessId || executingIndex !== null) return
     setExecutingIndex(index)
     try {
       const result = await executeSarahPlanNode(plan.objective, 'act', action)
-      if (activeBusinessRef.current !== mutationBusinessId) return
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, execution: result } : msg)))
       if (result.status === 'verified') showToast('Sarah completed the action and verified it.', 'success')
       else showToast(result.error || 'Sarah could not complete that action.', 'error')
     } catch (e) {
-      if (activeBusinessRef.current === mutationBusinessId) showToast(e instanceof Error ? e.message : 'Sarah could not execute that action.', 'error')
+      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Sarah could not execute that action.', 'error')
     } finally {
-      if (activeBusinessRef.current === mutationBusinessId) setExecutingIndex(null)
+      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) setExecutingIndex(null)
     }
   }
 
   const requestApprovalFor = async (index: number, plan: SarahPlan) => {
+    const contextGeneration = businessContextRef.current.generation
     const action = actionForPlan(plan)
     const mutationBusinessId = staff?.business_id
     if (!action || !mutationBusinessId || executingIndex !== null) return
@@ -330,32 +336,33 @@ export default function AskAvenize() {
     try {
       const intent = getSarahActionIntent(plan.objective, action)
       const result = await requestSarahApproval(plan.objective, 'act', action, intent)
-      if (activeBusinessRef.current !== mutationBusinessId) return
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       setMessages((m) => m.map((msg, i) => (i === index ? { ...msg, approval: { status: result.status, runId: result.runId, intent } } : msg)))
       showToast('Sarah submitted the action for authorized approval.', 'success')
       await loadApprovals()
     } catch (e) {
-      if (activeBusinessRef.current === mutationBusinessId) showToast(e instanceof Error ? e.message : 'Sarah could not request approval.', 'error')
+      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Sarah could not request approval.', 'error')
     } finally {
-      if (activeBusinessRef.current === mutationBusinessId) setExecutingIndex(null)
+      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) setExecutingIndex(null)
     }
   }
 
   const reviewApproval = async (run: PendingApproval, approve: boolean) => {
+    const contextGeneration = businessContextRef.current.generation
     const mutationBusinessId = staff?.business_id
     if (!mutationBusinessId || reviewingRun) return
     setReviewingRun(run.id)
     try {
-      if (activeBusinessRef.current !== mutationBusinessId) return
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       if (approve) await approveSarahAction(run.id)
       else await rejectSarahAction(run.id, 'Declined by authorized approver.')
-      if (activeBusinessRef.current !== mutationBusinessId) return
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       showToast(approve ? 'Sarah action approved.' : 'Sarah action declined.', 'success')
       await loadApprovals()
     } catch (e) {
-      if (activeBusinessRef.current === mutationBusinessId) showToast(e instanceof Error ? e.message : 'Approval could not be completed.', 'error')
+      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast(e instanceof Error ? e.message : 'Approval could not be completed.', 'error')
     } finally {
-      if (activeBusinessRef.current === mutationBusinessId) setReviewingRun(null)
+      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) setReviewingRun(null)
     }
   }
 
