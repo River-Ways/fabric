@@ -38,3 +38,20 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
   })
 
 })
+
+
+describe('static HTML is compatible with the production script-src policy', () => {
+  it('keeps executable marketing and download scripts external', () => {
+    for (const path of ['public/marketing/index.html', 'public/download/index.html']) {
+      const html = read(path)
+      const executableInline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+        .filter((match) => !/\\btype\\s*=\\s*["']application\\/ld\\+json["']/i.test(match[1]))
+      expect(executableInline, path).toHaveLength(0)
+    }
+  })
+
+  it('loads the extracted behavior from same-origin assets', () => {
+    expect(read('public/marketing/index.html')).toContain('src="/marketing/relationships.js"')
+    expect(read('public/download/index.html')).toContain('src="/download/install.js"')
+  })
+})
