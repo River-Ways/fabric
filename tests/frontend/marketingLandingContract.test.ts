@@ -4,6 +4,8 @@ import { resolve } from 'node:path'
 
 const landingPath = resolve(process.cwd(), 'src/pages/LandingCanonical.tsx')
 const motionPath = resolve(process.cwd(), 'src/styles/avenize-homepage-excellence.css')
+const discoveryPath = resolve(process.cwd(), 'public/discovery.css')
+const discovery = readFileSync(discoveryPath, 'utf8')
 
 describe('marketing landing excellence contract', () => {
   const landing = readFileSync(landingPath, 'utf8')
