@@ -28,7 +28,7 @@
 DO $$ BEGIN
   ALTER TABLE action_reversals ENABLE ROW LEVEL SECURITY;
   DROP POLICY IF EXISTS "action_reversals_business" ON action_reversals;
-CREATE POLICY "action_reversals_business" ON action_reversals
+  CREATE POLICY "action_reversals_business" ON action_reversals
     FOR ALL USING (business_id = (SELECT business_id FROM get_current_staff()))
     WITH CHECK (business_id = (SELECT business_id FROM get_current_staff()));
 EXCEPTION WHEN undefined_table THEN RAISE NOTICE 'action_reversals not found, skipping'; END $$;
