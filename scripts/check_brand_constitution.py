@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
-This gate protects the v3 Avenize identity:
+This gate protects the v4 Avenize identity:
 - The Avenue for Business
 - Hanken Grotesk Variable typography
-- neutral-first brand treatment
+- Obsidian (#171D20) + Electric Lime (#C6F36A), applied with neutral-first restraint
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
 - Vercel Git deployments disabled
@@ -79,6 +79,7 @@ def main() -> int:
     main_ts = read("src/main.tsx")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
+    visual_css = read("src/styles/avenize-visual-system.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
@@ -106,9 +107,12 @@ def main() -> int:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
+        "--av-primary: #171D20",
+        "--av-accent: #C6F36A",
         "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-surface-2: #F4F6F1",
+        "--av-surface-3: #E7EBE2",
+        "--av-text-muted: #68716C",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
@@ -117,6 +121,10 @@ def main() -> int:
     for fragment in required_css_fragments:
         if fragment not in brand_css:
             fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+    if "--av-font-editorial:" not in visual_css or "Hanken Grotesk Variable" not in visual_css:
+        fail("the visual system must use Hanken Grotesk Variable for editorial and product typography", failures)
+    if re.search(r"Georgia|Times New Roman|Playfair Display", visual_css, re.IGNORECASE):
+        fail("secondary editorial typefaces are not permitted in the Avenize visual system", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
@@ -143,7 +151,7 @@ def main() -> int:
     print("=== Avenize Brand Constitution gate ===")
     print("brand: The Avenue for Business")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
+    print("visual identity: Obsidian + Electric Lime, neutral-first restraint, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
 
     failures.extend(check_runtime_identity())
