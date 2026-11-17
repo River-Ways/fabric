@@ -496,7 +496,7 @@ export default function TimeTracking() {
             {pendingTimeOff.map((request) => (
               <div key={request.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
                 <div>
-                  <p className="text-sm font-medium text-black">{request.staff_name} · {request.leave_type.replaceAll('_', ' ')}</p>
+                  <p className="text-sm font-medium text-black">{request.staff_name} · {request.leave_type.replace(/_/g, ' ')}</p>
                   <p className="text-xs text-black/60">
                     {request.start_date} – {request.end_date} · {request.total_days} day{request.total_days === 1 ? '' : 's'}
                   </p>
