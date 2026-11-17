@@ -208,3 +208,13 @@ describe('leave approval visibility matches server authorization', () => {
     expect(leaveMgmt).toContain("tab === 'approvals' && canApprove")
   })
 })
+
+
+describe('unlimited leave types preserve NULL balance caps', () => {
+  it('does not convert NULL days_per_year into a zero-day allowance', () => {
+    expect(atomicLeaveDecision).toContain('v_year, v_leave_type.days_per_year, 0, 0')
+    expect(atomicLeaveDecision).toContain('v_balance.total_days IS NOT NULL')
+    expect(leaveDecisionFailClosed).toContain('v_balance.total_days IS NOT NULL')
+    expect(leaveDecisionFailClosed).not.toContain('> COALESCE(v_balance.total_days, 0)')
+  })
+})
