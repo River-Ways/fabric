@@ -63,6 +63,7 @@ const Campaigns = lazy(() => import('./pages/Campaigns'))
 const Accounting = lazy(() => import('./pages/Accounting'))
 const BrandingSettings = lazy(() => import('./pages/BrandingSettings'))
 const SecuritySettings = lazy(() => import('./pages/SecuritySettings'))
+const SecurityReport = lazy(() => import('./pages/SecurityReport'))
 const SSOSettings = lazy(() => import('./pages/SSOSettings'))
 const LiveChat = lazy(() => import('./pages/LiveChat'))
 const PublicAppointments = lazy(() => import('./pages/PublicAppointments'))
@@ -455,6 +456,7 @@ function AppRoutes() {
           }
         />
         <Route path="/knowledge" element={guarded(<HelpCenter />)} />
+        <Route path="/security/report" element={<SecurityReport />} />
         <Route path="/privacy" element={guarded(<Privacy />)} />
         <Route path="/terms" element={guarded(<Terms />)} />
         <Route path="/contact" element={guarded(<Contact />)} />

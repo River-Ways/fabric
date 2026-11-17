@@ -1,0 +1,2 @@
+[functions.submit-security-report]
+verify_jwt = false

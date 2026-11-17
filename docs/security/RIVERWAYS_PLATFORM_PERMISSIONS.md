@@ -6,16 +6,16 @@ The legacy `is_riverways_admin()` function is a broad console-entry check. It is
 
 ## Roles and permission map
 
-| Platform role | Permissions |
+| Platform role | Explicit permission keys |
 |---|---|
-| `platform_owner` | Governance, operations, account administration, security reports, security audit, support cases, finance operations, platform audit |
-| `platform_admin` | Operations read, account management, support cases |
-| `security_admin` | Security report read/manage and security audit read |
-| `support_operator` | Support case read |
-| `finance_admin` | Finance operations |
-| `auditor` | Operations read, security audit read, platform audit read |
+| `platform_owner` | All 18 keys listed below |
+| `platform_admin` | `platform.accounts.read`, `platform.errors.read`, `platform.ai_activity.read`, `platform.operations.read`, `platform.accounts.manage`, `support.cases.read`, `platform.activity.read`, `platform.org_activity.read`, `platform.integrity.read` |
+| `security_admin` | `security.reports.read`, `security.reports.manage`, `security.audit.read` |
+| `support_operator` | `support.cases.read` |
+| `finance_admin` | `finance.operations`, `finance.payment.confirm` |
+| `auditor` | `platform.operations.read`, `security.audit.read`, `platform.audit.read` |
 
-The SQL permission function is the source of truth. Unknown permission keys return false. `platform.errors.read` and `platform.accounts.read` are limited to `platform_owner` and `platform_admin`; neither is included in auditor or support access.
+The final SQL permission map contains these 18 keys: `platform.governance`, `platform.accounts.read`, `platform.errors.read`, `platform.ai_activity.read`, `platform.operations.read`, `platform.accounts.manage`, `security.reports.read`, `security.reports.manage`, `security.audit.read`, `support.cases.read`, `finance.operations`, `platform.audit.read`, `platform.activity.read`, `platform.org_activity.read`, `platform.integrity.read`, `platform.user_activity.read`, `platform.global_search.read`, and `finance.payment.confirm`. The SQL permission function is the source of truth. Unknown permission keys return false.
 
 ## Provisioning and recovery
 
@@ -30,11 +30,11 @@ The SQL permission function is the source of truth. Unknown permission keys retu
 
 ## Adoption boundary
 
-This migration establishes the permission primitive. It does not silently change existing console RPCs. Each sensitive RPC must be inventoried and migrated to the narrowest permission in a separate reviewed slice. The vulnerability-report queue must use `security.reports.read` / `security.reports.manage`; it must not rely on `is_riverways_admin()` alone.
+The permission primitive and sensitive RPC adoption are separate, explicit changes. The private vulnerability-report queue migration defines `riverways_list_security_reports`, `riverways_list_security_report_assignees`, `riverways_update_security_report`, and `riverways_security_report_history`; these require `security.reports.read` or `security.reports.manage` and retain no direct browser table access. Its public submission Edge Function writes through the service-role client and returns an opaque receipt. The queue and submission route are code-only until the migration, function, and UI are independently verified and deployed. Other sensitive console RPCs must be inventoried and migrated to the narrowest permission in focused reviewed slices; do not treat the broad `is_riverways_admin()` check as sufficient.
 
 ## Verification still required
 
-Disposable PostgreSQL replay and negative tests must prove: tenant owner/admin denied; ordinary authenticated user denied; broad River Ways allowlist member without a platform grant denied; each role receives only mapped permissions; revoked grants stop working; grant/revoke calls reject authenticated clients; last-owner revocation is rejected; audit history is written. No production migration or deployment is authorized by this PR.
+Disposable PostgreSQL replay and negative tests must prove: tenant owner/admin denied; ordinary authenticated user denied; broad River Ways allowlist member without a platform grant denied; all six roles receive only mapped permissions; revoked grants stop working; grant/revoke calls reject authenticated clients; last-owner revocation is rejected; audit history is written; and the private report queue denies users without security permissions. The report-intake edge route also needs an end-to-end staging submission, confirmed recipient notification, and abuse-control verification. No production migration or deployment is authorized by these PRs.
 
 
 ## Legacy RPC inventory — migration status
