@@ -228,6 +228,7 @@ if [ "$WITH_DB" = "1" ]; then
         12_timesheet_decision_guard
         55_time_tracking_authorization_closure
         56_time_off_authorization_closure
+        57_private_hr_data_lockdown
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
