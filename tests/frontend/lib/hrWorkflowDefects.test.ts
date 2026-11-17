@@ -139,4 +139,11 @@ describe('HR leave types use the selected business schema', () => {
     expect(leaveTab).toContain(".eq('business_id', businessId)")
     expect(leaveTab).toContain('{req.total_days ?? req.days_requested')
   })
+
+  it('ignores stale leave-request responses after a workspace switch or newer refresh', () => {
+    const leaveTab = hr.slice(hr.indexOf('// Leave Tab'), hr.indexOf('// Attendance Tab'))
+    expect(leaveTab).toContain('const requestsGeneration = useRef(0)')
+    expect(leaveTab).toContain('const generation = ++requestsGeneration.current')
+    expect(leaveTab).toContain('if (generation !== requestsGeneration.current) return')
+  })
 })
