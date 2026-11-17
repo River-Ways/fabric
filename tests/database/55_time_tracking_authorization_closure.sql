@@ -141,6 +141,9 @@ BEGIN
      OR position('v_staff.id' IN v_submit_def) = 0
      OR position('604800' IN v_submit_def) = 0
      OR position('week_end <> ts.week_start + 6' IN v_submit_def) = 0
+     OR position('v_week_start_utc' IN v_submit_def) = 0
+     OR position('14 hours' IN v_submit_def) = 0
+     OR position('12 hours' IN v_submit_def) = 0
      OR NOT (COALESCE(v_submit_config, '{}'::text[]) @> ARRAY['search_path=public']) THEN
     RAISE EXCEPTION 'FAIL: submit_timesheet caller guard/search_path missing';
   END IF;
