@@ -2,7 +2,7 @@ import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/for
 import AvenizeState from '../components/AvenizeState'
 import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -209,6 +209,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
   })
   const [leaveTypes, setLeaveTypes] = useState<Array<{ id: string; label: string; days: number | null }>>([])
   const [leaveTypesLoading, setLeaveTypesLoading] = useState(true)
+  const requestsGeneration = useRef(0)
 
   useEffect(() => {
     let cancelled = false
@@ -245,6 +246,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
   }, [businessId, staffId])
 
   async function loadRequests() {
+    const generation = ++requestsGeneration.current
     if (!businessId || !staffId) { setRequests([]); setLoading(false); return }
     setLoading(true)
     const { data, error } = await supabase
@@ -253,6 +255,8 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
       .eq('business_id', businessId)
       .eq('staff_id', staffId)
       .order('created_at', { ascending: false })
+    // A workspace switch or a newer refresh invalidates this response.
+    if (generation !== requestsGeneration.current) return
     if (error) {
       showToast('Leave requests could not be loaded: ' + error.message, 'error')
       setRequests([])
