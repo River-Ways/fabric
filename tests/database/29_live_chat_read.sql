@@ -93,6 +93,10 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
+-- Preserve a legacy row with NULL activity flags for the read-state test.
+UPDATE public.staff SET active = NULL, is_active = NULL
+WHERE id = 'aa000000-0000-0000-0000-000000000003';
+
 SET LOCAL ROLE authenticated;
 
 -- TEST GROUP 1: a business member can read their own business's conversations.
@@ -130,8 +134,6 @@ SELECT tests.assert_results_eq(
   ARRAY['1'], 'Multi-business manager can update the selected Business B conversation');
 
 -- Legacy nullable activity flags remain eligible for read-state updates.
-UPDATE public.staff SET active = NULL, is_active = NULL
-WHERE id = 'aa000000-0000-0000-0000-000000000003';
 SELECT tests.assert_results_eq(
   'SELECT public.mark_chat_conversation_read(''f0000000-0000-0000-0000-00000000000a'')::text',
   ARRAY['true'], 'Legacy active-null staff can mark their business conversation read');
