@@ -47,8 +47,11 @@ Deno.serve(async (req)=>{
 
   // Never let a caller use the service role to download an arbitrary object.
   // The requested path must already be registered as media for this exact meeting.
-  const {data:media,error:mediaError}=await admin.from('meeting_media').select('id').eq('meeting_id',meetingId).eq('storage_path',storagePath).maybeSingle()
+  const {data:media,error:mediaError}=await admin.from('meeting_media').select('id,scan_status,processing_status').eq('meeting_id',meetingId).eq('storage_path',storagePath).maybeSingle()
   if(mediaError||!media) return json({error:'Recording not found'},404)
+  if(media.scan_status!=='clean'||media.processing_status!=='available') {
+    return json({error:'Recording is quarantined until its malware scan is clean'},409)
+  }
 
   const {data:file,error:downloadError}=await admin.storage.from('meeting-recordings').download(storagePath)
   if(downloadError||!file) return json({error:'Recording could not be read'},404)
