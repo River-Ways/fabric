@@ -410,7 +410,7 @@ export default function SignDocument() {
                     />
                   ) : (
                     <a
-                      href={request.document_url}
+                      href={documentViewUrl || undefined}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2 px-4 py-2 bg-[#F5F5F5] rounded-xl text-[#111111] hover:bg-[#E7E7E7] transition"
