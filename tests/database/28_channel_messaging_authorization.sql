@@ -117,7 +117,8 @@ BEGIN
     ('c0000000-0000-0000-0000-00000000000a', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A public',  'public',  v_owner_a, false),
     ('c0000000-0000-0000-0000-00000000000b', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A private', 'private', v_owner_a, true),
     ('c0000000-0000-0000-0000-00000000000c', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A direct',  'direct',  v_owner_a, true),
-    ('c0000000-0000-0000-0000-00000000000d', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'B public',  'public',  'bb000000-0000-0000-0000-000000000001', false)
+    ('c0000000-0000-0000-0000-00000000000d', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'B public',  'public',  'bb000000-0000-0000-0000-000000000001', false),
+    ('c0000000-0000-0000-0000-00000000000e', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A public unjoined', 'public', v_owner_a, false)
   ON CONFLICT (id) DO NOTHING;
 
   -- Only Owner A is a member of the private/direct channels; Staff A joins only
@@ -231,6 +232,13 @@ SELECT tests.assert_denied(
            ''aa000000-0000-0000-0000-000000000003'',
            ''33333333-3333-3333-3333-333333333333'', ''member'')',
   'Staff A cannot self-join a private channel');
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+   VALUES (''c0000000-0000-0000-0000-00000000000e'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''33333333-3333-3333-3333-333333333333'', ''member'')',
+  'Staff A can self-join a same-business public channel with legacy nullable activity flags');
 
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 SELECT tests.assert_allowed(
