@@ -75,14 +75,19 @@ BEGIN
     WHERE m.id = p_meeting_id
       AND m.business_id = v_business_id
       AND (
-        m.created_by = v_staff_id
-        OR EXISTS (
+        -- Private meeting recordings are organizer-only even when a staff
+        -- member was previously added as a participant.
+        (COALESCE(m.visibility, 'business') <> 'private' AND (
+          m.created_by = v_staff_id
+          OR EXISTS (
           SELECT 1
           FROM public.meeting_participants mp
           WHERE mp.meeting_id = m.id
             AND mp.staff_id = v_staff_id
             AND mp.status IN ('invited', 'joined', 'left')
-        )
+          )
+        ))
+        OR (m.visibility = 'private' AND m.created_by = v_staff_id)
       )
   ) THEN
     RAISE EXCEPTION 'Caller is not an organizer or participant of this meeting'
