@@ -33,6 +33,8 @@ interface LeaveBalance {
 
 interface LeaveRequest {
   id: string
+  staff_id: string
+  business_id: string
   leave_type_id: string
   leave_type: LeaveType
   start_date: string
@@ -154,29 +156,28 @@ export default function LeaveManagementPage() {
 
   async function handleApprove(requestId: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
-      // Guard the transition: only a pending request can be approved. This
-      // prevents re-approving an already-approved/rejected request, which
-      // would double-decrement the leave balance.
-      if (!req || req.status !== 'pending') {
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
+      // Approval rows come from pendingApprovals, not the current user's own
+      // request list. The requester's staff_id is the balance owner.
+      if (!req || req.status !== 'pending' || req.business_id !== staff?.business_id) {
         showToast('This request can no longer be approved.', 'error')
         return
       }
 
-      const { error: updateError } = await supabase.from('leave_requests').update({
+      const { data: approvedRow, error: updateError } = await supabase.from('leave_requests').update({
         status: 'approved',
         approved_by: staff?.id,
         approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
+      }).eq('id', requestId).eq('business_id', staff.business_id).eq('status', 'pending').select('id').maybeSingle()
 
-      if (updateError) {
+      if (updateError || !approvedRow) {
         showToast('Failed to approve request. Please try again.', 'error')
         return
       }
 
       // Only decrement the balance once the approval has actually committed.
       const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
+        p_staff_id: req.staff_id,
         p_leave_type_id: req.leave_type_id,
         p_days: req.total_days,
         p_type: 'approve',
