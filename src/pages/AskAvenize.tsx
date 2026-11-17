@@ -224,15 +224,27 @@ export default function AskAvenize() {
   }, [staff?.business_id, staff?.id])
 
   useEffect(() => {
-    if (!staff?.business_id) return
+    let cancelled = false
+    setHistoryLoaded(false)
+    setMessages([])
+    if (!staff?.business_id || !staff.user_id) {
+      setHistoryLoaded(true)
+      return () => { cancelled = true }
+    }
     supabase
       .from('copilot_messages')
       .select('role,content,provider,sources')
       .eq('user_id', staff.user_id)
       .order('created_at', { ascending: false })
       .limit(20)
-      .then(({ data }) => {
-        if (data?.length) {
+      .then(({ data, error }) => {
+        // A workspace/account switch can finish a previous history request
+        // after the new one. Never let that stale response replace this chat.
+        if (cancelled) return
+        if (error) {
+          console.warn('[sarah-history]', error.message)
+          showToast('Recent conversation history could not be restored.', 'error')
+        } else if (data?.length) {
           setMessages(
             data
               .reverse()
@@ -245,10 +257,19 @@ export default function AskAvenize() {
               })),
           )
         }
-        setHistoryLoaded(true)
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.warn('[sarah-history]', error)
+          showToast('Recent conversation history could not be restored.', 'error')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoaded(true)
       })
     void loadApprovals()
-  }, [staff?.business_id, staff?.user_id, loadApprovals])
+    return () => { cancelled = true }
+  }, [staff?.business_id, staff?.user_id, loadApprovals, showToast])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -317,7 +338,7 @@ export default function AskAvenize() {
    */
   const ask = async (question: string) => {
     const q = question.trim()
-    if (!q || inFlight.current) return
+    if (!q || inFlight.current || !historyLoaded) return
     setInput('')
 
     const assistantIndex = { current: -1 }
@@ -585,7 +606,7 @@ export default function AskAvenize() {
         ) : (
           <button
             type="submit"
-            disabled={!input.trim()}
+            disabled={!input.trim() || !historyLoaded}
             className="rounded-xl px-4 py-3 text-white disabled:opacity-50"
             style={{ background: 'var(--av-gradient)' }}
             aria-label="Send question to Sarah"
