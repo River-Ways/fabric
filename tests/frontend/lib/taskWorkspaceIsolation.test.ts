@@ -38,4 +38,13 @@ describe('Tasks workspace isolation and mutation confirmation', () => {
     expect(create).toContain('const businessId = staff?.business_id')
     expect(create).toContain('if (activeBusinessIdRef.current !== businessId) return')
   })
+
+  it('discards task-detail query results after the selected task changes or closes', () => {
+    const detail = tasks.slice(tasks.indexOf('function TaskDetail'), tasks.indexOf('const addComment = async'))
+    expect(detail).toContain('let cancelled = false')
+    expect(detail).toContain('if (cancelled) return')
+    expect(detail).toContain('return () => {')
+    expect(detail).toContain('cancelled = true')
+    expect(detail).toContain('}, [task.id])')
+  })
 })
