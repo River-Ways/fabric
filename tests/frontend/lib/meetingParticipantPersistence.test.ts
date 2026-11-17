@@ -149,7 +149,7 @@ describe('Meetings reads stay isolated across business workspace switches', () =
   })
 
   it('does not publish staff-directory results after the workspace changes', () => {
-    expect(meetingsSource).toContain('let cancelled=false;setStaffList([])')
+    expect(meetingsSource).toContain('let cancelled=false;const contextGeneration=businessContextRef.current.generation;setStaffList([])')
     expect(meetingsSource).toContain('!cancelled&&!error')
     expect(meetingsSource).toContain('isCurrentBusiness(businessId,contextGeneration)')
   })
