@@ -1,5 +1,5 @@
 /** Resolve the selected subsidiary only from the authenticated user's server-authorized business list. */
-export async function resolveSarahBusinessContext(client: any, userId: string, requestedBusinessId?: unknown) {
+export async function resolveSarahBusinessContext(client: any, userId: string, requestedBusinessId?: unknown, requireStaffMembership = false) {
   const { data: memberships, error: membershipError } = await client.rpc('get_current_accessible_businesses')
   if (membershipError) throw membershipError
   const accessible = Array.isArray(memberships) ? memberships : []
@@ -18,6 +18,18 @@ export async function resolveSarahBusinessContext(client: any, userId: string, r
   const businessId = requested ?? staff.business_id
   if (!accessible.some((row: any) => row.business_id === businessId)) {
     throw new Error('The selected business is not accessible to this account.')
+  }
+  if (requireStaffMembership && staff.business_id !== businessId) {
+    const { data: targetStaff, error: targetStaffError } = await client
+      .from('staff')
+      .select('id,business_id')
+      .eq('user_id', userId)
+      .eq('business_id', businessId)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (targetStaffError) throw targetStaffError
+    if (!targetStaff?.id) throw new Error('An active staff membership in the selected business is required for this action.')
+    return { businessId, staff: targetStaff }
   }
   return { businessId, staff }
 }
