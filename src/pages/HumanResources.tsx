@@ -202,51 +202,91 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
   const { showToast } = useToast()
 
   const [form, setForm] = useState({
-    leave_type: 'annual',
+    leave_type: '',
     start_date: '',
     end_date: '',
     reason: '',
   })
-
-  const leaveTypes = [
-    { id: 'annual', label: 'Annual Leave', days: 21 },
-    { id: 'sick', label: 'Sick Leave', days: 14 },
-    { id: 'maternity', label: 'Maternity Leave', days: 84 },
-    { id: 'paternity', label: 'Paternity Leave', days: 14 },
-    { id: 'compassionate', label: 'Compassionate Leave', days: 5 },
-  ]
+  const [leaveTypes, setLeaveTypes] = useState<Array<{ id: string; label: string; days: number | null }>>([])
+  const [leaveTypesLoading, setLeaveTypesLoading] = useState(true)
 
   useEffect(() => {
-    loadRequests()
+    let cancelled = false
+    setLeaveTypes([])
+    setForm(current => ({ ...current, leave_type: '' }))
+    if (!businessId) {
+      setLeaveTypesLoading(false)
+      return () => { cancelled = true }
+    }
+    setLeaveTypesLoading(true)
+    void supabase.from('leave_types').select('id,name,days_per_year')
+      .eq('business_id', businessId).eq('is_active', true).order('sort_order')
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) {
+          setLeaveTypes([])
+          showToast('Leave types could not be loaded: ' + error.message, 'error')
+        } else {
+          const types = (data ?? []).map(type => ({
+            id: type.id,
+            label: type.name,
+            days: type.days_per_year,
+          }))
+          setLeaveTypes(types)
+          setForm(current => ({ ...current, leave_type: types[0]?.id ?? '' }))
+        }
+        setLeaveTypesLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [businessId])
+
+  useEffect(() => {
+    void loadRequests()
   }, [businessId, staffId])
 
   async function loadRequests() {
-    if (!staffId) { setRequests([]); setLoading(false); return }
+    if (!businessId || !staffId) { setRequests([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('leave_requests')
       .select('*')
+      .eq('business_id', businessId)
       .eq('staff_id', staffId)
       .order('created_at', { ascending: false })
-    setRequests(data || [])
+    if (error) {
+      showToast('Leave requests could not be loaded: ' + error.message, 'error')
+      setRequests([])
+    } else {
+      setRequests(data || [])
+    }
     setLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!businessId || !staffId) { showToast('Your active business membership is still loading. Please retry.', 'error'); return }
-    const start = new Date(form.start_date)
-    const end = new Date(form.end_date)
-    const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    if (!leaveTypes.some(type => type.id === form.leave_type)) {
+      showToast('Choose an active leave type configured for this business.', 'error')
+      return
+    }
+    if (!form.start_date || !form.end_date || form.end_date < form.start_date) {
+      showToast('Choose a valid leave date range.', 'error')
+      return
+    }
+    const start = new Date(`${form.start_date}T00:00:00`)
+    const end = new Date(`${form.end_date}T00:00:00`)
+    const days = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    if (!Number.isFinite(days) || days < 1) {
+      showToast('The leave date range is invalid.', 'error')
+      return
+    }
 
     const { error } = await supabase.from('leave_requests').insert({
       business_id: businessId,
       staff_id: staffId,
-      leave_type_id: leaveTypes.find(l => l.id === form.leave_type)?.id || '',
+      leave_type_id: form.leave_type,
       start_date: form.start_date,
       end_date: form.end_date,
-      // total_days is the canonical NOT NULL column (039_operations_backbone).
-      // days_requested is a legacy twin; sending only that left total_days null.
       total_days: days,
       reason: form.reason,
       status: 'pending',
@@ -254,8 +294,8 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Leave request submitted!', 'success')
     setShowForm(false)
-    setForm({ leave_type: 'annual', start_date: '', end_date: '', reason: '' })
-    loadRequests()
+    setForm({ leave_type: leaveTypes[0]?.id ?? '', start_date: '', end_date: '', reason: '' })
+    void loadRequests()
   }
 
   const statusColors: Record<string, string> = {
@@ -282,11 +322,12 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
             <label className="block text-sm font-medium mb-1">Leave Type</label>
             <select
               value={form.leave_type}
+              disabled={leaveTypesLoading || leaveTypes.length === 0}
               onChange={(e) => setForm({ ...form, leave_type: e.target.value })}
               className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
             >
               {leaveTypes.map((lt) => (
-                <option key={lt.id} value={lt.id}>{lt.label} ({lt.days} days)</option>
+                <option key={lt.id} value={lt.id}>{lt.label}{lt.days == null ? '' : ` (${lt.days} days/year)`}</option>
               ))}
             </select>
           </div>
@@ -322,7 +363,10 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
               placeholder="Brief reason for leave..."
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
+          {leaveTypes.length === 0 && !leaveTypesLoading && (
+            <p className="text-sm text-[var(--av-warning)]">No active leave types are configured for this business. Ask an administrator to configure leave types before submitting a request.</p>
+          )}
+          <button type="submit" disabled={leaveTypesLoading || leaveTypes.length === 0} className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white disabled:opacity-50 disabled:cursor-not-allowed">
             Submit Request
           </button>
         </form>
@@ -345,7 +389,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
                   <p className="text-sm text-[var(--av-text)]">
                     {formatDate(req.start_date)} - {formatDate(req.end_date)}
                   </p>
-                  <p className="text-sm text-[var(--av-text)]">{req.days_requested} day(s)</p>
+                  <p className="text-sm text-[var(--av-text)]">{req.total_days ?? req.days_requested ?? '—'} day(s)</p>
                 </div>
                 <span className={`text-xs px-3 py-1 rounded-full ${statusColors[req.status]}`}>
                   {req.status}
