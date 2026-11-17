@@ -161,3 +161,41 @@ describe('Meetings reads stay isolated across business workspace switches', () =
     expect(body).toContain('activeBusinessRef.current!==requestedBusinessId')
   })
 })
+
+
+describe('Meetings mutations are tenant-scoped and workspace-switch safe', () => {
+  const meetingsSource = readFileSync(resolve(root, 'src/pages/Meetings.tsx'), 'utf8')
+
+  it('captures the business and form values before creating a meeting', () => {
+    const create = meetingsSource.slice(meetingsSource.indexOf('const create=async'))
+    const body = create.slice(0, create.indexOf('const update=async'))
+    expect(body).toContain('const mutationBusinessId=businessId')
+    expect(body).toContain('const meetingForm={...form}')
+    expect(body).toContain('createMeeting(mutationBusinessId')
+    expect(body).toContain('if(activeBusinessRef.current!==mutationBusinessId)return')
+  })
+
+  it('scopes extended meeting writes and invitation notifications to the captured business', () => {
+    const create = meetingsSource.slice(meetingsSource.indexOf('const create=async'))
+    const body = create.slice(0, create.indexOf('const update=async'))
+    expect(body).toContain(".eq('id',mid).eq('business_id',mutationBusinessId)")
+    expect(body).toContain('business_id:mutationBusinessId')
+    expect(body).toContain('if(activeBusinessRef.current!==mutationBusinessId)return')
+  })
+
+  it('scopes meeting updates and attendee sync to the meeting business', () => {
+    const update = meetingsSource.slice(meetingsSource.indexOf('const update=async'))
+    const body = update.slice(0, update.indexOf('const remove=async'))
+    expect(body).toContain('meeting.business_id!==mutationBusinessId')
+    expect(body).toContain(".eq('id',meeting.id).eq('business_id',mutationBusinessId)")
+    expect(body).toContain('if(activeBusinessRef.current!==mutationBusinessId)return')
+  })
+
+  it('checks the affected row when deleting a meeting in the active business', () => {
+    const remove = meetingsSource.slice(meetingsSource.indexOf('const remove=async'))
+    const body = remove.slice(0, remove.indexOf('const remind=async'))
+    expect(body).toContain(".eq('id',id).eq('business_id',mutationBusinessId).select('id').maybeSingle()")
+    expect(body).toContain('if(error||!data)')
+    expect(body).toContain('activeBusinessRef.current!==mutationBusinessId')
+  })
+})
