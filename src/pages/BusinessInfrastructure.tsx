@@ -17,7 +17,7 @@ export default function BusinessInfrastructure() {
   const businessId = staff?.business_id
   const role = staff?.role as Role | undefined
   const canViewLoans = role ? ['owner', 'admin', 'manager'].includes(role) : false
-  const canManageLoans = role ? hasPermission(role, 'expenses', 'manage') : false
+  const canManageLoans = role ? ['owner', 'admin'].includes(role) : false
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
