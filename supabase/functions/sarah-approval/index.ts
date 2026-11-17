@@ -16,7 +16,7 @@ Deno.serve(async req=>{
   try{
     const {data:u}=await client.auth.getUser(); if(!u?.user)return reply({error:'Unauthorized'},401)
     const body=await req.json().catch(()=>null)
-    let context:any;try{context=await resolveSarahBusinessContext(client,u.user.id,body?.business_id)}catch{return reply({error:'The selected business is not accessible to this account.'},403)}
+    let context:any;try{context=await resolveSarahBusinessContext(client,u.user.id,body?.business_id,true)}catch{return reply({error:'The selected business is not accessible to this account.'},403)}
     const {staff,businessId}=context
     const operation=String(body?.operation||'')
 
