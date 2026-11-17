@@ -139,7 +139,8 @@ BEGIN
      AND business_id = p_business_id
      AND id = p_staff_id
      AND COALESCE(is_active, active, true)
-   LIMIT 1;
+   LIMIT 1
+   FOR UPDATE;
 
   IF p_business_id IS NULL OR p_staff_id IS NULL
      OR v_actor.id IS NULL OR v_actor.business_id IS NULL THEN
@@ -194,6 +195,28 @@ BEGIN
              > v_balance.total_days) THEN
     RAISE EXCEPTION 'Insufficient leave balance for this request.'
       USING ERRCODE = '23514';
+  END IF;
+
+  -- The staff-row lock serializes submissions across leave types for this employee.
+  -- Prevent duplicate/overlapping pending or approved absences. Two distinct
+  -- half-day periods on the same date are the only permitted overlap.
+  IF EXISTS (
+    SELECT 1
+      FROM public.leave_requests lr
+     WHERE lr.staff_id = v_actor.id
+       AND lr.status IN ('pending', 'approved')
+       AND daterange(lr.start_date, lr.end_date, '[]')
+           && daterange(p_start_date, p_end_date, '[]')
+       AND NOT (
+         lr.start_date = p_start_date
+         AND lr.end_date = p_end_date
+         AND COALESCE(lr.half_day, false)
+         AND p_half_day
+         AND lr.half_day_period IS DISTINCT FROM p_half_day_period
+       )
+  ) THEN
+    RAISE EXCEPTION 'This leave period overlaps an existing pending or approved request.'
+      USING ERRCODE = '23P01';
   END IF;
 
   INSERT INTO public.leave_requests (
