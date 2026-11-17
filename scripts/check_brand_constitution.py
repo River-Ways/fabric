@@ -80,6 +80,7 @@ def main() -> int:
     index_css = read("src/index.css")
     landing = read("src/pages/LandingCanonical.tsx")
     login_page = read("src/pages/Login.tsx")
+    cookie_consent = read("src/components/CookieConsent.tsx")
     branding_context = read("src/lib/BrandingContext.tsx")
     branding_settings = read("src/pages/BrandingSettings.tsx")
     discovery_css = read("public/discovery.css")
@@ -137,6 +138,13 @@ def main() -> int:
     ):
         if fragment not in discovery_css:
             fail(f"static marketing runtime is missing v4 brand rule: {fragment}", failures)
+    for fragment in (
+        "bg-[var(--av-primary)] text-[var(--av-action-text)]",
+        "bg-[var(--av-primary)]",
+        "text-[var(--av-primary)]",
+    ):
+        if fragment not in cookie_consent:
+            fail(f"cookie consent controls are missing shared brand tokens: {fragment}", failures)
     for fragment in (
         "surface: 'var(--av-home-bg)'",
         "surface2: 'var(--av-surface-2)'",
@@ -210,6 +218,10 @@ def main() -> int:
         'prefers-color-scheme: dark',
         'background-color: var(--av-surface-elevated) !important',
         'outline-color: #C6F36A',
+        '[class~=\"border-black/5\"]',
+        '[class~=\"bg-black/[0.02]\"]',
+        '[class~=\"bg-[var(--av-primary)]\"]',
+        'color: var(--av-action-text) !important',
     ]
     for fragment in dark_theme_fragments:
         if fragment not in brand_css:
