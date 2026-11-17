@@ -8,8 +8,8 @@
   --av-primary-soft: color-mix(in srgb, var(--avenize-primary, #171D20) 8%, transparent);
   --av-primary-subtle: color-mix(in srgb, var(--avenize-primary, #171D20) 4%, transparent);
   --av-text: var(--avenize-text, #171D20);
-  --av-text-secondary: var(--av-text-secondary, #454D4D);
-  --av-text-muted: var(--av-text-muted, #68716C);
+  --av-text-secondary: color-mix(in srgb, var(--avenize-text, #171D20) 72%, transparent);
+  --av-text-muted: color-mix(in srgb, var(--avenize-text, #171D20) 52%, transparent);
   --av-text-disabled: color-mix(in srgb, var(--avenize-text, #171D20) 36%, transparent);
   --av-border: color-mix(in srgb, var(--avenize-text, #171D20) 20%, transparent);
   --av-border-strong: color-mix(in srgb, var(--avenize-text, #171D20) 32%, transparent);

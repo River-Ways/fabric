@@ -29,4 +29,13 @@ describe('branding operations stay bound to their initiating workspace', () => {
     expect(branding).toContain('Serialize reset after any already-started save')
   })
 
+  it('keeps authenticated app tokens connected to workspace branding', () => {
+    const appStyles = readFileSync(resolve(root, 'src/styles/app-brand-overrides.css'), 'utf8')
+    expect(appStyles).toContain('--av-primary: var(--avenize-primary, #171D20)')
+    expect(appStyles).toContain('--av-text: var(--avenize-text, #171D20)')
+    expect(appStyles).toContain('--av-surface: var(--avenize-surface, #FFFFFF)')
+    expect(appStyles).not.toContain('--av-primary: #171D20')
+    expect(appStyles).not.toContain('--av-text: #171D20')
+  })
+
 })
