@@ -117,7 +117,7 @@ export default function CRM() {
         .eq('user_id', staff?.user_id ?? '')
         .limit(1)
         .maybeSingle()
-      if (!cancelled) setOwnerStaffId((data as { id?: string } | null)?.id ?? null)
+      if (!cancelled && isCurrentBusiness(bid, contextGeneration)) setOwnerStaffId((data as { id?: string } | null)?.id ?? null)
     }
     void resolve()
     return () => { cancelled = true }
@@ -147,8 +147,8 @@ export default function CRM() {
     setLoadError(null)
     try {
       const [dealsResult, contactsResult] = await Promise.all([
-        supabase.from('deals').select('*').eq('business_id', bid).order('created_at', { ascending: false }),
-        supabase.from('contacts').select('*').eq('business_id', bid).order('created_at', { ascending: false })
+        supabase.from('deals').select('*').eq('business_id', requestedBusinessId).order('created_at', { ascending: false }),
+        supabase.from('contacts').select('*').eq('business_id', requestedBusinessId).order('created_at', { ascending: false })
       ])
       // Supabase resolves query failures as { error } instead of throwing.
       // Treat either failed query as a failed load rather than showing an empty CRM.
@@ -156,7 +156,7 @@ export default function CRM() {
       if (contactsResult.error) throw new Error(`Could not load contacts: ${contactsResult.error.message}`)
       // Ignore results from an earlier workspace if the user switched while the
       // request was in flight; never let old-tenant data replace the active view.
-      if (requestId !== loadRequestId.current) return
+      if (requestId !== loadRequestId.current || !isCurrentBusiness(requestedBusinessId, contextGeneration)) return
       setDeals(dealsResult.data ?? [])
       setContacts(contactsResult.data ?? [])
     } catch (error) {
@@ -165,7 +165,7 @@ export default function CRM() {
       setLoadError('We could not load your CRM data. Please try again.')
       showToast('Failed to load data', 'error')
     } finally {
-      if (requestId === loadRequestId.current) setLoading(false)
+      if (requestId === loadRequestId.current && isCurrentBusiness(requestedBusinessId, contextGeneration)) setLoading(false)
     }
   }
 
@@ -208,6 +208,7 @@ export default function CRM() {
       setShowAddDeal(false)
       showToast('Deal created!', 'success')
     } catch (error) {
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       console.error('Error creating deal:', error)
       showToast('Failed to create deal', 'error')
     }
@@ -238,6 +239,7 @@ export default function CRM() {
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
     } catch (error) {
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       console.error('Error updating deal:', error)
       showToast('Failed to update deal', 'error')
     }
@@ -256,6 +258,7 @@ export default function CRM() {
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
     } catch (error) {
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       console.error('Error deleting deal:', error)
       showToast('Failed to delete deal', 'error')
     }
