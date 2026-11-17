@@ -198,3 +198,26 @@ describe('CRM monetary values retain precision', () => {
     expect(validation).toContain('return')
   })
 })
+
+
+describe('Sarah conversation history is isolated across account/workspace changes', () => {
+  const sarah = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
+
+  it('ignores a history response after its owning effect has been cleaned up', () => {
+    expect(sarah).toContain('let cancelled = false')
+    expect(sarah).toContain('if (cancelled) return')
+    expect(sarah).toContain('return () => { cancelled = true }')
+  })
+
+  it('does not allow a new question to race the initial history restore', () => {
+    const ask = sarah.slice(sarah.indexOf('const ask = async (question: string)'))
+    expect(ask.slice(0, ask.indexOf('setInput'))).toContain('!historyLoaded')
+    expect(sarah).toContain('disabled={!input.trim() || !historyLoaded}')
+  })
+
+  it('resets the conversation view before loading the next user history', () => {
+    const effect = sarah.slice(sarah.indexOf('useEffect(() => {\n    let cancelled = false'))
+    expect(effect.slice(0, effect.indexOf('supabase'))).toContain('setMessages([])')
+    expect(effect).toContain(".eq('user_id', staff.user_id)")
+  })
+})
