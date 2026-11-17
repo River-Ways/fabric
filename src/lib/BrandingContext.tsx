@@ -74,6 +74,14 @@ function setThemeVariables(branding: Branding) {
   // customer-facing assets; they must never replace Avenize's product identity.
   root.style.setProperty('--av-tenant-primary', branding.primary_color)
   root.style.setProperty('--av-tenant-accent', branding.accent_color)
+  root.style.setProperty('--av-tenant-background', branding.background_color)
+  root.style.setProperty('--av-tenant-surface', branding.surface_color)
+  root.style.setProperty('--av-tenant-text', branding.text_color)
+  root.style.setProperty('--av-tenant-dark-primary', branding.dark_primary_color)
+  root.style.setProperty('--av-tenant-dark-accent', branding.dark_accent_color)
+  root.style.setProperty('--av-tenant-dark-background', branding.dark_background_color)
+  root.style.setProperty('--av-tenant-dark-surface', branding.dark_surface_color)
+  root.style.setProperty('--av-tenant-dark-text', branding.dark_text_color)
 
   // Canonical product tokens are invariant across tenant branding choices.
   const palette = dark ? {
