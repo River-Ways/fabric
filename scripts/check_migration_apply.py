@@ -117,8 +117,14 @@ def assert_fresh_database() -> None:
         [
             "psql",
             "-tAc",
-            "select count(*) from information_schema.tables "
-            "where table_schema = 'public' and table_name in ('businesses', 'staff')",
+            "select count(*) from pg_class c "
+            "join pg_namespace n on n.oid = c.relnamespace "
+            "where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm') "
+            "and not exists ("
+            "  select 1 from pg_depend d "
+            "  where d.classid = 'pg_class'::regclass "
+            "    and d.objid = c.oid and d.deptype = 'e'"
+            ") ",
         ],
         capture_output=True,
         text=True,
@@ -127,12 +133,14 @@ def assert_fresh_database() -> None:
         print("Could not inspect the database connection.")
         print((result.stderr or "").strip())
         raise SystemExit(1)
-    if result.stdout.strip() not in {"0"}:
+    if result.stdout.strip() != "0":
         print(
-            "Refusing to run: this database already contains the schema.\n"
-            "Migration checks must start from an empty database or the results "
-            "are meaningless (and a baseline written from them would excuse "
-            "real failures)."
+            "Refusing to run: the public schema already contains "
+            f"{result.stdout.strip() or 'an unknown number of'} non-extension "
+            "tables or views.\n"
+            "Migration checks must start from an empty public schema (apart "
+            "from extension-owned objects), or replay failures could be "
+            "misclassified and permanently excused by the legacy baseline."
         )
         raise SystemExit(1)
 
