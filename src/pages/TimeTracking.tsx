@@ -58,7 +58,7 @@ export default function TimeTracking() {
   // Manual entry form
   const [manualForm, setManualForm] = useState({
     description: '',
-    date: new Date().toISOString().split('T')[0],
+    date: localDateKey(new Date()),
     startTime: '09:00',
     endTime: '17:00',
     billable: true,
@@ -71,6 +71,13 @@ export default function TimeTracking() {
     endDate: '',
     reason: '',
   })
+
+  function localDateKey(date: Date): string {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
 
   function getWeekStart(date: Date): Date {
     const d = new Date(date)
@@ -100,22 +107,23 @@ export default function TimeTracking() {
     try {
       // Check for active entry
       const { data: active } = await supabase.rpc('get_active_time_entry')
-      if (active && active.length > 0) {
-        setActiveEntry(active[0] as TimeEntry)
-        const start = new Date(active[0].start_time).getTime()
+      const activeRow = Array.isArray(active) ? active[0] : active
+      if (activeRow?.id) {
+        setActiveEntry(activeRow as TimeEntry)
+        const start = new Date(activeRow.start_time).getTime()
         setElapsed(Math.floor((Date.now() - start) / 1000))
       }
 
       // Load entries for the week
-      const startDate = weekStart.toISOString().split('T')[0]
-      const endDate = new Date(weekStart.getTime() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      const startDate = localDateKey(weekStart)
+      const endExclusive = new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
 
       const { data: entriesData } = await supabase
         .from('time_entries')
         .select('*, task:tasks(title), project:projects(name)')
         .eq('staff_id', staff?.id)
-        .gte('start_time', startDate)
-        .lte('start_time', endDate)
+        .gte('start_time', weekStart.toISOString())
+        .lt('start_time', endExclusive)
         .order('start_time', { ascending: false })
 
       if (entriesData && entriesData.length > 0) {
@@ -137,7 +145,7 @@ export default function TimeTracking() {
 
       // Load the week's timesheet (if any) so we can show its approval
       // status and gate editing once submitted/approved.
-      const ws = weekStart.toISOString().split('T')[0]
+      const ws = localDateKey(weekStart)
       const { data: ts } = await supabase
         .from('timesheets')
         .select('id, status, total_minutes, billable_minutes')
@@ -250,7 +258,7 @@ export default function TimeTracking() {
     setSubmitting(true)
     try {
       const ws = weekStart.toISOString().split('T')[0]
-      const we = new Date(weekStart.getTime() + 6 * 86400000).toISOString().split('T')[0]
+      const we = localDateKey(new Date(weekStart.getTime() + 6 * 86400000))
       // Upsert the timesheet row (draft if first submit, reopen if rejected).
       const { data: ts, error: tsErr } = await supabase
         .from('timesheets')
@@ -276,33 +284,10 @@ export default function TimeTracking() {
     }
   }
 
-  // Manager-side approve/reject (the action handler in Approvals calls the
-  // decide_timesheet RPC; this UI button is a convenience for managers).
-  async function decideTimesheet(decision: 'approved' | 'rejected') {
-    if (!staff?.id || !timesheet) return
-    const reason = decision === 'rejected'
-      ? prompt('Reason for rejection?') || ''
-      : ''
-    setSubmitting(true)
-    try {
-      const { error } = await supabase.rpc('decide_timesheet', {
-        p_timesheet_id: timesheet.id, p_decision: decision,
-        p_approver_id: staff.id, p_reason: reason,
-      })
-      if (error) throw error
-      showToast(decision === 'approved' ? 'Timesheet approved' : 'Timesheet rejected', 'info')
-      loadData()
-    } catch (e) {
-      console.error('decideTimesheet failed', e)
-      showToast('Could not update timesheet', 'error')
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000)
-    const summary = summaries.find((s) => s.date === date.toISOString().split('T')[0])
+    const summary = summaries.find((s) => s.date === localDateKey(date))
     return { date, summary, isToday: date.toDateString() === new Date().toDateString() }
   })
 
