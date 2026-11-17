@@ -44,14 +44,18 @@ describe('Quick Capture multimodal (Clip/Mic/Image)', () => {
       expect(r.ok).toBe(false)
     })
 
-    it('image kind only allows image/* mime', () => {
+    it('image kind allows only the private bucket MIME allowlist', () => {
       expect(isMimeAllowed('image', 'image/png')).toBe(true)
+      expect(isMimeAllowed('image', 'image/gif')).toBe(true)
+      expect(isMimeAllowed('image', 'image/svg+xml')).toBe(false)
       expect(isMimeAllowed('image', 'application/pdf')).toBe(false)
     })
 
-    it('audio kind allows audio/* and MediaRecorder video/webm', () => {
+    it('audio kind allows only the private bucket MIME allowlist', () => {
       expect(isMimeAllowed('audio', 'audio/webm')).toBe(true)
+      expect(isMimeAllowed('audio', 'audio/ogg')).toBe(true)
       expect(isMimeAllowed('audio', 'video/webm')).toBe(true)
+      expect(isMimeAllowed('audio', 'audio/opus')).toBe(false)
       expect(isMimeAllowed('audio', 'application/pdf')).toBe(false)
     })
 
@@ -64,8 +68,8 @@ describe('Quick Capture multimodal (Clip/Mic/Image)', () => {
 
   describe('Accept attributes', () => {
     it('provides the right accept string per kind', () => {
-      expect(acceptAttrForKind('image')).toBe('image/*')
-      expect(acceptAttrForKind('audio')).toBe('audio/*')
+      expect(acceptAttrForKind('image')).toContain('.png')
+      expect(acceptAttrForKind('audio')).toContain('.webm')
       expect(acceptAttrForKind('file')).toContain('.pdf')
     })
   })
