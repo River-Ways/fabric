@@ -269,6 +269,7 @@ jobs:
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/52_payroll_authorization_closure.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_finance_authorization_closure.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/54_branch_authorization_closure.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/12_timesheet_decision_guard.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_time_tracking_authorization_closure.sql
 
       - name: Pre-auth account lockout RPC grant and side-effect regression
