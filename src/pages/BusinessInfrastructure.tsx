@@ -733,7 +733,7 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
   const [entries, setEntries] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ date: new Date().toISOString().split('T')[0], hours: '', description: '', billable: true })
+  const [form, setForm] = useState({ date: localDateKey(new Date()), hours: '', description: '', billable: true })
 
   useEffect(() => {
     if (!businessId) return
@@ -766,7 +766,7 @@ function TimeTrackingTab({ businessId, staffId }: { businessId?: string; staffId
       p_billable: form.billable,
     })
     if (error) { alert('Failed to save time entry: ' + error.message); return }
-    setForm({ date: new Date().toISOString().split('T')[0], hours: '', description: '', billable: true })
+    setForm({ date: localDateKey(new Date()), hours: '', description: '', billable: true })
     setShowForm(false)
     loadEntries()
   }
