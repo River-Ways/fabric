@@ -558,8 +558,9 @@ describe('CRM tenant-bound UI resets on workspace switches', () => {
 
 
 describe('Sarah clear conversation removes persisted history', () => {
+  const clearSource = readFileSync(resolve(root, 'src/pages/AskAvenize.tsx'), 'utf8')
   it('deletes the signed-in user history before clearing the visible conversation', () => {
-    const clear = sarahSource.slice(sarahSource.indexOf('const clearConversation = async'))
+    const clear = clearSource.slice(clearSource.indexOf('const clearConversation = async'))
     const body = clear.slice(0, clear.indexOf('const openObject'))
     expect(body).toContain("from('copilot_messages').delete().eq('user_id', staff.user_id)")
     expect(body.indexOf("from('copilot_messages').delete()")).toBeLessThan(body.indexOf('setMessages([])'))
