@@ -4,10 +4,12 @@ import { resolve } from 'node:path'
 
 const landingPath = resolve(process.cwd(), 'src/pages/LandingCanonical.tsx')
 const motionPath = resolve(process.cwd(), 'src/styles/avenize-homepage-excellence.css')
+const discoveryPath = resolve(process.cwd(), 'public/discovery.css')
 
 describe('marketing landing excellence contract', () => {
   const landing = readFileSync(landingPath, 'utf8')
   const motion = readFileSync(motionPath, 'utf8')
+  const discovery = readFileSync(discoveryPath, 'utf8')
 
   it('keeps the primary acquisition path explicit', () => {
     expect(landing).toContain('to="/signup"')
@@ -96,5 +98,13 @@ describe('calm homepage design refinement', () => {
     expect(landing).toContain('to="/signup"')
     expect(landing).toContain('to="/pricing"')
     expect(landing).toContain('to="/login"')
+  })
+
+  it('stacks the static marketing hero at tablet widths without horizontal overflow', () => {
+    expect(discovery).toContain('@media (max-width: 900px)')
+    expect(discovery).toContain('.avenize-home .home-hero-grid { grid-template-columns: minmax(0, 1fr);')
+    expect(discovery).toContain('max-width: 640px')
+    expect(discovery).toContain('min-width: 0')
+    expect(discovery).toContain('@media (max-width: 620px)')
   })
 })
