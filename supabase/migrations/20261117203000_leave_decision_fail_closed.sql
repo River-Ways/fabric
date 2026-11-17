@@ -2,6 +2,7 @@
 -- Keep the decision atomic while ensuring NULL roles/inputs never pass a guard.
 CREATE OR REPLACE FUNCTION public.decide_leave_request(
   p_request_id uuid,
+  p_business_id uuid,
   p_decision text,
   p_rejection_reason text DEFAULT NULL
 )
@@ -22,11 +23,12 @@ BEGIN
   SELECT * INTO v_actor
     FROM public.staff
    WHERE user_id = auth.uid()
+     AND business_id = p_business_id
      AND COALESCE(is_active, active, true)
    LIMIT 1;
 
   -- NOT IN returns NULL for a NULL role; COALESCE makes authorization fail closed.
-  IF v_actor.id IS NULL
+  IF p_business_id IS NULL OR v_actor.id IS NULL
      OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Not authorized to decide leave requests.'
       USING ERRCODE = '42501';
@@ -102,5 +104,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.decide_leave_request(uuid, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.decide_leave_request(uuid, text, text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.decide_leave_request(uuid, uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.decide_leave_request(uuid, uuid, text, text) TO authenticated, service_role;
