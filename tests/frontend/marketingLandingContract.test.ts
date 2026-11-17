@@ -89,4 +89,13 @@ describe('calm homepage design refinement', () => {
     expect(landing).toContain('to="/pricing"')
     expect(landing).toContain('to="/login"')
   })
+
+  it('stacks the static marketing hero and constrains the product panel at tablet widths', () => {
+    expect(discovery).toContain('@media (max-width: 900px)')
+    expect(discovery).toContain('.avenize-home .home-hero-grid')
+    expect(discovery).toContain('grid-template-columns: minmax(0, 1fr)')
+    expect(discovery).toContain('max-width: 640px')
+    expect(discovery).toContain('min-width: 0')
+  })
+
 })
