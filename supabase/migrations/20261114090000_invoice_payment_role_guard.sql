@@ -217,6 +217,12 @@ BEGIN
   END IF;
   v_ref := NULLIF(LEFT(BTRIM(COALESCE(p_reference, '')), 255), '');
 
+  -- Gateway rails must carry the provider's stable transaction reference.
+  -- Without it, a retry cannot be distinguished from a second settlement.
+  IF v_method IN ('paystack', 'flutterwave') AND v_ref IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'PAYMENT_REFERENCE_REQUIRED');
+  END IF;
+
   IF v_ref IS NOT NULL THEN
     SELECT id, amount, payment_method, reference
       INTO v_existing
