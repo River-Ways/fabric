@@ -177,7 +177,7 @@ BEGIN
   v_year := EXTRACT(YEAR FROM p_start_date)::integer;
 
   INSERT INTO public.leave_balances (staff_id, leave_type_id, year, total_days, used_days, pending_days)
-  VALUES (v_actor.id, v_leave_type.id, v_year, COALESCE(v_leave_type.days_per_year, 0), 0, 0)
+  VALUES (v_actor.id, v_leave_type.id, v_year, v_leave_type.days_per_year, 0, 0)
   ON CONFLICT (staff_id, leave_type_id, year) DO NOTHING;
 
   SELECT * INTO v_balance
@@ -187,9 +187,11 @@ BEGIN
      AND year = v_year
    FOR UPDATE;
 
+  -- NULL days_per_year / total_days means unlimited leave (039_operations_backbone).
   IF v_balance.id IS NULL
-     OR COALESCE(v_balance.pending_days, 0) + COALESCE(v_balance.used_days, 0) + v_days
-        > COALESCE(v_balance.total_days, 0) THEN
+     OR (v_balance.total_days IS NOT NULL
+         AND COALESCE(v_balance.pending_days, 0) + COALESCE(v_balance.used_days, 0) + v_days
+             > v_balance.total_days) THEN
     RAISE EXCEPTION 'Insufficient leave balance for this request.'
       USING ERRCODE = '23514';
   END IF;
