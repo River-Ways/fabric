@@ -80,6 +80,8 @@ def main() -> int:
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     visual_css = read("src/styles/avenize-visual-system.css")
+    foundation_css = read("src/styles/avenize-design-constitution.css")
+    foundation_brand_css = read("src/styles/avenize-brand.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
@@ -129,6 +131,21 @@ def main() -> int:
     for fragment in required_app_fragments:
         if fragment not in app_css:
             fail(f"authenticated app palette missing v4 token: {fragment}", failures)
+    required_foundation_fragments = [
+        "--av-brand-navy: #171D20",
+        "--av-brand-gold: #C6F36A",
+        "--av-mark-navy: #171D20",
+        "--av-mark-cyan: #C6F36A",
+    ]
+    for fragment in required_foundation_fragments:
+        if fragment not in foundation_css:
+            fail(f"design foundation missing v4 brand token: {fragment}", failures)
+    for fragment in ("--av-primary:var(--av-brand-navy)", "--av-accent:var(--av-brand-gold)", "--av-gradient:none", "--av-glass-blur:0px"):
+        if fragment not in foundation_brand_css:
+            fail(f"base brand stylesheet missing v4 cascade rule: {fragment}", failures)
+    for retired in ("#0B1F44", "#D4AF37", "#086CFF", "#0ED7FF"):
+        if retired.lower() in foundation_css.lower() or retired.lower() in foundation_brand_css.lower():
+            fail(f"retired navy/gold/blue/cyan identity token remains in foundation CSS: {retired}", failures)
     if "--av-font-editorial:" not in visual_css or "Hanken Grotesk Variable" not in visual_css:
         fail("the visual system must use Hanken Grotesk Variable for editorial and product typography", failures)
     if re.search(r"Georgia|Times New Roman|Playfair Display", visual_css, re.IGNORECASE):
