@@ -9,6 +9,10 @@ const messageTaskMigration = readFileSync(
   resolve(root, 'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql'),
   'utf8',
 )
+const chatRealtimeMigration = readFileSync(
+  resolve(root, 'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_message_realtime.sql'),
+  'utf8',
+)
 
 describe('Chat mutations require the active business identity', () => {
   it('does not send a message when active staff is unresolved or belongs to another business', () => {
@@ -114,5 +118,14 @@ describe('Chat realtime keeps message and reaction state synchronized', () => {
     expect(chat).toContain('reactionData')
     expect(chat).toContain('msg.reactions.map')
     expect(chat).toContain('aggregate.count += 1')
+  })
+})
+
+
+describe('Chat Realtime tables are included in the Supabase publication', () => {
+  it('registers messages and reactions idempotently', () => {
+    expect(chatRealtimeMigration).toContain('ALTER PUBLICATION supabase_realtime ADD TABLE public.messages')
+    expect(chatRealtimeMigration).toContain('ALTER PUBLICATION supabase_realtime ADD TABLE public.message_reactions')
+    expect(chatRealtimeMigration).toContain('pg_publication_tables')
   })
 })
