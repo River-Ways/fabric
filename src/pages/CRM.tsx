@@ -87,6 +87,12 @@ export default function CRM() {
   // Async CRM mutations must not publish results into a different workspace.
   const activeBusinessRef = useRef(bid)
   activeBusinessRef.current = bid
+  const businessContextRef = useRef({ businessId: bid, generation: 0 })
+  if (businessContextRef.current.businessId !== bid) {
+    businessContextRef.current = { businessId: bid, generation: businessContextRef.current.generation + 1 }
+  }
+  const isCurrentBusiness = (id: string | null, generation: number) =>
+    businessContextRef.current.businessId === id && businessContextRef.current.generation === generation
 
   useEffect(() => { setMineOnly(isSalesIndividual) }, [isSalesIndividual])
 
@@ -164,6 +170,7 @@ export default function CRM() {
   }
 
   const addDeal = async () => {
+    const contextGeneration = businessContextRef.current.generation
     const mutationBusinessId = bid
     if (isSalesIndividual && !ownerStaffId) {
       showToast('Your CRM workspace is still being prepared. Please try again.', 'error')
@@ -195,7 +202,7 @@ export default function CRM() {
         owner_id: ownerStaffId,
       }).select().single()
       if (error) throw error
-      if (activeBusinessRef.current !== mutationBusinessId) return
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       setDeals(prev => [data, ...prev])
       setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
       setShowAddDeal(false)
@@ -207,6 +214,7 @@ export default function CRM() {
   }
 
   const updateDeal = async (deal: Deal) => {
+    const contextGeneration = businessContextRef.current.generation
     const mutationBusinessId = bid
     if (!Number.isFinite(deal.value) || deal.value < 0) {
       showToast('Enter a valid non-negative deal value', 'error')
@@ -225,7 +233,7 @@ export default function CRM() {
       }).eq('id', deal.id).eq('business_id', mutationBusinessId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('Deal was not updated in the active business. Check your access and try again.')
-      if (activeBusinessRef.current !== mutationBusinessId) return
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
@@ -236,13 +244,14 @@ export default function CRM() {
   }
 
   const deleteDeal = async (id: string) => {
+    const contextGeneration = businessContextRef.current.generation
     const mutationBusinessId = bid
     if (!confirm('Delete this deal?')) return
     try {
       const { data, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', mutationBusinessId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('Deal was not deleted in the active business. Check your access and try again.')
-      if (activeBusinessRef.current !== mutationBusinessId) return
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
@@ -253,6 +262,7 @@ export default function CRM() {
   }
 
   const addContact = async () => {
+    const contextGeneration = businessContextRef.current.generation
     const mutationBusinessId = bid
     if (!newContactForm.full_name.trim() || !newContactForm.email.trim() || !mutationBusinessId) {
       showToast('Please fill required fields', 'error')
@@ -270,13 +280,13 @@ export default function CRM() {
           .eq('id', editingContact.id).eq('business_id', mutationBusinessId).select().maybeSingle()
         if (error) throw error
         if (!data) throw new Error('Contact was not updated in the active business. Check your access and try again.')
-        if (activeBusinessRef.current !== mutationBusinessId) return
+        if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
         setContacts(prev => prev.map(contact => contact.id === editingContact.id ? data : contact))
         showToast('Contact updated', 'success')
       } else {
         const { data, error } = await supabase.from('contacts').insert({ business_id: mutationBusinessId, ...values }).select().single()
         if (error) throw error
-        if (activeBusinessRef.current !== mutationBusinessId) return
+        if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
         setContacts(prev => [data, ...prev])
         showToast('Contact created!', 'success')
       }
@@ -285,11 +295,12 @@ export default function CRM() {
       setShowAddContact(false)
     } catch (error) {
       console.error('Error saving contact:', error)
-      if (activeBusinessRef.current === mutationBusinessId) showToast(editingContact ? 'Failed to update contact' : 'Failed to create contact', 'error')
+      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast(editingContact ? 'Failed to update contact' : 'Failed to create contact', 'error')
     }
   }
 
   const deleteContact = async (contact: Contact) => {
+    const contextGeneration = businessContextRef.current.generation
     const mutationBusinessId = bid
     if (!mutationBusinessId || !confirm(`Delete ${contact.full_name}? This cannot be undone.`)) return
     try {
@@ -297,12 +308,12 @@ export default function CRM() {
         .eq('id', contact.id).eq('business_id', mutationBusinessId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('Contact was not deleted in the active business. Check your access and try again.')
-      if (activeBusinessRef.current !== mutationBusinessId) return
+      if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return
       setContacts(prev => prev.filter(item => item.id !== contact.id))
       showToast('Contact deleted', 'success')
     } catch (error) {
       console.error('Error deleting contact:', error)
-      if (activeBusinessRef.current === mutationBusinessId) showToast('Failed to delete contact', 'error')
+      if (isCurrentBusiness(mutationBusinessId, contextGeneration)) showToast('Failed to delete contact', 'error')
     }
   }
 
