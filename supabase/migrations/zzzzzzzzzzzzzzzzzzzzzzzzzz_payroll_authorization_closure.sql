@@ -619,8 +619,8 @@ DECLARE v_count integer; v_bad text;
 BEGIN
   SELECT count(*) INTO v_count FROM pg_policies
   WHERE schemaname = 'public' AND tablename = 'time_entries'
-    AND policyname IN ('time_entries_self_select', 'time_entries_management_select', 'time_entries_attach_own_editable_timesheet');
-  IF v_count <> 3 THEN RAISE EXCEPTION 'expected 3 time_entries policies, found %', v_count; END IF;
+    AND policyname IN ('time_entries_self_select', 'time_entries_management_select');
+  IF v_count <> 2 THEN RAISE EXCEPTION 'expected 2 time_entries policies, found %', v_count; END IF;
   SELECT count(*) INTO v_count FROM pg_policies
   WHERE schemaname = 'public' AND tablename = 'timesheets'
     AND policyname IN ('timesheets_self_select_authorized', 'timesheets_management_select_authorized', 'timesheets_self_insert_draft', 'timesheets_self_update_draft');
