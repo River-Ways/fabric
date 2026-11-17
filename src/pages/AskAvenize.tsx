@@ -517,8 +517,8 @@ export default function AskAvenize() {
   const clearConversation = async () => {
     // Stop an active turn before clearing so its client response cannot repaint the chat.
     inFlight.current?.abort()
-    if (!staff?.user_id) {
-      showToast('Sign in again to clear your saved conversation.', 'error')
+    if (!staff?.user_id || !activeBusinessId) {
+      showToast('Select an active business and sign in again to clear your saved conversation.', 'error')
       return
     }
     const { error } = await supabase.from('copilot_messages').delete().eq('user_id', staff.user_id).eq('business_id', activeBusinessId)
