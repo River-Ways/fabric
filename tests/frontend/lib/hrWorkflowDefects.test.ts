@@ -249,3 +249,15 @@ describe('leave balance UI preserves unlimited allowances and tenant scope', () 
     expect(requestQuery).toContain(".eq('staff_id', staff.id)")
   })
 })
+
+
+describe('leave management workspace request lifecycle', () => {
+  it('invalidates pending loads and clears prior workspace records on context changes', () => {
+    expect(leaveMgmt).toContain('const loadGeneration = useRef(0)')
+    expect(leaveMgmt).toContain('loadGeneration.current += 1')
+    expect(leaveMgmt).toContain('setPendingApprovals([])')
+    expect(leaveMgmt).toContain('const isCurrentWorkspace = () => generation === loadGeneration.current')
+    expect(leaveMgmt).toContain('if (!isCurrentWorkspace()) return')
+    expect(leaveMgmt).toContain('if (isCurrentWorkspace()) setLoading(false)')
+  })
+})
