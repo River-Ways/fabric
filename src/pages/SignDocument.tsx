@@ -94,13 +94,18 @@ export default function SignDocument() {
         const { data: access, error: accessError } = await supabase.functions.invoke('signature-document', {
           body: { token },
         })
-        if (accessError || !access?.signed_url) {
-          setError(access?.message || (access?.error === 'scan_pending'
+        let accessPayload: any = access
+        if (accessError) {
+          const context = (accessError as unknown as { context?: Response }).context
+          if (context) accessPayload = await context.clone().json().catch(() => access)
+        }
+        if (accessError || !accessPayload?.signed_url) {
+          setError(accessPayload?.message || (accessPayload?.error === 'scan_pending'
             ? 'This document is being security-scanned. Please return after the scan completes.'
             : 'The document could not be securely opened.'))
           return
         }
-        setDocumentViewUrl(access.signed_url)
+        setDocumentViewUrl(accessPayload.signed_url)
       }
       if (r.status === 'expired' || (r.expires_at && new Date(r.expires_at) < new Date())) {
         setError('This document has expired and can no longer be signed.')
