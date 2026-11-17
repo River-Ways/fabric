@@ -79,7 +79,8 @@
     "082_schema_drift_repair.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_06_field_visit_explicit_business_scope.sql",
     "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_07_timesheet_and_approval_trigger_scope.sql",
-    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql"
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql",
+    "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql"
   ],
   "missing_by_source": {
     "20260101000002_auth_functions.sql": [
