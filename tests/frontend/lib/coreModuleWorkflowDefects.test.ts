@@ -160,3 +160,11 @@ describe('CRM deal ownership stays bound to the selected workspace', () => {
     expect(crm).toContain('owner_id: ownerStaffId')
   })
 })
+
+describe('Finance Center follows the restored active business', () => {
+  it('does not query the ambient staff business before workspace restoration', () => {
+    const finance = readFileSync(resolve(root, 'src/pages/FinanceCenter.tsx'), 'utf8')
+    expect(finance).toContain("import { useBusiness } from '../lib/BusinessContext'")
+    expect(finance).toContain('businessLoading ? undefined : (activeBusinessId ?? staff?.business_id)')
+  })
+})
