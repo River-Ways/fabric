@@ -65,6 +65,8 @@ export default function Chat() {
   const [channels, setChannels] = useState<Channel[]>([])
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
+  const messagesRef = useRef<Message[]>([])
+  messagesRef.current = messages
   const [newMessage, setNewMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [creatingChannel, setCreatingChannel] = useState(false)
@@ -157,12 +159,28 @@ export default function Chat() {
         .select('id, full_name, name')
         .eq('business_id', businessId)
       if (staffError) throw staffError
+      const messageIds = (messagesData ?? []).map((message: any) => message.id)
+      const { data: reactionData, error: reactionError } = messageIds.length
+        ? await supabase.from('message_reactions').select('message_id, staff_id, emoji').in('message_id', messageIds)
+        : { data: [], error: null }
+      if (reactionError) throw reactionError
       if (!stillCurrent()) return
 
       const staffMap = new Map((staffData ?? []).map((member: StaffMember) => [member.id, member.full_name ?? member.name]))
+      const reactionsByMessage = new Map<string, Map<string, { count: number; reacted: boolean }>>()
+      for (const reaction of reactionData ?? []) {
+        const byEmoji = reactionsByMessage.get(reaction.message_id) ?? new Map()
+        const aggregate = byEmoji.get(reaction.emoji) ?? { count: 0, reacted: false }
+        aggregate.count += 1
+        aggregate.reacted ||= reaction.staff_id === activeStaff?.id
+        byEmoji.set(reaction.emoji, aggregate)
+        reactionsByMessage.set(reaction.message_id, byEmoji)
+      }
       const enrichedMessages = (messagesData ?? []).map((message: any) => ({
         ...message,
         sender_name: message.sender_id ? staffMap.get(message.sender_id) : 'Avenize',
+        reactions: [...(reactionsByMessage.get(message.id) ?? new Map())]
+          .map(([emoji, aggregate]) => ({ emoji, ...aggregate })),
       }))
       setMessages(enrichedMessages as Message[])
     } catch (err) {
@@ -174,7 +192,7 @@ export default function Chat() {
         setTimeout(scrollToBottom, 100)
       }
     }
-  }, [businessId, scrollToBottom, workspaceKey])
+  }, [activeStaff?.id, businessId, scrollToBottom, workspaceKey])
 
   useEffect(() => {
     let current = true
@@ -198,27 +216,62 @@ export default function Chat() {
     const channel = supabase
       .channel(`chat:${selectedChannel.id}`)
       .on('postgres_changes', {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
         table: 'messages',
         filter: `channel_id=eq.${selectedChannel.id}`,
       }, async (payload) => {
         if (!isSubscriptionCurrent()) return
-        const newMsg = payload.new as any
+        if (payload.eventType === 'DELETE') {
+          const deletedId = (payload.old as any)?.id
+          if (deletedId) setMessages(prev => prev.filter(message => message.id !== deletedId))
+          return
+        }
+        const changed = payload.new as any
+        if (payload.eventType === 'UPDATE') {
+          setMessages(prev => prev.map(message => message.id === changed.id
+            ? { ...message, ...changed }
+            : message))
+          return
+        }
         const { data: senderData } = await supabase
           .from('staff')
           .select('full_name, name')
           .eq('business_id', businessId)
-          .eq('id', newMsg.sender_id)
+          .eq('id', changed.sender_id)
           .maybeSingle()
         if (!isSubscriptionCurrent()) return
-        setMessages((prev) => prev.some(message => message.id === newMsg.id)
+        setMessages((prev) => prev.some(message => message.id === changed.id)
           ? prev
           : [...prev, {
-            ...newMsg,
+            ...changed,
             sender_name: senderData?.full_name ?? senderData?.name ?? 'Unknown',
+            reactions: [],
           } as Message])
         setTimeout(scrollToBottom, 100)
+      })
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'message_reactions',
+      }, async (payload) => {
+        if (!isSubscriptionCurrent()) return
+        const reaction = payload.new as any
+        if (!messagesRef.current.some(message => message.id === reaction.message_id)) return
+        const { data, error } = await supabase.from('message_reactions')
+          .select('staff_id, emoji')
+          .eq('message_id', reaction.message_id)
+        if (error || !isSubscriptionCurrent()) return
+        const grouped = new Map<string, { count: number; reacted: boolean }>()
+        for (const item of data ?? []) {
+          const aggregate = grouped.get(item.emoji) ?? { count: 0, reacted: false }
+          aggregate.count += 1
+          aggregate.reacted ||= item.staff_id === activeStaff.id
+          grouped.set(item.emoji, aggregate)
+        }
+        setMessages(prev => prev.map(message => message.id === reaction.message_id
+          ? { ...message, reactions: [...grouped].map(([emoji, aggregate]) => ({ emoji, ...aggregate })) }
+          : message))
       })
       .subscribe()
 
@@ -341,13 +394,28 @@ export default function Chat() {
   const addReaction = async (messageId: string, emoji: string) => {
     if (!selectedChannel || !activeStaff || !businessId || activeStaff.business_id !== businessId) return
     const actionWorkspace = workspaceKeyRef.current
+    const actionChannel = selectedChannel.id
     const { error } = await supabase.from('message_reactions').insert({ message_id: messageId, staff_id: activeStaff.id, emoji })
-    if (workspaceKeyRef.current !== actionWorkspace) return
+    if (workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return
     if (error) {
       showToast('Could not add that reaction. Please try again.', 'error')
       return
     }
     setShowEmojiPicker(null)
+    const { data, error: readError } = await supabase.from('message_reactions')
+      .select('staff_id, emoji')
+      .eq('message_id', messageId)
+    if (readError || workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel) return
+    const grouped = new Map<string, { count: number; reacted: boolean }>()
+    for (const item of data ?? []) {
+      const aggregate = grouped.get(item.emoji) ?? { count: 0, reacted: false }
+      aggregate.count += 1
+      aggregate.reacted ||= item.staff_id === activeStaff.id
+      grouped.set(item.emoji, aggregate)
+    }
+    setMessages(prev => prev.map(message => message.id === messageId
+      ? { ...message, reactions: [...grouped].map(([key, aggregate]) => ({ emoji: key, ...aggregate })) }
+      : message))
   }
 
   const deleteMessage = async (messageId: string) => {
@@ -551,6 +619,15 @@ export default function Chat() {
                               )}
                             </div>
                             <p className="text-sm text-[var(--av-text)] break-words">{msg.content}</p>
+                            {msg.reactions && msg.reactions.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-2">
+                                {msg.reactions.map(reaction => (
+                                  <span key={reaction.emoji} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs border ${reaction.reacted ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)]' : 'border-[var(--av-border)] bg-[var(--av-surface)]'}`}>
+                                    {reaction.emoji} {reaction.count}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                             {msg.shared_document_id && (
                               <button onClick={() => void openSharedDocument(msg.shared_document_id!)} className="mt-2 flex items-center gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-left hover:bg-[var(--av-surface-3)]">
                                 <span className="w-9 h-9 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] flex items-center justify-center"><FileText size={16} /></span>
