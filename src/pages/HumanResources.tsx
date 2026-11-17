@@ -218,9 +218,10 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
 
   useEffect(() => {
     loadRequests()
-  }, [staffId])
+  }, [businessId, staffId])
 
   async function loadRequests() {
+    if (!staffId) { setRequests([]); setLoading(false); return }
     setLoading(true)
     const { data } = await supabase
       .from('leave_requests')
@@ -370,6 +371,7 @@ function AttendanceTab({ businessId, staffId }: { businessId?: string; staffId?:
   }, [staffId])
 
   async function loadRecords() {
+    if (!staffId) { setRecords([]); setLoading(false); return }
     setLoading(true)
     
     const { data } = await supabase
@@ -601,6 +603,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
   }, [businessId])
 
   async function loadData() {
+    if (!businessId) { setJobs([]); setApplications([]); setLoading(false); return }
     setLoading(true)
     const [jobsRes, appsRes] = await Promise.all([
       supabase.from('job_postings').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
@@ -933,6 +936,7 @@ function PayrollTab({ businessId, staffId }: { businessId?: string; staffId?: st
   }, [staffId])
 
   async function loadPayslips() {
+    if (!staffId) { setPayslips([]); setLoading(false); return }
     setLoading(true)
     const { data } = await supabase
       .from('payroll_records')
@@ -1095,6 +1099,7 @@ function BenefitsTab({ staffId }: { businessId?: string; staffId?: string }) {
   }, [staffId])
 
   async function loadBenefits() {
+    if (!staffId) { setBenefits([]); setLoading(false); return }
     setLoading(true)
     const { data } = await supabase.from('staff_benefits').select('*').eq('staff_id', staffId)
     setBenefits(data?.length ? data : defaultBenefits)
