@@ -295,25 +295,25 @@ describe('CRM async mutations stay isolated across workspace switches', () => {
     const body = addDeal.slice(0, addDeal.indexOf('const updateDeal'))
     expect(body).toContain('const mutationBusinessId = bid')
     expect(body).toContain('business_id: mutationBusinessId')
-    expect(body).toContain('if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return')
+    expect(body).toContain('if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return')
   })
 
   it('does not publish deal updates or deletes into a newly selected workspace', () => {
     const update = crm.slice(crm.indexOf('const updateDeal = async'))
     const updateBody = update.slice(0, update.indexOf('const deleteDeal'))
     expect(updateBody).toContain(".eq('business_id', mutationBusinessId)")
-    expect(updateBody).toContain('if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return')
+    expect(updateBody).toContain('if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return')
     const remove = crm.slice(crm.indexOf('const deleteDeal = async'))
     const removeBody = remove.slice(0, remove.indexOf('const addContact'))
     expect(removeBody).toContain(".eq('business_id', mutationBusinessId)")
-    expect(removeBody).toContain('if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return')
+    expect(removeBody).toContain('if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return')
   })
 
   it('does not publish a contact created for the previous workspace into current state', () => {
     const addContact = crm.slice(crm.indexOf('const addContact = async'))
     const body = addContact.slice(0, addContact.indexOf('const filteredDeals'))
     expect(body).toContain('business_id: mutationBusinessId')
-    expect(body).toContain('if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return')
+    expect(body).toContain('if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return')
   })
 
   it('resets the default My-deals filter when the active staff role changes', () => {
@@ -343,7 +343,7 @@ describe('CRM contact records support tenant-scoped editing and deletion', () =>
     const body = save.slice(0, save.indexOf('const deleteContact'))
     expect(body).toContain(".eq('id', editingContact.id).eq('business_id', mutationBusinessId).select().maybeSingle()")
     expect(body).toContain('if (!data) throw new Error')
-    expect(body).toContain('!isCurrentBusiness(mutationBusinessId, contextGeneration)')
+    expect(body).toContain('!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)')
   })
   it('deletes contacts only inside the active business and checks the affected row', () => {
     const remove = crm.slice(crm.indexOf('const deleteContact'))
@@ -373,17 +373,17 @@ describe('Sarah action and approval UI is isolated across business switches', ()
     const execute = sarahSource.slice(sarahSource.indexOf('const executeTask = async'))
     const body = execute.slice(0, execute.indexOf('const requestApprovalFor'))
     expect(body).toContain('const mutationBusinessId = staff?.business_id')
-    expect(body).toContain('!isCurrentBusiness(mutationBusinessId, contextGeneration)')
+    expect(body).toContain('!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)')
   })
 
   it('does not publish stale approval requests or review results into a different workspace', () => {
     const request = sarahSource.slice(sarahSource.indexOf('const requestApprovalFor'))
     const requestBody = request.slice(0, request.indexOf('const reviewApproval'))
-    expect(requestBody).toContain('!isCurrentBusiness(mutationBusinessId, contextGeneration)')
+    expect(requestBody).toContain('!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)')
     const review = sarahSource.slice(sarahSource.indexOf('const reviewApproval'))
     const reviewBody = review.slice(0, review.indexOf('const ask = async'))
-    expect(reviewBody).toContain('if (!isCurrentBusiness(mutationBusinessId, contextGeneration)) return')
-    expect(reviewBody).toContain('isCurrentBusiness(mutationBusinessId, contextGeneration)')
+    expect(reviewBody).toContain('if (!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)) return')
+    expect(reviewBody).toContain('isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)')
   })
 })
 
@@ -430,12 +430,12 @@ describe('Sarah actions reject A-to-B-to-A stale completions', () => {
   it('increments a workspace generation when the active business changes', () => {
     expect(sarahSource).toContain('useRef({ businessId: staff?.business_id ?? null, generation: 0 })')
     expect(sarahSource).toContain('generation: businessContextRef.current.generation + 1')
-    expect(sarahSource).toContain('businessContextRef.current.businessId === id && businessContextRef.current.generation === generation')
+    expect(sarahSource).toContain('context.current.businessId === id && context.current.generation === generation')
   })
 
   it('captures the generation before each privileged action and validates it after awaits', () => {
     expect(sarahSource).toContain('const contextGeneration = businessContextRef.current.generation')
-    expect(sarahSource).toContain('!isCurrentBusiness(mutationBusinessId, contextGeneration)')
+    expect(sarahSource).toContain('!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)')
     expect(sarahSource).not.toContain('activeBusinessRef.current')
   })
 })
@@ -447,12 +447,12 @@ describe('CRM mutations reject A-to-B-to-A stale completions', () => {
   it('increments a workspace generation when the active business changes', () => {
     expect(crmSource).toContain('useRef({ businessId: bid, generation: 0 })')
     expect(crmSource).toContain('generation: businessContextRef.current.generation + 1')
-    expect(crmSource).toContain('businessContextRef.current.businessId === id && businessContextRef.current.generation === generation')
+    expect(crmSource).toContain('context.current.businessId === id && context.current.generation === generation')
   })
 
   it('guards create, update, delete and contact mutations with their captured generation', () => {
     expect(crmSource).toContain('const contextGeneration = businessContextRef.current.generation')
-    expect(crmSource).toContain('!isCurrentBusiness(mutationBusinessId, contextGeneration)')
+    expect(crmSource).toContain('!isBusinessContextCurrent(businessContextRef,mutationBusinessId, contextGeneration)')
     expect(crmSource).not.toContain('activeBusinessRef.current !== mutationBusinessId')
   })
 })
@@ -484,10 +484,10 @@ describe('CRM reads reject stale workspace work before effect cleanup', () => {
     const load = crmSource.slice(crmSource.indexOf('const loadData = async'))
     expect(load).toContain('const contextGeneration = businessContextRef.current.generation')
     expect(load).toContain('const requestedBusinessId = bid')
-    expect(load).toContain('!isCurrentBusiness(requestedBusinessId, contextGeneration)')
+    expect(load).toContain('!isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration)')
     const ownerEffect = crmSource.slice(crmSource.indexOf('useEffect(() => {\n    let cancelled = false'))
     expect(ownerEffect).toContain('const contextGeneration = businessContextRef.current.generation')
-    expect(ownerEffect).toContain('!cancelled && isCurrentBusiness(bid, contextGeneration)')
+    expect(ownerEffect).toContain('!cancelled && isBusinessContextCurrent(businessContextRef,bid, contextGeneration)')
   })
 })
 
@@ -503,7 +503,7 @@ describe('Sarah history and chat reject stale work before effect cleanup', () =>
 
   it('does not publish chat answers or errors after a workspace generation changes', () => {
     const ask = sarahSource.slice(sarahSource.indexOf('const ask = async (question: string)'))
-    expect(ask).toContain('const isCurrentTurn = () => Boolean(requestedBusinessId && isCurrentBusiness(requestedBusinessId, contextGeneration))')
+    expect(ask).toContain('const isCurrentTurn = () => Boolean(requestedBusinessId && isBusinessContextCurrent(businessContextRef,requestedBusinessId, contextGeneration))')
     expect(ask).toContain("if (!isCurrentTurn()) return\n      console.error('[ask-avenize]'")
   })
 })
