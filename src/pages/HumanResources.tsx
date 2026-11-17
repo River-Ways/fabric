@@ -246,6 +246,8 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
       p_half_day: false,
       p_half_day_period: null,
       p_reason: form.reason || null,
+      p_business_id: businessId,
+      p_staff_id: staffId,
     })
     if (error) {
       console.error('[hr] atomic leave submission failed:', error)
