@@ -11,7 +11,7 @@ import {
  * Sarah's explicit business-memory controls.
  * Only content deliberately submitted by the signed-in user is indexed.
  */
-export function BusinessMemoryPanel() {
+export function BusinessMemoryPanel({ businessId }: { businessId: string | null }) {
   const [expanded, setExpanded] = useState(false)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -22,11 +22,12 @@ export function BusinessMemoryPanel() {
   const [notice, setNotice] = useState('')
 
   const saveNote = async () => {
-    if (busy || !title.trim() || content.trim().length < 20) return
+    if (busy || !businessId || !title.trim() || content.trim().length < 20) return
     setBusy('save')
     setNotice('')
     try {
       await indexBusinessMemoryNote({
+        businessId,
         sourceId: crypto.randomUUID(),
         title: title.trim(),
         content: content.trim(),
@@ -42,11 +43,11 @@ export function BusinessMemoryPanel() {
   }
 
   const runSearch = async () => {
-    if (busy || query.trim().length < 3) return
+    if (busy || !businessId || query.trim().length < 3) return
     setBusy('search')
     setNotice('')
     try {
-      const response = await searchBusinessMemory(query.trim(), 8)
+      const response = await searchBusinessMemory(query.trim(), businessId, 8)
       setResults(response.results)
       setSearchMode(response.search_mode ?? 'semantic')
       setNotice(response.results.length ? `${response.results.length} relevant memory item(s) found.` : 'No matching business memory found yet.')
@@ -62,7 +63,8 @@ export function BusinessMemoryPanel() {
     setBusy(sourceId)
     setNotice('')
     try {
-      await deleteBusinessMemoryNote(sourceId)
+      if (!businessId) throw new Error('Select a business before deleting a memory note.')
+      await deleteBusinessMemoryNote(sourceId, businessId)
       setResults((items) => items.filter((item) => item.source_id !== sourceId))
       setNotice('Your note was removed from business memory.')
     } catch (error) {
@@ -114,7 +116,7 @@ export function BusinessMemoryPanel() {
               <button
                 type="button"
                 onClick={saveNote}
-                disabled={busy !== null || !title.trim() || content.trim().length < 20}
+                disabled={busy !== null || !businessId || !title.trim() || content.trim().length < 20}
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-white disabled:opacity-50"
                 style={{ background: 'var(--av-gradient)' }}
               >
@@ -139,7 +141,7 @@ export function BusinessMemoryPanel() {
               <button
                 type="button"
                 onClick={() => void runSearch()}
-                disabled={busy !== null || query.trim().length < 3}
+                disabled={busy !== null || !businessId || query.trim().length < 3}
                 className="inline-flex items-center gap-1 rounded-lg border border-[var(--av-border)] px-3 py-2 text-xs text-[var(--av-text)] disabled:opacity-50"
               >
                 {busy === 'search' ? <Loader2 size={12} className="animate-spin" /> : <Search size={12} />}
@@ -173,6 +175,7 @@ export function BusinessMemoryPanel() {
             ))}
           </div>
 
+          {!businessId ? <p role="status" className="text-[11px] text-[var(--av-text-muted)]">Select an active business to use business memory.</p> : null}
           {notice ? <p role="status" className="text-[11px] text-[var(--av-text-muted)]">{notice}</p> : null}
           <p className="text-[10px] text-[var(--av-text-muted)]">
             Only notes you explicitly submit are indexed in this first release. Do not enter passwords, payment credentials, payroll details, or sensitive personal information.
