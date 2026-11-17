@@ -145,7 +145,7 @@
     },
     {
       "defined_in": "018_time_tracking.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "approve_time_off",
       "security_sensitive": true,
       "signature": ""
@@ -1160,7 +1160,7 @@
     },
     {
       "defined_in": "018_time_tracking.sql",
-      "frontend_referenced": false,
+      "frontend_referenced": true,
       "name": "deny_time_off",
       "security_sensitive": true,
       "signature": ""
