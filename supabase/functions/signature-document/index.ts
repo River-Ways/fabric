@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     .maybeSingle()
   if (requestError || !request) return json({ error: 'not_found' }, 404)
   if (request.expires_at && new Date(request.expires_at).getTime() <= Date.now()) return json({ error: 'expired' }, 404)
-  if (['expired', 'voided', 'declined'].includes(request.status) || signer.status === 'declined') {
+  if (['draft', 'expired', 'voided', 'declined'].includes(request.status) || signer.status === 'declined') {
     return json({ error: 'not_available' }, 404)
   }
   if (!request.document_id) return json({ error: 'document_not_registered' }, 409)
