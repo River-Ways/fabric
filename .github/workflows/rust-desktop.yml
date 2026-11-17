@@ -1,0 +1,65 @@
+name: Rust Desktop Verification
+
+# The only zero-cost Windows runner is owner-controlled. Never execute PR code
+# on it: this workflow is push-only, restricted to this branch and the repo owner.
+on:
+  push:
+    branches:
+      - work/rust-gpui-workspace-surfaces
+    paths:
+      - "desktop/avenize-desktop/**"
+      - "crates/avenize-core/**"
+      - ".github/workflows/rust-desktop.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.actor == 'akinsify00511-cpu'
+    name: Windows · format, test, lint, compile
+    runs-on: [self-hosted, Windows, X64, avenize-free]
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: desktop/avenize-desktop
+        shell: pwsh
+    steps:
+      - name: Checkout trusted owner-pushed source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@ecabd13d1c56bd1345c230e542e9144811ad706f # v2.0.0
+        with:
+          toolchain: "1.95.0"
+          components: rustfmt, clippy
+          cache: true
+
+      - name: Resolve dependencies
+        run: cargo generate-lockfile
+
+      - name: Preserve resolved lockfile for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5 # v4
+        with:
+          name: avenize-desktop-cargo-lock
+          path: desktop/avenize-desktop/Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Enforce Clippy warnings
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Compile desktop application
+        run: cargo check --locked

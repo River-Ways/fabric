@@ -180,7 +180,13 @@ impl Render for AvenizeDesktop {
                             .bg(rgb(0x19221C))
                             .rounded_lg()
                             .p_5()
-                            .child(div().text_lg().child(section_attention_title(selected_section)))
+                            .child(
+                                div()
+                                    .role(Role::Heading)
+                                    .aria_level(2)
+                                    .text_lg()
+                                    .child(section_attention_title(selected_section)),
+                            )
                             .child(
                                 div()
                                     .text_sm()
@@ -189,6 +195,7 @@ impl Render for AvenizeDesktop {
                             )
                             .child(attention_list(selected_section)),
                     )
+                    .child(workspace_detail_panel(selected_section))
                     .child(
                         div()
                             .text_xs()
@@ -324,6 +331,119 @@ fn attention_row(label: &'static str) -> impl IntoElement {
         .child(div().text_sm().text_color(rgb(0xD5DDD7)).child(label))
 }
 
+fn workspace_detail_panel(section: DesktopSection) -> impl IntoElement {
+    let (title, description, rows) = workspace_detail_content(section);
+
+    div()
+        .id("workspace-detail-panel")
+        .role(Role::Region)
+        .aria_label(title)
+        .flex()
+        .flex_col()
+        .gap_3()
+        .bg(rgb(0x19221C))
+        .rounded_lg()
+        .p_5()
+        .child(
+            div()
+                .role(Role::Heading)
+                .aria_level(2)
+                .text_lg()
+                .text_color(rgb(0xF1F5F1))
+                .child(title),
+        )
+        .child(
+            div()
+                .text_sm()
+                .text_color(rgb(0x9AA79E))
+                .child(description),
+        )
+        .child(
+            div()
+                .id("workspace-detail-items")
+                .role(Role::List)
+                .aria_label("Workspace areas")
+                .flex()
+                .flex_col()
+                .children(rows.into_iter().map(|(label, detail)| {
+                    div()
+                        .id(label)
+                        .role(Role::ListItem)
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .py_2()
+                        .child(div().text_sm().text_color(rgb(0xD7FB69)).child(label))
+                        .child(div().text_xs().text_color(rgb(0x9AA79E)).child(detail))
+                })),
+        )
+}
+
+fn workspace_detail_content(
+    section: DesktopSection,
+) -> (
+    &'static str,
+    &'static str,
+    [(&'static str, &'static str); 3],
+) {
+    match section {
+        DesktopSection::Overview => (
+            "Business command centre",
+            "A consolidated view of the areas that shape business performance.",
+            [
+                ("Business health", "Performance indicators across the organisation."),
+                ("Strategic priorities", "Important decisions and commitments."),
+                ("Recent activity", "A timeline of meaningful business events."),
+            ],
+        ),
+        DesktopSection::Finance => (
+            "Financial workspace",
+            "A structured view of the financial work that needs attention.",
+            [
+                ("Cash flow", "Incoming and outgoing cash movement."),
+                ("Invoices and receivables", "Customer balances and payment status."),
+                ("Bills and payables", "Supplier obligations and due dates."),
+            ],
+        ),
+        DesktopSection::Customers => (
+            "Customer relationship workspace",
+            "A structured view of the complete customer relationship.",
+            [
+                ("Customer directory", "Profiles, contacts and relationship history."),
+                ("Sales pipeline", "Opportunities, stages and expected outcomes."),
+                ("Follow-up centre", "Customer commitments and next actions."),
+            ],
+        ),
+        DesktopSection::Projects => (
+            "Project delivery workspace",
+            "A structured view of work from commitment through completion.",
+            [
+                ("Project portfolio", "Project ownership, status and objectives."),
+                ("Tasks and milestones", "Delivery stages, deadlines and assignments."),
+                ("Risks and blockers", "Issues requiring intervention."),
+            ],
+        ),
+        DesktopSection::People => (
+            "People operations workspace",
+            "A structured view of workforce operations and responsibilities.",
+            [
+                ("Team directory", "People, roles and organisational structure."),
+                ("Leave and attendance", "Requests, time records and approvals."),
+                ("Payroll readiness", "Review and preparation checkpoints."),
+            ],
+        ),
+        DesktopSection::Inventory => (
+            "Inventory operations workspace",
+            "A structured view of stock and purchasing activity.",
+            [
+                ("Stock catalogue", "Products, quantities and locations."),
+                ("Replenishment", "Reorder points and purchasing requirements."),
+                ("Stock movement", "Receipts, adjustments and transfers."),
+            ],
+        ),
+    }
+}
+
 fn section_heading(section: DesktopSection) -> &'static str {
     match section {
         DesktopSection::Overview => "Good morning.",
@@ -446,5 +566,77 @@ mod tests {
 
         drop(window);
         app.update(|cx| cx.shutdown());
+    }
+
+    #[test]
+    fn every_navigation_section_has_complete_workspace_content() {
+        for section in DesktopSection::ALL {
+            let (title, description, rows) = workspace_detail_content(section);
+
+            assert!(!title.trim().is_empty(), "{section:?} has no title");
+            assert!(
+                !description.trim().is_empty(),
+                "{section:?} has no description"
+            );
+
+            let mut labels = Vec::new();
+            for (label, detail) in rows {
+                assert!(!label.trim().is_empty(), "{section:?} has an empty row label");
+                assert!(!detail.trim().is_empty(), "{section:?} has an empty row detail");
+                assert!(
+                    !labels.contains(&label),
+                    "{section:?} has a duplicate row label: {label}"
+                );
+                labels.push(label);
+            }
+        }
+    }
+
+    #[test]
+    fn every_section_has_complete_metrics_and_attention_contracts() {
+        for section in DesktopSection::ALL {
+            let metrics = section_metrics(section);
+            let attention_title = section_attention_title(section);
+            let attention_copy = section_attention_copy(section);
+            let attention_rows = section_attention_rows(section);
+
+            assert!(
+                metrics.iter().all(|(label, detail)| {
+                    !label.trim().is_empty() && !detail.trim().is_empty()
+                }),
+                "{section:?} has an incomplete metric"
+            );
+            assert!(
+                !attention_title.trim().is_empty(),
+                "{section:?} has no attention title"
+            );
+            assert!(
+                !attention_copy.trim().is_empty(),
+                "{section:?} has no attention description"
+            );
+
+            for (index, label) in attention_rows.iter().enumerate() {
+                assert!(!label.trim().is_empty(), "{section:?} has an empty attention row");
+                assert!(
+                    !attention_rows[..index].contains(label),
+                    "{section:?} has a duplicate attention row: {label}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn workspace_sections_have_distinct_titles() {
+        let titles: Vec<_> = DesktopSection::ALL
+            .into_iter()
+            .map(|section| workspace_detail_content(section).0)
+            .collect();
+
+        for (index, title) in titles.iter().enumerate() {
+            assert!(
+                !titles[..index].contains(title),
+                "workspace title is duplicated: {title}"
+            );
+        }
     }
 }
