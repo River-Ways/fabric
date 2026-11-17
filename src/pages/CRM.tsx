@@ -83,6 +83,11 @@ export default function CRM() {
   const [newContactForm, setNewContactForm] = useState({ full_name: '', email: '', phone: '', company: '' })
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
+  // Async CRM mutations must not publish results into a different workspace.
+  const activeBusinessRef = useRef(bid)
+  activeBusinessRef.current = bid
+
+  useEffect(() => { setMineOnly(isSalesIndividual) }, [isSalesIndividual])
 
   // Deals are scoped to the active business, but `staff` is the ambient
   // identity. After a subsidiary switch those disagree, so resolve the staff
@@ -158,6 +163,7 @@ export default function CRM() {
   }
 
   const addDeal = async () => {
+    const mutationBusinessId = bid
     if (isSalesIndividual && !ownerStaffId) {
       showToast('Your CRM workspace is still being prepared. Please try again.', 'error')
       return
@@ -174,7 +180,7 @@ export default function CRM() {
     const stageInfo = STAGES.find(s => s.key === newDealForm.stage)
     try {
       const { data, error } = await supabase.from('deals').insert({
-        business_id: bid,
+        business_id: mutationBusinessId,
         title: newDealForm.title,
         contact_name: newDealForm.contact_name,
         contact_email: newDealForm.contact_email || null,
@@ -188,6 +194,7 @@ export default function CRM() {
         owner_id: ownerStaffId,
       }).select().single()
       if (error) throw error
+      if (activeBusinessRef.current !== mutationBusinessId) return
       setDeals(prev => [data, ...prev])
       setNewDealForm({ title: '', contact_name: '', contact_email: '', contact_phone: '', value: '', stage: 'active', notes: '' })
       setShowAddDeal(false)
@@ -199,6 +206,7 @@ export default function CRM() {
   }
 
   const updateDeal = async (deal: Deal) => {
+    const mutationBusinessId = bid
     try {
       const { data, error } = await supabase.from('deals').update({
         title: deal.title,
@@ -209,9 +217,10 @@ export default function CRM() {
         probability: STAGES.find(s => s.key === deal.stage)?.probability ?? deal.probability ?? 50,
         value: deal.value,
         notes: deal.notes,
-      }).eq('id', deal.id).eq('business_id', bid).select('id').maybeSingle()
+      }).eq('id', deal.id).eq('business_id', mutationBusinessId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('Deal was not updated in the active business. Check your access and try again.')
+      if (activeBusinessRef.current !== mutationBusinessId) return
       setDeals(prev => prev.map(d => d.id === deal.id ? deal : d))
       setEditingDeal(null)
       showToast('Deal updated!', 'success')
@@ -222,11 +231,13 @@ export default function CRM() {
   }
 
   const deleteDeal = async (id: string) => {
+    const mutationBusinessId = bid
     if (!confirm('Delete this deal?')) return
     try {
-      const { data, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', bid).select('id').maybeSingle()
+      const { data, error } = await supabase.from('deals').delete().eq('id', id).eq('business_id', mutationBusinessId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('Deal was not deleted in the active business. Check your access and try again.')
+      if (activeBusinessRef.current !== mutationBusinessId) return
       setDeals(prev => prev.filter(d => d.id !== id))
       setEditingDeal(null)
       showToast('Deal deleted', 'info')
@@ -237,19 +248,21 @@ export default function CRM() {
   }
 
   const addContact = async () => {
+    const mutationBusinessId = bid
     if (!newContactForm.full_name || !newContactForm.email || !bid) {
       showToast('Please fill required fields', 'error')
       return
     }
     try {
       const { data, error } = await supabase.from('contacts').insert({
-        business_id: bid,
+        business_id: mutationBusinessId,
         full_name: newContactForm.full_name,
         email: newContactForm.email,
         phone: newContactForm.phone || null,
         company: newContactForm.company || null,
       }).select().single()
       if (error) throw error
+      if (activeBusinessRef.current !== mutationBusinessId) return
       setContacts(prev => [data, ...prev])
       setNewContactForm({ full_name: '', email: '', phone: '', company: '' })
       setShowAddContact(false)
