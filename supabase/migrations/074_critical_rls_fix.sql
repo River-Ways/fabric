@@ -131,6 +131,10 @@ DROP POLICY IF EXISTS "Users can insert their own XP" ON user_xp;
 DROP POLICY IF EXISTS "Users can view own XP" ON user_xp;
 DROP POLICY IF EXISTS "Users can update own XP" ON user_xp;
 DROP POLICY IF EXISTS "Users can insert own XP" ON user_xp;
+DROP POLICY IF EXISTS "user_xp_own_select" ON user_xp;
+DROP POLICY IF EXISTS "user_xp_own_insert" ON user_xp;
+DROP POLICY IF EXISTS "user_xp_own_update" ON user_xp;
+DROP POLICY IF EXISTS "user_xp_own_delete" ON user_xp;
 
 -- Users can only access their own XP record
 CREATE POLICY "user_xp_own_select"
