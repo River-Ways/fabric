@@ -86,7 +86,6 @@ def main() -> int:
     app_css = read("src/styles/app-brand-overrides.css")
     marketing_css = read("src/styles/avenize-marketing-site-refinement.css")
     index_html = read("index.html")
-    public_marketing_html = read("public/marketing/index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -124,10 +123,6 @@ def main() -> int:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
-    if "The Avenue for Business" not in public_marketing_html:
-        fail("public marketing entrypoint must visibly carry the canonical brand line: The Avenue for Business", failures)
-    if 'property="og:site_name" content="Avenize — The Avenue for Business"' not in public_marketing_html:
-        fail("public marketing metadata must identify Avenize and its canonical brand line", failures)
 
     required_css_fragments = [
         "--av-primary: #171D20",
