@@ -482,7 +482,7 @@ export default function Onboarding() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Chinedu Okonkwo"
-                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-white"
+                className="w-full px-5 py-4 rounded-lg border-2 border-[var(--av-border)] text-lg text-[var(--av-text)] placeholder-[#9AA0A6] focus:border-[var(--av-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/20 transition-all bg-[var(--av-surface)]"
                 autoFocus
               />
               <div>
