@@ -453,6 +453,6 @@
     "complete_upload_malware_scan",
     "generate_receipt_signed_path",
     "guard_upload_malware_state",
-    "list_pending_upload_scans"
+    "claim_pending_upload_scans"
   ]
 }
