@@ -161,3 +161,61 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Brand v4 dark surfaces: explicit theme choice wins over OS preference. */
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) {
+  color-scheme: dark;
+  --av-primary: #C6F36A; --av-primary-hover: #D5FA8D; --av-primary-active: #B8E95A;
+  --av-primary-soft: rgba(198,243,106,.14); --av-primary-subtle: rgba(198,243,106,.08);
+  --av-surface: #171D20; --av-surface-2: #20282B; --av-surface-3: #2A3437;
+  --av-surface-muted: #20282B; --av-surface-elevated: #20282B; --av-home-bg: #111719;
+  --av-text: #F4F6F1; --av-text-secondary: #D2D9D2; --av-text-muted: #A7B1AA; --av-text-disabled: #77827B;
+  --av-border: #354044; --av-border-strong: #52605A;
+  --av-glass-bg: rgba(32,40,43,.96); --av-glass-bg-strong: #20282B; --av-glass-border: rgba(244,246,241,.12);
+  --av-shadow-float: 0 12px 32px rgba(0,0,0,.28), 0 2px 8px rgba(0,0,0,.18);
+  --av-shadow-sm: 0 1px 3px rgba(0,0,0,.22); --av-shadow-md: 0 6px 16px rgba(0,0,0,.24); --av-shadow-lg: 0 12px 30px rgba(0,0,0,.28);
+}
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) body,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) #root { background: var(--av-home-bg); color: var(--av-text); }
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) input,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) textarea,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) select { color: var(--av-text); background-color: var(--av-surface-2); border-color: var(--av-border); }
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) input::placeholder,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) textarea::placeholder { color: var(--av-text-muted); }
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .glass-card,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .av-glass-card,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [data-slot="card"],
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .av-card,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .card,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .card-stat { background: var(--av-surface-elevated) !important; border-color: var(--av-border) !important; color: var(--av-text); }
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-gray-900,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-gray-800,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-slate-900,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-zinc-900,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-gray-700,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-slate-700,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-zinc-700 { color: var(--av-text) !important; }
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-gray-600,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-gray-500,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-slate-600,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-slate-500,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-zinc-600,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .text-zinc-500 { color: var(--av-text-secondary) !important; }
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .border-gray-100,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .border-gray-200,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .border-slate-100,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .border-slate-200,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .border-zinc-100,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .border-zinc-200 { border-color: var(--av-border) !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) {
+    color-scheme: dark; --av-primary: #C6F36A; --av-primary-hover: #D5FA8D; --av-primary-active: #B8E95A;
+    --av-primary-soft: rgba(198,243,106,.14); --av-primary-subtle: rgba(198,243,106,.08);
+    --av-surface: #171D20; --av-surface-2: #20282B; --av-surface-3: #2A3437; --av-surface-muted: #20282B; --av-surface-elevated: #20282B; --av-home-bg: #111719;
+    --av-text: #F4F6F1; --av-text-secondary: #D2D9D2; --av-text-muted: #A7B1AA; --av-text-disabled: #77827B;
+    --av-border: #354044; --av-border-strong: #52605A; --av-glass-bg: rgba(32,40,43,.96); --av-glass-bg-strong: #20282B; --av-glass-border: rgba(244,246,241,.12);
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) body,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) #root { background: var(--av-home-bg); color: var(--av-text); }
+}
