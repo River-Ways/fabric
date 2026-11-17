@@ -3,7 +3,7 @@
 
 This deliberately does not replay over the normal CI database: doing so would
 manufacture duplicate-object errors and would not model a fresh migration replay.
-Legacy failures are reported, then the final security regression must still pass.
+Any first-apply or second-apply migration failure, grant-surface drift, or failed post-replay regression makes the gate fail closed.
 """
 from __future__ import annotations
 
