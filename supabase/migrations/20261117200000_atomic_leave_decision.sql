@@ -61,7 +61,7 @@ BEGIN
     FROM public.leave_balances
    WHERE staff_id = v_request.staff_id
      AND leave_type_id = v_request.leave_type_id
-     AND year = EXTRACT(YEAR FROM NOW())::int
+     AND year = EXTRACT(YEAR FROM v_request.start_date)::int
    FOR UPDATE;
 
   IF v_balance.id IS NULL THEN
@@ -103,3 +103,109 @@ $$;
 
 REVOKE ALL ON FUNCTION public.decide_leave_request(uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.decide_leave_request(uuid, text, text) TO authenticated, service_role;
+
+
+-- Submit the leave request and reserve its balance in one transaction.
+-- The client never writes leave_requests and leave_balances separately.
+CREATE OR REPLACE FUNCTION public.submit_leave_request(
+  p_leave_type_id uuid,
+  p_start_date date,
+  p_end_date date,
+  p_total_days numeric,
+  p_half_day boolean DEFAULT false,
+  p_half_day_period text DEFAULT NULL,
+  p_reason text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_leave_type public.leave_types%ROWTYPE;
+  v_balance public.leave_balances%ROWTYPE;
+  v_request_id uuid;
+  v_days numeric(5,1);
+  v_year integer;
+BEGIN
+  SELECT * INTO v_actor
+    FROM public.staff
+   WHERE user_id = auth.uid()
+     AND COALESCE(is_active, active, true)
+   LIMIT 1;
+
+  IF v_actor.id IS NULL OR v_actor.business_id IS NULL THEN
+    RAISE EXCEPTION 'An active staff identity is required to request leave.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_start_date IS NULL OR p_end_date IS NULL OR p_end_date < p_start_date
+     OR EXTRACT(YEAR FROM p_start_date) <> EXTRACT(YEAR FROM p_end_date) THEN
+    RAISE EXCEPTION 'Leave dates must be valid and within the same calendar year.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_days := CASE WHEN p_half_day THEN 0.5 ELSE (p_end_date - p_start_date + 1)::numeric END;
+  IF p_total_days IS DISTINCT FROM v_days
+     OR v_days <= 0 OR v_days > 366
+     OR (p_half_day AND p_start_date <> p_end_date)
+     OR (p_half_day AND p_half_day_period NOT IN ('morning', 'afternoon')) THEN
+    RAISE EXCEPTION 'Invalid leave request duration.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_leave_type
+    FROM public.leave_types
+   WHERE id = p_leave_type_id
+     AND business_id = v_actor.business_id
+     AND is_active = true;
+
+  IF v_leave_type.id IS NULL THEN
+    RAISE EXCEPTION 'Leave type is unavailable in this workspace.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  v_year := EXTRACT(YEAR FROM p_start_date)::integer;
+
+  INSERT INTO public.leave_balances (staff_id, leave_type_id, year, total_days, used_days, pending_days)
+  VALUES (v_actor.id, v_leave_type.id, v_year, COALESCE(v_leave_type.days_per_year, 0), 0, 0)
+  ON CONFLICT (staff_id, leave_type_id, year) DO NOTHING;
+
+  SELECT * INTO v_balance
+    FROM public.leave_balances
+   WHERE staff_id = v_actor.id
+     AND leave_type_id = v_leave_type.id
+     AND year = v_year
+   FOR UPDATE;
+
+  IF v_balance.id IS NULL
+     OR COALESCE(v_balance.pending_days, 0) + COALESCE(v_balance.used_days, 0) + v_days
+        > COALESCE(v_balance.total_days, 0) THEN
+    RAISE EXCEPTION 'Insufficient leave balance for this request.'
+      USING ERRCODE = '23514';
+  END IF;
+
+  INSERT INTO public.leave_requests (
+    business_id, staff_id, leave_type_id, start_date, end_date,
+    total_days, days_requested, half_day, half_day_period, reason, status
+  ) VALUES (
+    v_actor.business_id, v_actor.id, v_leave_type.id, p_start_date, p_end_date,
+    v_days, v_days, p_half_day, CASE WHEN p_half_day THEN p_half_day_period ELSE NULL END,
+    p_reason, 'pending'
+  )
+  RETURNING id INTO v_request_id;
+
+  UPDATE public.leave_balances
+     SET pending_days = COALESCE(pending_days, 0) + v_days,
+         updated_at = NOW()
+   WHERE id = v_balance.id;
+
+  RETURN v_request_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.submit_leave_request(uuid, date, date, numeric, boolean, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_leave_request(uuid, date, date, numeric, boolean, text, text) TO authenticated, service_role;
+
+NOTIFY pgrst, 'reload schema';
