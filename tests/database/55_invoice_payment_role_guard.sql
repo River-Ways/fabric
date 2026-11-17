@@ -207,6 +207,8 @@ DECLARE
   v_ambiguous JSONB;
   v_ambiguous_create JSONB;
   v_wrong_business JSONB;
+  v_paystack_missing_reference JSONB;
+  v_flutterwave_missing_reference JSONB;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
@@ -214,6 +216,29 @@ BEGIN
                       'role', 'authenticated')::text,
     false
   );
+
+  -- Gateway settlements need a stable provider reference for replay safety.
+  v_paystack_missing_reference := public.record_invoice_payment(
+    'e9000000-0000-7000-8000-000000000007',
+    10,
+    'paystack',
+    NULL,
+    'e9000000-0000-7000-8000-000000000002'
+  );
+  IF v_paystack_missing_reference->>'error' IS DISTINCT FROM 'PAYMENT_REFERENCE_REQUIRED' THEN
+    RAISE EXCEPTION 'TEST FAIL: Paystack payment without a provider reference was not denied: %', v_paystack_missing_reference;
+  END IF;
+
+  v_flutterwave_missing_reference := public.record_invoice_payment(
+    'e9000000-0000-7000-8000-000000000007',
+    10,
+    'flutterwave',
+    NULL,
+    'e9000000-0000-7000-8000-000000000002'
+  );
+  IF v_flutterwave_missing_reference->>'error' IS DISTINCT FROM 'PAYMENT_REFERENCE_REQUIRED' THEN
+    RAISE EXCEPTION 'TEST FAIL: Flutterwave payment without a provider reference was not denied: %', v_flutterwave_missing_reference;
+  END IF;
 
   -- A multi-business identity must not inherit an arbitrary first membership.
   v_ambiguous := public.record_invoice_payment(
