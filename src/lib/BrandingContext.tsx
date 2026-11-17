@@ -78,6 +78,7 @@ function setThemeVariables(branding: Branding) {
   root.style.setProperty('--av-primary-hover', palette.primaryHover)
   root.style.setProperty('--av-primary-active', palette.primaryActive)
   root.style.setProperty('--av-primary-soft', palette.primarySoft)
+  root.style.setProperty('--av-primary-soft-hover', dark ? 'rgba(198,243,106,.12)' : 'rgba(23,29,32,.12)')
   root.style.setProperty('--av-primary-subtle', dark ? 'rgba(198,243,106,.08)' : 'rgba(23,29,32,.04)')
   root.style.setProperty('--av-action-text', palette.actionText)
   root.style.setProperty('--av-accent', '#C6F36A')
