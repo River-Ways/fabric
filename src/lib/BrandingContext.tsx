@@ -133,22 +133,29 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   const saveBranding = useCallback(async () => { const businessId = businessIdRef.current; if (!businessId) return; setSaving(true); setError(null); try { const { error } = await supabase.from('business_branding').upsert({ business_id: businessId, ...brandingRef.current, updated_at: new Date().toISOString() }); if (error) { console.error('Error saving branding:', error); setError('Failed to save branding') } } catch (err) { console.error('Error saving branding:', err); setError('Failed to save branding') } finally { setSaving(false) } }, [])
   const updateBranding = useCallback(async (updates: Partial<Branding>) => { const nextBranding = { ...brandingRef.current, ...updates }; brandingRef.current = nextBranding; setBranding(nextBranding); if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = setTimeout(() => { saveTimeoutRef.current = null; void saveBranding() }, 500) }, [saveBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
-    if (!businessIdRef.current) return null
+    const businessId = businessIdRef.current
+    if (!businessId) return null
     const rules = type === 'favicon' ? { maxBytes: 1 * 1024 * 1024, mimes: new Set(['image/png','image/x-icon','image/vnd.microsoft.icon']) } : { maxBytes: 5 * 1024 * 1024, mimes: new Set(['image/png','image/jpeg','image/webp']) }
     if (file.size <= 0 || file.size > rules.maxBytes || !rules.mimes.has(file.type)) { setError(type === 'favicon' ? 'Favicon must be a supported image under 1 MB.' : 'Logo must be PNG, JPEG or WebP under 5 MB.'); return null }
     try {
       const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/webp' ? 'webp' : file.type.includes('icon') ? 'ico' : 'png'
-      const fileName = `${businessIdRef.current}/${type}/${crypto.randomUUID()}.${ext}`
+      const fileName = `${businessId}/${type}/${crypto.randomUUID()}.${ext}`
       const { error } = await supabase.storage.from('brand-assets').upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: file.type })
       if (error) { console.error('Error uploading logo:', error); return null }
-      const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
+      const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName)
+      // The upload can outlive a workspace switch. Never attach an asset from
+      // the previous business to the newly active business.
+      if (businessIdRef.current !== businessId) { setError('Workspace changed during upload. Please upload the asset again.'); return null }
+      const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const
+      await updateBranding({ [fieldMap[type]]: urlData.publicUrl })
+      return urlData.publicUrl
     } catch (err) { console.error('Error uploading logo:', err); return null }
   }, [updateBranding])
-  const resetBranding = useCallback(async () => { if (saveTimeoutRef.current) { clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = null }; brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING); if (businessIdRef.current) {
+  const resetBranding = useCallback(async () => { const businessId = businessIdRef.current; if (saveTimeoutRef.current) { clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = null }; brandingRef.current = DEFAULT_BRANDING; setBranding(DEFAULT_BRANDING); if (businessId) {
     // Supabase resolves with { error }; the try/catch that used to be here could
     // never fire, so a failed delete left the stored branding in place while the
     // UI showed the defaults — it reappeared on the next load.
-    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessIdRef.current)
+    const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', businessId)
     if (resetError) { console.error('Error resetting branding:', resetError); throw resetError }
   } }, [])
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>{children}</BrandingContext.Provider>
