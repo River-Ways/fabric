@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { hasPermission, type Role } from '../lib/permissions'
 import { 
   Building2, Landmark, Clock, Receipt, TrendingUp, DollarSign, 
   MapPin, CreditCard, Plus, Loader2, Percent
@@ -14,6 +15,9 @@ export default function BusinessInfrastructure() {
   const { staff } = useAuth()
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const businessId = staff?.business_id
+  const role = staff?.role as Role | undefined
+  const canViewLoans = role ? hasPermission(role, 'expenses', 'view') : false
+  const canManageLoans = role ? hasPermission(role, 'expenses', 'manage') : false
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -25,7 +29,7 @@ export default function BusinessInfrastructure() {
     { id: 'branches', label: 'Branches', icon: MapPin },
     { id: 'recurring', label: 'Recurring', icon: Receipt },
     { id: 'time', label: 'Time Track', icon: Clock },
-  ]
+  ].filter(tab => tab.id !== 'loans' || canViewLoans)
 
   return (
     <div className="pb-20">
@@ -58,7 +62,7 @@ export default function BusinessInfrastructure() {
       {/* Tab Content */}
       {activeTab === 'overview' && <OverviewTab businessId={businessId} />}
       {activeTab === 'payroll' && <PayrollTab businessId={businessId} />}
-      {activeTab === 'loans' && <LoansTab businessId={businessId} />}
+      {activeTab === 'loans' && canViewLoans && <LoansTab businessId={businessId} canManage={canManageLoans} />}
       {activeTab === 'commissions' && <CommissionsTab businessId={businessId} />}
       {activeTab === 'assets' && <AssetsTab businessId={businessId} />}
       {activeTab === 'liabilities' && <LiabilitiesTab businessId={businessId} />}
@@ -277,7 +281,7 @@ function PayrollTab({ businessId }: { businessId?: string }) {
 }
 
 // Loans Tab
-function LoansTab({ businessId }: { businessId?: string }) {
+function LoansTab({ businessId, canManage }: { businessId?: string; canManage: boolean }) {
   const [loans, setLoans] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
@@ -319,13 +323,13 @@ function LoansTab({ businessId }: { businessId?: string }) {
 
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      {canManage && <div className="flex justify-end mb-4">
         <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary)] text-white text-sm font-medium">
           <Plus size={16} /> Add Loan
         </button>
-      </div>
+      </div>}
 
-      {showForm && (
+      {canManage && showForm && (
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-4 space-y-3">
           <input type="text" placeholder="Lender Name" value={form.lender_name} onChange={(e) => setForm({ ...form, lender_name: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm" required />
           <select value={form.loan_type} onChange={(e) => setForm({ ...form, loan_type: e.target.value })} className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm">
