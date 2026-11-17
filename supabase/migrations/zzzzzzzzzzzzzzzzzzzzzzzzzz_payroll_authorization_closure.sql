@@ -1,0 +1,160 @@
+-- Final payroll authorization closure.
+--
+-- 031/072 left payroll_runs and payroll_items writable by every business
+-- member. The frontend's hasPermission() checks are UX only: PostgREST callers
+-- can bypass them. Payroll records contain salary, statutory deductions and
+-- bank-account details, so membership is not sufficient write authority.
+--
+-- Keep read access aligned with the application permission matrix
+-- (owner/admin/manager); only owner/admin can create, change or delete payroll.
+-- Payroll items are additionally required to reference staff in the same
+-- business as their parent payroll run.
+
+\set ON_ERROR_STOP on
+
+DO $drop$
+DECLARE
+  p record;
+BEGIN
+  FOR p IN
+    SELECT schemaname, tablename, policyname
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('payroll_runs', 'payroll_items')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', p.policyname, p.tablename);
+  END LOOP;
+END
+$drop$;
+
+ALTER TABLE public.payroll_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payroll_items ENABLE ROW LEVEL SECURITY;
+
+-- Payroll run reads: owner/admin/manager (matches hasPermission(..., payroll, view)).
+CREATE POLICY payroll_runs_authorized_select
+  ON public.payroll_runs
+  FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+
+-- Only owner/admin have payroll manage/create/edit/delete permissions.
+CREATE POLICY payroll_runs_authorized_insert
+  ON public.payroll_runs
+  FOR INSERT TO authenticated
+  WITH CHECK (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+CREATE POLICY payroll_runs_authorized_update
+  ON public.payroll_runs
+  FOR UPDATE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']))
+  WITH CHECK (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+CREATE POLICY payroll_runs_authorized_delete
+  ON public.payroll_runs
+  FOR DELETE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+-- Payroll items inherit their tenant from payroll_runs. Requiring the linked
+-- staff row to share that business prevents cross-business staff_id injection.
+CREATE POLICY payroll_items_authorized_select
+  ON public.payroll_items
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.payroll_runs pr
+      JOIN public.staff s ON s.id = payroll_items.staff_id
+      WHERE pr.id = payroll_items.payroll_run_id
+        AND s.business_id = pr.business_id
+        AND public.has_business_role(pr.business_id, ARRAY['owner', 'admin', 'manager'])
+    )
+  );
+
+CREATE POLICY payroll_items_authorized_insert
+  ON public.payroll_items
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.payroll_runs pr
+      JOIN public.staff s ON s.id = payroll_items.staff_id
+      WHERE pr.id = payroll_items.payroll_run_id
+        AND s.business_id = pr.business_id
+        AND public.has_business_role(pr.business_id, ARRAY['owner', 'admin'])
+    )
+  );
+
+CREATE POLICY payroll_items_authorized_update
+  ON public.payroll_items
+  FOR UPDATE TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.payroll_runs pr
+      JOIN public.staff s ON s.id = payroll_items.staff_id
+      WHERE pr.id = payroll_items.payroll_run_id
+        AND s.business_id = pr.business_id
+        AND public.has_business_role(pr.business_id, ARRAY['owner', 'admin'])
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.payroll_runs pr
+      JOIN public.staff s ON s.id = payroll_items.staff_id
+      WHERE pr.id = payroll_items.payroll_run_id
+        AND s.business_id = pr.business_id
+        AND public.has_business_role(pr.business_id, ARRAY['owner', 'admin'])
+    )
+  );
+
+CREATE POLICY payroll_items_authorized_delete
+  ON public.payroll_items
+  FOR DELETE TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.payroll_runs pr
+      JOIN public.staff s ON s.id = payroll_items.staff_id
+      WHERE pr.id = payroll_items.payroll_run_id
+        AND s.business_id = pr.business_id
+        AND public.has_business_role(pr.business_id, ARRAY['owner', 'admin'])
+    )
+  );
+
+-- Fail the migration if a broad legacy policy survives or an expected command
+-- boundary is missing. The dedicated SQL suite repeats these checks after the
+-- complete migration chain.
+DO $verify$
+DECLARE
+  v_count integer;
+  v_bad text;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'payroll_runs'
+    AND policyname LIKE 'payroll_runs_authorized_%';
+  IF v_count <> 4 THEN
+    RAISE EXCEPTION 'expected 4 payroll_runs authorization policies, found %', v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'payroll_items'
+    AND policyname LIKE 'payroll_items_authorized_%';
+  IF v_count <> 4 THEN
+    RAISE EXCEPTION 'expected 4 payroll_items authorization policies, found %', v_count;
+  END IF;
+
+  SELECT string_agg(format('%s.%s (%s)', tablename, policyname, cmd), ', ')
+    INTO v_bad
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename IN ('payroll_runs', 'payroll_items')
+    AND cmd = 'ALL';
+  IF v_bad IS NOT NULL THEN
+    RAISE EXCEPTION 'broad FOR ALL payroll policies remain: %', v_bad;
+  END IF;
+END
+$verify$;
