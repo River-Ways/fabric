@@ -118,6 +118,9 @@ export default function TimeTracking() {
         setActiveEntry(activeRow as TimeEntry)
         const start = new Date(activeRow.start_time).getTime()
         setElapsed(Math.floor((Date.now() - start) / 1000))
+      } else {
+        setActiveEntry(null)
+        setElapsed(0)
       }
 
       // Load entries for the week
@@ -177,7 +180,7 @@ export default function TimeTracking() {
             .from('staff')
             .select('id, name')
             .in('id', staffIds)
-          const names = new Map((people || []).map((person: any) => [person.id, person.name]))
+          const names = new Map<string, string>((people || []).map((person: any) => [person.id, person.name as string]))
           setPendingTimesheets(pendingData.map((row: any) => ({
             ...row,
             staff_name: names.get(row.staff_id) || 'Team member',
@@ -198,7 +201,7 @@ export default function TimeTracking() {
 
   useEffect(() => {
     loadData()
-  }, [staff?.id, weekStart])
+  }, [staff?.id, staff?.role, staff?.business_id, weekStart])
 
   // Timer effect
   useEffect(() => {
