@@ -36,31 +36,45 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 BASELINE = Path(__file__).resolve().parent / "migration_apply_baseline.json"
 
 
-def apply_migrations() -> dict[str, str]:
-    """Apply each migration in filename order; return {filename: first error}."""
+def apply_migrations(replay_names: set[str]) -> tuple[dict[str, str], dict[str, str]]:
+    """Apply migrations in order and replay selected files immediately in-place.
+
+    Replays happen directly after the first successful application, before later
+    migrations can replace or harden the same objects. This preserves migration
+    ordering semantics while testing idempotence.
+    """
     failures: dict[str, str] = {}
+    replay_failures: dict[str, str] = {}
     files = sorted(MIGRATIONS.glob("*.sql"))
-    for path in files:
+
+    def apply(path: Path) -> tuple[int, str]:
         result = subprocess.run(
-            [
-                "psql",
-                "-v",
-                "ON_ERROR_STOP=1",
-                "-q",
-                "-f",
-                str(path),
-            ],
+            ["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", str(path)],
             capture_output=True,
             text=True,
         )
-        if result.returncode != 0:
-            output = (result.stderr or "") + (result.stdout or "")
-            first = next(
-                (line.strip() for line in output.splitlines() if "ERROR" in line),
-                "unknown error",
-            )
-            failures[path.name] = first
-    return failures
+        output = (result.stderr or "") + (result.stdout or "")
+        first = next(
+            (line.strip() for line in output.splitlines() if "ERROR" in line),
+            "unknown error",
+        )
+        return result.returncode, first
+
+    for path in files:
+        code, error = apply(path)
+        if code != 0:
+            failures[path.name] = error
+            continue
+        if path.name in replay_names:
+            replay_code, replay_error = apply(path)
+            if replay_code != 0:
+                replay_failures[path.name] = replay_error
+
+    missing = sorted(replay_names - {path.name for path in files})
+    for name in missing:
+        replay_failures[name] = "requested replay migration does not exist"
+
+    return failures, replay_failures
 
 
 def load_baseline() -> list[str]:
@@ -124,7 +138,14 @@ def main() -> int:
     parser.add_argument(
         "--write-baseline",
         action="store_true",
-        help="Record the current failures as the accepted baseline.",
+        help="Record the current first-apply failures as the accepted baseline.",
+    )
+    parser.add_argument(
+        "--replay-migration",
+        action="append",
+        default=[],
+        metavar="FILENAME",
+        help="Re-apply this migration immediately after its first successful application; may be repeated.",
     )
     args = parser.parse_args()
 
@@ -135,12 +156,17 @@ def main() -> int:
     assert_fresh_database()
 
     total = len(sorted(MIGRATIONS.glob("*.sql")))
-    failures = apply_migrations()
+    failures, replay_failures = apply_migrations(set(args.replay_migration))
     print(f"Applied {total - len(failures)}/{total} migrations cleanly.")
 
     if args.write_baseline:
         write_baseline(list(failures))
-        print(f"Baseline written with {len(failures)} known failure(s).")
+        print(f"Baseline written with {len(failures)} known first-apply failure(s).")
+        if replay_failures:
+            print("Replay failures are never baselined:")
+            for name, error in sorted(replay_failures.items()):
+                print(f"  [REPLAY FAIL] {name}: {error}")
+            return 1
         return 0
 
     baseline = load_baseline()
@@ -156,6 +182,13 @@ def main() -> int:
             "These migrations now apply cleanly and can be removed from "
             f"{BASELINE.name}: {', '.join(now_passing)}"
         )
+
+    if replay_failures:
+        print("")
+        print(f"FAIL: {len(replay_failures)} targeted migration replay(s) failed.")
+        for name, error in sorted(replay_failures.items()):
+            print(f"  [REPLAY FAIL] {name}: {error}")
+        return 1
 
     if new_failures:
         print("")
