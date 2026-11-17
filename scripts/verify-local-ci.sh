@@ -225,6 +225,7 @@ if [ "$WITH_DB" = "1" ]; then
         52_payroll_authorization_closure
         53_finance_authorization_closure
         54_branch_authorization_closure
+        55_time_tracking_authorization_closure
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
