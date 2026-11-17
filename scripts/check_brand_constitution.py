@@ -314,6 +314,18 @@ def main() -> int:
     ):
         if fragment not in homepage_css:
             fail(f"homepage primary actions must use Electric Lime with Obsidian text: {fragment}", failures)
+
+    # Validate the final matching cascade rules, not only earlier declarations
+    # that can be silently overridden by retired homepage styles further down.
+    final_primary_rules = re.findall(r"(?m)^\\s*\\.av-home-primary\\s*\\{([^}]*)\\}", homepage_css)
+    final_primary_hover_rules = re.findall(r"(?m)^\\s*\\.av-home-primary:hover\\s*\\{([^}]*)\\}", homepage_css)
+    final_nav_cta_rules = re.findall(r"(?m)^\\s*\\.av-home-nav__cta\\s*\\{([^}]*)\\}", homepage_css)
+    if not final_primary_rules or not re.search(r"background:\\s*#C6F36A", final_primary_rules[-1]) or not re.search(r"color:\\s*#171D20", final_primary_rules[-1]):
+        fail("the final effective homepage hero action must be Electric Lime with Obsidian text", failures)
+    if not final_primary_hover_rules or not re.search(r"background:\\s*#D5FA8D", final_primary_hover_rules[-1]):
+        fail("the final effective homepage hero action hover must remain Electric Lime", failures)
+    if not final_nav_cta_rules or not re.search(r"background:\\s*#C6F36A", final_nav_cta_rules[-1]) or not re.search(r"color:\\s*#171D20", final_nav_cta_rules[-1]):
+        fail("the final effective homepage navigation action must be Electric Lime with Obsidian text", failures)
     if "rgba(72,101,185,.10)" in homepage_css:
         fail("homepage hero must not retain the retired blue atmospheric accent", failures)
     for retired in ("#0b1f44", "#d4af37", "#3659e8", "#8a43c7"):
