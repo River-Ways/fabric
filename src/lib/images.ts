@@ -8,14 +8,14 @@
 export type DiceBearStyle = string
 
 const AVATAR_COLORS = [
-  '#171D20', // Avenize Obsidian brand anchor
-  '#157342', // success
-  '#845400', // amber
-  '#B3261E', // danger
-  '#5B4BC4', // violet
-  '#C2185B', // pink
-  '#007B83', // cyan
-  '#B06000', // orange
+  '#171D20', // Obsidian
+  '#68716C', // Slate
+  '#657B56', // muted moss
+  '#9B7741', // muted ochre
+  '#A66F56', // warm clay
+  '#A66F78', // muted rose
+  '#607C83', // blue slate
+  '#8B9185', // stone
 ]
 
 export function stringToColor(str: string): string {
