@@ -586,6 +586,7 @@
   animation: av-insight-arrive .35s ease both;
 }
 .av-map-insight__label { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; color: #c7d7cb; font-size: 9px; font-weight: 700; letter-spacing: .13em; }
+.av-map-example { display: block; margin: 0 0 8px; color: rgba(255,255,255,.56); font-size: 10px; letter-spacing: .02em; }
 .av-map-insight > strong { display: block; font-size: 16px; line-height: 1.35; letter-spacing: -.025em; }
 .av-map-insight > p { margin-top: 6px; color: rgba(255,255,255,.68); font-size: 11px; line-height: 1.6; }
 @keyframes av-insight-arrive { from { opacity: .35; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }

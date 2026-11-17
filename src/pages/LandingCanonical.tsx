@@ -37,6 +37,11 @@ const mapNodes = [
   { key: 'money', label: 'Money', title: 'Cash outcome', detail: 'Invoice · ₦2.4m · due Friday' },
 ]
 
+// The business map is a worked scenario, not a real customer record. It is
+// labelled as such so the company name and figures are never read as actual
+// customer outcomes.
+const MAP_EXAMPLE_NOTE = 'Illustrative example — a sample scenario, not real customer data.'
+
 function useReveal() {
   useEffect(() => {
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-home-reveal]'))
@@ -199,7 +204,7 @@ export default function LandingCanonical() {
           <div data-home-reveal>
             <p className="av-home-eyebrow">The business in motion</p>
             <h2 className="av-home-section-title">Customer → Work → People → Money → Decision → Result.</h2>
-            <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
+            <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move. The example below traces one such chain.</p>
           </div>
 
           <div className="av-business-map" data-home-reveal aria-label="Connected business map">
@@ -215,6 +220,7 @@ export default function LandingCanonical() {
             <button type="button" aria-pressed={selectedMapNode === 'decision'} onClick={() => setSelectedMapNode('decision')} className="av-map-node av-map-node--decision" data-selected={selectedMapNode === 'decision'}><small>Decision<span className="av-map-node__hint">{selectedMapNode === 'decision' ? 'Selected' : 'Explore'}</span></small><strong>Approve the next move</strong><span>Avenize connects the customer, owner, work and money before the decision.</span></button>
             <div className="av-map-insight" aria-live="polite">
               <span className="av-map-insight__label"><Sparkles size={13} /> CONNECTION INSIGHT</span>
+              <span className="av-map-example">{MAP_EXAMPLE_NOTE}</span>
               <strong>{selectedMapNode === 'customer' ? 'Every relationship has a next move.' : selectedMapNode === 'work' ? 'Projects reveal their dependencies.' : selectedMapNode === 'people' ? 'Accountability travels with the work.' : selectedMapNode === 'money' ? 'Financial impact stays connected.' : 'Decisions use the whole picture.'}</strong>
               <p>{selectedMapNode === 'customer' ? 'Explore how a customer request connects to delivery, ownership and revenue.' : selectedMapNode === 'work' ? 'Follow milestones, blockers and owners without losing the customer context.' : selectedMapNode === 'people' ? 'See who owns the action, who approves it and what happens next.' : selectedMapNode === 'money' ? 'Connect invoices, commitments and costs to the work that created them.' : 'Bring customer, delivery, people and financial context into one decision.'}</p>
             </div>

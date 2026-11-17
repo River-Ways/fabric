@@ -84,6 +84,41 @@ export default function CRM() {
 
   const bid = activeBusinessId ?? staff?.business_id ?? null
 
+  // Deals are scoped to the active business, but `staff` is the ambient
+  // identity. After a subsidiary switch those disagree, so resolve the staff
+  // row for the ACTIVE business: the server drops a cross-business owner_id
+  // (bridge_deal_owner), which would leave the deal unattributed and invisible
+  // to the owner's own "My deals" filter.
+  const [ownerStaff, setOwnerStaff] = useState<{ businessId: string; staffId: string } | null>(
+    staff?.id && staff.business_id ? { businessId: staff.business_id, staffId: staff.id } : null,
+  )
+  // A staff ID is valid only for the business it was resolved against. This
+  // prevents one render after a workspace switch from submitting the old owner.
+  const ownerStaffId = ownerStaff?.businessId === bid ? ownerStaff.staffId : null
+  useEffect(() => {
+    let cancelled = false
+    const resolve = async () => {
+      if (!bid) { setOwnerStaff(null); return }
+      if (staff?.id && staff.business_id === bid) {
+        setOwnerStaff({ businessId: bid, staffId: staff.id })
+        return
+      }
+      setOwnerStaff(null)
+      const { data } = await supabase
+        .from('staff')
+        .select('id')
+        .eq('business_id', bid)
+        .eq('user_id', staff?.user_id ?? '')
+        .maybeSingle()
+      if (!cancelled) {
+        const resolvedId = (data as { id?: string } | null)?.id
+        setOwnerStaff(resolvedId ? { businessId: bid, staffId: resolvedId } : null)
+      }
+    }
+    void resolve()
+    return () => { cancelled = true }
+  }, [bid, staff?.id, staff?.user_id, staff?.business_id])
+
   useEffect(() => {
     if (bid) {
       void loadData()
@@ -135,6 +170,10 @@ export default function CRM() {
       showToast('Please fill required fields', 'error')
       return
     }
+    if (!ownerStaffId) {
+      showToast('Your membership for this business is still loading or ambiguous. Please retry.', 'error')
+      return
+    }
     const stageInfo = STAGES.find(s => s.key === newDealForm.stage)
     try {
       const { data, error } = await supabase.from('deals').insert({
@@ -147,6 +186,9 @@ export default function CRM() {
         value: parseInt(newDealForm.value) || 0,
         probability: stageInfo?.probability || 50,
         notes: newDealForm.notes || null,
+        // Record ownership so the deal is attributed to whoever created it.
+        // Without this the default "My deals" view for sales roles was empty.
+        owner_id: ownerStaffId,
       }).select().single()
       if (error) throw error
       setDeals(prev => [data, ...prev])
@@ -220,7 +262,10 @@ export default function CRM() {
 
   const filteredDeals = deals.filter(d =>
     (d.title?.toLowerCase().includes(searchQuery.toLowerCase()) || d.contact_name?.toLowerCase().includes(searchQuery.toLowerCase())) &&
-    (!mineOnly || d.assignee_id === staff?.id || d.owner_id === staff?.id)
+    // deals has no assignee_id column, so only owner_id can ever match. A
+    // brand-new deal previously matched neither and disappeared from the
+    // salesperson's own default view; new deals now record owner_id.
+    (!mineOnly || d.owner_id === ownerStaffId)
   )
 
   const filteredContacts = contacts.filter(c =>
