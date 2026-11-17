@@ -121,7 +121,7 @@ Deno.serve(async (request) => {
     .eq('user_id', authData.user.id)
   if (staffError) return json({ error: 'Unable to resolve business membership.' }, 500, origin)
   const membership = resolveSingleBusinessMembership(staffRows)
-  if (!membership.businessId) {
+  if (!('businessId' in membership)) {
     const message = membership.error === 'BUSINESS_SELECTION_REQUIRED'
       ? 'Select a business before using Business Memory.'
       : 'An active business membership is required.'
