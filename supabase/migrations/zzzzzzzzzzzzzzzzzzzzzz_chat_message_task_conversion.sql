@@ -110,12 +110,10 @@ GRANT EXECUTE ON FUNCTION public.create_task_from_message(uuid, uuid, text, text
 
 DO $verify$
 BEGIN
-  IF NOT has_table_privilege('authenticated', 'public.message_task_links', 'SELECT')
-     OR NOT has_table_privilege('authenticated', 'public.message_task_links', 'INSERT') THEN
-    -- RLS is enabled and no client privilege is granted; only the definer RPC
-    -- may create/read the idempotency link.
-    NULL;
-  ELSE
+  -- RLS is enabled and no client privilege is granted; only the definer RPC
+  -- may create/read the idempotency link.
+  IF has_table_privilege('authenticated', 'public.message_task_links', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.message_task_links', 'INSERT') THEN
     RAISE EXCEPTION 'message_task_links is directly accessible to authenticated';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.create_task_from_message(uuid,uuid,text,text)', 'EXECUTE')
