@@ -65,7 +65,7 @@
 [data-avenize-surface="app"] button.bg-blue-600,
 [data-avenize-surface="app"] a.bg-blue-600 {
   background-color: var(--av-primary);
-  color: #fff;
+  color: var(--av-on-primary, #FFFFFF);
   border-color: transparent;
 }
 [data-avenize-surface="app"] .btn-filled:hover,

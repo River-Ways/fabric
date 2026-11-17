@@ -38,4 +38,10 @@ describe('branding operations stay bound to their initiating workspace', () => {
     expect(appStyles).not.toContain('--av-text: #171D20')
   })
 
+  it('uses the contrast foreground selected for the active workspace primary colour', () => {
+    const appStyles = readFileSync(resolve(root, 'src/styles/app-brand-overrides.css'), 'utf8')
+    expect(appStyles).toContain('color: var(--av-on-primary, #FFFFFF)')
+    expect(appStyles).not.toMatch(/background-color: var\\(--av-primary\\);[\\s\\S]{0,100}color: #fff/)
+  })
+
 })
