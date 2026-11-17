@@ -24,6 +24,68 @@ REGRESSIONS = [
     ROOT / "tests" / "database" / "54_internal_rpc_execute_grants.sql",
 ]
 
+PRIVILEGE_SNAPSHOT_SQL = r"""
+SELECT object_kind || E'\\t' || grantee_name || E'\\t' || object_identity
+       || E'\\t' || privilege_type || E'\\t' || is_grantable
+FROM (
+  SELECT
+    CASE WHEN c.relkind = 'S' THEN 'sequence' ELSE 'table' END AS object_kind,
+    COALESCE(grantee.rolname, 'PUBLIC') AS grantee_name,
+    format('%I.%I', n.nspname, c.relname) AS object_identity,
+    acl.privilege_type,
+    acl.is_grantable
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  CROSS JOIN LATERAL aclexplode(
+    COALESCE(c.relacl, acldefault(CASE WHEN c.relkind = 'S' THEN 'S' ELSE 'r' END, c.relowner))
+  ) AS acl
+  LEFT JOIN pg_roles grantee ON grantee.oid = acl.grantee
+  WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'S')
+    AND COALESCE(grantee.rolname, 'PUBLIC') IN ('PUBLIC', 'anon', 'authenticated', 'service_role')
+
+  UNION ALL
+
+  SELECT
+    'routine' AS object_kind,
+    COALESCE(grantee.rolname, 'PUBLIC') AS grantee_name,
+    p.oid::regprocedure::text AS object_identity,
+    acl.privilege_type,
+    acl.is_grantable
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) AS acl
+  LEFT JOIN pg_roles grantee ON grantee.oid = acl.grantee
+  WHERE n.nspname = 'public'
+    AND COALESCE(grantee.rolname, 'PUBLIC') IN ('PUBLIC', 'anon', 'authenticated', 'service_role')
+) AS privileges
+ORDER BY 1, 2, 3, 4, 5;
+"""
+
+
+def privilege_snapshot(env: dict[str, str]) -> list[str]:
+    result = run(
+        ["psql", "-X", "-A", "-t", "-c", PRIVILEGE_SNAPSHOT_SQL],
+        env=env,
+        capture=True,
+    )
+    if result.returncode:
+        raise RuntimeError(f"could not capture privilege snapshot: {(result.stderr or result.stdout).strip()}")
+    return sorted(line for line in result.stdout.splitlines() if line.strip())
+
+
+def report_privilege_drift(before: list[str], after: list[str]) -> bool:
+    before_set, after_set = set(before), set(after)
+    removed, added = sorted(before_set - after_set), sorted(after_set - before_set)
+    if not removed and not added:
+        print(f"Privilege surface: stable ({len(before_set)} grants across tables, sequences, and routines).")
+        return False
+    print("FAIL: privilege surface changed between first apply and second apply.", file=sys.stderr)
+    for grant in removed:
+        print(f"  GRANT-REMOVED {grant}", file=sys.stderr)
+    for grant in added:
+        print(f"  GRANT-ADDED {grant}", file=sys.stderr)
+    return True
+
 
 def run(command: list[str], *, env: dict[str, str], capture: bool = False) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, env=env, capture_output=capture, text=True)
@@ -109,10 +171,22 @@ def main() -> int:
             return pass_failures
 
         first_apply_failures = apply_pass("First apply")
+        try:
+            grants_before = privilege_snapshot(replay_env)
+        except RuntimeError as error:
+            print(f"FAIL: {error}", file=sys.stderr)
+            return 1
+
         # The second pass runs against the exact same database, in the same
         # filename order. This is the idempotency acceptance test; a fresh
         # database created for a separate single pass is not a replay test.
         replay_failures = apply_pass("Second apply (idempotency replay)")
+        try:
+            grants_after = privilege_snapshot(replay_env)
+        except RuntimeError as error:
+            print(f"FAIL: {error}", file=sys.stderr)
+            return 1
+        grant_drift = report_privilege_drift(grants_before, grants_after)
 
         for regression_path in REGRESSIONS:
             regression = run(
@@ -125,11 +199,12 @@ def main() -> int:
                 print((regression.stderr or regression.stdout or "unknown SQL regression failure").strip(), file=sys.stderr)
                 return 1
 
-        if first_apply_failures or replay_failures:
+        if first_apply_failures or replay_failures or grant_drift:
             print(
                 "FAIL: migration chain is not certified: "
                 f"{len(first_apply_failures)} first-apply failure(s), "
-                f"{len(replay_failures)} second-apply replay failure(s); "
+                f"{len(replay_failures)} second-apply replay failure(s), "
+                f"grant_surface_drift={grant_drift}; "
                 "post-replay regression assertions passed, but this is not an Ads Gate replay PASS.",
                 file=sys.stderr,
             )
