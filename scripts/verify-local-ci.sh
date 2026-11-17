@@ -186,6 +186,7 @@ if [ "$WITH_DB" = "1" ]; then
           --replay-migration 059_event_emitter_triggers.sql \
           --replay-migration 072_rls_backfill_cross_tenant_tables.sql \
           --replay-migration 078_enable_rls_unprotected_tables.sql
+          --replay-migration zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql
       db_specs=(
         04_rls_attack_suite
         17_money_table_write_lockdown
@@ -221,6 +222,7 @@ if [ "$WITH_DB" = "1" ]; then
         49_user_xp_replay_lockdown
         50_automation_service_role_grants
         51_intelligence_capacity_replay_guard
+        52_payroll_authorization_closure
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
