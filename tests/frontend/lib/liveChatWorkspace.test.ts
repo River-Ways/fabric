@@ -61,3 +61,13 @@ describe('Live Chat database management policy is tenant-explicit', () => {
     expect(migration).toContain('s.is_active IS NOT FALSE')
   })
 })
+
+
+describe('Live Chat realtime keeps the selected conversation current', () => {
+  it('applies message insert, update and delete events only to the selected tenant conversation', () => {
+    expect(liveChat).toContain("table: 'chat_messages', filter: `business_id=eq.${businessId}`")
+    expect(liveChat).toContain("payload.eventType === 'DELETE'")
+    expect(liveChat).toContain("payload.eventType === 'UPDATE'")
+    expect(liveChat).toContain("msg.conversation_id !== selectedConversation.id")
+  })
+})
