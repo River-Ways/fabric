@@ -6,8 +6,9 @@ the existing `wrangler.jsonc`, app deployment, or production resources.
 
 ## Contract
 
-- `POST /scan`: raw file bytes; requires a Bearer token at the Worker boundary
-  and an `X-Content-SHA256` header. Returns
+- `POST /scan`: raw file bytes; requires a Bearer token at the Worker boundary.
+  The container computes SHA-256 while streaming into ClamAV. An optional
+  `X-Content-SHA256` header, when supplied, is verified. Returns
   `{ verdict: "clean" | "infected", sha256, scanner_version }`.
 - `GET /health`: readiness and ClamAV version only.
 - The container recomputes SHA-256 while streaming the object into ClamAV's
@@ -33,8 +34,10 @@ When explicitly approved:
    - `CLAMAV_SCANNER_TOKEN=<same secret value>`
    - `CLAMAV_MAX_FILE_BYTES=209715200`
    - `SCAN_UPLOADS_TRIGGER_SECRET=<separate random trigger secret>`
-4. Invoke `scan-uploads` from a secured scheduler or queue consumer. Do not
-   expose the trigger secret to browsers.
+4. Invoke `scan-uploads` from a secured scheduler or queue consumer with both
+   `Authorization: Bearer <Supabase service-role JWT>` (the default Edge
+   gateway JWT check) and `x-avenize-scan-secret`. Do not expose either secret
+   to browsers.
 5. Verify health, clean EICAR test-file rejection, known-clean sample handling,
    digest mismatch, timeout, retry, and concurrent-claim behavior before
    enabling business uploads.
@@ -46,6 +49,11 @@ When explicitly approved:
   increased and tested.
 - ClamAV definitions must be fresh. A container that cannot initialize
   signatures does not become healthy.
-- This is an initial single-instance scanner. Scale only after measuring
+- Uploaded objects are immutable after first write, so the bytes read for a scan
+are the bytes that will later be served. The Edge Function streams the Blob to
+the scanner and records the scanner-computed digest; it does not buffer the
+entire file in memory.
+
+This is an initial single-instance scanner. Scale only after measuring
   memory, throughput, and cold-start behavior; do not assume that increasing
   instance count is safe for this stateful clamd process.
