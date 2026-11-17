@@ -44,8 +44,8 @@ SELECT public.link_capture_to_event(
 SELECT count(*) AS first_list  FROM public.list_capture_attachments((SELECT v FROM tmp_ids WHERE k='event'), 50);
 SELECT count(*) AS reload_list FROM public.list_capture_attachments((SELECT v FROM tmp_ids WHERE k='event'), 50);
 
--- Signed-url gate returns the private path for the member
-SELECT public.generate_capture_attachment_url((SELECT v FROM tmp_ids WHERE k='attachment')) IS NOT NULL AS url_ok_member;
+-- Upload finalization is not a malware verdict: the signed-path gate stays closed.
+SELECT public.generate_capture_attachment_url((SELECT v FROM tmp_ids WHERE k='attachment')) IS NULL AS url_blocked_pending_scan;
 
 -- 5. Cross-tenant denial: Tenant B cannot see/access Tenant A's attachment
 SELECT set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-00000000000b"}', false);
@@ -53,6 +53,25 @@ SELECT count(*) AS cross_list FROM public.list_capture_attachments((SELECT v FRO
 SELECT count(*) AS cross_table_read FROM public.capture_attachments WHERE id = (SELECT v FROM tmp_ids WHERE k='attachment');
 SELECT public.generate_capture_attachment_url((SELECT v FROM tmp_ids WHERE k='attachment')) IS NULL AS cross_url_denied;
 
+RESET ROLE;
+
+-- Only the service role can claim a scan and record its clean verdict.
+SET ROLE service_role;
+SELECT set_config('request.jwt.claim.role', 'service_role', false);
+SELECT count(*) AS claimed_scan_count FROM public.claim_pending_upload_scans(10);
+SELECT public.complete_upload_malware_scan(
+  'capture_attachment',
+  (SELECT v FROM tmp_ids WHERE k='attachment'),
+  repeat('a',64),
+  'clean',
+  'clamav-test-fixture'
+) AS scanner_verdict_applied;
+RESET ROLE;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', false);
+SELECT set_config('request.jwt.claim.role', 'authenticated', false);
+SELECT public.generate_capture_attachment_url((SELECT v FROM tmp_ids WHERE k='attachment')) IS NOT NULL AS url_ok_after_clean_scan;
 RESET ROLE;
 
 DO $$
@@ -63,12 +82,12 @@ BEGIN
   -- Re-verify everything as superuser with full visibility (RLS-independent assertions)
   IF v_a IS NULL THEN RAISE EXCEPTION 'FAIL: attachment record was not created'; END IF;
   IF v_e IS NULL THEN RAISE EXCEPTION 'FAIL: event was not created'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.capture_attachments WHERE id = v_a AND status = 'available') THEN
-    RAISE EXCEPTION 'FAIL: finalize did not mark attachment available'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.capture_attachments WHERE id = v_a AND status = 'available' AND scan_status = 'clean' AND scan_sha256 = repeat('a',64)) THEN
+    RAISE EXCEPTION 'FAIL: scanner verdict did not unlock attachment'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.capture_attachments WHERE id = v_a AND event_id = v_e) THEN
     RAISE EXCEPTION 'FAIL: attachment not linked to capture event'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.capture_attachments WHERE id = v_a
                  AND storage_path LIKE 'captures/11111111-1111-1111-1111-111111111111/%') THEN
     RAISE EXCEPTION 'FAIL: storage path is not business-scoped'; END IF;
-  RAISE NOTICE 'CAPTURE E2E: ALL ASSERTIONS PASSED (create, finalize, link, list, reload, member-url, cross-tenant denial, path scoping)';
+  RAISE NOTICE 'CAPTURE E2E: ALL ASSERTIONS PASSED (create, quarantine, scan verdict, unlock, link, list, reload, member-url, cross-tenant denial, path scoping)';
 END $$;
