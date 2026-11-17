@@ -54,6 +54,12 @@ export default function TimeTracking() {
     id: string; status: string; total_minutes: number; billable_minutes: number;
   } | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [pendingTimesheets, setPendingTimesheets] = useState<Array<{
+    id: string; staff_id: string; week_start: string; week_end: string;
+    total_minutes: number; billable_minutes: number; staff_name: string;
+  }>>([])
+  const [decidingTimesheetId, setDecidingTimesheetId] = useState<string | null>(null)
+  const canApproveTimesheets = ['owner', 'admin', 'manager'].includes(staff?.role || '')
 
   // Manual entry form
   const [manualForm, setManualForm] = useState({
@@ -127,9 +133,7 @@ export default function TimeTracking() {
         .lt('start_time', endExclusive)
         .order('start_time', { ascending: false })
 
-      if (entriesData && entriesData.length > 0) {
-        setEntries(entriesData as any[])
-      }
+      setEntries((entriesData || []) as any[])
 
       // Load daily summaries
       const { data: summaryData } = await supabase
@@ -154,9 +158,40 @@ export default function TimeTracking() {
         .eq('week_start', ws)
         .maybeSingle()
       setTimesheet(ts as any)
+
+      // Managers review other employees' submitted sheets here. The generic
+      // approval_requests UI is a separate workflow and does not own these
+      // approvals-engine timesheet rows.
+      if (canApproveTimesheets && staff?.business_id) {
+        const { data: pendingData } = await supabase
+          .from('timesheets')
+          .select('id, staff_id, week_start, week_end, total_minutes, billable_minutes')
+          .eq('business_id', staff.business_id)
+          .eq('status', 'submitted')
+          .neq('staff_id', staff.id)
+          .order('week_start', { ascending: false })
+
+        if (pendingData?.length) {
+          const staffIds = [...new Set(pendingData.map((row: any) => row.staff_id))]
+          const { data: people } = await supabase
+            .from('staff')
+            .select('id, name')
+            .in('id', staffIds)
+          const names = new Map((people || []).map((person: any) => [person.id, person.name]))
+          setPendingTimesheets(pendingData.map((row: any) => ({
+            ...row,
+            staff_name: names.get(row.staff_id) || 'Team member',
+          })))
+        } else {
+          setPendingTimesheets([])
+        }
+      } else {
+        setPendingTimesheets([])
+      }
     } catch {
       setEntries([])
       setSummaries([])
+      setPendingTimesheets([])
     }
     setLoading(false)
   }
@@ -249,6 +284,30 @@ export default function TimeTracking() {
     setSaving(false)
   }
 
+  async function decideTimesheet(
+    request: { id: string; staff_id: string },
+    decision: 'approved' | 'rejected'
+  ) {
+    if (!staff?.id || !canApproveTimesheets || request.staff_id === staff.id) return
+    setDecidingTimesheetId(request.id)
+    try {
+      const { error } = await supabase.rpc('decide_timesheet', {
+        p_timesheet_id: request.id,
+        p_decision: decision,
+        p_approver_id: staff.id,
+        p_reason: decision === 'rejected' ? 'Please review and resubmit.' : null,
+      })
+      if (error) throw error
+      showToast(decision === 'approved' ? 'Timesheet approved' : 'Timesheet returned for edits', 'success')
+      await loadData()
+    } catch (error) {
+      console.error('Timesheet decision failed', error)
+      showToast('Could not update timesheet', 'error')
+    } finally {
+      setDecidingTimesheetId(null)
+    }
+  }
+
   // Submit the current week's entries as a timesheet for manager approval.
   // Uses the submit_timesheet RPC which flips status, recomputes totals,
   // links entries, and creates an approvals-engine request.
@@ -322,6 +381,50 @@ export default function TimeTracking() {
           </button>
         </div>
       </div>
+
+      {canApproveTimesheets && pendingTimesheets.length > 0 && (
+        <section className="bg-white rounded-2xl border border-black/[0.06] p-5 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-base font-semibold text-black">Team timesheets awaiting approval</h2>
+              <p className="text-xs text-black/60 mt-1">{pendingTimesheets.length} submitted for review</p>
+            </div>
+            <span className="text-xs font-medium rounded-full px-2.5 py-1 bg-[var(--av-primary-soft)] text-[var(--av-primary)]">
+              {pendingTimesheets.length} pending
+            </span>
+          </div>
+          <div className="space-y-3">
+            {pendingTimesheets.map((request) => (
+              <div key={request.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
+                <div>
+                  <p className="text-sm font-medium text-black">{request.staff_name}</p>
+                  <p className="text-xs text-black/60">
+                    {request.week_start} – {request.week_end}
+                    {' · '}{(request.total_minutes / 60).toFixed(1)} hours
+                    {' · '}{(request.billable_minutes / 60).toFixed(1)} billable
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => decideTimesheet(request, 'rejected')}
+                    disabled={decidingTimesheetId === request.id}
+                    className="px-3 py-2 rounded-lg border border-black/10 text-sm text-black disabled:opacity-50"
+                  >
+                    Return for edits
+                  </button>
+                  <button
+                    onClick={() => decideTimesheet(request, 'approved')}
+                    disabled={decidingTimesheetId === request.id}
+                    className="px-3 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm disabled:opacity-50"
+                  >
+                    Approve
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Timer Card */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
