@@ -95,6 +95,12 @@ describe('tenant consistency is enforced server-side', () => {
 })
 
 describe('HR views follow the selected business and membership', () => {
+
+  it('blocks self-service writes until active business membership resolves', () => {
+    expect(hr).toContain("if (!businessId || !staffId)")
+    expect(hr).toContain(".eq('id', todayRecord.id).eq('business_id', businessId)")
+  })
+
   it('resolves the current employee row in the active business', () => {
     expect(hr).toContain('activeBusinessId, loading: businessLoading')
     expect(hr).toContain("setWorkspaceStaff({ businessId, staffId: data.id })")
