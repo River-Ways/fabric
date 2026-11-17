@@ -22,4 +22,11 @@ describe('branding operations stay bound to their initiating workspace', () => {
     expect(branding).toContain('const businessId = businessIdRef.current; if (saveTimeoutRef.current)')
     expect(branding).toContain(".delete().eq('business_id', businessId)")
   })
+  it('serializes branding writes and reset deletion to prevent late-save resurrection', () => {
+    expect(branding).toContain('saveQueueRef = useRef<Promise<void>>(Promise.resolve())')
+    expect(branding).toContain('const write = saveQueueRef.current.catch(() => undefined).then(async () =>')
+    expect(branding).toContain('const deletion = saveQueueRef.current.catch(() => undefined).then(async () =>')
+    expect(branding).toContain('Serialize reset after any already-started save')
+  })
+
 })
