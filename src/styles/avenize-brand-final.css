@@ -256,3 +256,63 @@ body {
 :root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) [class~="text-zinc-900"] {
   color: var(--av-text) !important;
 }
+
+
+/* Keep OS-preference dark mode behavior equivalent to explicit dark selection. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .btn-filled,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .btn-primary,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) button.bg-blue-600,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) a.bg-blue-600,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .btn-gradient {
+    background: #C6F36A !important;
+    color: #171D20 !important;
+    border-color: #C6F36A !important;
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .btn-filled:hover,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .btn-primary:hover,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) button.bg-blue-600:hover,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) a.bg-blue-600:hover {
+    background: #D5FA8D !important;
+    color: #171D20 !important;
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) :is(button,a,input,select,textarea):focus-visible {
+    outline-color: #C6F36A;
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .glass-card,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .av-glass-card,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [data-slot="card"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .av-card,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .card,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) .card-stat {
+    background: var(--av-surface-elevated) !important;
+    border-color: var(--av-border) !important;
+    color: var(--av-text);
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-white"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-gray-50"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-gray-100"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-slate-50"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-slate-100"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-zinc-50"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="bg-zinc-100"] {
+    background-color: var(--av-surface-elevated) !important;
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="text-black"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="text-gray-900"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="text-slate-900"],
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) [class~="text-zinc-900"] {
+    color: var(--av-text) !important;
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) input,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) textarea,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) select {
+    color: var(--av-text);
+    background-color: var(--av-surface-2);
+    border-color: var(--av-border);
+  }
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) input::placeholder,
+  :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) textarea::placeholder {
+    color: var(--av-text-muted);
+  }
+}
