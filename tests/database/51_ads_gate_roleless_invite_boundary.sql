@@ -63,6 +63,22 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'a tautological invite policy remains';
   END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'invites'
+      AND cmd = 'ALL'
+  ) THEN
+    RAISE EXCEPTION 'an ALL invite policy can OR-bypass pending-only SELECT restrictions';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'invites'
+      AND policyname = 'Owners/managers delete invites'
+      AND cmd = 'DELETE'
+  ) THEN
+    RAISE EXCEPTION 'manager invite deletion policy is missing or not DELETE-only';
+  END IF;
 END
 $invite_policy$;
 
