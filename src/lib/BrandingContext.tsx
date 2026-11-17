@@ -116,6 +116,21 @@ function setThemeVariables(branding: Branding) {
   root.style.setProperty('--av-text-disabled', palette.textDisabled)
   root.style.setProperty('--av-border', palette.border)
   root.style.setProperty('--av-border-strong', palette.borderStrong)
+  root.style.setProperty('--av-on-primary', palette.actionText)
+  root.style.setProperty('--av-primary-contrast', palette.actionText)
+
+  // Legacy aliases are also fixed to the Avenize product palette. Tenant colours
+  // remain isolated under --av-tenant-* and cannot flow into app chrome.
+  root.style.setProperty('--avenize-primary', palette.primary)
+  root.style.setProperty('--avenize-accent', '#C6F36A')
+  root.style.setProperty('--avenize-bg', palette.background)
+  root.style.setProperty('--avenize-background', palette.background)
+  root.style.setProperty('--avenize-surface', palette.surface)
+  root.style.setProperty('--avenize-offwhite', palette.background)
+  root.style.setProperty('--avenize-accent-start', palette.primary)
+  root.style.setProperty('--avenize-accent-end', '#C6F36A')
+  root.style.setProperty('--avenize-text', palette.text)
+  root.style.setProperty('--avenize-on-primary', palette.actionText)
   root.style.setProperty('--av-gradient', 'none')
   root.style.setProperty('--av-atmosphere', 'none')
   root.style.setProperty('--av-font-sans', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
