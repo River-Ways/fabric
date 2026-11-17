@@ -120,11 +120,19 @@ export default function LiveChatPage() {
       )
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `business_id=eq.${businessId}` },
+        { event: '*', schema: 'public', table: 'chat_messages', filter: `business_id=eq.${businessId}` },
         (payload) => {
           if (!isCurrent()) return
+          if (payload.eventType === 'DELETE') {
+            const deletedId = (payload.old as Partial<ChatMessage>)?.id
+            if (deletedId) setMessages(prev => prev.filter(message => message.id !== deletedId))
+            return
+          }
           const msg = payload.new as ChatMessage
-          if (selectedConversation?.business_id === businessId && msg.conversation_id === selectedConversation.id) {
+          if (selectedConversation?.business_id !== businessId || msg.conversation_id !== selectedConversation.id) return
+          if (payload.eventType === 'UPDATE') {
+            setMessages(prev => prev.map(message => message.id === msg.id ? { ...message, ...msg } : message))
+          } else {
             setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg])
           }
         }
