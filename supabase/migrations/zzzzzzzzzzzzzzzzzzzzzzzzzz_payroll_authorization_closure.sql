@@ -35,7 +35,7 @@ ALTER TABLE public.payroll_items ENABLE ROW LEVEL SECURITY;
 -- payment workflow is implemented. Column grants preserve read access to
 -- payroll calculations while preventing broad table SELECT from exposing
 -- account numbers.
-REVOKE SELECT ON TABLE public.payroll_items FROM anon, authenticated;
+REVOKE SELECT ON TABLE public.payroll_items FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
   id, payroll_run_id, staff_id, basic_salary, allowances, overtime, bonuses,
   gross_salary, pension, paye, nhf, nsitf, other_deductions,
