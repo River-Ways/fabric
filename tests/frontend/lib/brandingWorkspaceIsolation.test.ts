@@ -38,6 +38,12 @@ describe('branding operations stay bound to their initiating workspace', () => {
     expect(appStyles).not.toContain('--av-text: #171D20')
   })
 
+  it('announces the account control as a popup menu', () => {
+    const shell = readFileSync(resolve(root, 'src/components/Shell.tsx'), 'utf8')
+    expect(shell).toContain("aria-label={`${staff?.full_name ?? staff?.name ?? 'User'} account menu`}")
+    expect(shell).toContain('aria-haspopup="true" aria-expanded={userMenuOpen}')
+  })
+
   it('uses workspace contrast for the Ask Avenize primary action', () => {
     const shell = readFileSync(resolve(root, 'src/components/Shell.tsx'), 'utf8')
     expect(shell).toContain('av-ask-button rounded-xl px-4 min-h-10 text-sm font-semibold text-[var(--av-on-primary)]')
