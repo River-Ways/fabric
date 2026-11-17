@@ -1047,6 +1047,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql",
+      "frontend_referenced": true,
+      "name": "create_task_from_message",
+      "security_sensitive": true,
+      "signature": "p_message_id uuid, p_business_id uuid, p_title text, p_description text"
+    },
+    {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": true,
       "name": "current_business_health",
@@ -4405,13 +4412,6 @@
       "name": "workflow_funnel",
       "security_sensitive": true,
       "signature": ""
-    },
-    {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql",
-      "frontend_referenced": true,
-      "name": "create_task_from_message",
-      "security_sensitive": true,
-      "signature": "p_message_id uuid, p_business_id uuid, p_title text, p_description text"
     }
   ]
 }
