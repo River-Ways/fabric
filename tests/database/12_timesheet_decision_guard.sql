@@ -34,6 +34,7 @@ DECLARE
   v_b_staff    UUID := 'bbbb0000-0000-0000-0000-0000000000b1';
   v_b_mgr      UUID := 'cccc0000-0000-0000-0000-0000000000c1';
   v_ts         UUID := 'dddd0000-0000-0000-0000-0000000000d1';
+  v_mgr_ts     UUID := 'eeee0000-0000-0000-0000-0000000000e1';
   v_status     TEXT;
   v_approved   UUID;
   v_blocked    BOOLEAN;
@@ -48,7 +49,7 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ fixtures
-  DELETE FROM public.timesheets WHERE id = v_ts;
+  DELETE FROM public.timesheets WHERE id IN (v_ts, v_mgr_ts);
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
   DELETE FROM auth.users WHERE id IN (v_a_user, v_b_user, v_b_mgr_user);
@@ -65,6 +66,8 @@ BEGIN
            (v_b_mgr, v_b_business, v_b_mgr_user, 'ts-bm@test.invalid', 'B Manager', 'manager', true);
   INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status, total_minutes)
     VALUES (v_ts, v_b_business, v_b_staff, CURRENT_DATE - 7, CURRENT_DATE, 'submitted', 2400);
+  INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status, total_minutes)
+    VALUES (v_mgr_ts, v_b_business, v_b_mgr, CURRENT_DATE - 14, CURRENT_DATE - 8, 'submitted', 1800);
 
   -- ------------------- A: an outsider must not decide another tenant's sheet
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_a_user)::text, false);
@@ -103,7 +106,26 @@ BEGIN
     RAISE EXCEPTION 'FAIL: forged-attribution attempt mutated the timesheet (status=%)', v_status;
   END IF;
 
-  -- ------------------- C: the real manager must be able to decide (feature works)
+
+  -- ------------------- C: a manager cannot approve their own submitted sheet
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
+  SET LOCAL ROLE authenticated;
+  v_blocked := FALSE;
+  BEGIN
+    PERFORM public.decide_timesheet(v_mgr_ts, 'approved', v_b_mgr, 'self approval');
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked := TRUE;
+  END;
+  RESET ROLE;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'FAIL: manager approved their own timesheet';
+  END IF;
+  SELECT status, approved_by INTO v_status, v_approved FROM public.timesheets WHERE id = v_mgr_ts;
+  IF v_status <> 'submitted' OR v_approved IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: self-approval attempt mutated manager timesheet';
+  END IF;
+
+  -- ------------------- D: the real manager must be able to decide (feature works)
   --
   -- This is the assertion that would have caught defect 1. Before the fix it
   -- raised `column reference "id" is ambiguous` and nothing was ever approved.
@@ -125,7 +147,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL: approver recorded as % instead of the authenticated caller', v_approved;
   END IF;
 
-  -- ------------------- D: rejection reopens the week
+  -- ------------------- E: rejection reopens the week
   UPDATE public.timesheets SET status = 'submitted', approved_by = NULL WHERE id = v_ts;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
   SET LOCAL ROLE authenticated;
@@ -136,7 +158,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL: rejection did not reopen the week (status=%)', v_status;
   END IF;
 
-  -- ------------------- E: an invalid decision value is refused
+  -- ------------------- F: an invalid decision value is refused
   v_blocked := FALSE;
   BEGIN
     PERFORM public.decide_timesheet(v_ts, 'maybe', v_b_mgr, '');
@@ -147,7 +169,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL: invalid decision value was accepted';
   END IF;
 
-  -- ------------------- F: only submitted sheets can be decided
+  -- ------------------- G: only submitted sheets can be decided
   UPDATE public.timesheets SET status = 'approved' WHERE id = v_ts;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
   SET LOCAL ROLE authenticated;
@@ -163,7 +185,7 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ teardown
-  DELETE FROM public.timesheets WHERE id = v_ts;
+  DELETE FROM public.timesheets WHERE id IN (v_ts, v_mgr_ts);
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
   DELETE FROM auth.users WHERE id IN (v_a_user, v_b_user, v_b_mgr_user);
