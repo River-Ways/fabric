@@ -257,3 +257,22 @@ describe('Sarah conversation clearing stays in its originating workspace', () =>
     expect(clear).toContain(".eq('business_id', requestedBusinessId)")
   })
 })
+
+
+describe('meeting time ranges are validated before persistence', () => {
+  const meetingsSource = readFileSync(resolve(root, 'src/pages/Meetings.tsx'), 'utf8')
+
+  it('accepts only valid clock values and requires the end to follow the start', () => {
+    expect(meetingsSource).toContain('const isValidMeetingTimeRange=(start:string,end?:string)')
+    expect(meetingsSource).toContain('end>start')
+  })
+
+  it('blocks invalid time ranges in both create and edit flows', () => {
+    const create = meetingsSource.slice(meetingsSource.indexOf('const create=async'), meetingsSource.indexOf('const update=async'))
+    const update = meetingsSource.slice(meetingsSource.indexOf('const update=async'), meetingsSource.indexOf('const remove=async'))
+    expect(create).toContain('if(!isValidMeetingTimeRange(meetingForm.start_time,meetingForm.end_time))')
+    expect(update).toContain('if(!isValidMeetingTimeRange(meetingForm.start_time,meetingForm.end_time))')
+    expect(create.indexOf('isValidMeetingTimeRange')).toBeLessThan(create.indexOf('createMeeting('))
+    expect(update.indexOf('isValidMeetingTimeRange')).toBeLessThan(update.indexOf(".from('meetings').update"))
+  })
+})
