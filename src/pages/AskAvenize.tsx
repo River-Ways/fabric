@@ -515,13 +515,21 @@ export default function AskAvenize() {
   }
 
   const clearConversation = async () => {
-    // Stop an active turn before clearing so its client response cannot repaint the chat.
-    inFlight.current?.abort()
-    if (!staff?.user_id || !activeBusinessId) {
+    const requestedBusinessId = activeBusinessId ?? null
+    const contextGeneration = businessContextRef.current.generation
+    const isCurrentClear = () => Boolean(requestedBusinessId && isBusinessContextCurrent(businessContextRef, requestedBusinessId, contextGeneration))
+    if (!staff?.user_id || !requestedBusinessId) {
       showToast('Select an active business and sign in again to clear your saved conversation.', 'error')
       return
     }
-    const { error } = await supabase.from('copilot_messages').delete().eq('user_id', staff.user_id).eq('business_id', activeBusinessId)
+    // Stop the current turn only after validating the captured workspace.
+    inFlight.current?.abort()
+    const { error } = await supabase.from('copilot_messages').delete()
+      .eq('user_id', staff.user_id)
+      .eq('business_id', requestedBusinessId)
+    // A workspace switch while the delete is in flight must not clear the
+    // newly selected business's chat or surface a stale success/error toast.
+    if (!isCurrentClear()) return
     if (error) {
       console.error('[sarah-history-clear]', error)
       showToast('Your saved conversation could not be cleared. Please try again.', 'error')
