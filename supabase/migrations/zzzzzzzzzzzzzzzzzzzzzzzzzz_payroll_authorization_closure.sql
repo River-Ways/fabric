@@ -52,6 +52,27 @@ $drop_loan_policies$;
 ALTER TABLE public.loans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.loan_repayments ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.loans, public.loan_repayments FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.loans TO authenticated;
+
+-- The Business Infrastructure screen uses loans. Preserve manager read access
+-- and restrict every mutation to owner/admin, matching the finance permission
+-- boundary. Repayment rows have no browser consumer and remain service-only.
+CREATE POLICY loans_authorized_select
+  ON public.loans FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+
+CREATE POLICY loans_authorized_insert
+  ON public.loans FOR INSERT TO authenticated
+  WITH CHECK (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+CREATE POLICY loans_authorized_update
+  ON public.loans FOR UPDATE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']))
+  WITH CHECK (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+CREATE POLICY loans_authorized_delete
+  ON public.loans FOR DELETE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']));
 
 -- Bank details are not currently consumed by the application UI. Keep them
 -- unavailable to browser-authenticated clients until a separately authorized
