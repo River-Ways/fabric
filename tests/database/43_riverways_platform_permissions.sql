@@ -178,7 +178,7 @@ begin
       end if;
     end loop;
   end loop;
-end $;
+end $$;
 
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_one')::text, false);
 select set_config('request.jwt.claim.role', 'service_role', false);
