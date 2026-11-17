@@ -59,3 +59,18 @@ describe('Chat reads and realtime events are bound to the active workspace gener
     expect(chat).toContain('if (!isSubscriptionCurrent()) return')
   })
 })
+
+
+describe('Chat message-to-task conversion', () => {
+  it('creates tasks through the idempotent RPC in the selected business', () => {
+    expect(chat).toContain("supabase.rpc('create_task_from_message'")
+    expect(chat).toContain('p_message_id: message.id')
+    expect(chat).toContain('p_business_id: businessId')
+    expect(chat).toContain('p_title: title')
+  })
+
+  it('prevents conversion from stale or inaccessible workspace context', () => {
+    expect(chat).toContain('selectedChannel.id !== message.channel_id')
+    expect(chat).toContain('workspaceKeyRef.current !== actionWorkspace || selectedChannel?.id !== actionChannel')
+  })
+})
