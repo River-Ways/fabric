@@ -974,6 +974,16 @@ BEGIN
   IF ts.week_end < ts.week_start THEN
     RAISE EXCEPTION 'Invalid timesheet date range';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.time_entries te
+    WHERE te.staff_id = v_staff.id
+      AND te.business_id = v_staff.business_id
+      AND te.start_time >= p_start_at
+      AND te.start_time < p_end_at
+      AND te.status <> 'discarded'
+  ) THEN
+    RAISE EXCEPTION 'No eligible time entries in the submitted week';
+  END IF;
 
   IF EXISTS (
     SELECT 1 FROM public.time_entries te
