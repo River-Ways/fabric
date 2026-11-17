@@ -658,3 +658,36 @@ BEGIN
   IF v_bad IS NOT NULL THEN RAISE EXCEPTION 'broad time policy remains: %', v_bad; END IF;
 END
 $verify_time_policies$;
+
+
+-- Recompute both sides when an entry is moved/unlinked during an editable
+-- draft. The original trigger refreshed only NEW.timesheet_id and could leave
+-- the previous sheet's totals stale.
+CREATE OR REPLACE FUNCTION public.timesheet_recompute_on_entry_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $trigger$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.timesheet_id IS NOT NULL THEN
+      PERFORM public.recompute_timesheet_totals(OLD.timesheet_id);
+    END IF;
+    RETURN OLD;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND OLD.timesheet_id IS NOT NULL
+     AND OLD.timesheet_id IS DISTINCT FROM NEW.timesheet_id THEN
+    PERFORM public.recompute_timesheet_totals(OLD.timesheet_id);
+  END IF;
+  IF NEW.timesheet_id IS NOT NULL THEN
+    PERFORM public.recompute_timesheet_totals(NEW.timesheet_id);
+  END IF;
+  RETURN NEW;
+END;
+$trigger$;
+
+REVOKE ALL ON FUNCTION public.timesheet_recompute_on_entry_change() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.timesheet_recompute_on_entry_change() TO service_role;
