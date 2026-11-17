@@ -99,3 +99,20 @@ describe('Message-to-task conversion preserves the task lifecycle and idempotenc
     expect(messageTaskMigration).toContain('GRANT EXECUTE ON FUNCTION public.create_task_from_message')
   })
 })
+
+
+describe('Chat realtime keeps message and reaction state synchronized', () => {
+  it('subscribes to message inserts, updates and deletes for the selected channel', () => {
+    expect(chat).toContain("event: '*',")
+    expect(chat).toContain("table: 'messages'")
+    expect(chat).toContain("payload.eventType === 'DELETE'")
+    expect(chat).toContain("payload.eventType === 'UPDATE'")
+  })
+
+  it('loads and displays reaction aggregates and listens for new reactions', () => {
+    expect(chat).toContain("table: 'message_reactions'")
+    expect(chat).toContain('reactionData')
+    expect(chat).toContain('msg.reactions.map')
+    expect(chat).toContain('aggregate.count += 1')
+  })
+})
