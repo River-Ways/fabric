@@ -56,6 +56,23 @@ BEGIN
     RAISE EXCEPTION 'FAIL: authenticated lost time-entry reads';
   END IF;
 
+  IF has_table_privilege('authenticated', 'public.daily_time_summaries', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.daily_time_summaries', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.daily_time_summaries', 'DELETE')
+     OR NOT has_table_privilege('authenticated', 'public.daily_time_summaries', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL: daily summaries are not read-only for browser clients';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.get_time_entries_range(date,date)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_time_entries_range(date,date)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.update_daily_summary(date)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.update_daily_summary(date)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL: internal time-summary RPC remains browser-callable';
+  END IF;
+  IF NOT has_function_privilege('service_role', 'public.get_time_entries_range(date,date)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.update_daily_summary(date)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL: service_role lost internal time-summary RPC access';
+  END IF;
+
   IF has_table_privilege('anon', 'public.timesheets', 'SELECT')
      OR has_table_privilege('anon', 'public.timesheets', 'INSERT')
      OR has_table_privilege('anon', 'public.timesheets', 'UPDATE')
