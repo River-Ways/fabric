@@ -507,3 +507,39 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
   outline: 2px solid #C6F36A;
   outline-offset: 3px;
 }
+
+
+/* V4 shared static marketing shell — apply the same identity beyond the homepage. */
+@font-face {
+  font-family: "Hanken Grotesk Variable";
+  src: url("/assets/hanken-grotesk-latin-wght-normal-CaVRRdDk.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --av-static-ink: #171D20;
+  --av-static-muted: #68716C;
+  --av-static-line: #E7EBE2;
+  --av-static-paper: #F4F6F1;
+  --av-static-soft: #E7EBE2;
+  --av-static-accent: #171D20;
+}
+body:has(> .site-header) {
+  color: #171D20;
+  background: #F4F6F1;
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", Inter, system-ui, sans-serif;
+}
+.site-navlinks a.site-header-cta {
+  background: #C6F36A;
+  color: #171D20;
+  border: 1px solid #C6F36A;
+}
+.site-navlinks a.site-header-cta:hover {
+  background: #D5FA8D;
+  border-color: #D5FA8D;
+  color: #171D20;
+}
+body:has(> .site-header) :is(a,button,summary):focus-visible {
+  outline-color: #C6F36A;
+}
