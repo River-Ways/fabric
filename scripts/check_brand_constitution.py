@@ -80,6 +80,8 @@ def main() -> int:
     index_css = read("src/index.css")
     landing = read("src/pages/LandingCanonical.tsx")
     login_page = read("src/pages/Login.tsx")
+    onboarding = read("src/pages/Onboarding.tsx")
+    image_utils = read("src/lib/images.ts")
     cookie_consent = read("src/components/CookieConsent.tsx")
     onboarding = read("src/pages/Onboarding.tsx")
     avatar_images = read("src/lib/images.ts")
@@ -173,6 +175,26 @@ def main() -> int:
     for retired in ("#2A5DB0", "rgba(66, 133, 244", "#F8F9FA", "#202124", "#5F6368", "#E8EAED"):
         if retired.lower() in login_page.lower():
             fail(f"retired hardcoded auth surface token remains: {retired}", failures)
+
+    for fragment in (
+        "name: 'Obsidian', hex: '#171D20'",
+        "name: 'Electric Lime', hex: '#C6F36A'",
+        "name: 'Mist', hex: '#F4F6F1'",
+        "hover:bg-[var(--av-primary-hover)]",
+        "bg-[var(--av-surface)]",
+        "text-[var(--av-action-text)]",
+    ):
+        if fragment not in onboarding:
+            fail(f"onboarding is missing canonical brand/theme behavior: {fragment}", failures)
+    if "bg-white" in onboarding or "hover:bg-[#1247A0]" in onboarding:
+        fail("onboarding must not ship fixed white surfaces or retired blue hover actions", failures)
+    for fragment in (
+        "const AVATAR_COLORS = [",
+        "'#171D20'", "'#68716C'", "'#657B56'", "'#9B7741'",
+        "'#A66F56'", "'#A66F78'", "'#607C83'", "'#8B9185'",
+    ):
+        if fragment not in image_utils:
+            fail(f"generated avatar palette is missing the canonical neutral palette entry: {fragment}", failures)
 
     for fragment in (
         "primary: '#171D20'",
