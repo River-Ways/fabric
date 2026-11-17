@@ -38,7 +38,7 @@ const DEFAULT_BRANDING: Branding = {
   primary_color: 'rgb(23, 29, 32)', accent_color: 'rgb(198, 243, 106)',
   background_color: 'rgb(244, 246, 241)', surface_color: 'rgb(255, 255, 255)', text_color: 'rgb(23, 29, 32)',
   dark_primary_color: 'rgb(198, 243, 106)', dark_accent_color: 'rgb(198, 243, 106)', dark_background_color: 'rgb(18, 23, 25)', dark_surface_color: 'rgb(27, 34, 36)', dark_text_color: 'rgb(244, 246, 241)',
-  theme_mode: 'system', border_radius: 'lg', font_family: 'default', button_style: 'rounded',
+  theme_mode: 'system', border_radius: 'lg', font_family: 'Hanken Grotesk Variable', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
 
