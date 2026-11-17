@@ -1227,7 +1227,7 @@ END
 $drop_time_block_policies$;
 ALTER TABLE public.time_blocks ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.time_blocks FROM PUBLIC, anon, authenticated;
-REVOKE ALL (id, business_id, staff_id, start_time, end_time, title, description, block_type, created_at, updated_at)
+REVOKE ALL (id, business_id, staff_id, name, description, start_time, end_time, days_of_week, start_date, end_date, task_id, project_id, is_active, created_at, updated_at)
   ON TABLE public.time_blocks FROM PUBLIC, anon, authenticated;
 
 -- The legacy parameterized helper accepts an arbitrary staff ID and is not
