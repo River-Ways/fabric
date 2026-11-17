@@ -214,12 +214,37 @@ begin
   update public.email_campaigns set status = 'sent' where id = v_camp;
   raise notice 'OK  email_campaigns UPDATE to sent';
 
-  -- staff INSERT + deactivate (emit_staff_event; the status fallback is guarded
-  -- by an exception handler, so this also proves that guard still holds).
-  insert into public.staff (business_id, user_id, email, name, full_name, role)
-  values (v_biz, v_uid, 'trigfix-' || current_setting('trigfix.run') || '@example.com', 'w', 'W', 'staff');
-  update public.staff set active = false where user_id = v_uid;
-  raise notice 'OK  staff INSERT and deactivate';
+  -- staff INSERT + status transition. The trigger is attached to status,
+  -- not active; updating active alone would not exercise EmployeeExited.
+  declare v_staff uuid; v_has_status boolean; v_event_count integer;
+  begin
+    insert into public.staff (business_id, user_id, email, name, full_name, role)
+    values (v_biz, v_uid, 'trigfix-' || current_setting('trigfix.run') || '@example.com', 'w', 'W', 'staff')
+    returning id into v_staff;
+
+    select exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'staff' and column_name = 'status'
+    ) into v_has_status;
+
+    select count(*) into v_event_count
+    from public.business_events
+    where business_id = v_biz and event_type = 'EmployeeJoined' and entity_id = v_staff;
+    if v_event_count <> 1 then
+      raise exception 'staff INSERT did not emit exactly one EmployeeJoined event (got %)', v_event_count;
+    end if;
+
+    if v_has_status then
+      execute 'UPDATE public.staff SET status = ''inactive'' WHERE id = $1' using v_staff;
+      select count(*) into v_event_count
+      from public.business_events
+      where business_id = v_biz and event_type = 'EmployeeExited' and entity_id = v_staff;
+      if v_event_count <> 1 then
+        raise exception 'staff status transition did not emit exactly one EmployeeExited event (got %)', v_event_count;
+      end if;
+    end if;
+  end;
+  raise notice 'OK  staff INSERT and status-triggered event';
 end
 $writes$;
 
