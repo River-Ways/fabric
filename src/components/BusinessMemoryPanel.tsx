@@ -25,6 +25,9 @@ export function BusinessMemoryPanel({ businessId }: { businessId: string | null 
 
   useEffect(() => {
     setResults([])
+    setTitle('')
+    setContent('')
+    setQuery('')
     setSearchMode(null)
     setNotice('')
     setBusy(null)
@@ -47,7 +50,7 @@ export function BusinessMemoryPanel({ businessId }: { businessId: string | null 
       setContent('')
       setNotice('Saved to your business memory. Sarah can now retrieve it when relevant.')
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'The note could not be saved.')
+      if (businessIdRef.current === requestedBusinessId) setNotice(error instanceof Error ? error.message : 'The note could not be saved.')
     } finally {
       if (businessIdRef.current === requestedBusinessId) setBusy(null)
     }
@@ -65,7 +68,7 @@ export function BusinessMemoryPanel({ businessId }: { businessId: string | null 
       setSearchMode(response.search_mode ?? 'semantic')
       setNotice(response.results.length ? `${response.results.length} relevant memory item(s) found.` : 'No matching business memory found yet.')
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Business memory search failed.')
+      if (businessIdRef.current === requestedBusinessId) setNotice(error instanceof Error ? error.message : 'Business memory search failed.')
     } finally {
       if (businessIdRef.current === requestedBusinessId) setBusy(null)
     }
@@ -83,7 +86,7 @@ export function BusinessMemoryPanel({ businessId }: { businessId: string | null 
       setResults((items) => items.filter((item) => item.source_id !== sourceId))
       setNotice('Your note was removed from business memory.')
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'The note could not be removed.')
+      if (businessIdRef.current === requestedBusinessId) setNotice(error instanceof Error ? error.message : 'The note could not be removed.')
     } finally {
       if (businessIdRef.current === requestedBusinessId) setBusy(null)
     }
