@@ -143,7 +143,9 @@ export default function PayrollPage() {
       const { data, error } = await supabase
         .from('payroll_items')
         .select(`
-          *,
+          id, payroll_run_id, staff_id, basic_salary, allowances, overtime,
+          bonuses, gross_salary, pension, paye, nhf, nsitf, other_deductions,
+          total_deductions, net_salary, created_at,
           staff:staff_id(full_name)
         `)
         .eq('payroll_run_id', runId)
