@@ -489,8 +489,19 @@ export default function AskAvenize() {
   const retry = (index: number) => {
     const failed = messages[index]
     if (!failed?.question) return
-    setMessages((m) => m.filter((_, i) => i !== index))
+    // Remove both halves of the failed turn before replaying it; otherwise the
+    // original user prompt remains and retry appends a duplicate prompt.
+    setMessages((m) => m.filter((message, i) => {
+      if (i === index) return false
+      if (i === index - 1 && message.role === 'user') return false
+      return true
+    }))
     void ask(failed.question)
+  }
+
+  const clearConversation = () => {
+    inFlight.current?.abort()
+    setMessages([])
   }
 
   const openObject = (object: BusinessObject) => navigate(object.route || businessObjectRoute(object.type, null))
@@ -500,7 +511,7 @@ export default function AskAvenize() {
       <AvenizePageHeader title={<><Sparkles size={20} className="text-[var(--av-primary)]" aria-hidden="true" /> Sarah</>} description="Your Avenize business operating assistant — grounded in your live business data.">
         {messages.length > 0 ? (
           <button
-            onClick={() => setMessages([])}
+            onClick={clearConversation}
             className="min-h-11 min-w-11 rounded-lg text-[var(--av-text-muted)] hover:bg-[var(--av-surface-2)]"
             aria-label="Clear conversation view"
             title="Clear view"
