@@ -2,6 +2,12 @@
 -- Forward-only closure based on the current main migration chain.
 -- This intentionally does not import the older, much broader PR #697 migration.
 
+-- Prevent future functions created by this migration owner in public from
+-- inheriting PostgreSQL's default PUBLIC EXECUTE grant. Explicit product
+-- grants remain required for client-callable RPCs.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
 -- F1: the original 5-argument invite RPC can create auth.users and staff rows
 -- from caller-supplied identity fields. The product uses only the canonical
 -- authenticated accept_invite(text,text) entry point.
