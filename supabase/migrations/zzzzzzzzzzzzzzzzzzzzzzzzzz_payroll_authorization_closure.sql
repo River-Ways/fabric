@@ -854,3 +854,19 @@ GRANT EXECUTE ON FUNCTION public.add_manual_time_entry(TEXT, TIMESTAMPTZ, TIMEST
 
 -- Remove the earlier column-level link grant as well as table-level UPDATE.
 REVOKE UPDATE (timesheet_id) ON TABLE public.time_entries FROM PUBLIC, anon, authenticated;
+
+-- Final assertion after direct browser UPDATE is revoked: only the two read
+-- policies remain on time_entries.
+DO $verify_final_time_policies$
+DECLARE v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'time_entries';
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'expected exactly two time_entries read policies after lockdown, found %', v_count;
+  END IF;
+  IF has_any_column_privilege('authenticated', 'public.time_entries', 'UPDATE') THEN
+    RAISE EXCEPTION 'authenticated still has column-level time_entries UPDATE';
+  END IF;
+END
+$verify_final_time_policies$;
