@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows, assertRejects } from 'https://deno.land/std@0.224.0/assert/mod.ts'
 import { readBoundedRequestBody } from './boundedRequest.ts'
-import { resolveSingleBusinessMembership } from './businessMemoryMembership.ts'
+import { resolveSelectedBusinessMembership } from './businessMemoryMembership.ts'
 
 function validUuid(value: unknown): value is string {
   return typeof value === 'string' &&
@@ -44,6 +44,75 @@ Deno.test('business memory rejects wrong vector dimensions and NaN values', () =
   const invalid = new Array(1024).fill(0.1)
   invalid[12] = Number.NaN
   assertThrows(() => getEmbedding({ result: { data: [invalid] } }))
+})
+
+Deno.test('bounded request reader accepts valid UTF-8 within the byte ceiling', async () => {
+  const request = new Request('https://example.test', { method: 'POST', body: JSON.stringify({ note: 'hello' }) })
+  const raw = await readBoundedRequestBody(request, 100)
+  assertEquals(JSON.parse(raw).note, 'hello')
+})
+
+Deno.test('bounded request reader rejects oversized chunked bodies before buffering all bytes', async () => {
+  const request = new Request('https://example.test', { method: 'POST', body: 'x'.repeat(100) })
+  await assertRejects(() => readBoundedRequestBody(request, 10), Error, 'BODY_TOO_LARGE')
+})
+
+Deno.test('bounded request reader counts UTF-8 bytes rather than JavaScript characters', async () => {
+  const request = new Request('https://example.test', { method: 'POST', body: '🙂🙂' })
+  await assertRejects(() => readBoundedRequestBody(request, 7), Error, 'BODY_TOO_LARGE')
+})
+
+Deno.test('business memory requires a valid explicit business selection', () => {
+  assertEquals(resolveSelectedBusinessMembership([], [], null), {
+    error: 'BUSINESS_SELECTION_REQUIRED',
+    status: 400,
+  })
+})
+
+Deno.test('business memory denies a selected business outside accessible-business results', () => {
+  assertEquals(resolveSelectedBusinessMembership(
+    [{ business_id: '11111111-1111-4111-8111-111111111111' }],
+    [{ id: 'staff-1', business_id: '22222222-2222-4222-8222-222222222222' }],
+    '22222222-2222-4222-8222-222222222222',
+  ), {
+    error: 'BUSINESS_NOT_ACCESSIBLE',
+    status: 403,
+  })
+})
+
+Deno.test('business memory requires direct staff membership even when organization scope is accessible', () => {
+  assertEquals(resolveSelectedBusinessMembership(
+    [{ business_id: '11111111-1111-4111-8111-111111111111', access_reason: 'organization_scope' }],
+    [],
+    '11111111-1111-4111-8111-111111111111',
+  ), {
+    error: 'DIRECT_MEMBERSHIP_REQUIRED',
+    status: 403,
+  })
+})
+
+Deno.test('business memory accepts exactly one direct active membership in the selected business', () => {
+  assertEquals(resolveSelectedBusinessMembership(
+    [{ business_id: '11111111-1111-4111-8111-111111111111', access_reason: 'direct_membership' }],
+    [{ id: 'staff-1', business_id: '11111111-1111-4111-8111-111111111111', active: null, is_active: true }],
+    '11111111-1111-4111-8111-111111111111',
+  ), {
+    staff: { id: 'staff-1', business_id: '11111111-1111-4111-8111-111111111111' },
+  })
+})
+
+Deno.test('business memory rejects duplicate direct memberships for the selected business', () => {
+  assertEquals(resolveSelectedBusinessMembership(
+    [{ business_id: '11111111-1111-4111-8111-111111111111' }],
+    [
+      { id: 'staff-1', business_id: '11111111-1111-4111-8111-111111111111' },
+      { id: 'staff-2', business_id: '11111111-1111-4111-8111-111111111111' },
+    ],
+    '11111111-1111-4111-8111-111111111111',
+  ), {
+    error: 'AMBIGUOUS_MEMBERSHIP',
+    status: 409,
+  })
 })
 
 Deno.test('bounded request reader accepts valid UTF-8 within the byte ceiling', async () => {
