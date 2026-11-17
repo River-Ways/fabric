@@ -3,6 +3,7 @@ DO $ads_gate_internal_rpc_grant_test$
 DECLARE
   v_name text;
   v_oid oid;
+  v_found boolean;
 BEGIN
   FOREACH v_name IN ARRAY ARRAY[
     'advance_action_step',
@@ -45,6 +46,7 @@ BEGIN
     'mark_automation_run_success',
     'notify_email_channel'
   ] LOOP
+    v_found := false;
     FOR v_oid IN
       SELECT p.oid
       FROM pg_proc p
@@ -52,6 +54,7 @@ BEGIN
       WHERE n.nspname = 'public'
         AND p.proname = v_name
     LOOP
+      v_found := true;
       IF has_function_privilege('anon', v_oid, 'EXECUTE')
          OR has_function_privilege('authenticated', v_oid, 'EXECUTE') THEN
         RAISE EXCEPTION 'API role can execute internal helper %', v_oid::regprocedure;
@@ -60,6 +63,9 @@ BEGIN
         RAISE EXCEPTION 'service_role cannot execute internal helper %', v_oid::regprocedure;
       END IF;
     END LOOP;
+    IF NOT v_found THEN
+      RAISE EXCEPTION 'expected internal helper is missing: %', v_name;
+    END IF;
   END LOOP;
 END
 $ads_gate_internal_rpc_grant_test$;
