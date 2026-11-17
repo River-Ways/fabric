@@ -2445,7 +2445,7 @@ button, a, input, select, textarea {
 
 @media (max-width: 767px) {
   [data-avenize-surface="app"] .av-shell-sidebar { width: auto; }
-  [data-avenize-surface="app"] .av-shell-header.md\\:hidden {
+  [data-avenize-surface="app"] .av-shell-header[class~="md:hidden"] {
     background: var(--av-design-surface) !important;
     border-color: var(--av-design-line) !important;
   }
