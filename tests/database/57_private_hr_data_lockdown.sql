@@ -8,7 +8,13 @@ BEGIN
   FOREACH v_table IN ARRAY ARRAY[
     'staff_documents',
     'staff_offboarding_cases',
-    'staff_offboarding_items'
+    'staff_offboarding_items',
+    'attendance_settings',
+    'attendance_summary',
+    'leave_request_history',
+    'staff_secondary_roles',
+    'avenize_payroll_runs',
+    'avenize_payroll_lines'
   ]
   LOOP
     IF NOT (
@@ -44,6 +50,6 @@ BEGIN
     RAISE EXCEPTION 'FAIL: offboard_staff RPC no longer callable';
   END IF;
 
-  RAISE NOTICE 'PASS: private HR records are inaccessible directly; guarded offboarding RPC remains available';
+  RAISE NOTICE 'PASS: private HR backing tables are inaccessible directly; guarded RPC paths remain available';
 END
 $test$;
