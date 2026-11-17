@@ -5,6 +5,7 @@ DECLARE
   v_bad text;
   v_submit_def text;
   v_public_execute boolean;
+  v_submit_config text[];
 BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.time_entries'::regclass) THEN
     RAISE EXCEPTION 'FAIL: RLS disabled on time_entries';
@@ -90,10 +91,12 @@ BEGIN
     RAISE EXCEPTION 'FAIL: anon can execute a time-entry mutation RPC';
   END IF;
 
-  SELECT pg_get_functiondef('public.submit_timesheet(uuid,uuid)'::regprocedure) INTO v_submit_def;
+  SELECT pg_get_functiondef(p.oid), p.proconfig
+  INTO v_submit_def, v_submit_config
+  FROM pg_proc p WHERE p.oid = 'public.submit_timesheet(uuid,uuid)'::regprocedure;
   IF position('auth.uid()' IN v_submit_def) = 0
      OR position('v_staff.id' IN v_submit_def) = 0
-     OR position('SET search_path = public' IN v_submit_def) = 0 THEN
+     OR NOT (COALESCE(v_submit_config, '{}'::text[]) @> ARRAY['search_path=public']) THEN
     RAISE EXCEPTION 'FAIL: submit_timesheet caller guard/search_path missing';
   END IF;
 
