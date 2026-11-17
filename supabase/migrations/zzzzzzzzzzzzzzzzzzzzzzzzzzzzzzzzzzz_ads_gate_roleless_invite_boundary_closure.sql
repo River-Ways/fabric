@@ -148,3 +148,170 @@ BEGIN
   END IF;
 END
 $do$;
+
+
+-- F5: three SECURITY DEFINER writers previously treated any missing JWT sub
+-- as a server-side caller. A set-but-roleless claims object therefore skipped
+-- the membership check. Use the shared class predicate so malformed client
+-- context follows the normal membership/owner-admin path and fails closed.
+
+CREATE OR REPLACE FUNCTION public.create_portal_session(p_invitation_id uuid)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_token TEXT;
+  v_business_id UUID;
+  v_status TEXT;
+BEGIN
+  SELECT business_id, status INTO v_business_id, v_status
+  FROM public.portal_invitations
+  WHERE id = p_invitation_id;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Invitation not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF NOT public.jwt_is_server_side_session() THEN
+    PERFORM 1 FROM public.get_current_staff() gcs WHERE gcs.business_id = v_business_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  IF v_status IS DISTINCT FROM 'pending' AND v_status IS DISTINCT FROM 'accepted' THEN
+    RAISE EXCEPTION 'Invitation is not active' USING ERRCODE = '22023';
+  END IF;
+
+  v_token := encode(gen_random_bytes(32), 'hex');
+
+  INSERT INTO public.portal_sessions (invitation_id, token)
+  VALUES (p_invitation_id, v_token);
+
+  RETURN v_token;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.set_reporting_manager(
+  p_staff_id uuid,
+  p_manager_id uuid,
+  p_position_title text,
+  p_department text DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_level INTEGER;
+  v_business_id UUID;
+BEGIN
+  SELECT s.business_id INTO v_business_id
+  FROM public.staff s
+  WHERE s.id = p_staff_id;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Unknown staff member.';
+  END IF;
+
+  IF NOT public.jwt_is_server_side_session() THEN
+    PERFORM 1
+    FROM public.get_current_staff() gcs
+    WHERE gcs.business_id = v_business_id
+      AND gcs.role IN ('owner', 'admin');
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Reporting structure changes require owner/admin in this business.';
+    END IF;
+  END IF;
+
+  IF p_manager_id IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = p_manager_id AND s.business_id = v_business_id
+    ) THEN
+      RAISE EXCEPTION 'Manager must belong to the same business.';
+    END IF;
+  END IF;
+
+  IF p_manager_id IS NULL THEN
+    v_level := 0;
+  ELSE
+    SELECT COALESCE(MAX(level), 0) + 1 INTO v_level
+    FROM public.reporting_structure
+    WHERE staff_id = p_manager_id;
+  END IF;
+
+  INSERT INTO public.reporting_structure (business_id, staff_id, manager_id, position_title, department, level)
+  VALUES (v_business_id, p_staff_id, p_manager_id, p_position_title, p_department, v_level)
+  ON CONFLICT (business_id, staff_id) DO UPDATE SET
+    manager_id = p_manager_id,
+    position_title = p_position_title,
+    department = p_department,
+    level = v_level,
+    updated_at = NOW();
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.save_meeting_decisions(
+  p_meeting_id uuid,
+  p_decisions jsonb DEFAULT NULL,
+  p_actions jsonb DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_dec_count INT := 0;
+  v_act_count INT := 0;
+  v_dec JSONB;
+  v_act JSONB;
+BEGIN
+  SELECT business_id INTO v_business_id FROM public.meetings WHERE id = p_meeting_id;
+  IF v_business_id IS NULL THEN
+    RETURN jsonb_build_object('error', 'Meeting not found');
+  END IF;
+
+  IF NOT public.jwt_is_server_side_session() THEN
+    PERFORM 1 FROM public.get_current_staff() gcs WHERE gcs.business_id = v_business_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  IF p_decisions IS NOT NULL THEN
+    FOR v_dec IN SELECT * FROM jsonb_array_elements(p_decisions) LOOP
+      INSERT INTO public.meeting_decisions (business_id, meeting_id, decision_text, rationale, timestamp_ms, status)
+      VALUES (v_business_id, p_meeting_id,
+        v_dec->>'text', v_dec->>'rationale',
+        NULLIF((v_dec->>'timestamp_ms')::bigint, NULL),
+        COALESCE(v_dec->>'status', 'decided'));
+      v_dec_count := v_dec_count + 1;
+    END LOOP;
+  END IF;
+
+  IF p_actions IS NOT NULL THEN
+    FOR v_act IN SELECT * FROM jsonb_array_elements(p_actions) LOOP
+      INSERT INTO public.meeting_actions (business_id, meeting_id, action_text, assignee_id, due_date, priority, status, timestamp_ms)
+      VALUES (v_business_id, p_meeting_id,
+        v_act->>'text',
+        NULLIF(v_act->>'assignee_id', '')::uuid,
+        NULLIF(v_act->>'due_date', '')::date,
+        COALESCE(v_act->>'priority', 'medium'),
+        COALESCE(v_act->>'status', 'open'),
+        NULLIF(v_act->>'timestamp_ms', '')::bigint);
+      v_act_count := v_act_count + 1;
+    END LOOP;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'decisions_saved', v_dec_count,
+    'actions_saved', v_act_count
+  );
+END;
+$function$;

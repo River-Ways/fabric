@@ -85,6 +85,33 @@ BEGIN
 END
 $roleless$;
 
+-- These three SECURITY DEFINER writers must use the same claim-class guard;
+-- source-level contract complements the roleless predicate behavior above.
+DO $inline_guard_contract$
+DECLARE
+  v_name text;
+  v_source text;
+  v_names text[] := ARRAY[
+    'create_portal_session',
+    'set_reporting_manager',
+    'save_meeting_decisions'
+  ];
+BEGIN
+  FOREACH v_name IN ARRAY v_names LOOP
+    SELECT p.prosrc INTO v_source
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = v_name
+    ORDER BY p.oid DESC
+    LIMIT 1;
+
+    IF v_source IS NULL OR v_source NOT ILIKE '%jwt_is_server_side_session%' THEN
+      RAISE EXCEPTION '% does not use the shared fail-closed session classifier', v_name;
+    END IF;
+  END LOOP;
+END
+$inline_guard_contract$;
+
 SELECT set_config(
   'request.jwt.claims',
   '{"sub":"00000000-0000-4000-8000-000000000099","role":"authenticated"}',
