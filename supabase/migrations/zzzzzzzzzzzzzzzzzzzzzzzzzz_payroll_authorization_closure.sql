@@ -177,6 +177,137 @@ CREATE POLICY payroll_items_authorized_delete
     )
   );
 
+
+-- Close legacy membership-only policies on the remaining finance tables.
+DO $drop_finance_policies$
+DECLARE p record;
+BEGIN
+  FOR p IN
+    SELECT tablename, policyname FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename IN ('commissions', 'assets', 'liabilities', 'recurring_expenses')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', p.policyname, p.tablename);
+  END LOOP;
+END
+$drop_finance_policies$;
+
+ALTER TABLE public.commissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.assets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.liabilities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.recurring_expenses ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY commissions_authorized_select ON public.commissions
+  FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+CREATE POLICY commissions_own_select ON public.commissions
+  FOR SELECT TO authenticated
+  USING (staff_id IN (SELECT s.id FROM public.staff s WHERE s.user_id = auth.uid()));
+CREATE POLICY commissions_authorized_insert ON public.commissions
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    public.has_business_role(business_id, ARRAY['owner', 'admin'])
+    AND (staff_id IS NULL OR EXISTS (
+      SELECT 1 FROM public.staff s WHERE s.id = commissions.staff_id AND s.business_id = commissions.business_id
+    ))
+    AND (approved_by IS NULL OR EXISTS (
+      SELECT 1 FROM public.staff s WHERE s.id = commissions.approved_by AND s.business_id = commissions.business_id
+    ))
+  );
+CREATE POLICY commissions_authorized_update ON public.commissions
+  FOR UPDATE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']))
+  WITH CHECK (
+    public.has_business_role(business_id, ARRAY['owner', 'admin'])
+    AND (staff_id IS NULL OR EXISTS (
+      SELECT 1 FROM public.staff s WHERE s.id = commissions.staff_id AND s.business_id = commissions.business_id
+    ))
+    AND (approved_by IS NULL OR EXISTS (
+      SELECT 1 FROM public.staff s WHERE s.id = commissions.approved_by AND s.business_id = commissions.business_id
+    ))
+  );
+CREATE POLICY commissions_authorized_delete ON public.commissions
+  FOR DELETE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+CREATE POLICY assets_authorized_select ON public.assets
+  FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+CREATE POLICY assets_authorized_insert ON public.assets
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    public.has_business_role(business_id, ARRAY['owner', 'admin'])
+    AND (branch_id IS NULL OR EXISTS (
+      SELECT 1 FROM public.branches b WHERE b.id = assets.branch_id AND b.business_id = assets.business_id
+    ))
+    AND (assigned_to IS NULL OR EXISTS (
+      SELECT 1 FROM public.staff s WHERE s.id = assets.assigned_to AND s.business_id = assets.business_id
+    ))
+  );
+CREATE POLICY assets_authorized_update ON public.assets
+  FOR UPDATE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']))
+  WITH CHECK (
+    public.has_business_role(business_id, ARRAY['owner', 'admin'])
+    AND (branch_id IS NULL OR EXISTS (
+      SELECT 1 FROM public.branches b WHERE b.id = assets.branch_id AND b.business_id = assets.business_id
+    ))
+    AND (assigned_to IS NULL OR EXISTS (
+      SELECT 1 FROM public.staff s WHERE s.id = assets.assigned_to AND s.business_id = assets.business_id
+    ))
+  );
+CREATE POLICY assets_authorized_delete ON public.assets
+  FOR DELETE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+CREATE POLICY liabilities_authorized_select ON public.liabilities
+  FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+CREATE POLICY liabilities_authorized_insert ON public.liabilities
+  FOR INSERT TO authenticated
+  WITH CHECK (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+CREATE POLICY liabilities_authorized_update ON public.liabilities
+  FOR UPDATE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']))
+  WITH CHECK (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+CREATE POLICY liabilities_authorized_delete ON public.liabilities
+  FOR DELETE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+CREATE POLICY recurring_expenses_authorized_select ON public.recurring_expenses
+  FOR SELECT TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+CREATE POLICY recurring_expenses_authorized_insert ON public.recurring_expenses
+  FOR INSERT TO authenticated
+  WITH CHECK (public.has_business_role(business_id, ARRAY['owner', 'admin', 'manager']));
+CREATE POLICY recurring_expenses_authorized_update ON public.recurring_expenses
+  FOR UPDATE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']))
+  WITH CHECK (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+CREATE POLICY recurring_expenses_authorized_delete ON public.recurring_expenses
+  FOR DELETE TO authenticated
+  USING (public.has_business_role(business_id, ARRAY['owner', 'admin']));
+
+DO $verify_finance_policies$
+DECLARE v_table text; v_count integer; v_bad text;
+BEGIN
+  FOR v_table IN SELECT unnest(ARRAY['commissions', 'assets', 'liabilities', 'recurring_expenses'])
+  LOOP
+    SELECT count(*) INTO v_count FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = v_table
+      AND policyname LIKE v_table || '_authorized_%';
+    IF v_count <> 4 THEN RAISE EXCEPTION 'expected 4 command policies for %, found %', v_table, v_count; END IF;
+    SELECT string_agg(policyname || ' (' || cmd || ')', ', ') INTO v_bad
+    FROM pg_policies WHERE schemaname = 'public' AND tablename = v_table AND cmd = 'ALL';
+    IF v_bad IS NOT NULL THEN RAISE EXCEPTION 'broad FOR ALL policy remains on %: %', v_table, v_bad; END IF;
+  END LOOP;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+      AND tablename = 'commissions' AND policyname = 'commissions_own_select' AND cmd = 'SELECT'
+  ) THEN RAISE EXCEPTION 'staff own-commission read policy missing'; END IF;
+END
+$verify_finance_policies$;
+
 -- Fail the migration if a broad legacy policy survives or an expected command
 -- boundary is missing. The dedicated SQL suite repeats these checks after the
 -- complete migration chain.
