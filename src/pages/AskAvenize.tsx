@@ -451,8 +451,6 @@ export default function AskAvenize() {
 
   return (
     <div className="max-w-2xl mx-auto p-4 md:p-6 flex flex-col av-full-height av-full-height-app">
-      <BusinessMemoryPanel businessId={contextLoading ? null : businessId} />
-
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2 text-[var(--av-text)]">
@@ -473,6 +471,8 @@ export default function AskAvenize() {
           </button>
         ) : null}
       </div>
+
+      <BusinessMemoryPanel businessId={contextLoading ? null : businessId} />
 
       {pendingApprovals.length > 0 ? (
         <div className="mb-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-3">
