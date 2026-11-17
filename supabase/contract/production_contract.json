@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 646,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4459,7 +4459,7 @@
     {
       "kind": "function",
       "name": "acknowledge_incident",
-      "defined_in": "021_monitoring.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4520,6 +4520,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_product_id uuid, p_change int4, p_reason text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "ads_gate_require_business",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
       ]
     },
     {
@@ -4624,7 +4635,7 @@
     {
       "kind": "function",
       "name": "approve_time_off",
-      "defined_in": "018_time_tracking.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5307,7 +5318,7 @@
     {
       "kind": "function",
       "name": "check_api_key_usage",
-      "defined_in": "999_security_fixes.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5461,7 +5472,7 @@
     {
       "kind": "function",
       "name": "clear_active_role",
-      "defined_in": "20260818250000_multi_role_switching.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6026,7 +6037,7 @@
     {
       "kind": "function",
       "name": "create_portal_session",
-      "defined_in": "20261008211000_requisition_and_portal_tenant_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7851,7 +7862,7 @@
     {
       "kind": "function",
       "name": "has_business_role",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8104,7 +8115,7 @@
     {
       "kind": "function",
       "name": "is_business_member",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzz_redteam_resource_ownership_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8198,6 +8209,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_meeting_id uuid, p_guest_token text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "jwt_is_server_side_session",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9308,7 +9330,7 @@
     {
       "kind": "function",
       "name": "record_heartbeat",
-      "defined_in": "021_monitoring.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9595,7 +9617,7 @@
     {
       "kind": "function",
       "name": "resolve_incident",
-      "defined_in": "021_monitoring.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9673,7 +9695,7 @@
     {
       "kind": "function",
       "name": "resubmit_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10256,7 +10278,7 @@
     {
       "kind": "function",
       "name": "save_meeting_decisions",
-      "defined_in": "zzzzzzzz_internal_writer_reachability_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10454,7 +10476,7 @@
     {
       "kind": "function",
       "name": "send_email_notification",
-      "defined_in": "036_notifications_system.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10597,7 +10619,7 @@
     {
       "kind": "function",
       "name": "set_reporting_manager",
-      "defined_in": "20261008210000_reporting_manager_tenant_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10762,7 +10784,7 @@
     {
       "kind": "function",
       "name": "submit_requisition",
-      "defined_in": "017_requisitions_approvals.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11313,7 +11335,7 @@
     {
       "kind": "function",
       "name": "update_user_engagement",
-      "defined_in": "20260902084834_fix_update_user_engagement_rpc_call.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ads_gate_anon_invite_tenant_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11648,6 +11670,9 @@
     ],
     "adjust_inventory_stock": [
       "p_business_id uuid, p_product_id uuid, p_change int4, p_reason text"
+    ],
+    "ads_gate_require_business": [
+      "p_business_id uuid"
     ],
     "advance_action_step": [
       "p_run_id uuid, p_step text, p_note text, p_result jsonb"
@@ -12662,6 +12687,9 @@
     ],
     "join_meeting": [
       "p_meeting_id uuid, p_guest_token text"
+    ],
+    "jwt_is_server_side_session": [
+      ""
     ],
     "knowledge_concentration": [
       "p_business_id uuid"
