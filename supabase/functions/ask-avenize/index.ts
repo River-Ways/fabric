@@ -52,7 +52,7 @@ async function reason(q:string,ctx:Ctx,userClient:any){
   if ((entityMatch || bareName) && (entityMatch ? entityMatch[1].trim() : query).length >= 2) {
     const term = (entityMatch ? entityMatch[1] : query).trim()
     let found:any = null
-    try { const r = await userClient.rpc('business_search', { p_query: term, p_limit: 12 }); found = r.data } catch (error) { console.error('[ask-avenize/search]', error) }
+    try { const r = await userClient.rpc('business_search', { p_query: term, p_limit: 12, p_business_id: ctx.businessId }); found = r.data } catch (error) { console.error('[ask-avenize/search]', error) }
     const results:any[] = Array.isArray(found?.results) ? found.results : []
     if (found?.authorized === false) {
       return { intent:'entity', confidence:'low', sources:[], objects:[], answer:'I could not check your business records just now. Nothing was changed.' }
