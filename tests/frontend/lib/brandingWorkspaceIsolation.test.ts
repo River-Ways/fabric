@@ -32,6 +32,10 @@ describe('branding operations stay bound to their initiating workspace', () => {
   it('keeps tenant palette values outside the Avenize product token namespace', () => {
     expect(branding).toContain("root.style.setProperty('--av-tenant-primary', branding.primary_color)")
     expect(branding).toContain("root.style.setProperty('--av-tenant-accent', branding.accent_color)")
+    expect(branding).toContain("root.style.setProperty('--av-tenant-background', branding.background_color)")
+    expect(branding).toContain("root.style.setProperty('--av-tenant-surface', branding.surface_color)")
+    expect(branding).toContain("root.style.setProperty('--av-tenant-text', branding.text_color)")
+    expect(branding).toContain("root.style.setProperty('--av-tenant-dark-primary', branding.dark_primary_color)")
     expect(branding).toContain("root.style.setProperty('--av-primary', palette.primary)")
     expect(branding).toContain("root.style.setProperty('--av-accent', '#C6F36A')")
     expect(branding).not.toContain("root.style.setProperty('--av-primary', primary)")
