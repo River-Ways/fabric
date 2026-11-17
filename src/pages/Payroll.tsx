@@ -152,7 +152,7 @@ export default function PayrollPage() {
 
       const itemsWithNames = (data || []).map(item => ({
         ...item,
-        staff_name: item.staff?.full_name,
+        staff_name: item.staff?.[0]?.full_name,
       }))
 
       setSelectedItems(itemsWithNames)
