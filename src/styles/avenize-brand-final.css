@@ -219,3 +219,24 @@ body {
   :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) body,
   :root:not(.light):not([data-theme="light"]):not([data-color-scheme="light"]):not(.dark):not([data-theme="dark"]):not([data-color-scheme="dark"]) #root { background: var(--av-home-bg); color: var(--av-text); }
 }
+
+/* Preserve accessible action contrast when the lime accent becomes the dark-mode action surface. */
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .btn-filled,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .btn-primary,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) button.bg-blue-600,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) a.bg-blue-600,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .btn-gradient {
+  background: #C6F36A !important;
+  color: #171D20 !important;
+  border-color: #C6F36A !important;
+}
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .btn-filled:hover,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) .btn-primary:hover,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) button.bg-blue-600:hover,
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) a.bg-blue-600:hover {
+  background: #D5FA8D !important;
+  color: #171D20 !important;
+}
+:root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"]) :is(button,a,input,select,textarea):focus-visible {
+  outline-color: #C6F36A;
+}
