@@ -18,6 +18,8 @@ DECLARE
   v_removed UUID[] := ARRAY[]::UUID[];
   v_existing RECORD;
   v_participant_id UUID;
+  v_target_staff_id UUID;
+  v_existing_status TEXT;
 BEGIN
   IF cardinality(v_target_ids) <> (SELECT count(DISTINCT id) FROM unnest(v_target_ids) AS ids(id)) THEN
     RAISE EXCEPTION 'Duplicate meeting participants are not allowed';
@@ -82,27 +84,29 @@ BEGIN
     v_removed := array_append(v_removed, v_existing.staff_id);
   END LOOP;
 
-  FOR v_existing IN
+  FOR v_target_staff_id IN
     SELECT requested.staff_id
       FROM unnest(v_target_ids) AS requested(staff_id)
   LOOP
+    v_participant_id := NULL;
+    v_existing_status := NULL;
     SELECT mp.id, mp.status
-      INTO v_participant_id, v_existing.status
+      INTO v_participant_id, v_existing_status
       FROM public.meeting_participants mp
      WHERE mp.meeting_id = p_meeting_id
-       AND mp.staff_id = v_existing.staff_id
+       AND mp.staff_id = v_target_staff_id
      FOR UPDATE;
 
     IF v_participant_id IS NULL THEN
       INSERT INTO public.meeting_participants (meeting_id, staff_id, role, status, invited_at)
-      VALUES (p_meeting_id, v_existing.staff_id, 'participant', 'invited', NOW())
+      VALUES (p_meeting_id, v_target_staff_id, 'participant', 'invited', NOW())
       RETURNING id INTO v_participant_id;
 
       INSERT INTO public.meeting_participant_events (meeting_id, participant_id, event_type, metadata)
       VALUES (p_meeting_id, v_participant_id, 'invited',
               jsonb_build_object('source', 'meeting_editor'));
-      v_added := array_append(v_added, v_existing.staff_id);
-    ELSIF v_existing.status = 'removed' THEN
+      v_added := array_append(v_added, v_target_staff_id);
+    ELSIF v_existing_status = 'removed' THEN
       UPDATE public.meeting_participants
          SET status = 'invited', invited_at = NOW(), left_at = NULL, updated_at = NOW()
        WHERE id = v_participant_id;
@@ -110,7 +114,7 @@ BEGIN
       INSERT INTO public.meeting_participant_events (meeting_id, participant_id, event_type, metadata)
       VALUES (p_meeting_id, v_participant_id, 'invited',
               jsonb_build_object('source', 'meeting_editor', 'reinvited', true));
-      v_added := array_append(v_added, v_existing.staff_id);
+      v_added := array_append(v_added, v_target_staff_id);
     END IF;
   END LOOP;
 
