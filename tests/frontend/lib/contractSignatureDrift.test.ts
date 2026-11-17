@@ -121,3 +121,26 @@ describe('contract seed generation does not rewrite migration history', () => {
     expect(gen).not.toContain('SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"')
   })
 })
+
+
+describe('contract integrity seed refresh preserves current enforcement metadata', () => {
+  it('updates severity, repair policy and descriptive fields when a contract rule already exists', () => {
+    const expected = [
+      'name = excluded.name',
+      'description = excluded.description',
+      'severity = excluded.severity',
+      'auto_repair = excluded.auto_repair',
+      'repair_action = excluded.repair_action',
+      'contract = excluded.contract',
+      "contract_status = \'registered\'",
+    ]
+    const generator = readFileSync(resolve(root, 'scripts/generate_contract_manifest.py'), 'utf8')
+    const seed = readFileSync(resolve(root, 'supabase/contract/contract_integrity_seed.sql'), 'utf8')
+    const migration = readFileSync(resolve(root, 'supabase/migrations/20261111100000_contract_integrity_seed_refresh.sql'), 'utf8')
+    for (const field of expected) {
+      expect(generator).toContain(field)
+      expect(seed).toContain(field)
+      expect(migration).toContain(field)
+    }
+  })
+})
