@@ -1,0 +1,162 @@
+{
+  "run_id": "automation-b-20261117T0631Z",
+  "timestamp": "2026-11-17T06:42:00Z",
+  "stage": "Automation B - autonomous repair loop (DEDUP_VERIFY)",
+  "issue": 614,
+  "mode": "DEDUP_VERIFY",
+  "repository": "akinsify00511-cpu/fabric",
+  "candidate_sha": "ac47415d0a2173cb35f27fc6c0da735d28c5ee85",
+  "candidate_sha_source": "git rev-parse HEAD after `git clone --depth 1` of main (SETUP)",
+  "verified_artifact": {
+    "pr": 617,
+    "pr_title": "fix(convergence): make plan provenance independently reproducible (#614)",
+    "pr_state": "open",
+    "pr_draft": true,
+    "pr_base": "release/pre-ads-combined",
+    "pr_head_branch": "fix/issue-614-convergence-provenance",
+    "pr_head_sha": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+    "pr_head_tree_sha": "2a1227674534c61e43f640a6634a0cb1c19fc26e",
+    "merge_base_with_release_pre_ads_combined": "84c6783086f253545c71db93bc047f7fafb16b84",
+    "pr_mergeable": true,
+    "pr_mergeable_state": "unstable"
+  },
+  "tool_versions": {
+    "git": "2.47.3",
+    "python": "3.13.15",
+    "node": "v24.22.2"
+  },
+  "deduplication": {
+    "method": "GET /repos/{repo}/pulls?state=open&per_page=100 + GET /repos/{repo}/branches?per_page=100, searched every PR title/body/head-branch for '614' and for 'provenance'/'convergence_plan'.",
+    "finding": "Open draft PR #617 already implements issue #614. Per the dedup rule, verified it instead of writing a competing fix.",
+    "competing_fix_written": false,
+    "new_branch_created": false,
+    "new_pr_created": false
+  },
+  "commands": [
+    {
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit": 0,
+      "result": "guards passed: 52 | failed: 0",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 scripts/test_convergence_provenance_controls.py",
+      "exit": 0,
+      "result": "PASS=8 FAIL=0 (positive control + 7 mutations: tampered finding, absent artifact, swapped/placeholder project, stale candidate, dropped security repair, changed migration hash, changed contract manifest)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 scripts/validate_convergence_plan.py",
+      "exit": 0,
+      "result": "approval re-derived from the committed probe artifact; prints the 32-migration reviewed set",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 scripts/check_convergence_order_dependencies.py",
+      "exit": 0,
+      "result": "order-dependency preflight passes on the committed plan",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 scripts/verify_convergence_reproducible.py  # full-history checkout at PR head",
+      "exit": 0,
+      "result": "artifact self-hash OK (917c104b73879184...); plan reproduces byte-identically (32 migrations); approval bound to artifact 917c104b73879184... and tree 922a9ce454fe; RESULT: REPRODUCIBLE",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 scripts/reconstruct_convergence_reports.py",
+      "exit": 20,
+      "result": "retired to an explicit refusal - the circular plan->report->plan path no longer exists",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "python3 -m unittest discover -s tests -p 'test_*.py'",
+      "exit": 0,
+      "result": "Ran 83 tests - OK",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "command": "git clone --depth 1 --branch fix/issue-614-convergence-provenance <repo> /tmp/shallow614 && python3 scripts/verify_convergence_reproducible.py",
+      "exit": 13,
+      "result": "FAIL: planner refused on the committed artifact; REFUSED (provenance): probe artifact names commit 085570a8d912..., which is not in this repository's history. Reproduces issue #689 (GAP-D) on the charter's own `git clone --depth 1` SETUP.",
+      "class": "TEST-CONFIRMED",
+      "note": "Environment/history problem reported with a provenance exit code (13). Documented as open issue #689."
+    },
+    {
+      "command": "git merge-base --is-ancestor 085570a8d912e8736571eb35b0db75b8cf51d274 <ref>",
+      "exit": 0,
+      "result": "candidate 085570a8 reachable from PR head + verify-614; NOT an ancestor of origin/release/pre-ads-combined nor origin/main. Confirms issue #635 (GAP-C): squash-merge would make the candidate unreachable and the gate would refuse post-merge.",
+      "class": "TEST-CONFIRMED",
+      "note": "Documented as open issue #635. Not repaired - every candidate repair changes the provenance contract (human scope decision)."
+    },
+    {
+      "command": "python3 -c '<check SECURITY_CRITICAL_REPAIRS membership in convergence_plan.json reviewed_apply_set>'",
+      "exit": 0,
+      "result": "all 6 security-critical repairs present by name in the 32-migration reviewed set; none dropped",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "command": "grep -rn 'python3 scripts/(validate_convergence_plan|check_convergence_order_dependencies)' .github/workflows/",
+      "exit": 1,
+      "result": "No workflow RUN step names these two scripts directly. They ARE executed transitively: the convergence-plan-guards job (schema-drift.yml) runs `bash scripts/test_convergence_guards.sh`, which invokes check_convergence_order_dependencies.py (lines 508/522/536/551/555/568/571) and copies+imports validate_convergence_plan.py (lines 71/83/115/445). The real committed plan is also validated directly by `python3 scripts/validate_convergence_plan.py`? NO - only fixtures are exercised in CI; the committed plan is validated transitively and by verify_convergence_reproducible.py (which regenerates and compares the plan).",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "command": "GET /actions/runs/40215887002/jobs",
+      "exit": 0,
+      "result": "all 9 jobs on the PR head report runner_id=0, runner_name='', steps=0, conclusion=failure - the runner-never-allocated signature. CI is INFRASTRUCTURE-BLOCKED, never PASS.",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "command": "pg_isready / psql -c 'select 1'",
+      "exit": null,
+      "result": "BLOCKED (no database in sandbox) - not attempted per environment contract. All tests/database/*.sql suites, the DB-backed second-apply replay and the RLS attack suite are BLOCKED here.",
+      "class": "UNRESOLVED"
+    }
+  ],
+  "closure_criteria_assessment": {
+    "1_capture_live_probe_as_immutable_artifact": "MET (full-history) - supabase/contract/probe_artifact.json is committed (not gitignored), carries project_ref, candidate_sha, candidate_tree_sha, captured_at, typed results and a self SHA-256. SOURCE-CONFIRMED.",
+    "2_plan_from_captured_artifact_only": "MET - plan_migration_convergence.py derives only from the artifact; reconstruct_convergence_reports.py retired (exit 20). TEST-CONFIRMED.",
+    "3_bind_approval_to_exact_inputs": "MET - assert_approval_current compares candidate_sha, candidate_tree_sha, probe_artifact_sha256, contract_manifest_sha256, reviewed_apply_set and migration_sha256. TEST-CONFIRMED (controls 3/6/7).",
+    "4_fail_closed_on_absent_provenance": "MET - distinct exits 11-15; absent artifact -> 11 (control 2). TEST-CONFIRMED.",
+    "5_adversarial_regression_controls": "MET - 7 mutation controls + 1 positive, PASS=8 FAIL=0. TEST-CONFIRMED.",
+    "6_independent_reproducibility": "MET on a full-history second checkout (exit 0, byte-identical 32 migrations). GAP: on a `--depth 1` clone it exits 13 and misreports an environment problem as a provenance failure (issue #689, GAP-D).",
+    "7_rerun_review_and_isolated_rehearsal": "NOT VERIFIED HERE - requires a disposable Postgres; BLOCKED (no database in sandbox). Not reported as a pass."
+  },
+  "gaps_still_open": [
+    {
+      "issue": 689,
+      "name": "GAP-D",
+      "severity": "P1",
+      "summary": "verify_convergence_reproducible.py exits 13 on a shallow checkout (the charter's own SETUP) and misreports it as a provenance failure.",
+      "reproduced": true,
+      "repaired": false,
+      "why_not_repaired": "Every candidate repair touches the provenance contract / a fail-closed control; reserved for human review. Documented in open issue #689."
+    },
+    {
+      "issue": 635,
+      "name": "GAP-C",
+      "severity": "P0",
+      "summary": "candidate binding does not survive the repo's squash-merge convention: candidate 085570a8 is unreachable from release/pre-ads-combined and main, so the gate would refuse post-merge.",
+      "reproduced": true,
+      "repaired": false,
+      "why_not_repaired": "Candidate repairs change the provenance contract (bind to tree(HEAD), plumb allow_older, re-probe, or pin merge method); reserved for human review. Documented in open issue #635."
+    }
+  ],
+  "verdict": "PR_617_VERIFIED_FOR_ISSUE_614__COMPLETE_FOR_DEFECT_ON_FULL_HISTORY__GAPS_C_AND_D_OPEN__NO_COMPETING_FIX__NO_MERGE",
+  "claims_not_verified": [
+    "CI execution of convergence-plan-guards: INFRASTRUCTURE-BLOCKED (runner_id=0, zero steps) - never PASS.",
+    "Closure criterion 7 (exact-candidate review + isolated rehearsal): BLOCKED (no database in sandbox).",
+    "The committed plan is not validated by a direct `python3 scripts/validate_convergence_plan.py` CI step; it is exercised transitively via the guard harness and by verify_convergence_reproducible.py."
+  ],
+  "safety": {
+    "production_writes": false,
+    "migration_application": false,
+    "production_deployment": false,
+    "real_money_payment": false,
+    "production_credentials_read": false,
+    "pr_merged": false,
+    "competing_pr_opened": false
+  },
+  "elapsed_seconds_at_write": 637
+}

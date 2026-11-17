@@ -1,13 +1,19 @@
 {
  "issue": 614,
+ "status": "completed",
  "run_id": "automation-b-20261117T0631Z",
- "status": "in_progress",
  "claimed_at": "2026-11-17T06:33:00Z",
+ "completed_at": "2026-11-17T06:45:00Z",
  "mode": "DEDUP_VERIFY",
  "branch": "verification-only",
  "base": "release/pre-ads-combined",
  "pr": 617,
- "note": "Open draft PR #617 already implements #614 (base release/pre-ads-combined). Per dedup rule: verify, do not compete. Prior runs 2026-11-10 and 2026-11-15 both completed; this run re-verifies at the current PR head and checks GAP-C (#635) and GAP-D (#689).",
- "prior_latest_run_id": "automation-b-20261115T0631Z",
- "prior_latest_verdict": "PR_617_VERIFIED_FOR_ISSUE_614__COMPLETE_FOR_DEFECT_ON_FULL_HISTORY__NO_COMPETING_FIX__NO_MERGE"
+ "pr_head_verified": "d0a7bc047bec96aa2d80c8eb832aa8ddfec810b6",
+ "pr_head_tree_sha": "2a1227674534c61e43f640a6634a0cb1c19fc26e",
+ "verdict": "PR_617_VERIFIED_FOR_ISSUE_614__COMPLETE_FOR_DEFECT_ON_FULL_HISTORY__GAPS_C_AND_D_OPEN__NO_COMPETING_FIX__NO_MERGE",
+ "note": "Open draft PR #617 already implements #614 (base release/pre-ads-combined); per the dedup rule, verified not competed. TEST-CONFIRMED at head d0a7bc04 on a full-history checkout: guards 52/0, provenance controls 8/8, validator exit 0, order-dependency preflight exit 0, reproducibility exit 0 (byte-identical 32 migrations), reconstruct retired (exit 20), 83 unit tests OK. All 6 security-critical repairs present by name. PR strengthens CI wiring (adds reproducibility + controls steps and fetch-depth: 0); no assertion removed, no test deleted. GAP-D (#689) reproduced: verify_convergence_reproducible.py exits 13 on a --depth 1 clone (the charter's own SETUP) and misreports a missing-history environment problem as a provenance failure. GAP-C (#635) reproduced: candidate 085570a8 is not an ancestor of release/pre-ads-combined or main, so a squash merge would make it unreachable. Neither gap repaired (both touch the provenance contract = human scope decision). CI is wired but infra-BLOCKED (runner_id=0, zero steps = never PASS). Criterion 7 (isolated rehearsal) BLOCKED (no database). No production contact. No merge.",
+ "new_issues": [689, 635],
+ "evidence_path": ".artifacts/repair-runs/automation-b-20261117T0631Z-issue-614-verify-617.json",
+ "verification_comment": "https://github.com/akinsify00511-cpu/fabric/pull/617#issuecomment-6940862350",
+ "prior_latest_run_id": "automation-b-20261115T0631Z"
 }
