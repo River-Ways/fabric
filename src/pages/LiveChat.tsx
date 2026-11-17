@@ -179,6 +179,7 @@ export default function LiveChatPage() {
   }
 
   async function fetchMessages(conversationId: string) {
+    if (!businessId) return
     const requestWorkspace = workspaceKeyRef.current
     const requestBusiness = businessId
     try {
