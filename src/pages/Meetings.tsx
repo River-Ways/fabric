@@ -36,7 +36,7 @@ export default function Meetings(){
   const requestedBusinessId=businessId
   const contextGeneration=businessContextRef.current.generation
   if(!requestedBusinessId||m.business_id!==requestedBusinessId)return
-  const {data:participantRows,error:participantError}=await supabase.from('meeting_participants').select('staff_id').eq('meeting_id',m.id).neq('status','removed').not('staff_id','is',null)
+  const {data:participantRows,error:participantError}=await supabase.from('meeting_participants').select('staff_id').eq('meeting_id',m.id).in('status',['invited','joined']).not('staff_id','is',null)
   if(!isBusinessContextCurrent(businessContextRef,requestedBusinessId,contextGeneration))return
   if(participantError){showToast('Could not load the meeting attendee roster. Try again.','error');return}
   const participantIds=(participantRows||[]).map((row:any)=>row.staff_id).filter(Boolean)
@@ -137,7 +137,7 @@ export default function Meetings(){
   const contextGeneration=businessContextRef.current.generation
   const mutationBusinessId=businessId
   if(!mutationBusinessId||m.business_id!==mutationBusinessId)return
-  const {data:participantRows,error:rosterError}=await supabase.from('meeting_participants').select('staff_id').eq('meeting_id',m.id).neq('status','removed').not('staff_id','is',null)
+  const {data:participantRows,error:rosterError}=await supabase.from('meeting_participants').select('staff_id').eq('meeting_id',m.id).in('status',['invited','joined']).not('staff_id','is',null)
   if(!isBusinessContextCurrent(businessContextRef,mutationBusinessId,contextGeneration))return
   if(rosterError){showToast('Could not load the current meeting roster. Try again.','error');return}
   const recipientIds=[...new Set((participantRows||[]).map((row:any)=>row.staff_id).filter((id:any):id is string=>typeof id==='string'&&id.length>0))]
