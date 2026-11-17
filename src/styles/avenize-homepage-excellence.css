@@ -338,10 +338,10 @@
 .av-home-nav__login { padding: 0 14px; font-size: 12px; color: #4c5259; }
 .av-home-nav__cta {
   align-self: center; min-height: 42px; margin: 0 0 0 4px; padding: 0 16px;
-  border-radius: 10px; background: var(--av-primary, #171D20);
+  border-radius: 10px; background: #C6F36A; color: #171D20;
   font-size: 12px; font-weight: 700; letter-spacing: 0;
 }
-.av-home-nav__cta:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(17,24,39,.12); }
+.av-home-nav__cta:hover { background: #D5FA8D; color: #171D20; transform: translateY(-1px); box-shadow: 0 8px 18px rgba(17,24,39,.12); }
 .av-home-hero {
   min-height: min(820px, 100svh);
   padding-top: 128px; padding-bottom: 64px;
@@ -367,8 +367,8 @@
   min-height: 48px; padding: 0 17px; border-radius: 10px;
   font-size: 13px; font-weight: 650;
 }
-.av-home-primary { background: var(--av-primary, #171D20); box-shadow: none; }
-.av-home-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(17,24,39,.12); }
+.av-home-primary { background: #C6F36A; color: #171D20; box-shadow: none; }
+.av-home-primary:hover { background: #D5FA8D; color: #171D20; transform: translateY(-1px); box-shadow: 0 8px 22px rgba(17,24,39,.12); }
 .av-home-secondary { background: rgba(255,255,255,.7); border-color: rgba(17,24,39,.14); }
 .av-home-secondary:hover { transform: translateY(-1px); }
 .av-home-proof { gap: 16px; margin-top: 18px; font-size: 12px; color: #6c7278; }
@@ -661,10 +661,11 @@
 .av-home-actions { margin-top: 26px; }
 .av-home-primary {
   border-radius: 10px;
-  background: #26372b;
-  box-shadow: 0 5px 14px rgba(38, 55, 43, .12);
+  background: #C6F36A;
+  color: #171D20;
+  box-shadow: 0 5px 14px rgba(23, 29, 32, .10);
 }
-.av-home-primary:hover { background: #344a39; box-shadow: 0 8px 18px rgba(38, 55, 43, .15); }
+.av-home-primary:hover { background: #D5FA8D; color: #171D20; box-shadow: 0 8px 18px rgba(23, 29, 32, .15); }
 .av-home-secondary { border-radius: 10px; background: rgba(255,255,255,.72); }
 .av-home-proof { font-size: 12px; color: #646d64; }
 .av-business-stage { min-height: 500px; }
