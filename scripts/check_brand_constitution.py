@@ -80,6 +80,8 @@ def main() -> int:
     index_css = read("src/index.css")
     landing = read("src/pages/LandingCanonical.tsx")
     login_page = read("src/pages/Login.tsx")
+    branding_context = read("src/lib/BrandingContext.tsx")
+    branding_settings = read("src/pages/BrandingSettings.tsx")
     discovery_css = read("public/discovery.css")
     homepage_css = read("src/styles/avenize-homepage-excellence.css")
     css_entry = read("src/styles/avenize.css")
@@ -147,6 +149,24 @@ def main() -> int:
     for retired in ("#2A5DB0", "rgba(66, 133, 244", "#F8F9FA", "#202124", "#5F6368", "#E8EAED"):
         if retired.lower() in login_page.lower():
             fail(f"retired hardcoded auth surface token remains: {retired}", failures)
+
+    for fragment in (
+        "primary: '#171D20'",
+        "actionText: '#FFFFFF'",
+        "primary: '#C6F36A'",
+        "actionText: '#171D20'",
+        "root.dataset.theme = branding.theme_mode",
+        "root.classList.toggle('dark', dark)",
+        "--av-tenant-primary",
+        "root.style.setProperty('--av-accent', '#C6F36A')",
+    ):
+        if fragment not in branding_context:
+            fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
+    if "Inter'" in branding_settings or "Poppins" in branding_settings or "Roboto" in branding_settings:
+        fail("branding settings must not offer non-canonical product typefaces", failures)
+    for mode in ("value: 'light'", "value: 'dark'", "value: 'system'"):
+        if mode not in branding_settings:
+            fail(f"branding settings must expose explicit and system theme mode: {mode}", failures)
     if 'name="theme-color" content="#171D20"' not in index_html:
         fail("index.html theme-color must use canonical Obsidian", failures)
     if '<p className="av-home-kicker">The Avenue for Business</p>' not in landing:
