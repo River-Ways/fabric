@@ -133,3 +133,31 @@ describe('Leave decisions commit request state and balance atomically', () => {
     expect(atomicLeaveDecision).toContain('decide_leave_request(uuid, text, text)')
   })
 })
+
+const leaveDecisionFailClosed = readFileSync(
+  resolve(root, 'supabase/migrations/20261117203000_leave_decision_fail_closed.sql'),
+  'utf8',
+)
+
+describe('leave decision authorization fails closed for NULL values', () => {
+  it('rejects a NULL role rather than allowing SQL UNKNOWN through the IF', () => {
+    expect(leaveDecisionFailClosed).toContain("COALESCE(v_actor.role, '') NOT IN ('owner', 'admin', 'manager')")
+  })
+
+  it('rejects a NULL decision instead of falling through to the rejection branch', () => {
+    expect(leaveDecisionFailClosed).toContain("p_decision IS NULL OR p_decision NOT IN ('approve', 'reject')")
+  })
+
+  it('treats NULL balance counters as zero before approving or decrementing', () => {
+    expect(leaveDecisionFailClosed).toContain('COALESCE(v_balance.used_days, 0) + v_request.total_days')
+    expect(leaveDecisionFailClosed).toContain('COALESCE(v_balance.total_days, 0)')
+    expect(leaveDecisionFailClosed).toContain('GREATEST(COALESCE(pending_days, 0) - v_request.total_days, 0)')
+  })
+
+  it('preserves the atomic lock and tenant checks', () => {
+    expect(leaveDecisionFailClosed).toContain('FOR UPDATE')
+    expect(leaveDecisionFailClosed).toContain('v_request.business_id IS DISTINCT FROM v_actor.business_id')
+    expect(leaveDecisionFailClosed).toContain('UPDATE public.leave_balances')
+    expect(leaveDecisionFailClosed).toContain('UPDATE public.leave_requests')
+  })
+})
