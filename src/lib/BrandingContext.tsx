@@ -67,62 +67,65 @@ function contrastTextColor(color: string): string {
 
 function setThemeVariables(branding: Branding) {
   const root = document.documentElement
-  const dark = branding.theme_mode === 'dark' || (branding.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  const primary = dark ? branding.dark_primary_color : branding.primary_color
-  const accent = dark ? branding.dark_accent_color : branding.accent_color
-  const bg = dark ? branding.dark_background_color : branding.background_color
-  const surface = dark ? branding.dark_surface_color : branding.surface_color
-  const text = dark ? branding.dark_text_color : branding.text_color
-  const secondary = `color-mix(in srgb, ${text} 72%, transparent)`
-  const muted = `color-mix(in srgb, ${text} 52%, transparent)`
-  const border = `color-mix(in srgb, ${text} 20%, transparent)`
-  const onPrimary = contrastTextColor(primary)
+  const dark = branding.theme_mode === 'dark' ||
+    (branding.theme_mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
-  // Canonical semantic tokens consumed by the public and authenticated surfaces.
-  root.style.setProperty('--av-primary', primary)
-  root.style.setProperty('--av-primary-hover', primary)
-  root.style.setProperty('--av-primary-active', primary)
-  root.style.setProperty('--av-primary-soft', `color-mix(in srgb, ${primary} 18%, transparent)`)
-  root.style.setProperty('--av-primary-subtle', `color-mix(in srgb, ${primary} 8%, transparent)`)
-  root.style.setProperty('--av-accent', accent)
-  root.style.setProperty('--av-accent-soft', `color-mix(in srgb, ${accent} 18%, transparent)`)
-  root.style.setProperty('--av-bg', bg)
-  root.style.setProperty('--av-background', bg)
-  root.style.setProperty('--av-home-bg', bg)
-  root.style.setProperty('--av-surface', surface)
-  root.style.setProperty('--av-surface-2', bg)
-  root.style.setProperty('--av-surface-3', `color-mix(in srgb, ${surface} 82%, ${bg})`)
-  root.style.setProperty('--av-surface-elevated', surface)
-  root.style.setProperty('--av-glass-bg', surface)
-  root.style.setProperty('--av-glass-bg-strong', surface)
-  root.style.setProperty('--av-glass-border', border)
-  root.style.setProperty('--av-text', text)
-  root.style.setProperty('--av-text-primary', text)
-  root.style.setProperty('--av-text-secondary', secondary)
-  root.style.setProperty('--av-text-muted', muted)
-  root.style.setProperty('--av-text-disabled', `color-mix(in srgb, ${text} 36%, transparent)`)
-  root.style.setProperty('--av-border', border)
-  root.style.setProperty('--av-border-strong', `color-mix(in srgb, ${text} 32%, transparent)`)
-  root.style.setProperty('--av-on-primary', onPrimary)
-  root.style.setProperty('--av-primary-contrast', onPrimary)
+  // Tenant colours remain available for explicitly branded exports and
+  // customer-facing assets; they must never replace Avenize's product identity.
+  root.style.setProperty('--av-tenant-primary', branding.primary_color)
+  root.style.setProperty('--av-tenant-accent', branding.accent_color)
 
-  // Stable aliases let scoped app styles consume the selected theme without
-  // redeclaring a token in terms of itself.
-  root.style.setProperty('--avenize-primary', primary)
-  root.style.setProperty('--avenize-accent', accent)
-  root.style.setProperty('--avenize-bg', bg)
-  root.style.setProperty('--avenize-background', bg)
-  root.style.setProperty('--avenize-surface', surface)
-  root.style.setProperty('--avenize-offwhite', bg)
-  root.style.setProperty('--avenize-accent-start', primary)
-  root.style.setProperty('--avenize-accent-end', accent)
-  root.style.setProperty('--avenize-text', text)
-  root.style.setProperty('--avenize-on-primary', onPrimary)
+  // Canonical product tokens are invariant across tenant branding choices.
+  const palette = dark ? {
+    primary: '#C6F36A', primaryHover: '#D5FA8D', primaryActive: '#B8E95A',
+    actionText: '#171D20', primarySoft: 'rgba(198,243,106,.14)',
+    surface: '#171D20', surface2: '#20282B', surface3: '#2A3437',
+    surfaceElevated: '#20282B', background: '#111719',
+    text: '#F4F6F1', textSecondary: '#D2D9D2', textMuted: '#A7B1AA',
+    textDisabled: '#77827B', border: '#354044', borderStrong: '#52605A',
+  } : {
+    primary: '#171D20', primaryHover: '#101416', primaryActive: '#101416',
+    actionText: '#FFFFFF', primarySoft: 'rgba(23,29,32,.08)',
+    surface: '#FFFFFF', surface2: '#F4F6F1', surface3: '#E7EBE2',
+    surfaceElevated: '#FFFFFF', background: '#F4F6F1',
+    text: '#171D20', textSecondary: '#454D4D', textMuted: '#68716C',
+    textDisabled: '#A1A1AA', border: '#E7EBE2', borderStrong: '#C7D0C3',
+  }
+
+  root.style.setProperty('--av-primary', palette.primary)
+  root.style.setProperty('--av-primary-hover', palette.primaryHover)
+  root.style.setProperty('--av-primary-active', palette.primaryActive)
+  root.style.setProperty('--av-primary-soft', palette.primarySoft)
+  root.style.setProperty('--av-primary-soft-hover', dark ? 'rgba(198,243,106,.12)' : 'rgba(23,29,32,.12)')
+  root.style.setProperty('--av-primary-subtle', dark ? 'rgba(198,243,106,.08)' : 'rgba(23,29,32,.04)')
+  root.style.setProperty('--av-action-text', palette.actionText)
+  root.style.setProperty('--av-accent', '#C6F36A')
+  root.style.setProperty('--av-accent-soft', 'rgba(198,243,106,.18)')
+  root.style.setProperty('--av-surface', palette.surface)
+  root.style.setProperty('--av-surface-2', palette.surface2)
+  root.style.setProperty('--av-surface-3', palette.surface3)
+  root.style.setProperty('--av-surface-muted', palette.surface2)
+  root.style.setProperty('--av-surface-elevated', palette.surfaceElevated)
+  root.style.setProperty('--av-home-bg', palette.background)
+  root.style.setProperty('--av-bg', palette.background)
+  root.style.setProperty('--av-background', palette.background)
+  root.style.setProperty('--av-text', palette.text)
+  root.style.setProperty('--av-text-primary', palette.text)
+  root.style.setProperty('--av-text-secondary', palette.textSecondary)
+  root.style.setProperty('--av-text-muted', palette.textMuted)
+  root.style.setProperty('--av-text-disabled', palette.textDisabled)
+  root.style.setProperty('--av-border', palette.border)
+  root.style.setProperty('--av-border-strong', palette.borderStrong)
+  root.style.setProperty('--av-gradient', 'none')
+  root.style.setProperty('--av-atmosphere', 'none')
+  root.style.setProperty('--av-font-sans', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
+  root.style.setProperty('--av-font-numeric', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
+  root.style.setProperty('--av-font-family', '"Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif')
 
   if (branding.border_radius) root.style.setProperty('--av-radius-md', { none: '0px', sm: '0.375rem', md: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem' }[branding.border_radius])
-  if (branding.font_family && branding.font_family !== 'default') root.style.setProperty('--av-font-family', branding.font_family)
-  else root.style.removeProperty('--av-font-family')
+
   root.dataset.brandTheme = branding.theme_mode
+  root.dataset.theme = branding.theme_mode
   root.classList.toggle('dark', dark)
 }
 
