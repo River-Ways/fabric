@@ -908,24 +908,51 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
     e.preventDefault()
     if (!file) { showToast('Choose a file to upload.', 'error'); return }
     setUploading(true)
-    const ext = file.name.split('.').pop()
-    const path = `${businessId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
-    const { error: upErr } = await supabase.storage.from('documents').upload(path, file, { cacheControl: '3600' })
-    if (upErr) { showToast('Upload failed.', 'error'); setUploading(false); return }
-    // The bucket is private, so a public URL would 404 and would also leak an
-    // object path. Store the path and mint a short-lived signed URL on read.
+    const allowedMimeTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+    if (file.size > 10 * 1024 * 1024 || !allowedMimeTypes.has(file.type)) {
+      showToast('Use a PDF, JPG, PNG, or WebP file up to 10MB.', 'error')
+      setUploading(false)
+      return
+    }
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'file'
+    const path = `${businessId}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+    const { data: documentRow, error: documentError } = await supabase.from('documents').insert({
+      business_id: businessId,
+      name: file.name,
+      type: ext,
+      size: file.size,
+      url: path,
+      mime_type: file.type,
+      category: 'operations',
+    }).select('id').single()
+    if (documentError || !documentRow) {
+      showToast('Could not prepare the document security scan.', 'error')
+      setUploading(false)
+      return
+    }
+    const { error: upErr } = await supabase.storage.from('documents').upload(path, file, { contentType: file.type, upsert: false })
+    if (upErr) {
+      await supabase.from('documents').delete().eq('id', documentRow.id).eq('business_id', businessId)
+      showToast('Upload failed.', 'error')
+      setUploading(false)
+      return
+    }
+    // company_documents is the business-facing index; documents is the
+    // canonical malware-scan ledger for the private storage object.
     const { error } = await supabase.from('company_documents').insert({
       title: form.title,
       document_type: form.document_type,
-      description: form.description,
-      version: form.version,
       file_url: path,
-      file_size: file.size,
-      mime_type: file.type,
+      status: 'active',
       business_id: businessId,
     })
     setUploading(false)
-    if (error) { showToast('Could not save the document record.', 'error'); return }
+    if (error) {
+      await supabase.storage.from('documents').remove([path])
+      await supabase.from('documents').delete().eq('id', documentRow.id).eq('business_id', businessId)
+      showToast('Could not save the document record.', 'error')
+      return
+    }
     showToast('Document uploaded!', 'success')
     setShowForm(false)
     setForm({ title: '', document_type: 'policy', description: '', version: '1.0' })
