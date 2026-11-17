@@ -55,7 +55,7 @@ interface PendingApproval {
 
 export default function LeaveManagementPage() {
   const { staff } = useAuth()
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const canApprove = staff?.role === 'owner' || staff?.role === 'admin' || staff?.role === 'manager'
   const { showToast } = useToast()
   const [balances, setBalances] = useState<LeaveBalance[]>([])
   const [requests, setRequests] = useState<LeaveRequest[]>([])
@@ -128,7 +128,7 @@ export default function LeaveManagementPage() {
       setRequests(requestsWithTypes)
 
       // Load pending approvals (for managers/admins)
-      if (isAdmin) {
+      if (canApprove) {
         const { data: allRequests, error: approvalsError } = await supabase
           .from('leave_requests')
           .select('*, staff:staff(full_name, email, avatar_url)')
@@ -261,7 +261,7 @@ export default function LeaveManagementPage() {
       </div>
 
       {/* Tabs */}
-      {isAdmin && (
+      {canApprove && (
         <div className="flex gap-2 mb-6">
           {[
             { key: 'my', label: 'My Requests' },
@@ -284,7 +284,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* My Requests Tab */}
-      {(tab === 'my' || !isAdmin) && (
+      {(tab === 'my' || !canApprove) && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">My Leave Requests</h2>
@@ -348,7 +348,7 @@ export default function LeaveManagementPage() {
       )}
 
       {/* Approvals Tab (Admin only) */}
-      {tab === 'approvals' && isAdmin && (
+      {tab === 'approvals' && canApprove && (
         <div className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
           <div className="p-4 border-b border-black/[0.06]">
             <h2 className="font-semibold">Pending Approvals</h2>
