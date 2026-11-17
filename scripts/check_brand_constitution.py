@@ -79,6 +79,8 @@ def main() -> int:
     main_ts = read("src/main.tsx")
     index_css = read("src/index.css")
     landing = read("src/pages/LandingCanonical.tsx")
+    login_page = read("src/pages/Login.tsx")
+    discovery_css = read("public/discovery.css")
     homepage_css = read("src/styles/avenize-homepage-excellence.css")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
@@ -120,6 +122,31 @@ def main() -> int:
             fail(f"public metadata is missing canonical brand title: {fragment}", failures)
     if "<title>Avenize — The Avenue for Business</title>" not in marketing_html:
         fail("the static marketing surface must use the canonical brand title", failures)
+
+    for fragment in (
+        "--accent: #C6F36A",
+        ".home-nav-cta",
+        "background: #C6F36A !important",
+        "color: #171D20 !important",
+        'font-family: "Hanken Grotesk Variable"',
+        'font-family: "Hanken Grotesk Variable";',
+        "hanken-grotesk-latin-wght-normal-CaVRRdDk.woff2",
+        "--av-static-accent: #171D20",
+    ):
+        if fragment not in discovery_css:
+            fail(f"static marketing runtime is missing v4 brand rule: {fragment}", failures)
+    for fragment in (
+        "surface: 'var(--av-home-bg)'",
+        "surface2: 'var(--av-surface-2)'",
+        "text: 'var(--av-text)'",
+        "border: 'var(--av-border)'",
+        "color: 'var(--av-action-text, #FFFFFF)'",
+    ):
+        if fragment not in login_page:
+            fail(f"login surface is not bound to the shared theme token: {fragment}", failures)
+    for retired in ("#2A5DB0", "rgba(66, 133, 244", "#F8F9FA", "#202124", "#5F6368", "#E8EAED"):
+        if retired.lower() in login_page.lower():
+            fail(f"retired hardcoded auth surface token remains: {retired}", failures)
     if 'name="theme-color" content="#171D20"' not in index_html:
         fail("index.html theme-color must use canonical Obsidian", failures)
     if '<p className="av-home-kicker">The Avenue for Business</p>' not in landing:
@@ -133,6 +160,7 @@ def main() -> int:
 
     required_css_fragments = [
         "--av-primary: #171D20",
+        "--av-action-text: #FFFFFF",
         "--av-accent: #C6F36A",
         "--av-surface: #FFFFFF",
         "--av-surface-2: #F4F6F1",
@@ -152,6 +180,7 @@ def main() -> int:
         '--av-surface-2: #20282B',
         '--av-text: #F4F6F1',
         '--av-primary: #C6F36A',
+        '--av-action-text: #171D20',
         'prefers-color-scheme: dark',
         'background: #C6F36A !important',
         'color: #171D20 !important',
