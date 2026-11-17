@@ -145,20 +145,20 @@ describe('Meetings reads stay isolated across business workspace switches', () =
   it('ignores a meeting list response after a newer workspace load starts', () => {
     expect(meetingsSource).toContain('const loadRequestId=useRef(0)')
     expect(meetingsSource).toContain('const requestId=++loadRequestId.current')
-    expect(meetingsSource).toContain('requestId!==loadRequestId.current||activeBusinessRef.current!==requestedBusinessId')
+    expect(meetingsSource).toContain('requestId!==loadRequestId.current||!isCurrentBusiness(requestedBusinessId,contextGeneration)')
   })
 
   it('does not publish staff-directory results after the workspace changes', () => {
     expect(meetingsSource).toContain('let cancelled=false;setStaffList([])')
     expect(meetingsSource).toContain('!cancelled&&!error')
-    expect(meetingsSource).toContain('activeBusinessRef.current===businessId')
+    expect(meetingsSource).toContain('isCurrentBusiness(businessId,contextGeneration)')
   })
 
   it('does not populate edit mode from a previous business attendee roster', () => {
     const openEdit = meetingsSource.slice(meetingsSource.indexOf('const openEdit=async'))
     const body = openEdit.slice(0, openEdit.indexOf('const create=async'))
     expect(body).toContain('m.business_id!==requestedBusinessId')
-    expect(body).toContain('activeBusinessRef.current!==requestedBusinessId')
+    expect(body).toContain('!isCurrentBusiness(requestedBusinessId,contextGeneration)')
   })
 })
 
@@ -172,7 +172,7 @@ describe('Meetings mutations are tenant-scoped and workspace-switch safe', () =>
     expect(body).toContain('const mutationBusinessId=businessId')
     expect(body).toContain('const meetingForm={...form}')
     expect(body).toContain('createMeeting(mutationBusinessId')
-    expect(body).toContain('if(activeBusinessRef.current!==mutationBusinessId)return')
+    expect(body).toContain('if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return')
   })
 
   it('scopes extended meeting writes and invitation notifications to the captured business', () => {
@@ -180,7 +180,7 @@ describe('Meetings mutations are tenant-scoped and workspace-switch safe', () =>
     const body = create.slice(0, create.indexOf('const update=async'))
     expect(body).toContain(".eq('id',mid).eq('business_id',mutationBusinessId)")
     expect(body).toContain('business_id:mutationBusinessId')
-    expect(body).toContain('if(activeBusinessRef.current!==mutationBusinessId)return')
+    expect(body).toContain('if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return')
   })
 
   it('scopes meeting updates and attendee sync to the meeting business', () => {
@@ -188,7 +188,7 @@ describe('Meetings mutations are tenant-scoped and workspace-switch safe', () =>
     const body = update.slice(0, update.indexOf('const remove=async'))
     expect(body).toContain('meeting.business_id!==mutationBusinessId')
     expect(body).toContain(".eq('id',meeting.id).eq('business_id',mutationBusinessId)")
-    expect(body).toContain('if(activeBusinessRef.current!==mutationBusinessId)return')
+    expect(body).toContain('if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return')
   })
 
   it('checks the affected row when deleting a meeting in the active business', () => {
@@ -196,7 +196,7 @@ describe('Meetings mutations are tenant-scoped and workspace-switch safe', () =>
     const body = remove.slice(0, remove.indexOf('const remind=async'))
     expect(body).toContain(".eq('id',id).eq('business_id',mutationBusinessId).select('id').maybeSingle()")
     expect(body).toContain('if(error||!data)')
-    expect(body).toContain('activeBusinessRef.current!==mutationBusinessId')
+    expect(body).toContain('!isCurrentBusiness(mutationBusinessId,contextGeneration)')
   })
 })
 
@@ -205,5 +205,23 @@ it('does not send meeting reminders from a stale business context', () => {
   const remind = meetings.slice(meetings.indexOf('const remind=async'))
   expect(remind).toContain('m.business_id!==mutationBusinessId')
   expect(remind).toContain('business_id:mutationBusinessId')
-  expect(remind).toContain('if(activeBusinessRef.current!==mutationBusinessId)return')
+  expect(remind).toContain('if(!isCurrentBusiness(mutationBusinessId,contextGeneration))return')
+})
+
+
+describe('Meetings async work rejects A-to-B-to-A stale completions', () => {
+  const meetingsSource = readFileSync(resolve(root, 'src/pages/Meetings.tsx'), 'utf8')
+
+  it('increments a context generation whenever the active business changes', () => {
+    expect(meetingsSource).toContain('useRef({businessId,generation:0})')
+    expect(meetingsSource).toContain('businessContextRef.current.businessId!==businessId')
+    expect(meetingsSource).toContain('generation:businessContextRef.current.generation+1')
+  })
+
+  it('requires both the business id and captured generation to match after awaits', () => {
+    expect(meetingsSource).toContain('businessContextRef.current.businessId===id&&businessContextRef.current.generation===generation')
+    expect(meetingsSource).toContain('const contextGeneration=businessContextRef.current.generation')
+    expect(meetingsSource).toContain('!isCurrentBusiness(mutationBusinessId,contextGeneration)')
+    expect(meetingsSource).not.toContain('activeBusinessRef.current')
+  })
 })
