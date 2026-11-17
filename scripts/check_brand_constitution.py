@@ -78,6 +78,8 @@ def main() -> int:
 
     main_ts = read("src/main.tsx")
     index_css = read("src/index.css")
+    landing = read("src/pages/LandingCanonical.tsx")
+    homepage_css = read("src/styles/avenize-homepage-excellence.css")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     visual_css = read("src/styles/avenize-visual-system.css")
@@ -110,6 +112,12 @@ def main() -> int:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
     if 'name="theme-color" content="#171D20"' not in index_html:
         fail("index.html theme-color must use canonical Obsidian", failures)
+    if '<p className="av-home-kicker">The Avenue for Business</p>' not in landing:
+        fail("the public homepage must lead with the canonical Avenize brand line", failures)
+    if re.search(r"Acme Industries|₦(?:2\\.4m|480k)|Owner · Ada", landing, re.IGNORECASE):
+        fail("the public homepage must not present fictional customer or financial records as real", failures)
+    if "Not real customer data" not in landing or "Skip to main content" not in landing:
+        fail("the public homepage must disclose illustrative workflow content and expose a skip link", failures)
     if re.search(r"Geist|Google Sans", index_css, re.IGNORECASE):
         fail("src/index.css must not identify a retired runtime typeface", failures)
 
@@ -157,6 +165,12 @@ def main() -> int:
         fail("secondary editorial typefaces are not permitted in the Avenize visual system", failures)
     if re.search(r"font\s*:[^;{}]*\bsystem-ui\b|font-family\s*:\s*system-ui\b", foundation_css, re.IGNORECASE):
         fail("the design foundation must route display typography through the Hanken brand token", failures)
+    for fragment in ("--av-home-ink:#171D20", "--av-home-gold:#C6F36A", "--av-home-dark:#171D20", ".av-skip-link:focus"):
+        if fragment not in homepage_css:
+            fail(f"homepage runtime is missing v4 identity/accessibility rule: {fragment}", failures)
+    for retired in ("#0b1f44", "#d4af37", "#3659e8", "#8a43c7"):
+        if retired in homepage_css.lower():
+            fail(f"retired homepage identity colour remains: {retired}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
