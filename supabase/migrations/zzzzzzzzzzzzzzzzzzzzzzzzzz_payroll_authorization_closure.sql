@@ -503,6 +503,48 @@ CREATE POLICY timesheets_self_update_draft ON public.timesheets
 
 -- The legacy two-argument overload is removed below; only the timestamp-validated
 -- four-argument submission RPC remains available to authenticated clients.
+CREATE OR REPLACE FUNCTION public.recompute_timesheet_totals(p_timesheet_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $totals$
+DECLARE
+  mins INTEGER;
+  bill_mins INTEGER;
+BEGIN
+  SELECT COALESCE(SUM(
+    COALESCE(manual_minutes,
+      CASE WHEN end_time IS NOT NULL
+        THEN (EXTRACT(EPOCH FROM (end_time - start_time)) / 60)::INTEGER
+        ELSE 0 END)
+  ), 0)
+  INTO mins
+  FROM public.time_entries
+  WHERE timesheet_id = p_timesheet_id AND status <> 'discarded';
+
+  SELECT COALESCE(SUM(
+    CASE WHEN billable THEN
+      COALESCE(manual_minutes,
+        CASE WHEN end_time IS NOT NULL
+          THEN (EXTRACT(EPOCH FROM (end_time - start_time)) / 60)::INTEGER
+          ELSE 0 END)
+    ELSE 0 END
+  ), 0)
+  INTO bill_mins
+  FROM public.time_entries
+  WHERE timesheet_id = p_timesheet_id AND status <> 'discarded';
+
+  UPDATE public.timesheets
+  SET total_minutes = mins, billable_minutes = bill_mins
+  WHERE id = p_timesheet_id;
+END;
+$totals$;
+
+REVOKE ALL ON FUNCTION public.recompute_timesheet_totals(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.recompute_timesheet_totals(UUID) TO service_role;
+
+
 -- Pass the browser's exact local-week instants to the server. DATE-to-
 -- timestamptz casts use the database timezone (often UTC) and can otherwise
 -- shift the first/last local day for users outside UTC.
