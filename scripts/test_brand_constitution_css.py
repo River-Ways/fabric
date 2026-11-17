@@ -37,6 +37,16 @@ class LastCssDeclarationTests(unittest.TestCase):
             self.assertIn(token, css)
         self.assertIn("prefers-color-scheme: dark", css)
 
+    def test_public_focus_states_use_electric_lime_not_retired_navy(self):
+        css = (ROOT / "src/styles/avenize-design-refinement.css").read_text(encoding="utf-8")
+        self.assertNotIn("#0b1f44", css.lower())
+        self.assertIn("var(--av-accent, #C6F36A)", css)
+
+    def test_static_marketing_uses_hanken_without_inter_fallback(self):
+        css = (ROOT / "public/discovery.css").read_text(encoding="utf-8")
+        self.assertIn('"Hanken Grotesk Variable"', css)
+        self.assertNotRegex(css, r"\\bInter\\b")
+
     def test_later_matching_property_override_wins(self):
         css = ".av-home-primary{background:#C6F36A;color:#171D20}\n.av-home-primary{background:#D5FA8D;}"
         self.assertEqual(last_css_declaration(css, ".av-home-primary", "background"), "#D5FA8D")
