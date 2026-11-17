@@ -2,13 +2,10 @@
 
 Candidate under review: `closeout/ads-gate-execution-20261109` @
 `3955aa89ca6dda4392562e5df303b057b8efff94` (tree `4863167`).
-Fix branch: `fix/ads-gate-anon-invite-tenant-closure` @
-`4393d3760f1c06411deb2ca50d84492df3317595` (tree `fc7e5d1`).
+Fix branch: `fix/ads-gate-anon-invite-tenant-closure` (current head is tracked by PR #697).
+Earlier checkpoint: `4393d3760f1c06411deb2ca50d84492df3317595` (tree `fc7e5d1`).
 
-All findings below were **reproduced against the candidate's own migration
-chain** on a fresh `postgres:15` (468/468 migrations applied) with real role
-switches (`SET LOCAL ROLE` + `request.jwt.claims`), not inferred from source.
-Nothing was applied to production, deployed, merged, or charged.
+**Evidence provenance:** the PR author reports reproducing the findings against the candidate's own migration chain on fresh `postgres:15` (468/468 migrations applied) with real role switches (`SET LOCAL ROLE` + `request.jwt.claims`). This automation has not independently rerun those database tests; treat the replay and test results below as **author-reported, not independently verified**. Nothing was applied to production, deployed, merged, or charged.
 
 ## Evidence rows
 
@@ -42,9 +39,11 @@ would prove nothing.
   `(text,text,uuid)`); keep the canonical **2-arg** form (`src/pages/Join.tsx`)
   for `authenticated` only, revoking `anon`/`PUBLIC`. It already verifies the
   invited email against `auth.uid()`.
-- **F2** — replace the policy with the tenant-scoped predicate only. The join
-  page's token lookup goes through the `SECURITY DEFINER` `get_invite_info` /
-  `validate_invite_token`, which are unaffected.
+- **F2** — replace the policy with a tenant- and role-scoped predicate limited
+  to `owner`, `admin`, and `manager`. Ordinary staff cannot enumerate invite
+  tokens, including within their own tenant. The join page's token lookup goes
+  through the `SECURITY DEFINER` `get_invite_info` / `validate_invite_token`,
+  which are unaffected.
 - **F3** — re-declare `is_business_member` fail-closed: `sub` present →
   membership only; claims never set → server-side (allow); explicit
   non-client role → allow; **claims set but roleless → DENY**.

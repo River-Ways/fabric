@@ -78,11 +78,13 @@ DECLARE
   a_user  uuid := 'aaaaaaaa-0000-4000-8000-0000000000a3';
   b_user  uuid := 'bbbbbbbb-0000-4000-8000-0000000000b3';
   c_user  uuid := 'cccccccc-0000-4000-8000-0000000000c1';
+  d_user  uuid := 'dddddddd-0000-4000-8000-0000000000d3';
 BEGIN
   INSERT INTO auth.users (id, email, encrypted_password) VALUES
     (a_user, 'member-a@ag.test', 'A-PW'),
     (b_user, 'owner-b@ag.test', 'ORIGINAL'),
-    (c_user, 'invitee-b@ag.test', 'C-PW')
+    (c_user, 'invitee-b@ag.test', 'C-PW'),
+    (d_user, 'staff-b@ag.test', 'D-PW')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.organizations (id, name, created_at, updated_at) VALUES
@@ -97,7 +99,8 @@ BEGIN
 
   INSERT INTO public.staff (id, business_id, user_id, name, email, role) VALUES
     ('aaaaaaaa-0000-4000-8000-0000000000a4', a_biz, a_user, 'Member A', 'member-a@ag.test', 'staff'),
-    ('bbbbbbbb-0000-4000-8000-0000000000b4', b_biz, b_user, 'Owner B', 'owner-b@ag.test', 'owner')
+    ('bbbbbbbb-0000-4000-8000-0000000000b4', b_biz, b_user, 'Owner B', 'owner-b@ag.test', 'owner'),
+    ('bbbbbbbb-0000-4000-8000-0000000000b7', b_biz, d_user, 'Staff B', 'staff-b@ag.test', 'staff')
   ON CONFLICT (id) DO NOTHING;
 
   -- Live owner invite for tenant B, and a live invite for a third party.
@@ -107,6 +110,8 @@ BEGIN
   -- "Invalid or expired invite" (Session-33 class: a test that does not clear
   -- its own residue cannot detect the defect it exists for).
   INSERT INTO public.invites (id, business_id, email, role, token, used, expires_at) VALUES
+    ('aaaaaaaa-0000-4000-8000-0000000000a5', a_biz, 'invitee-a@ag.test', 'staff',
+     'OWN-TENANT-TOKEN-' || repeat('a', 40), false, now() + interval '7 days'),
     ('bbbbbbbb-0000-4000-8000-0000000000b5', b_biz, 'owner-b@ag.test', 'owner',
      'VICTIM-OWNER-TOKEN-' || repeat('v', 40), false, now() + interval '7 days'),
     ('bbbbbbbb-0000-4000-8000-0000000000b6', b_biz, 'invitee-b@ag.test', 'team_lead',
@@ -179,16 +184,44 @@ END $f1b$;
 -- ---------------------------------------------------------------------------
 DO $f2$
 DECLARE
-  v_visible int;
+  v_foreign int;
+  v_own int;
+  v_same_tenant_staff int;
+  v_owner_visible int;
+  v_owner_cross_tenant int;
 BEGIN
+  -- A regular member cannot enumerate either their own or another tenant's
+  -- pending invite tokens.
   SET LOCAL ROLE authenticated;
   PERFORM tests.ag_set_user('aaaaaaaa-0000-4000-8000-0000000000a3'::uuid);
-  SELECT count(*) INTO v_visible
+  SELECT count(*) FILTER (WHERE token LIKE 'VICTIM-%'),
+         count(*) FILTER (WHERE token LIKE 'OWN-TENANT-%')
+    INTO v_foreign, v_own
+    FROM public.invites;
+  RESET ROLE;
+  PERFORM tests.ag_assert_true(v_foreign = 0 AND v_own = 0,
+    'F2: ordinary staff cannot read invite tokens in any tenant (foreign=' || v_foreign || ', own=' || v_own || ')');
+
+  -- A regular staff member of the invited tenant is also denied.
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('dddddddd-0000-4000-8000-0000000000d3'::uuid);
+  SELECT count(*) INTO v_same_tenant_staff
     FROM public.invites
    WHERE token LIKE 'VICTIM-%';
   RESET ROLE;
-  PERFORM tests.ag_assert_true(v_visible = 0,
-    'F2: a member of another tenant cannot read tenant B live invite tokens (saw ' || v_visible || ')');
+  PERFORM tests.ag_assert_true(v_same_tenant_staff = 0,
+    'F2: same-tenant ordinary staff cannot read invite tokens (saw ' || v_same_tenant_staff || ')');
+
+  -- The tenant B owner can read B's own pending invites, but not tenant A's.
+  SET LOCAL ROLE authenticated;
+  PERFORM tests.ag_set_user('bbbbbbbb-0000-4000-8000-0000000000b3'::uuid);
+  SELECT count(*) FILTER (WHERE token LIKE 'VICTIM-%'),
+         count(*) FILTER (WHERE token LIKE 'OWN-TENANT-%')
+    INTO v_owner_visible, v_owner_cross_tenant
+    FROM public.invites;
+  RESET ROLE;
+  PERFORM tests.ag_assert_true(v_owner_visible = 2 AND v_owner_cross_tenant = 0,
+    'F2 control: owner can read own pending invites only (own=' || v_owner_visible || ', cross=' || v_owner_cross_tenant || ')');
 END $f2$;
 
 -- ---------------------------------------------------------------------------

@@ -70,9 +70,10 @@ $do$;
 -- Reproduced on the candidate: a member of a DIFFERENT tenant read the
 -- victim's live token. Chained with F1 that is a two-step takeover.
 --
--- Replaced with the tenant-scoped predicate only. The join page's token lookup
--- goes through the SECURITY DEFINER get_invite_info / validate_invite_token
--- functions, which are unaffected.
+-- Replaced with a tenant- and role-scoped predicate: only owners, admins, and
+-- managers can read pending invite tokens in their own business. Ordinary staff
+-- cannot enumerate tokens. The join page's token lookup goes through the
+-- SECURITY DEFINER get_invite_info / validate_invite_token functions, which are unaffected.
 -- ---------------------------------------------------------------------------
 DROP POLICY IF EXISTS "Invites viewable by token or business" ON public.invites;
 DROP POLICY IF EXISTS invites_select_tenant_scoped ON public.invites;
@@ -81,7 +82,11 @@ CREATE POLICY invites_select_tenant_scoped ON public.invites
   USING (
     used = false
     AND (expires_at IS NULL OR expires_at > now())
-    AND business_id IN (SELECT cs.business_id FROM public.get_current_staff() cs)
+    AND business_id IN (
+      SELECT cs.business_id
+      FROM public.get_current_staff() cs
+      WHERE cs.role IN ('owner', 'admin', 'manager')
+    )
   );
 
 -- ---------------------------------------------------------------------------
