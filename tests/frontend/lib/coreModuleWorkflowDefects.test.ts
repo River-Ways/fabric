@@ -654,3 +654,26 @@ describe('Sarah daily quota is atomic and tenant-authorized', () => {
     expect(askFunction).toContain('if(persistError)')
   })
 })
+
+
+describe('CRM deal identity validation fails before persistence', () => {
+  it('requires an active business and non-empty trimmed identity on create', () => {
+    const addDeal = crm.slice(crm.indexOf('const addDeal = async'), crm.indexOf('const updateDeal = async'))
+    expect(addDeal).toContain('if (!mutationBusinessId)')
+    expect(addDeal).toContain('const dealTitle = newDealForm.title.trim()')
+    expect(addDeal).toContain('const contactName = newDealForm.contact_name.trim()')
+    expect(addDeal).toContain('if (!dealTitle || !contactName)')
+    expect(addDeal.indexOf('if (!dealTitle || !contactName)')).toBeLessThan(addDeal.indexOf(".from('deals').insert"))
+    expect(addDeal).toContain('title: dealTitle')
+    expect(addDeal).toContain('contact_name: contactName')
+  })
+
+  it('requires an active business and non-empty trimmed identity on update', () => {
+    const updateDeal = crm.slice(crm.indexOf('const updateDeal = async'), crm.indexOf('const deleteDeal'))
+    expect(updateDeal).toContain('if (!mutationBusinessId)')
+    expect(updateDeal).toContain('if (!deal.title.trim() || !deal.contact_name.trim())')
+    expect(updateDeal.indexOf('if (!deal.title.trim()')).toBeLessThan(updateDeal.indexOf(".from('deals').update"))
+    expect(updateDeal).toContain('title: deal.title.trim()')
+    expect(updateDeal).toContain('contact_name: deal.contact_name.trim()')
+  })
+})
