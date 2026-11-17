@@ -386,7 +386,7 @@ describe('Sarah action and approval UI is isolated across business switches', ()
 describe('Finance account setup enforces owner/admin authority', () => {
   it('guards default chart creation with the canonical business role helper', () => {
     const fn = migration.slice(migration.indexOf('function public.ensure_default_chart_of_accounts'))
-    const body = fn.slice(0, fn.indexOf('-- ---------------------------------------------------------------------------\\n-- 3. Bank accounts'))
+    const body = fn.slice(0, fn.indexOf('-- 3. Bank accounts'))
     expect(body).toContain("public.has_business_role(p_business_id, ARRAY['owner','admin'])")
     expect(body).toContain("USING ERRCODE = '42501'")
     expect(body).toContain('perform public.assert_business_access(p_business_id)')
