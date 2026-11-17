@@ -17,6 +17,7 @@ import {
 import { adjudicateSarahQuestion, type SarahAdjudicationResult } from '../lib/sarahAdjudication'
 import { SarahEvidenceCard } from '../components/SarahEvidenceCard'
 import { AiAnswer } from '../components/AiAnswer'
+import { BusinessMemoryPanel } from '../components/BusinessMemoryPanel'
 import { deriveAssistantState, isAiMessageBusy, type AiMessageState } from '../lib/aiMessageState'
 import { businessObjectRoute, type BusinessObject } from '../lib/businessObject'
 import { formatDateTime } from '../lib/format'
@@ -450,6 +451,8 @@ export default function AskAvenize() {
 
   return (
     <div className="max-w-2xl mx-auto p-4 md:p-6 flex flex-col av-full-height av-full-height-app">
+      <BusinessMemoryPanel businessId={contextLoading ? null : businessId} />
+
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2 text-[var(--av-text)]">
