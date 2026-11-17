@@ -3,6 +3,9 @@ import { DurableObject } from "cloudflare:workers";
 interface Env {
   CLAMAV: DurableObjectNamespace<ScannerContainer>;
   SCANNER_TOKEN: string;
+  SUPABASE_URL: string;
+  SUPABASE_SERVICE_ROLE_KEY: string;
+  SCAN_UPLOADS_TRIGGER_SECRET: string;
 }
 
 function constantTimeEqual(a: string, b: string): boolean {
@@ -50,5 +53,21 @@ export default {
     });
     const instance = env.CLAMAV.getByName("shared-clamav-scanner");
     return instance.fetch(forwarded);
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil((async () => {
+      const response = await fetch(`${env.SUPABASE_URL.replace(/\\/$/, "")}/functions/v1/scan-uploads`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+          "x-avenize-scan-secret": env.SCAN_UPLOADS_TRIGGER_SECRET,
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      });
+      if (!response.ok) throw new Error(`scan_dispatch_failed_${response.status}`);
+    })());
   },
 } satisfies ExportedHandler<Env>;
