@@ -116,6 +116,7 @@ def main() -> int:
     foundation_brand_tokens = read("src/styles/avenize-brand.css")
     branding_settings = read("src/pages/BrandingSettings.tsx")
     discovery_css = read("public/discovery.css")
+    design_refinement_css = read("src/styles/avenize-design-refinement.css")
     homepage_css = read("src/styles/avenize-homepage-excellence.css")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
@@ -362,6 +363,14 @@ def main() -> int:
         fail("the final effective homepage hero action hover must remain Electric Lime", failures)
     if last_css_declaration(homepage_css, ".av-home-nav__cta", "background") != "#C6F36A" or last_css_declaration(homepage_css, ".av-home-nav__cta", "color") != "#171D20":
         fail("the final effective homepage navigation action must be Electric Lime with Obsidian text", failures)
+    if re.search(r"\\bInter\\b|Poppins|Roboto", discovery_css, re.IGNORECASE):
+        fail("static marketing typography must resolve through Hanken Grotesk Variable, not Inter/Poppins/Roboto", failures)
+    if "#0b1f44" in design_refinement_css.lower() or "--av-home-blue" in design_refinement_css:
+        fail("public interaction focus states must not fall back to the retired navy identity", failures)
+    for fragment in ("var(--av-accent, #C6F36A)",):
+        if fragment not in design_refinement_css:
+            fail("public interaction focus states must use the canonical Electric Lime accent", failures)
+
     if "rgba(72,101,185,.10)" in homepage_css:
         fail("homepage hero must not retain the retired blue atmospheric accent", failures)
     for retired in ("#0b1f44", "#d4af37", "#3659e8", "#8a43c7"):
