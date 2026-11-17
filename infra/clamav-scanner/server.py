@@ -5,6 +5,9 @@ import os
 import re
 import socket
 import struct
+import subprocess
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CLAMD_HOST = "127.0.0.1"
@@ -117,5 +120,26 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(503, {"error": "clamd_unavailable"})
 
 
+def refresh_signatures():
+    while True:
+        time.sleep(4 * 60 * 60)
+        try:
+            result = subprocess.run(
+                ["su", "-s", "/bin/sh", "clamav", "-c", "freshclam --stdout"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=300,
+                check=False,
+            )
+            if result.returncode == 0:
+                clamd_command(b"zRELOAD")
+                print("clamav_signature_refresh_ok")
+            else:
+                print("clamav_signature_refresh_failed")
+        except Exception:
+            print("clamav_signature_refresh_failed")
+
+
 if __name__ == "__main__":
+    threading.Thread(target=refresh_signatures, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
