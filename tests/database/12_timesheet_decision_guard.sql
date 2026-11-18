@@ -63,6 +63,8 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, email, name, role, active)
     VALUES (v_a_staff, v_a_business, v_a_user, 'ts-a@test.invalid', 'A Owner', 'owner', true),
            (v_b_staff, v_b_business, v_b_user, 'ts-b@test.invalid', 'B Staff', 'staff', true),
+           -- Same manager also has a lower-privilege membership in A, inserted first.
+           (v_b_mgr_in_a, v_a_business, v_b_mgr_user, 'ts-bm-a@test.invalid', 'B Manager A', 'staff', true),
            (v_b_mgr, v_b_business, v_b_mgr_user, 'ts-bm@test.invalid', 'B Manager', 'manager', true);
   INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status, total_minutes)
     VALUES (v_ts, v_b_business, v_b_staff, CURRENT_DATE - 7, CURRENT_DATE, 'submitted', 2400);
@@ -74,7 +76,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   v_blocked := FALSE;
   BEGIN
-    PERFORM public.decide_timesheet(v_ts, 'approved', v_a_staff, 'stolen');
+    PERFORM public.decide_timesheet(v_ts, 'approved', v_a_staff, 'stolen', v_b_business);
   EXCEPTION WHEN OTHERS THEN
     v_blocked := TRUE;
   END;
@@ -93,7 +95,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   v_blocked := FALSE;
   BEGIN
-    PERFORM public.decide_timesheet(v_ts, 'approved', v_a_staff, 'forge');
+    PERFORM public.decide_timesheet(v_ts, 'approved', v_a_staff, 'forge', v_b_business);
   EXCEPTION WHEN OTHERS THEN
     v_blocked := TRUE;
   END;
@@ -151,7 +153,7 @@ BEGIN
   UPDATE public.timesheets SET status = 'submitted', approved_by = NULL WHERE id = v_ts;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
   SET LOCAL ROLE authenticated;
-  PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, 'not enough detail');
+  PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, 'not enough detail', v_b_business);
   RESET ROLE;
   SELECT status INTO v_status FROM public.timesheets WHERE id = v_ts;
   IF v_status <> 'reopened' THEN
@@ -175,7 +177,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   v_blocked := FALSE;
   BEGIN
-    PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, '');
+    PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, '', v_b_business);
   EXCEPTION WHEN OTHERS THEN
     v_blocked := TRUE;
   END;
