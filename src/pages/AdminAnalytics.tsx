@@ -6,15 +6,10 @@ import {
   Download, RefreshCw, MessageSquare, CreditCard, PieChart as PieChartIcon
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
 import { getAdminAnalytics, getRecentEvents } from '../lib/eventTracker'
 import { BarChart, LineChart, PieChart } from '../lib/charts'
-
-// Admin-only check
-function useIsAdmin() {
-  const { staff } = useAuth()
-  return staff?.role === 'owner' || staff?.role === 'admin'
-}
 
 interface AnalyticsData {
   eventsByCategory: any[]
@@ -29,9 +24,11 @@ interface AnalyticsData {
 export default function AdminAnalytics() {
   const { staff } = useAuth()
   const { activeBusinessId, loading: businessLoading } = useBusiness()
-  const businessId = activeBusinessId ?? staff?.business_id ?? null
+  const businessId = activeBusinessId
   const requestId = useRef(0)
-  const isAdmin = useIsAdmin()
+  const authorizationRequest = useRef(0)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [authorizationLoading, setAuthorizationLoading] = useState(true)
   const [loading, setLoading] = useState(true)
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [recentEvents, setRecentEvents] = useState<any[]>([])
@@ -41,16 +38,62 @@ export default function AdminAnalytics() {
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (businessId) {
-      void loadAnalytics()
-    } else if (!businessLoading) {
+    const request = ++authorizationRequest.current
+    requestId.current += 1
+    setIsAdmin(false)
+    setAnalytics(null)
+    setRecentEvents([])
+    setLoadError(null)
+
+    if (businessLoading) {
+      setAuthorizationLoading(true)
+      setLoading(true)
+      return () => { authorizationRequest.current += 1 }
+    }
+
+    if (!businessId || !staff?.user_id) {
+      setAuthorizationLoading(false)
+      setLoading(false)
+      setLoadError('Choose a business workspace to view analytics. Verify that the workspace is active.')
+      return () => { authorizationRequest.current += 1 }
+    }
+
+    setAuthorizationLoading(true)
+    void supabase.rpc('get_current_membership').then(({ data, error }) => {
+      if (request !== authorizationRequest.current) return
+      if (error) throw error
+      const memberships = Array.isArray(data) ? data : []
+      const matching = memberships.filter((membership: { business_id?: string; is_active?: boolean }) =>
+        membership.business_id === businessId && membership.is_active === true)
+      const authorized = matching.length === 1
+        && (matching[0].role === 'owner' || matching[0].role === 'admin')
+      setIsAdmin(authorized)
+      if (!authorized) {
+        setLoading(false)
+        setLoadError('Administrator access is not available in this business workspace.')
+      }
+      setAuthorizationLoading(false)
+    }).catch((error) => {
+      if (request !== authorizationRequest.current) return
+      console.error('[AdminAnalytics] Could not verify workspace role', error)
+      setIsAdmin(false)
+      setAuthorizationLoading(false)
+      setLoading(false)
+      setLoadError('Administrator access could not be verified. Retry before continuing.')
+    })
+
+    return () => { authorizationRequest.current += 1 }
+  }, [businessId, businessLoading, staff?.user_id])
+
+  useEffect(() => {
+    if (isAdmin && !authorizationLoading) void loadAnalytics()
+    else if (!authorizationLoading) {
       requestId.current += 1
       setAnalytics(null)
       setRecentEvents([])
       setLoading(false)
-      setLoadError('Choose a business workspace to view analytics.')
     }
-  }, [businessId, businessLoading, timeRange])
+  }, [isAdmin, authorizationLoading, businessId, timeRange])
 
   async function loadAnalytics() {
     const currentRequest = ++requestId.current
@@ -150,6 +193,10 @@ export default function AdminAnalytics() {
     }
     
     return data
+  }
+
+  if (authorizationLoading) {
+    return <div className="py-20 text-center text-sm text-black/60">Verifying workspace administrator access…</div>
   }
 
   if (!isAdmin) {

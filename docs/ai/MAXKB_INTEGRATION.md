@@ -7,7 +7,7 @@
 MaxKB is an optional document-knowledge service, not a replacement for Avenize's Business Brain or Ask Avenize.
 
 - Avenize remains the system of record for CRM, finance, HR, projects, identity, permissions, and business actions.
-- `maxkb-knowledge` accepts an authenticated user's question and calls one configured, published MaxKB application using MaxKB's OpenAI-compatible chat endpoint.
+- `maxkb-knowledge` accepts an authenticated user's question plus an optional `business_id` selector and calls one configured, published MaxKB application using MaxKB's OpenAI-compatible chat endpoint. The selector is validated against `get_current_accessible_businesses()`; multi-business users must choose explicitly.
 - The function sends only the question to MaxKB. It does not forward a business ID, CRM record, financial snapshot, employee record, Supabase JWT, or service-role key.
 - It cannot invoke Avenize mutations. Any answer must be treated as untrusted document text, not an authorization decision or a source of financial truth.
 
@@ -30,7 +30,7 @@ Official reference: https://docs.maxkb.pro/dev_manual/APIKey_chat/
 ## Authentication and controls implemented
 
 - Platform JWT verification is enabled in `scripts/deploy_edge_functions.sh`.
-- The function independently verifies the Supabase caller JWT and checks for a `staff` row with a business ID using the caller's JWT.
+- The function independently verifies the Supabase caller JWT and resolves the selected business through the server-owned accessible-business RPC. Organization-scope access is supported; the selected business ID is never forwarded to MaxKB.
 - Only production Avenize origins are accepted when an Origin header is supplied.
 - Request bodies are streamed with a 16 KB hard cap; question length is capped at 2,000 characters; answer text is capped at 12,000 characters.
 - Upstream response bodies are streamed with a 1 MB hard cap; calls have a 25-second timeout; redirects are rejected so the MaxKB API key is not forwarded to a redirect destination; upstream error bodies are never returned to callers.
