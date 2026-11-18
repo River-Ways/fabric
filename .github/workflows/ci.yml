@@ -336,6 +336,19 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+  convergence-guards:
+    name: Convergence Guards
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      # Both suites use disposable local fixtures only. They never contact or
+      # mutate production and require no Supabase credentials.
+      - name: Fail-closed convergence guard controls
+        run: bash scripts/test_convergence_guards.sh
+      - name: Production verifier negative controls
+        run: bash scripts/test_verifier_negatives.sh
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
@@ -385,7 +398,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, convergence-guards, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
