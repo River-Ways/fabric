@@ -67,6 +67,10 @@ SELECT set_config(
   false
 );
 SET LOCAL ROLE authenticated;
+UPDATE public.staff
+   SET avatar_url = 'https://assets.probe.test/member-avatar.png'
+ WHERE id = 'e8000000-0000-8000-8000-000000000009';
+
 DO $member$
 BEGIN
   BEGIN
@@ -139,6 +143,13 @@ BEGIN
       AND role = 'admin'
   ) THEN
     RAISE EXCEPTION 'TEST FAIL: admin role changed after rejected self-promotion';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+    WHERE id = 'e8000000-0000-8000-8000-000000000009'
+      AND avatar_url = 'https://assets.probe.test/member-avatar.png'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: permitted self-service avatar update was blocked';
   END IF;
 END
 $assert$;
