@@ -75,7 +75,8 @@ BEGIN
    WHERE sa.business_id = v_business_id
      AND sa.team_id = p_team_id
      AND sa.is_active IS TRUE
-     AND (sa.assignment_type IS NULL OR sa.assignment_type = 'team')
+     AND sa.entity_type IS NULL
+     AND sa.entity_id IS NULL
      AND NOT (sa.staff_id = ANY(COALESCE(p_staff_ids, '{}'::uuid[])));
 
   FOR v_staff_id IN
@@ -88,7 +89,8 @@ BEGIN
     WHERE sa.business_id = v_business_id
       AND sa.team_id = p_team_id
       AND sa.staff_id = v_staff_id
-      AND (sa.assignment_type IS NULL OR sa.assignment_type = 'team')
+      AND sa.entity_type IS NULL
+     AND sa.entity_id IS NULL
     ORDER BY sa.is_active DESC, sa.created_at DESC
     LIMIT 1
     FOR UPDATE;
@@ -106,7 +108,7 @@ BEGIN
       UPDATE public.staff_assignments
          SET business_id = v_business_id,
              department_id = v_department_id,
-             assignment_type = 'team',
+             assignment_type = 'primary',
              role_in_dept = 'member',
              start_date = COALESCE(start_date, CURRENT_DATE),
              end_date = NULL,
@@ -123,7 +125,8 @@ BEGIN
   WHERE sa.business_id = v_business_id
     AND sa.team_id = p_team_id
     AND sa.is_active IS TRUE
-    AND (sa.assignment_type IS NULL OR sa.assignment_type = 'team');
+    AND sa.entity_type IS NULL
+     AND sa.entity_id IS NULL;
 
   RETURN v_active_count;
 END;
