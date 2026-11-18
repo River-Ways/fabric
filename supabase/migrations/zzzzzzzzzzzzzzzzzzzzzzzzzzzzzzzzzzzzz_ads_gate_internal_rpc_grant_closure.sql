@@ -91,10 +91,10 @@ END
 $ads_gate_internal_rpc_grants$;
 
 
--- The dated hardening migration 20260909231000 explicitly removed direct
--- authenticated RPC access from these helpers. They are not frontend-referenced
--- in the RPC manifest. 998 later blanket-grants EXECUTE to authenticated, so
--- preserve that deny-list at the final migration boundary. Missing signatures
+-- Multiple pre-998 hardening migrations explicitly removed direct browser-role
+-- access from internal, trigger-only and server-worker signatures. The 998
+-- blanket grant can reopen those functions, so preserve the consolidated deny-list
+-- at the final migration boundary. Missing signatures
 -- are skipped to support schema variants. Existing service-role grants are
 -- preserved as-is; this closure does not broaden trusted-role privileges.
 DO $ads_gate_legacy_internal_rpc_grants$
@@ -177,6 +177,7 @@ BEGIN
     'public.scan_all_business_exceptions()',
     'public.avenize_assert_journal_balanced(uuid)',
     'public.validate_global_business_structure_links()',
+    'public.propagate_metric_target()',
     'public.vat_reconciliation_summary(uuid,date,date)'
   ] LOOP
     v_oid := to_regprocedure(v_signature);
