@@ -18,6 +18,7 @@ DECLARE
   v_department_id uuid;
   v_actor_count integer;
   v_staff_id uuid;
+  v_requested_ids uuid[];
   v_assignment_id uuid;
   v_active_count integer;
 BEGIN
@@ -48,11 +49,18 @@ BEGIN
     RAISE EXCEPTION 'Team membership administration is not authorized' USING errcode = '42501';
   END IF;
 
+  -- Normalize the request once: ignore NULLs and remove duplicates so
+  -- SQL three-valued array comparisons cannot accidentally preserve removals.
+  SELECT COALESCE(array_agg(DISTINCT requested.staff_id), '{}'::uuid[])
+    INTO v_requested_ids
+  FROM unnest(COALESCE(p_staff_ids, '{}'::uuid[])) AS requested(staff_id)
+  WHERE requested.staff_id IS NOT NULL;
+
   -- Reject the entire request if any selected person is outside this business
   -- or is inactive. Never partially apply a cross-tenant selection.
   IF EXISTS (
     SELECT 1
-    FROM unnest(COALESCE(p_staff_ids, '{}'::uuid[])) AS requested(staff_id)
+    FROM unnest(v_requested_ids) AS requested(staff_id)
     LEFT JOIN public.staff s
       ON s.id = requested.staff_id
      AND s.business_id = v_business_id
@@ -77,12 +85,11 @@ BEGIN
      AND sa.is_active IS TRUE
      AND sa.entity_type IS NULL
      AND sa.entity_id IS NULL
-     AND NOT (sa.staff_id = ANY(COALESCE(p_staff_ids, '{}'::uuid[])));
+     AND NOT (sa.staff_id = ANY(v_requested_ids));
 
   FOR v_staff_id IN
     SELECT DISTINCT requested.staff_id
-    FROM unnest(COALESCE(p_staff_ids, '{}'::uuid[])) AS requested(staff_id)
-    WHERE requested.staff_id IS NOT NULL
+    FROM unnest(v_requested_ids) AS requested(staff_id)
   LOOP
     SELECT sa.id INTO v_assignment_id
     FROM public.staff_assignments sa
