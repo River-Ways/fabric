@@ -64,7 +64,21 @@ begin
         select 1 from pg_policy p
         where p.polrelid = c.oid
           and p.polpermissive
-          and coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+          and case p.polcmd
+            when 'r' then
+              coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+            when 'a' then
+              coalesce(pg_get_expr(p.polwithcheck, p.polrelid), 'true') <> 'false'
+            when 'w' then
+              coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+              and coalesce(pg_get_expr(p.polwithcheck, p.polrelid), pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+            when 'd' then
+              coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+            when '*' then
+              coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+              or coalesce(pg_get_expr(p.polwithcheck, p.polrelid), pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+            else false
+          end
       )
     order by c.relname
   loop
@@ -92,7 +106,21 @@ begin
       select 1 from pg_policy p
       where p.polrelid = c.oid
         and p.polpermissive
-        and coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+        and case p.polcmd
+          when 'r' then
+            coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+          when 'a' then
+            coalesce(pg_get_expr(p.polwithcheck, p.polrelid), 'true') <> 'false'
+          when 'w' then
+            coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+            and coalesce(pg_get_expr(p.polwithcheck, p.polrelid), pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+          when 'd' then
+            coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+          when '*' then
+            coalesce(pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+            or coalesce(pg_get_expr(p.polwithcheck, p.polrelid), pg_get_expr(p.polqual, p.polrelid), 'true') <> 'false'
+          else false
+        end
     )
     and (
       has_table_privilege('anon', c.oid, 'SELECT')
