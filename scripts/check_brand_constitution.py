@@ -81,6 +81,9 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    marketing_css = read("public/discovery.css")
+    marketing_home = read("public/marketing/index.html")
+    marketing_font_copy = read_if_exists("scripts/copy-marketing-font.mjs")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -89,6 +92,16 @@ def main() -> int:
         fail("package.json must pin @fontsource-variable/hanken-grotesk to 5.3.0", failures)
     if "@fontsource-variable/hanken-grotesk/wght.css" not in main_ts:
         fail("src/main.tsx must load the self-hosted Hanken Grotesk Variable font", failures)
+    if 'node scripts/copy-marketing-font.mjs' not in package.get("scripts", {}).get("build", ""):
+        fail("the production build must copy the self-hosted Hanken font for static marketing pages", failures)
+    if '@font-face{font-family:"Hanken Grotesk Variable"' not in marketing_css:
+        fail("public/discovery.css must declare the self-hosted Hanken Grotesk Variable font", failures)
+    if 'font-family:"Hanken Grotesk Variable"' not in marketing_css:
+        fail("static public pages must use the canonical Hanken Grotesk Variable font", failures)
+    if 'hanken-grotesk-latin-wght-normal.woff2' not in marketing_font_copy:
+        fail("the marketing font build step must copy the pinned Latin variable WOFF2 asset", failures)
+    if '/fonts/hanken-grotesk-latin-wght-normal.woff2' not in marketing_home:
+        fail("the static marketing homepage must preload the canonical Hanken font", failures)
     if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
         fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
     for path, text in {
