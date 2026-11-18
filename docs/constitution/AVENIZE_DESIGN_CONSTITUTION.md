@@ -136,6 +136,11 @@ The gate verifies:
 - Obsidian and Electric Lime are enforced through canonical runtime tokens with neutral-first restraint;
 - prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
 - the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
+- canonical light/dark text and action pairings meet WCAG AA contrast of at least 4.5:1;
+- tenant-selected brand colours cannot override Avenize product chrome;
+- app and marketing surfaces retain visible keyboard focus, reduced-motion support and a keyboard-operable skip link.
+
+The source-level accessibility and identity-boundary checks run through `scripts/check_brand_accessibility.py` and its unit tests in the Brand Constitution workflow. Browser-based accessibility and responsive visual QA remain required release evidence.
 
 ## D15 — Final acceptance test
 
