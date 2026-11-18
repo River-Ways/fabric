@@ -40,11 +40,11 @@ def guard_line(param, name=None):
         return ('-- Admin authority: seed_ai_roles mutates business-level AI configuration.\n'
                 '  IF COALESCE(auth.role(), \'\') <> \'service_role\' AND '
                 '(auth.uid() IS NULL OR NOT public.has_business_role(' + param +
-                ", ARRAY['owner','admin'])) THEN\\n    RAISE EXCEPTION "
-                "'Unauthorized: owner or admin role required' USING ERRCODE = '42501';\\n  END IF;")
-    return (CANON_COMMENT + '\\n'
+                ", ARRAY['owner','admin'])) THEN\n    RAISE EXCEPTION "
+                "'Unauthorized: owner or admin role required' USING ERRCODE = '42501';\n  END IF;")
+    return (CANON_COMMENT + '\n'
             '  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = '
-            + param + ') THEN\\n    RETURN;\\n  END IF;')
+            + param + ') THEN\n    RETURN;\n  END IF;')
 
 def split_functions(sql):
     results = []
