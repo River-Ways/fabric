@@ -157,7 +157,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `scan_all_business_data_quality` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `scan_data_quality` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
 | `scan_exceptions` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
-| `seed_ai_roles` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
+| `seed_ai_roles` | yes | **YES** | authenticated, service_role | TENANT_ADMIN_GUARD | P1 |
 | `seed_golden_dataset` |  | **NO** | authenticated, service_role | NO_CALLER_GUARD | P1 |
 | `send_email_notification` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `send_notification` |  | **NO** | default | NO_CALLER_GUARD | P1 |
