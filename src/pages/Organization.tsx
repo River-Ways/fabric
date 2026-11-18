@@ -31,7 +31,7 @@ interface Team {
   id: string
   name: string
   code: string
-  department_id: string
+  department_id: string | null
   lead_id: string
   color: string
   staff?: any[]
@@ -342,7 +342,9 @@ export default function OrganizationPage() {
         {loading ? (
           <AvenizeState kind="loading" title="Loading organization" description="Getting your people and structure ready." />
         ) : departments.length === 0 ? (
-          <AvenizeState kind="first-use" title="No departments yet" description="Create your first department to start shaping the organization." action={isAdmin ? { label: 'Add Department', onClick: () => { setEditingItem(null); setShowModal('dept') } } : undefined} />
+          teams.length === 0
+            ? <AvenizeState kind="first-use" title="No departments yet" description="Create your first department to start shaping the organization." action={isAdmin ? { label: 'Add Department', onClick: () => { setEditingItem(null); setShowModal('dept') } } : undefined} />
+            : <p className="p-4 text-sm text-black/60">There are no departments yet. Existing unassigned teams are listed below.</p>
         ) : (
           <div className="divide-y divide-black/[0.06]">
             {departments.map(dept => (
@@ -360,6 +362,26 @@ export default function OrganizationPage() {
               />
             ))}
           </div>
+        )}
+        {teams.some(team => !team.department_id) && (
+          <section className="mt-6 rounded-xl border border-black/[0.08] p-4">
+            <div className="mb-3">
+              <h3 className="text-sm font-semibold">Unassigned teams</h3>
+              <p className="text-xs text-black/60">These teams are not linked to a department yet.</p>
+            </div>
+            <div className="space-y-2">
+              {teams.filter(team => !team.department_id).map(team => (
+                <TeamRow
+                  key={team.id}
+                  team={team}
+                  onEdit={() => { setEditingItem(team); setShowModal('team') }}
+                  onDelete={() => handleDelete('team', team.id)}
+                  onManageMembers={() => setManagingTeam(team)}
+                  isAdmin={isAdmin}
+                />
+              ))}
+            </div>
+          </section>
         )}
       </div>
 
