@@ -139,6 +139,10 @@ BEGIN
 END;
 $function$;
 
+-- Keep tenant relationships read-only to browser roles. Membership writes
+-- must pass through the validated SECURITY DEFINER RPC above.
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.staff_assignments FROM PUBLIC, anon, authenticated;
+
 REVOKE ALL ON FUNCTION public.replace_team_members(uuid, uuid[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.replace_team_members(uuid, uuid[]) TO authenticated;
 
