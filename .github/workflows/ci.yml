@@ -266,6 +266,8 @@ jobs:
         run: python3 scripts/check_migration_locations.py
       - name: Enforce early migration replay source safety
         run: python3 scripts/check_replay_source_safety.py
+      - name: Enforce CSP-compatible static HTML
+        run: node scripts/check_csp_inline_scripts.mjs
       - name: Full-chain fresh apply, second-pass replay, and security regressions
         env:
           PGHOST: localhost
