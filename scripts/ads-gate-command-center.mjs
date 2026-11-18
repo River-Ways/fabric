@@ -7,7 +7,7 @@ const command = args.find((arg) => !arg.startsWith('--')) ?? 'report'
 const manifestArg = args.find((arg) => arg.startsWith('--manifest='))?.slice('--manifest='.length)
 const manifestPath = resolve(manifestArg ?? 'docs/operations/ads-gate-work-packages.json')
 const allowed = new Set(['UNVERIFIED', 'IN_PROGRESS', 'PASS', 'FAIL', 'BLOCKED', 'ACCEPTED_LIMITATION'])
-const evidenceFields = ['commit_sha', 'command', 'result', 'artifact']
+const evidenceFields = ['commit_sha', 'tree_sha', 'command', 'result', 'artifact']
 
 function assert(condition, message) {
   if (!condition) throw new Error(message)
