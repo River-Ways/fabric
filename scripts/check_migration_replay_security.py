@@ -22,6 +22,7 @@ REGRESSIONS = [
     ROOT / "tests" / "database" / "52_notification_preferences_channel_repair.sql",
     ROOT / "tests" / "database" / "53_inventory_categories_convergence_repair.sql",
     ROOT / "tests" / "database" / "54_internal_rpc_execute_grants.sql",
+    ROOT / "tests" / "database" / "55_deny_all_table_privilege_closure.sql",
 ]
 
 PRIVILEGE_SNAPSHOT_SQL = r"""
