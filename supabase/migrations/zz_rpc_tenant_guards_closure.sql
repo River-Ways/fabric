@@ -3820,6 +3820,35 @@ END;
 
 $guard$ LANGUAGE plpgsql SECURITY DEFINER;
 
+CREATE OR REPLACE FUNCTION public.seed_ai_roles(p_business_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $guard$
+BEGIN
+  -- Admin authority: seed_ai_roles mutates business-level AI configuration.
+  IF COALESCE(auth.role(), '') <> 'service_role'
+     AND (auth.uid() IS NULL
+          OR NOT public.has_business_role(p_business_id, ARRAY['owner','admin'])) THEN
+    RAISE EXCEPTION 'Unauthorized: owner or admin role required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.ai_agents
+    (business_id, role, name, responsibility, can_execute, requires_human_review)
+  VALUES
+    (p_business_id,'observer','Observer','Detect important changes and exceptions',FALSE,TRUE),
+    (p_business_id,'analyst','Analyst','Investigate patterns and possible explanations',FALSE,TRUE),
+    (p_business_id,'researcher','Researcher','Retrieve relevant external information with provenance',FALSE,TRUE),
+    (p_business_id,'forecaster','Forecaster','Estimate future outcomes with uncertainty',FALSE,TRUE),
+    (p_business_id,'strategist','Strategist','Generate options and trade-offs',FALSE,TRUE),
+    (p_business_id,'operator','Operator','Execute authorized low-risk actions',TRUE,TRUE),
+    (p_business_id,'auditor','Auditor','Check whether actions achieved intended outcomes',FALSE,TRUE),
+    (p_business_id,'teacher','Teacher','Turn validated outcomes into organizational learning',FALSE,TRUE)
+  ON CONFLICT DO NOTHING;
+END;
+$guard$;
+
 -- REVOKE-only classes (Brain-poisoning vectors + cron fan-outs + admin helpers).
 -- Each guarded by a DO-block so re-application is idempotent even when a name
 -- was never created on a given DB.
@@ -3907,7 +3936,3 @@ DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.scan_all_business_data_qu
 DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.scan_all_business_data_quality FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.scan_all_business_data_quality FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
 DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.scan_all_business_data_quality TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.seed_ai_roles FROM PUBLIC'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.seed_ai_roles FROM authenticated'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'REVOKE EXECUTE ON FUNCTION public.seed_ai_roles FROM anon'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
-DO $$ BEGIN EXECUTE 'GRANT EXECUTE ON FUNCTION public.seed_ai_roles TO service_role'; EXCEPTION WHEN undefined_function THEN NULL; END $$;
