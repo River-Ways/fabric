@@ -9,9 +9,9 @@ import {
 } from 'lucide-react'
 
 const perspectives = [
-  { name: 'See', icon: Eye, headline: 'See what is happening.', copy: 'Avenize brings the signals together before you have to chase them.', cards: ['3 decisions waiting', '1 customer needs a response', '2 projects moving off plan'] },
+  { name: 'See', icon: Eye, headline: 'See what is happening.', copy: 'Avenize brings the signals together before you have to chase them.', cards: ['Decisions waiting for review', 'Customer response needed', 'Project needs attention'] },
   { name: 'Understand', icon: Brain, headline: 'Understand why it matters.', copy: 'Relationships and context stay attached to the work, so the signal has a reason.', cards: ['Approval → next authority', 'Customer → open request', 'Project → cost exposure'] },
-  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: Operations', 'Impact: ₦480k', 'Deadline: Today'] },
+  { name: 'Decide', icon: Lightbulb, headline: 'Decide with the whole picture.', copy: 'See the people, money, work and customer context behind the decision.', cards: ['Owner: who decides', 'Impact: what it is worth', 'Deadline: when it is due'] },
   { name: 'Act', icon: Play, headline: 'Act on the next meaningful step.', copy: 'The interface gets out of the way and puts the right action in reach.', cards: ['Approve request', 'Assign owner', 'Reply to customer'] },
   { name: 'Learn', icon: Sparkles, headline: 'Learn from what happened.', copy: 'Outcomes become context for the next decision instead of disappearing into history.', cards: ['Cycle time improved', 'Risk reduced', 'Customer retained'] },
   { name: 'Improve', icon: GitBranch, headline: 'Improve the way the business runs.', copy: 'Patterns become better decisions, better work and better results.', cards: ['Faster approvals', 'Clearer ownership', 'Better forecasting'] },
@@ -31,12 +31,13 @@ const roles = [
 ]
 
 const mapNodes = [
-  { key: 'customer', label: 'Customer', title: 'Acme Industries', detail: 'New request · ₦2.4m opportunity' },
-  { key: 'work', label: 'Work', title: 'Implementation', detail: '3 milestones · 1 at risk' },
-  { key: 'people', label: 'People', title: 'Operations', detail: 'Owner · Ada · 2 decisions' },
-  { key: 'money', label: 'Money', title: 'Cash outcome', detail: 'Invoice · ₦2.4m · due Friday' },
+  { key: 'customer', label: 'Customer', title: 'Request', detail: 'What the customer needs' },
+  { key: 'work', label: 'Work', title: 'Delivery', detail: 'Milestones and blockers' },
+  { key: 'people', label: 'People', title: 'Ownership', detail: 'Who acts, who approves' },
+  { key: 'money', label: 'Money', title: 'Value', detail: 'The amount it represents' },
 ]
 
+// The map illustrates connected workflows; it contains no fictional customer, person, or financial record.
 function useReveal() {
   useEffect(() => {
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-home-reveal]'))
@@ -81,7 +82,8 @@ export default function LandingCanonical() {
   }
 
   return (
-    <main data-avenize-surface="public" className="av-home-excellence min-h-screen">
+    <main id="avenize-public-main" tabIndex={-1} data-avenize-surface="public" className="av-home-excellence min-h-screen">
+      <a href="#avenize-public-main" className="av-skip-link">Skip to main content</a>
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
@@ -96,7 +98,7 @@ export default function LandingCanonical() {
             <Link to="/pricing"><b>04</b> Pricing</Link>
           </nav>
           <div className="av-home-nav__actions">
-            <span className="av-home-nav__status"><i /> Live operating system</span>
+            <span className="av-home-nav__status"><i /> Connected business system</span>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
             <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -121,7 +123,7 @@ export default function LandingCanonical() {
       <section className="av-home-hero">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[.92fr_1.08fr] lg:gap-4">
           <div className="av-home-hero__grid" data-home-reveal>
-            <p className="av-home-kicker">The Business Operating System</p>
+            <p className="av-home-kicker">The Avenue for Business</p>
             <h1 className="av-home-title">Your business is connected.<br /><em>Now make it clear.</em></h1>
             <p className="av-home-copy">Avenize brings customers, money, people and work into one operating picture — so you can see what matters, understand why, decide faster and move the business forward.</p>
             <div className="av-home-actions">
@@ -130,7 +132,7 @@ export default function LandingCanonical() {
             </div>
             <div className="av-home-proof" aria-label="Avenize benefits">
               <span><Check size={14} />Built for doers who want better results</span>
-              <span><ShieldCheck size={14} />Workspace data stays separate</span>
+              <span><ShieldCheck size={14} />Context stays with the work</span>
             </div>
           </div>
 
@@ -197,14 +199,15 @@ export default function LandingCanonical() {
             <p className="av-home-eyebrow">The business in motion</p>
             <h2 className="av-home-section-title">Customer → Work → People → Money → Decision → Result.</h2>
             <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
+            <p className="av-home-section-copy av-map-note">Illustrative workflow — the connections Avenize makes. Not real customer data.</p>
           </div>
 
           <div className="av-business-map" data-home-reveal aria-label="Connected business map">
             <svg className="av-map-svg" viewBox="0 0 1000 580" preserveAspectRatio="none" aria-hidden="true">
               <path className="av-map-path" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
               <path className="av-map-path" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
-              <path className="av-map-path av-map-path--gold" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
-              <path className="av-map-path av-map-path--gold" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
+              <path className="av-map-path av-map-path--accent" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
+              <path className="av-map-path av-map-path--accent" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
             </svg>
             {mapNodes.map((node) => <button key={node.key} type="button" aria-pressed={selectedMapNode === node.key} onClick={() => setSelectedMapNode(node.key)} className={`av-map-node av-map-node--${node.key}`} data-selected={selectedMapNode === node.key}>
               <small>{node.label}<span className="av-map-node__hint">{selectedMapNode === node.key ? 'Selected' : 'Explore'}</span></small><strong>{node.title}</strong><span>{node.detail}</span>
@@ -244,9 +247,9 @@ export default function LandingCanonical() {
             <p className="av-home-section-copy">Behind every customer, project and financial decision are people doing the work. Avenize gives them a clearer way to work together.</p>
           </div>
           <div className="mt-8 grid gap-5 md:grid-cols-3" data-home-reveal>
-            <figure className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm"><img src="https://images.pexels.com/photos/30688591/pexels-photo-30688591.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Two professionals discussing work in a modern Lagos office" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[var(--av-text)]">See the whole business</p><p className="mt-1 text-sm leading-6 text-black/60">Bring people, customers, work and money into one operating picture.</p><a className="mt-2 inline-block text-xs text-black/45 underline underline-offset-2" href="https://www.pexels.com/photo/professional-interview-in-modern-lagos-office-30688591/" target="_blank" rel="noreferrer">Photo by Ninthgrid on Pexels</a></figcaption></figure>
-            <figure className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm"><img src="https://images.pexels.com/photos/30677714/pexels-photo-30677714.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="A diverse business team collaborating in an office in Lagos" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[var(--av-text)]">Work as one team</p><p className="mt-1 text-sm leading-6 text-black/60">Keep ownership, decisions and next steps visible across teams.</p><a className="mt-2 inline-block text-xs text-black/45 underline underline-offset-2" href="https://www.pexels.com/photo/diverse-team-in-business-meeting-at-lagos-office-30677714/" target="_blank" rel="noreferrer">Photo by Ninthgrid on Pexels</a></figcaption></figure>
-            <figure className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm"><img src="https://images.pexels.com/photos/3869649/pexels-photo-3869649.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="African women working together in an office meeting" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[var(--av-text)]">Make better decisions</p><p className="mt-1 text-sm leading-6 text-black/60">Give people the context they need to move with confidence.</p><a className="mt-2 inline-block text-xs text-black/45 underline underline-offset-2" href="https://www.pexels.com/photo/office-team-having-a-meeting-3869649/" target="_blank" rel="noreferrer">Photo by PICHA Stock on Pexels</a></figcaption></figure>
+            <figure className="overflow-hidden rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] shadow-sm"><img src="https://images.pexels.com/photos/30688591/pexels-photo-30688591.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Two professionals discussing work in a modern Lagos office" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[var(--av-text)]">See the whole business</p><p className="mt-1 text-sm leading-6 text-[var(--av-text-secondary)]">Bring people, customers, work and money into one operating picture.</p><a className="mt-2 inline-block text-xs text-[var(--av-text-secondary)] underline underline-offset-2" href="https://www.pexels.com/photo/professional-interview-in-modern-lagos-office-30688591/" target="_blank" rel="noreferrer">Photo by Ninthgrid on Pexels</a></figcaption></figure>
+            <figure className="overflow-hidden rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] shadow-sm"><img src="https://images.pexels.com/photos/30677714/pexels-photo-30677714.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="A diverse business team collaborating in an office in Lagos" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[var(--av-text)]">Work as one team</p><p className="mt-1 text-sm leading-6 text-[var(--av-text-secondary)]">Keep ownership, decisions and next steps visible across teams.</p><a className="mt-2 inline-block text-xs text-[var(--av-text-secondary)] underline underline-offset-2" href="https://www.pexels.com/photo/diverse-team-in-business-meeting-at-lagos-office-30677714/" target="_blank" rel="noreferrer">Photo by Ninthgrid on Pexels</a></figcaption></figure>
+            <figure className="overflow-hidden rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] shadow-sm"><img src="https://images.pexels.com/photos/3869649/pexels-photo-3869649.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="African women working together in an office meeting" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[var(--av-text)]">Make better decisions</p><p className="mt-1 text-sm leading-6 text-[var(--av-text-secondary)]">Give people the context they need to move with confidence.</p><a className="mt-2 inline-block text-xs text-[var(--av-text-secondary)] underline underline-offset-2" href="https://www.pexels.com/photo/office-team-having-a-meeting-3869649/" target="_blank" rel="noreferrer">Photo by PICHA Stock on Pexels</a></figcaption></figure>
           </div>
         </div>
       </section>

@@ -1,8 +1,8 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Version:** 4.0
+**Effective:** 2026-11-17
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
 
@@ -103,13 +103,14 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
-**Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
+**Obsidian** — `#171D20` (primary structural colour)
+**Electric Lime** — `#C6F36A` (signature accent)
+**White** — `#FFFFFF`
+**Mist** — `#F4F6F1`
+**Stone** — `#E7EBE2`
+**Slate** — `#68716C`
 
-The visual identity is neutral-first.
+The visual identity is neutral-first: Obsidian and quiet neutral surfaces carry the experience; Electric Lime is reserved for purposeful emphasis, selected states, and meaningful interaction. Never use lime as a blanket background or decoration.
 
 ### Semantic colour
 
@@ -256,7 +257,7 @@ Real people, real business situations, and real product interfaces are preferred
 
 1. **Avenize means The Avenue for Business.**
 2. **Hanken Grotesk Variable is the single brand typeface.**
-3. **Neutral-first colour is the identity.**
+3. **Obsidian + Electric Lime, applied with neutral-first restraint, is the identity.**
 4. **AI is not the visual identity.**
 5. **Real people are preferred over synthetic people.**
 6. **Motion communicates direction or state.**
@@ -274,7 +275,7 @@ The repository must verify:
 - Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
 - The canonical brand line is present in the public metadata.
-- The primary identity remains neutral-first.
+- Obsidian `#171D20` and Electric Lime `#C6F36A` are present in the canonical runtime tokens, with neutral-first restraint.
 - New AI-slop identity patterns do not enter the application.
 
 The brand constitution is normative. The implementation may evolve; the identity principles do not drift accidentally.
