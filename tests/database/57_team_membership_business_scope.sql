@@ -1,3 +1,25 @@
+-- Browser roles may read assignments under RLS, but cannot bypass the
+-- tenant validation by writing assignment rows directly.
+DO $privileges$
+BEGIN
+  IF NOT has_table_privilege('authenticated', 'public.staff_assignments', 'SELECT') THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated users lost assignment read access';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.staff_assignments', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.staff_assignments', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.staff_assignments', 'DELETE')
+     OR has_table_privilege('anon', 'public.staff_assignments', 'INSERT')
+     OR has_table_privilege('anon', 'public.staff_assignments', 'UPDATE')
+     OR has_table_privilege('anon', 'public.staff_assignments', 'DELETE') THEN
+    RAISE EXCEPTION 'TEST FAIL: browser roles can directly mutate tenant assignments';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.replace_team_members(uuid,uuid[])', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.replace_team_members(uuid,uuid[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: team membership RPC execute grants are incorrect';
+  END IF;
+END
+$privileges$;
+
 -- Team membership is maintained through staff_assignments and is
 -- strictly scoped to the team's business.
 BEGIN;
