@@ -18,16 +18,34 @@ CREATE OR REPLACE FUNCTION public.consume_sarah_daily_quota(
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
+SET search_path = public, auth, pg_temp
+AS $
 DECLARE
   v_count integer;
+  v_caller_role text := COALESCE(auth.role(), '');
 BEGIN
-  IF p_business_id IS NULL OR p_limit IS NULL OR p_limit < 1 OR p_limit > 1000 THEN
+  IF p_limit IS NULL OR p_limit < 1 OR p_limit > 1000 THEN
+    RAISE EXCEPTION 'Invalid Sarah quota limit' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_caller_role = 'authenticated' AND p_limit <> 100 THEN
+    RAISE EXCEPTION 'Sarah quota limit is server-controlled for authenticated callers'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF v_caller_role NOT IN ('authenticated', 'service_role') THEN
+    RAISE EXCEPTION 'Sarah quota caller role is not permitted'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_business_id IS NULL THEN
     RAISE EXCEPTION 'Invalid Sarah quota request' USING ERRCODE = '22023';
   END IF;
 
-  IF NOT EXISTS (
+  -- Browser callers must prove tenant membership. A trusted service-role
+  -- caller may supply a server-derived plan limit for a business after its
+  -- server-side workflow has authorized the target.
+  IF v_caller_role <> 'service_role' AND NOT EXISTS (
     SELECT 1
       FROM public.get_current_accessible_businesses() accessible
      WHERE accessible.business_id = p_business_id
@@ -47,7 +65,7 @@ BEGIN
 
   RETURN FOUND;
 END;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.consume_sarah_daily_quota(uuid, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.consume_sarah_daily_quota(uuid, integer) TO authenticated, service_role;
