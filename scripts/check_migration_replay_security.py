@@ -29,6 +29,7 @@ REGRESSIONS = [
     ROOT / "tests" / "database" / "54_internal_rpc_execute_grants.sql",
     ROOT / "tests" / "database" / "55_deny_all_table_privilege_closure.sql",
     ROOT / "tests" / "database" / "63_sarah_quota_limit_boundary.sql",
+    ROOT / "tests" / "database" / "64_seed_ai_roles_tenant_admin_guard.sql",
 ]
 
 PRIVILEGE_SNAPSHOT_SQL = r"""
