@@ -14,6 +14,12 @@ Avenize production web traffic is served from Cloudflare. Vercel Git production 
 
 These are Worker Routes in front of the zone's existing proxied DNS records, not Custom Domains. The repository therefore does not create or replace DNS records during deployment.
 
+## Pull request previews
+
+Pull request previews are disposable Workers named `avenize-pr-<number>`, deployed with `wrangler.preview.jsonc` and removed when the PR closes. They are not production Worker releases and do not use production routes.
+
+The preview workflow targets the GitHub Environment `preview` and requires dedicated `VITE_SUPABASE_PREVIEW_URL` and `VITE_SUPABASE_PREVIEW_ANON_KEY` secrets. Its preflight compares the preview project URL with the repository's production Supabase URL and fails if they match or if the preview secrets are missing. Never reuse production Supabase credentials for a preview. The preview Worker uses the isolated test project only.
+
 ## Controlled production deployment
 
 Production promotion uses the controlled GitHub Actions promotion workflow from the approved `main` branch. Cloudflare remains the authoritative runtime and Worker deployment target.
