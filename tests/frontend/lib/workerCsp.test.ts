@@ -23,6 +23,7 @@ describe('Cloudflare worker CSP contract', () => {
     const marketing = readFileSync(resolve(root, 'public/marketing/index.html'), 'utf8')
     const download = readFileSync(resolve(root, 'public/download/index.html'), 'utf8')
     expect(marketing).toContain('<script src="/marketing/marketing.js" defer></script>')
+    expect(marketing).toContain('src="/brand/avenize-mark.svg"')
     expect(download).toContain('<script src="/download/download.js" defer></script>')
   })
 })
