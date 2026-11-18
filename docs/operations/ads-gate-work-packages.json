@@ -13,6 +13,7 @@
     ],
     "evidence_required_for_pass": [
       "commit_sha",
+      "tree_sha",
       "command",
       "result",
       "artifact"
@@ -305,5 +306,9 @@
       "name": "Global localization and market expansion",
       "priority": "P2"
     }
-  ]
+  ],
+  "release_candidate": {
+    "commit_sha": null,
+    "tree_sha": null
+  }
 }
