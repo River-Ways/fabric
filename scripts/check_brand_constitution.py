@@ -158,6 +158,7 @@ def main() -> int:
     foundation_brand_css = read("src/styles/avenize-brand.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    route_meta = read("src/components/RouteMeta.tsx")
     marketing_html = read("public/marketing/index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
@@ -182,6 +183,10 @@ def main() -> int:
         fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
+    if "title: 'Avenize — The Avenue for Business'" not in route_meta:
+        fail("RouteMeta must use the canonical Avenize brand title", failures)
+    if "title: 'Avenize — The Business Operating System'" in route_meta:
+        fail("RouteMeta still exposes the retired homepage title", failures)
     for fragment in (
         'name="title" content="Avenize — The Avenue for Business"',
         'property="og:title" content="Avenize — The Avenue for Business"',
