@@ -13,6 +13,7 @@ GovernanceHub calls the RPC after an empty ai_agents read. Two concurrent first-
 - Preserves owner/admin authorization and the trusted service_role path.
 - Adds a disposable-database regression for owner repeated calls, admin calls, ordinary-staff denial, exact role-set cardinality and the lock/idempotency definition.
 - Wires both the existing tenant-admin guard test (64) and the new idempotency test (65) into GitHub CI and scripts/verify-local-ci.sh.
+- Ports the existing zero-credential convergence guard and production-verifier negative-control job from #770 into the current-main CI workflow, and exposes both as local source-level gates.
 
 ## Safety and verification status
 
