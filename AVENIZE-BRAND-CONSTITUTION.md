@@ -277,5 +277,8 @@ The repository must verify:
 - The canonical brand line is present in the public metadata.
 - Obsidian `#171D20` and Electric Lime `#C6F36A` are present in the canonical runtime tokens, with neutral-first restraint.
 - New AI-slop identity patterns do not enter the application.
+- Canonical light/dark text and action pairings meet WCAG AA contrast of at least 4.5:1.
+- Tenant-selected colours remain isolated from Avenize's master product identity.
+- Keyboard focus, reduced-motion behaviour and the public skip link remain present across app and marketing surfaces.
 
 The brand constitution is normative. The implementation may evolve; the identity principles do not drift accidentally.
