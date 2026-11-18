@@ -6,6 +6,7 @@ on:
       - 'scripts/ads-gate-command-center.mjs'
       - 'docs/operations/ads-gate-work-packages.json'
       - 'docs/operations/ADS_GATE_COMMAND_CENTRE.md'
+      - 'package.json'
       - '.github/workflows/ads-gate-command-center.yml'
   push:
     branches: [main]
@@ -37,6 +38,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
+      - name: Check CLI JavaScript syntax
+        run: node --check scripts/ads-gate-command-center.mjs
       - name: Validate manifest and evidence schema
         run: node scripts/ads-gate-command-center.mjs validate
       - name: Confirm initial decision remains NO-GO without evidence
