@@ -243,6 +243,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Verify disposable migration target is pristine
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+        run: python3 scripts/check_migration_apply.py --check-only
       - name: Apply migrations and replay selected security migrations in-chain
         env:
           PGHOST: localhost
