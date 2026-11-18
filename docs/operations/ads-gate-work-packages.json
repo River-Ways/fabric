@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "programme": "Avenize ADS Gate execution programme",
+  "decision_policy": {
+    "release_decision": "YES only when every P0/P1 work package is PASS, all certification requirements are PASS, and owner authorization is recorded.",
+    "allowed_statuses": [
+      "UNVERIFIED",
+      "IN_PROGRESS",
+      "PASS",
+      "FAIL",
+      "BLOCKED",
+      "ACCEPTED_LIMITATION"
+    ],
+    "evidence_required_for_pass": [
+      "commit_sha",
+      "command",
+      "result",
+      "artifact"
+    ],
+    "prohibited_shortcuts": [
+      "Do not infer production state from source code.",
+      "Do not treat a skipped check as PASS.",
+      "Do not merge candidate SHAs or tree hashes.",
+      "Do not run production writes, migrations, deployments, billing changes or live payment transactions without explicit owner authorization."
+    ]
+  },
+  "workstreams": [
+    {
+      "id": "WS-01",
+      "name": "Core Business OS",
+      "priority": "P0",
+      "packages": [
+        {
+          "id": "PROD-01",
+          "name": "Core module workflow integrity",
+          "acceptance": "CRM, projects, finance, HR, inventory and reporting essential workflows persist and reconcile end to end.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "PROD-02",
+          "name": "Customer lifecycle and CRM",
+          "acceptance": "Contacts, companies, opportunities, pipeline stages, activities and follow-ups work with tenant authorization.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "PROD-03",
+          "name": "Sarah AI execution",
+          "acceptance": "Context, tool execution, role authorization, quota handling, auditability and failure states are verified.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "PROD-04",
+          "name": "Chatbot lifecycle",
+          "acceptance": "Sessions, persistence, history, streaming, retries and handover work.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "PROD-05",
+          "name": "Meetings and collaboration",
+          "acceptance": "Scheduling, invitations, attendance, notes, action items, membership and permissions work.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "PROD-06",
+          "name": "Search, automation and reporting",
+          "acceptance": "Cross-module search respects access controls; automations retry safely; reports reconcile to source records.",
+          "status": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "WS-02",
+      "name": "Security and privacy",
+      "priority": "P0",
+      "packages": [
+        {
+          "id": "SEC-01",
+          "name": "Authentication and session lifecycle",
+          "acceptance": "Registration, recovery, MFA, session expiry and revocation tests pass.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "SEC-02",
+          "name": "RLS and tenant isolation",
+          "acceptance": "Sensitive tables have effective policies; cross-tenant negative tests deny access and legitimate flows pass.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "SEC-03",
+          "name": "RPC and privileged operation authorization",
+          "acceptance": "Effective grants, SECURITY DEFINER search_path and caller authorization are verified.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "SEC-04",
+          "name": "Finance and HR privacy",
+          "acceptance": "Unauthorized roles cannot read or mutate payroll, employee or financial records.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "SEC-05",
+          "name": "AI and integration security",
+          "acceptance": "Prompt injection, tool authorization, secret handling and outbound integration controls are tested.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "SEC-06",
+          "name": "Abuse, dependency and secret controls",
+          "acceptance": "Rate limits, brute-force protections, dependency audit and secret scans have no unresolved release blockers.",
+          "status": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "WS-03",
+      "name": "Database integrity",
+      "priority": "P0",
+      "packages": [
+        {
+          "id": "DB-01",
+          "name": "Authoritative migration lineage",
+          "acceptance": "Canonical migration ordering and source history are reconciled without rewriting historical evidence.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "DB-02",
+          "name": "PostgreSQL 15 and 17 replay",
+          "acceptance": "Clean isolated replay and upgrade rehearsals pass on both supported versions.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "DB-03",
+          "name": "Schema, grants and production drift",
+          "acceptance": "Schema and effective privilege comparison is complete; all drift is resolved or explicitly governed.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "DB-04",
+          "name": "Backup and restoration",
+          "acceptance": "A verified restorable backup and isolated restoration evidence exist before any production migration.",
+          "status": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "WS-04",
+      "name": "Cloudflare infrastructure",
+      "priority": "P0",
+      "packages": [
+        {
+          "id": "INF-01",
+          "name": "Cloudflare Worker and domain routing",
+          "acceptance": "Authoritative Worker configuration, custom domains, routing and SPA fallback are verified.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "INF-02",
+          "name": "CSP and secure asset delivery",
+          "acceptance": "Required scripts and telemetry work under a restrictive, tested CSP without unsafe broad allowances.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "INF-03",
+          "name": "WAF, rate limits and observability",
+          "acceptance": "Abuse controls, logs, alerts and operational health checks are verified.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "INF-04",
+          "name": "Rollback and recovery",
+          "acceptance": "Documented rollback and recovery procedures are rehearsed without production mutation.",
+          "status": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "WS-05",
+      "name": "Brand and product experience",
+      "priority": "P1",
+      "packages": [
+        {
+          "id": "BRAND-01",
+          "name": "Approved logo and visual identity",
+          "acceptance": "Approved logo, abstract icon, soft-white background and colour tokens are implemented consistently.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "BRAND-02",
+          "name": "Design system and themes",
+          "acceptance": "Shared components, typography, Obsidian/Electric Lime palette and light/dark modes are consistent.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "BRAND-03",
+          "name": "Preloader, motion and responsive UI",
+          "acceptance": "Restrained motion, preloader and responsive layouts pass visual and accessibility checks.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "BRAND-04",
+          "name": "Website and application brand enforcement",
+          "acceptance": "Marketing site and application use the same approved identity with no obsolete brand remnants.",
+          "status": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "WS-06",
+      "name": "Commercial and customer readiness",
+      "priority": "P0",
+      "packages": [
+        {
+          "id": "COM-01",
+          "name": "Plans, subscriptions and entitlements",
+          "acceptance": "Plan transitions and entitlement rules are correct for active, expired, cancelled and suspended subscriptions.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "COM-02",
+          "name": "Payment webhook and ledger integrity",
+          "acceptance": "Signature validation, idempotency, ordering, refunds and reconciliation pass in sandbox.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "COM-03",
+          "name": "Customer onboarding and first value",
+          "acceptance": "New customer can register, configure a business and complete a first meaningful workflow.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "COM-04",
+          "name": "Pricing, support and customer communications",
+          "acceptance": "Pricing, terms, support, help and feedback paths are complete and accurate.",
+          "status": "UNVERIFIED"
+        }
+      ]
+    },
+    {
+      "id": "WS-07",
+      "name": "Quality and certification",
+      "priority": "P0",
+      "packages": [
+        {
+          "id": "QA-01",
+          "name": "Exact candidate freeze",
+          "acceptance": "One immutable candidate commit SHA and tree hash are recorded; evidence is never mixed across candidates.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "QA-02",
+          "name": "Exact-SHA automated verification",
+          "acceptance": "Typecheck, lint, unit, integration, build, security and database checks pass against the frozen candidate.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "QA-03",
+          "name": "Production browser and operational evidence",
+          "acceptance": "Authorized live browser, routing, authentication and operational checks are evidenced; skipped probes remain blocked.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "QA-04",
+          "name": "Independent security and release review",
+          "acceptance": "A reviewer independent of implementation records a written verdict against the exact candidate.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "QA-05",
+          "name": "Final payment lifecycle proof",
+          "acceptance": "Only after all earlier gates pass, an explicitly authorized controlled transaction is reconciled provider-to-ledger-to-entitlement.",
+          "status": "UNVERIFIED"
+        },
+        {
+          "id": "QA-06",
+          "name": "Owner release authorization",
+          "acceptance": "Owner approval references the exact candidate SHA and the complete evidence package.",
+          "status": "UNVERIFIED"
+        }
+      ]
+    }
+  ],
+  "post_gate_roadmap": [
+    {
+      "id": "POST-01",
+      "name": "Advanced Sarah agent workflows",
+      "priority": "P2"
+    },
+    {
+      "id": "POST-02",
+      "name": "Advanced forecasting and business intelligence",
+      "priority": "P2"
+    },
+    {
+      "id": "POST-03",
+      "name": "Expanded vector, graph, object, key-value and wide-column capabilities",
+      "priority": "P2"
+    },
+    {
+      "id": "POST-04",
+      "name": "In-app advertising inventory, campaigns, consent, moderation, analytics and billing",
+      "priority": "P2"
+    },
+    {
+      "id": "POST-05",
+      "name": "Global localization and market expansion",
+      "priority": "P2"
+    }
+  ]
+}
