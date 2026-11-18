@@ -14,7 +14,7 @@ people/leads/contacts/meetings/objectives/quotes/orders/activities in one query.
 
 **Specification for the unified layer (when scheduled):**
 
-- ONE RPC: `business_search(p_query, p_types[], p_limit)` — membership-guarded,
+- ONE RPC: `business_search(p_business_id, p_query, p_types[], p_limit)` — explicit-business membership-guarded,
   SECURITY DEFINER, searches an explicit allowlist of tenant tables scoped by the
   caller's business (never cross-tenant), each with a per-type permission check.
 - Entities in scope: staff (people), contacts, leads, meetings, strategic_objectives,

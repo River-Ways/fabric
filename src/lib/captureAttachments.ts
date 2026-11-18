@@ -179,14 +179,17 @@ export async function createCaptureAttachment(
   kind: CaptureAttachmentKind,
   fileName: string,
   mimeType: string,
-  sizeBytes: number
+  sizeBytes: number,
+  businessId: string
 ): Promise<{ attachmentId: string; storagePath: string } | { error: string }> {
   try {
+    if (!businessId) return { error: 'Select an active workspace before uploading.' }
     if (!available('create_capture_attachment')) return { error: 'Attachment service not available yet' }
     const { data, error } = await supabase.rpc('create_capture_attachment', {
       p_kind: kind,
       p_file_name: fileName,
       p_mime_type: mimeType,
+      p_business_id: businessId,
       p_size_bytes: sizeBytes,
     })
     if (error) { markPermanent('create_capture_attachment', error); return { error: error.message } }

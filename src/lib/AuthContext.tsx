@@ -144,17 +144,27 @@ type CurrentStaffIdentity = {
   is_active: boolean
 }
 
-async function resolveStaffIdentity(_userId: string): Promise<CurrentStaffIdentity | null> {
+export function selectCurrentStaffIdentity(rows: CurrentStaffIdentity[], preferredBusinessId?: string | null): CurrentStaffIdentity | null {
+  const valid = rows.filter(row => row?.id && row.business_id)
+  if (!valid.length) return null
+  const active = valid.filter(row => row.is_active === true)
+  const candidates = active.length ? active : valid
+  const preferred = preferredBusinessId ? candidates.find(row => row.business_id === preferredBusinessId) : null
+  if (preferred) return preferred
+  return [...candidates].sort((a, b) => a.business_id.localeCompare(b.business_id) || a.id.localeCompare(b.id))[0] ?? null
+}
+
+async function resolveStaffIdentity(userId: string): Promise<CurrentStaffIdentity | null> {
   const { data, error } = await supabase.rpc('get_current_membership')
   if (error) {
     if (isClockSkewError(error)) throw new ClockSkewError()
     throw error
   }
-  const rows = Array.isArray(data) ? data : []
-  const match = rows.find((row: CurrentStaffIdentity) => row?.id && row.business_id)
-  return match ?? null
+  const preferredBusinessId = typeof window !== 'undefined'
+    ? window.localStorage.getItem('avenize_active_business_' + userId)
+    : null
+  return selectCurrentStaffIdentity((Array.isArray(data) ? data : []) as CurrentStaffIdentity[], preferredBusinessId)
 }
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [staff, setStaff] = useState<Staff | null>(null)

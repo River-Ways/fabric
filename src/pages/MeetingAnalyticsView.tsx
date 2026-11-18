@@ -5,6 +5,7 @@ import {
   Loader2, Users, TrendingUp, Calendar,
 } from 'lucide-react'
 import { fetchMeetingAnalytics, type MeetingAnalytics } from '../lib/businessOS'
+import { useBusiness } from '../lib/BusinessContext'
 
 const BRAND = {
   primary: 'var(--av-primary)',
@@ -21,16 +22,17 @@ const BRAND = {
 }
 
 export default function MeetingAnalyticsView() {
+  const { activeBusinessId } = useBusiness()
   const [analytics, setAnalytics] = useState<MeetingAnalytics | null>(null)
   const [loading, setLoading] = useState(true)
   const [period, setPeriod] = useState(30)
 
   const load = useCallback(async () => {
     setLoading(true)
-    const data = await fetchMeetingAnalytics(period)
+    const data = await fetchMeetingAnalytics(period, activeBusinessId)
     setAnalytics(data)
     setLoading(false)
-  }, [period])
+  }, [period, activeBusinessId])
 
   useEffect(() => { load() }, [load])
 

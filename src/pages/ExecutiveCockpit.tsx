@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
+import { useToast } from '../components/Toast'
 import {
   fetchCurrentMetrics, refreshBusinessMetrics, type GovernedMetric,
   fetchOpenRecommendations, decideRecommendation, acknowledgeRecommendation, fetchRecommendationEffectiveness, markRecommendationActed, recordRecommendationOutcome, fetchAlertActions, type Recommendation, type AlertAction,
@@ -50,15 +51,19 @@ function naira(n: number) {
 
 export default function ExecutiveCockpit() {
   const { staff } = useAuth()
+  const { showToast } = useToast()
   const bid = staff?.business_id
   const dbState = useDbState()
   const [lens, setLens] = useState<Lens>('ceo')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [degradedSources, setDegradedSources] = useState<string[]>([])
   const [governed, setGoverned] = useState<GovernedMetric[]>([])
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [recBusy, setRecBusy] = useState<string | null>(null)
+  const [outcomeTarget, setOutcomeTarget] = useState<string | null>(null)
+  const [outcomeNote, setOutcomeNote] = useState('')
   const [health, setHealth] = useState<BusinessHealth | null>(null)
   const [effectiveness, setEffectiveness] = useState<any[]>([])
   const [ebitda, setEbitda] = useState<EbitdaResult | null>(null)
@@ -79,9 +84,13 @@ export default function ExecutiveCockpit() {
   const [impactRunning, setImpactRunning] = useState(false)
 
   useEffect(() => {
-    if (!bid) return
+    if (!bid) {
+      setError('Choose a business workspace to view executive intelligence.')
+      setLoading(false)
+      return
+    }
     let active = true
-    setLoading(true); setError(null)
+    setLoading(true); setError(null); setDegradedSources([])
     ;(async () => {
       // Governed metrics + Business Health (§21): refresh metrics (best-effort,
       // non-blocking), then read the governed rows AND compute+read health.
@@ -123,27 +132,50 @@ export default function ExecutiveCockpit() {
         .catch(() => { /* migration not deployed yet — non-blocking */ })
       // Pull several real signals in parallel; tolerate missing RPCs/tables.
       const [
-        revenue, cash, pipeline, people, exceptions, forecast, capacity, process, risk,
+        revenue, cash, pipeline, people, exceptions, capacity, process, risk,
       ] = await Promise.allSettled([
         supabase.rpc('revenue_forecast', { p_business_id: bid }),
-        supabase.from('transactions').select('total, type, created_at').limit(500),
-        supabase.from('deals').select('value, stage, expected_close').limit(500),
-        supabase.from('staff').select('id, active, department').limit(500),
+        supabase.from('transactions').select('total, type, created_at').eq('business_id', bid).limit(500),
+        supabase.from('deals').select('value, stage, expected_close').eq('business_id', bid).limit(500),
+        supabase.from('staff').select('id, active, department').eq('business_id', bid).limit(500),
         supabase.rpc('early_warnings', { p_business_id: bid }),
-        supabase.rpc('revenue_forecast', { p_business_id: bid }),
         supabase.rpc('capacity_intelligence', { p_business_id: bid }),
         supabase.rpc('process_bottleneck_intelligence', { p_business_id: bid }),
         supabase.rpc('risk_anomaly_intelligence', { p_business_id: bid }),
       ])
       if (!active) return
-      const pick = (r: any) => r.status === 'fulfilled' ? r.value.data : null
+
+      const hasFailed = (result: any) =>
+        result.status !== 'fulfilled' || Boolean(result.value?.error)
+      const requiredFailures = [
+        hasFailed(cash) ? 'transactions' : null,
+        hasFailed(pipeline) ? 'deals' : null,
+        hasFailed(people) ? 'staff' : null,
+      ].filter(Boolean) as string[]
+
+      if (requiredFailures.length) {
+        setError(`Executive metrics are unavailable because these business data sources failed: ${requiredFailures.join(', ')}. A failed source is not being reported as zero.`)
+        setLoading(false)
+        return
+      }
+
+      const optionalFailures = [
+        hasFailed(revenue) ? 'revenue forecast' : null,
+        hasFailed(exceptions) ? 'early warnings' : null,
+        hasFailed(capacity) ? 'capacity intelligence' : null,
+        hasFailed(process) ? 'process intelligence' : null,
+        hasFailed(risk) ? 'risk intelligence' : null,
+      ].filter(Boolean) as string[]
+      setDegradedSources(optionalFailures)
+
+      const pick = (r: any) => r.status === 'fulfilled' && !r.value?.error ? r.value.data : null
       setData({
         revenue: pick(revenue),
         transactions: pick(cash),
         deals: pick(pipeline),
         staff: pick(people),
         early: pick(exceptions),
-        forecast: pick(forecast),
+        forecast: pick(revenue),
         capacity: pick(capacity),
         process: pick(process),
         risk: pick(risk),
@@ -178,6 +210,29 @@ export default function ExecutiveCockpit() {
     setImpactRunning(false)
   }, [bid, graph, impactDelta])
 
+  async function confirmRecommendationOutcome() {
+    if (!outcomeTarget || recBusy) return
+    const note = outcomeNote.trim()
+    if (note.length < 5 || note.length > 2000) {
+      showToast('Describe the actual outcome in 5 to 2,000 characters.', 'error')
+      return
+    }
+    setRecBusy(outcomeTarget)
+    try {
+      await recordRecommendationOutcome(outcomeTarget, { note, recorded_at: new Date().toISOString() })
+      setRecommendations(prev =>
+        prev.map(rec => rec.id === outcomeTarget ? { ...rec, status: 'completed' as any } : rec)
+      )
+      setOutcomeTarget(null)
+      setOutcomeNote('')
+      showToast('Recommendation outcome recorded.', 'success')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'The recommendation outcome could not be recorded.', 'error')
+    } finally {
+      setRecBusy(null)
+    }
+  }
+
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <DbStateBanner state={dbState} />
@@ -197,6 +252,11 @@ export default function ExecutiveCockpit() {
         <AvenizeState kind="error" title="Executive intelligence is unavailable" description={error} />
       ) : (
         <>
+          {degradedSources.length > 0 && (
+            <div role="status" className="mb-4 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] px-4 py-3 text-sm text-[var(--av-text)]">
+              Some intelligence sources are unavailable: {degradedSources.join(', ')}. The corresponding cards may be incomplete; this is not evidence that those areas have zero activity.
+            </div>
+          )}
           <p className="text-xs text-[var(--av-text-muted)] mb-3">
             {LENSES.find(l => l.key === lens)?.blurb}
           </p>
@@ -295,19 +355,10 @@ export default function ExecutiveCockpit() {
               setRecBusy(null)
             }}
             onRecordOutcome={async (r) => {
-              // §16 outcome loop — record what actually happened so the
-              // effectiveness card + recommendation engine can learn. The owner
-              // describes the real result in plain language (never fabricated).
-              const note = window.prompt('What actually happened? (e.g. "Customer paid the overdue invoice", "No change")')
-              if (!note?.trim()) return
-              setRecBusy(r.id)
-              try {
-                await recordRecommendationOutcome(r.id, { note: note.trim(), recorded_at: new Date().toISOString() })
-                setRecommendations(prev =>
-                  prev.map(rec => rec.id === r.id ? { ...rec, status: 'completed' as any } : rec)
-                )
-              } catch { /* non-blocking */ }
-              setRecBusy(null)
+              // Capture the real outcome in an accessible dialog rather than
+              // asking for a browser prompt that can be lost or blocked.
+              setOutcomeTarget(r.id)
+              setOutcomeNote('')
             }}
           />
 
@@ -322,6 +373,24 @@ export default function ExecutiveCockpit() {
 
           <GoalsRow lens={lens} />
         </>
+      )}
+
+      {outcomeTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && recBusy !== outcomeTarget) setOutcomeTarget(null) }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="recommendation-outcome-title" className="w-full max-w-lg rounded-2xl bg-[var(--av-surface-elevated)] p-6 shadow-xl">
+            <h2 id="recommendation-outcome-title" className="text-lg font-semibold text-[var(--av-text)]">Record the actual outcome</h2>
+            <p className="mt-2 text-sm text-[var(--av-text-secondary)]">Describe what happened after this recommendation. Record observed results only; do not estimate or invent an outcome.</p>
+            <label className="mt-4 block space-y-2 text-sm">
+              <span className="font-medium text-[var(--av-text)]">Outcome</span>
+              <textarea value={outcomeNote} onChange={e => setOutcomeNote(e.target.value)} disabled={recBusy === outcomeTarget} required minLength={5} maxLength={2000} rows={4} placeholder="What changed? What evidence confirms it?" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-[var(--av-text)] disabled:opacity-60" />
+              <span className="text-xs text-[var(--av-text-muted)]">5–2,000 characters. The note becomes part of the recommendation effectiveness record.</span>
+            </label>
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={() => setOutcomeTarget(null)} disabled={recBusy === outcomeTarget} className="rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm font-medium disabled:opacity-50">Cancel</button>
+              <button type="button" onClick={() => void confirmRecommendationOutcome()} disabled={recBusy === outcomeTarget || outcomeNote.trim().length < 5} className="rounded-xl bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{recBusy === outcomeTarget ? 'Recording…' : 'Record outcome'}</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

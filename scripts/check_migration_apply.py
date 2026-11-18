@@ -36,10 +36,36 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 BASELINE = Path(__file__).resolve().parent / "migration_apply_baseline.json"
 
 
-def apply_migrations() -> dict[str, str]:
-    """Apply each migration in filename order; return {filename: first error}."""
-    failures: dict[str, str] = {}
+# These two timestamped migrations are terminal security closures. The legacy
+# zzz_* files intentionally remain in the historical replay set, but their
+# older RPC definitions must not override the newer strict-membership closures.
+# Keep this list explicit: adding a terminal override requires a reviewed
+# explanation and a matching database regression test.
+FINAL_REPLAY_MIGRATIONS = (
+    "20261112235908_active_business_intelligence_membership.sql",
+    "20261112235909_shared_membership_helpers_strict.sql",
+)
+
+
+def migration_replay_order() -> list[Path]:
+    """Replay legacy files first, then the terminal active-membership closures."""
     files = sorted(MIGRATIONS.glob("*.sql"))
+    by_name = {path.name: path for path in files}
+    missing = [name for name in FINAL_REPLAY_MIGRATIONS if name not in by_name]
+    if missing:
+        raise RuntimeError(
+            "Required terminal migration(s) are missing: " + ", ".join(missing)
+        )
+    terminal = set(FINAL_REPLAY_MIGRATIONS)
+    return [path for path in files if path.name not in terminal] + [
+        by_name[name] for name in FINAL_REPLAY_MIGRATIONS
+    ]
+
+
+def apply_migrations() -> dict[str, str]:
+    """Apply the canonical replay order; return {filename: first error}."""
+    failures: dict[str, str] = {}
+    files = migration_replay_order()
     for path in files:
         result = subprocess.run(
             [
@@ -47,6 +73,7 @@ def apply_migrations() -> dict[str, str]:
                 "-v",
                 "ON_ERROR_STOP=1",
                 "-q",
+                "--single-transaction",
                 "-f",
                 str(path),
             ],
@@ -88,19 +115,25 @@ def write_baseline(names: list[str]) -> None:
 
 
 def assert_fresh_database() -> None:
-    """Refuse to run against a database that already has migrations applied.
+    """Refuse to run when any public application relation already exists.
 
-    Applying the whole chain on top of an existing database reports failures
-    that are artifacts of re-running DDL (objects already exist, policies
-    replaced), not real defects. Baselining those would permanently excuse
-    genuine breakage -- which is how the original false-green started.
+    A pair of sentinel tables is not enough: a partially initialized database
+    can lack those two tables while containing other application objects.
+    Inspect tables, views, foreign tables and sequences, excluding objects
+    owned by extensions installed by the database image.
     """
     result = subprocess.run(
         [
             "psql",
             "-tAc",
-            "select count(*) from information_schema.tables "
-            "where table_schema = 'public' and table_name in ('businesses', 'staff')",
+            "select count(*) from pg_class c "
+            "join pg_namespace n on n.oid = c.relnamespace "
+            "where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S') "
+            "and not exists ("
+            "select 1 from pg_depend d "
+            "where d.classid = 'pg_class'::regclass "
+            "and d.objid = c.oid and d.deptype = 'e'"
+            ")",
         ],
         capture_output=True,
         text=True,
@@ -111,22 +144,94 @@ def assert_fresh_database() -> None:
         raise SystemExit(1)
     if result.stdout.strip() not in {"0"}:
         print(
-            "Refusing to run: this database already contains the schema.\n"
+            "Refusing to run: this database already contains public application relations.\n"
             "Migration checks must start from an empty database or the results "
-            "are meaningless (and a baseline written from them would excuse "
+            "are meaningless (and a baseline written from them could excuse "
             "real failures)."
         )
         raise SystemExit(1)
 
 
+def selftest() -> int:
+    """Prove migration invocations are atomic and the freshness guard is fail-closed."""
+    import tempfile
+    from unittest.mock import patch
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / "001_first.sql").write_text("SELECT 1;\n")
+        (root / "002_second.sql").write_text("SELECT 2;\n")
+        commands: list[list[str]] = []
+
+        def fake_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+            commands.append(command)
+            return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+        with patch.object(sys.modules[__name__], "MIGRATIONS", root), patch.object(
+            sys.modules[__name__], "migration_replay_order", lambda: sorted(root.glob("*.sql"))
+        ), patch.object(subprocess, "run", side_effect=fake_run):
+            failures = apply_migrations()
+
+        if failures:
+            print(f"FAIL: unexpected migration failures: {failures}", file=sys.stderr)
+            return 1
+        if len(commands) != 2:
+            print(f"FAIL: expected 2 migration invocations, got {len(commands)}", file=sys.stderr)
+            return 1
+        for command in commands:
+            if "--single-transaction" not in command:
+                print(f"FAIL: migration invocation is not atomic: {command}", file=sys.stderr)
+                return 1
+            if "-f" not in command or not command[command.index("-f") + 1].endswith(".sql"):
+                print(f"FAIL: migration file argument missing: {command}", file=sys.stderr)
+                return 1
+
+    freshness_commands: list[list[str]] = []
+
+    def fresh_database_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        freshness_commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="0\n", stderr="")
+
+    with patch.object(subprocess, "run", side_effect=fresh_database_run):
+        assert_fresh_database()
+
+    query = freshness_commands[0][-1]
+    if "pg_class" not in query or "n.nspname = 'public'" not in query:
+        print("FAIL: freshness guard does not inspect the public relation catalog.", file=sys.stderr)
+        return 1
+    if "'r', 'p', 'v', 'm', 'f', 'S'" not in query or "deptype = 'e'" not in query:
+        print("FAIL: freshness guard does not inspect relation kinds or exclude extension-owned objects.", file=sys.stderr)
+        return 1
+
+    def existing_database_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(command, 0, stdout="1\n", stderr="")
+
+    try:
+        with patch.object(subprocess, "run", side_effect=existing_database_run):
+            assert_fresh_database()
+    except SystemExit as error:
+        if error.code not in (None, 1):
+            raise
+    else:
+        print("FAIL: freshness guard accepted an existing public application relation.", file=sys.stderr)
+        return 1
+
+    print("PASS: migrations are atomic and the rehearsal refuses pre-existing public application relations.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selftest", action="store_true", help="verify atomic migration application and the empty-database guard")
     parser.add_argument(
         "--write-baseline",
         action="store_true",
         help="Record the current failures as the accepted baseline.",
     )
     args = parser.parse_args()
+
+    if args.selftest:
+        return selftest()
 
     if not MIGRATIONS.is_dir():
         print(f"No migrations directory at {MIGRATIONS}")

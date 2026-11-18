@@ -55,6 +55,8 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
+          REQUIRE_ISOLATED_SUPABASE: '1'
+          PRODUCTION_SUPABASE_PROJECT_REF: kgsgqvatyleetyquffya
           VITE_SUPABASE_URL: ${{ secrets.VITE_PREVIEW_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_PREVIEW_SUPABASE_ANON_KEY }}
 
@@ -63,6 +65,8 @@ jobs:
         env:
           # Same build-time contract as production. A preview built without these
           # is a dead artifact, so fail here rather than publishing one.
+          REQUIRE_ISOLATED_SUPABASE: '1'
+          PRODUCTION_SUPABASE_PROJECT_REF: kgsgqvatyleetyquffya
           VITE_SUPABASE_URL: ${{ secrets.VITE_PREVIEW_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_PREVIEW_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com

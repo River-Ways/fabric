@@ -20,6 +20,8 @@
  */
 
 const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
+const REQUIRE_ISOLATED_SUPABASE = process.env.REQUIRE_ISOLATED_SUPABASE === '1'
+const PRODUCTION_SUPABASE_PROJECT_REF = (process.env.PRODUCTION_SUPABASE_PROJECT_REF ?? '').trim().toLowerCase()
 
 // name -> { test, why }
 const REQUIRED = {
@@ -55,6 +57,22 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
 const url = (process.env.VITE_SUPABASE_URL ?? '').trim()
 if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
   problems.push(`VITE_SUPABASE_URL points at ${url} — not a production project`)
+}
+
+if (REQUIRE_ISOLATED_SUPABASE) {
+  if (!PRODUCTION_SUPABASE_PROJECT_REF) {
+    problems.push('PRODUCTION_SUPABASE_PROJECT_REF is required for an isolated preview build')
+  } else {
+    try {
+      const previewHost = new URL(url).hostname.toLowerCase()
+      if (previewHost === `${PRODUCTION_SUPABASE_PROJECT_REF}.supabase.co`) {
+        problems.push('Preview Supabase URL points to the production project; use an isolated staging project')
+      }
+    } catch {
+      // The format validator above reports malformed URLs; keep this guard fail-closed.
+      problems.push('Preview Supabase URL could not be parsed for production-project isolation')
+    }
+  }
 }
 
 if (problems.length === 0) {

@@ -14,18 +14,36 @@ const PUBLIC_PAGES = [
 ]
 
 const AUTHENTICATED_PAGES = [
-  { name: 'Dashboard', path: '/app/dashboard' },
+  { name: 'Workspace home', path: '/app' },
+  { name: 'Dashboard', path: '/app/home' },
   { name: 'CRM', path: '/app/crm' },
+  { name: 'Leads', path: '/app/leads' },
+  { name: 'Projects', path: '/app/projects' },
+  { name: 'Tasks', path: '/app/tasks' },
+  { name: 'Finance', path: '/app/finance' },
+  { name: 'Accounting', path: '/app/accounting' },
+  { name: 'Invoices', path: '/app/invoices' },
+  { name: 'Payments', path: '/app/payments' },
+  { name: 'HR', path: '/app/hr' },
+  { name: 'People', path: '/app/people' },
+  { name: 'Recruitment', path: '/app/recruitment' },
+  { name: 'Payroll', path: '/app/payroll' },
+  { name: 'Approvals', path: '/app/approvals' },
+  { name: 'Procurement', path: '/app/procurement' },
+  { name: 'Inventory', path: '/app/inventory' },
+  { name: 'Campaigns', path: '/app/campaigns' },
+  { name: 'Time tracking', path: '/app/time' },
+  { name: 'Meetings', path: '/app/meetings' },
 ]
 
-const sessionEnabled = process.env.PRODUCTION_E2E === '1'
-const email = process.env.E2E_EMAIL?.trim() || ''
-const password = process.env.E2E_PASSWORD || ''
+const sessionEnabled = process.env.STAGING_E2E === '1'
+const email = process.env.STAGING_E2E_EMAIL?.trim() || ''
+const password = process.env.STAGING_E2E_PASSWORD || ''
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']
 
 async function signIn(page: Page) {
   if (!email || !password) {
-    throw new Error('E2E_EMAIL and E2E_PASSWORD are required for authenticated accessibility checks.')
+    throw new Error('STAGING_E2E_EMAIL and STAGING_E2E_PASSWORD are required for authenticated accessibility checks.')
   }
 
   await page.goto('/login')
@@ -67,7 +85,7 @@ async function assertVisibleFormControlsHaveAccessibleNames(page: Page, pageName
       const ariaLabel = field.getAttribute('aria-label')?.trim()
       const labelledBy = field.getAttribute('aria-labelledby')
       const labelledByHasText = labelledBy
-        ? labelledBy.split(/\\s+/).every(id =>
+        ? labelledBy.split(/\s+/).every(id =>
             Boolean(document.getElementById(id)?.textContent?.trim()),
           )
         : false
@@ -105,6 +123,17 @@ test.describe('Accessibility (public routes)', () => {
     await assertVisibleFormControlsHaveAccessibleNames(page, 'Login form')
   })
 
+  test('[Accessibility] aria-labelledby resolves multiple ID references', async ({ page }) => {
+    await page.setContent(`
+      <main>
+        <span id="control-name">Workspace name</span>
+        <span id="control-context">Required</span>
+        <input id="workspace-name" aria-labelledby="control-name control-context" />
+      </main>
+    `)
+    await assertVisibleFormControlsHaveAccessibleNames(page, 'multi-ID aria-labelledby fixture')
+  })
+
   test('[Accessibility] document language is present and valid', async ({ page }) => {
     const response = await page.goto('/')
     expect(response?.status()).toBe(200)
@@ -117,7 +146,7 @@ test.describe('Accessibility (public routes)', () => {
 test.describe('Accessibility (authenticated app routes)', () => {
   test.skip(
     !sessionEnabled,
-    'Requires a real member session; set PRODUCTION_E2E=1 with E2E_EMAIL/E2E_PASSWORD.',
+    'Requires an isolated staging member session; set STAGING_E2E=1 with STAGING_E2E_EMAIL/STAGING_E2E_PASSWORD.',
   )
 
   test.beforeEach(async ({ page }) => {

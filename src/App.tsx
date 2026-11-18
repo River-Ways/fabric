@@ -103,6 +103,7 @@ const CompanyWall = lazy(() => import('./pages/CompanyWall'))
 const MarketIndex = lazy(() => import('./pages/MarketIndex'))
 const Legal = lazy(() => import('./pages/Legal'))
 const Procurement = lazy(() => import('./pages/Procurement'))
+const VendorInvoices = lazy(() => import('./pages/VendorInvoices'))
 const OrganizationalMemory = lazy(() => import('./pages/OrganizationalMemory'))
 const RealityGap = lazy(() => import('./pages/RealityGap'))
 const SelfAudit = lazy(() => import('./pages/SelfAudit'))
@@ -618,6 +619,7 @@ function AppRoutes() {
         <Route path="booking" element={guarded(<ResourceBooking />)} />
         <Route path="services" element={guarded(<Services />)} />
         <Route path="purchase-orders" element={guarded(<PurchaseOrders />)} />
+        <Route path="vendor-invoices" element={guarded(<VendorInvoices />)} />
         <Route path="vendors" element={guarded(<Vendors />)} />
         <Route path="attendance" element={guarded(<Attendance />)} />
         <Route path="notifications-center" element={guarded(<NotificationsCenter />)} />

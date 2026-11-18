@@ -3,7 +3,7 @@ import { AvenizeSegmentedControl } from '../components/AvenizeSegmentedControl'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import { useBusiness } from '../lib/BusinessContext'
+import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
 import { useToast } from '../components/Toast'
 import AvenizeState from '../components/AvenizeState'
 import {
@@ -14,8 +14,8 @@ import {
 type FinanceTab = 'overview' | 'banking' | 'vat' | 'wht' | 'debtors' | 'creditors'
 
 export default function FinanceCenter() {
-  const { activeBusinessId } = useBusiness()
-  const businessId = activeBusinessId ?? undefined
+  const { businessId, activeStaffId, activeRole, loading: businessLoading } = useActiveWorkspaceStaff()
+  const canAccessFinance = Boolean(businessId && activeStaffId && ['owner', 'admin', 'manager'].includes(activeRole || ''))
   const [activeTab, setActiveTab] = useState<FinanceTab>('overview')
   
 
@@ -27,6 +27,16 @@ export default function FinanceCenter() {
     { id: 'debtors', label: 'Debtors', icon: TrendingDown },
     { id: 'creditors', label: 'Creditors', icon: ArrowRight },
   ]
+
+  if (businessLoading) {
+    return <AvenizeState kind="loading" title="Checking business access" description="Confirming the active subsidiary before loading finance records." />
+  }
+  if (!businessId) {
+    return <AvenizeState kind="empty" title="Choose a business workspace" description="Select an active business to view its finance records." />
+  }
+  if (!canAccessFinance) {
+    return <AvenizeState kind="empty" title="Finance access is restricted" description="Bank accounts, tax records, receivables and payables are visible only to active business owners, admins and managers." />
+  }
 
   return (
     <div className="pb-20" data-avenize-surface="finance" data-avenize-perspective="see-understand-decide-act-learn-improve">
@@ -192,21 +202,21 @@ function BankingTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    // bank_accounts.account_id is NOT NULL and FK -> accounts(id); the form does
-    // not (and should not) pick a GL account, so route through the RPC that
-    // ensures the chart-of-accounts entry and creates the bank account.
+    if (!businessId) return
+    // The server creates the bank account and its linked chart-of-accounts
+    // entry in one transaction; account numbers never enter the general ledger.
     const { error } = await supabase.rpc('create_bank_account', {
       p_business_id: businessId,
       p_account_name: form.account_name,
-      p_bank_name: form.bank_name || null,
-      p_account_number: form.account_number || null,
+      p_bank_name: form.bank_name,
+      p_account_number: form.account_number,
       p_account_type: form.account_type || 'current',
       p_balance: parseFloat(form.balance) || 0,
     })
-    if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
+    if (error) { showToast(error.message, 'error'); return }
     showToast('Bank account added!', 'success')
     setShowForm(false)
-    loadAccounts()
+    await loadAccounts()
   }
 
   if (loading) return <AvenizeState kind="loading" title="Loading bank accounts" description="Checking bank account balances and details." />
@@ -319,17 +329,20 @@ function VATTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('vat_records').insert({
-      ...form,
-      business_id: businessId,
-      base_amount: parseFloat(form.base_amount),
-      vat_amount: parseFloat(form.vat_amount),
-      total_amount: parseFloat(form.base_amount) + parseFloat(form.vat_amount),
+    if (!businessId) return
+    const { error } = await supabase.rpc('create_vat_record', {
+      p_business_id: businessId,
+      p_record_type: form.record_type,
+      p_invoice_number: form.invoice_number,
+      p_invoice_date: form.invoice_date,
+      p_client_name: form.client_name,
+      p_base_amount: parseFloat(form.base_amount),
+      p_vat_amount: parseFloat(form.vat_amount),
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast(error.message, 'error'); return }
     showToast('VAT record added!', 'success')
     setShowForm(false)
-    loadRecords()
+    await loadRecords()
   }
 
   if (loading) return <AvenizeState kind="loading" title="Loading vat records" description="Checking VAT records and filing status." />
@@ -452,18 +465,19 @@ function WHTTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const withholding_amount = (parseFloat(form.gross_amount) * parseFloat(form.withholding_rate)) / 100
-    const { error } = await supabase.from('wht_records').insert({
-      ...form,
-      business_id: businessId,
-      gross_amount: parseFloat(form.gross_amount),
-      withholding_rate: parseFloat(form.withholding_rate),
-      withholding_amount,
+    if (!businessId) return
+    const { error } = await supabase.rpc('create_wht_record', {
+      p_business_id: businessId,
+      p_record_type: form.record_type,
+      p_beneficiary_name: form.beneficiary_name,
+      p_service_type: form.service_type,
+      p_gross_amount: parseFloat(form.gross_amount),
+      p_withholding_rate: parseFloat(form.withholding_rate),
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast(error.message, 'error'); return }
     showToast('WHT record added!', 'success')
     setShowForm(false)
-    loadRecords()
+    await loadRecords()
   }
 
   if (loading) return <AvenizeState kind="loading" title="Loading withholding tax records" description="Checking withholding tax records." />
@@ -580,16 +594,21 @@ function DebtorsTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('debtors').insert({
-      ...form,
-      business_id: businessId,
-      original_amount: parseFloat(form.original_amount),
-      outstanding_amount: parseFloat(form.outstanding_amount),
+    if (!businessId) return
+    const { error } = await supabase.rpc('create_debtor_record', {
+      p_business_id: businessId,
+      p_client_name: form.client_name,
+      p_client_email: form.client_email || null,
+      p_client_phone: form.client_phone || null,
+      p_invoice_number: form.invoice_number,
+      p_original_amount: parseFloat(form.original_amount),
+      p_outstanding_amount: parseFloat(form.outstanding_amount),
+      p_due_date: form.due_date || null,
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast(error.message, 'error'); return }
     showToast('Debtor added!', 'success')
     setShowForm(false)
-    loadDebtors()
+    await loadDebtors()
   }
 
   if (loading) return <AvenizeState kind="loading" title="Loading debtors" description="Checking receivables and due dates." />
@@ -712,16 +731,20 @@ function CreditorsTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { error } = await supabase.from('creditors').insert({
-      ...form,
-      business_id: businessId,
-      original_amount: parseFloat(form.original_amount),
-      outstanding_amount: parseFloat(form.outstanding_amount),
+    if (!businessId) return
+    const { error } = await supabase.rpc('create_creditor_record', {
+      p_business_id: businessId,
+      p_supplier_name: form.supplier_name,
+      p_supplier_email: form.supplier_email || null,
+      p_invoice_number: form.invoice_number,
+      p_original_amount: parseFloat(form.original_amount),
+      p_outstanding_amount: parseFloat(form.outstanding_amount),
+      p_due_date: form.due_date || null,
     })
-    if (error) { alert('Failed to save: ' + error.message); return }
+    if (error) { showToast(error.message, 'error'); return }
     showToast('Creditor added!', 'success')
     setShowForm(false)
-    loadCreditors()
+    await loadCreditors()
   }
 
   if (loading) return <AvenizeState kind="loading" title="Loading creditors" description="Checking payables and due dates." />

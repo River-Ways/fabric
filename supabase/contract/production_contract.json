@@ -117,8 +117,6 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_token text, p_user_id uuid, p_name text, p_email text, p_password_hash text",
-        "p_invite_id text, p_staff_full_name text, p_user_id uuid",
         "p_token text, p_staff_name text"
       ]
     },
@@ -11705,8 +11703,6 @@
       ""
     ],
     "accept_invite": [
-      "p_token text, p_user_id uuid, p_name text, p_email text, p_password_hash text",
-      "p_invite_id text, p_staff_full_name text, p_user_id uuid",
       "p_token text, p_staff_name text"
     ],
     "accept_portal_invitation": [

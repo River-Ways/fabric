@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main, 'redesign/avenize-integrated-experience', 'redesign/immersive-integrated-20261110', 'closeout/**']
+    branches: [main, 'redesign/avenize-integrated-experience', 'redesign/**', 'closeout/**']
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -97,6 +97,23 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+
+  convergence-guards:
+    name: Convergence Plan Fail-Closed Guards
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      # Offline fixtures only: no database, credentials, network, or production access.
+      - name: Run fail-closed convergence guard harness
+        run: bash scripts/test_convergence_guards.sh
+      - name: Run fail-closed production verifier negative controls
+        run: bash scripts/test_verifier_negatives.sh
+      - name: Validate the reviewed convergence plan and migration hashes
+        run: python3 scripts/validate_convergence_plan.py --quiet
 
   session-lifecycle:
     name: Session Lifecycle Contract
@@ -235,6 +252,8 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Verify migration files are applied atomically
+        run: python3 scripts/check_migration_apply.py --selftest
       - name: Apply every migration and fail on any NEW migration error
         env:
           PGHOST: localhost
@@ -336,9 +355,7 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
-      # Business-integrity regression suites. PR branches that do not yet carry
-      # these candidate files skip the steps; the candidate PR runs them against
-      # the exact merged tree after the migrations have been applied above.
+      # Business-integrity regression suites, run after the complete migration replay.
       - name: Atomic approval decisions
         if: hashFiles('tests/database/46_atomic_approval_decisions.sql') != ''
         env:
@@ -369,30 +386,148 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_reconciled_expense_reimbursements.sql
-
+      - name: Atomic timesheet workflows
+        if: hashFiles('tests/database/56_timesheet_atomic_workflows.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/56_timesheet_atomic_workflows.sql
+      - name: Time-entry and time-off tenant privacy
+        if: hashFiles('tests/database/57_time_entry_tenant_privacy.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/57_time_entry_tenant_privacy.sql
+      - name: Meeting action task business scope
+        if: hashFiles('tests/database/66_create_action_task_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/66_create_action_task_business_scope.sql
+      - name: Requisition and field visit business scope
+        if: hashFiles('tests/database/67_requisition_field_visit_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/67_requisition_field_visit_business_scope.sql
+      - name: Staff lifecycle business scope
+        if: hashFiles('tests/database/68_staff_lifecycle_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/68_staff_lifecycle_business_scope.sql
+      - name: Finance mutation business scope
+        if: hashFiles('tests/database/69_finance_mutation_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/69_finance_mutation_business_scope.sql
+      - name: Invoice payment business scope
+        if: hashFiles('tests/database/70_invoice_payment_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/70_invoice_payment_business_scope.sql
+      - name: Receipt workflow business scope
+        if: hashFiles('tests/database/71_receipt_workflow_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/71_receipt_workflow_business_scope.sql
+      - name: Meeting recording business scope
+        if: hashFiles('tests/database/72_meeting_recording_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/72_meeting_recording_business_scope.sql
+      - name: Recording access business scope
+        if: hashFiles('tests/database/73_recording_access_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/73_recording_access_business_scope.sql
+      - name: Meeting capture business scope
+        if: hashFiles('tests/database/74_create_capture_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/74_create_capture_business_scope.sql
+      - name: Quick capture attachment creation business scope
+        if: hashFiles('tests/database/75_capture_attachment_creation_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/75_capture_attachment_creation_business_scope.sql
+      - name: Quick capture attachment target-row business scope
+        if: hashFiles('tests/database/76_capture_attachment_target_row_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/76_capture_attachment_target_row_business_scope.sql
+      - name: Accounting ledger active business scope
+        if: hashFiles('tests/database/77_accounting_ledger_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/77_accounting_ledger_business_scope.sql
+      - name: Demand workflow business scope
+        if: hashFiles('tests/database/78_demand_workflow_business_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/78_demand_workflow_business_scope.sql
+      - name: Membership-bound helper RPCs
+        if: hashFiles('tests/database/79_membership_bound_helpers.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/79_membership_bound_helpers.sql
+      - name: Meeting and decision target-business scope
+        if: hashFiles('tests/database/80_meeting_decision_tenant_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/80_meeting_decision_tenant_scope.sql
+      - name: Metric target active membership scope
+        if: hashFiles('tests/database/81_metric_target_membership_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/81_metric_target_membership_scope.sql
+      - name: Business search active workspace scope
+        if: hashFiles('tests/database/82_business_search_workspace_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/82_business_search_workspace_scope.sql
+      - name: Meeting analytics active workspace scope
+        if: hashFiles('tests/database/83_meeting_analytics_workspace_scope.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/83_meeting_analytics_workspace_scope.sql
+      - name: Canonical business intelligence active membership
+        if: hashFiles('tests/database/84_active_business_intelligence_membership.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/84_active_business_intelligence_membership.sql
+      - name: Shared membership helpers strict active flags
+        if: hashFiles('tests/database/85_shared_membership_helpers.sql') != ''
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/85_shared_membership_helpers.sql
       - name: Finance bank-account RPC role boundary
+        if: hashFiles('tests/database/43_bank_account_rpc_role_guard.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_bank_account_rpc_role_guard.sql
 
       - name: HR tenant consistency
+        if: hashFiles('tests/database/44_hr_tenant_consistency.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_hr_tenant_consistency.sql
 
       - name: Expense rejection reason schema
+        if: hashFiles('tests/database/45_expense_rejection_reason_schema.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_expense_rejection_reason_schema.sql
 
       - name: Time tracking workspace scope
+        if: hashFiles('tests/database/46_time_tracking_workspace_scope.sql') != ''
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_time_tracking_workspace_scope.sql
+
+      - name: Ads Gate invite acceptance and token privacy
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/86_ads_gate_accept_invite_tenant_closure.sql
 
   edge-functions:
     name: Edge Functions Type Check
@@ -409,8 +544,14 @@ jobs:
     name: UX Gate
     runs-on: ubuntu-22.04
     env:
-      VITE_SUPABASE_URL: https://example.supabase.co
-      VITE_SUPABASE_ANON_KEY: ci-test-key
+      VITE_SUPABASE_URL: ${{ secrets.VITE_PREVIEW_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_PREVIEW_SUPABASE_ANON_KEY }}
+      STAGING_E2E: '1'
+      STAGING_E2E_EMAIL: ${{ secrets.STAGING_E2E_EMAIL }}
+      STAGING_E2E_PASSWORD: ${{ secrets.STAGING_E2E_PASSWORD }}
+      PRODUCTION_SUPABASE_PROJECT_REF: kgsgqvatyleetyquffya
+      REQUIRE_DEPLOY_ENV: '1'
+      REQUIRE_ISOLATED_SUPABASE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -419,6 +560,12 @@ jobs:
           cache: npm
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
+      - name: Require isolated staging workspace and member
+        shell: bash
+        run: |
+          test -n "$STAGING_E2E_EMAIL" || { echo "Missing STAGING_E2E_EMAIL"; exit 1; }
+          test -n "$STAGING_E2E_PASSWORD" || { echo "Missing STAGING_E2E_PASSWORD"; exit 1; }
+          node scripts/verify-deploy-env.mjs
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
       - name: Accessibility
@@ -445,7 +592,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, convergence-guards, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020

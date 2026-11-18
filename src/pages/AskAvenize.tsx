@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, Clock3, GitBranch, Loader2, RotateCcw, Send, ShieldCheck, Sparkles, Square, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import {
   approveSarahAction,
@@ -193,6 +194,7 @@ function PlanCard({
 
 export default function AskAvenize() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -361,7 +363,7 @@ export default function AskAvenize() {
           Authorization: `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ question: q }),
+        body: JSON.stringify({ question: q, business_id: activeBusinessId }),
         signal: controller.signal,
       })
 

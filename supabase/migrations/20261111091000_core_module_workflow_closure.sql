@@ -86,11 +86,6 @@ begin
   -- body stays correct when this migration is re-applied on its own.
   perform public.assert_business_access(p_business_id);
 
-  if not public.has_business_role(p_business_id, ARRAY['owner', 'admin']) then
-    raise exception 'Unauthorized: owner or admin role required for chart-of-accounts changes.'
-      using errcode = '42501';
-  end if;
-
   select cs.id into v_staff_id
     from public.get_current_staff() cs
    where cs.business_id = p_business_id
@@ -168,11 +163,6 @@ begin
   end if;
 
   perform public.assert_business_access(p_business_id);
-
-  if not public.has_business_role(p_business_id, ARRAY['owner', 'admin']) then
-    raise exception 'Unauthorized: owner or admin role required for chart-of-accounts changes.'
-      using errcode = '42501';
-  end if;
 
   select cs.id into v_staff_id
     from public.get_current_staff() cs

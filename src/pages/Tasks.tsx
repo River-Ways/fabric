@@ -1,13 +1,15 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { AvenizePageHeader } from '../components/AvenizePageHeader'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import AvenizeState from '../components/AvenizeState'
+import { useState, useEffect, useCallback } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
   CheckCircle2, AlertCircle, User, GitBranch, FolderKanban,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
-import { useActiveWorkspaceStaff } from '../lib/useActiveWorkspaceStaff'
+import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import type { Staff } from '../lib/AuthContext'
@@ -73,16 +75,22 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 }
 
 export default function Tasks() {
-  const { businessId, activeStaffId, activeRole, loading: workspaceStaffLoading, error: workspaceStaffError } = useActiveWorkspaceStaff()
-  const requestIdRef = useRef(0)
+  const { staff } = useAuth()
+  const { activeBusinessId, accessibleBusinesses } = useBusiness()
+  const businessId = activeBusinessId ?? undefined
+  const activeRoles = accessibleBusinesses.filter(item => item.business_id === businessId).map(item => item.access_role)
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null)
   const { showToast } = useToast()
   const [tasks, setTasks] = useState<Task[]>([])
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
   const [projects, setProjects] = useState<ProjectOption[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | TaskStatus>('all')
 
   const [showForm, setShowForm] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newDesc, setNewDesc] = useState('')
   const [newAssignee, setNewAssignee] = useState('')
@@ -98,7 +106,7 @@ export default function Tasks() {
   // assignment actions elsewhere use canManage. RLS is the real boundary —
   // this gate was over-restrictive and left staff users with no way to start.
   const canCreate = !!activeStaffId
-  const canManage = activeRole === 'owner' || activeRole === 'admin' || activeRole === 'manager' || activeRole === 'team_lead'
+  const canManage = activeRoles.some(role => ['owner', 'admin', 'manager', 'team_lead'].includes(role))
 
   const memberName = useCallback(
     (id?: string | null) =>
@@ -109,62 +117,54 @@ export default function Tasks() {
   )
 
   const loadData = useCallback(async () => {
-    const requestId = ++requestIdRef.current
-    const targetBusinessId = businessId
-    if (!targetBusinessId) {
-      setTasks([])
-      setTeamMembers([])
-      setProjects([])
+    if (!businessId) {
+      setLoadError('Choose a business workspace to view tasks.')
       setLoading(false)
       return
     }
     setLoading(true)
+    setLoadError(null)
     try {
       const [tasksRes, membersRes, projectsRes] = await Promise.all([
         supabase
           .from('tasks')
           .select('*')
-          .eq('business_id', targetBusinessId)
+          .eq('business_id', businessId)
           .order('created_at', { ascending: false }),
         supabase
           .from('staff')
-          .select('id, full_name, name, role, job_title')
-          .eq('business_id', targetBusinessId)
-          .eq('active', true),
+          .select('id, user_id, full_name, name, role, job_title')
+          .eq('business_id', businessId)
+          .eq('active', true)
+          .eq('is_active', true),
         supabase
           .from('projects')
           .select('id, name')
-          .eq('business_id', targetBusinessId)
+          .eq('business_id', businessId)
           .order('name'),
       ])
-      if (requestId !== requestIdRef.current) return
-      if (tasksRes.error) throw tasksRes.error
-      setTasks((tasksRes.data as Task[]) || [])
-      if (membersRes.error) {
-        console.warn('Could not load team members:', membersRes.error.message)
-      }
-      setTeamMembers((membersRes.data as Staff[]) || [])
-      if (projectsRes.error) {
-        console.warn('Could not load projects:', projectsRes.error.message)
-      }
-      setProjects((projectsRes.data as ProjectOption[]) || [])
-    } catch (error) {
-      if (requestId !== requestIdRef.current) return
-      console.warn('Tasks not available:', (error as any)?.message)
-      setTasks([])
-      setTeamMembers([])
-      setProjects([])
+      const failed = tasksRes.error || membersRes.error || projectsRes.error
+      if (failed) throw failed
+      setTasks((tasksRes.data as Task[]) ?? [])
+      setTeamMembers((membersRes.data as Staff[]) ?? [])
+      setActiveStaffId(membersRes.data?.find(member => member.user_id === staff?.user_id)?.id ?? null)
+      setProjects((projectsRes.data as ProjectOption[]) ?? [])
+    } catch (failure) {
+      console.error('Tasks workspace could not be loaded:', failure)
+      setLoadError('Tasks, team members or project options could not be loaded. Existing task data has been preserved.')
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false)
+      setLoading(false)
     }
-  }, [businessId])
+  }, [businessId, staff?.user_id])
 
   useEffect(() => {
     setTasks([])
     setTeamMembers([])
     setProjects([])
+    setActiveStaffId(null)
+    setSelectedTask(null)
+    setLoadError(null)
     void loadData()
-    return () => { requestIdRef.current += 1 }
   }, [loadData])
 
   const resetForm = () => {
@@ -213,7 +213,6 @@ export default function Tasks() {
   }
 
   const updateTask = async (id: string, patch: Partial<Task>) => {
-    if (!businessId || !activeStaffId) return
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)))
     setSelectedTask((prev) => (prev && prev.id === id ? { ...prev, ...patch } : prev))
     try {
@@ -221,7 +220,7 @@ export default function Tasks() {
         .from('tasks')
         .update(patch)
         .eq('id', id)
-        .eq('business_id', businessId!)
+        .eq('business_id', staff!.business_id!)
       if (error) throw error
     } catch (error) {
       console.warn('Could not update task:', (error as any)?.message)
@@ -236,23 +235,31 @@ export default function Tasks() {
     updateTask(task.id, { status: next })
   }
 
-  const deleteTask = async (id: string) => {
-    if (!businessId || !activeStaffId) return
-    if (!confirm('Delete this task?')) return
-    setTasks((prev) => prev.filter((t) => t.id !== id))
-    setSelectedTask(null)
+  const deleteTask = (id: string) => {
+    const task = tasks.find(item => item.id === id)
+    if (task) setDeleteTarget(task)
+  }
+
+  const confirmDeleteTask = async () => {
+    if (!deleteTarget || !businessId || deleting) return
+    setDeleting(true)
     try {
       const { error } = await supabase
         .from('tasks')
         .delete()
-        .eq('id', id)
+        .eq('id', deleteTarget.id)
         .eq('business_id', businessId)
       if (error) throw error
-      showToast('Task deleted', 'info')
+      setTasks(prev => prev.filter(task => task.id !== deleteTarget.id))
+      setDeleteTarget(null)
+      setSelectedTask(null)
+      showToast('Task deleted', 'success')
     } catch (error) {
       console.warn('Could not delete task:', (error as any)?.message)
-      showToast('Failed to delete task', 'error')
+      showToast('The task was not deleted. Refresh the list and check your access.', 'error')
       await loadData()
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -282,9 +289,17 @@ export default function Tasks() {
     )
   }
 
+  if (loadError && !loading) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <AvenizePageHeader title="Tasks" />
+        <AvenizeState kind="error" title="Tasks are unavailable" description={loadError} action={{ label: 'Try again', onClick: () => void loadData() }} />
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-4xl mx-auto">
-      {!workspaceStaffLoading && (workspaceStaffError || !activeStaffId) && <p role="status" className="mb-4 rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">{workspaceStaffError ?? 'Your employee profile is not linked to this workspace. You can review tasks, but creating and updating assigned work requires a workspace employee profile.'}</p>}
       <AvenizePageHeader title="Tasks">
         {canCreate && (
           <button
@@ -559,10 +574,22 @@ export default function Tasks() {
           onClose={() => setSelectedTask(null)}
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
-          businessId={businessId ?? undefined}
+          businessId={businessId}
           allTasks={tasks}
           onDependenciesChanged={loadData}
         />
+      )}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !deleting) setDeleteTarget(null) }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-task-title" className="w-full max-w-md rounded-2xl bg-[var(--av-surface-elevated)] p-6 shadow-xl">
+            <h2 id="delete-task-title" className="text-lg font-semibold text-[var(--av-text)]">Delete task?</h2>
+            <p className="mt-2 text-sm text-[var(--av-text-secondary)]">Delete <strong className="text-[var(--av-text)]">{deleteTarget.title}</strong>? This removes the task from the active workspace and cannot be undone.</p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={() => setDeleteTarget(null)} disabled={deleting} className="rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm font-medium disabled:opacity-50">Keep task</button>
+              <button type="button" onClick={() => void confirmDeleteTask()} disabled={deleting} className="rounded-xl bg-[var(--av-danger)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{deleting ? 'Deleting…' : 'Delete task'}</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
@@ -744,7 +771,7 @@ function TaskDetail({
               {STATUS_LABELS[task.status]} · {task.priority}
             </p>
           </div>
-          <button type="button" aria-label="Close task dialog" title="Close" onClick={onClose} className="p-1 hover:bg-[var(--av-surface-2)] rounded text-[var(--av-text-muted)]">
+          <button onClick={onClose} className="p-1 hover:bg-[var(--av-surface-2)] rounded text-[var(--av-text-muted)]">
             <X size={18} />
           </button>
         </div>

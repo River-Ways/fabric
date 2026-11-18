@@ -64,11 +64,12 @@ export interface VoiceCaptureResult {
 type Phase = 'permission' | 'recording' | 'live' | 'processing' | 'editing' | 'error'
 
 interface Props {
+  businessId: string | null
   onComplete: (result: VoiceCaptureResult) => void
   onClose: () => void
 }
 
-export default function VoiceCapture({ onComplete, onClose }: Props) {
+export default function VoiceCapture({ businessId, onComplete, onClose }: Props) {
   const [phase, setPhase] = useState<Phase>('permission')
   const [error, setError] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
@@ -255,7 +256,8 @@ export default function VoiceCapture({ onComplete, onClose }: Props) {
     setPhase('processing')
     setProgressLabel('Saving the recording…')
 
-    const created = await createCaptureAttachment('audio', `voice-${Date.now()}.webm`, blob.type, blob.size)
+    if (!businessId) { setError('Select an active workspace before uploading.'); setPhase('error'); return }
+    const created = await createCaptureAttachment('audio', `voice-${Date.now()}.webm`, blob.type, blob.size, businessId)
     if ('error' in created) {
       setError(created.error)
       setPhase('error')

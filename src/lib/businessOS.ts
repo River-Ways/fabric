@@ -2063,6 +2063,7 @@ export interface CreateCaptureResult {
 
 export async function createCapture(
   title: string,
+  businessId: string,
   captureType: 'screen' | 'camera' | 'screen_with_camera' | 'audio_only' = 'screen',
   opts?: { description?: string; meetingId?: string }
 ): Promise<CreateCaptureResult | null> {
@@ -2072,6 +2073,7 @@ export async function createCapture(
       p_capture_type: captureType,
       p_description: opts?.description ?? null,
       p_meeting_id: opts?.meetingId ?? null,
+      p_business_id: businessId,
     })
     if (error) {
       console.warn('[meetings] create_capture failed:', error.message)
@@ -2345,6 +2347,7 @@ export async function searchTranscripts(
     const { data, error } = await supabase.rpc('search_transcripts', {
       p_query: query,
       p_limit: limit,
+      // Tenant scope is derived by get_current_staff(); the RPC accepts only query and limit.
     })
     if (error) {
       console.warn('[meetings] search transcripts failed:', error.message)
@@ -2474,10 +2477,12 @@ export interface MeetingAnalytics {
 }
 
 export async function fetchMeetingAnalytics(
-  periodDays = 30
+  periodDays = 30,
+  businessId?: string | null,
 ): Promise<MeetingAnalytics | null> {
   try {
     const { data, error } = await supabase.rpc('meeting_analytics', {
+      p_business_id: businessId ?? null,
       p_period_days: periodDays,
     })
     if (error) {
@@ -2524,10 +2529,12 @@ export interface ReceiptDocument {
 
 export async function createReceiptUploadPath(
   filename: string,
+  businessId: string,
 ): Promise<{ receiptId: string; storagePath: string } | null> {
   try {
     const { data, error } = await supabase.rpc('create_receipt_upload_path', {
       p_filename: filename,
+      p_business_id: businessId,
     })
     if (error) throw error
     const row = Array.isArray(data) ? data[0] : data
@@ -3279,7 +3286,8 @@ export interface BusinessSearchResult {
 export async function businessSearch(
   query: string,
   types?: SearchEntityType[],
-  limit = 20
+  limit = 20,
+  businessId?: string | null,
 ): Promise<BusinessSearchResult | null> {
   if (!query || query.trim().length < 2) return null
   try {
@@ -3287,6 +3295,7 @@ export async function businessSearch(
       p_query: query,
       p_types: types ?? null,
       p_limit: limit,
+      p_business_id: businessId ?? null,
     })
     if (error) return null
     return (data as BusinessSearchResult) ?? null

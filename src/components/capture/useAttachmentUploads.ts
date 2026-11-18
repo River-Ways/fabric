@@ -38,7 +38,7 @@ export interface PendingAttachment {
 let localCounter = 0
 const nextLocalId = () => `att-${Date.now()}-${++localCounter}`
 
-export function useAttachmentUploads() {
+export function useAttachmentUploads(businessId: string | null) {
   const [items, setItems] = useState<PendingAttachment[]>([])
   const blobsRef = useRef<Map<string, Blob>>(new Map())
   const handlesRef = useRef<Map<string, UploadHandle>>(new Map())
@@ -61,7 +61,8 @@ export function useAttachmentUploads() {
     patch(localId, { state: 'uploading', error: undefined, progress: 0 })
 
     // 1. Create the pending row + get the private upload path
-    const created = await createCaptureAttachment(item.kind, item.fileName, item.mimeType, blob.size)
+    if (!businessId) { patch(localId, { state: 'failed', error: 'Select an active workspace before uploading.' }); return }
+    const created = await createCaptureAttachment(item.kind, item.fileName, item.mimeType, blob.size, businessId)
     if ('error' in created) {
       patch(localId, { state: 'failed', error: created.error })
       return

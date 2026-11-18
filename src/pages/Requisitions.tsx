@@ -122,6 +122,11 @@ export default function Requisitions() {
       return
     }
 
+    if (!staff?.business_id || !staff.id) {
+      showToast('Your active business membership could not be verified. Refresh and try again.', 'error')
+      return
+    }
+
     setSaving(true)
 
     // Create or update
@@ -157,6 +162,7 @@ export default function Requisitions() {
         p_needed_by: formData.needed_by || null,
         p_reason: formData.reason || null,
         p_category_id: formData.category_id || null,
+        p_business_id: staff.business_id,
       })
 
       if (error) {
