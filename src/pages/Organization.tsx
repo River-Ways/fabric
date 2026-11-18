@@ -107,16 +107,26 @@ export default function OrganizationPage() {
         }
       })
 
-      // Attach staff to departments
+      // Attach staff to their teams using the existing canonical assignment rows.
+      // De-duplicate people because a staff member may have multiple assignment
+      // records for the same team (for example, primary and secondary history).
+      const teamsWithStaff = (tm || []).map(team => {
+        const members = new Map<string, any>()
+        ;(staffByTeam[team.id] || []).filter(Boolean).forEach(person => {
+          if (person?.id) members.set(person.id, person)
+        })
+        return { ...team, staff: [...members.values()] }
+      })
+
       const deptsWithStaff = depts?.map(d => ({
         ...d,
         staff: staffByDept[d.id] || [],
-        teams: tm?.filter(t => t.department_id === d.id) || []
+        teams: teamsWithStaff.filter(t => t.department_id === d.id)
       })) || []
 
       if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setDepartments(deptsWithStaff)
-      setTeams(tm || [])
+      setTeams(teamsWithStaff)
     } catch (e) {
       if (generation === loadGenerationRef.current && businessIdRef.current === businessId) console.error('Failed to load org data:', e)
     } finally {
@@ -449,7 +459,16 @@ function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () =
     <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-black/[0.06]">
       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || '#10B981' }} />
       <Users size={16} className="text-emerald-500" />
-      <div className="flex-1 font-medium text-sm">{team.name}</div>
+      <div className="flex-1 min-w-0">
+        <div className="font-medium text-sm">{team.name}</div>
+        <div className="text-xs text-black mt-0.5">
+          {team.staff?.length
+            ? team.staff.slice(0, 3).map(person => person.full_name || 'Team member').join(', ')
+              + (team.staff.length > 3 ? ` +${team.staff.length - 3} more` : '')
+            : 'No members assigned'}
+        </div>
+      </div>
+      <span className="text-xs text-black whitespace-nowrap">{team.staff?.length || 0} members</span>
       {team.code && <span className="text-xs text-black">{team.code}</span>}
       {isAdmin && (
         <div className="flex items-center gap-1">
