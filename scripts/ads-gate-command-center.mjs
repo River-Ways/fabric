@@ -33,7 +33,12 @@ function validate(manifest) {
       if (pkg.status === 'PASS') {
         assert(pkg.evidence && typeof pkg.evidence === 'object', pkg.id + ': PASS requires evidence object')
         for (const field of evidenceFields) assert(typeof pkg.evidence[field] === 'string' && pkg.evidence[field].trim(), pkg.id + ': PASS missing evidence.' + field)
-        assert(/^[0-9a-f]{7,40}$/i.test(pkg.evidence.commit_sha), pkg.id + ': evidence.commit_sha must be a Git SHA')
+        assert(/^[0-9a-f]{40}$/i.test(pkg.evidence.commit_sha), pkg.id + ': evidence.commit_sha must be a full Git SHA')
+        assert(/^[0-9a-f]{40}$/i.test(pkg.evidence.tree_sha), pkg.id + ': evidence.tree_sha must be a full Git tree SHA')
+        assert(/^[0-9a-f]{40}$/i.test(manifest.release_candidate?.commit_sha ?? ''), 'Freeze release_candidate.commit_sha before recording PASS')
+        assert(/^[0-9a-f]{40}$/i.test(manifest.release_candidate?.tree_sha ?? ''), 'Freeze release_candidate.tree_sha before recording PASS')
+        assert(pkg.evidence.commit_sha.toLowerCase() === manifest.release_candidate.commit_sha.toLowerCase(), pkg.id + ': evidence commit does not match frozen release candidate')
+        assert(pkg.evidence.tree_sha.toLowerCase() === manifest.release_candidate.tree_sha.toLowerCase(), pkg.id + ': evidence tree does not match frozen release candidate')
       }
       if (pkg.status === 'ACCEPTED_LIMITATION') {
         assert(pkg.risk_owner && pkg.expiry && pkg.acceptance_rationale, pkg.id + ': accepted limitation requires risk_owner, expiry and acceptance_rationale')
@@ -61,6 +66,9 @@ function markdown(summary, manifest) {
     '> This is a source-controlled execution register. Statuses are evidence claims, not task checkboxes. Never mark PASS without exact-candidate evidence.',
     '',
     '## Decision: ' + summary.decision,
+    '',
+    'Candidate commit: ' + (manifest.release_candidate?.commit_sha ?? 'NOT FROZEN'),
+    'Candidate tree: ' + (manifest.release_candidate?.tree_sha ?? 'NOT FROZEN'),
     '',
     '| Total | PASS | IN_PROGRESS | UNVERIFIED | FAIL | BLOCKED | ACCEPTED_LIMITATION |',
     '|---:|---:|---:|---:|---:|---:|---:|',
