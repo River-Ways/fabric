@@ -1,0 +1,61 @@
+{
+ "artifact": "repair-run",
+ "stage": "Automation B - autonomous repair loop",
+ "run_id": "automation-b-20261118T0631Z",
+ "timestamp": "2026-11-18T06:40:00Z",
+ "candidate_sha": "54d587b2f3de7d434536de0b396e1e369632d16f",
+ "candidate_commit_subject": "Add tenant-authorized atomic Sarah daily quota",
+ "issue": 626,
+ "issue_title": "P0 (security): upgrade transitive dompurify - critical XSS advisory (GHSA-cg2g-xh64-v4q7)",
+ "mode": "DEDUP_VERIFY_WITH_MINIMAL_IN_BRANCH_FIX",
+ "chosen_pr": 759,
+ "pr_base": "main",
+ "pr_branch": "fix/security-dompurify-3.4.17-20261117",
+ "pr_head_before": "a8db56d9e5acd2738de9587e81208f72ef462e8d",
+ "pr_head_after": "6fae359ac3073c5ef37809a4f97259e0b5982f89",
+ "competing_prs": [627, 657],
+ "tool_versions": { "node": "v24.22.2", "npm": "12.2.2", "python": "3.13.15", "git": "2.47.3", "deno": "NOT INSTALLED (deno lockfile install could not run; integrity verified independently by tarball hash)" },
+ "commands": [
+   { "cmd": "npm audit --omit=dev --package-lock-only  (scratch dir with main 54d587b2 package.json + package-lock.json)", "exit": 1, "output": "dompurify <=3.4.16 Severity: critical ... 1 critical severity vulnerability", "class": "TEST-CONFIRMED" },
+   { "cmd": "npm audit --omit=dev --package-lock-only  (scratch dir with PR 759 head package.json + package-lock.json)", "exit": 0, "output": "found 0 vulnerabilities", "class": "TEST-CONFIRMED" },
+   { "cmd": "git show <main 54d587b2>:deno.lock | grep dompurify", "exit": 0, "output": "resolved dompurify@3.4.14 ; workspace override ^3.4.16", "class": "SOURCE-CONFIRMED" },
+   { "cmd": "git show <PR 759 head a8db56d9>:deno.lock | grep dompurify", "exit": 0, "output": "resolved dompurify@3.4.14 ; workspace override ^3.4.16  (UNCHANGED - the gap)", "class": "SOURCE-CONFIRMED" },
+   { "cmd": "vitest run tests/security/dependency-dompurify-advisory.test.ts  (with vulnerable deno.lock 3.4.14)", "exit": 1, "output": "Tests 1 failed | 3 passed (4) - 'the Deno lockfile resolves only the patched dompurify release' FAILS", "class": "TEST-CONFIRMED" },
+   { "cmd": "vitest run tests/security/dependency-dompurify-advisory.test.ts  (with fixed deno.lock 3.4.18)", "exit": 0, "output": "Test Files 1 passed (1) | Tests 4 passed (4)", "class": "TEST-CONFIRMED" },
+   { "cmd": "curl -fsSL https://registry.npmjs.org/dompurify/-/dompurify-3.4.18.tgz | openssl dgst -sha512 -binary | base64", "exit": 0, "output": "sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg== (matches the committed deno.lock integrity)", "class": "TEST-CONFIRMED" }
+ ],
+ "findings": {
+  "SOURCE-CONFIRMED": [
+   "Issue #626 root cause reproduced at candidate 54d587b2: package.json override ^3.4.16, package-lock 3.4.16, deno.lock dompurify@3.4.14.",
+   "PR #759 (queue-recommended canonical) fixes package.json -> ^3.4.18 and package-lock -> 3.4.18 but leaves deno.lock on the vulnerable 3.4.14 tarball and the ^3.4.16 override.",
+   "PR #627 DOES fix deno.lock (3.4.17) and carries a regression test; PR #759 carried neither. This is the genuine gap in the recommended canonical PR.",
+   "deno.lock is a live resolution path: .github/workflows/ci.yml:503 runs scripts/check_edge_functions.sh (deno check + deno test) which resolves npm: specifiers through deno.lock."
+  ],
+  "TEST-CONFIRMED": [
+   "npm audit --omit=dev exits 1 (1 critical) on main's lockfile and 0 on PR #759's lockfile.",
+   "The added regression test fails on the vulnerable deno.lock (1 failed) and passes on the fixed one (4 passed).",
+   "The committed deno.lock 3.4.18 integrity matches the SHA-512 computed from the published tarball."
+  ],
+  "UNRESOLVED": [
+   "deno itself is not installed in the sandbox, so `deno install --frozen` / `deno check` could not be executed to confirm the lockfile is accepted. The integrity value was verified independently from the tarball instead.",
+   "GitHub Actions cannot allocate runners (runner_id=0, zero steps) - no CI job executed. No check is reported as PASS.",
+   "No database is available; not relevant to this dependency-only fix."
+  ]
+ },
+ "fix": {
+  "files": ["deno.lock", "tests/security/dependency-dompurify-advisory.test.ts"],
+  "summary": "Raise the deno.lock workspace override to ^3.4.18 and refresh the resolved dompurify entry to the published 3.4.18 tarball + SHA-512 integrity, matching package.json/package-lock.json. Add a regression test that fails on the vulnerable deno.lock and passes on the fixed one.",
+  "committed_to": "PR #759 branch fix/security-dompurify-3.4.17-20261117 (per dedup rule: minimal commit to the SAME branch, no second PR)"
+ },
+ "safety": {
+  "production_credentials_read": "none",
+  "database_used": "none",
+  "migration_changed": "none",
+  "assertion_weakened": "none",
+  "check_deleted": "none",
+  "merge_performed": "none",
+  "pr_marked_ready": false,
+  "new_pr_created": false
+ },
+ "verdict": "PR_759_VERIFIED_AND_COMPLETED_FOR_ISSUE_626__DENO_LOCK_GAP_FIXED_ON_SAME_BRANCH__NO_COMPETING_PR__NO_MERGE"
+}
