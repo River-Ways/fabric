@@ -29,5 +29,9 @@ jobs:
           python-version: '3.12'
       - name: Test brand gate CSS cascade checks
         run: python3 -m unittest discover -s scripts -p 'test_brand_constitution_css.py' -v
+      - name: Test brand accessibility and tenant identity boundary
+        run: python3 -m unittest discover -s scripts -p 'test_brand_accessibility.py' -v
+      - name: Enforce brand accessibility and tenant identity boundary
+        run: python3 scripts/check_brand_accessibility.py
       - name: Enforce Avenize Brand Constitution
         run: python3 scripts/check_brand_constitution.py
