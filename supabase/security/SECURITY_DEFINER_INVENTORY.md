@@ -3,7 +3,7 @@
 - Functions scanned (latest definition): **417**
 - SECURITY DEFINER: **271**
 - Public/token-gated by design: **12**
-- Flagged: **271** (BIZID_UNGUARDED: **77**)
+- Flagged: **270** (BIZID_UNGUARDED: **76**)
 
 | Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |
 |---|---|---|---|---|---|---|---|
