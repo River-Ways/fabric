@@ -10,7 +10,8 @@
 DO $ai_agents_business_role_preflight$
 DECLARE
   v_duplicate_groups bigint;
-  v_matching_index boolean;
+  v_existing_index oid;
+  v_index_matches boolean;
 BEGIN
   IF to_regclass('public.ai_agents') IS NULL THEN
     RAISE EXCEPTION 'public.ai_agents is missing; apply its canonical creator first';
@@ -31,30 +32,44 @@ BEGIN
       v_duplicate_groups;
   END IF;
 
-  SELECT EXISTS (
-    SELECT 1
-      FROM pg_index i
-     WHERE i.indrelid = 'public.ai_agents'::regclass
-       AND i.indisunique
-       AND i.indisvalid
-       AND i.indpred IS NULL
-       AND i.indexprs IS NULL
-       AND i.indnkeyatts = 2
-       AND (
-         SELECT array_agg(a.attname::text ORDER BY key_column.ordinality)
-           FROM unnest(i.indkey) WITH ORDINALITY AS key_column(attnum, ordinality)
-           JOIN pg_attribute a
-             ON a.attrelid = i.indrelid
-            AND a.attnum = key_column.attnum
-          WHERE key_column.ordinality <= i.indnkeyatts
-       ) = ARRAY['business_id', 'role']::text[]
-  )
-  INTO v_matching_index;
+  SELECT c.oid
+    INTO v_existing_index
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public'
+     AND c.relname = 'ai_agents_business_role_uidx'
+     AND c.relkind = 'i';
 
-  IF NOT v_matching_index THEN
+  IF v_existing_index IS NULL THEN
     EXECUTE
       'CREATE UNIQUE INDEX ai_agents_business_role_uidx ' ||
       'ON public.ai_agents (business_id, role)';
+  ELSE
+    SELECT EXISTS (
+      SELECT 1
+        FROM pg_index i
+       WHERE i.indexrelid = v_existing_index
+         AND i.indrelid = 'public.ai_agents'::regclass
+         AND i.indisunique
+         AND i.indisvalid
+         AND i.indpred IS NULL
+         AND i.indexprs IS NULL
+         AND i.indnkeyatts = 2
+         AND (
+           SELECT array_agg(a.attname::text ORDER BY key_column.ordinality)
+             FROM unnest(i.indkey) WITH ORDINALITY AS key_column(attnum, ordinality)
+             JOIN pg_attribute a
+               ON a.attrelid = i.indrelid
+              AND a.attnum = key_column.attnum
+            WHERE key_column.ordinality <= i.indnkeyatts
+         ) = ARRAY['business_id', 'role']::text[]
+    )
+    INTO v_index_matches;
+
+    IF NOT v_index_matches THEN
+      RAISE EXCEPTION
+        'public.ai_agents_business_role_uidx exists with an unexpected definition';
+    END IF;
   END IF;
 END
 $ai_agents_business_role_preflight$;

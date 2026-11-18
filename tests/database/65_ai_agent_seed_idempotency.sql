@@ -69,6 +69,23 @@ BEGIN
 END
 $owner_admin_idempotency$;
 
+-- The invariant is enforced by a real unique index, not just by the RPC's
+-- conflict handler.
+DO $unique_index_negative_control$
+BEGIN
+  BEGIN
+    INSERT INTO public.ai_agents
+      (business_id, role, name, can_execute, requires_human_review)
+    VALUES
+      ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa02'::uuid, 'observer',
+       'Duplicate Observer', false, true);
+    RAISE EXCEPTION 'TEST FAIL: duplicate business/role row was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+END
+$unique_index_negative_control$;
+
 -- A regular staff member of the same business cannot seed privileged roles.
 SET LOCAL ROLE authenticated;
 SELECT set_config(
