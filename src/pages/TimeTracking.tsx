@@ -1,12 +1,12 @@
 import { formatDate, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import EntitlementGate from '../components/EntitlementGate'
 import {
   Clock, Play, Square, Plus, Calendar, ChevronLeft, ChevronRight,
-  CheckCircle2, Plane, Heart, User, TrendingUp, Target, Send
+  Plane, Heart, User, TrendingUp, Target, Send
 } from 'lucide-react'
 
 type TimeEntry = {
@@ -39,7 +39,11 @@ const LEAVE_TYPES = [
 ]
 
 export default function TimeTracking() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses, loading: businessContextLoading } = useBusiness()
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
+  const legacyRpcScopeAmbiguous = businessContextLoading || accessibleBusinesses.length !== 1
   const { showToast } = useToast()
   const [,setLoading] = useState(true)
   const [activeEntry, setActiveEntry] = useState<TimeEntry | null>(null)
@@ -215,6 +219,8 @@ export default function TimeTracking() {
   }, [activeEntry])
 
   async function handleStart() {
+    if (!businessId || !activeStaff?.id) { showToast('An active staff membership is required', 'error'); return }
+    if (legacyRpcScopeAmbiguous) { showToast('Time tracking controls are temporarily unavailable until the server RPCs support explicit subsidiary scope.', 'error'); return }
     setSaving(true)
     const { error } = await supabase.rpc('start_time_tracking', {
       p_description: 'Working...',
@@ -229,6 +235,8 @@ export default function TimeTracking() {
   }
 
   async function handleStop() {
+    if (!businessId || !activeStaff?.id) { showToast('An active staff membership is required', 'error'); return }
+    if (legacyRpcScopeAmbiguous) { showToast('Time tracking controls are temporarily unavailable until the server RPCs support explicit subsidiary scope.', 'error'); return }
     setSaving(true)
     const { error } = await supabase.rpc('stop_time_tracking')
     if (error) {
@@ -243,6 +251,8 @@ export default function TimeTracking() {
   }
 
   async function handleAddManual() {
+    if (!businessId || !activeStaff?.id) { showToast('An active staff membership is required', 'error'); return }
+    if (legacyRpcScopeAmbiguous) { showToast('Manual time entry is temporarily unavailable until the server RPCs support explicit subsidiary scope.', 'error'); return }
     setSaving(true)
     const startTime = `${manualForm.date}T${manualForm.startTime}:00`
     const endTime = `${manualForm.date}T${manualForm.endTime}:00`
@@ -265,6 +275,8 @@ export default function TimeTracking() {
   }
 
   async function handleRequestTimeOff() {
+    if (!businessId || !activeStaff?.id) { showToast('An active staff membership is required', 'error'); return }
+    if (legacyRpcScopeAmbiguous) { showToast('Time-off requests are temporarily unavailable until the server RPCs support explicit subsidiary scope.', 'error'); return }
     if (!timeOffForm.startDate || !timeOffForm.endDate) {
       showToast('Select dates', 'error')
       return
@@ -316,7 +328,8 @@ export default function TimeTracking() {
   // Uses the submit_timesheet RPC which flips status, recomputes totals,
   // links entries, and creates an approvals-engine request.
   async function submitWeek() {
-    if (!staff?.id) return
+    if (!businessId || !activeStaff?.id) return
+    if (legacyRpcScopeAmbiguous) { showToast('Timesheet submission is temporarily unavailable until the database RPC validates explicit business and staff identity.', 'error'); return }
     if (entries.length === 0) { showToast('No time to submit this week', 'error'); return }
     if (timesheet?.status === 'submitted') { showToast('Already submitted', 'error'); return }
     setSubmitting(true)
@@ -327,7 +340,7 @@ export default function TimeTracking() {
       const { data: ts, error: tsErr } = await supabase
         .from('timesheets')
         .upsert({
-          business_id: staff.business_id, staff_id: staff.id,
+          business_id: businessId, staff_id: activeStaff.id,
           week_start: ws, week_end: we, status: 'draft',
         }, { onConflict: 'staff_id,week_start' })
         .select('id')
