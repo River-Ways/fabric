@@ -15,6 +15,12 @@ describe('marketing landing excellence contract', () => {
     expect(landing).toContain('Start with Avenize')
   })
 
+  it('uses the canonical Avenize title in route metadata', () => {
+    const routeMeta = readFileSync(resolve(process.cwd(), 'src/components/RouteMeta.tsx'), 'utf8')
+    expect(routeMeta).toContain("title: 'Avenize — The Avenue for Business'")
+    expect(routeMeta).not.toContain("title: 'Avenize — The Business Operating System'")
+  })
+
   it('owns the Business Operating System category above the fold', () => {
     expect(landing).toContain('The Business Operating System')
     expect(landing).toContain('Your business is connected.')
