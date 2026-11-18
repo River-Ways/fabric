@@ -13,6 +13,8 @@ BEGIN
     FROM public.staff s
     WHERE s.id = NEW.from_staff_id
       AND s.business_id = NEW.business_id
+      AND s.active IS NOT FALSE
+      AND s.is_active IS NOT FALSE
   ) THEN
     RAISE EXCEPTION 'handoff sender must belong to the handoff business'
       USING ERRCODE = '23514';
@@ -23,6 +25,8 @@ BEGIN
     FROM public.staff s
     WHERE s.id = NEW.to_staff_id
       AND s.business_id = NEW.business_id
+      AND s.active IS NOT FALSE
+      AND s.is_active IS NOT FALSE
   ) THEN
     RAISE EXCEPTION 'handoff recipient must belong to the handoff business'
       USING ERRCODE = '23514';
