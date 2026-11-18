@@ -45,7 +45,10 @@ BEGIN
     RAISE EXCEPTION 'Invalid Sarah quota request' USING ERRCODE = '22023';
   END IF;
 
-  IF NOT EXISTS (
+  -- Browser callers must prove tenant membership. A trusted service-role
+  -- caller may supply a server-derived plan limit for a business after its
+  -- server-side workflow has authorized the target.
+  IF v_caller_role <> 'service_role' AND NOT EXISTS (
     SELECT 1
       FROM public.get_current_accessible_businesses() accessible
      WHERE accessible.business_id = p_business_id
