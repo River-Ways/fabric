@@ -30,6 +30,7 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: preview
     steps:
       - name: Checkout PR
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -58,16 +59,22 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          DEPLOY_ENV: preview
+          VITE_SUPABASE_PREVIEW_URL: ${{ secrets.VITE_SUPABASE_PREVIEW_URL }}
+          VITE_SUPABASE_PREVIEW_ANON_KEY: ${{ secrets.VITE_SUPABASE_PREVIEW_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_PREVIEW_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_PREVIEW_ANON_KEY }}
 
       - name: Build
         run: npm run build
         env:
-          # Same build-time contract as production. A preview built without these
-          # is a dead artifact, so fail here rather than publishing one.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Previews must use a dedicated non-production Supabase project.
+          # Never fall back to repository-level production credentials.
+          DEPLOY_ENV: preview
+          VITE_SUPABASE_PREVIEW_URL: ${{ secrets.VITE_SUPABASE_PREVIEW_URL }}
+          VITE_SUPABASE_PREVIEW_ANON_KEY: ${{ secrets.VITE_SUPABASE_PREVIEW_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_PREVIEW_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_PREVIEW_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
