@@ -151,6 +151,28 @@ BEGIN
     RAISE NOTICE 'PASS: cross-business staff selection is denied';
   END;
 
+  -- Inactive staff cannot be re-added even by a business owner.
+  UPDATE public.staff
+     SET active = false, is_active = false
+   WHERE id = 'e6000000-0000-6000-8000-000000000011';
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e6000000-0000-6000-8000-000000000004', 'role', 'authenticated')::text,
+    false
+  );
+
+  BEGIN
+    PERFORM public.replace_team_members(
+      'e6000000-0000-6000-8000-000000000014',
+      ARRAY['e6000000-0000-6000-8000-000000000010'::uuid,
+            'e6000000-0000-6000-8000-000000000011'::uuid]
+    );
+    RAISE EXCEPTION 'TEST FAIL: inactive staff was accepted';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: inactive staff cannot be assigned';
+  END;
+
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', 'e6000000-0000-6000-8000-000000000008', 'role', 'authenticated')::text,
