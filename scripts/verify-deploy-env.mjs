@@ -55,6 +55,12 @@ if (target === 'preview') {
   if ((process.env.VITE_SUPABASE_ANON_KEY ?? '').trim() !== values.VITE_SUPABASE_PREVIEW_ANON_KEY) {
     problems.push('VITE_SUPABASE_ANON_KEY must equal VITE_SUPABASE_PREVIEW_ANON_KEY for preview builds')
   }
+  const productionUrl = (process.env.VITE_SUPABASE_PRODUCTION_URL ?? '').trim()
+  if (!productionUrl) {
+    problems.push('VITE_SUPABASE_PRODUCTION_URL is required to prove preview isolation')
+  } else if (productionUrl === values.VITE_SUPABASE_PREVIEW_URL) {
+    problems.push('Preview Supabase URL must not equal the production Supabase URL')
+  }
 } else {
   const url = values.VITE_SUPABASE_URL ?? ''
   if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
