@@ -14,6 +14,12 @@ Avenize production web traffic is served from Cloudflare. Vercel Git production 
 
 These are Worker Routes in front of the zone's existing proxied DNS records, not Custom Domains. The repository therefore does not create or replace DNS records during deployment.
 
+## CSP and Web Analytics
+
+The Worker CSP permits the exact Cloudflare Web Analytics beacon URL (`https://static.cloudflareinsights.com/beacon.min.js`) and keeps `script-src-attr 'none'`; `connect-src` includes `'self'` for the proxied `/cdn-cgi/rum` endpoint. Do not add `unsafe-inline` to `script-src`.
+
+Executable scripts and style blocks in static HTML are external same-origin assets. JSON-LD script blocks remain inline as non-executable structured data. `scripts/check_csp_inline_scripts.mjs` scans root and public HTML for executable inline scripts, inline style blocks, inline event handlers and `javascript:` URLs. `tests/frontend/lib/workerCsp.test.ts` verifies the Worker policy and external asset contract.
+
 ## Pull request previews
 
 Pull request previews are disposable Workers named `avenize-pr-<number>`, deployed with `wrangler.preview.jsonc` and removed when the PR closes. They are not production Worker releases and do not use production routes.
