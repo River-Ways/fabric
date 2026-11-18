@@ -108,7 +108,7 @@ try:
     check("revoke all on function public.consume_sarah_daily_quota(uuid, integer) from public, anon;" in quota.lower(),
           "earliest Sarah quota migration revokes PUBLIC and anon")
 
-    seed = read("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql").lower()
+    seed = read("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql").lower()
     check("public.has_business_role(p_business_id, array['owner','admin'])" in seed,
           "AI role seeding requires business owner/admin")
     check("set search_path = public, auth, pg_temp" in seed,
