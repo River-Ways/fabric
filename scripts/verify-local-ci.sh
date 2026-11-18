@@ -156,6 +156,11 @@ fi
 
 if [ "$QUICK" != "1" ]; then
   run_gate "unit tests" "unit" npm run test:unit
+  if command -v deno >/dev/null 2>&1; then
+    run_gate "active-business Edge Function authorization tests" "edge-active-business" deno test --allow-env --allow-read supabase/functions/_shared/active-business.test.ts
+  else
+    blocked "active-business Edge Function authorization tests" "deno is not installed"
+  fi
   run_gate "production build" "build" npm run build
 fi
 
@@ -182,6 +187,7 @@ if [ "$WITH_DB" = "1" ]; then
       done
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
+      run_gate "migration freshness" "db-freshness" python3 scripts/check_migration_apply.py --check-only
       run_gate "migrations apply + targeted replays" "db-migrations" \
         python3 scripts/check_migration_apply.py \
           --replay-migration 059_event_emitter_triggers.sql \
@@ -242,6 +248,8 @@ if [ "$WITH_DB" = "1" ]; then
         60_legacy_contract_rpc_search_path
         61_meeting_recording_tenant_boundary
         62_leave_request_atomic_decisions
+        63_sarah_quota_limit_boundary
+        64_seed_ai_roles_tenant_admin_guard
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
