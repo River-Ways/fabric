@@ -130,6 +130,29 @@ describe('production convergence path fails closed', () => {
     expect(indeterminateBlock).not.toMatch(/did NOT reach the database/)
   })
 
+  it('unit-test runner strips live Supabase and database credentials', () => {
+    const out = execFileSync(process.execPath, [
+      resolve(ROOT, 'scripts/run-unit-tests-isolated.mjs'),
+      '--selftest',
+    ], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: 30_000,
+      env: {
+        ...process.env,
+        VITE_SUPABASE_URL: 'https://kgsgqvatyleetyquffya.supabase.co',
+        VITE_SUPABASE_ANON_KEY: 'fake-production-publishable-key',
+        SUPABASE_URL: 'https://kgsgqvatyleetyquffya.supabase.co',
+        SUPABASE_KEY: 'fake-service-key',
+        SUPABASE_ANON_KEY: 'fake-anon-key',
+        SUPABASE_SERVICE_ROLE_KEY: 'fake-service-role',
+        SUPABASE_DB_URL: 'postgresql://fake',
+        DATABASE_URL: 'postgresql://fake',
+      },
+    })
+    expect(out).toContain('PASS: unit tests use isolated Supabase placeholders')
+  })
+
   it('the verifier negative suite passes (fail-closed on absent/lies/network)', () => {
     const out = execFileSync('bash', ['scripts/test_verifier_negatives.sh'], {
       cwd: ROOT, encoding: 'utf8', timeout: 180_000,

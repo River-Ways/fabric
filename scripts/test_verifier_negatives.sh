@@ -14,15 +14,17 @@ ok()  { PASS=$((PASS+1)); printf 'ok    %s\n' "$1"; }
 bad() { FAIL=$((FAIL+1)); printf 'FAIL  %s\n' "$1"; }
 
 # --- verify_live_db.sh: unreachable host must be inconclusive, not ok --------
-out=$(SUPABASE_URL="http://127.0.0.1:59999" SUPABASE_ANON_KEY="dummy" \
-      PROBE_MAX_TIME=2 bash scripts/verify_live_db.sh 2>&1); rc=$?
+out=$(env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY -u SUPABASE_SERVICE_ROLE_KEY \
+      SUPABASE_URL="http://127.0.0.1:59999" SUPABASE_ANON_KEY="dummy" \
+      PROBE_MAX_TIME=0.5 bash scripts/verify_live_db.sh 2>&1); rc=$?
 [ "$rc" -ne 0 ] && ok "unreachable host -> nonzero (exit $rc)" || bad "unreachable host returned 0"
 printf '%s' "$out" | grep -q "???.*unreachable" && ok "unreachable labeled inconclusive" || bad "unreachable not labeled"
 printf '%s' "$out" | grep -qE "^ok.*unreachable" && bad "unreachable reported as ok" || ok "no 'ok' for unreachable host"
 
 # --- verify_live_db.sh: missing key must exit 2 -----------------------------
-out=$(env -u SUPABASE_ANON_KEY -u SUPABASE_KEY SUPABASE_URL="http://127.0.0.1:59999" \
-      bash scripts/verify_live_db.sh 2>&1); rc=$?
+out=$(env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY -u SUPABASE_SERVICE_ROLE_KEY \
+      -u SUPABASE_ANON_KEY -u SUPABASE_KEY SUPABASE_URL="http://127.0.0.1:59999" \
+      PROBE_MAX_TIME=0.5 bash scripts/verify_live_db.sh 2>&1); rc=$?
 [ "$rc" = "2" ] && ok "missing key -> exit 2" || bad "missing key exit was $rc"
 
 # --- a server that lies (every response says PGRST205) must FAIL ------------
@@ -49,8 +51,9 @@ PORT=$(head -1 "$LIESRV/port" 2>/dev/null | tr -dc '0-9')
 if [ -z "$PORT" ]; then
   bad "fixture server failed to start"
 else
-  out=$(SUPABASE_URL="http://127.0.0.1:$PORT" SUPABASE_ANON_KEY="dummy" \
-        PROBE_MAX_TIME=3 bash scripts/verify_live_db.sh 2>&1); rc=$?
+  out=$(env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY -u SUPABASE_SERVICE_ROLE_KEY \
+        SUPABASE_URL="http://127.0.0.1:$PORT" SUPABASE_ANON_KEY="dummy" \
+        PROBE_MAX_TIME=1 bash scripts/verify_live_db.sh 2>&1); rc=$?
   [ "$rc" -ne 0 ] && ok "lying 404 server -> nonzero (exit $rc)" || bad "lying 404 server passed"
   printf '%s' "$out" | grep -q "FAIL" && ok "PGRST205 reported as FAIL" || bad "PGRST205 not reported"
 

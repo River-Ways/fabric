@@ -14,7 +14,7 @@
     "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc",
     "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
     "test": "playwright test",
-    "test:unit": "vitest run",
+    "test:unit": "node scripts/run-unit-tests-isolated.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run avenize:localization:format-gate && playwright test tests/e2e",
