@@ -73,6 +73,8 @@ BEGIN
     FROM unnest(ARRAY[
       'business_id',
       'user_id',
+      'role',
+      'member_kind',
       'active',
       'is_active',
       'deactivated_at',
@@ -88,6 +90,10 @@ BEGIN
       'functional_role_id',
       'active_role',
       'is_beta_tester',
+      'onboarding_completed',
+      'sso_connection_id',
+      'created_at',
+      'updated_at',
       'employment_status',
       'employment_type'
     ]) AS protected(field_name)
