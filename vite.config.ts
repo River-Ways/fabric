@@ -1,9 +1,13 @@
 import { defineConfig } from 'vite'
+import { getBuildId } from './scripts/lib/build-id.mjs'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  define: {
+    __AVENIZE_BUILD_ID__: JSON.stringify(mode === 'development' ? 'local' : getBuildId({ required: mode === 'production' })),
+  },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -42,4 +46,4 @@ export default defineConfig({
   preview: {
     port: 4173,
   },
-})
+}))

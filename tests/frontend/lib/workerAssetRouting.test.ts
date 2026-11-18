@@ -77,6 +77,13 @@ describe('cloudflare asset handling (regression guard)', () => {
     expect(shell.res.headers.get('cache-control')).toBe('private, no-cache, no-store, must-revalidate')
   })
 
+  it('serves the build identity without caching it on the app host', async () => {
+    const { res, requested } = await run('/build-info.json', 'app.avenize.com')
+    expect(res.status).toBe(200)
+    expect(requested).toContain('/build-info.json')
+    expect(res.headers.get('cache-control')).toBe('private, no-cache, no-store, must-revalidate')
+  })
+
   it('keeps the app host noindex and its security headers on asset responses', async () => {
     const { res } = await run('/assets/index-abc123.js', 'app.avenize.com')
     // Caching an asset must never relax the host-level indexing or security policy.

@@ -1,4 +1,5 @@
 import { AvenizeMark } from './components/AvenizeMark'
+import UpdateNotice from './components/UpdateNotice'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/AuthContext'
@@ -652,6 +653,7 @@ function AppShell() {
           <LocaleProvider>
             <AvenizeDialogProvider>
             <CookieConsent />
+            <UpdateNotice />
             <AppRoutes />
             {/* Command Palette - Like Slack/Notion Cmd+K */}
             <CommandPaletteComponent />
