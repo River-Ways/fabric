@@ -1,0 +1,148 @@
+-- Team membership is maintained through staff_assignments and is
+-- strictly scoped to the team's business.
+BEGIN;
+
+DO $fixture$
+DECLARE
+  trigger_row record;
+BEGIN
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+
+  INSERT INTO public.organizations (id, name)
+  VALUES ('e6000000-0000-6000-8000-000000000001', 'Team Membership Test Org')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.businesses (id, name, organization_id)
+  VALUES
+    ('e6000000-0000-6000-8000-000000000002', 'Team Membership A', 'e6000000-0000-6000-8000-000000000001'),
+    ('e6000000-0000-6000-8000-000000000003', 'Team Membership B', 'e6000000-0000-6000-8000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO auth.users (id, email) VALUES
+    ('e6000000-0000-6000-8000-000000000004', 'team-owner@probe.test'),
+    ('e6000000-0000-6000-8000-000000000005', 'team-member-one@probe.test'),
+    ('e6000000-0000-6000-8000-000000000006', 'team-member-two@probe.test'),
+    ('e6000000-0000-6000-8000-000000000007', 'team-foreign-member@probe.test'),
+    ('e6000000-0000-6000-8000-000000000008', 'team-ordinary-member@probe.test')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.staff (
+    id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active
+  ) VALUES
+    ('e6000000-0000-6000-8000-000000000009', 'e6000000-0000-6000-8000-000000000002', 'e6000000-0000-6000-8000-000000000004', 'Owner', 'Owner', 'owner@probe.test', 'owner', 'staff', true, true),
+    ('e6000000-0000-6000-8000-000000000010', 'e6000000-0000-6000-8000-000000000002', 'e6000000-0000-6000-8000-000000000005', 'Member One', 'Member One', 'one@probe.test', 'staff', 'staff', true, true),
+    ('e6000000-0000-6000-8000-000000000011', 'e6000000-0000-6000-8000-000000000002', 'e6000000-0000-6000-8000-000000000006', 'Member Two', 'Member Two', 'two@probe.test', 'staff', 'staff', true, true),
+    ('e6000000-0000-6000-8000-000000000012', 'e6000000-0000-6000-8000-000000000003', 'e6000000-0000-6000-8000-000000000007', 'Foreign Member', 'Foreign Member', 'foreign@probe.test', 'staff', 'staff', true, true),
+    ('e6000000-0000-6000-8000-000000000013', 'e6000000-0000-6000-8000-000000000002', 'e6000000-0000-6000-8000-000000000008', 'Ordinary Member', 'Ordinary Member', 'ordinary@probe.test', 'staff', 'staff', true, true)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.teams (id, business_id, name, is_active)
+  VALUES ('e6000000-0000-6000-8000-000000000014', 'e6000000-0000-6000-8000-000000000002', 'Scoped Team', true)
+  ON CONFLICT (id) DO NOTHING;
+
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+END
+$fixture$;
+
+DO $behavior$
+DECLARE
+  v_count integer;
+  v_active boolean;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e6000000-0000-6000-8000-000000000004', 'role', 'authenticated')::text,
+    false
+  );
+
+  v_count := public.replace_team_members(
+    'e6000000-0000-6000-8000-000000000014',
+    ARRAY[
+      'e6000000-0000-6000-8000-000000000010'::uuid,
+      'e6000000-0000-6000-8000-000000000011'::uuid
+    ]
+  );
+  IF v_count <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: expected two active team members, got %', v_count;
+  END IF;
+
+  PERFORM public.replace_team_members(
+    'e6000000-0000-6000-8000-000000000014',
+    ARRAY['e6000000-0000-6000-8000-000000000010'::uuid]
+  );
+
+  SELECT is_active INTO v_active
+  FROM public.staff_assignments
+  WHERE business_id = 'e6000000-0000-6000-8000-000000000002'
+    AND team_id = 'e6000000-0000-6000-8000-000000000014'
+    AND staff_id = 'e6000000-0000-6000-8000-000000000011'
+  ORDER BY created_at DESC
+  LIMIT 1;
+
+  IF v_active IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'TEST FAIL: removed team member remains active';
+  END IF;
+END
+$behavior$;
+
+-- Negative control: foreign-business people and non-admin callers are denied.
+DO $negative$
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e6000000-0000-6000-8000-000000000004', 'role', 'authenticated')::text,
+    false
+  );
+
+  BEGIN
+    PERFORM public.replace_team_members(
+      'e6000000-0000-6000-8000-000000000014',
+      ARRAY['e6000000-0000-6000-8000-000000000010'::uuid,
+            'e6000000-0000-6000-8000-000000000012'::uuid]
+    );
+    RAISE EXCEPTION 'TEST FAIL: cross-business staff was accepted';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: cross-business staff selection is denied';
+  END;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e6000000-0000-6000-8000-000000000008', 'role', 'authenticated')::text,
+    false
+  );
+
+  BEGIN
+    PERFORM public.replace_team_members(
+      'e6000000-0000-6000-8000-000000000014',
+      '{}'::uuid[]
+    );
+    RAISE EXCEPTION 'TEST FAIL: ordinary member changed team membership';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: ordinary member cannot manage team membership';
+  END;
+END
+$negative$;
+
+ROLLBACK;
