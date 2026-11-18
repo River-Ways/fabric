@@ -26,7 +26,7 @@ REVOKE_ONLY = sorted({
     'refresh_all_business_metrics',
     'detect_customer_inactive', 'detect_contracts_expiring', 'detect_payroll_due',
     # Admin-only
-    'grant_business_plan', 'seed_ai_roles', '_ensure_test_auth_user',
+    'grant_business_plan', '_ensure_test_auth_user',
 })
 
 BIZ_PARAM_RE = re.compile(r'\b(p_\w*business_id)\b', re.IGNORECASE)
@@ -35,10 +35,16 @@ FUNC_RE = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
-def guard_line(param):
-    return (CANON_COMMENT + '\n'
+def guard_line(param, name=None):
+    if name == 'seed_ai_roles':
+        return ('-- Admin authority: seed_ai_roles mutates business-level AI configuration.\n'
+                '  IF COALESCE(auth.role(), \'\') <> \'service_role\' AND '
+                '(auth.uid() IS NULL OR NOT public.has_business_role(' + param +
+                ", ARRAY['owner','admin'])) THEN\\n    RAISE EXCEPTION "
+                "'Unauthorized: owner or admin role required' USING ERRCODE = '42501';\\n  END IF;")
+    return (CANON_COMMENT + '\\n'
             '  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = '
-            + param + ') THEN\n    RETURN;\n  END IF;')
+            + param + ') THEN\\n    RETURN;\\n  END IF;')
 
 def split_functions(sql):
     results = []
@@ -106,7 +112,7 @@ def main():
             is_void = bool(re.match(r'RETURNS\s+VOID\b', sig, re.IGNORECASE))
             setof = bool(re.search(r'RETURNS\s+(SETOF\b|TABLE\b)', sig, re.IGNORECASE))
             ret_stmt = 'RETURN NULL;' if (not setof and not is_void) else 'RETURN;'
-            guard = guard_line(bparam).replace('RETURN;', ret_stmt)
+            guard = guard_line(bparam, name).replace('RETURN;', ret_stmt)
             new_body = body[:bm.end()] + '\n' + guard + '\n' + body[bm.end():]
             new_tail = f['tail']
         elif f['lang'] == 'sql':
@@ -114,7 +120,7 @@ def main():
             sql_body = body.strip().rstrip(';')
             guard_ret = 'RETURN;' if setof else 'RETURN NULL;'
             ret_stmt = ('RETURN QUERY ' + sql_body + ';') if setof else ('RETURN (' + sql_body + ');')
-            new_body = '\nBEGIN\n' + guard_line(bparam).replace('RETURN;', guard_ret) + '\n  ' + ret_stmt + '\nEND;\n'
+            new_body = '\nBEGIN\n' + guard_line(bparam, name).replace('RETURN;', guard_ret) + '\n  ' + ret_stmt + '\nEND;\n'
             new_tail = re.sub(r'LANGUAGE\s+sql', 'LANGUAGE plpgsql', f['tail'], flags=re.IGNORECASE)
         else:
             continue
