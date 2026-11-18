@@ -336,6 +336,15 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # The migration is part of main, but its regression was not wired into
+      # the database job. Exercise authenticated denial and trusted service
+      # role behavior after the complete migration chain has been applied.
+      - name: AI role seeding tenant-admin guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/64_seed_ai_roles_tenant_admin_guard.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
