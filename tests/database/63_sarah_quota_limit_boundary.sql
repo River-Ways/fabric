@@ -28,10 +28,11 @@ BEGIN
 END
 $ads_gate_sarah_quota_privileges$;
 
--- ci_shim makes auth.role() resolve to authenticated. A caller-selected limit
--- above 100 must fail before the business-id validation is reached.
+-- ci_shim honors the role claim and defaults to authenticated. A
+-- browser-selected limit above 100 must fail before business-id validation.
 DO $ads_gate_sarah_quota_limit$
 BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"authenticated"}', true);
   BEGIN
     PERFORM public.consume_sarah_daily_quota(NULL, 101);
     RAISE EXCEPTION 'authenticated caller raised Sarah quota above 100';
@@ -40,11 +41,23 @@ BEGIN
       NULL;
   END;
 
-  -- The documented/default limit is accepted; the NULL business id then
-  -- reaches the normal request validation path.
+  -- The documented/default limit is accepted; NULL business id then reaches
+  -- normal request validation rather than the server-controlled limit guard.
   BEGIN
     PERFORM public.consume_sarah_daily_quota(NULL, 100);
     RAISE EXCEPTION 'expected NULL business id to be rejected';
+  EXCEPTION
+    WHEN SQLSTATE '22023' THEN
+      NULL;
+  END;
+
+  -- Trusted service_role may supply a server-derived tier limit. A NULL
+  -- business id must reach request validation, proving the role/limit guard
+  -- passed without requiring a real tenant fixture.
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  BEGIN
+    PERFORM public.consume_sarah_daily_quota(NULL, 500);
+    RAISE EXCEPTION 'expected NULL business id to be rejected for service_role';
   EXCEPTION
     WHEN SQLSTATE '22023' THEN
       NULL;
