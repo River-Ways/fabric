@@ -40,3 +40,15 @@ The GitHub-hosted workflows on the current main SHA `36f0c4a9...` concluded fail
 This execution environment has Node/npm and Git, but no `psql`, Docker, `cargo`, or `rustc`. Therefore the PostgreSQL 15/17 migration replay and the new SQL regression have **not** been executed here. They must run on a disposable database before merge. The production catalog observation is not a substitute for PostgreSQL replay.
 
 No production migration, write, deployment, merge, runner allocation, billing change, or payment action was performed.
+
+
+## Exact branch evidence
+
+- Initial implementation commit: `bc531519ecd3692f2a0b5e0e99c20fd881c01722`, tree `955c640dad355503e5c0ce96fb922c373fa65a85`.
+- Verification refinement commit: `724c2e6f43350b79c64b244c79cdb65a147b860f`, tree `5bc6d194efafb87040fc029a34c497d492b7fdc5`.
+- The refinement validates the named index if it already exists and adds a direct unique-index negative control to the SQL regression.
+- Files changed: `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_ai_agents_business_role_idempotency.sql`, `tests/database/65_ai_agent_seed_idempotency.sql`, `scripts/verify-local-ci.sh`, and this evidence document.
+- Read-back/static invariant checks: **14/14 passed** (migration preflight/order, exact index guard, explicit conflict target, test transaction/rollback and role matrix, service-role fixture availability, and test-runner wiring).
+- These 14 checks are source/read-back assertions, **not PostgreSQL execution**. No SQL migration or database regression was executed.
+- GitHub Actions for this branch head returned zero workflow runs; no exact-head CI result exists.
+- The branch is two commits ahead of current `main`, zero behind, and remains unmerged.
