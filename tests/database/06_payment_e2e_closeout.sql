@@ -49,13 +49,13 @@ insert into public.payment_transactions
   (business_id, provider_reference, status, amount_cents, currency, kind, plan_code, billing_cycle, metadata)
 values
   (:'genuine_business'::uuid,'closeout_prod_ok','success',1602625,'NGN','subscription_checkout','business','yearly',
-   '{"base_amount_cents":1490814,"tax_amount_cents":111811,"total_amount_cents":1602625,"provider_amount":1615000,"provider_requested_amount":1602625,"fees":14375,"paystack_status":"success","payer_email":"christopher.martinez@gmail.com"}'),
+   '{"base_amount_cents":1490814,"tax_amount_cents":111811,"total_amount_cents":1602625,"provider_amount":1615000,"provider_requested_amount":1602625,"fees":14375,"paystack_status":"success","payer_email":"customer-one@payments.test"}'),
   (:'genuine_business'::uuid,'closeout_prod_unevidenced','success',15000,'NGN','subscription_checkout','starter','monthly',
-   '{"base_amount_cents":13953,"tax_amount_cents":1047,"total_amount_cents":15000,"paystack_status":"success","payer_email":"richard.johnson@yahoo.com"}'),
+   '{"base_amount_cents":13953,"tax_amount_cents":1047,"total_amount_cents":15000,"paystack_status":"success","payer_email":"customer-two@payments.test"}'),
   (:'genuine_business'::uuid,'closeout_prod_failed','failed',48000,'NGN','subscription_checkout','team','monthly',
-   '{"paystack_status":"abandoned","payer_email":"real.customer@company.ng"}'),
+   '{"paystack_status":"abandoned","payer_email":"customer-three@payments.test"}'),
   (:'genuine_business'::uuid,'closeout_prod_stuck','processing',15000,'NGN','subscription_checkout','starter','monthly',
-   '{"payer_email":"another.customer@gmail.com"}'),
+   '{"payer_email":"customer-four@payments.test"}'),
   -- Automated E2E/test rows (reserved example.com identities / explicit flag).
   (:'e2e_business'::uuid,'closeout_e2e_1','success',15000,'NGN','subscription_checkout','starter','monthly',
    '{"test":true,"source":"production_e2e","payer_email":"e2e-1758800001@example.com"}'),
