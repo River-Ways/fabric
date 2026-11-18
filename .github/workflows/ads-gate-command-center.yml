@@ -14,6 +14,7 @@ on:
       - 'scripts/ads-gate-command-center.mjs'
       - 'docs/operations/ads-gate-work-packages.json'
       - 'docs/operations/ADS_GATE_COMMAND_CENTRE.md'
+      - 'package.json'
       - '.github/workflows/ads-gate-command-center.yml'
   workflow_dispatch:
 
