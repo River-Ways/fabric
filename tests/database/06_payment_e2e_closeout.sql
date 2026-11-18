@@ -76,7 +76,7 @@ begin
   if public.payment_is_e2e_test('{"source":"production_e2e"}') is not true then
     raise exception 'production_e2e source must classify as test';
   end if;
-  if public.payment_is_e2e_test('{"payer_email":"person@gmail.com"}') is not false then
+  if public.payment_is_e2e_test('{"payer_email":"ordinary-customer@customers.test"}') is not false then
     raise exception 'genuine identity must NOT classify as test';
   end if;
   if public.payment_is_e2e_test('{}') is not false then
