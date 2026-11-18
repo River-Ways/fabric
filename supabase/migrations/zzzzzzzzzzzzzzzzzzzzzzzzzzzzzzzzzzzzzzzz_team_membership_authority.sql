@@ -1,0 +1,135 @@
+-- Team membership writes use the canonical staff_assignments table.
+-- This RPC keeps the membership mutation atomic and tenant-scoped; clients
+-- never receive direct write authority over staff_assignments.
+
+BEGIN;
+
+CREATE OR REPLACE FUNCTION public.replace_team_members(
+  p_team_id uuid,
+  p_staff_ids uuid[] DEFAULT '{}'::uuid[]
+)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_business_id uuid;
+  v_department_id uuid;
+  v_actor_count integer;
+  v_staff_id uuid;
+  v_assignment_id uuid;
+  v_active_count integer;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING errcode = '42501';
+  END IF;
+
+  SELECT t.business_id, t.department_id
+    INTO v_business_id, v_department_id
+  FROM public.teams t
+  WHERE t.id = p_team_id
+    AND t.is_active IS TRUE
+  FOR UPDATE;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Team not found' USING errcode = 'P0002';
+  END IF;
+
+  SELECT count(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND s.business_id = v_business_id
+    AND COALESCE(s.active, true)
+    AND COALESCE(s.is_active, true)
+    AND s.role IN ('owner', 'admin');
+
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Team membership administration is not authorized' USING errcode = '42501';
+  END IF;
+
+  -- Reject the entire request if any selected person is outside this business
+  -- or is inactive. Never partially apply a cross-tenant selection.
+  IF EXISTS (
+    SELECT 1
+    FROM unnest(COALESCE(p_staff_ids, '{}'::uuid[])) AS requested(staff_id)
+    LEFT JOIN public.staff s
+      ON s.id = requested.staff_id
+     AND s.business_id = v_business_id
+     AND COALESCE(s.active, true)
+     AND COALESCE(s.is_active, true)
+    WHERE requested.staff_id IS NOT NULL
+      AND s.id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Every team member must be active in the team business' USING errcode = '42501';
+  END IF;
+
+  -- Serialize edits to the same team so concurrent saves cannot interleave.
+  PERFORM pg_advisory_xact_lock(hashtextextended('team-members:' || p_team_id::text, 0));
+
+  UPDATE public.staff_assignments sa
+     SET is_active = false,
+         end_date = COALESCE(sa.end_date, CURRENT_DATE),
+         ended_at = now(),
+         updated_at = now()
+   WHERE sa.business_id = v_business_id
+     AND sa.team_id = p_team_id
+     AND sa.is_active IS TRUE
+     AND (sa.assignment_type IS NULL OR sa.assignment_type = 'team')
+     AND NOT (sa.staff_id = ANY(COALESCE(p_staff_ids, '{}'::uuid[])));
+
+  FOR v_staff_id IN
+    SELECT DISTINCT requested.staff_id
+    FROM unnest(COALESCE(p_staff_ids, '{}'::uuid[])) AS requested(staff_id)
+    WHERE requested.staff_id IS NOT NULL
+  LOOP
+    SELECT sa.id INTO v_assignment_id
+    FROM public.staff_assignments sa
+    WHERE sa.business_id = v_business_id
+      AND sa.team_id = p_team_id
+      AND sa.staff_id = v_staff_id
+      AND (sa.assignment_type IS NULL OR sa.assignment_type = 'team')
+    ORDER BY sa.is_active DESC, sa.created_at DESC
+    LIMIT 1
+    FOR UPDATE;
+
+    IF v_assignment_id IS NULL THEN
+      INSERT INTO public.staff_assignments (
+        business_id, staff_id, department_id, team_id, assignment_type,
+        role_in_dept, start_date, is_primary, is_active, assigned_at,
+        created_at, updated_at
+      ) VALUES (
+        v_business_id, v_staff_id, v_department_id, p_team_id, 'team',
+        'member', CURRENT_DATE, false, true, now(), now(), now()
+      );
+    ELSE
+      UPDATE public.staff_assignments
+         SET business_id = v_business_id,
+             department_id = v_department_id,
+             assignment_type = 'team',
+             role_in_dept = 'member',
+             start_date = COALESCE(start_date, CURRENT_DATE),
+             end_date = NULL,
+             ended_at = NULL,
+             is_active = true,
+             assigned_at = now(),
+             updated_at = now()
+       WHERE id = v_assignment_id;
+    END IF;
+  END LOOP;
+
+  SELECT count(*) INTO v_active_count
+  FROM public.staff_assignments sa
+  WHERE sa.business_id = v_business_id
+    AND sa.team_id = p_team_id
+    AND sa.is_active IS TRUE
+    AND (sa.assignment_type IS NULL OR sa.assignment_type = 'team');
+
+  RETURN v_active_count;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.replace_team_members(uuid, uuid[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.replace_team_members(uuid, uuid[]) TO authenticated;
+
+COMMIT;
