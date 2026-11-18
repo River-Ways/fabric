@@ -133,6 +133,8 @@ run_gate "ui contract"          "ui-contract"          npm run test:ui-contract
 run_gate "localization catalog" "localization-catalog" npm run avenize:localization:gate
 run_gate "localization format"  "localization-format"  npm run avenize:localization:format-gate
 run_gate "governance contracts" "governance-contracts" npm run avenize:governance:contracts
+run_gate "convergence guard controls" "convergence-guards" bash scripts/test_convergence_guards.sh
+run_gate "verifier negative controls" "verifier-negatives" bash scripts/test_verifier_negatives.sh
 
 # ---- edge functions (needs deno; CI installs it) ----------------------------
 # Deno may be installed without being on PATH (the npm-distributed binary lives
