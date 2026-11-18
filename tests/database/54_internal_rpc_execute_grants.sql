@@ -80,7 +80,8 @@ $ads_gate_internal_rpc_grant_test$;
 
 -- Preserve the explicit internal-RPC deny-list from 20260909231000 across
 -- the later 998 blanket grant. Only functions present in this schema variant
--- are asserted; each present signature must be service_role-only.
+-- are asserted; browser roles must not execute them. Existing service-role
+-- privileges are preserved without granting new trusted-role access.
 DO $ads_gate_legacy_internal_rpc_grant_test$
 DECLARE
   v_signature text;
@@ -117,6 +118,50 @@ BEGIN
     'public.similar_decisions(uuid,text,text[])',
     'public.strategic_alignment(uuid)',
     'public.trust_index(uuid)',
+    'public.control_plane_set_riverways_admin(uuid,boolean)',
+    'public.claim_account_deletion_requests(integer)',
+    'public.finalize_account_deletion(uuid,boolean,text)',
+    'public.reconcile_staff_offboarding_active_configuration()',
+    'public.emit_business_lifecycle_event()',
+    'public.validate_finance_global_dimensions()',
+    'public.verify_webhook_dispatch_secret(text)',
+    'public.assert_posted_journal_entry_balanced()',
+    'public.derive_canonical_graph_links()',
+    'public.emit_canonical_transaction_event()',
+    'public.enforce_demand_state_transition()',
+    'public.post_invoice_to_ledger()',
+    'public.ensure_business_default_accounts(uuid,text)',
+    'public.verify_business_os_transaction_chains(uuid)',
+    'public.verify_business_os_journeys(uuid)',
+    'public.verify_business_os_downstream_effects(uuid)',
+    'public.validate_customer_success_tenant_links()',
+    'public.validate_customer_success_action_tenant_links()',
+    'public.validate_resource_allocation_tenant_links()',
+    'public.emit_due_operational_events()',
+    'public.sync_legacy_attendance_writer()',
+    'public.enforce_subscription_checkout_rate_limit()',
+    'public.execute_business_workflow_core(uuid,uuid,jsonb)',
+    'public.run_workflows_for_business_event(uuid)',
+    'public.run_scheduled_workflows()',
+    'public.retry_failed_workflows()',
+    'public.enforce_tenant_insert_ownership()',
+    'public.set_avenize_meeting_room()',
+    'public.update_sms_status(text,text,text)',
+    'public.log_audit_event(text,text,uuid,text,jsonb)',
+    'public.record_financial_audit(uuid,text,uuid,text,jsonb,jsonb,jsonb)',
+    'public.check_edge_rate_limit(text,text,integer,integer)',
+    'public.enqueue_meeting_capture_media()',
+    'public.fanout_email_event()',
+    'public.queue_payment_lifecycle_email()',
+    'public.queue_subscription_lifecycle_email()',
+    'public.reconcile_email_campaign(uuid)',
+    'public.process_due_business_workflows()',
+    'public.verify_full_app_readiness()',
+    'public.handler_operational_intelligence_event(uuid)',
+    'public.supersede_abandoned_attendance_sessions(uuid,uuid)',
+    'public.scan_all_business_exceptions()',
+    'public.avenize_assert_journal_balanced(uuid)',
+    'public.validate_global_business_structure_links()',
     'public.vat_reconciliation_summary(uuid,date,date)'
   ] LOOP
     v_oid := to_regprocedure(v_signature);
@@ -124,9 +169,6 @@ BEGIN
       IF has_function_privilege('anon', v_oid, 'EXECUTE')
          OR has_function_privilege('authenticated', v_oid, 'EXECUTE') THEN
         RAISE EXCEPTION 'browser role can execute internal RPC %', v_oid::regprocedure;
-      END IF;
-      IF NOT has_function_privilege('service_role', v_oid, 'EXECUTE') THEN
-        RAISE EXCEPTION 'service_role cannot execute internal RPC %', v_oid::regprocedure;
       END IF;
     END IF;
   END LOOP;
