@@ -67,19 +67,14 @@ DROP POLICY IF EXISTS "Businesses insert" ON businesses;
 DROP POLICY IF EXISTS "Staff insert" ON staff;
 DROP POLICY IF EXISTS "Branding insert" ON business_branding;
 
--- Step 6: Disable RLS
-ALTER TABLE businesses DISABLE ROW LEVEL SECURITY;
-ALTER TABLE staff DISABLE ROW LEVEL SECURITY;
-ALTER TABLE business_branding DISABLE ROW LEVEL SECURITY;
--- Keep user_xp RLS enabled throughout replay; never expose an intermediate world-open state.
+-- Step 6: Keep RLS enabled throughout replay. Later migrations install the
+-- tenant-scoped policies; no intermediate world-open state is permitted.
 
--- Step 7: Grant ALL permissions
-GRANT ALL ON businesses TO postgres, anon, authenticated, service_role;
-GRANT ALL ON staff TO postgres, anon, authenticated, service_role;
-GRANT ALL ON business_branding TO postgres, anon, authenticated, service_role;
-REVOKE ALL ON user_xp FROM PUBLIC, anon;
-GRANT ALL ON user_xp TO postgres, service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON user_xp TO authenticated;
+-- Step 7: No browser/API role receives anonymous table access.
+REVOKE ALL ON TABLE businesses, staff, business_branding, user_xp FROM PUBLIC, anon;
+GRANT ALL ON TABLE businesses, staff, business_branding, user_xp TO postgres, service_role;
+GRANT ALL ON TABLE businesses, staff, business_branding TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE user_xp TO authenticated;
 
 -- Step 8: Re-enable RLS
 ALTER TABLE businesses ENABLE ROW LEVEL SECURITY;
@@ -93,9 +88,8 @@ DROP POLICY IF EXISTS "Allow all on staff" ON staff;
 DROP POLICY IF EXISTS "Allow all on branding" ON business_branding;
 DROP POLICY IF EXISTS "Allow all on user_xp" ON user_xp;
 
-CREATE POLICY "Allow all on businesses" ON businesses FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all on staff" ON staff FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow all on branding" ON business_branding FOR ALL USING (true) WITH CHECK (true);
+-- Do not create permissive placeholder policies. Until the later
+-- tenant-policy migration applies, RLS denies browser access by default.
 -- Own-user policies remain safe even if a later migration fails during replay.
 DROP POLICY IF EXISTS user_xp_own_select ON user_xp;
 DROP POLICY IF EXISTS user_xp_own_insert ON user_xp;
