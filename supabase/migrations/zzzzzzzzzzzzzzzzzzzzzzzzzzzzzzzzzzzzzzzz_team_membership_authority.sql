@@ -101,7 +101,7 @@ BEGIN
         role_in_dept, start_date, is_primary, is_active, assigned_at,
         created_at, updated_at
       ) VALUES (
-        v_business_id, v_staff_id, v_department_id, p_team_id, 'team',
+        v_business_id, v_staff_id, v_department_id, p_team_id, 'primary',
         'member', CURRENT_DATE, false, true, now(), now(), now()
       );
     ELSE
