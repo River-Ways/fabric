@@ -545,3 +545,8 @@ body:has(> .site-header) {
 body:has(> .site-header) :is(a,button,summary):focus-visible {
   outline-color: #C6F36A;
 }
+
+
+/* Canonical transparent Avenize mark; never render the old letter tile. */
+.home-brand .brand-symbol { display: block; width: 40px; height: 40px; object-fit: contain; border-radius: 0; background: transparent; box-shadow: none; }
+.avenize-home .brand-symbol { background: transparent; color: inherit; }
