@@ -214,6 +214,8 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        64_seed_ai_roles_tenant_admin_guard
+        65_seed_ai_roles_idempotency
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
