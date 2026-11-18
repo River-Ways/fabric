@@ -53,6 +53,18 @@ try:
         check(bool(re.search(pattern, user_xp, re.I)), f"041 defines authenticated-only {name}")
         check("user_id = auth.uid()" in user_xp.lower(), "041 binds user_xp policies to auth.uid()")
 
+    for table in ("businesses", "staff", "business_branding"):
+        check(bool(re.search(rf"ALTER\s+TABLE\s+(?:public\.)?{table}\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY", user_xp, re.I)),
+              f"041 keeps RLS enabled on {table}")
+        check(not bool(re.search(rf"ALTER\s+TABLE\s+(?:public\.)?{table}\s+DISABLE\s+ROW\s+LEVEL\s+SECURITY", user_xp, re.I)),
+              f"041 never disables {table} RLS")
+        check(not bool(re.search(rf"GRANT\s+ALL\s+ON\s+(?:TABLE\s+)?(?:public\.)?{table}\s+TO\s+[^;]*\banon\b", user_xp, re.I)),
+              f"041 never grants {table} to anon")
+        check(not bool(re.search(rf"CREATE\s+POLICY[^;]*ON\s+(?:public\.)?{table}\s+FOR\s+ALL[^;]*USING\s*\(\s*true\s*\)", user_xp, re.I | re.S)),
+              f"041 has no world-open {table} policy")
+    check("REVOKE ALL ON TABLE businesses, staff, business_branding, user_xp FROM PUBLIC, anon;" in user_xp,
+          "041 revokes PUBLIC and anon access to all tenant core tables")
+
     intelligence = read("20260101000006_applied_intelligence.sql")
     ic = section(intelligence, "CREATE OR REPLACE FUNCTION intelligence_capacity(p_business_id UUID)", "$ic$;")
     ic_lower = ic.lower()
