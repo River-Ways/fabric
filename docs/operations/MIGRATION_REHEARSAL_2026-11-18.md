@@ -1,0 +1,80 @@
+# Migration-safety rehearsal — 2026-11-18
+
+**Automation:** C — Database and migration safety rehearsal
+**Candidate:** `54d587b2f3de7d434536de0b396e1e369632d16f` (`main`, depth-1 clone)
+**Disposable DB:** local `postgres:15` container `avenize-rehearsal` (host port 55432;
+PostgreSQL 15.20; scratch DBs `rehearsal`, `reh_grants`, `reh_missing`, `reh_clean`).
+A bounded `sudo dockerd` started the pre-installed daemon in-sandbox (no install);
+`postgres:15` was pulled; a thin host `psql` shim forwarded to the container's client
+(no host client installed).
+**No production contact.** No migration and no approved plan edited. `SUPABASE_DB_URL`
+deliberately never read or used. The disposable container was destroyed after the run.
+
+**Verdict: NOT CERTIFIED** — the chain is **not idempotent** (92/467 replay failures),
+a second apply **mutates the grant surface**, the silent `CREATE TABLE IF NOT EXISTS`
+no-op is **confirmed live**, and the order-sensitive divergence is **re-confirmed live**.
+All four were observed on this run's disposable databases, not carried forward.
+
+**Claim status: `blocked`** (terminal — this run leaves no `in_progress` claim).
+
+> **Dedup note.** This is a fresh rehearsal against a **new** candidate SHA
+> (`54d587b2`); `main` advanced from the previous run's `ac47415d`. The chain is now
+> **467** migrations (was 466). Same blockers persist on the new SHA. Series:
+> #691 / #707 / #711 / #714 / #740 / #758. Draft — human review only; merge is
+> human-only per the authority charter.
+
+## Results
+
+| Step | Result | Class |
+| --- | --- | --- |
+| Provision disposable PostgreSQL 15 | PASS (15.20) | TEST-CONFIRMED |
+| Shim apply (exit 0) | PASS | TEST-CONFIRMED |
+| Fresh apply (467/467 clean, exit 0) | PASS | TEST-CONFIRMED |
+| Idempotency replay (375 ok / 92 fail) | **FAIL** | TEST-CONFIRMED |
+| Grant surface before vs after replay | **FAIL (mutated)** | TEST-CONFIRMED |
+| Missing-object baseline (silent `CREATE TABLE IF NOT EXISTS` no-op) | **CONFIRMED LIVE** | TEST-CONFIRMED |
+| Order-sensitive divergence (`inventory_categories`) | **CONFIRMED LIVE** | TEST-CONFIRMED |
+| Prerequisites / privileges | PASS | TEST-CONFIRMED |
+| Scope match (`validate_convergence_plan.py`) | PASS (exit 0, 13/13 sha256) | TEST-CONFIRMED |
+| Negative controls (drop / reorder / hash / inject) | PASS (fail closed 5/5/8/5) | TEST-CONFIRMED |
+| Guards harness (`test_convergence_guards.sh`) | PASS (21 / 0) | TEST-CONFIRMED |
+| Verifier negatives (`test_verifier_negatives.sh`) | PASS (8 / 0) | TEST-CONFIRMED |
+| Offline shadowed-table / repair-coverage | PASS | TEST-CONFIRMED |
+| CI-parity `tests/database/*.sql` subset (14 suites) | PASS (14 / 0) | TEST-CONFIRMED |
+| GitHub Actions runner allocation | BLOCKED (`runner_id=0`, zero steps) | TEST-CONFIRMED |
+
+## Blockers (reported, not repaired)
+
+1. **B1 (P0, TEST-CONFIRMED)** — chain is **not idempotent**: 92/467 replay failures
+   (87 `already exists`, 3 `cannot change return type`, 1 `function name not unique`,
+   1 tenant-RPC closure self-assertion). #636 / #640. No silently destructive re-apply
+   was observed; every failure is fail-closed.
+2. **B2 (P0, TEST-CONFIRMED)** — a second apply **mutates the grant surface** on an
+   independent fresh database: `authenticated` table grants 1997 → 1943,
+   `service_role` 1521 → 2229, `authenticated` routine grants 708 → 594,
+   `service_role` 420 → 752, `PUBLIC` routine grants 446 → 444. #636 / #640 / #645.
+3. **B3 (P0, TEST-CONFIRMED)** — silent `CREATE TABLE IF NOT EXISTS` no-op: a later
+   redeclaration of an existing table never adds the missing column. Probe reproduced
+   live on `public.comment_attachments`; the missing column surfaces later as
+   `SQLSTATE 42703`. #645.
+4. **B5 (P1, TEST-CONFIRMED)** — order-sensitive divergence: `public.inventory_categories`
+   gains `color`/`description`/`icon` only on replay, not on a clean apply. #645.
+5. **B4 (P0, UNRESOLVED)** — convergence-plan provenance is not independently
+   reproducible: `supabase/contract/verification_report.json` is gitignored/absent
+   (plan → report → plan risk). #614.
+6. **CI-WIRING-GAP (P1, SOURCE-CONFIRMED)** — the fail-closed convergence harness and
+   the verifier negative controls are **not wired into blocking CI**:
+   `scripts/test_convergence_guards.sh` and `scripts/test_verifier_negatives.sh` have no
+   `run:` step in `.github/workflows/`; `scripts/validate_convergence_plan.py` appears only
+   in `paths:` filters, never a `run:` step. Draft PR #770 targets this gap but is unmerged.
+7. **CI-RUNNERS (P1, TEST-CONFIRMED)** — GitHub Actions cannot allocate runners
+   (recent runs conclude failure with zero steps). Infrastructure BLOCKED, never PASS.
+
+## Evidence
+
+Machine-readable evidence: [`.artifacts/migration-rehearsal.json`](../.artifacts/migration-rehearsal.json)
+(candidate SHA, input hashes, per-step exit codes, tool versions).
+
+Fresh-probe evidence. This report was not reconstructed from the plan it validates.
+
+_Generated by an AI agent (OpenHands, Automation C) on behalf of Avenize._

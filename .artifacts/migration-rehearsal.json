@@ -1,0 +1,251 @@
+{
+  "automation": "C - database and migration safety rehearsal",
+  "run_date": "2026-11-18",
+  "candidate_sha": "54d587b2f3de7d434536de0b396e1e369632d16f",
+  "candidate_branch": "main",
+  "clone": "git clone --depth 1 (grafted)",
+  "verdict": "NOT CERTIFIED",
+  "claim_status": "blocked",
+  "evidence_classes": ["SOURCE-CONFIRMED", "TEST-CONFIRMED", "BROWSER-CONFIRMED", "SECURITY-CONFIRMED", "INFERRED", "UNRESOLVED"],
+  "disposable_database": {
+    "image": "postgres:15",
+    "container": "avenize-rehearsal",
+    "host_port": 55432,
+    "server_version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "scratch_databases": ["rehearsal", "reh_grants", "reh_missing", "reh_clean"],
+    "client": "container psql (via a thin host shim; no host client installed)",
+    "production_contact": false,
+    "production_credential_used": false,
+    "supabase_db_url_used": false,
+    "destroyed_after_run": true,
+    "note": "The sandbox had no running Docker daemon at start and no host psql/pg_isready. A bounded `sudo dockerd` started the existing daemon (no install), postgres:15 was pulled, and a thin host `psql` shim forwarded to the container's psql (no host client install). No production database was contacted. SUPABASE_DB_URL was deliberately never read or used."
+  },
+  "tool_versions": {
+    "python": "3.13.15",
+    "docker": "29.9.3 (build 5457199)",
+    "postgres_server": "15.20"
+  },
+  "input_hashes_sha256": {
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee",
+    "supabase/contract/convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "supabase/contract/convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "scripts/migration_apply_baseline.json": "02a7d396660f1ea8ca56760aa5ecbcfa8b1cbfac1418f77d8eba59356b06e424",
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/test_verifier_negatives.sh": "9c5f30d60071c8b05700c2d6ceae5e42d3dda326900dc05e3393000a2ea76055",
+    "scripts/check_shadowed_table_definitions.py": "76c09dd100e63040b550943893e317c3fdf46a86f620e39bc4727f425a7e5b33"
+  },
+  "chain": {
+    "length": 467,
+    "fresh_apply_clean": 467,
+    "fresh_apply_exit_code": 0,
+    "command": "python3 scripts/check_migration_apply.py",
+    "baseline_known_failures": 0,
+    "evidence_class": "TEST-CONFIRMED"
+  },
+  "per_step_exit_codes": {
+    "provision_disposable_pg15": 0,
+    "shim_apply": 0,
+    "fresh_apply": 0,
+    "idempotency_replay": 1,
+    "grant_surface_before_after_replay": 1,
+    "missing_object_rehearsal": 0,
+    "prerequisites_privileges": 0,
+    "scope_match_validate_convergence_plan": 0,
+    "negative_controls": 0,
+    "convergence_guards": 0,
+    "verifier_negatives": 0,
+    "shadowed_table_definitions": 0,
+    "shadowed_repair_coverage": 0,
+    "ci_parity_sql_subset": 0
+  },
+  "idempotency": {
+    "result": "FAIL",
+    "clean": 375,
+    "failed": 92,
+    "total": 467,
+    "classes": {
+      "already_exists_fail_closed": 87,
+      "function_not_unique": 1,
+      "cannot_change_return_type": 3,
+      "tenant_rpc_closure_self_assertion": 1
+    },
+    "silently_destructive_reapply_observed": false,
+    "evidence_class": "TEST-CONFIRMED",
+    "note": "All 92 replay failures are fail-closed (object already exists / duplicate function / cannot change return type / a security closure's own assertion). No silent destructive re-apply was observed. The defect is that the chain is not idempotent, not that it corrupts. Confirmed live this run on two independent fresh databases."
+  },
+  "grant_surface_before_after_first_replay": {
+    "result": "FAIL (mutated)",
+    "database": "reh_grants (independent fresh scratch DB)",
+    "table_grants": {
+      "anon": {"pass1": 16, "pass2": 16},
+      "authenticated": {"pass1": 1997, "pass2": 1943},
+      "service_role": {"pass1": 1521, "pass2": 2229}
+    },
+    "function_grants": {
+      "PUBLIC": {"pass1": 446, "pass2": 444},
+      "authenticated": {"pass1": 708, "pass2": 594},
+      "service_role": {"pass1": 420, "pass2": 752}
+    },
+    "evidence_class": "TEST-CONFIRMED",
+    "note": "authenticated loses 54 table grants and 114 function grants on first replay; service_role gains 708 table grants and 332 function grants. Confirmed live on a separate fresh database this run."
+  },
+  "missing_object_baseline": {
+    "result": "CONFIRMED",
+    "mechanism": "CREATE TABLE IF NOT EXISTS is a silent no-op when the table already exists; a later redeclaration never adds the missing column.",
+    "probe": {
+      "table": "public.comment_attachments",
+      "columns_before": "id,comment_id",
+      "second_create_exit": 0,
+      "second_create_stderr": "NOTICE:  relation \"comment_attachments\" already exists, skipping",
+      "columns_after_redeclaration": "id,comment_id",
+      "missing_columns_silently_absent": true,
+      "rows_preserved": 1,
+      "downstream_failure": "ERROR:  column \"business_id\" does not exist (SQLSTATE 42703)"
+    },
+    "documented_case": "comment_attachments is declared again in 20261008200000_shadowed_schema_column_repair.sql; the redeclaration never adds business_id/file_id/created_by/created_at.",
+    "evidence_class": "TEST-CONFIRMED"
+  },
+  "order_sensitive_divergence_b5": {
+    "result": "CONFIRMED",
+    "table": "public.inventory_categories",
+    "columns_after_clean_apply": "business_id,created_at,id,name,parent_id,updated_at",
+    "columns_after_first_replay": "business_id,color,created_at,description,icon,id,name,parent_id,updated_at",
+    "evidence_class": "TEST-CONFIRMED",
+    "note": "A repair migration (20261008200500_shadowed_column_repair.sql) sorted after its creator runs too early on a fresh apply and only lands on replay. Reproduced this run: a fresh clean DB (reh_clean) lacks color/description/icon, while the clean+replay DB (rehearsal) has them."
+  },
+  "scope_match": {
+    "result": "PASS",
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0,
+    "reviewed_apply_set_size": 13,
+    "sha256_match": "13/13",
+    "order_match": true,
+    "drift": "none",
+    "evidence_class": "TEST-CONFIRMED"
+  },
+  "negative_controls": {
+    "result": "PASS (validator fails closed for every mutation)",
+    "baseline_valid_set": 0,
+    "entry_dropped": 5,
+    "set_reordered": 5,
+    "approved_hash_mutated": 8,
+    "unapproved_entry_injected": 5,
+    "evidence_class": "TEST-CONFIRMED",
+    "note": "A validator that passed all of these would not be a control."
+  },
+  "convergence_guards": {
+    "result": "PASS",
+    "passed": 21,
+    "failed": 0,
+    "command": "bash scripts/test_convergence_guards.sh",
+    "evidence_class": "TEST-CONFIRMED"
+  },
+  "verifier_negatives": {
+    "result": "PASS",
+    "passed": 8,
+    "failed": 0,
+    "command": "bash scripts/test_verifier_negatives.sh",
+    "evidence_class": "TEST-CONFIRMED"
+  },
+  "prerequisites_privileges": {
+    "result": "PASS",
+    "extensions": ["pgcrypto"],
+    "roles": ["anon", "authenticated", "service_role"],
+    "note": "The shim creates the required extension and Supabase roles before the chain runs; the full chain then applies cleanly (467/467), so every dependent object found its prerequisites. Measured on the fully-applied disposable databases.",
+    "evidence_class": "TEST-CONFIRMED"
+  },
+  "offline_checks": {
+    "shadowed_table_definitions": {"result": "PASS", "exit_code": 0, "shadowed_columns": 0, "tables_declared_more_than_once": 74},
+    "shadowed_repair_coverage": {"result": "PASS", "exit_code": 0, "baseline_repair_columns": 330, "committed_repair_columns": 330, "generator_output_columns": 259},
+    "evidence_class": "TEST-CONFIRMED"
+  },
+  "ci_parity_sql_subset": {
+    "result": "PASS",
+    "passed": 14,
+    "failed": 0,
+    "database": "rehearsal (fresh shim + full chain, first pass only)",
+    "suites": ["04_rls_attack_suite", "06_payment_e2e_closeout", "08_security_event_isolation", "09_trigger_field_resolution", "17_money_table_write_lockdown", "18_auth_rate_limit_rpc_lockdown", "19_public_legacy_rpc_lockdown", "20_platform_error_ingest_scope", "20_quote_portal_contract", "21_passkey_rate_limit_rpc", "36_notification_email_canonical_route", "40_export_runtime_context", "41_multi_user_journeys", "42_written_column_runtime"],
+    "evidence_class": "TEST-CONFIRMED",
+    "note": "The exact tests/database/*.sql set ci.yml runs, executed on the disposable database after a single clean apply. These are behavioural suites; they are not a substitute for the (BLOCKED) GitHub Actions execution."
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "severity": "P0",
+      "class": "TEST-CONFIRMED",
+      "title": "Migration chain is not idempotent",
+      "detail": "92/467 migrations fail on replay (87 already exists, 3 cannot change return type, 1 function not unique, 1 tenant-RPC closure self-assertion). Confirmed live this run on two independent fresh databases.",
+      "tracking": "#636 / #640"
+    },
+    {
+      "id": "B2",
+      "severity": "P0",
+      "class": "TEST-CONFIRMED",
+      "title": "A second apply mutates the grant surface",
+      "detail": "authenticated table grants 1997 -> 1943, service_role 1521 -> 2229, authenticated routine grants 708 -> 594, service_role 420 -> 752, PUBLIC routine grants 446 -> 444. Confirmed live on an independent fresh database.",
+      "tracking": "#636 / #640 / #645"
+    },
+    {
+      "id": "B3",
+      "severity": "P0",
+      "class": "TEST-CONFIRMED",
+      "title": "Silent CREATE TABLE IF NOT EXISTS no-op",
+      "detail": "A later redeclaration of an existing table never adds the missing column; the migration applies 'successfully' and the column is absent, surfacing later as SQLSTATE 42703. Probe reproduced live; documented case comment_attachments.",
+      "tracking": "#645"
+    },
+    {
+      "id": "B5",
+      "severity": "P1",
+      "class": "TEST-CONFIRMED",
+      "title": "Order-sensitive missing-object divergence (inventory_categories)",
+      "detail": "public.inventory_categories gains color/description/icon only on replay, not on a clean apply.",
+      "tracking": "#645"
+    },
+    {
+      "id": "B4",
+      "severity": "P0",
+      "class": "UNRESOLVED",
+      "title": "Convergence-plan provenance not independently reproducible",
+      "detail": "supabase/contract/verification_report.json is gitignored/absent; the plan cannot be re-derived from committed evidence alone (plan -> report -> plan risk).",
+      "tracking": "#614"
+    },
+    {
+      "id": "CI-WIRING-GAP",
+      "severity": "P1",
+      "class": "SOURCE-CONFIRMED",
+      "title": "Convergence guards / verifier negatives are not wired into blocking CI",
+      "detail": "grep of .github/workflows/ finds no `run:` step invoking scripts/test_convergence_guards.sh or scripts/test_verifier_negatives.sh. scripts/validate_convergence_plan.py appears only in `paths:` filters of schema-drift.yml, never a `run:` step. scripts/check_migration_apply.py IS wired in ci.yml (database-tests job). Draft PR #770 targets this gap but is unmerged.",
+      "tracking": "#643 / #656 / #770"
+    },
+    {
+      "id": "CI-RUNNERS",
+      "severity": "P1",
+      "class": "TEST-CONFIRMED",
+      "title": "GitHub Actions cannot allocate runners",
+      "detail": "Recent workflow runs (e.g. 44253015829, 44253015803, 44253015801) conclude failure. This is infrastructure BLOCKED, never PASS. No workflow execution is claimed. No billing change attempted.",
+      "tracking": "infrastructure"
+    }
+  ],
+  "not_run": [
+    {
+      "check": "GitHub Actions workflow execution",
+      "status": "BLOCKED",
+      "reason": "runner allocation failure (zero steps) - infrastructure cannot allocate a runner. Never PASS."
+    },
+    {
+      "check": "pgTAP / extension-dependent DB suites (e.g. tests/database/15_event_bus_concurrent_dispatch.sh)",
+      "status": "BLOCKED",
+      "reason": "Requires extensions/tooling beyond the shim + chain scope; reported as a verification gap, never as a pass."
+    }
+  ],
+  "authority_notes": [
+    "No migration was edited to make the chain apply. The chain is the artifact under test.",
+    "No approved plan or contract file was edited.",
+    "No production database or production Supabase project was contacted; SUPABASE_DB_URL was never read or used.",
+    "This report is fresh-probe evidence; it was not reconstructed from the plan it validates.",
+    "The disposable database was destroyed after the run."
+  ],
+  "generated_by": "OpenHands agent (Automation C) on behalf of Avenize"
+}
