@@ -78,8 +78,8 @@ END
 $ads_gate_internal_rpc_grant_test$;
 
 
--- Preserve the explicit internal-RPC deny-list from 20260909231000 across
--- the later 998 blanket grant. Only functions present in this schema variant
+-- Preserve pre-998 internal, trigger-only and server-worker RPC revocations
+-- across the later 998 blanket grant. Only functions present in this schema variant
 -- are asserted; browser roles must not execute them. Existing service-role
 -- privileges are preserved without granting new trusted-role access.
 DO $ads_gate_legacy_internal_rpc_grant_test$
@@ -162,6 +162,7 @@ BEGIN
     'public.scan_all_business_exceptions()',
     'public.avenize_assert_journal_balanced(uuid)',
     'public.validate_global_business_structure_links()',
+    'public.propagate_metric_target()',
     'public.vat_reconciliation_summary(uuid,date,date)'
   ] LOOP
     v_oid := to_regprocedure(v_signature);
