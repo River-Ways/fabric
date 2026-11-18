@@ -57,7 +57,7 @@ if (target === 'preview') {
   }
 } else {
   const url = values.VITE_SUPABASE_URL ?? ''
-  if (url && /localhost|127\\.0\\.1|example\\.supabase\\.co/.test(url)) {
+  if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
     problems.push(`VITE_SUPABASE_URL points at ${url} — not a production project`)
   }
 }
