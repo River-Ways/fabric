@@ -94,4 +94,21 @@ describe('cloudflare asset handling (regression guard)', () => {
     expect(res.status).toBe(200)
     expect(requested).toContain('/index.html')
   })
+
+  // The Experience Atelier is a public SPA route on the marketing host. If it
+  // is ever dropped from the Worker's SPA allowlist the route silently becomes
+  // a hard 404 for every visitor arriving from an ad or a shared link — the
+  // exact soft-404 class this guard exists to prevent.
+  it('resolves /experience on the marketing host (served the SPA shell, not a 404)', async () => {
+    const { res } = await run('/experience', 'avenize.com')
+    // The marketing host hands a known SPA route to the asset server, whose
+    // single-page-application fallback returns the shell. The property that
+    // matters is that it is NOT the hard 404 the unknown-path guard produces.
+    expect(res.status).toBe(200)
+  })
+
+  it('still 404s an unknown marketing-host path (no soft-404 regression)', async () => {
+    const { res } = await run('/definitely-not-a-page', 'avenize.com')
+    expect(res.status).toBe(404)
+  })
 })
