@@ -255,6 +255,8 @@ jobs:
             --replay-migration zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql
       - name: Reject migration files outside the canonical ledger
         run: python3 scripts/check_migration_locations.py
+      - name: Enforce early migration replay source safety
+        run: python3 scripts/check_replay_source_safety.py
       - name: Full-chain fresh apply, second-pass replay, and security regressions
         env:
           PGHOST: localhost
