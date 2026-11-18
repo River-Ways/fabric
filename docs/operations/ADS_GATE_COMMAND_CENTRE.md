@@ -23,7 +23,8 @@ The command defaults to `docs/operations/ads-gate-work-packages.json`. An altern
 
 A PASS requires an evidence object containing:
 
-- `commit_sha`: exact tested Git commit.
+- `commit_sha`: exact tested Git commit; must equal the frozen release candidate.
+- `tree_sha`: exact Git tree; must equal the frozen release candidate.
 - `command`: reproducible command or verification action.
 - `result`: concise observed result.
 - `artifact`: path or URL to raw evidence.
