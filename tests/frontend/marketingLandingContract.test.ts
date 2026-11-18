@@ -21,6 +21,16 @@ describe('marketing landing excellence contract', () => {
     expect(routeMeta).not.toContain("title: 'Avenize — The Business Operating System'")
   })
 
+  it('keeps support and product claims accurate until verified intake exists', () => {
+    const helpCenter = readFileSync(resolve(process.cwd(), 'src/pages/HelpCenter.tsx'), 'utf8')
+    expect(helpCenter).toContain('A verified support channel is not available yet')
+    expect(helpCenter).toContain('SMS delivery is not available in this deployment')
+    expect(helpCenter).not.toContain('get in touch with our team')
+    expect(helpCenter).not.toContain('Contact Support')
+    expect(helpCenter).not.toContain('30-minute conversational flow')
+    expect(helpCenter).not.toContain('Critical alerts can fall back to SMS')
+  })
+
   it('owns the Business Operating System category above the fold', () => {
     expect(landing).toContain('The Business Operating System')
     expect(landing).toContain('Your business is connected.')
