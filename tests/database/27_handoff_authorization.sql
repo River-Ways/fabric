@@ -129,6 +129,9 @@ BEGIN
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B',    'owner-b@biz-b.test',    'owner',   'owner')
   ON CONFLICT (id) DO NOTHING;
 
+  UPDATE public.staff SET active = false, is_active = false
+   WHERE id = 'aa000000-0000-0000-0000-000000000005';
+
   INSERT INTO public.handoffs (id, business_id, from_staff_id, to_staff_id, context, objective, status) VALUES
     ('11000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
      'aa000000-0000-0000-0000-000000000004', 'aa000000-0000-0000-0000-000000000003',
@@ -270,6 +273,22 @@ SELECT tests.assert_denied(
       SET from_staff_id = ''bb000000-0000-0000-0000-000000000001''
     WHERE id = ''11000000-0000-0000-0000-000000000001''',
   'Manager cannot forge a sender from another business');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.handoffs (business_id, from_staff_id, to_staff_id, context, status)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''aa000000-0000-0000-0000-000000000002'',
+           ''aa000000-0000-0000-0000-000000000005'',
+           ''inactive recipient'', ''handed_off'')',
+  'Manager cannot dispatch to an inactive same-business recipient');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.handoffs (business_id, from_staff_id, to_staff_id, context, status)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''aa000000-0000-0000-0000-000000000005'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''inactive sender'', ''handed_off'')',
+  'Manager cannot dispatch under an inactive same-business sender');
 
 -- TEST GROUP 5: illegal status transitions are rejected.
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
