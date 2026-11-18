@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS = ROOT / "supabase" / "migrations"
 SHIM = ROOT / "tests" / "database" / "ci_shim.sql"
 REGRESSIONS = [
+    ROOT / "tests" / "database" / "17_money_table_write_lockdown.sql",
     ROOT / "tests" / "database" / "45_user_xp_replay_lockdown.sql",
     ROOT / "tests" / "database" / "51_ads_gate_roleless_invite_boundary.sql",
     ROOT / "tests" / "database" / "52_notification_preferences_channel_repair.sql",
