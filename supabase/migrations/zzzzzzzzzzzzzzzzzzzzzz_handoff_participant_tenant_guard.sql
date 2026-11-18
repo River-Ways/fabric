@@ -110,8 +110,8 @@ BEGIN
     business_id, staff_id, type, title, message, category, channel,
     source_type, source_id, link, is_read
   ) VALUES (
-    NEW.business_id, v_recipient, 'handoff', v_title, v_message, 'handoff',
-    'social', 'in_app', NEW.id, '/app/handoffs', false
+    NEW.business_id, v_recipient, 'handoff', v_title, v_message, 'social',
+    'in_app', 'handoff', NEW.id, '/app/handoffs', false
   );
 
   RETURN NEW;
