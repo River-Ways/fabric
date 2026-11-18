@@ -43,7 +43,7 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']
 
 async function signIn(page: Page) {
   if (!email || !password) {
-    throw new Error('E2E_EMAIL and E2E_PASSWORD are required for authenticated accessibility checks.')
+    throw new Error('STAGING_E2E_EMAIL and STAGING_E2E_PASSWORD are required for authenticated accessibility checks.')
   }
 
   await page.goto('/login')
