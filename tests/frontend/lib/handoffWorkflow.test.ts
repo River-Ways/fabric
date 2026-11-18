@@ -54,6 +54,8 @@ describe('Handoffs use the existing tenant-scoped lifecycle', () => {
 
   it('enforces same-business participants and sends visible in-app lifecycle alerts', () => {
     expect(participantGuard).toContain('s.business_id = NEW.business_id')
+    expect(participantGuard).toContain('s.active IS NOT FALSE')
+    expect(participantGuard).toContain('s.is_active IS NOT FALSE')
     expect(participantGuard).toContain('trg_handoff_participant_business')
     expect(participantGuard).toContain('trg_notify_handoff_participants')
     expect(participantGuard).toContain("'social', 'in_app', 'handoff', NEW.id")
