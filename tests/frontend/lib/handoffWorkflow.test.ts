@@ -7,6 +7,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const page = readFileSync(resolve(root, 'src/pages/Handoffs.tsx'), 'utf8')
 const app = readFileSync(resolve(root, 'src/App.tsx'), 'utf8')
 const shell = readFileSync(resolve(root, 'src/components/Shell.tsx'), 'utf8')
+const notificationBell = readFileSync(resolve(root, 'src/components/NotificationBell.tsx'), 'utf8')
+const participantGuard = readFileSync(resolve(root, 'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_handoff_participant_tenant_guard.sql'), 'utf8')
 const migration = readFileSync(
   resolve(root, 'supabase/migrations/zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql'),
   'utf8',
@@ -48,5 +50,14 @@ describe('Handoffs use the existing tenant-scoped lifecycle', () => {
     expect(migration).toContain('CREATE POLICY handoffs_update')
     expect(migration).toContain('CREATE POLICY handoffs_delete')
     expect(migration).toContain("OLD.status = 'declined'   AND NEW.status = 'handed_off'")
+  })
+
+  it('enforces same-business participants and sends visible in-app lifecycle alerts', () => {
+    expect(participantGuard).toContain('s.business_id = NEW.business_id')
+    expect(participantGuard).toContain('trg_handoff_participant_business')
+    expect(participantGuard).toContain('trg_notify_handoff_participants')
+    expect(participantGuard).toContain("'social', 'in_app', 'handoff', NEW.id")
+    expect(notificationBell).toContain('handoff: ArrowLeftRight')
+    expect(notificationBell).toContain('handoff: 48')
   })
 })
