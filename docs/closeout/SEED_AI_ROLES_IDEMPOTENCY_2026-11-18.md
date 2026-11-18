@@ -15,6 +15,13 @@ GovernanceHub calls the RPC after an empty ai_agents read. Two concurrent first-
 - Wires both the existing tenant-admin guard test (64) and the new idempotency test (65) into GitHub CI and scripts/verify-local-ci.sh.
 - Ports the existing zero-credential convergence guard and production-verifier negative-control job from #770 into the current-main CI workflow, and exposes both as local source-level gates.
 
+## Replay identity (unchanged; do not conflate)
+
+- Original WP3 replay baseline: **87 entries**. Preserve this as its own historical baseline.
+- WS-1-D6 candidate result: **22 failures**. This remains a separate later measurement.
+- PR #774 reports **92/467** replay failures on candidate/base SHA 54d587b2f3de7d434536de0b396e1e369632d16f. This is author-reported evidence, not independently reproduced here.
+- Current main is 36f0c4a9c70c779da32d0b8562c86971a23501c7 with 468 migration SQL files. This branch adds one migration (469 files); no replay was executed on this branch.
+
 ## Safety and verification status
 
 - Branch starts from main commit 36f0c4a9c70c779da32d0b8562c86971a23501c7.
