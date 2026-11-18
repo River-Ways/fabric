@@ -1,5 +1,7 @@
 # RPC Attack Matrix (generated — scripts/security_inventory.py)
 
+> **STALE GENERATED SNAPSHOT — DO NOT USE FOR ACCESS DECISIONS.** The generator now reports heuristic identity signals only and does not calculate effective PostgreSQL privileges. Regenerate this report from the current migration ledger and independently inspect the catalog before using it to make authorization decisions.
+
 Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant / correct-tenant-wrong-role / removed member / sibling business / null params / duplicate calls / replay / extreme input. P0 = SECURITY DEFINER + business_id param + no caller guard (real cross-tenant leak class). P1 = SECURITY DEFINER + no guard.
 
 | RPC | biz_id param | caller guard | grants | class | priority |
@@ -67,8 +69,8 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `emit_task_completed` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `enforce_approval` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `enforce_approval_on_status_change` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `execute_automation_action` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `execute_due_automations` |  | **NO** | service_role | NO_CALLER_GUARD | P1 |
+| `execute_automation_action` |  | yes | service_role | guarded | P2 |
+| `execute_due_automations` |  | yes | service_role | guarded | P2 |
 | `financial_health_index` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `get_account_balance` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `get_active_time_entry` |  | **NO** | default | NO_CALLER_GUARD | P1 |
@@ -97,7 +99,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `handler_propagate_capture` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `handler_update_entity_freshness` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `has_open_recommendation` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
-| `increment_automation_stats` |  | **NO** | default | NO_CALLER_GUARD | P1 |
+| `increment_automation_stats` |  | yes | service_role | guarded | P2 |
 | `increment_saved_search_use` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `increment_user_learning` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `intelligence_indexes` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
@@ -107,8 +109,8 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `link_entities` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `log_security_event` | yes | **NO** | anon' | PUBLIC_BY_DESIGN | documented |
 | `maintain_task_actual_hours` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `mark_automation_run_failed` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
-| `mark_automation_run_success` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
+| `mark_automation_run_failed` |  | yes | service_role | guarded | P2 |
+| `mark_automation_run_success` |  | yes | service_role | guarded | P2 |
 | `mark_notification_read` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `mark_recommendation_acted` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `market_intelligence` |  | **NO** | default | NO_CALLER_GUARD | P1 |
@@ -137,7 +139,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `record_recommendation_outcome` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `record_reconciliation` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `recursive_neighbors` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
-| `reprocess_failed_automations` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
+| `reprocess_failed_automations` |  | yes | service_role | guarded | P2 |
 | `resolve_canonical` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `resolve_payment_provider` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `revenue_forecast` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
