@@ -162,10 +162,6 @@ BEGIN
     'public.scan_all_business_exceptions()',
     'public.avenize_assert_journal_balanced(uuid)',
     'public.validate_global_business_structure_links()',
-    'public.enqueue_meeting_capture_media()',
-    'public.fanout_email_event()',
-    'public.queue_payment_lifecycle_email()',
-    'public.queue_subscription_lifecycle_email()',
     'public.vat_reconciliation_summary(uuid,date,date)'
   ] LOOP
     v_oid := to_regprocedure(v_signature);
