@@ -28,7 +28,7 @@ A PASS requires an evidence object containing:
 - `result`: concise observed result.
 - `artifact`: path or URL to raw evidence.
 
-The SHA must be a valid hexadecimal Git SHA. Never combine evidence from different candidates.
+The manifest's `release_candidate.commit_sha` and `release_candidate.tree_sha` must be frozen first. Every PASS must match both exact values. Full 40-character hashes are required. Never combine evidence from different candidates.
 
 ## Release decision
 
