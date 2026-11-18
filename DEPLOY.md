@@ -41,6 +41,8 @@ Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `s
 
 ## Step 1: Cloudflare configuration
 
+PR preview workers are separate disposable Workers (`avenize-pr-<number>`) and are not production deployments. The preview job uses the GitHub Environment named `preview` and requires dedicated `VITE_SUPABASE_PREVIEW_URL` and `VITE_SUPABASE_PREVIEW_ANON_KEY` secrets. It also compares the preview project URL with the repository's production Supabase URL and fails closed if they match or if the preview secrets are missing. Do not copy production credentials into the preview environment. The preview Worker is deleted when its PR closes.
+
 The repository contains `wrangler.jsonc` with:
 
 - Worker name `fabric`
