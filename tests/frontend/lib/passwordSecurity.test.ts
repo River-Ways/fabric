@@ -40,8 +40,8 @@ describe('password security / HIBP k-anonymity contract', () => {
     })
   })
   it('parses HIBP entries from LF and CRLF responses', () => {
-    expect(parsePwnedPasswordResponse('AAAA:1\\r\\nBBBB:42\\r\\n', 'BBBB')).toBe(42)
-    expect(parsePwnedPasswordResponse('AAAA:1\\nBBBB:42\\n', 'BBBB')).toBe(42)
+    expect(parsePwnedPasswordResponse('AAAA:1\r\nBBBB:42\r\n', 'BBBB')).toBe(42)
+    expect(parsePwnedPasswordResponse('AAAA:1\nBBBB:42\n', 'BBBB')).toBe(42)
   })
 
   it('fails closed when Web Crypto is unavailable', async () => {
