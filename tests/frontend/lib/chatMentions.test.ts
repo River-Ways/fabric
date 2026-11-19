@@ -4,8 +4,7 @@ import { extractChatMentionUserIds } from '../../../src/lib/chatMentions'
 const alex = { user_id: 'user-alex', full_name: 'Alex', name: 'Alex' }
 const alexSmith = { user_id: 'user-alex-smith', full_name: 'Alex Smith', name: 'Alex Smith' }
 
-describe('Avenize Connect mention extraction', () => {
-  it.each([
+const mentionCases: Array<[string, string[]]> = [
     ['@Alex please review', ['user-alex']],
     ['Please ask @Alex, today', ['user-alex']],
     ['@Alexander please review', []],
@@ -14,7 +13,10 @@ describe('Avenize Connect mention extraction', () => {
     ['@Alex. Thanks', ['user-alex']],
     ['@Alex.com', []],
     ['@Alex Smith please review', ['user-alex-smith']],
-  ])('matches complete mention tokens in %s', (message, expected) => {
+  ]
+
+describe('Avenize Connect mention extraction', () => {
+  it.each(mentionCases)('matches complete mention tokens in %s', (message, expected) => {
     expect(extractChatMentionUserIds(message, [alex, alexSmith])).toEqual(expected)
   })
 
