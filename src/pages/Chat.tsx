@@ -734,19 +734,62 @@ export default function Chat() {
   }
 
   const deleteMessage = async (messageId: string) => {
+    // Read the attachment manifest before changing either resource. Storage and
+    // Postgres do not share a transaction, so keep the database record until
+    // the message delete succeeds. The FK sets message_id to NULL on deletion.
     const { data: attachments, error: attachmentReadError } = await supabase
-      .from('message_attachments').select('id,object_path').eq('message_id', messageId)
-    if (attachmentReadError) { showToast('Could not prepare attachment cleanup. Please try again.', 'error'); return }
+      .from('message_attachments')
+      .select('id,object_path')
+      .eq('message_id', messageId)
+
+    if (attachmentReadError) {
+      showToast('Could not prepare attachment cleanup. The message was kept.', 'error')
+      return
+    }
+
     const objectPaths = (attachments ?? []).map((attachment) => attachment.object_path)
     if (objectPaths.length) {
-      const { error: storageError } = await supabase.storage.from('message-attachments').remove(objectPaths)
-      if (storageError) { showToast('The attachment could not be removed. The message was kept.', 'error'); return }
-      const { error: metadataError } = await supabase.from('message_attachments').delete().eq('message_id', messageId)
-      if (metadataError) { showToast('The file was removed, but its record could not be cleaned up. Retry message deletion.', 'error'); return }
+      const { error: storageError } = await supabase
+        .storage.from('message-attachments')
+        .remove(objectPaths)
+
+      if (storageError) {
+        showToast('The attachment could not be removed. The message was kept.', 'error')
+        return
+      }
     }
-    const { error } = await supabase.from('messages').delete().eq('id', messageId)
-    if (error) { showToast('Could not delete the message. Please try again.', 'error'); return }
-    setMessages((prev) => prev.filter((m) => m.id !== messageId))
+
+    // Delete the message before its attachment metadata. If message deletion
+    // is denied or fails, metadata remains available for a safe retry. The
+    // ON DELETE SET NULL FK preserves the manifest for the final cleanup step.
+    const { error: messageDeleteError } = await supabase
+      .from('messages')
+      .delete()
+      .eq('id', messageId)
+
+    if (messageDeleteError) {
+      showToast('The file was removed, but the message could not be deleted. Retry message deletion.', 'error')
+      return
+    }
+
+    setMessages((previous) => previous.filter((message) => message.id !== messageId))
+
+    const attachmentIds = (attachments ?? []).map((attachment) => attachment.id)
+    if (attachmentIds.length) {
+      const { error: metadataDeleteError } = await supabase
+        .from('message_attachments')
+        .delete()
+        .in('id', attachmentIds)
+
+      if (metadataDeleteError) {
+        // The message is gone. Keep the orphaned metadata rather than hiding
+        // a cleanup failure; it remains tenant/channel scoped for later repair.
+        console.error('Attachment metadata cleanup is pending:', metadataDeleteError)
+        showToast('Message deleted. Attachment cleanup is pending; contact a channel manager.', 'error')
+        return
+      }
+    }
+
     showToast('Message deleted', 'info')
   }
 
