@@ -18,6 +18,7 @@ describe('ClamAV scanner outbound security', () => {
     expect(worker).toContain('url.hostname !== FRESHCLAM_HOST')
     expect(worker).toContain('!["GET", "HEAD"].includes(request.method)')
     expect(worker).toContain('Outbound destination denied')
+    expect(worker).toContain('fetch(request, { redirect: "manual" })')
   })
 
   it('trusts the ephemeral interception CA before FreshClam starts', () => {
