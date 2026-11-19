@@ -255,6 +255,7 @@ if [ "$WITH_DB" = "1" ]; then
         59_meeting_group_scope_rls
         60_org_structure_group_scope_rls
         65_calendar_group_scope_rls
+        66_tenant_reparenting_guards
         59_staff_self_update_authority_guard
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
