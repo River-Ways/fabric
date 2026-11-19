@@ -211,8 +211,10 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       const { error: resetError } = await supabase.from('business_branding').delete().eq('business_id', targetBusinessId)
       if (resetError) { console.error('Error resetting branding:', resetError); throw resetError }
     }
-    brandingRef.current = DEFAULT_BRANDING
-    setBranding(DEFAULT_BRANDING)
+    if (businessIdRef.current === targetBusinessId) {
+      brandingRef.current = DEFAULT_BRANDING
+      setBranding(DEFAULT_BRANDING)
+    }
   }, [])
   return <BrandingContext.Provider value={{ branding, loading, saving, error, updateBranding, uploadLogo, resetBranding, saveBranding }}>{children}</BrandingContext.Provider>
 }
