@@ -66,7 +66,7 @@ def classify(f):
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
     membership_helper = bool(
         re.search(r'get_current_staff\s*\(', f['body'], re.IGNORECASE)
-        and re.search(r'(?:business_id|p_business_id)\s*=\s*(?:p_business_id|business_id)', f['body'], re.IGNORECASE)
+        and re.search(r'(?:business_id\s*=\s*p_business_id|p_business_id\s*=\s*business_id)', f['body'], re.IGNORECASE)
     )
     guarded = membership_helper or any(
         re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS
