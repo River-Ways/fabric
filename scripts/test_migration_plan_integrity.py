@@ -24,6 +24,20 @@ def load_function(path: str, function_name: str, extra_imports: str = "", inject
     return namespace[function_name]
 
 
+
+def load_assignment(path: str, variable_name: str):
+    source = (ROOT / path).read_text()
+    tree = ast.parse(source)
+    node = next(
+        item for item in tree.body
+        if isinstance(item, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == variable_name for target in item.targets)
+    )
+    namespace = {}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), namespace)
+    return namespace[variable_name]
+
+
 class MigrationPlanIntegrityTests(unittest.TestCase):
     def test_timestamp_order_is_numeric_not_lexicographic(self):
         parse_order = load_function(
@@ -82,10 +96,8 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
     def test_security_inventory_does_not_treat_token_text_as_authorization(self):
         classify = load_function(
             "scripts/security_inventory.py", "classify", "",
-            {"re": re, "GUARD_PATTERNS": [
-                r"is_platform_admin\s*\(",
-                r"(?:user_id|owner_id|created_by|staff_id)\s*=\s*auth\.uid\s*\(\)",
-            ], "PUBLIC_BY_DESIGN": set()},
+            {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
+                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN")},
         )
         result = classify({
             "name": "dangerous_lookup", "params": "p_business_id UUID",
@@ -98,10 +110,8 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
     def test_security_inventory_does_not_treat_arbitrary_staff_lookup_as_guard(self):
         classify = load_function(
             "scripts/security_inventory.py", "classify", "",
-            {"re": re, "GUARD_PATTERNS": [
-                r"is_platform_admin\s*\(",
-                r"(?:user_id|owner_id|created_by|staff_id)\s*=\s*auth\.uid\s*\(\)",
-            ], "PUBLIC_BY_DESIGN": set()},
+            {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
+                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN")},
         )
         result = classify({
             "name": "dangerous_staff_lookup",
@@ -115,10 +125,8 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
     def test_security_inventory_accepts_caller_membership_guard(self):
         classify = load_function(
             "scripts/security_inventory.py", "classify", "",
-            {"re": re, "GUARD_PATTERNS": [
-                r"is_platform_admin\s*\(",
-                r"(?:user_id|owner_id|created_by|staff_id)\s*=\s*auth\.uid\s*\(\)",
-            ], "PUBLIC_BY_DESIGN": set()},
+            {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
+                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN")},
         )
         result = classify({
             "name": "safe_lookup", "params": "p_business_id UUID",
