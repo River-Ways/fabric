@@ -141,8 +141,8 @@ BEGIN
      OR has_table_privilege('anon', 'public.meeting_participants', 'SELECT') THEN
     RAISE EXCEPTION 'Meeting participant table-wide SELECT remains granted';
   END IF;
-  IF NOT has_column_privilege('authenticated', 'public.meeting_participants', 'guest_token', 'SELECT') = FALSE
-     OR NOT has_column_privilege('anon', 'public.meeting_participants', 'guest_token', 'SELECT') = FALSE THEN
+  IF has_column_privilege('authenticated', 'public.meeting_participants', 'guest_token', 'SELECT')
+     OR has_column_privilege('anon', 'public.meeting_participants', 'guest_token', 'SELECT') THEN
     RAISE EXCEPTION 'Meeting guest bearer token remains readable by browser roles';
   END IF;
   SELECT pg_get_functiondef(p.oid), p.proconfig INTO v_def, v_cfg
