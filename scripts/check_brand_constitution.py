@@ -159,6 +159,9 @@ def main() -> int:
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     marketing_html = read("public/marketing/index.html")
+    arrival_js = read("public/brand-arrival.js")
+    bootstrap_css = read("public/avenize-bootstrap.css")
+    app_runtime = read("src/App.tsx")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -191,6 +194,29 @@ def main() -> int:
             fail(f"public metadata is missing canonical brand title: {fragment}", failures)
     if "<title>Avenize — Business, in sync.</title>" not in marketing_html:
         fail("the static marketing surface must use the canonical brand title", failures)
+
+    # The full-screen arrival is reserved for the initial app boot. Ordinary
+    # route transitions stay on contextual skeletons and never replay the splash.
+    for fragment in (
+        '<link rel="stylesheet" href="/avenize-bootstrap.css" />',
+        'class="av-boot-splash"',
+        'src="/brand/avenize-master-mark.png"',
+        '<script src="/brand-arrival.js" defer></script>',
+    ):
+        if fragment not in index_html:
+            fail(f"initial brand arrival is missing required boot markup: {fragment}", failures)
+    if not (ROOT / "public/brand/avenize-master-mark.png").is_file():
+        fail("the supplied four-part Avenize master artwork is missing", failures)
+    if "localStorage.getItem(seenKey)" not in arrival_js:
+        fail("returning users must not replay the full brand arrival on every visit", failures)
+    if "prefers-reduced-motion: reduce" not in arrival_js or "@media (prefers-reduced-motion: reduce)" not in bootstrap_css:
+        fail("brand arrival must respect reduced-motion preferences", failures)
+    if "av-intersection-reverb" not in bootstrap_css or "1.25s" not in bootstrap_css:
+        fail("first-arrival must use the restrained Intersection Reverb sequence", failures)
+    loader_start = app_runtime.find("function PageLoader")
+    loader = app_runtime[loader_start:loader_start + 500] if loader_start >= 0 else ""
+    if "<PageSkeleton />" not in loader or "av-boot-splash" in loader or "min-h-screen" in loader:
+        fail("ordinary route loading must use contextual skeletons, not the full-screen arrival", failures)
 
     for fragment in (
         "--accent: #C9FA00",
