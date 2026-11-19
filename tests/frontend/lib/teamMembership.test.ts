@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 describe('team membership operational workflow', () => {
   const organization = readFileSync('src/pages/Organization.tsx', 'utf8')
   const departments = readFileSync('src/pages/Departments.tsx', 'utf8')
+  const teams = departments
   const migration = readFileSync(
     'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_team_membership_operationalization.sql',
     'utf8',
@@ -36,5 +37,14 @@ describe('team membership operational workflow', () => {
     expect(migration).toContain('staff_assignments_business_read')
     expect(migration).toContain('Team and staff member must belong to the same business')
     expect(migration).toContain('Department and staff member must belong to the same business')
+  })
+
+  it('shows only active teams and limits team administration to owners and admins', () => {
+    expect(teams).toContain(".eq('is_active', true)")
+    expect(teams).toContain("staff?.role === 'owner' || staff?.role === 'admin'")
+    expect(teams).toContain('if (!isAdmin || !formData.name || !staff?.business_id)')
+    expect(teams).toContain('if (!isAdmin) return')
+    expect(teams).toContain('{isAdmin && <button')
+    expect(teams).toContain('aria-label={`Archive ${team.name}`}')
   })
 })
