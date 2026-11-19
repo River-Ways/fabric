@@ -429,7 +429,7 @@ FOR INSERT TO authenticated
 WITH CHECK (
   public.can_access_meeting(meeting_id)
   AND business_id = (SELECT m.business_id FROM public.meetings m WHERE m.id = meeting_id)
-  AND staff_id IN (SELECT s.id FROM public.get_current_staff() s WHERE s.business_id = business_id)
+  AND staff_id IN (SELECT s.id FROM public.get_current_staff() s WHERE s.business_id = meeting_chat_messages.business_id)
 );
 
 DROP POLICY IF EXISTS meeting_chat_insert_guest ON public.meeting_chat_messages;
@@ -556,6 +556,24 @@ BEGIN
   IF position('V_MEETING.VISIBILITY' IN upper(v_material_helper)) = 0
      OR position('MEETING_PARTICIPANTS' IN upper(v_material_helper)) = 0 THEN
     RAISE EXCEPTION 'Sensitive meeting material is not host/participant scoped';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='meeting_decisions'
+      AND policyname='meeting_decisions_select'
+      AND qual ILIKE '%can_access_meeting_material%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='meeting_actions'
+      AND policyname='meeting_actions_select'
+      AND qual ILIKE '%can_access_meeting_material%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='meeting_chat_messages'
+      AND policyname='meeting_chat_select_participant'
+      AND qual ILIKE '%can_access_meeting_material%'
+  ) THEN
+    RAISE EXCEPTION 'Meeting decisions, actions, or chat bypass visibility';
   END IF;
   IF v_guest_policy IS NULL OR v_guest_policy NOT ILIKE '%visibility%' THEN
     RAISE EXCEPTION 'Guest token policy does not exclude private meetings';
