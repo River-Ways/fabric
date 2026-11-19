@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
 import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X, Search, Pin } from 'lucide-react'
+import { extractChatMentionUserIds } from '../lib/chatMentions'
 
 type Channel = {
   id: string
@@ -558,24 +559,7 @@ export default function Chat() {
       return
     }
 
-    const messageText = newMessage.toLowerCase()
-    const mentionedUserIds: string[] = []
-    for (const member of getMentionableMembers()) {
-      const mentionToken = `@${(member.full_name || member.name).trim().toLowerCase()}`
-      let mentionIndex = messageText.indexOf(mentionToken)
-      while (member.user_id && mentionIndex >= 0) {
-        const before = mentionIndex === 0 ? '' : messageText[mentionIndex - 1]
-        const afterIndex = mentionIndex + mentionToken.length
-        const after = afterIndex >= messageText.length ? '' : messageText[afterIndex]
-        const startsAtBoundary = mentionIndex === 0 || /\s/.test(before)
-        const endsAtBoundary = afterIndex === messageText.length || /[\s,!?:;]/.test(after) || (after === '.' && (afterIndex + 1 === messageText.length || /\s/.test(messageText[afterIndex + 1])))
-        if (startsAtBoundary && endsAtBoundary) {
-          mentionedUserIds.push(member.user_id)
-          break
-        }
-        mentionIndex = messageText.indexOf(mentionToken, mentionIndex + 1)
-      }
-    }
+    const mentionedUserIds = extractChatMentionUserIds(newMessage, getMentionableMembers())
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
       sender_id: staff.id,
