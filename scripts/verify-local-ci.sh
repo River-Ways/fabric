@@ -4,12 +4,11 @@
 #
 # Why this exists
 # ---------------
-# GitHub-hosted runner allocation is blocked because the account's included
-# Actions allowance is exhausted (jobs report runner_id=0 with zero steps, so
-# their red conclusion is NOT a test result — see
-# docs/operations/CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md). Until allocation
-# returns, the only way to obtain real evidence for a commit is to run the same
-# commands CI runs, locally, and record the outcomes. This script is that route.
+# Recent GitHub Actions jobs have reported runner_id=0 and zero steps. This
+# shows that those jobs did not start on a runner; it does not establish why
+# runner allocation failed. The quota report dated 2026-10-08 is historical
+# evidence only and must not be treated as the current cause. Until runner
+# execution is available, use this local route to collect reproducible results.
 #
 # It runs the exact commands from .github/workflows/ci.yml (and the related
 # gates) and prints a single PASS/FAIL/SKIP/BLOCKED table so the result is
