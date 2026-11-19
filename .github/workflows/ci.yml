@@ -97,6 +97,10 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+      - run: python3 -m py_compile infra/clamav-scanner/server.py
+        name: Compile ClamAV scanner runtime
+      - run: python3 -m unittest discover -s infra/clamav-scanner -p 'test_*.py' -v
+        name: Test ClamAV signature freshness and fail-closed behavior
 
   session-lifecycle:
     name: Session Lifecycle Contract
