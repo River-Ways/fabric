@@ -40,7 +40,12 @@ BEGIN
       WHEN 'declined' THEN 'Handoff declined'
       ELSE 'Handoff completed'
     END;
-    v_message := LEFT(COALESCE(NULLIF(BTRIM(NEW.context), ''), 'A handoff you sent has changed status.'), 280);
+    v_message := LEFT(
+      COALESCE(NULLIF(BTRIM(NEW.context), ''), 'A handoff you sent has changed status.')
+      || CASE WHEN NEW.status = 'declined' AND NULLIF(BTRIM(NEW.decline_reason), '') IS NOT NULL
+              THEN ' — Reason: ' || BTRIM(NEW.decline_reason) ELSE '' END,
+      280
+    );
   ELSE
     RETURN NEW;
   END IF;
