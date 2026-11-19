@@ -144,7 +144,7 @@ function Card({ tier, yearly, currency }: { tier: PricingTier; yearly: boolean; 
 export default function Pricing() {
   const [params, setParams] = useSearchParams()
   const [tiers, setTiers] = useState(FALLBACK)
-  const [yearly, setYearly] = useState(true)
+  const [yearly, setYearly] = useState(params.get('billing') !== 'monthly')
   const [open, setOpen] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -163,7 +163,19 @@ export default function Pricing() {
     })
     return () => { active = false }
   }, [])
-  const setCurrency = (next: 'NGN' | 'USD') => setParams({ currency: next })
+  const setCurrency = (next: 'NGN' | 'USD') => setParams((previous) => {
+    const nextParams = new URLSearchParams(previous)
+    nextParams.set('currency', next)
+    return nextParams
+  })
+  const setBilling = (next: boolean) => {
+    setYearly(next)
+    setParams((previous) => {
+      const nextParams = new URLSearchParams(previous)
+      nextParams.set('billing', next ? 'yearly' : 'monthly')
+      return nextParams
+    })
+  }
   const faqs = [
     ['How do I pay?', 'Nigerian businesses use Paystack for NGN checkout. International customers use Paddle for USD checkout, including localized tax handling where applicable.'],
     ['Is VAT included?', 'Nigerian prices are before 7.5% VAT and the checkout shows the gross amount. International USD checkout does not add Nigerian VAT.'],
@@ -191,7 +203,7 @@ export default function Pricing() {
               </div>
               <div className="flex items-center gap-3">
                 <span className={`text-sm ${!yearly ? 'font-semibold text-[var(--av-text)]' : 'text-black/50'}`}>Monthly</span>
-                <button type="button" role="switch" aria-checked={yearly} aria-label="Toggle annual billing" onClick={() => setYearly(!yearly)} className={`relative h-7 w-12 rounded-full transition ${yearly ? 'bg-[var(--av-primary)]' : 'bg-black/20'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${yearly ? 'left-6' : 'left-1'}`}/></button>
+                <button type="button" role="switch" aria-checked={yearly} aria-label="Toggle annual billing" onClick={() => setBilling(!yearly)} className={`relative h-7 w-12 rounded-full transition ${yearly ? 'bg-[var(--av-primary)]' : 'bg-black/20'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${yearly ? 'left-6' : 'left-1'}`}/></button>
                 <span className={`text-sm ${yearly ? 'font-semibold text-[var(--av-text)]' : 'text-black/50'}`}>Yearly</span>
                 <span className="rounded-full bg-[var(--av-success-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--av-success)]">Save ~17%</span>
               </div>
