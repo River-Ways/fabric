@@ -28,6 +28,20 @@ The plaintext password and complete hash are never sent to HIBP.
 - Password changes from Profile/Security settings.
 - Password reset completion.
 
+## Enforcement boundary
+
+The HIBP check runs in the Avenize client before the normal signup, password-reset completion, and in-app password-change calls. It is a compensating control only.
+
+A caller can bypass browser code and call the Supabase Auth API directly with the public project URL and anon key. Therefore, this check does not guarantee that every password created for the project has been screened. It also does not remove the Supabase Security Advisor finding for native leaked-password protection.
+
+Do not describe this client check as server-side enforcement. A complete enforcement control requires one of these verified architecture decisions:
+
+- Enable Supabase native leaked-password protection on a supported plan and verify it with negative and positive Auth API tests.
+- Move password creation and verification to an identity service that enforces breached-password screening on every password-setting path.
+- Remove password authentication only after the platform has a verified passwordless-only configuration that rejects password-based signup, password sign-in, and password updates at the Auth API boundary. Email OTP alone is not proof that password endpoints are disabled.
+
+Until one of these controls is active and tested, retain this client check as defence in depth and record the server-enforcement gap as open.
+
 ## Verification
 
 `tests/frontend/lib/passwordSecurity.test.ts` covers:
