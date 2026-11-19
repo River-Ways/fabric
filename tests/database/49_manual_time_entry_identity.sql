@@ -3,9 +3,13 @@
 
 BEGIN;
 
-INSERT INTO public.businesses (id, name) VALUES
-  ('e4900000-0000-4000-8000-000000000001', 'Manual Time A'),
-  ('e4900000-0000-4000-8000-000000000002', 'Manual Time B')
+INSERT INTO public.organizations (id, name)
+VALUES ('e4900000-0000-4000-8000-000000000008', 'Manual Time Org')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.businesses (id, name, organization_id) VALUES
+  ('e4900000-0000-4000-8000-000000000001', 'Manual Time A', 'e4900000-0000-4000-8000-000000000008'),
+  ('e4900000-0000-4000-8000-000000000002', 'Manual Time B', 'e4900000-0000-4000-8000-000000000008')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
