@@ -12,6 +12,7 @@ const PRINCIPLES: {
   icon: typeof Gauge
   href: string
   metricKeys: string[]
+  metricNote?: string
   empty: string
 }[] = [
   {
@@ -21,6 +22,7 @@ const PRINCIPLES: {
     icon: Gauge,
     href: '/app/projects',
     metricKeys: ['task_completion_rate', 'task_overdue_count'],
+    metricNote: 'Execution proxy only. Output per employee or per unit of cost is not yet governed.',
     empty: 'No governed execution signal is available yet.',
   },
   {
@@ -38,7 +40,7 @@ const PRINCIPLES: {
     description: 'Preserve decisions, history, and useful operating knowledge.',
     icon: Brain,
     href: '/app/intelligence',
-    metricKeys: ['data_quality_score'],
+    metricKeys: [],
     empty: 'Business memory coverage is not yet measured.',
   },
   {
@@ -47,8 +49,8 @@ const PRINCIPLES: {
     description: 'Reduce avoidable operational friction and unreliable data.',
     icon: Workflow,
     href: '/app/intelligence',
-    metricKeys: ['data_quality_score', 'task_overdue_count'],
-    empty: 'No governed simplicity signal is available yet.',
+    metricKeys: [],
+    empty: 'Operational friction and manual effort are not yet measured.',
   },
   {
     key: 'recurring',
@@ -117,6 +119,7 @@ export function BusinessPrinciplesPanel({
                 <h3 className="text-sm font-semibold text-[var(--av-text)]">{principle.title}</h3>
               </div>
               <p className="mb-3 min-h-10 text-xs leading-5 text-[var(--av-text-secondary)]">{principle.description}</p>
+              {principle.metricNote && <p className="mb-2 text-[10px] leading-4 text-[var(--av-text-muted)]">{principle.metricNote}</p>}
               {available.length ? (
                 <ul className="space-y-2">
                   {available.map(metric => (
