@@ -787,6 +787,39 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL meetings: report RPC ignores visibility';
   END IF;
 
+  SELECT pg_get_functiondef('public.generate_meeting_token(uuid,text,text)'::regprocedure) INTO v_txt;
+  IF position('VISIBILITY = ''PRIVATE''' IN upper(v_txt)) = 0
+     OR position('V_STAFF_ID <> V_MEETING.STAFF_ID' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: private guest token issuance is not blocked or host is not enforced';
+  END IF;
+  SELECT pg_get_functiondef('public.invite_meeting_participant(uuid,uuid)'::regprocedure) INTO v_txt;
+  IF position('VISIBILITY = ''PRIVATE''' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: private internal participant invitations are not blocked';
+  END IF;
+  SELECT pg_get_functiondef('public.send_meeting_chat_guest(uuid,text,text)'::regprocedure) INTO v_txt;
+  IF position('VISIBILITY' IN upper(v_txt)) = 0
+     OR position('PRIVATE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: guest chat ignores private visibility';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='public' AND tablename='meeting_decisions'
+    AND policyname='meeting_decisions_select';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: decisions are not participant scoped';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='public' AND tablename='meeting_actions'
+    AND policyname='meeting_actions_select';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: actions are not participant scoped';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='public' AND tablename='meeting_chat_messages'
+    AND policyname='meeting_chat_select_participant';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: chat is not participant scoped';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
