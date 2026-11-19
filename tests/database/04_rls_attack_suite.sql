@@ -366,6 +366,39 @@ SET LOCAL ROLE authenticated;
 -- Acting as Owner A, every row scoped to Business B must be invisible.
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 
+-- A valid invoice request must not attach a contact from Business B.
+-- The wrapper must reject before creating an invoice or invoice items.
+DO $invoice_contact_rpc$
+DECLARE
+  v_result jsonb;
+  v_count integer;
+BEGIN
+  v_result := public.create_invoice_for_contact(
+    'Cross-business contact attempt',
+    '[{"description":"Boundary probe","quantity":1,"unit_price":10}]'::jsonb,
+    0, false, 0, NULL, NULL, NULL,
+    'INV-TENANT-BOUNDARY-PROBE', CURRENT_DATE + INTERVAL '30 days',
+    false, NULL, NULL,
+    'aa000000-0000-0000-0000-000000000001',
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'cccc0001-0000-0000-0000-000000000001'
+  );
+  IF COALESCE((v_result->>'ok')::boolean, false) IS NOT FALSE
+     OR v_result->>'error' <> 'CONTACT_NOT_FOUND' THEN
+    RAISE EXCEPTION 'TEST FAIL: cross-business invoice contact was not rejected: %', v_result;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.invoices
+  WHERE business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND invoice_number = 'INV-TENANT-BOUNDARY-PROBE';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: rejected contact attempt created an invoice';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 1 PASS: invoice RPC rejects cross-business contact before invoice creation';
+END
+$invoice_contact_rpc$;
+
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.deals WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
   ARRAY['0'],
