@@ -237,6 +237,17 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.handoffs WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   ARRAY['0'], 'Owner B (non-member) cannot read Business A handoffs');
 
+-- A recipient cannot create a row while impersonating its sender.
+-- The caller is Staff A (the recipient), but the inserted sender is Other A.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_denied(
+  'INSERT INTO public.handoffs (business_id, from_staff_id, to_staff_id, context, status)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''aa000000-0000-0000-0000-000000000004'',
+           ''aa000000-0000-0000-0000-000000000003'',
+           ''forged recipient-originated dispatch'', ''handed_off'')',
+  'Recipient cannot forge another staff member as the handoff sender');
+
 -- TEST GROUP 2: a plain staff member who is NOT a participant cannot mutate it.
 -- These are the assertions the pre-fix membership-only policy fails.
 SELECT tests.set_user('66666666-6666-6666-6666-666666666666');
