@@ -39,6 +39,11 @@
       note.textContent = currency === 'NGN'
         ? 'Price before VAT; checkout confirms the 7.5% VAT-inclusive total.'
         : 'International USD pricing. Paddle handles localized tax where applicable.';
+      const choosePlan = card.querySelector('a');
+      if (choosePlan) {
+        choosePlan.href = 'https://app.avenize.com/pricing?currency=' + encodeURIComponent(currency) + '&billing=' + encodeURIComponent(billing);
+        choosePlan.textContent = 'Continue with this pricing';
+      }
     });
   };
 
