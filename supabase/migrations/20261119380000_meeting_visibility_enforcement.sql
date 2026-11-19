@@ -635,6 +635,52 @@ BEGIN
 END
 $realtime$;
 
+
+-- Hosts can change visibility through a narrow RPC. Do not permit arbitrary
+-- table writes from the browser.
+CREATE OR REPLACE FUNCTION public.set_meeting_visibility(
+  p_meeting_id UUID,
+  p_visibility TEXT
+) RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_host_staff_id UUID;
+  v_caller_staff_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF p_visibility NOT IN ('business','participants','private') THEN
+    RAISE EXCEPTION 'Invalid meeting visibility' USING ERRCODE = '22023';
+  END IF;
+  SELECT m.business_id, m.staff_id
+    INTO v_business_id, v_host_staff_id
+  FROM public.meetings m
+  WHERE m.id = p_meeting_id
+  FOR UPDATE;
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Meeting not found' USING ERRCODE = 'P0002';
+  END IF;
+  SELECT s.id INTO v_caller_staff_id
+  FROM public.get_current_staff() s
+  WHERE s.business_id = v_business_id
+  LIMIT 1;
+  IF v_caller_staff_id IS NULL OR v_caller_staff_id <> v_host_staff_id THEN
+    RAISE EXCEPTION 'Only the meeting host can change visibility' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.meetings
+  SET visibility = p_visibility, updated_at = now()
+  WHERE id = p_meeting_id;
+  RETURN TRUE;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.set_meeting_visibility(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_meeting_visibility(UUID, TEXT) TO authenticated;
+
 DO $verify$
 DECLARE
   v_helper TEXT;
