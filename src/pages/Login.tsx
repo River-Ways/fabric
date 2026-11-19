@@ -88,15 +88,21 @@ export default function Login() {
 
   useEffect(() => {
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) return
+        const mfa = await getUserMfa(session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+        }
+      } catch {
+        await supabase.auth.signOut({ scope: 'local' })
+        setError('We could not verify your security settings. Sign in again after the security check is available.')
         setLoading(false)
       }
     }
-    checkSession()
+    void checkSession()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
@@ -128,22 +134,34 @@ export default function Login() {
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-    if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) {
+        logSecurityEvent('login_failed', identifier, false, { reason: error.message })
+        setError(error.message)
         setLoading(false)
         return
       }
+      if (data.session) {
+        try {
+          const mfa = await getUserMfa(data.session)
+          if (mfaRequired(mfa)) {
+            setMfaChallenge(mfa)
+            setLoading(false)
+            return
+          }
+        } catch {
+          await supabase.auth.signOut({ scope: 'local' })
+          setError('We could not verify your security settings. Sign in again after the security check is available.')
+          setLoading(false)
+          return
+        }
+      }
+      setLoading(false)
+    } catch {
+      setError('Sign-in could not complete. Please try again.')
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const handlePasswordKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
