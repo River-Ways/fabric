@@ -4,6 +4,12 @@ set -eu
 mkdir -p /run/clamav /var/lib/clamav
 chown -R clamav:clamav /run/clamav /var/lib/clamav
 
+# Trust the ephemeral Cloudflare CA used by the allowlisted HTTPS egress proxy.
+if [ -f /etc/cloudflare/certs/cloudflare-containers-ca.crt ]; then
+  cp /etc/cloudflare/certs/cloudflare-containers-ca.crt /usr/local/share/ca-certificates/cloudflare-containers-ca.crt
+  update-ca-certificates
+fi
+
 # Signature updates are required before the scanner becomes healthy.
 su -s /bin/sh clamav -c 'freshclam --stdout'
 su -s /bin/sh clamav -c 'clamd --foreground=true --config-file=/etc/clamav/clamd.conf' &
