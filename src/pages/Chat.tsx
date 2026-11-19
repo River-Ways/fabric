@@ -602,15 +602,15 @@ export default function Chat() {
     const messageId = crypto.randomUUID()
     const objectId = crypto.randomUUID()
     const objectPath = selectedChannel.id + '/' + staff.id + '/' + objectId
-    let objectUploaded = false
+    let uploadAttempted = false
     let messageCreated = false
     try {
       const messageResult = await supabase.from('messages').insert({ id: messageId, channel_id: selectedChannel.id, sender_id: staff.id, content: file.name, message_type: 'file', parent_id: replyTo?.id ?? null })
       if (messageResult.error) throw messageResult.error
       messageCreated = true
+      uploadAttempted = true
       const uploadResult = await supabase.storage.from('message-attachments').upload(objectPath, file, { contentType: file.type, upsert: false })
       if (uploadResult.error) throw uploadResult.error
-      objectUploaded = true
       const metadataResult = await supabase.from('message_attachments').insert({ id: objectId, business_id: staff.business_id, channel_id: selectedChannel.id, message_id: messageId, uploader_staff_id: staff.id, object_path: objectPath, file_name: file.name.slice(0,255), mime_type: file.type, size_bytes: file.size })
       if (metadataResult.error) throw metadataResult.error
       setNewMessage('');
@@ -623,7 +623,7 @@ export default function Chat() {
       let canDeletePlaceholderMessage = true
       let recoveryNotified = false
 
-      if (objectUploaded) {
+      if (uploadAttempted) {
         const storageCleanup = await supabase.storage.from('message-attachments').remove([objectPath])
         if (storageCleanup.error) {
           // Preserve a durable, channel-scoped cleanup record when Storage
