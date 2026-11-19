@@ -240,47 +240,14 @@ export default function OrganizationPage() {
   }
 
   async function handleDelete(type: 'dept' | 'team', id: string) {
-    if (!confirm('Archive this ' + type + '? Active team assignments will be ended.')) return
+    if (!isAdmin) return
+    if (!confirm('Archive this ' + type + '? Active assignments will be ended.')) return
 
     try {
-      const today = new Date().toISOString().slice(0, 10)
-      if (type === 'team') {
-        const { error: assignmentError } = await supabase
-          .from('staff_assignments')
-          .update({ is_active: false, end_date: today })
-          .eq('team_id', id)
-          .eq('is_active', true)
-        if (assignmentError) throw assignmentError
-      } else {
-        const { data: childTeams, error: teamLookupError } = await supabase
-          .from('teams')
-          .select('id')
-          .eq('department_id', id)
-        if (teamLookupError) throw teamLookupError
-        const teamIds = (childTeams || []).map(team => team.id)
-        if (teamIds.length) {
-          const { error: teamAssignmentsError } = await supabase
-            .from('staff_assignments')
-            .update({ is_active: false, end_date: today })
-            .in('team_id', teamIds)
-            .eq('is_active', true)
-          if (teamAssignmentsError) throw teamAssignmentsError
-          const { error: teamArchiveError } = await supabase
-            .from('teams')
-            .update({ is_active: false })
-            .in('id', teamIds)
-          if (teamArchiveError) throw teamArchiveError
-        }
-        const { error: departmentAssignmentsError } = await supabase
-          .from('staff_assignments')
-          .update({ is_active: false, end_date: today })
-          .eq('department_id', id)
-          .eq('is_active', true)
-        if (departmentAssignmentsError) throw departmentAssignmentsError
-      }
-
-      const table = type === 'dept' ? 'departments' : 'teams'
-      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id)
+      const { error } = await supabase.rpc('archive_org_structure', {
+        p_kind: type === 'dept' ? 'department' : 'team',
+        p_id: id,
+      })
       if (error) throw error
       await loadData()
       showToast(type === 'dept' ? 'Department archived' : 'Team archived', 'success')
