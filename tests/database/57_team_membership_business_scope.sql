@@ -105,6 +105,22 @@ BEGIN
   INSERT INTO public.departments (id, business_id, name)
   VALUES ('e6000000-0000-6000-8000-000000000019', 'e6000000-0000-6000-8000-000000000002', 'Existing Department')
   ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.events (
+    id, business_id, title, event_type, start_time, end_time, organizer_id, attendees
+  ) VALUES
+    ('e6000000-0000-6000-8000-000000000023', 'e6000000-0000-6000-8000-000000000002',
+     'Subsidiary Calendar Event', 'meeting', now(), now() + interval '1 hour',
+     'e6000000-0000-6000-8000-000000000009', '[]'::jsonb),
+    ('e6000000-0000-6000-8000-000000000024', 'e6000000-0000-6000-8000-000000000017',
+     'Unrelated Calendar Event', 'event', now(), now() + interval '1 hour', NULL, '[]'::jsonb)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.event_participants (id, event_id, staff_id, email, name)
+  VALUES ('e6000000-0000-6000-8000-000000000025',
+          'e6000000-0000-6000-8000-000000000023',
+          'e6000000-0000-6000-8000-000000000010',
+          'one@probe.test', 'Member One')
+  ON CONFLICT (id) DO NOTHING;
 
   FOR trigger_row IN
     SELECT t.tgname
