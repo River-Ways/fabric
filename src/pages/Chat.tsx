@@ -75,7 +75,7 @@ export default function Chat() {
   const [documents, setDocuments] = useState<SharedDocument[]>([])
   const [showMessageSearch, setShowMessageSearch] = useState(false)
   const [messageSearchQuery, setMessageSearchQuery] = useState('')
-  const [messageSearchResults, setMessageSearchResults] = useState<Array<Message & { sender_name: string }>>([])
+  const [messageSearchResults, setMessageSearchResults] = useState<Array<Message & { sender_name: string; channel_name: string; channel_description: string | null; channel_type: Channel['type']; channel_is_announcement: boolean }>>([])
   const [searchingMessages, setSearchingMessages] = useState(false)
   const [focusedMessageId, setFocusedMessageId] = useState<string | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState<string | null>(null)
@@ -733,8 +733,8 @@ export default function Chat() {
                 type="button"
                 onClick={() => { setShowMessageSearch((open) => !open); setMessageSearchResults([]) }}
                 className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]"
-                title="Search messages in this channel"
-                aria-label="Search messages in this channel"
+                title="Search messages across accessible channels"
+                aria-label="Search messages across accessible channels"
               ><Search size={17} /></button>
               <button onClick={() => setShowDocumentPicker(true)} className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]" title="Share document"><Paperclip size={17} /></button>
             </div>
@@ -746,7 +746,7 @@ export default function Chat() {
                     value={messageSearchQuery}
                     onChange={(event) => setMessageSearchQuery(event.target.value)}
                     onKeyDown={(event) => { if (event.key === 'Enter') void searchMessages() }}
-                    placeholder="Search messages in this channel"
+                    placeholder="Search messages across channels"
                     className="min-w-0 flex-1 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text)]"
                   />
                   <button type="button" onClick={() => void searchMessages()} disabled={!messageSearchQuery.trim() || searchingMessages} className="rounded-lg bg-[var(--av-primary)] px-3 py-2 text-sm text-white disabled:opacity-50">
@@ -763,10 +763,23 @@ export default function Chat() {
                     <button
                       key={result.id}
                       type="button"
-                      onClick={() => { setFocusedMessageId(result.id); setShowMessageSearch(false) }}
+                      onClick={() => {
+                        const existingChannel = channels.find((channel) => channel.id === result.channel_id)
+                        setSelectedChannel(existingChannel ?? ({
+                          id: result.channel_id,
+                          name: result.channel_name,
+                          description: result.channel_description,
+                          type: result.channel_type,
+                          is_announcement: result.channel_is_announcement,
+                          unread_count: 0,
+                          last_message_at: result.created_at,
+                        } as Channel))
+                        setFocusedMessageId(result.id)
+                        setShowMessageSearch(false)
+                      }}
                       className="block w-full rounded-lg px-3 py-2 text-left hover:bg-[var(--av-surface-3)]"
                     >
-                      <span className="block text-xs font-semibold text-[var(--av-text)]">{result.sender_name} · {formatTime(result.created_at)}</span>
+                      <span className="block text-xs font-semibold text-[var(--av-text)]">#{result.channel_name} · {result.sender_name} · {formatTime(result.created_at)}</span>
                       <span className="mt-1 block text-sm text-[var(--av-text-secondary)] line-clamp-2">{result.content}</span>
                     </button>
                   ))}
