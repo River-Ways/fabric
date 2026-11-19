@@ -1,23 +1,23 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
   /* Canonical product palette: Obsidian + Electric Lime with neutral-first restraint. */
-  --av-primary: #171D20;
+  --av-primary: #08070C;
   --av-primary-hover: #101416;
   --av-primary-active: #101416;
-  --av-primary-soft: rgba(23,29,32,.08);
-  --av-primary-subtle: rgba(23,29,32,.04);
-  --av-text: #171D20;
+  --av-primary-soft: rgba(8,7,12,.08);
+  --av-primary-subtle: rgba(8,7,12,.04);
+  --av-text: #08070C;
   --av-text-secondary: #454D4D;
   --av-text-muted: #68716C;
   --av-text-disabled: #A1A1AA;
   --av-border: #E7EBE2;
   --av-border-strong: #C7D0C3;
   --av-surface: #FFFFFF;
-  --av-surface-2: #F4F6F1;
+  --av-surface-2: #F5F5F0;
   --av-surface-3: #E7EBE2;
-  --av-accent: #C6F36A;
-  --av-accent-soft: rgba(198,243,106,.18);
-  --av-home-bg: #F4F6F1;
+  --av-accent: #C9FA00;
+  --av-accent-soft: rgba(201,250,0,.18);
+  --av-home-bg: #F5F5F0;
   --av-gradient: none;
   --av-glass-bg: #FFFFFF;
   --av-glass-bg-strong: #FFFFFF;
