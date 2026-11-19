@@ -979,7 +979,7 @@ BEGIN
   LEFT JOIN reporting_channels rc ON rc.staff_id = s.id
   LEFT JOIN reporting_assignments ra ON ra.channel_id = rc.channel_id AND ra.is_primary = TRUE
   WHERE s.business_id = p_business_id
-    AND s.is_active = TRUE
+    AND COALESCE(s.is_active, s.active, true)
   ORDER BY s.level NULLS LAST, s.name;
 END;
 
