@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyRunnerAllocation, domainFromLabels, summarizeChecks } from '../scripts/godmode-portfolio-lib.mjs'
+import { classifyRunnerAllocation, domainFromLabels, isExactCommitSha, summarizeChecks, verifyCommitIdentity } from '../scripts/godmode-portfolio-lib.mjs'
 
 test('empty checks remain NOT VERIFIED', () => {
   assert.equal(summarizeChecks([]).status, 'NOT VERIFIED')
@@ -86,4 +86,54 @@ test('a job that ran and failed is not classified as runner blocked', () => {
 test('missing job evidence remains NOT VERIFIED', () => {
   assert.equal(classifyRunnerAllocation([]), 'NOT VERIFIED')
   assert.throws(() => classifyRunnerAllocation(null), TypeError)
+})
+
+const SHA_A = 'a'.repeat(40)
+const SHA_B = 'b'.repeat(40)
+const TREE_A = 'c'.repeat(40)
+
+test('exact commit evidence requires matching full SHA values', () => {
+  assert.equal(isExactCommitSha(SHA_A, SHA_A), true)
+  assert.equal(isExactCommitSha(SHA_A, SHA_B), false)
+  assert.equal(isExactCommitSha(SHA_A, 'a'.repeat(39)), false)
+  assert.equal(isExactCommitSha(null, SHA_A), false)
+})
+
+test('commit identity binds the exact commit SHA to its tree SHA', () => {
+  assert.deepEqual(verifyCommitIdentity(SHA_A, {
+    sha: SHA_A,
+    commit: { tree: { sha: TREE_A } },
+  }), { valid: true, reason: null, commit_sha: SHA_A, tree_sha: TREE_A })
+})
+
+test('missing, malformed and mismatched commit identity fails closed', () => {
+  assert.equal(verifyCommitIdentity(SHA_A, null).valid, false)
+  assert.equal(verifyCommitIdentity(SHA_A, { sha: SHA_B, commit: { tree: { sha: TREE_A } } }).valid, false)
+  assert.equal(verifyCommitIdentity(SHA_A, { sha: SHA_A, commit: { tree: { sha: 'bad' } } }).valid, false)
+})
+
+test('check evidence from a different commit cannot produce PASS or FAIL', () => {
+  const result = summarizeChecks([
+    { name: 'unit', head_sha: SHA_B, status: 'completed', conclusion: 'success' },
+    { name: 'security', head_sha: SHA_A, status: 'completed', conclusion: 'failure' },
+  ], { expectedSha: SHA_A })
+  assert.equal(result.status, 'NOT VERIFIED')
+  assert.deepEqual(result.identity_mismatches, ['unit'])
+})
+
+test('missing check SHA is not accepted as exact-SHA evidence', () => {
+  const result = summarizeChecks([
+    { name: 'unit', status: 'completed', conclusion: 'success' },
+  ], { expectedSha: SHA_A })
+  assert.equal(result.status, 'NOT VERIFIED')
+  assert.deepEqual(result.identity_mismatches, ['unit'])
+})
+
+test('checks all bound to the requested SHA retain normal status rules', () => {
+  const result = summarizeChecks([
+    { name: 'unit', head_sha: SHA_A, status: 'completed', conclusion: 'success' },
+    { name: 'lint', head_sha: SHA_A, status: 'completed', conclusion: 'success' },
+  ], { expectedSha: SHA_A })
+  assert.equal(result.status, 'PASS')
+  assert.deepEqual(result.identity_mismatches, [])
 })
