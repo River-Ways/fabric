@@ -795,3 +795,36 @@
 @media (prefers-reduced-motion: reduce) {
   .av-business-stage__halo,.av-business-stage__ring,.av-business-core,.av-flow-node { animation:none !important; }
 }
+
+
+/* App-controlled dark mode for the immersive landing surface. */
+html[data-theme="dark"] .av-home-excellence { background:#08070C; color:#F5F5F0; }
+html[data-theme="dark"] .av-home-excellence .av-home-hero { background:radial-gradient(circle at 76% 30%,rgba(201,250,0,.10),transparent 24%),linear-gradient(180deg,#08070C 0%,#0D0B12 100%); }
+html[data-theme="dark"] .av-home-excellence .av-home-title,
+html[data-theme="dark"] .av-home-excellence .av-home-title em,
+html[data-theme="dark"] .av-home-excellence .av-home-section-title,
+html[data-theme="dark"] .av-home-excellence .av-home-section--dark,
+html[data-theme="dark"] .av-home-excellence .av-home-section--dark h2 { color:#F5F5F0; }
+html[data-theme="dark"] .av-home-excellence .av-home-kicker,
+html[data-theme="dark"] .av-home-excellence .av-home-eyebrow,
+html[data-theme="dark"] .av-home-excellence .av-home-copy,
+html[data-theme="dark"] .av-home-excellence .av-home-proof { color:#A7A79F; }
+html[data-theme="dark"] .av-home-excellence .av-home-nav__inner { background:rgba(8,7,12,.96); border-color:rgba(245,245,240,.14); }
+html[data-theme="dark"] .av-home-excellence .av-home-nav__brand-name,
+html[data-theme="dark"] .av-home-excellence .av-home-nav__login,
+html[data-theme="dark"] .av-home-excellence .av-home-nav__primary a { color:#F5F5F0; }
+html[data-theme="dark"] .av-home-excellence .av-home-nav__brand-type { color:#A7A79F; }
+html[data-theme="dark"] .av-home-excellence .av-home-nav__cta,
+html[data-theme="dark"] .av-home-excellence .av-home-primary { background:#C9FA00; color:#08070C; }
+html[data-theme="dark"] .av-home-excellence .av-home-secondary { background:#1B1920; border-color:#35323C; color:#F5F5F0; }
+html[data-theme="dark"] .av-home-excellence .av-home-section--soft { background:#0D0B12; color:#F5F5F0; }
+html[data-theme="dark"] .av-home-excellence .av-perspective-display,
+html[data-theme="dark"] .av-home-excellence .av-perspective-mini,
+html[data-theme="dark"] .av-home-excellence .av-module-tile { background:#1B1920; border-color:#35323C; color:#F5F5F0; }
+html[data-theme="dark"] .av-home-excellence .av-perspective-tab { color:#A7A79F; }
+html[data-theme="dark"] .av-home-excellence .av-perspective-tab[data-active=true] { background:#C9FA00; color:#08070C; }
+html[data-theme="dark"] .av-home-excellence .av-perspective-display__bar,
+html[data-theme="dark"] .av-home-excellence .av-perspective-mini span { color:#A7A79F; }
+html[data-theme="dark"] .av-home-excellence .av-business-map { background:#08070C; border-color:#35323C; }
+html[data-theme="dark"] .av-home-excellence .av-map-node { background:#1B1920; border-color:#35323C; color:#F5F5F0; }
+html[data-theme="dark"] .av-home-excellence .av-map-node--decision { background:#F5F5F0; color:#08070C; }
