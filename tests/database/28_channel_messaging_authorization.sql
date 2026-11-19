@@ -403,6 +403,31 @@ SELECT tests.assert_denied(
    VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-000000000015'', ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/dddddddd-0000-0000-0000-000000000015'', ''wrong-channel.pdf'', ''application/pdf'', 1024)',
   'An attachment cannot claim a different message channel');
 
+-- TEST GROUP 16: channel pins are shared only with channel members.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.channel_message_pins (business_id, channel_id, message_id, pinned_by_staff_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-00000000000a'', ''aa000000-0000-0000-0000-000000000003'')',
+  'A channel member can pin a root message in that channel');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_message_pins WHERE channel_id = ''c0000000-0000-0000-0000-00000000000a'' AND message_id = ''e0000000-0000-0000-0000-00000000000a''',
+  ARRAY['1'], 'The channel pin is persisted once');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_message_pins (business_id, channel_id, message_id, pinned_by_staff_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000b'', ''e0000000-0000-0000-0000-00000000000b'', ''aa000000-0000-0000-0000-000000000003'')',
+  'A member cannot pin a message in an inaccessible private channel');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_message_pins (business_id, channel_id, message_id, pinned_by_staff_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-00000000000b'', ''aa000000-0000-0000-0000-000000000003'')',
+  'A pin cannot attach a message from a different channel');
+
+RESET ROLE;
+
 RESET ROLE;
 
 SELECT set_config('request.jwt.claims', '', false);

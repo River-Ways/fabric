@@ -25,7 +25,7 @@ message table. See
 
 | Domain | Tables | Current client | Ownership |
 |---|---|---|---|
-| Internal team collaboration | `channels`, `channel_members`, `messages`, `message_reactions`, `channel_reads` | `src/pages/Chat.tsx` | Canonical Avenize Connect store. Direct messages use private channels created by `create_direct_channel`. |
+| Internal team collaboration | `channels`, `channel_members`, `messages`, `message_reactions`, `channel_reads`, `channel_message_pins` | `src/pages/Chat.tsx` | Canonical Avenize Connect store. Direct messages use private channels created by `create_direct_channel`. |
 | External customer support | `chat_conversations`, `chat_messages` | `src/pages/LiveChat.tsx` | Separate support store. It contains customer identity/contact data, assignment, status and customer/agent messages. |
 | Record-context discussion | `comments`, `comment_attachments`, `task_comments`, `ticket_comments`, `portal_comments`, `home_block_comments`, `kb_page_comments` | `src/pages/CommentsAndTimeline.tsx` and feature-specific surfaces | Each comment remains scoped to its business record and existing authorization. |
 | Meeting chat | `meeting_chat_messages` | `src/components/meeting/MeetingChatPanel.tsx` | Meeting-scoped store. Meeting participant and guest access remain authoritative. |
@@ -50,6 +50,7 @@ client usage: a dead table, not a leak. Confirmed by direct `pg_class` read.
 - Channel @mentions use user IDs. The database removes inactive, cross-business, self, and non-member recipients before it sends alerts. Mention alerts use generic text and do not include private message content. See `20261119170000_message_mentions.sql`; verification remains pending.
 - Message search runs across messages visible to the caller, relies on `messages` and `channels` RLS, and opens older results with their root thread. It does not bypass private-channel membership. Search verification remains pending.
 - Message-to-task conversion uses the existing `tasks` table. `source_message_id` provides one-task-per-message idempotency; the RPC checks channel access and creates a normal `todo` task. Task status and assignment remain owned by the Tasks module. Verification remains pending.
+- Channel message pins are shared within one channel. A member can pin a root message; the pinner or an owner/admin/manager can remove the pin. Pin visibility follows channel membership. Verification remains pending.
 - Announcement channels use `channels.is_announcement`. Active business staff are auto-joined; only owners/admins/managers can create the channel or publish root announcements. Other members can reply in threads. This is enforced by RLS, not only by disabled UI controls. Migration and Test 28 Group 14 remain unverified.
 - Instruction acknowledgement is **not modelled**. A delivered message, a read
   message and an acknowledged instruction are three different facts; `channel_reads`
@@ -71,4 +72,4 @@ client usage: a dead table, not a leak. Confirmed by direct `pg_class` read.
 
 ## Known gaps
 
-See the ledger. Highest-priority open items: no defined message deletion/retention/offboarding semantics; no instruction-acknowledgement state; channel and customer-support realtime journeys still need multi-client verification; and message-to-task conversion is not implemented. Notification recipient and read confidentiality fixes are recorded as closed in the ledger.
+See the ledger. Highest-priority open items: no defined message deletion/retention/offboarding semantics; no instruction-acknowledgement state; channel and customer-support realtime journeys still need multi-client verification; and message-to-task conversion, pinning and attachment lifecycle still need end-to-end verification. Notification recipient and read confidentiality fixes are recorded as closed in the ledger.

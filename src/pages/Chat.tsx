@@ -5,7 +5,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
-import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X, Search } from 'lucide-react'
+import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X, Search, Pin } from 'lucide-react'
 
 type Channel = {
   id: string
@@ -62,6 +62,8 @@ export default function Chat() {
   const [channels, setChannels] = useState<Channel[]>([])
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
+  const [pinnedMessages, setPinnedMessages] = useState<Array<{ message_id: string; pinned_by_staff_id: string }>>([])
+  const [pinningMessageIds, setPinningMessageIds] = useState<string[]>([])
   const [newMessage, setNewMessage] = useState('')
   const [onlineStaffIds, setOnlineStaffIds] = useState<string[]>([])
   const [typingStaffIds, setTypingStaffIds] = useState<string[]>([])
@@ -243,6 +245,9 @@ export default function Chat() {
         attachmentsByMessage.set(attachment.message_id, current)
       })
       setMessages(enrichedMessages.map((message: any) => ({ ...message, attachments: attachmentsByMessage.get(message.id) ?? [] })) as Message[])
+      const pinResult = await supabase.from('channel_message_pins').select('message_id,pinned_by_staff_id').eq('channel_id', channelId)
+      if (pinResult.error) throw pinResult.error
+      setPinnedMessages((pinResult.data ?? []) as Array<{ message_id: string; pinned_by_staff_id: string }>)
       await markChannelRead(channelId)
     } catch (err) {
       console.error('Failed to load messages:', err)
@@ -631,6 +636,31 @@ export default function Chat() {
     }
   }
 
+  const toggleMessagePin = async (messageId: string) => {
+    if (!selectedChannel || !staff?.id || pinningMessageIds.includes(messageId)) return
+    const existingPin = pinnedMessages.find((pin) => pin.message_id === messageId)
+    if (existingPin && existingPin.pinned_by_staff_id !== staff.id && !canPublishAnnouncements) {
+      showToast('Only the person who pinned this message or a channel manager can remove the pin.', 'error')
+      return
+    }
+    setPinningMessageIds((previous) => [...previous, messageId])
+    try {
+      const result = existingPin
+        ? await supabase.from('channel_message_pins').delete().eq('channel_id', selectedChannel.id).eq('message_id', messageId)
+        : await supabase.from('channel_message_pins').insert({ business_id: staff.business_id, channel_id: selectedChannel.id, message_id: messageId, pinned_by_staff_id: staff.id })
+      if (result.error) throw result.error
+      setPinnedMessages((previous) => existingPin
+        ? previous.filter((pin) => pin.message_id !== messageId)
+        : [...previous, { message_id: messageId, pinned_by_staff_id: staff.id }])
+      showToast(existingPin ? 'Message unpinned.' : 'Message pinned for this channel.', 'success')
+    } catch (error) {
+      console.error('Message pin update failed:', error)
+      showToast('Could not update the message pin. Please try again.', 'error')
+    } finally {
+      setPinningMessageIds((previous) => previous.filter((id) => id !== messageId))
+    }
+  }
+
   const createChannel = async () => {
     if (!newChannelName.trim() || !staff?.business_id) return
     const { data, error } = await supabase
@@ -857,6 +887,7 @@ export default function Chat() {
                 title="Search messages across accessible channels"
                 aria-label="Search messages across accessible channels"
               ><Search size={17} /></button>
+              <span className="px-2 text-xs text-[var(--av-text-secondary)]" aria-live="polite">{pinnedMessages.length} pinned</span>
               <button onClick={() => setShowDocumentPicker(true)} className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]" title="Share document"><Paperclip size={17} /></button>
             </div>
             {showMessageSearch && (
@@ -981,6 +1012,13 @@ export default function Chat() {
                                 className="ml-3 mt-1 text-xs text-[var(--av-text-secondary)] hover:text-[var(--av-primary)]"
                               >Create task</button>
                             )}
+                            {msg.message_type !== 'system' && (() => {
+                              const pin = pinnedMessages.find((item) => item.message_id === msg.id)
+                              const canUnpin = !pin || pin.pinned_by_staff_id === staff?.id || canPublishAnnouncements
+                              return (
+                                <button type="button" onClick={() => void toggleMessagePin(msg.id)} disabled={!canUnpin || pinningMessageIds.includes(msg.id)} className="ml-3 mt-1 inline-flex items-center gap-1 text-xs text-[var(--av-text-secondary)] hover:text-[var(--av-primary)] disabled:opacity-50" aria-label={pin ? 'Unpin message' : 'Pin message'} title={pin ? 'Pinned in this channel' : 'Pin for this channel'}><Pin size={12} />{pin ? 'Pinned' : 'Pin'}</button>
+                              )
+                            })()}
                             {(repliesByParent.get(msg.id) ?? []).map((reply) => (
                               <div key={reply.id} data-message-id={reply.id} className="mt-2 ml-3 border-l-2 border-[var(--av-border)] pl-3">
                                 <div className="flex items-baseline gap-2">

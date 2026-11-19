@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 542,
+    "tables": 543,
     "views": 6
   },
   "tables": [
@@ -741,6 +741,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "channel_members"
+    },
+    {
+      "defined_in": "20261119210000_channel_message_pins.sql",
+      "frontend_referenced": true,
+      "kind": "table",
+      "name": "channel_message_pins"
     },
     {
       "defined_in": "005_chat.sql",
