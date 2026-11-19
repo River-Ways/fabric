@@ -5,6 +5,8 @@ BEGIN;
 
 DROP POLICY IF EXISTS "Beta feedback insertable" ON public.beta_feedback;
 DROP POLICY IF EXISTS "Beta feedback admin only" ON public.beta_feedback;
+DROP POLICY IF EXISTS "Analytics events append" ON public.analytics_events;
+DROP POLICY IF EXISTS "Analytics events view" ON public.analytics_events;
 DROP POLICY IF EXISTS "Analytics events insertable" ON public.analytics_events;
 DROP POLICY IF EXISTS "Analytics events admin only" ON public.analytics_events;
 DROP POLICY IF EXISTS "Admins can view all analytics" ON public.analytics_events;
@@ -58,7 +60,7 @@ CREATE POLICY "analytics_events_select_same_business_admin"
       SELECT 1
       FROM public.get_current_staff() cs
       WHERE cs.business_id = analytics_events.business_id
-        AND cs.role IN ('owner', 'admin')
+        AND cs.role IN ('owner', 'admin', 'manager')
     )
   );
 
@@ -220,6 +222,8 @@ BEGIN
     SELECT 1 FROM pg_policy
     WHERE polrelid = 'public.analytics_events'::regclass
       AND polname IN (
+        'Analytics events append',
+        'Analytics events view',
         'Analytics events insertable',
         'Analytics events admin only',
         'Admins can view all analytics',
