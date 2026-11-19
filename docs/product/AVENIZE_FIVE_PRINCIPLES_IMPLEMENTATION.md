@@ -80,6 +80,14 @@ A route, table, migration, RPC, or document is not proof of a working lifecycle.
 
 **Verification boundary:** source changes and test cases are committed. Runtime test execution, tenant-switch browser verification, and exact-SHA CI are not certified yet.
 
+**Customer Success identity and tenant-switch safeguard:**
+- The Customer Success workspace uses the stable `contacts.id` relationship through `customer_success_accounts.contact_id`; it does not identify customers by display name.
+- Account, contact, staff, and action reads are filtered by the active `business_id`.
+- The page clears previously loaded records when a new business load starts and accepts an asynchronous response only when both its request generation and active business ID still match.
+- The page does not render account data until the new business's records have loaded. This is a client-side stale-response safeguard; it does not replace database RLS or prove cross-tenant isolation.
+- The existing Customer Success migration applies tenant RLS to its account and action tables. A separate database-level review of cross-business foreign-key consistency remains required before claiming complete relational tenant isolation.
+- Invoice and legacy contract records still do not provide a verified stable relationship to `contacts.id`. Do not infer recurring revenue or retention by matching customer names or email strings.
+
 ### P0 — Capital-velocity visibility
 
 **Reuse:** canonical invoices, payments, expenses, purchase orders, inventory/stock movements, projects, and governed finance metrics.
