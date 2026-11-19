@@ -17,7 +17,10 @@ DECLARE
     'meeting_participants_delete_accessible_business',
     'meeting_participant_events_select_accessible_business',
     'meeting_participant_events_insert_accessible_business',
-    'meeting_chat_select_accessible_business'
+    'meeting_chat_select_accessible_business',
+    'meeting_participants_tenant_binding_insert',
+    'meeting_participants_tenant_binding_update',
+    'meeting_participant_events_tenant_binding_insert'
   ];
 BEGIN
   FOREACH v_name IN ARRAY v_required LOOP
@@ -48,6 +51,39 @@ BEGIN
   IF position('COALESCE(s.is_active, s.active, true)' IN
       pg_get_functiondef('public.get_org_chart(uuid)'::regprocedure)) = 0 THEN
     RAISE EXCEPTION 'FAIL: organization chart RPC hides legacy nullable-active staff';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'meeting_participants'
+      AND policyname = 'meeting_participants_tenant_binding_insert'
+      AND permissive = 'RESTRICTIVE'
+      AND with_check ILIKE '%staff_id%'
+      AND with_check ILIKE '%business_id%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: participant insert is not restrictively bound to its meeting business';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'meeting_participants'
+      AND policyname = 'meeting_participants_tenant_binding_update'
+      AND permissive = 'RESTRICTIVE'
+      AND with_check ILIKE '%staff_id%'
+      AND with_check ILIKE '%business_id%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: participant update is not restrictively bound to its meeting business';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'meeting_participant_events'
+      AND policyname = 'meeting_participant_events_tenant_binding_insert'
+      AND permissive = 'RESTRICTIVE'
+      AND with_check ILIKE '%participant_id%'
+      AND with_check ILIKE '%meeting_id%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: participant event can be attached to another meeting participant';
   END IF;
 
   -- Creating a meeting still requires a real staff identity in that business.
