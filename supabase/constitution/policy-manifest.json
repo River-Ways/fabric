@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 364
+    "policies": 366
   },
   "policies": [
     {
@@ -1241,6 +1241,16 @@
     {
       "defined_in": "20260820210000_native_meetings.sql",
       "policy": "meetings_select_member",
+      "table": "meetings"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meetings_tenant_binding_insert",
+      "table": "meetings"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meetings_tenant_binding_update",
       "table": "meetings"
     },
     {
