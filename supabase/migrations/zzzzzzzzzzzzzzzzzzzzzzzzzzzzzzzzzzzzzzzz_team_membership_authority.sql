@@ -112,7 +112,7 @@ BEGIN
       AND sa.staff_id = v_staff_id
       AND sa.entity_type IS NULL
      AND sa.entity_id IS NULL
-    ORDER BY sa.is_active DESC, sa.created_at DESC
+    ORDER BY COALESCE(sa.is_active, true) DESC, sa.created_at DESC
     LIMIT 1
     FOR UPDATE;
 
