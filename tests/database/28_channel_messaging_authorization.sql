@@ -123,6 +123,18 @@ BEGIN
     ('c0000000-0000-0000-0000-00000000000e', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A public second', 'public', v_owner_a, false)
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO public.channels (id, business_id, name, type, created_by, is_private, is_announcement)
+  VALUES (
+    'c0000000-0000-0000-0000-00000000000f',
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'A announcements',
+    'public',
+    v_owner_a,
+    false,
+    true
+  )
+  ON CONFLICT (id) DO NOTHING;
+
   -- Only Owner A is a member of the private/direct channels; Staff A joins only
   -- the public one.
   INSERT INTO public.channel_members (channel_id, staff_id, user_id, role) VALUES
@@ -136,7 +148,8 @@ BEGIN
     ('e0000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', v_owner_a, 'public note'),
     ('e0000000-0000-0000-0000-00000000000b', 'c0000000-0000-0000-0000-00000000000b', v_owner_a, 'CONFIDENTIAL board note'),
     ('e0000000-0000-0000-0000-00000000000c', 'c0000000-0000-0000-0000-00000000000c', v_owner_a, 'PRIVATE dm note'),
-    ('e0000000-0000-0000-0000-00000000000e', 'c0000000-0000-0000-0000-00000000000e', v_owner_a, 'second public channel root')
+    ('e0000000-0000-0000-0000-00000000000e', 'c0000000-0000-0000-0000-00000000000e', v_owner_a, 'second public channel root'),
+    ('e0000000-0000-0000-0000-00000000000f', 'c0000000-0000-0000-0000-00000000000f', v_owner_a, 'Official company announcement')
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
@@ -294,6 +307,11 @@ RESET ROLE;
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.notifications WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'' AND staff_id = ''aa000000-0000-0000-0000-000000000001'' AND user_id = ''11111111-1111-1111-1111-111111111111'' AND type = ''mention'' AND category = ''social'' AND channel = ''in_app'' AND data->>''message_id'' = ''e0000000-0000-0000-0000-000000000011'' AND body = ''You were mentioned in a channel message.''',
   ARRAY['1'], 'A tenant-scoped generic mention notification is sent only to the authorized group member');
+
+-- Return to the authenticated Staff A context after checking the notification
+-- as the test owner. Groups 12 onward must execute under RLS.
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 
 -- TEST GROUP 12: channel message search uses the same RLS boundary as message reads.
 SELECT tests.assert_results_eq(
