@@ -602,6 +602,11 @@ SELECT tests.assert_denied(
    VALUES (''message-attachments'', ''c0000000-0000-0000-0000-00000000000d/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000028'', ''33333333-3333-3333-3333-333333333333'', ''{"mimetype":"application/pdf","size":1024}''::jsonb)',
   'A channel member cannot upload an object into another business channel');
 
+SELECT tests.assert_denied(
+  'INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+   VALUES (''message-attachments'', ''zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000030'', ''33333333-3333-3333-3333-333333333333'', ''{"mimetype":"application/pdf","size":1024}''::jsonb)',
+  'Malformed UUID object paths are rejected without unsafe UUID casts');
+
 RESET ROLE;
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 SET LOCAL ROLE authenticated;
