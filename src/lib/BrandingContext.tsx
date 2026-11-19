@@ -176,7 +176,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     setSaving(true)
     setError(null)
     try {
-      const { error } = await supabase.from('business_branding').upsert({ business_id: targetBusinessId, ...snapshot, updated_at: new Date().toISOString() })
+      const { error } = await supabase.from('business_branding').upsert({ ...snapshot, business_id: targetBusinessId, updated_at: new Date().toISOString() })
       if (error) throw error
     } catch (err) {
       console.error('Error saving branding:', err)
