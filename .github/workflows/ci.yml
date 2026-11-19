@@ -275,6 +275,86 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
 
+      - name: Signature token expiry state guard
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_signature_token_expiry_state_guard.sql
+
+      - name: Public schema CREATE lockdown
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/23_public_schema_create_lockdown.sql
+
+      - name: Staff active flag consistency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/25_staff_active_flag_consistency.sql
+
+      - name: Staff active flag migration reconcile
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/26_staff_active_flag_migration_reconcile.sql
+
+      - name: Handoff authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/27_handoff_authorization.sql
+
+      - name: Channel messaging authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/28_channel_messaging_authorization.sql
+
+      - name: Live chat read authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/29_live_chat_read.sql
+
+      - name: Export authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
+
+      - name: Staff directory privacy
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/31_staff_directory_privacy.sql
+
+      - name: Tenant RPC authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
+
+      - name: Unprotected table RLS closure
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/33_unprotected_table_rls.sql
+
+      - name: RLS policy closure
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/34_rls_policy_closure.sql
+
+      - name: Reports scope boundary
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/35_reports_scope_boundary.sql
+
+      - name: Notification recipient tenant isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/37_notification_recipient_tenant.sql
+
+      - name: Notification read confidentiality
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/38_notification_read_confidentiality.sql
+
+      - name: Notification recipient tenant scope
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/39_notification_recipient_tenant.sql
+
       # Platform error ingest is browser-callable, so it must stay scoped to the
       # caller, rate-limited, and unable to write rows directly. The table keeps
       # its documented deny-all contract; only the SECURITY DEFINER RPC writes.
@@ -364,6 +444,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_platform_admin_role_boundaries.sql
+
+      - name: SSO provider lookup return contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/24_sso_provider_lookup_return.sql
 
       # Payment verification is the final database test. Keep it after all
       # non-payment security and tenancy tests.
