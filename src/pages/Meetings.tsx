@@ -15,7 +15,7 @@ interface Attendee { id:string; name:string; email:string; status:'pending'|'acc
 interface Meeting { id:string; title:string; description?:string; date:string; start_time:string; end_time?:string; location?:string; meeting_link?:string; attendees:Attendee[]; agenda?:string; notes?:string; status:'scheduled'|'in_progress'|'completed'|'cancelled'; staff_id:string; business_id:string }
 interface AgendaItem { id:string; title:string; duration_minutes:number; completed:boolean }
 type Mode='list'|'create'|'detail'|'edit'
-const today=()=>new Date().toISOString().slice(0,10)
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const time12=(v:string)=>{if(!v)return '';const [hh,mm]=v.split(':');const h=Number(hh);return `${h%12||12}:${mm} ${h>=12?'PM':'AM'}`}
 const dateLabel=(v:string)=>formatDate(`${v}T00:00:00`, {weekday:'short',day:'numeric',month:'short',year:'numeric'})
 
@@ -64,7 +64,7 @@ export default function Meetings(){
  const reset=()=>{setForm({title:'',description:'',date:today(),start_time:'09:00',end_time:'10:00',location:'',notes:''});setInvitees([]);setAgenda([])}
  const openCreate=()=>{reset();setMode('create')}; const openEdit=(m:Meeting)=>{setSelected(m);setForm({title:m.title,description:m.description||'',date:m.date,start_time:m.start_time,end_time:m.end_time||'',location:m.location||'',notes:m.notes||''});setInvitees(m.attendees||[]);setAgenda(m.agenda?JSON.parse(m.agenda):[]);setMode('edit')}
  const create=async()=>{if(!businessId||!activeStaffId||!form.title.trim()){showToast('Meeting title is required','error');return}
-  const scheduledStart=`${form.date}T${form.start_time}:00`;const scheduledEnd=form.end_time?`${form.date}T${form.end_time}:00`:undefined
+  const scheduledStart=new Date(`${form.date}T${form.start_time}:00`).toISOString();const scheduledEnd=form.end_time?new Date(`${form.date}T${form.end_time}:00`).toISOString():undefined
   const created=await createMeeting(businessId,form.title.trim(),{scheduledStart,scheduledEnd,description:form.description||undefined,createdBy:activeStaffId})
   if(!created){showToast('Failed to schedule meeting','error');return}
   const mid=created.meeting_id
@@ -76,7 +76,7 @@ export default function Meetings(){
   if(businessIdRef.current!==businessId)return
   if(error){console.error(error);showToast('Meeting created but details failed to save','error')}
   // Invite attendees as relational participants (evidence model) + notify.
-  let unnotified=0;for(const a of invitees){await inviteMeetingParticipant(mid,a.id);const {error:nErr}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:mid});if(nErr)unnotified++}
+  let unnotified=0;for(const a of invitees){const invited=await inviteMeetingParticipant(mid,a.id);if(!invited){unnotified++;continue}const {error:nErr}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:mid});if(nErr)unnotified++}
   if(data)setMeetings(v=>[...v,{...data,attendees:invitees}])
   reset();setMode('list');showToast(unnotified?`Meeting scheduled, but ${unnotified} invitee${unnotified===1?'':'s'} could not be notified`:'Meeting scheduled',unnotified?'error':'success');logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId,result:'completed',payload:{title:form.title.trim()}})}
  const update=async()=>{
