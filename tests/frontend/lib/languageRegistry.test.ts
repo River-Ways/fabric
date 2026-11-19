@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import {
   GLOBAL_LANGUAGE_REGISTRY,
   GLOBAL_LANGUAGE_TARGET,
@@ -20,6 +22,16 @@ describe('global language registry', () => {
     expect(LIVE_LANGUAGE_CODES).toContain('yo')
     expect(LIVE_LANGUAGE_CODES).toContain('ha')
     expect(LIVE_LANGUAGE_CODES).toContain('ig')
+  })
+
+
+  it('lists all 40 language codes while keeping incomplete catalogs unavailable', () => {
+    const settings = readFileSync(resolve(process.cwd(), 'src/pages/Settings.tsx'), 'utf8')
+    expect(GLOBAL_LANGUAGE_REGISTRY).toHaveLength(40)
+    expect(settings).toContain('GLOBAL_LANGUAGE_REGISTRY.map')
+    expect(settings).toContain('disabled={!isLive}')
+    expect(settings).toContain('All {GLOBAL_LANGUAGE_REGISTRY.length} language codes are listed')
+    expect(settings).toContain('planned languages stay disabled')
   })
 
   it('defines direction for every language', () => {

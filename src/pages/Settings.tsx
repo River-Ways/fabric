@@ -2,7 +2,8 @@ import { Avatar } from '../components/ImageComponents'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { Shield, Palette, Globe, Key, ChevronRight, User, Zap, Users, CreditCard, KeyRound, LayoutGrid } from 'lucide-react'
-import { LANGUAGES, useLocale } from '../lib/LocaleContext'
+import { useLocale } from '../lib/LocaleContext'
+import { GLOBAL_LANGUAGE_REGISTRY, LIVE_LANGUAGE_CODES } from '../lib/languageRegistry'
 import { CURRENCY_CATALOG } from '../lib/currencyCatalog'
 
 export default function Settings() {
@@ -102,13 +103,19 @@ export default function Settings() {
             aria-label={tr('language', 'Language')}
             className="rounded-xl border border-[var(--av-border-strong)] bg-[var(--av-surface)] px-3 py-2 text-sm"
           >
-            {LANGUAGES.map((language) => (
-              <option key={language.code} value={language.code}>
-                {language.nativeName}
-              </option>
-            ))}
+            {GLOBAL_LANGUAGE_REGISTRY.map((language) => {
+              const isLive = LIVE_LANGUAGE_CODES.includes(language.code)
+              return (
+                <option key={language.code} value={language.code} disabled={!isLive}>
+                  {language.nativeName} · {language.code.toUpperCase()}{isLive ? '' : ' — Coming soon'}
+                </option>
+              )
+            })}
           </select>
         </div>
+        <p className="mt-3 text-xs text-[var(--av-text-muted)]">
+          {LIVE_LANGUAGE_CODES.length} languages are available now. All {GLOBAL_LANGUAGE_REGISTRY.length} language codes are listed; planned languages stay disabled until their translation catalogs are complete.
+        </p>
       </div>
     </div>
   )
