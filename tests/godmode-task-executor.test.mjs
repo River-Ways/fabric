@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { commandForGodmodeTask, validateGodmodeTask } from '../scripts/godmode-task-runner-lib.mjs'
+import { commandForGodmodeTask, validateGodmodeCheckoutBranch, validateGodmodeTask } from '../scripts/godmode-task-runner-lib.mjs'
 
 const task = (overrides = {}) => ({
   action: 'run_local_tests',
@@ -41,4 +41,10 @@ test('enforces the four-workstream limit', () => {
   assert.equal(validateGodmodeTask(task({ parallel_workstreams: 4 })).valid, true)
   assert.equal(validateGodmodeTask(task({ parallel_workstreams: 5 })).valid, false)
   assert.throws(() => commandForGodmodeTask(task({ check_suite: 'unknown' })), TypeError)
+})
+
+test('requires the real checkout branch to match the task branch', () => {
+  assert.deepEqual(validateGodmodeCheckoutBranch(task(), 'feat/godmode-next'), { valid: true, errors: [] })
+  assert.equal(validateGodmodeCheckoutBranch(task(), 'main').valid, false)
+  assert.equal(validateGodmodeCheckoutBranch(task(), '').valid, false)
 })
