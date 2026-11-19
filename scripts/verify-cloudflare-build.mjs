@@ -133,7 +133,7 @@ for (const page of STATIC_MARKETING_PAGES) {
   if (!/<footer class="site-footer">/.test(html)) fail(`${page} has no canonical site footer`)
   if (!/class="site-nav-toggle"/.test(html)) fail(`${page} has no accessible mobile navigation toggle`)
   if (!/id="site-primary-navigation"/.test(html)) fail(`${page} has no mobile navigation target`)
-  if (!/src=["\']\\/marketing\\/homepage\\.js["\']/.test(html)) fail(`${page} has no same-origin navigation controller`)
+  if (!html.includes('src="/marketing/homepage.js"')) fail(`${page} has no same-origin navigation controller`)
 }
 passes.push('all static marketing routes use canonical navigation/footer, responsive viewport, document language and shared stylesheet')
 
