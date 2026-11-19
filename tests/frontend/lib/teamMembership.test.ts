@@ -5,6 +5,7 @@ describe('team membership operational workflow', () => {
   const organization = readFileSync('src/pages/Organization.tsx', 'utf8')
   const departments = readFileSync('src/pages/Departments.tsx', 'utf8')
   const teams = departments
+  const archiveMigration = readFileSync('supabase/migrations/20261119230000_archive_org_structure_atomically.sql', 'utf8')
   const migration = readFileSync(
     'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_team_membership_operationalization.sql',
     'utf8',
@@ -46,5 +47,16 @@ describe('team membership operational workflow', () => {
     expect(teams).toContain('if (!isAdmin) return')
     expect(teams).toContain('{isAdmin && <button')
     expect(teams).toContain('aria-label={`Archive ${team.name}`}')
+  })
+
+  it('archives teams and departments in one tenant-checked database transaction', () => {
+    expect(organization).toContain("supabase.rpc('archive_org_structure'")
+    expect(teams).toContain("supabase.rpc('archive_org_structure'")
+    expect(archiveMigration).toContain("v_staff.role NOT IN ('owner', 'admin')")
+    expect(archiveMigration).toContain('FOR UPDATE')
+    expect(archiveMigration).toContain('UPDATE public.staff_assignments')
+    expect(archiveMigration).toContain('UPDATE public.teams')
+    expect(archiveMigration).toContain('UPDATE public.departments')
+    expect(archiveMigration).toContain("ERRCODE = '42501'")
   })
 })
