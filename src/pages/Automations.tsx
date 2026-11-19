@@ -155,7 +155,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
       const automationIds = scopedAutomations.map(a => a.id)
       if (automationIds.length) {
         const { data: runsData } = await supabase.from('automation_runs').select('*').in('automation_id', automationIds).order('executed_at', { ascending: false }).limit(50)
-        if (generation !== loadGenerationRef.current) return
+        if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
         setRuns((runsData || []) as Run[])
       } else {
         setRuns([])
