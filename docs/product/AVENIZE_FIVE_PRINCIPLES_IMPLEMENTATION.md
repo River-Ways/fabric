@@ -257,3 +257,12 @@ Legal now supports changing or clearing the optional CRM contact on an existing 
 - Extended `tests/database/04_rls_attack_suite.sql` with cross-business denial and same-business positive controls for all 11 RPCs, plus anonymous EXECUTE checks.
 - Source readback confirms the final-order migration and all 11 RPC test cases. The Business A positive control uses the seeded staff row ID (not the auth user ID). PostgreSQL replay and the SQL attack suite have NOT been run. No database changes have been applied.
 - Latest branch head at this documentation update: `834cd7a5e5b259fec21953472380014403c8c72e` (120 commits ahead, 0 behind; 25 changed files).
+
+
+### Customer invoice refund lifecycle boundary
+
+- Source inspection found `payment_refunds` in `040_payments_email_whatsapp.sql`, but the table has no `business_id`, no business-scoped RLS policy, and no frontend or Edge Function caller in the current repository. RLS is enabled, so the table is not a usable customer-facing refund workflow.
+- A refund-shaped analytics read in the legacy intelligence SQL is not a refund processing path. It does not create, authorize, submit, reconcile, or settle a refund.
+- Do not count the Avenize SaaS subscription refund flow as a customer's own invoice refund capability. They are separate ledgers and different money flows.
+- Customer invoice refunds remain unsupported until a tenant-scoped refund ledger, server-authorized refund command, provider idempotency/reconciliation, invoice/payment balance adjustments, audit trail, and UI journey exist and pass database/browser tests.
+- No refund was initiated and no production financial record was changed.
