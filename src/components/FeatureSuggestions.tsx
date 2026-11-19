@@ -125,7 +125,7 @@ export const getContextualSuggestions = (currentPath: string): Suggestion[] => {
       { label: 'Finance', path: '/app/finance', description: 'Branded invoices' },
     ],
     '/app/settings': [
-      { label: 'Branding', path: '/app/branding', description: 'Customize appearance' },
+      { label: 'Brand Hub', path: '/app/branding', description: 'Govern assets, voice and brand consistency' },
       { label: 'People', path: '/app/people', description: 'Manage team access' },
       { label: 'Security', path: '/app/security', description: 'Security settings' },
     ],
