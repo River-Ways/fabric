@@ -33,6 +33,7 @@ export function parsePwnedPasswordResponse(body: string, suffix: string): number
  *
  * Only the first 5 characters of the SHA-1 hash are sent to HIBP.
  * The plaintext password and complete hash never leave the browser.
+ * Add-Padding reduces information leakage from response size.
  *
  * This intentionally fails closed when HIBP cannot be reached so an outage
  * cannot silently remove the password-security control.
@@ -50,7 +51,10 @@ export async function checkPasswordCompromised(password: string): Promise<Passwo
   try {
     const response = await fetch(`${HIBP_RANGE_URL}${prefix}`, {
       method: 'GET',
-      headers: { Accept: 'text/plain' },
+      headers: {
+        Accept: 'text/plain',
+        'Add-Padding': 'true',
+      },
       cache: 'no-store',
       signal: controller.signal,
     })
