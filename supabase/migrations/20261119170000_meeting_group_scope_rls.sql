@@ -165,3 +165,29 @@ CREATE POLICY meeting_participant_events_tenant_binding_insert ON public.meeting
         AND public.is_business_member(m.business_id)
     )
   );
+
+
+-- Meeting host identity must always belong to the same business as the meeting.
+-- This is restrictive so it ANDs with both the legacy staff policies and the
+-- new accessible-business group policies.
+DROP POLICY IF EXISTS meetings_tenant_binding_insert ON public.meetings;
+CREATE POLICY meetings_tenant_binding_insert ON public.meetings
+  AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = meetings.staff_id
+      AND s.business_id = meetings.business_id
+  ));
+
+DROP POLICY IF EXISTS meetings_tenant_binding_update ON public.meetings;
+CREATE POLICY meetings_tenant_binding_update ON public.meetings
+  AS RESTRICTIVE FOR UPDATE TO authenticated
+  USING (public.is_business_member(business_id))
+  WITH CHECK (
+    public.is_business_member(business_id)
+    AND EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = meetings.staff_id
+        AND s.business_id = meetings.business_id
+    )
+  );
