@@ -61,6 +61,7 @@ const Tickets = lazy(() => import('./pages/Tickets'))
 const Campaigns = lazy(() => import('./pages/Campaigns'))
 const Accounting = lazy(() => import('./pages/Accounting'))
 const BrandingSettings = lazy(() => import('./pages/BrandingSettings'))
+const BrandHub = lazy(() => import('./pages/BrandHub'))
 const SecuritySettings = lazy(() => import('./pages/SecuritySettings'))
 const SSOSettings = lazy(() => import('./pages/SSOSettings'))
 const LiveChat = lazy(() => import('./pages/LiveChat'))
@@ -572,7 +573,8 @@ function AppRoutes() {
         <Route path="tickets" element={mg('tasks', <Tickets />)} />
         <Route path="campaigns" element={mg('crm', <Campaigns />)} />
         <Route path="accounting" element={mg('finance', <Accounting />)} />
-        <Route path="branding" element={guarded(<BrandingSettings />)} />
+        <Route path="branding" element={guarded(<BrandHub />)} />
+        <Route path="branding/settings" element={guarded(<BrandingSettings />)} />
         <Route path="security" element={mg('security', <SecuritySettings />)} />
         <Route path="sso" element={mg('sso', <SSOSettings />)} />
         <Route path="live-chat" element={mg('chat', <LiveChat />)} />
