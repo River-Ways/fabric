@@ -26,7 +26,7 @@ export function validateFeedbackRecord(record) {
   for (const key of required) if (!Object.hasOwn(record, key)) errors.push(`missing field: ${key}`)
   if (record.schema_version !== 1) errors.push('schema_version must be 1')
   if (typeof record.feedback_id !== 'string' || !/^[A-Za-z0-9_-]{8,80}$/.test(record.feedback_id)) errors.push('feedback_id must be an opaque 8-80 character identifier')
-  const dateTimePattern = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/
+  const dateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
   if (typeof record.received_at !== 'string' || !dateTimePattern.test(record.received_at) || Number.isNaN(Date.parse(record.received_at))) errors.push('received_at must be an RFC 3339 date-time')
   for (const [key, values] of Object.entries(enums)) if (Object.hasOwn(record, key) && !values.includes(record[key])) errors.push(`${key} is not an allowed value`)
   if (typeof record.summary_redacted !== 'string' || record.summary_redacted.trim().length < 8 || record.summary_redacted.length > 500) errors.push('summary_redacted must contain 8-500 characters')
