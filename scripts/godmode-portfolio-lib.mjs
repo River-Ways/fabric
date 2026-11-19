@@ -30,7 +30,7 @@ export function summarizeChecks(checkRuns) {
   const pending = checks.filter((check) => check.status !== 'completed')
   const failed = checks.filter((check) =>
     check.status === 'completed' &&
-    !['success', 'neutral', 'skipped'].includes(check.conclusion),
+    ['failure', 'cancelled', 'timed_out', 'action_required', 'stale', 'startup_failure'].includes(check.conclusion),
   )
   const unverified = checks.filter((check) =>
     check.status === 'completed' &&
