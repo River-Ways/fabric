@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.guard_handoff_linked_record()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $fn$
 DECLARE
   v_exists BOOLEAN := FALSE;
