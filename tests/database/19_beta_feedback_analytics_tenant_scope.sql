@@ -188,6 +188,14 @@ BEGIN
     RAISE EXCEPTION 'FAIL: valid analytics RPCs did not persist for the caller';
   END IF;
 
+  IF (SELECT prosecdef FROM pg_proc WHERE oid = to_regprocedure('public.track_analytics_event(text,jsonb,uuid,uuid)')) THEN
+    RAISE EXCEPTION 'FAIL: track_analytics_event runs as SECURITY DEFINER';
+  END IF;
+
+  IF (SELECT prosecdef FROM pg_proc WHERE oid = to_regprocedure('public.record_analytics_event(uuid,uuid,text,text,text,text,text,jsonb,integer,text)')) THEN
+    RAISE EXCEPTION 'FAIL: record_analytics_event runs as SECURITY DEFINER';
+  END IF;
+
   IF NOT has_function_privilege('authenticated', 'public.record_analytics_event(uuid,uuid,text,text,text,text,text,jsonb,integer,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL: authenticated cannot execute canonical record_analytics_event';
   END IF;
