@@ -160,5 +160,7 @@ describe('meeting lifecycle contract', () => {
     expect(visibility).toContain('meeting_capture_objects_select')
     expect(visibility).toContain('native_meeting_realtime_select')
     expect(visibility).toContain('public.send_meeting_chat_guest')
+    expect(visibility).toContain('public.is_meeting_guest_token_valid')
+    expect(visibility).toContain('REVOKE ALL ON FUNCTION public.is_meeting_guest_token_valid')
   })
 })
