@@ -8,13 +8,14 @@ describe('customer success lifecycle helpers', () => {
     const accounts = [
       { id: 'later', renewal_date: '2026-12-20', lifecycle_stage: 'renewal' },
       { id: 'past', renewal_date: '2026-11-18', lifecycle_stage: 'renewal' },
+      { id: 'today', renewal_date: '2026-11-19', lifecycle_stage: 'renewal' },
       { id: 'soon', renewal_date: '2026-11-25', lifecycle_stage: 'adopted' },
       { id: 'churned', renewal_date: '2026-11-22', lifecycle_stage: 'churned' },
       { id: 'far', renewal_date: '2027-01-10', lifecycle_stage: 'renewal' },
       { id: 'invalid', renewal_date: 'not-a-date', lifecycle_stage: 'renewal' },
     ]
 
-    expect(getUpcomingRenewals(accounts, now).map(account => account.id)).toEqual(['soon', 'later'])
+    expect(getUpcomingRenewals(accounts, now).map(account => account.id)).toEqual(['today', 'soon', 'later'])
   })
 
   it('counts only valid overdue follow-ups', () => {
@@ -27,6 +28,7 @@ describe('customer success lifecycle helpers', () => {
   })
 
   it('reports days until renewal without returning negative values', () => {
+    expect(daysUntilRenewal('2026-11-19', now)).toBe(0)
     expect(daysUntilRenewal('2026-11-25', now)).toBe(6)
     expect(daysUntilRenewal('2026-11-18', now)).toBe(0)
     expect(daysUntilRenewal('invalid', now)).toBeNull()
