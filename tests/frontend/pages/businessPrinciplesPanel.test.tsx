@@ -46,6 +46,7 @@ describe('BusinessPrinciplesPanel metric formatting', () => {
     )
 
     expect(screen.getByText('7.5 days')).toBeTruthy()
+    expect(screen.getByText('Payment-recording lag (proxy)')).toBeTruthy()
     expect(screen.getByText('1.25')).toBeTruthy()
   })
 })
