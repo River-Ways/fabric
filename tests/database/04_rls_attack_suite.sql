@@ -399,6 +399,44 @@ BEGIN
 END
 $invoice_contact_rpc$;
 
+-- A valid contact link must use the authenticated staff identity even if
+-- the caller supplies another tenant's staff ID as the legacy RPC parameter.
+DO $invoice_staff_attribution$
+DECLARE
+  v_result jsonb;
+  v_staff_id uuid;
+  v_contact_id uuid;
+BEGIN
+  v_result := public.create_invoice_for_contact(
+    'Session attribution probe',
+    '[{"description":"Attribution probe","quantity":1,"unit_price":10}]'::jsonb,
+    0, false, 0, NULL, NULL, NULL,
+    'INV-SESSION-ATTRIBUTION-PROBE', CURRENT_DATE + INTERVAL '30 days',
+    false, NULL, NULL,
+    'bb000000-0000-0000-0000-000000000001',
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'cccc000a-0000-0000-0000-000000000001'
+  );
+  IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: valid contact-aware invoice was not created: %', v_result;
+  END IF;
+
+  SELECT staff_id, contact_id
+    INTO v_staff_id, v_contact_id
+  FROM public.invoices
+  WHERE id = (v_result->>'invoice_id')::uuid
+    AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+
+  IF v_staff_id IS DISTINCT FROM 'aa000000-0000-0000-0000-000000000001'::uuid THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice attribution did not use authenticated Business A staff';
+  END IF;
+  IF v_contact_id IS DISTINCT FROM 'cccc000a-0000-0000-0000-000000000001'::uuid THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice did not retain the selected same-business contact';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 1 PASS: invoice contact link and staff attribution use authenticated tenant identity';
+END
+$invoice_staff_attribution$;
+
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.deals WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
   ARRAY['0'],
