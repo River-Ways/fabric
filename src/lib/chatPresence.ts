@@ -1,4 +1,5 @@
 export type ChatPresenceMeta = {
+  [key: string]: unknown
   is_typing?: boolean
   typing_at?: string
 }
