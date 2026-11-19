@@ -76,6 +76,7 @@ CREATE INDEX IF NOT EXISTS message_attachments_message_idx
   ON public.message_attachments(message_id, created_at);
 
 ALTER TABLE public.message_attachments ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, DELETE ON public.message_attachments TO authenticated;
 
 DROP POLICY IF EXISTS message_attachments_select ON public.message_attachments;
 CREATE POLICY message_attachments_select
