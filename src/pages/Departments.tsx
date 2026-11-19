@@ -56,7 +56,17 @@ export default function Departments() {
 
       if (error) throw error
 
-      setTeams((data || []).map((t: any) => ({ ...t, member_count: 0 })))
+      const { data: assignments, error: assignmentError } = await supabase
+        .from('staff_assignments')
+        .select('team_id')
+        .eq('is_active', true)
+      if (assignmentError) throw assignmentError
+
+      const counts = new Map<string, number>()
+      ;(assignments || []).forEach((assignment: { team_id: string | null }) => {
+        if (assignment.team_id) counts.set(assignment.team_id, (counts.get(assignment.team_id) || 0) + 1)
+      })
+      setTeams((data || []).map((t: any) => ({ ...t, member_count: counts.get(t.id) || 0 })))
     } catch (error) {
       console.error('Failed to load teams:', error)
       showToast('Failed to load teams', 'error')
@@ -215,6 +225,7 @@ export default function Departments() {
                         <span className="px-2 py-0.5 rounded bg-black/10 text-xs text-black">{team.code}</span>
                       )}
                     </div>
+                    <p className="text-xs text-black/60 mt-0.5">{team.member_count} {team.member_count === 1 ? 'member' : 'members'}</p>
                     {team.description && (
                       <p className="text-sm text-black mt-0.5">{team.description}</p>
                     )}
