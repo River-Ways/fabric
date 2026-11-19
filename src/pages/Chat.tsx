@@ -812,6 +812,7 @@ export default function Chat() {
             <div className="flex items-center gap-2">
               <Hash size={18} className="text-[var(--av-text)]" />
               <span className="font-medium text-[var(--av-text)]">{selectedChannel.type === 'direct' ? (selectedChannel.description || 'Direct message') : selectedChannel.name}</span>
+              <span className="text-[11px] text-[var(--av-text-secondary)]" aria-live="polite">{onlineStaffIds.length} online</span>
             </div>
             <div className="ml-auto flex items-center gap-1">
               <button
