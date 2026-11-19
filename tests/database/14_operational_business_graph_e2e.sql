@@ -738,6 +738,26 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL meetings: join-attempt does not require a host or invitation';
   END IF;
 
+  -- Meeting reports contain transcript-derived content. Only the host or
+  -- a listed participant can generate or retrieve them.
+  IF has_table_privilege('authenticated','public.meeting_reports','SELECT')
+     OR has_table_privilege('authenticated','public.meeting_reports','INSERT')
+     OR has_table_privilege('authenticated','public.meeting_reports','UPDATE')
+     OR has_table_privilege('authenticated','public.meeting_reports','DELETE') THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: browser roles can access meeting reports directly';
+  END IF;
+
+  SELECT pg_get_functiondef('public.get_meeting_reports(uuid)'::regprocedure)
+    INTO v_txt;
+  IF position('ONLY THE MEETING HOST OR A LISTED PARTICIPANT' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: report retrieval is not participant scoped';
+  END IF;
+  SELECT pg_get_functiondef('public.generate_meeting_report(uuid,boolean)'::regprocedure)
+    INTO v_txt;
+  IF position('ONLY THE MEETING HOST OR A LISTED PARTICIPANT' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: report generation is not participant scoped';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
