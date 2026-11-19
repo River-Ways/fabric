@@ -636,7 +636,7 @@ AS $guard$
 
 BEGIN
 -- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
-  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = p_business_id) THEN
+  IF NOT public.is_business_member(p_business_id) THEN
     RETURN;
   END IF;
   RETURN QUERY SELECT km.metric_key, md.name, md.category, km.unit, md.formula,
