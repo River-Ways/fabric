@@ -441,6 +441,42 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
   END;
 END IF; END $$;
 
+
+-- TEST GROUP 6: notification recipient must belong to the requested tenant.
+-- An authenticated member of Business A must not write into Business B's inbox.
+DO $notification_scope$
+DECLARE
+  v_id UUID;
+BEGIN
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+
+  v_id := public.create_notification(
+    '22222222-2222-2222-2222-222222222222',
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'Cross-tenant probe', 'Must be rejected',
+    'system'::public.notification_category,
+    'in_app'::public.notification_channel
+  );
+  IF v_id IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: Business A member created a notification for Business B user';
+  END IF;
+
+  v_id := public.create_notification(
+    '11111111-1111-1111-1111-111111111111',
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'Same-tenant positive control', 'Must be accepted',
+    'system'::public.notification_category,
+    'in_app'::public.notification_channel
+  );
+  IF v_id IS NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: valid same-tenant notification was rejected';
+  END IF;
+
+  RAISE NOTICE 'TEST GROUP 6 PASS: notification recipient tenant scope holds';
+END;
+$notification_scope$;
+
 -- ------------------------------------------------------------------
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.
