@@ -51,6 +51,7 @@ DECLARE
   v_n        INT;
   v_txt      TEXT;
   v_num      NUMERIC;
+  v_create_meeting_definition TEXT;
 BEGIN
   ---------------------------------------------------------------------------
   -- LEG 0 -- a clean tenant to run in. Self-contained: no reliance on any
@@ -334,19 +335,13 @@ BEGIN
   RETURNING id INTO v_meeting;
 
   -- Meeting creator fields must be derived from the authenticated staff row.
-  DO $meeting_creator_identity$
-  DECLARE
-    v_create_meeting_definition TEXT;
-  BEGIN
-    SELECT pg_get_functiondef('public.create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid)'::regprocedure)
-      INTO v_create_meeting_definition;
-    IF position('P_BUSINESS_ID, V_STAFF_ID, V_STAFF_ID' IN upper(v_create_meeting_definition)) = 0
-       OR position('COALESCE(P_CREATED_BY' IN upper(v_create_meeting_definition)) > 0
-       OR position('MEETING CREATOR MUST MATCH' IN upper(v_create_meeting_definition)) = 0 THEN
-      RAISE EXCEPTION 'E2E FAIL leg12: meeting creator identity is caller-spoofable';
-    END IF;
-  END
-  $meeting_creator_identity$;
+  SELECT pg_get_functiondef('public.create_meeting(uuid,text,timestamp with time zone,timestamp with time zone,text,text,text,uuid)'::regprocedure)
+    INTO v_create_meeting_definition;
+  IF position('P_BUSINESS_ID, V_STAFF_ID, V_STAFF_ID' IN upper(v_create_meeting_definition)) = 0
+     OR position('COALESCE(P_CREATED_BY' IN upper(v_create_meeting_definition)) > 0
+     OR position('MEETING CREATOR MUST MATCH' IN upper(v_create_meeting_definition)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: meeting creator identity is caller-spoofable';
+  END IF;
 
   v_res := public.save_meeting_decisions(
     p_meeting_id => v_meeting,
