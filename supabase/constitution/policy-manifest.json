@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 366
+    "policies": 373
   },
   "policies": [
     {
@@ -777,6 +777,41 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "escalation_viewable",
       "table": "escalation_rules"
+    },
+    {
+      "defined_in": "20261119190000_calendar_group_scope_rls.sql",
+      "policy": "event_participants_insert_group_scope",
+      "table": "event_participants"
+    },
+    {
+      "defined_in": "20261119190000_calendar_group_scope_rls.sql",
+      "policy": "event_participants_select_group_scope",
+      "table": "event_participants"
+    },
+    {
+      "defined_in": "20261119190000_calendar_group_scope_rls.sql",
+      "policy": "event_participants_tenant_binding_insert",
+      "table": "event_participants"
+    },
+    {
+      "defined_in": "20261119190000_calendar_group_scope_rls.sql",
+      "policy": "events_select_group_scope",
+      "table": "events"
+    },
+    {
+      "defined_in": "20261119190000_calendar_group_scope_rls.sql",
+      "policy": "events_tenant_binding_insert",
+      "table": "events"
+    },
+    {
+      "defined_in": "20261119190000_calendar_group_scope_rls.sql",
+      "policy": "events_tenant_binding_update",
+      "table": "events"
+    },
+    {
+      "defined_in": "20261119190000_calendar_group_scope_rls.sql",
+      "policy": "events_update_group_scope",
+      "table": "events"
     },
     {
       "defined_in": "20260817110000_presence_field_schema.sql",
