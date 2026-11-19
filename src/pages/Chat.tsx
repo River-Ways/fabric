@@ -76,6 +76,23 @@ export default function Chat() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [])
 
+  const markChannelRead = useCallback(async (channelId: string) => {
+    if (!staff?.id) return
+    const { error } = await supabase.from('channel_reads').upsert({
+      channel_id: channelId,
+      staff_id: staff.id,
+      last_read_at: new Date().toISOString(),
+    }, { onConflict: 'channel_id,staff_id' })
+
+    if (error) {
+      console.error('Failed to save channel read state:', error)
+      return
+    }
+    setChannels((previous) => previous.map((channel) =>
+      channel.id === channelId ? { ...channel, unread_count: 0 } : channel
+    ))
+  }, [staff?.id])
+
   const loadChannels = async () => {
     // Requires a business; otherwise there's nothing to load.
     if (!staff?.business_id) {
@@ -155,6 +172,7 @@ export default function Chat() {
       }))
 
       setMessages(enrichedMessages as Message[])
+      await markChannelRead(channelId)
     } catch (err) {
       console.error('Failed to load messages:', err)
       setMessages([])
@@ -226,6 +244,7 @@ export default function Chat() {
           }
           return next.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
         })
+        void markChannelRead(selectedChannel.id)
         setTimeout(scrollToBottom, 100)
       })
       .subscribe()
@@ -233,7 +252,7 @@ export default function Chat() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [selectedChannel?.id])
+  }, [selectedChannel?.id, markChannelRead])
 
   const startDirectMessage = async (memberId: string) => {
     if (!staff?.business_id || memberId === staff.id) return
