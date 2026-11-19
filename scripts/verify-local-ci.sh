@@ -219,6 +219,7 @@ if [ "$WITH_DB" = "1" ]; then
         46_platform_admin_aal2
         47_platform_activity_rpc_lockdown
         48_platform_admin_role_boundaries
+        24_sso_provider_lookup_return
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -230,9 +231,6 @@ if [ "$WITH_DB" = "1" ]; then
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
 
-      # Keep focused regressions in the same zero-cost local database gate.
-      run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
-        psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi
