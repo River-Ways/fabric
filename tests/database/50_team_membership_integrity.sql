@@ -1,0 +1,117 @@
+-- Team membership uses staff_assignments as its canonical join model.
+-- Verify tenant-safe relationships, business-scoped visibility and lifecycle.
+BEGIN;
+
+INSERT INTO auth.users (id, email) VALUES
+  ('51000000-0000-0000-0000-000000000001', 'team-owner-a@test.invalid'),
+  ('51000000-0000-0000-0000-000000000002', 'team-owner-b@test.invalid')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.organizations (id, name) VALUES
+  ('52000000-0000-0000-0000-000000000001', 'Team Org A'),
+  ('52000000-0000-0000-0000-000000000002', 'Team Org B')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.businesses (id, name, organization_id) VALUES
+  ('53000000-0000-0000-0000-000000000001', 'Team Business A', '52000000-0000-0000-0000-000000000001'),
+  ('53000000-0000-0000-0000-000000000002', 'Team Business B', '52000000-0000-0000-0000-000000000002')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff
+  (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
+VALUES
+  ('54000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Team Owner A', 'Team Owner A', 'team-owner-a@test.invalid', 'owner', 'owner', true, true),
+  ('54000000-0000-0000-0000-000000000002', '53000000-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', 'Team Owner B', 'Team Owner B', 'team-owner-b@test.invalid', 'owner', 'owner', true, true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.departments (id, business_id, name)
+VALUES
+  ('55000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', 'Team Dept A'),
+  ('55000000-0000-0000-0000-000000000002', '53000000-0000-0000-0000-000000000002', 'Team Dept B')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.teams (id, business_id, department_id, name)
+VALUES
+  ('56000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', '55000000-0000-0000-0000-000000000001', 'Team A'),
+  ('56000000-0000-0000-0000-000000000002', '53000000-0000-0000-0000-000000000002', '55000000-0000-0000-0000-000000000002', 'Team B')
+ON CONFLICT (id) DO NOTHING;
+
+-- Seed tenant B's assignment as the database owner. Tenant A must not see it.
+INSERT INTO public.staff_assignments (staff_id, department_id, team_id, role_in_dept, is_active)
+VALUES
+  ('54000000-0000-0000-0000-000000000002', '55000000-0000-0000-0000-000000000002', '56000000-0000-0000-0000-000000000002', 'member', true)
+ON CONFLICT DO NOTHING;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','51000000-0000-0000-0000-000000000001','role','authenticated')::text,false);
+
+-- Same-tenant membership is writable by the business administrator.
+INSERT INTO public.staff_assignments (staff_id, department_id, team_id, role_in_dept, is_active)
+VALUES
+  ('54000000-0000-0000-0000-000000000001', '55000000-0000-0000-0000-000000000001', '56000000-0000-0000-0000-000000000001', 'member', true)
+ON CONFLICT DO NOTHING;
+
+DO $assert_a$
+DECLARE
+  v_count INTEGER;
+  v_denied BOOLEAN := FALSE;
+BEGIN
+  SELECT count(*) INTO v_count
+  FROM public.staff_assignments
+  WHERE is_active = TRUE;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: tenant A should see only its own active team assignment; got %', v_count;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.staff_assignments (staff_id, department_id, team_id, role_in_dept, is_active)
+    VALUES (
+      '54000000-0000-0000-0000-000000000001',
+      '55000000-0000-0000-0000-000000000002',
+      '56000000-0000-0000-0000-000000000002',
+      'member', true
+    );
+  EXCEPTION WHEN check_violation THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: tenant A staff was assigned to tenant B team';
+  END IF;
+
+  UPDATE public.staff_assignments
+  SET is_active = FALSE, end_date = CURRENT_DATE
+  WHERE staff_id = '54000000-0000-0000-0000-000000000001'
+    AND team_id = '56000000-0000-0000-0000-000000000001'
+    AND is_active = TRUE;
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: team membership could not be removed';
+  END IF;
+END;
+$assert_a$;
+
+RESET ROLE;
+-- Trigger integrity must hold even for trusted/server-side writers that bypass RLS.
+DO $cross_tenant$
+DECLARE
+  v_denied BOOLEAN := FALSE;
+BEGIN
+  BEGIN
+    INSERT INTO public.staff_assignments (staff_id, department_id, team_id, role_in_dept, is_active)
+    VALUES (
+      '54000000-0000-0000-0000-000000000002',
+      '55000000-0000-0000-0000-000000000001',
+      '56000000-0000-0000-0000-000000000001',
+      'member', true
+    );
+  EXCEPTION WHEN check_violation THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: cross-tenant staff/team assignment passed the integrity trigger';
+  END IF;
+END;
+$cross_tenant$;
+
+ROLLBACK;
