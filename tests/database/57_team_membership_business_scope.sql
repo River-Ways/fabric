@@ -17,8 +17,19 @@ BEGIN
      OR has_function_privilege('anon', 'public.replace_team_members(uuid,uuid[])', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: team membership RPC execute grants are incorrect';
   END IF;
+
 END
 $privileges$;
+
+DO $contract$
+DECLARE
+  v_definition text := pg_get_functiondef('public.replace_team_members(uuid,uuid[])'::regprocedure);
+BEGIN
+  IF position('COALESCE(t.is_active, true)' IN v_definition) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: team membership RPC excludes legacy nullable-active teams';
+  END IF;
+END
+$contract$;
 
 -- Team membership is maintained through staff_assignments and is
 -- strictly scoped to the team's business.
