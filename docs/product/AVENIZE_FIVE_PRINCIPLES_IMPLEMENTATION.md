@@ -1,0 +1,159 @@
+# Avenize Five-Principles Product Implementation
+
+**Status:** Implementation contract and staged delivery plan  
+**Target:** Pre-Ads foundations on the isolated Ads Gate product-integration candidate; advanced intelligence post-Ads  
+**Branch:** `feat/business-performance-foundations-20261119`  
+**Safety:** No production writes, migrations, deployments, billing changes, live payments, or merges are authorized by this workstream.
+
+## Product doctrine
+
+Avenize helps businesses become more productive, cash-efficient, durable, simple to operate, and predictable in revenue.
+
+The five principles are product requirements, not marketing-only language:
+
+1. **Leverage:** increase useful business output without proportional increases in time, headcount, or operating cost.
+2. **Capital velocity:** shorten the time between committing capital, creating value, invoicing, collecting cash, and redeploying it.
+3. **Lindy / durability:** preserve useful institutional knowledge, decisions, relationships, and repeatable processes while allowing outdated practices to be retired.
+4. **Simplicity:** reduce fragmented tools, duplicated data entry, unnecessary hand-offs, and decision friction.
+5. **Recurring revenue:** help customers establish, deliver, bill, renew, and retain repeatable customer relationships.
+
+The doctrine applies twice: Avenize must operate with these economics itself, and the product must help each customer improve theirs.
+
+## Repository reuse rules
+
+Do not create parallel systems where Avenize already has a canonical source:
+
+- Business activity: `business_events` and its canonical emitter/dispatcher.
+- Governed metrics: `metric_definitions`, `kpi_metrics`, `refresh_business_metrics`, and `metric_definitions_with_values`.
+- Business health and recommendations: the existing health, claims/recommendation, and outcome paths.
+- Operational work: existing CRM, projects, tasks, meetings, chat, approvals, finance, inventory, purchasing, and HR workflows.
+- Business memory: existing decision log, organizational memory, event history, and audit records.
+- Commercial subscriptions: the existing subscription, entitlement, pricing, and payment-provider contracts.
+
+A route, table, migration, RPC, or document is not proof of a working lifecycle. Reuse is conditional on source inspection, tenant/role authorization, tests, and runtime evidence.
+
+## Pre-Ads: ship the foundations
+
+### P0 — Simplicity and connected business experience
+
+**Reuse:** active-business context, role-aware dashboard, existing global search/command palette, notifications, Business OS navigation, and existing onboarding.
+
+**Deliver:**
+- One coherent entry point for work, attention items, business health, and next actions.
+- Consistent active-business and selected-staff context across every included module.
+- Search results and navigation that respect the active business and the caller's permissions.
+- Clear loading, empty, stale-data, error, and insufficient-data states.
+- No second dashboard formula or duplicate activity feed.
+
+**Acceptance:**
+- A user with access to multiple businesses sees only the selected business's authorized records.
+- Switching businesses refreshes every affected panel and action context.
+- A failed optional intelligence request does not break core work.
+- Keyboard, mobile, reduced-motion, and accessibility checks pass for touched surfaces.
+
+### P0 — Leverage and team execution
+
+**Reuse:** existing AI assistance, task/project workflows, meeting and chat capabilities, approvals, automation engine, and business event bus.
+
+**Deliver:**
+- Complete meeting-to-action flow: capture decisions, assign owners, create linked tasks, and notify the right people.
+- Reusable workflow templates for common business processes.
+- Automation status, failure visibility, safe retry, and audit history.
+- Human approval before consequential AI actions; permission checks remain server-side.
+- Team coordination linked to canonical customers, projects, tasks, and meetings.
+
+**Acceptance:**
+- Every created action has a tenant, owner, source record, due/state information where applicable, and an audit/event trail.
+- Retries are idempotent and do not duplicate invoices, tasks, messages, or payments.
+- AI cannot bypass RLS, role checks, approval requirements, or financial controls.
+- Users can complete the core workflow without AI being available.
+
+### P0 — Capital-velocity visibility
+
+**Reuse:** canonical invoices, payments, expenses, purchase orders, inventory/stock movements, projects, and governed finance metrics.
+
+**Deliver:**
+- One traceable view of billed revenue, collected cash, outstanding receivables, overdue receivables, and collection period.
+- Visibility into low/slow-moving stock where source data supports it.
+- Project revenue/cost visibility only where costs are reliably linked to projects.
+- Drill-through from every number to its authorized source records.
+- Clear separation between Avenize subscription billing and each customer's own business invoices/payments.
+
+**Acceptance:**
+- Financial totals reconcile to canonical records for the same business, currency, and period.
+- Invoices are never represented as collected cash.
+- No fabricated project margin, cash conversion cycle, inventory turnover, or forecast is shown where required source data is missing.
+- Currency, timezone, period boundaries, freshness, and insufficient-data conditions are visible.
+- No live payment or production ledger write is part of this pre-Ads work.
+
+### P1 — Durable business memory
+
+**Reuse:** append-only business events, decision log, organizational memory, entity relationships, customer activity, and audit trails.
+
+**Deliver:**
+- A linked history for key business entities (customer, deal, invoice, project, task, meeting, supplier).
+- Decision records with rationale, owner, date, related entities, and outcome when available.
+- Searchable operating procedures and reusable templates with ownership and revision history.
+- Event provenance and source links; distinguish verified facts from estimates and recommendations.
+
+**Acceptance:**
+- Memory is tenant-scoped and respects source-record permissions.
+- Corrections and superseded procedures remain traceable; history is not silently rewritten.
+- AI answers link back to authorized evidence and identify uncertainty.
+- Sensitive HR, payroll, finance, and customer information is not exposed through broad memory search.
+
+### P1 — Recurring-revenue foundations for customers
+
+**Reuse:** existing invoices, customers, contracts/subscriptions where supported, payment records, pricing/entitlement boundaries, and renewal events.
+
+**Deliver:**
+- Identify and report repeat contracts, retainers, subscriptions, and scheduled invoices only where a complete supported lifecycle exists.
+- Renewal/expiry ownership and reminders.
+- Revenue visibility that separates contracted, invoiced, collected, and at-risk amounts.
+- A clear customer-facing repeat-business workflow that does not imply payment processing exists when it does not.
+
+**Acceptance:**
+- Recurrence schedule, currency, customer, owner, start/end dates, cancellation/effective date, and status are explicit.
+- Generated invoices are idempotent and auditable.
+- Customer billing and Avenize plan billing remain separate.
+- No automatic charge, payment-provider change, refund, or live transaction is enabled without explicit authorization and payment certification.
+
+## Post-Ads: compounding intelligence
+
+1. **Autonomous leverage:** multi-step AI execution, agent coordination, capacity optimisation, and approved cross-module orchestration.
+2. **Predictive capital intelligence:** cash forecasting, working-capital scenarios, capital allocation, demand prediction, and project margin once source costs are reliable.
+3. **Institutional intelligence:** permission-aware semantic search, business knowledge graph, decision recall, and validated lessons learned.
+4. **Adaptive command centre:** role-aware conversational operations, contextual dashboards, and workflow personalisation.
+5. **Revenue intelligence:** retention cohorts, churn risk, customer lifetime value, contract profitability, expansion opportunities, and revenue concentration analysis.
+
+Post-Ads features must be evidence-led. Predictions require historical coverage, confidence, validation, and an explicit insufficient-data state.
+
+## Avenize's own operating scorecard
+
+Avenize should use the same doctrine internally:
+
+| Principle | Company measures |
+|---|---|
+| Leverage | Revenue and gross profit per employee; support effort per active customer; automation success and exception rate |
+| Capital velocity | CAC payback; cash runway; billing-to-collection time; receivables ageing |
+| Durability | Retention; incident recurrence; documented critical processes; recovery-test evidence |
+| Simplicity | Time-to-first-value; activation completion; workflow steps; support contacts caused by UX friction |
+| Recurring revenue | MRR/ARR; gross and net revenue retention; churn; expansion; subscription gross margin |
+
+Do not publish target numbers until the source, denominator, cohort, time window, and measurement owner are agreed.
+
+## Delivery protocol
+
+For every capability, use the ASD-STE100 plain-language discipline and the following continuous workflow:
+
+1. Inspect existing code, schema, policies, events, metrics, tests, and current candidate overlaps.
+2. Reuse or repair the canonical implementation. Do not add a duplicate entity, event bus, metric formula, or workflow engine.
+3. Implement the smallest complete user lifecycle.
+4. Add unit, integration, tenant-isolation, role, replay/idempotency, and UI regression tests proportional to risk.
+5. Run exact-branch checks and record exact SHA, commands, results, and any environment limitation.
+6. Continue to the next resolvable item. Keep unresolved runtime or independent-review blockers explicit.
+7. Keep this branch isolated. Do not merge to main, apply production migrations, deploy, change billing, or run live payments.
+
+## Completion definition
+
+A principle is not complete because its heading, page, schema, or mockup exists. It is complete only when the intended user can perform the full workflow, the data is correct and tenant-safe, failure/retry paths work, the outcome is measurable, and exact-candidate verification is recorded.
