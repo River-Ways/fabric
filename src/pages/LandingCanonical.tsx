@@ -88,8 +88,8 @@ export default function LandingCanonical() {
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
             <span className="av-home-nav__brand-mark"><AvenizeMark size={30} aria-label="Avenize" /></span>
-            <span className="av-home-nav__brand-name">AVENIZE</span>
-            <span className="av-home-nav__brand-type">BUSINESS OS</span>
+            <span className="av-home-nav__brand-name">avenize</span>
+            <span className="av-home-nav__brand-type">Business, in sync.</span>
           </Link>
           <nav className="av-home-nav__primary" aria-label="Primary">
             <a href="#why"><b>01</b> Why Avenize</a>
@@ -108,7 +108,7 @@ export default function LandingCanonical() {
         </div>
         {open && (
           <div className="av-home-nav__mobile">
-            <div className="av-home-nav__mobile-intro"><span>AVENIZE</span><small>Business Operating System</small></div>
+            <div className="av-home-nav__mobile-intro"><span>avenize</span><small>Business, in sync.</small></div>
             {[
               ['#why', '01', 'Why Avenize'],
               ['#business', '02', 'Business in motion'],
