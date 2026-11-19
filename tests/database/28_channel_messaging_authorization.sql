@@ -159,7 +159,8 @@ BEGIN
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000022', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000023', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000d/bb000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000024', '22222222-2222-2222-2222-222222222222', '{"mimetype":"application/pdf","size":1024}'::jsonb),
-    ('message-attachments', 'c0000000-0000-0000-0000-00000000000b/aa000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000025', '11111111-1111-1111-1111-111111111111', '{"mimetype":"application/pdf","size":1024}'::jsonb)
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000b/aa000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000025', '11111111-1111-1111-1111-111111111111', '{"mimetype":"application/pdf","size":1024}'::jsonb),
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000029', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb)
   ON CONFLICT (bucket_id, name) DO NOTHING;
 END $fixture$;
 
@@ -579,7 +580,7 @@ SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SET LOCAL ROLE authenticated;
 
 SELECT tests.assert_results_eq(
-  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000021''',
+  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000029''',
   ARRAY['1'], 'A channel member can read a private attachment object in an accessible channel');
 
 SELECT tests.assert_results_eq(
