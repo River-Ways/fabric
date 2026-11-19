@@ -136,6 +136,14 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
+-- GROUP 0: dispatch creates one recipient-scoped in-app notification.
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000003''
+      AND type = ''handoff_assigned'' AND related_id = ''11000000-0000-0000-0000-000000000001''',
+  ARRAY['1'], 'Dispatch creates one notification for the intended recipient');
+
 -- ------------------------------------------------------------------
 -- Act as `authenticated` (RLS enforced)
 -- ------------------------------------------------------------------
@@ -183,6 +191,17 @@ SELECT tests.assert_results_eq(
   'SELECT (accepted_at IS NOT NULL)::text FROM public.handoffs
     WHERE id = ''11000000-0000-0000-0000-000000000001''',
   ARRAY['true'], 'Accepting stamps accepted_at');
+
+-- Notification fan-out targets the original sender, not the receiver.
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', false);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000004''
+      AND type = ''handoff_accepted'' AND related_id = ''11000000-0000-0000-0000-000000000001''',
+  ARRAY['1'], 'Accepting a handoff notifies its sender');
+SET LOCAL ROLE authenticated;
 
 -- TEST GROUP 4: a dispatch role (manager) can manage any handoff in the business.
 SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
