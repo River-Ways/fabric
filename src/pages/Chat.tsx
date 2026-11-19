@@ -56,6 +56,7 @@ export default function Chat() {
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
+  const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [loading, setLoading] = useState(true)
   const [creatingChannel, setCreatingChannel] = useState(false)
   const [newChannelName, setNewChannelName] = useState('')
@@ -140,6 +141,7 @@ export default function Chat() {
 
   useEffect(() => {
     if (!selectedChannel) return
+    setReplyTo(null)
     loadMessages(selectedChannel.id)
 
     // Subscribe to new messages
@@ -209,12 +211,14 @@ export default function Chat() {
       sender_id: staff.id,
       content: newMessage.trim(),
       message_type: 'text',
+      parent_id: replyTo?.id ?? null,
     })
 
     if (error) {
       showToast('Failed to send', 'error')
     } else {
       setNewMessage('')
+      setReplyTo(null)
     }
   }
 
@@ -294,10 +298,16 @@ export default function Chat() {
     return formatDateLib(date, { month: 'short', day: 'numeric' })
   }
 
-  // Group messages by date
+  // Render root messages by date; replies stay attached to their parent.
+  const repliesByParent = new Map<string, Message[]>()
+  messages.filter((msg) => msg.parent_id).forEach((msg) => {
+    const replies = repliesByParent.get(msg.parent_id!) ?? []
+    replies.push(msg)
+    repliesByParent.set(msg.parent_id!, replies)
+  })
   const groupedMessages: { date: string; messages: Message[] }[] = []
   let lastDate = ''
-  messages.forEach((msg) => {
+  messages.filter((msg) => !msg.parent_id).forEach((msg) => {
     const msgDate = formatDate(msg.created_at)
     if (msgDate !== lastDate) {
       groupedMessages.push({ date: msgDate, messages: [msg] })
@@ -443,6 +453,23 @@ export default function Chat() {
                               )}
                             </div>
                             <p className="text-sm text-[var(--av-text)] break-words">{msg.content}</p>
+                            <button
+                              type="button"
+                              onClick={() => setReplyTo(msg)}
+                              className="mt-1 text-xs text-[var(--av-primary)] hover:underline"
+                              aria-label={`Reply to ${msg.sender_name || 'message'}`}
+                            >
+                              Reply{(repliesByParent.get(msg.id)?.length ?? 0) > 0 ? ` · ${repliesByParent.get(msg.id)!.length} replies` : ''}
+                            </button>
+                            {(repliesByParent.get(msg.id) ?? []).map((reply) => (
+                              <div key={reply.id} className="mt-2 ml-3 border-l-2 border-[var(--av-border)] pl-3">
+                                <div className="flex items-baseline gap-2">
+                                  <span className="text-xs font-semibold text-[var(--av-text)]">{reply.sender_name}</span>
+                                  <span className="text-[11px] text-[var(--av-text-secondary)]">{formatTime(reply.created_at)}</span>
+                                </div>
+                                <p className="text-sm text-[var(--av-text)] break-words">{reply.content}</p>
+                              </div>
+                            ))}
                             {msg.shared_document_id && (
                               <button onClick={() => void openSharedDocument(msg.shared_document_id!)} className="mt-2 flex items-center gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-left hover:bg-[var(--av-surface-3)]">
                                 <span className="w-9 h-9 rounded-lg bg-[var(--av-primary-soft)] text-[var(--av-primary)] flex items-center justify-center"><FileText size={16} /></span>
@@ -483,12 +510,18 @@ export default function Chat() {
 
           {/* Composer */}
           <div className="p-4 border-t border-[var(--av-border-strong)]/[0.06] bg-[var(--av-surface)]">
+            {replyTo && (
+              <div className="mb-2 flex items-center justify-between rounded-lg bg-[var(--av-surface-3)] px-3 py-2 text-xs">
+                <span className="text-[var(--av-text-secondary)]">Replying to <strong className="text-[var(--av-text)]">{replyTo.sender_name || 'message'}</strong></span>
+                <button type="button" onClick={() => setReplyTo(null)} className="text-[var(--av-text-secondary)] hover:text-[var(--av-text)]" aria-label="Cancel reply">Cancel</button>
+              </div>
+            )}
             <div className="flex items-end gap-3">
               <div className="flex-1 relative">
                 <textarea
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder={`Message #${selectedChannel.name}`}
+                  placeholder={replyTo ? `Reply to ${replyTo.sender_name || 'message'}` : `Message #${selectedChannel.name}`}
                   className="w-full resize-none rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text)] bg-[var(--av-surface)] placeholder:text-[var(--av-text)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                   rows={1}
                   onKeyDown={(e) => {
