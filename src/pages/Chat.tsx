@@ -337,7 +337,7 @@ export default function Chat() {
   const handleMessageChange = (value: string, cursor: number) => {
     setNewMessage(value)
     const textBeforeCursor = value.slice(0, cursor)
-    const match = textBeforeCursor.match(/(^|\\s)@([^\\s@]*)$/)
+    const match = textBeforeCursor.match(/(^|\s)@([^\s@]*)$/)
     if (!match) {
       setShowMentionPicker(false)
       return
