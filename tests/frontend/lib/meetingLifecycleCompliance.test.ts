@@ -163,4 +163,17 @@ describe('meeting lifecycle contract', () => {
     expect(visibility).toContain('public.is_meeting_guest_token_valid')
     expect(visibility).toContain('REVOKE ALL ON FUNCTION public.is_meeting_guest_token_valid')
   })
+
+  it('exposes meeting visibility choices and host-only visibility updates', () => {
+    const page = readFileSync('src/pages/Meetings.tsx', 'utf8')
+    const client = readFileSync('src/lib/businessOS.ts', 'utf8')
+    const migration = readFileSync('supabase/migrations/20261119380000_meeting_visibility_enforcement.sql', 'utf8')
+    expect(page).toContain('aria-label="Meeting visibility"')
+    expect(page).toContain('value="business"')
+    expect(page).toContain('value="participants"')
+    expect(page).toContain('value="private"')
+    expect(page).toContain('visibility:form.visibility')
+    expect(client).toContain("supabase.rpc('set_meeting_visibility'")
+    expect(migration).toContain('Only the meeting host can change visibility')
+  })
 })
