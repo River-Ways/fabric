@@ -33,8 +33,23 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (captureError || !capture) return new Response(JSON.stringify({ error: "Capture not found" }), { status: 404, headers: { ...cors, "Content-Type": "application/json" } });
 
-  const { data: staff } = await admin.from("staff").select("id").eq("id", capture.staff_id).eq("user_id", user.id).eq("business_id", capture.business_id).maybeSingle();
+  // Service-role queries bypass RLS. Re-check current membership and the
+  // meeting-to-capture tenant link before writing any privileged media row.
+  const { data: staff } = await admin.from("staff")
+    .select("id")
+    .eq("id", capture.staff_id)
+    .eq("user_id", user.id)
+    .eq("business_id", capture.business_id)
+    .eq("active", true)
+    .maybeSingle();
   if (!staff) return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+
+  const { data: meeting } = await admin.from("meetings")
+    .select("id")
+    .eq("id", capture.meeting_id)
+    .eq("business_id", capture.business_id)
+    .maybeSingle();
+  if (!meeting) return new Response(JSON.stringify({ error: "Capture not found" }), { status: 404, headers: { ...cors, "Content-Type": "application/json" } });
 
   // This worker deliberately establishes the durable media record first. Transcription
   // is provider-specific and must not be faked when no transcription provider is configured.
