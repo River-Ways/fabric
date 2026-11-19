@@ -62,17 +62,6 @@ BEGIN
     END IF;
   END IF;
 
-  IF NEW.department_id IS NOT NULL THEN
-    SELECT d.business_id INTO v_department_business
-    FROM public.departments d
-    WHERE d.id = NEW.department_id;
-
-    IF v_department_business IS NULL OR v_department_business <> v_staff_business THEN
-      RAISE EXCEPTION 'Department and staff member must belong to the same business'
-        USING ERRCODE = '23514';
-    END IF;
-  END IF;
-
   IF NEW.position_id IS NOT NULL THEN
     SELECT p.business_id, p.department_id
       INTO v_position_business, v_position_department
@@ -93,6 +82,17 @@ BEGIN
 
     IF NEW.department_id IS NULL THEN
       NEW.department_id := v_position_department;
+    END IF;
+  END IF;
+
+  IF NEW.department_id IS NOT NULL THEN
+    SELECT d.business_id INTO v_department_business
+    FROM public.departments d
+    WHERE d.id = NEW.department_id;
+
+    IF v_department_business IS NULL OR v_department_business <> v_staff_business THEN
+      RAISE EXCEPTION 'Department and staff member must belong to the same business'
+        USING ERRCODE = '23514';
     END IF;
   END IF;
 
