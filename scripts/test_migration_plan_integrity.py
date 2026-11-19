@@ -18,7 +18,7 @@ def load_function(path: str, function_name: str, extra_imports: str = ""):
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
         and item.name == function_name
     )
-    module = ast.Module(body=([ast.parse(extra_imports).body] if extra_imports else []) + [node], type_ignores=[])
+    module = ast.Module(body=(ast.parse(extra_imports).body if extra_imports else []) + [node], type_ignores=[])
     namespace = {}
     exec(compile(module, path, "exec"), namespace)
     return namespace[function_name]
