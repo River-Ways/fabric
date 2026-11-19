@@ -143,7 +143,9 @@ def refresh_signatures():
                 check=False,
             )
             if result.returncode == 0:
-                clamd_command(b"zRELOAD")
+                reload_reply = clamd_command(b"zRELOAD")
+                if not reload_reply.startswith("RELOADING"):
+                    raise RuntimeError("clamd_reload_failed")
                 global last_signature_refresh
                 last_signature_refresh = time.time()
                 print("clamav_signature_refresh_ok")
