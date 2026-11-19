@@ -28,6 +28,12 @@ describe('Meeting participant lifecycle', () => {
     expect(meetings).toContain('if(!invited){unnotified++;continue}')
   })
 
+  it('explains and disables meeting creation when the user has no staff identity in the selected business', () => {
+    expect(meetings).toContain('A staff profile in this business is required to host a new meeting.')
+    expect(meetings).toContain('disabled={!activeStaffId}')
+    expect(meetings).toContain('You can still view and manage existing meetings.')
+  })
+
   it('validates meeting time ranges and keeps scheduled timestamps synchronized on edit', () => {
     expect(meetings).toContain("if(!form.date||(form.end_time&&form.end_time<=form.start_time))")
     expect(meetings).toContain('scheduled_start:scheduledStart,scheduled_end:scheduledEnd')
