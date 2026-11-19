@@ -5,9 +5,9 @@ export type ChatMentionCandidate = {
 }
 
 /**
- * Return only active mention candidates whose complete display-name token
- * appears in the message. A name inside an email or longer name is not a
- * mention. The database still performs the final channel-membership check.
+ * Return complete display-name mentions. Longer names take precedence when
+ * one display name is the prefix of another (for example, Alex Smith vs Alex).
+ * The database still performs the final channel-membership check.
  */
 export function extractChatMentionUserIds(
   message: string,
@@ -15,14 +15,18 @@ export function extractChatMentionUserIds(
 ): string[] {
   const messageText = message.toLowerCase()
   const mentionedUserIds = new Set<string>()
+  const matchedRanges: Array<[number, number]> = []
+  const candidates = members
+    .filter((member) => Boolean(member.user_id))
+    .map((member) => ({
+      userId: member.user_id as string,
+      label: (member.full_name || member.name).trim().toLowerCase(),
+    }))
+    .filter((member) => member.label.length > 0)
+    .sort((a, b) => b.label.length - a.label.length)
 
-  for (const member of members) {
-    if (!member.user_id) continue
-
-    const label = (member.full_name || member.name).trim().toLowerCase()
-    if (!label) continue
-
-    const mentionToken = `@${label}`
+  for (const member of candidates) {
+    const mentionToken = `@${member.label}`
     let mentionIndex = messageText.indexOf(mentionToken)
 
     while (mentionIndex >= 0) {
@@ -34,9 +38,13 @@ export function extractChatMentionUserIds(
         afterIndex === messageText.length ||
         /[\\s,!?:;]/.test(after) ||
         (after === '.' && (afterIndex + 1 === messageText.length || /\\s/.test(messageText[afterIndex + 1])))
+      const overlapsLongerMention = matchedRanges.some(
+        ([start, end]) => mentionIndex < end && afterIndex > start,
+      )
 
-      if (startsAtBoundary && endsAtBoundary) {
-        mentionedUserIds.add(member.user_id)
+      if (startsAtBoundary && endsAtBoundary && !overlapsLongerMention) {
+        mentionedUserIds.add(member.userId)
+        matchedRanges.push([mentionIndex, afterIndex])
         break
       }
 
