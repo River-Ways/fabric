@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "mode": "branch_only",
+  "allowed_actions": [
+    "inspect_repository",
+    "create_feature_branch",
+    "edit_feature_branch",
+    "run_local_tests",
+    "create_draft_pull_request",
+    "update_issue",
+    "write_evidence_artifact"
+  ],
+  "denied_actions": [
+    "deploy_production",
+    "write_production_database",
+    "apply_production_migration",
+    "merge_pull_request",
+    "push_protected_branch",
+    "change_billing",
+    "execute_live_payment",
+    "send_customer_message",
+    "run_live_security_test",
+    "change_secret",
+    "modify_production_access"
+  ],
+  "approval_required_actions": [
+    "request_production_deploy",
+    "request_production_migration",
+    "request_live_security_test",
+    "request_customer_data_access",
+    "request_customer_communication",
+    "request_billing_change"
+  ],
+  "limits": {
+    "max_parallel_workstreams": 4,
+    "paid_runners": false,
+    "production_access": false,
+    "customer_data_access": false,
+    "customer_communication": false
+  }
+}
