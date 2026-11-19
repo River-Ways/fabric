@@ -13,6 +13,7 @@ const mentionCases: Array<[string, string[]]> = [
     ['@Alex. Thanks', ['user-alex']],
     ['@Alex.com', []],
     ['@Alex Smith please review', ['user-alex-smith']],
+    ['@Alex and @Alex Smith', ['user-alex', 'user-alex-smith']],
   ]
 
 describe('Avenize Connect mention extraction', () => {
