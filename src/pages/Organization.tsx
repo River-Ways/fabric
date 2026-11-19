@@ -49,6 +49,8 @@ export default function OrganizationPage() {
   const [expandedDepts, setExpandedDepts] = useState<Set<string>>(new Set())
   const [showModal, setShowModal] = useState<'dept' | 'team' | null>(null)
   const [editingItem, setEditingItem] = useState<any>(null)
+  const [teamMemberModal, setTeamMemberModal] = useState<Team | null>(null)
+  const [directoryStaff, setDirectoryStaff] = useState<any[]>([])
 
   useEffect(() => {
     loadData()
@@ -76,10 +78,21 @@ export default function OrganizationPage() {
         .order('name')
 
       // Load staff assignments with staff details
-      const { data: assignments } = await supabase
+      const { data: assignments, error: assignmentError } = await supabase
         .from('staff_assignments')
-        .select('*, staff:staff(id, full_name, email, avatar_url)')
+        .select('*, staff:staff!inner(id, business_id, full_name, name, email, avatar_url)')
         .eq('is_active', true)
+        .eq('staff.business_id', staff.business_id)
+      if (assignmentError) throw assignmentError
+
+      const { data: directory, error: directoryError } = await supabase
+        .from('staff')
+        .select('id, full_name, name, email, avatar_url')
+        .eq('business_id', staff.business_id)
+        .eq('is_active', true)
+        .order('name')
+      if (directoryError) throw directoryError
+      setDirectoryStaff(directory ?? [])
 
       // Group staff by department and team
       const staffByDept: Record<string, any[]> = {}
@@ -96,15 +109,20 @@ export default function OrganizationPage() {
         }
       })
 
-      // Attach staff to departments
+      // Use staff_assignments as the canonical team-membership join model.
+      const teamsWithStaff = (tm || []).map(t => ({
+        ...t,
+        staff: staffByTeam[t.id] || [],
+      }))
+
       const deptsWithStaff = depts?.map(d => ({
         ...d,
         staff: staffByDept[d.id] || [],
-        teams: tm?.filter(t => t.department_id === d.id) || []
+        teams: teamsWithStaff.filter(t => t.department_id === d.id),
       })) || []
 
       setDepartments(deptsWithStaff)
-      setTeams(tm || [])
+      setTeams(teamsWithStaff)
     } catch (e) {
       console.error('Failed to load org data:', e)
     } finally {
@@ -163,6 +181,58 @@ export default function OrganizationPage() {
       loadData()
     } catch (e) {
       showToast('Failed to save team: ' + (e instanceof Error ? e.message : String(e)), 'error')
+    }
+  }
+
+  async function handleAddTeamMember(team: Team, staffId: string) {
+    if (!isAdmin || !staffId) return
+    try {
+      const { data: existing, error: lookupError } = await supabase
+        .from('staff_assignments')
+        .select('id')
+        .eq('staff_id', staffId)
+        .eq('team_id', team.id)
+        .maybeSingle()
+      if (lookupError) throw lookupError
+
+      const result = existing
+        ? await supabase.from('staff_assignments').update({
+            department_id: team.department_id || null,
+            is_active: true,
+            end_date: null,
+            start_date: new Date().toISOString().slice(0, 10),
+          }).eq('id', existing.id)
+        : await supabase.from('staff_assignments').insert({
+            staff_id: staffId,
+            department_id: team.department_id || null,
+            team_id: team.id,
+            role_in_dept: 'member',
+            start_date: new Date().toISOString().slice(0, 10),
+            is_primary: false,
+            is_active: true,
+          })
+      if (result.error) throw result.error
+      showToast('Team member added', 'success')
+      await loadData()
+    } catch (e) {
+      showToast('Failed to add team member: ' + (e instanceof Error ? e.message : String(e)), 'error')
+    }
+  }
+
+  async function handleRemoveTeamMember(team: Team, staffId: string) {
+    if (!isAdmin) return
+    try {
+      const { error } = await supabase
+        .from('staff_assignments')
+        .update({ is_active: false, end_date: new Date().toISOString().slice(0, 10) })
+        .eq('staff_id', staffId)
+        .eq('team_id', team.id)
+        .eq('is_active', true)
+      if (error) throw error
+      showToast('Team member removed', 'success')
+      await loadData()
+    } catch (e) {
+      showToast('Failed to remove team member: ' + (e instanceof Error ? e.message : String(e)), 'error')
     }
   }
 
@@ -294,6 +364,7 @@ export default function OrganizationPage() {
                 onDelete={() => handleDelete('dept', dept.id)}
                 onEditTeam={(team) => { setEditingItem(team); setShowModal('team') }}
                 onDeleteTeam={(id) => handleDelete('team', id)}
+                onManageTeamMembers={(team) => setTeamMemberModal(team)}
                 isAdmin={isAdmin}
               />
             ))}
@@ -310,6 +381,16 @@ export default function OrganizationPage() {
           onClose={() => { setShowModal(null); setEditingItem(null) }}
           colors={colors}
           departments={departments}
+        />
+      )}
+
+      {teamMemberModal && (
+        <TeamMembersModal
+          team={teamMemberModal}
+          allStaff={directoryStaff}
+          onAdd={(staffId) => handleAddTeamMember(teamMemberModal, staffId)}
+          onRemove={(staffId) => handleRemoveTeamMember(teamMemberModal, staffId)}
+          onClose={() => setTeamMemberModal(null)}
         />
       )}
 
