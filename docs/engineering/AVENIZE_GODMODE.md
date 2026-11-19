@@ -62,7 +62,9 @@ Prioritise by customer impact, severity, affected users, likelihood, recurrence,
 ## 5. Customer feedback loop
 
 - Collect feedback only through approved product/support channels.
-- Minimise personal data. Do not put message bodies, credentials, payment data or sensitive customer details into public issues, logs or model prompts.
+- Use `schemas/godmode-customer-feedback.schema.json` as the canonical metadata contract and `scripts/godmode-feedback-contract.mjs` to validate records before any future ingestion.
+- Store only redacted summaries and opaque source references in Godmode. Do not copy raw message bodies, email addresses, phone numbers, credentials, payment data or sensitive customer details into issues, logs, model prompts or portfolio artifacts.
+- Reject unknown fields. A valid contract is not permission to ingest or store data; the source system, consent basis, access policy, retention period and human owner must also be approved.
 - Group feedback into themes and affected journeys; preserve links to the authorised source record.
 - Acknowledge and triage urgent complaints. Assign a human owner for customer communication.
 - Convert recurring or high-impact themes into engineering work with measurable acceptance criteria.
@@ -139,7 +141,7 @@ Use baselines and trends; do not invent targets before measuring current perform
 1. Inventory existing GitHub workflows, the ADS Gate command centre, Strix, red-team skill, security battery, issue/PR labels and current product work registers. Reuse existing controls; do not create competing registries.
 2. Define one canonical Godmode work-item schema and status vocabulary. Link, do not duplicate, existing issues and PRs.
 3. Add a read-only portfolio/status collector for GitHub issues, PRs, checks and evidence.
-4. Add customer-feedback intake contracts with privacy minimisation and human ownership.
+4. Define and test a privacy-safe customer-feedback metadata contract. Do not connect live sources or persist customer data until source permissions, consent, retention and access controls are approved.
 5. Add policy-controlled task planning and branch-only implementation workflow.
 6. Integrate test, security, accessibility, performance and customer-journey evidence.
 7. Add independent-review and release certification gates.
@@ -166,4 +168,4 @@ The pilot is complete only when it can:
 - Link to existing product PRs and workstreams. Do not duplicate their implementation or claim draft work is complete.
 - Keep production release authority separate from development autonomy.
 
-**Initial state:** design and governance charter only. No production action is authorised by this document.
+**Initial state:** branch-only Godmode foundation. The GitHub portfolio collector and privacy-safe feedback metadata contract are implemented as proposals. No customer-source integration, customer-data persistence or production action is authorised by this document.
