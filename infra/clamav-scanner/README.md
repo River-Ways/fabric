@@ -20,7 +20,9 @@ the existing `wrangler.jsonc`, app deployment, or production resources.
   refresh is older than 12 hours; a failed refresh never silently serves clean verdicts. Runtime egress is default-deny: the Worker disables general Internet access
   and intercepts HTTP/HTTPS only for `database.clamav.net`, forwarding GET/HEAD requests
   after validating the destination. The container trusts Cloudflare's ephemeral
-  interception CA before FreshClam starts. Redirects to any other host and all non-HTTP
+  interception CA before FreshClam starts. FreshClam runs with `--no-dns`, so it does not
+  require the `current.cvd.clamav.net` TXT lookup; it checks the allowlisted mirror using
+  HTTP range requests instead. Redirects to any other host and all non-HTTP
   egress remain blocked. Initial and scheduled signature refreshes still require runtime
   verification before production certification.
 
