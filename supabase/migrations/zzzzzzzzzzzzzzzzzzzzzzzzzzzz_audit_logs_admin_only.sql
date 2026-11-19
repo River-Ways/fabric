@@ -8,6 +8,7 @@ DROP POLICY IF EXISTS "Admins can view audit logs" ON public.audit_logs;
 DROP POLICY IF EXISTS "Audit logs same business" ON public.audit_logs;
 DROP POLICY IF EXISTS "Audit view" ON public.audit_logs;
 DROP POLICY IF EXISTS "audit_logs_select_same_business" ON public.audit_logs;
+DROP POLICY IF EXISTS "audit_logs_owner_admin_read" ON public.audit_logs;
 DROP POLICY IF EXISTS "Audit insert" ON public.audit_logs;
 
 CREATE POLICY "audit_logs_owner_admin_read"
