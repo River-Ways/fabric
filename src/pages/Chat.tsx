@@ -567,6 +567,9 @@ export default function Chat() {
       showToast('Failed to send', 'error')
     } else {
       setNewMessage('')
+      if (typingStartTimerRef.current) clearTimeout(typingStartTimerRef.current)
+      if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
+      if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: false, typing_at: new Date().toISOString() })
       setReplyTo(null)
       setShowMentionPicker(false)
     }
@@ -593,7 +596,11 @@ export default function Chat() {
       objectUploaded = true
       const metadataResult = await supabase.from('message_attachments').insert({ id: objectId, business_id: staff.business_id, channel_id: selectedChannel.id, message_id: messageId, uploader_staff_id: staff.id, object_path: objectPath, file_name: file.name.slice(0,255), mime_type: file.type, size_bytes: file.size })
       if (metadataResult.error) throw metadataResult.error
-      setNewMessage(''); setReplyTo(null); await loadMessages(selectedChannel.id); showToast('File attached to the conversation.', 'success')
+      setNewMessage('');
+      if (typingStartTimerRef.current) clearTimeout(typingStartTimerRef.current)
+      if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
+      if (presenceChannelRef.current && staff.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: false, typing_at: new Date().toISOString() })
+      setReplyTo(null); await loadMessages(selectedChannel.id); showToast('File attached to the conversation.', 'success')
     } catch (error) {
       console.error('Message attachment upload failed:', error)
       if (objectUploaded) await supabase.storage.from('message-attachments').remove([objectPath])
