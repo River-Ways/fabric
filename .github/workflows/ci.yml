@@ -283,12 +283,6 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
 
-      - name: Payment E2E closeout contract
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
-
       - name: Security event isolation (own-account only)
         env:
           PGPASSWORD: postgres
@@ -335,6 +329,48 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      - name: Copilot read confidentiality
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_copilot_read_confidentiality.sql
+
+      - name: Offboard actor business scope
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_offboard_actor_business_scope.sql
+
+      - name: Beta feedback and analytics tenant isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/19_beta_feedback_analytics_tenant_scope.sql
+
+      - name: Audit log read and write boundary
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_audit_log_read_scope.sql
+
+      - name: Platform administrator identity and AAL2
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_platform_admin_aal2.sql
+
+      - name: Platform activity RPC lockdown
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_platform_activity_rpc_lockdown.sql
+
+      - name: Platform administrator role boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_platform_admin_role_boundaries.sql
+
+      # Payment verification is the final database test. Keep it after all
+      # non-payment security and tenancy tests.
+      - name: Payment E2E closeout contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
 
   edge-functions:
     name: Edge Functions Type Check
