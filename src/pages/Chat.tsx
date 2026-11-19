@@ -17,6 +17,8 @@ type Channel = {
   last_message_at: string | null
 }
 
+type MessageAttachment = { id: string; message_id: string | null; object_path: string; file_name: string; mime_type: string; size_bytes: number }
+
 type Message = {
   id: string
   channel_id: string
@@ -31,6 +33,7 @@ type Message = {
   shared_document_access?: string | null
   shared_document_expires_at?: string | null
   mentions?: string[]
+  attachments?: MessageAttachment[]
 }
 
 type Reaction = {
@@ -60,6 +63,8 @@ export default function Chat() {
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
+  const [uploadingAttachment, setUploadingAttachment] = useState(false)
+  const attachmentInputRef = useRef<HTMLInputElement>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [loading, setLoading] = useState(true)
   const [creatingChannel, setCreatingChannel] = useState(false)
