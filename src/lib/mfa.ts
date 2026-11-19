@@ -5,14 +5,12 @@
 // TOTP verification and the native `crypto.subtle` API for backup-code
 // hashing.
 //
-// Trust model: TOTP verification happens client-side against the user's own
-// `user_mfa` row (RLS = `user_id = auth.uid()`), AFTER the password step has
-// succeeded. This is a client-enforced post-auth gate: it prevents the
-// practical "stolen password → full app access" attack by blocking the SPA
-// from rendering until a valid second factor is supplied. It does NOT make
-// the underlying Supabase session invalid (a sophisticated attacker could
-// still call Supabase APIs directly) — RLS remains the data boundary. For
-// server-enforced MFA, migrate to Supabase's native MFA factors API.
+// Trust model: this is a legacy, client-only TOTP compatibility layer.
+// The secret is stored in the user's own user_mfa row, so a password-only
+// attacker with an authenticated session can read it. This layer does not
+// provide server-enforced MFA and must never authorize privileged operations.
+// Platform administrator routes use Supabase native MFA and require JWT AAL2.
+// Migrate ordinary users to native MFA before removing this legacy table.
 
 import { TOTP, Secret } from 'otpauth'
 import { supabase } from './supabase'
