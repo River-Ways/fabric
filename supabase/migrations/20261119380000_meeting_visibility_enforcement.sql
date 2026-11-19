@@ -60,6 +60,38 @@ $function$;
 REVOKE ALL ON FUNCTION public.can_access_meeting(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_access_meeting(UUID) TO authenticated;
 
+
+-- Sensitive material remains host/participant-only when metadata is business-visible.
+CREATE OR REPLACE FUNCTION public.can_access_meeting_material(p_meeting_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+DECLARE
+  v_meeting RECORD;
+  v_staff_id UUID;
+BEGIN
+  IF auth.uid() IS NULL OR p_meeting_id IS NULL THEN RETURN FALSE; END IF;
+  SELECT m.id, m.business_id, m.staff_id, COALESCE(m.visibility, 'business') AS visibility
+    INTO v_meeting FROM public.meetings m WHERE m.id = p_meeting_id;
+  IF v_meeting.id IS NULL THEN RETURN FALSE; END IF;
+  SELECT s.id INTO v_staff_id FROM public.get_current_staff() s
+  WHERE s.business_id = v_meeting.business_id LIMIT 1;
+  IF v_staff_id IS NULL THEN RETURN FALSE; END IF;
+  IF v_staff_id = v_meeting.staff_id THEN RETURN TRUE; END IF;
+  IF v_meeting.visibility = 'private' THEN RETURN FALSE; END IF;
+  RETURN EXISTS (
+    SELECT 1 FROM public.meeting_participants mp
+    WHERE mp.meeting_id = p_meeting_id AND mp.staff_id = v_staff_id
+      AND mp.status IN ('invited','joined','left','disconnected')
+  );
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.can_access_meeting_material(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_access_meeting_material(UUID) TO authenticated;
+
 DROP POLICY IF EXISTS "Business members can view meetings" ON public.meetings;
 CREATE POLICY "Business members can view meetings" ON public.meetings
 FOR SELECT TO authenticated
@@ -92,17 +124,17 @@ USING (
 DROP POLICY IF EXISTS meeting_participant_events_host_or_participant_read ON public.meeting_participant_events;
 CREATE POLICY meeting_participant_events_host_or_participant_read ON public.meeting_participant_events
 FOR SELECT TO authenticated
-USING (public.can_access_meeting(meeting_id));
+USING (public.can_access_meeting_material(meeting_id));
 
 DROP POLICY IF EXISTS meeting_media_host_or_participant_read ON public.meeting_media;
 CREATE POLICY meeting_media_host_or_participant_read ON public.meeting_media
 FOR SELECT TO authenticated
-USING (public.can_access_meeting(meeting_id));
+USING (public.can_access_meeting_material(meeting_id));
 
 DROP POLICY IF EXISTS meeting_transcripts_host_or_participant_read ON public.meeting_transcripts;
 CREATE POLICY meeting_transcripts_host_or_participant_read ON public.meeting_transcripts
 FOR SELECT TO authenticated
-USING (public.can_access_meeting(meeting_id));
+USING (public.can_access_meeting_material(meeting_id));
 
 DROP POLICY IF EXISTS transcript_segments_host_or_participant_read ON public.transcript_segments;
 CREATE POLICY transcript_segments_host_or_participant_read ON public.transcript_segments
@@ -110,13 +142,13 @@ FOR SELECT TO authenticated
 USING (EXISTS (
   SELECT 1 FROM public.meeting_transcripts t
   WHERE t.id = transcript_segments.transcript_id
-    AND public.can_access_meeting(t.meeting_id)
+    AND public.can_access_meeting_material(t.meeting_id)
 ));
 
 DROP POLICY IF EXISTS meeting_summaries_host_or_participant_read ON public.meeting_summaries;
 CREATE POLICY meeting_summaries_host_or_participant_read ON public.meeting_summaries
 FOR SELECT TO authenticated
-USING (public.can_access_meeting(meeting_id));
+USING (public.can_access_meeting_material(meeting_id));
 
 DROP POLICY IF EXISTS "meeting_recordings_participant_read" ON storage.objects;
 CREATE POLICY "meeting_recordings_participant_read" ON storage.objects
@@ -128,7 +160,7 @@ USING (
       SELECT 1 FROM public.meeting_media mm
       WHERE mm.storage_path = name
         AND mm.meeting_id::TEXT = split_part(name, '/', 2)
-        AND public.can_access_meeting(mm.meeting_id)
+        AND public.can_access_meeting_material(mm.meeting_id)
     )
     OR EXISTS (
       SELECT 1 FROM public.meeting_captures c
@@ -152,7 +184,7 @@ WITH CHECK (
       SELECT 1 FROM public.meeting_media mm
       WHERE mm.storage_path = name
         AND mm.meeting_id::TEXT = split_part(name, '/', 2)
-        AND public.can_access_meeting(mm.meeting_id)
+        AND public.can_access_meeting_material(mm.meeting_id)
     )
     OR EXISTS (
       SELECT 1 FROM public.meeting_captures c
