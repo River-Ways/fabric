@@ -21,6 +21,14 @@ describe('Calendar meeting participants', () => {
     expect(calendar).toContain("item?.staff_id")
   })
 
+  it('uses local calendar dates and converts local wall time to an explicit instant', () => {
+    expect(calendar).toContain('function localDateInput(date: Date)')
+    expect(calendar).toContain('function localDateTimeToIso(date: string, time: string)')
+    expect(calendar).toContain('setStartDate(localDateInput(d))')
+    expect(calendar).toContain('new Date(`${date}T${time}`).toISOString()')
+    expect(calendar).not.toContain("d.toISOString().split('T')[0]")
+  })
+
   it('rejects invalid time ranges and surfaces calendar RPC errors', () => {
     expect(calendar).toContain("endTime <= startTime")
     expect(calendar).toContain('if (eventsError) throw eventsError')
