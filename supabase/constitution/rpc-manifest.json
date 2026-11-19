@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 634
+    "functions": 635
   },
   "functions": [
     {
@@ -4060,6 +4060,13 @@
       "defined_in": "20261119270000_team_department_channels.sql",
       "frontend_referenced": false,
       "name": "sync_staff_assignment_org_channels",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119270000_team_department_channels.sql",
+      "frontend_referenced": false,
+      "name": "sync_staff_org_channel_memberships",
       "security_sensitive": true,
       "signature": ""
     },
