@@ -34,6 +34,7 @@ describe('public pricing currency and billing controls', () => {
     expect(script).toContain("Math.round(yearly / 12)")
     expect(script).toContain("' + 7.5% VAT'")
     expect(script).toContain('Paddle handles localized tax where applicable.')
+    expect(script).toContain('https://app.avenize.com/pricing?currency=')
     expect(script).toContain("button.setAttribute('aria-pressed'")
   })
 
