@@ -900,6 +900,39 @@ DELETE FROM public.staff_assignments
  WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
    AND team_id = 'd0000000-0000-0000-0000-000000000002';
 
+
+-- TEST GROUP 30: future or expired lead assignments cannot authorize channel creation.
+RESET ROLE;
+INSERT INTO public.staff_assignments
+  (staff_id, team_id, role_in_dept, start_date, end_date, is_primary, is_active)
+VALUES
+  ('aa000000-0000-0000-0000-000000000003',
+   'd0000000-0000-0000-0000-000000000002',
+   'lead', CURRENT_DATE + 1, NULL, false, true)
+ON CONFLICT DO NOTHING;
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_denied(
+  'SELECT public.create_team_channel(''d0000000-0000-0000-0000-000000000002'')',
+  'A future team-lead assignment cannot authorize channel creation');
+RESET ROLE;
+
+UPDATE public.staff_assignments
+   SET start_date = CURRENT_DATE - 10, end_date = CURRENT_DATE - 1
+ WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
+   AND team_id = 'd0000000-0000-0000-0000-000000000002';
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_denied(
+  'SELECT public.create_team_channel(''d0000000-0000-0000-0000-000000000002'')',
+  'An expired team-lead assignment cannot authorize channel creation');
+RESET ROLE;
+
+DELETE FROM public.staff_assignments
+ WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
+   AND team_id = 'd0000000-0000-0000-0000-000000000002';
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
