@@ -158,7 +158,8 @@ BEGIN
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000021', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000022', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
     ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000023', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
-    ('message-attachments', 'c0000000-0000-0000-0000-00000000000d/bb000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000024', '22222222-2222-2222-2222-222222222222', '{"mimetype":"application/pdf","size":1024}'::jsonb)
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000d/bb000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000024', '22222222-2222-2222-2222-222222222222', '{"mimetype":"application/pdf","size":1024}'::jsonb),
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000b/aa000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000025', '11111111-1111-1111-1111-111111111111', '{"mimetype":"application/pdf","size":1024}'::jsonb)
   ON CONFLICT (bucket_id, name) DO NOTHING;
 END $fixture$;
 
@@ -570,6 +571,43 @@ SET LOCAL ROLE authenticated;
 SELECT tests.assert_denied(
   'DELETE FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000024''',
   'A staff member cannot delete a private Storage object from another business');
+
+RESET ROLE;
+
+-- TEST GROUP 22: private Storage object SELECT and INSERT policies enforce channel and uploader scope.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000021''',
+  ARRAY['1'], 'A channel member can read a private attachment object in an accessible channel');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000025''',
+  ARRAY['0'], 'A non-member cannot read a private attachment object in another private channel');
+
+SELECT tests.assert_allowed(
+  'INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+   VALUES (''message-attachments'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000026'', ''33333333-3333-3333-3333-333333333333'', ''{"mimetype":"application/pdf","size":1024}''::jsonb)',
+  'A channel member can upload an object under their own staff path');
+
+SELECT tests.assert_denied(
+  'INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+   VALUES (''message-attachments'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000004/eeeeeeee-0000-0000-0000-000000000027'', ''33333333-3333-3333-3333-333333333333'', ''{"mimetype":"application/pdf","size":1024}''::jsonb)',
+  'A channel member cannot upload an object under another staff member path');
+
+SELECT tests.assert_denied(
+  'INSERT INTO storage.objects (bucket_id, name, owner_id, metadata)
+   VALUES (''message-attachments'', ''c0000000-0000-0000-0000-00000000000d/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000028'', ''33333333-3333-3333-3333-333333333333'', ''{"mimetype":"application/pdf","size":1024}''::jsonb)',
+  'A channel member cannot upload an object into another business channel');
+
+RESET ROLE;
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000025''',
+  ARRAY['1'], 'A private-channel member can read its private attachment object');
 
 RESET ROLE;
 
