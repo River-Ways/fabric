@@ -255,4 +255,5 @@ Legal now supports changing or clearing the optional CRM contact on an existing 
 - Added a final-order migration, `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_intelligence_rpc_acl_search_path.sql`. It does not redefine function bodies. It pins the search path, revokes EXECUTE from PUBLIC and anon, and grants authenticated/service_role access for 11 tenant-guarded Intelligence RPCs.
 - The final migration asserts that every target function exists, anon cannot execute it, authenticated can execute it, and the pinned search path is present.
 - Extended `tests/database/04_rls_attack_suite.sql` with cross-business denial and same-business positive controls for all 11 RPCs, plus anonymous EXECUTE checks.
-- Source readback confirms the migration and assertions. PostgreSQL replay and the SQL attack suite have NOT been run. No database changes have been applied.
+- Source readback confirms the final-order migration and all 11 RPC test cases. The Business A positive control uses the seeded staff row ID (not the auth user ID). PostgreSQL replay and the SQL attack suite have NOT been run. No database changes have been applied.
+- Latest branch head at this documentation update: `834cd7a5e5b259fec21953472380014403c8c72e` (120 commits ahead, 0 behind; 25 changed files).
