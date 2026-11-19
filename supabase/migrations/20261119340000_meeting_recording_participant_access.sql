@@ -190,6 +190,7 @@ DROP POLICY IF EXISTS "meeting_recordings_business_write" ON storage.objects;
 DROP POLICY IF EXISTS "meeting_recordings_business_update" ON storage.objects;
 DROP POLICY IF EXISTS "meeting_recordings_business_delete" ON storage.objects;
 
+DROP POLICY IF EXISTS "meeting_recordings_participant_read" ON storage.objects;
 CREATE POLICY "meeting_recordings_participant_read" ON storage.objects
 FOR SELECT TO authenticated
 USING (
@@ -229,6 +230,7 @@ USING (
   )
 );
 
+DROP POLICY IF EXISTS "meeting_recordings_participant_insert" ON storage.objects;
 CREATE POLICY "meeting_recordings_participant_insert" ON storage.objects
 FOR INSERT TO authenticated
 WITH CHECK (
@@ -262,6 +264,7 @@ WITH CHECK (
   )
 );
 
+DROP POLICY IF EXISTS "meeting_recordings_host_update" ON storage.objects;
 CREATE POLICY "meeting_recordings_host_update" ON storage.objects
 FOR UPDATE TO authenticated
 USING (
@@ -281,6 +284,7 @@ WITH CHECK (
   )
 );
 
+DROP POLICY IF EXISTS "meeting_recordings_host_delete" ON storage.objects;
 CREATE POLICY "meeting_recordings_host_delete" ON storage.objects
 FOR DELETE TO authenticated
 USING (
