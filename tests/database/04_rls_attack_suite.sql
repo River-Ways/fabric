@@ -493,6 +493,7 @@ DECLARE
   v_hard_denied BOOLEAN := false;
   v_soft        jsonb;
   v_ok          BOOLEAN;
+  v_rpc         TEXT;
 BEGIN
   PERFORM set_config('request.jwt.claims',
     json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
@@ -518,7 +519,6 @@ BEGIN
 
   -- Canonical Intelligence Hub SECURITY DEFINER RPCs must reject
   -- cross-business callers and preserve same-business access.
-  DECLARE v_rpc TEXT;
   BEGIN
     FOREACH v_rpc IN ARRAY ARRAY[
       'capacity_intelligence',
