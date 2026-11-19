@@ -167,7 +167,6 @@ BEGIN
       $f$ LANGUAGE plpgsql SECURITY DEFINER;
       DROP TRIGGER IF EXISTS evt_staff_joined ON staff;
       DROP TRIGGER IF EXISTS evt_staff_exited ON staff;
-      DROP TRIGGER IF EXISTS evt_staff_joined ON staff;
       CREATE TRIGGER evt_staff_joined AFTER INSERT ON staff
         FOR EACH ROW EXECUTE FUNCTION emit_staff_event();
       CREATE TRIGGER evt_staff_exited AFTER UPDATE OF status ON staff
@@ -188,6 +187,7 @@ BEGIN
         RETURN NEW;
       END;
       $f$ LANGUAGE plpgsql SECURITY DEFINER;
+      DROP TRIGGER IF EXISTS evt_staff_joined ON staff;
       CREATE TRIGGER evt_staff_joined AFTER INSERT ON staff
         FOR EACH ROW EXECUTE FUNCTION emit_staff_joined();
     $fn$;
