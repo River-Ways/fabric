@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 627
+    "functions": 628
   },
   "functions": [
     {
@@ -1400,6 +1400,13 @@
       "defined_in": "20260819090000_discovery_intelligence.sql",
       "frontend_referenced": false,
       "name": "enforce_content_quality_gate",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119150000_message_thread_integrity.sql",
+      "frontend_referenced": false,
+      "name": "enforce_message_thread_integrity",
       "security_sensitive": true,
       "signature": ""
     },
