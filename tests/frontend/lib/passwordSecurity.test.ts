@@ -28,6 +28,22 @@ describe('password security / HIBP k-anonymity contract', () => {
       'Add-Padding': 'true',
     })
     expect(fetchMock.mock.calls[0][1].cache).toBe('no-store')
+    expect(fetchMock.mock.calls[0][1].credentials).toBe('omit')
+    expect(fetchMock.mock.calls[0][1].referrerPolicy).toBe('no-referrer')
+  })
+
+  it('fails closed when the screening response contains a malformed matching count', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => '1E4C9B93F3F0682250B6CF8331B7EE68FD8:not-a-count',
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(checkPasswordCompromised('password')).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
   })
 
   it('fails closed when the password screening service is unavailable', async () => {
