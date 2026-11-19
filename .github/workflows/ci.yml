@@ -270,6 +270,16 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_quote_portal_contract.sql
 
+      - name: Platform error ingest scope and rate limit
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
+
+      - name: Passkey trusted IP rate-limit RPC regression
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
+
       - name: Signature token expiry state guard
         env:
           PGPASSWORD: postgres
