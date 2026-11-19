@@ -16,7 +16,8 @@ AS $function$
 DECLARE
   v_business_id uuid;
   v_department_id uuid;
-  v_actor_count integer;
+  v_organization_id uuid;
+  v_actor_authorized boolean;
   v_staff_id uuid;
   v_requested_ids uuid[];
   v_assignment_id uuid;
@@ -26,26 +27,39 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING errcode = '42501';
   END IF;
 
-  SELECT t.business_id, t.department_id
-    INTO v_business_id, v_department_id
+  SELECT t.business_id, t.department_id, b.organization_id
+    INTO v_business_id, v_department_id, v_organization_id
   FROM public.teams t
+  JOIN public.businesses b ON b.id = t.business_id
   WHERE t.id = p_team_id
     AND t.is_active IS TRUE
-  FOR UPDATE;
+  FOR UPDATE OF t;
 
   IF v_business_id IS NULL THEN
     RAISE EXCEPTION 'Team not found' USING errcode = 'P0002';
   END IF;
 
-  SELECT count(*) INTO v_actor_count
-  FROM public.staff s
-  WHERE s.user_id = auth.uid()
-    AND s.business_id = v_business_id
-    AND COALESCE(s.active, true)
-    AND COALESCE(s.is_active, true)
-    AND s.role IN ('owner', 'admin');
+  SELECT
+    EXISTS (
+      SELECT 1
+      FROM public.staff s
+      WHERE s.user_id = auth.uid()
+        AND s.business_id = v_business_id
+        AND COALESCE(s.active, true)
+        AND COALESCE(s.is_active, true)
+        AND s.role IN ('owner', 'admin')
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.organization_memberships om
+      WHERE om.organization_id = v_organization_id
+        AND om.user_id = auth.uid()
+        AND om.is_active IS TRUE
+        AND om.role IN ('group_owner', 'group_admin')
+    )
+  INTO v_actor_authorized;
 
-  IF v_actor_count <> 1 THEN
+  IF NOT v_actor_authorized THEN
     RAISE EXCEPTION 'Team membership administration is not authorized' USING errcode = '42501';
   END IF;
 
