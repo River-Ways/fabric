@@ -223,19 +223,32 @@ SELECT tests.assert_results_eq(
   ARRAY['1'], 'Manager dispatch notifies the assigned staff member');
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+DO $
+BEGIN
+  BEGIN
+    UPDATE public.handoffs SET status = 'declined'
+     WHERE business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+       AND context = 'dispatched by manager';
+    RAISE EXCEPTION 'TEST FAIL: decline without a reason should be rejected';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('TEST FAIL' IN SQLERRM) > 0 THEN RAISE; END IF;
+    RAISE NOTICE 'ok: decline without a reason is rejected';
+  END;
+END $;
 SELECT tests.assert_allowed(
-  'UPDATE public.handoffs SET status = ''declined''
+  'UPDATE public.handoffs
+      SET status = ''declined'', decline_reason = ''Missing required delivery evidence.''
     WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
       AND context = ''dispatched by manager''',
-  'Recipient can decline a handoff');
+  'Recipient can decline a handoff with a reason');
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.notifications
     WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
       AND staff_id = ''aa000000-0000-0000-0000-000000000002''
-      AND type = ''handoff_declined'' AND message = ''dispatched by manager''',
-  ARRAY['1'], 'Declining a handoff notifies its sender');
+      AND type = ''handoff_declined'' AND message LIKE ''dispatched by manager — Reason: Missing required delivery evidence.%''',
+  ARRAY['1'], 'Declining a handoff sends the reason to its sender');
 SET LOCAL ROLE authenticated;
 
 -- TEST GROUP 5: illegal status transitions are rejected.
