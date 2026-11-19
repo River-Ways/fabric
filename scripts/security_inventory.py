@@ -36,9 +36,8 @@ PUBLIC_BY_DESIGN = {
 # JWT inspection, or occurrence of the word "token" is not proof of
 # authorization. Token-only public contracts are allowlisted by exact RPC name.
 GUARD_PATTERNS = [
-    r'get_current_staff\s*\(',
-    r'is_platform_admin\s*\(',
     r'(?:user_id|owner_id|created_by|staff_id)\s*=\s*auth\.uid\s*\(\)',
+    r'auth\.uid\s*\(\)\s*=\s*(?:user_id|owner_id|created_by|staff_id)',
 ]
 
 def split_functions(sql):
@@ -65,7 +64,13 @@ def split_functions(sql):
 
 def classify(f):
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
-    guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
+    membership_helper = bool(
+        re.search(r'get_current_staff\s*\(', f['body'], re.IGNORECASE)
+        and re.search(r'(?:business_id|p_business_id)\s*=\s*(?:p_business_id|business_id)', f['body'], re.IGNORECASE)
+    )
+    guarded = membership_helper or any(
+        re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS
+    )
     has_bizid = 'business_id' in f['params'].lower()
     sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
     public_ok = f['name'] in PUBLIC_BY_DESIGN
