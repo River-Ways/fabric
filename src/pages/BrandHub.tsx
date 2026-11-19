@@ -165,7 +165,11 @@ export default function BrandHub() {
       brand_guidelines: brandGuidelines.trim() || null,
       messaging_pillars: pillars,
     })
-    await saveBranding()
+    const saved = await saveBranding()
+    if (!saved) {
+      showToast('Brand guidelines could not be saved. Check your permissions and try again.', 'error')
+      return
+    }
     showToast('Brand guidelines saved', 'success')
   }
 
