@@ -537,6 +537,59 @@ REVOKE ALL ON FUNCTION public.send_meeting_chat(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.send_meeting_chat(UUID, TEXT) TO authenticated;
 
 
+
+-- The separate meeting-captures bucket also uses the meeting visibility boundary.
+DROP POLICY IF EXISTS meeting_capture_objects_select ON storage.objects;
+CREATE POLICY meeting_capture_objects_select ON storage.objects
+FOR SELECT TO authenticated
+USING (
+  bucket_id='meeting-captures'
+  AND name ~ '^[0-9a-fA-F-]{36}/'
+  AND EXISTS (
+    SELECT 1 FROM public.meeting_captures mc
+    WHERE mc.storage_path = name
+      AND mc.meeting_id::TEXT = split_part(name, '/', 1)
+      AND (
+        mc.staff_id IN (SELECT s.id FROM public.get_current_staff() s WHERE s.business_id = mc.business_id)
+        OR EXISTS (SELECT 1 FROM public.get_current_staff() s
+          WHERE s.business_id = mc.business_id AND s.role IN ('owner','admin'))
+        OR public.can_access_meeting_material(mc.meeting_id)
+      )
+  )
+);
+
+DROP POLICY IF EXISTS meeting_capture_objects_insert ON storage.objects;
+CREATE POLICY meeting_capture_objects_insert ON storage.objects
+FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id='meeting-captures'
+  AND name ~ '^[0-9a-fA-F-]{36}/'
+  AND EXISTS (
+    SELECT 1 FROM public.meeting_captures mc
+    WHERE mc.storage_path = name
+      AND mc.meeting_id::TEXT = split_part(name, '/', 1)
+      AND mc.staff_id IN (SELECT s.id FROM public.get_current_staff() s WHERE s.business_id = mc.business_id)
+  )
+);
+
+DROP POLICY IF EXISTS meeting_capture_objects_delete ON storage.objects;
+CREATE POLICY meeting_capture_objects_delete ON storage.objects
+FOR DELETE TO authenticated
+USING (
+  bucket_id='meeting-captures'
+  AND name ~ '^[0-9a-fA-F-]{36}/'
+  AND EXISTS (
+    SELECT 1 FROM public.meeting_captures mc
+    WHERE mc.storage_path = name
+      AND mc.meeting_id::TEXT = split_part(name, '/', 1)
+      AND (
+        mc.staff_id IN (SELECT s.id FROM public.get_current_staff() s WHERE s.business_id = mc.business_id)
+        OR EXISTS (SELECT 1 FROM public.get_current_staff() s
+          WHERE s.business_id = mc.business_id AND s.role IN ('owner','admin'))
+      )
+  )
+);
+
 -- Realtime signaling and presence must obey the same visibility boundary.
 DO $realtime$
 BEGIN
