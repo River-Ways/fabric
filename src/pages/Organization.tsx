@@ -76,7 +76,7 @@ export default function OrganizationPage() {
         .from('departments')
         .select('*')
         .eq('business_id', businessId)
-        .eq('is_active', true)
+        .or('is_active.is.null,is_active.eq.true')
         .order('name')
       if (deptsError) throw deptsError
 
@@ -85,7 +85,7 @@ export default function OrganizationPage() {
         .from('teams')
         .select('*')
         .eq('business_id', businessId)
-        .eq('is_active', true)
+        .or('is_active.is.null,is_active.eq.true')
         .order('name')
       if (teamsError) throw teamsError
 
@@ -94,7 +94,7 @@ export default function OrganizationPage() {
         .from('staff_assignments')
         .select('*, staff:staff(id, full_name, email, avatar_url)')
         .eq('business_id', businessId)
-        .eq('is_active', true)
+        .or('is_active.is.null,is_active.eq.true')
       if (assignmentsError) throw assignmentsError
 
       const { data: staffRows, error: staffRowsError } = await supabase
