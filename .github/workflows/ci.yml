@@ -246,6 +246,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM businesses; SELECT count(*) AS staff FROM staff; SELECT count(*) AS migrations FROM supabase_migrations.schema_migrations;"
+
+      # This suite covers the internal collaboration surface: channel RLS,
+      # threads, private groups, mentions, task conversion, announcements,
+      # attachment metadata, private Storage object policies, attachment manifest/object consistency and Realtime policy guards.
+      - name: Channel messaging and collaboration authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/28_channel_messaging_authorization.sql
       - name: RLS attack suite (cross-tenant isolation)
         env:
           PGPASSWORD: postgres

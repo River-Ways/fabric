@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 350
   },
   "policies": [
     {
@@ -477,6 +477,31 @@
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
       "policy": "capture_attachments_update",
       "table": "capture_attachments"
+    },
+    {
+      "defined_in": "20261119210000_channel_message_pins.sql",
+      "policy": "channel_message_pins_delete",
+      "table": "channel_message_pins"
+    },
+    {
+      "defined_in": "20261119210000_channel_message_pins.sql",
+      "policy": "channel_message_pins_insert",
+      "table": "channel_message_pins"
+    },
+    {
+      "defined_in": "20261119210000_channel_message_pins.sql",
+      "policy": "channel_message_pins_select",
+      "table": "channel_message_pins"
+    },
+    {
+      "defined_in": "20261119160000_channel_read_state_authorization.sql",
+      "policy": "channel_reads_manage_own",
+      "table": "channel_reads"
+    },
+    {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "policy": "channels_create",
+      "table": "channels"
     },
     {
       "defined_in": "20260927051301_live_chat_management_boundary.sql",
@@ -1104,6 +1129,26 @@
       "table": "meetings"
     },
     {
+      "table": "message_attachments",
+      "policy": "message_attachments_delete",
+      "defined_in": "20261119221000_message_attachment_moderator_cleanup.sql"
+    },
+    {
+      "table": "message_attachments",
+      "policy": "message_attachments_insert",
+      "defined_in": "20261119240000_message_attachment_object_identity.sql"
+    },
+    {
+      "table": "message_attachments",
+      "policy": "message_attachments_select",
+      "defined_in": "20261119200000_secure_message_attachments.sql"
+    },
+    {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "policy": "messages_insert",
+      "table": "messages"
+    },
+    {
       "defined_in": "086_metric_registry_and_engine.sql",
       "policy": "metric_definitions_read",
       "table": "metric_definitions"
@@ -1504,6 +1549,16 @@
       "table": "sla_trackers"
     },
     {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "policy": "staff_offboarding_cases_business",
+      "table": "staff_offboarding_cases"
+    },
+    {
+      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
+      "policy": "staff_offboarding_items_business",
+      "table": "staff_offboarding_items"
+    },
+    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "staff_member_read",
       "table": "staff"
@@ -1517,16 +1572,6 @@
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "staff_self_update",
       "table": "staff"
-    },
-    {
-      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
-      "policy": "staff_offboarding_cases_business",
-      "table": "staff_offboarding_cases"
-    },
-    {
-      "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
-      "policy": "staff_offboarding_items_business",
-      "table": "staff_offboarding_items"
     },
     {
       "defined_in": "20260822135000_brand_assets_bucket.sql",

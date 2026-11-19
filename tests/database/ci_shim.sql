@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS auth.users (
 -- storage schema stub (for storage.buckets + storage.objects policies)
 -- ------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS storage;
+GRANT USAGE ON SCHEMA storage TO authenticated;
 CREATE TABLE IF NOT EXISTS storage.buckets (
   id TEXT PRIMARY KEY,
   name TEXT,
@@ -133,12 +134,21 @@ CREATE TABLE IF NOT EXISTS storage.objects (
   bucket_id TEXT REFERENCES storage.buckets(id),
   name TEXT,
   owner UUID,
+  owner_id TEXT,
   -- Supabase's storage.objects carries uploader metadata (mimetype, size).
   -- Policies that bound uploads by type/size read these keys, so the shim must
   -- expose them or those policies fail to create on a bare Postgres.
   metadata JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Match the Supabase Storage object identity and authorization contract.
+-- The collaboration RLS suite seeds objects with ON CONFLICT (bucket_id, name).
+ALTER TABLE storage.objects ADD COLUMN IF NOT EXISTS owner_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS storage_objects_bucket_name_idx
+  ON storage.objects(bucket_id, name);
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated;
 
 -- ------------------------------------------------------------------
 -- supabase_migrations stub (108's db_schema_version reads it)

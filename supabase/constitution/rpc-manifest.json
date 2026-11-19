@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 622
+    "functions": 628
   },
   "functions": [
     {
@@ -203,6 +203,13 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "frontend_referenced": false,
       "name": "audit_signature_event",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "frontend_referenced": false,
+      "name": "auto_join_announcement_channel",
       "security_sensitive": true,
       "signature": ""
     },
@@ -970,6 +977,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261119153000_private_group_channels.sql",
+      "frontend_referenced": true,
+      "name": "create_private_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260928230100_project_templates_closeout.sql",
       "frontend_referenced": true,
       "name": "create_project_from_template",
@@ -1022,6 +1036,13 @@
       "defined_in": "20260914170621_security_harden_invite_and_subsidiary_authorization_v1.sql",
       "frontend_referenced": true,
       "name": "create_subsidiary",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119180000_message_to_task.sql",
+      "frontend_referenced": true,
+      "name": "create_task_from_message",
       "security_sensitive": true,
       "signature": ""
     },
@@ -1379,6 +1400,13 @@
       "defined_in": "20260819090000_discovery_intelligence.sql",
       "frontend_referenced": false,
       "name": "enforce_content_quality_gate",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119150000_message_thread_integrity.sql",
+      "frontend_referenced": false,
+      "name": "enforce_message_thread_integrity",
       "security_sensitive": true,
       "signature": ""
     },
@@ -2580,6 +2608,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "frontend_referenced": false,
+      "name": "notify_message_mentions",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260822120000_governance_layer.sql",
       "frontend_referenced": true,
       "name": "objective_cascade_tree",
@@ -3549,6 +3584,13 @@
       "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
       "frontend_referenced": false,
       "name": "sanitize_comment_mentions",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "frontend_referenced": false,
+      "name": "sanitize_message_mentions",
       "security_sensitive": true,
       "signature": ""
     },

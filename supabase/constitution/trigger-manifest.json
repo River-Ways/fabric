@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 249
+    "triggers": 255
   },
   "triggers": [
     {
@@ -227,6 +227,11 @@
       "defined_in": "005_chat.sql",
       "table": "channels",
       "trigger": "channels_updated_at"
+    },
+    {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "table": "channels",
+      "trigger": "trg_auto_join_announcement_channel"
     },
     {
       "defined_in": "046_missing_table_backfill.sql",
@@ -677,6 +682,31 @@
       "defined_in": "20260820210000_native_meetings.sql",
       "table": "meetings",
       "trigger": "trg_set_avenize_meeting_room"
+    },
+    {
+      "table": "message_attachments",
+      "trigger": "trg_enforce_message_attachment_link",
+      "defined_in": "20261119200000_secure_message_attachments.sql"
+    },
+    {
+      "table": "message_attachments",
+      "trigger": "trg_prevent_message_attachment_manifest_orphan",
+      "defined_in": "20261119260000_message_attachment_manifest_storage_guard.sql"
+    },
+    {
+      "defined_in": "20261119150000_message_thread_integrity.sql",
+      "table": "messages",
+      "trigger": "messages_thread_integrity"
+    },
+    {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "table": "messages",
+      "trigger": "trg_notify_message_mentions"
+    },
+    {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "table": "messages",
+      "trigger": "trg_sanitize_message_mentions"
     },
     {
       "defined_in": "086_metric_registry_and_engine.sql",
