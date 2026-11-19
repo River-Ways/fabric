@@ -72,7 +72,7 @@ A route, table, migration, RPC, or document is not proof of a working lifecycle.
 - The Automations workspace reads the existing `automation_health_with_dlq(p_business_id)` RPC for the active business.
 - The panel reports failed runs, recovered runs, dead-lettered runs, average retries to successful recovery, and the existing dead-letter queue details for operator review.
 - The RPC checks membership through `get_current_staff()` and joins run records to automations filtered by the requested `business_id`. The client does not replace this server-side authorization with a client-only filter.
-- The panel clears prior reliability data while the active business reloads. It shows a distinct unavailable or unauthorized state. It does not carry forward the previous business's reliability data.
+- The client clears automation cards, run history, selected staff, and reliability data before loading a new active business. It shows a distinct unavailable or unauthorized reliability state. It does not carry forward the previous business's automation data.
 - Focused component tests cover populated results, an empty dead-letter queue, service failure, and unauthorized access.
 - These are operational reliability signals. They are not measures of employee productivity, time saved, cost saved, or revenue leverage. Those measures remain unimplemented until supported by governed before/after evidence.
 - The Executive Cockpit's Leverage principle now links directly to the Automations workspace and states the distinction between execution reliability and measured productivity.
