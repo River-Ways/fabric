@@ -221,6 +221,7 @@ if [ "$WITH_DB" = "1" ]; then
         48_platform_admin_role_boundaries
         49_manual_time_entry_identity
         50_signature_signer_privacy
+        51_billing_read_active_membership
         24_sso_provider_lookup_return
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
