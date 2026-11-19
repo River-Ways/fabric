@@ -144,11 +144,15 @@ function Card({ tier, yearly, currency }: { tier: PricingTier; yearly: boolean; 
 export default function Pricing() {
   const [params, setParams] = useSearchParams()
   const [tiers, setTiers] = useState(FALLBACK)
-  const [yearly, setYearly] = useState(params.get('billing') !== 'monthly')
+  const [yearly, setYearly] = useState(params.get('billing') === 'yearly')
   const [open, setOpen] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
   const currency: 'NGN' | 'USD' = params.get('currency') === 'USD' ? 'USD' : 'NGN'
+
+  useEffect(() => {
+    setYearly(params.get('billing') === 'yearly')
+  }, [params])
 
   useEffect(() => {
     captureAttribution(); trackPageView(); trackViewContent('pricing')
