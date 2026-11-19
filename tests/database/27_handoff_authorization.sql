@@ -136,6 +136,19 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
+-- Linked-record validation must not depend on the caller's SELECT RLS.
+DO $linked_record_guard_security$
+DECLARE
+  v_is_definer BOOLEAN;
+BEGIN
+  SELECT prosecdef INTO v_is_definer
+  FROM pg_proc
+  WHERE oid = 'public.guard_handoff_linked_record()'::regprocedure;
+  IF v_is_definer IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: linked-record guard is not SECURITY DEFINER';
+  END IF;
+END $linked_record_guard_security$;
+
 -- Linked records must exist in the same business.
 DO $linked_record_guard$
 BEGIN
