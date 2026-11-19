@@ -207,6 +207,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "frontend_referenced": false,
+      "name": "auto_join_announcement_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260101000013_automation_health_and_scheduled.sql",
       "frontend_referenced": true,
       "name": "automation_health",
@@ -886,27 +893,6 @@
       "signature": ""
     },
     {
-      "defined_in": "20261119153000_private_group_channels.sql",
-      "frontend_referenced": true,
-      "name": "create_private_channel",
-      "security_sensitive": true,
-      "signature": ""
-    },
-    {
-      "defined_in": "20261119180000_message_to_task.sql",
-      "frontend_referenced": true,
-      "name": "create_task_from_message",
-      "security_sensitive": true,
-      "signature": ""
-    },
-    {
-      "defined_in": "20261119190000_announcement_channels.sql",
-      "frontend_referenced": false,
-      "name": "auto_join_announcement_channel",
-      "security_sensitive": true,
-      "signature": ""
-    },
-    {
       "defined_in": "20260914170702_security_harden_task_requisition_assignment_boundaries_v1.sql",
       "frontend_referenced": true,
       "name": "create_field_visit",
@@ -991,6 +977,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261119153000_private_group_channels.sql",
+      "frontend_referenced": true,
+      "name": "create_private_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260928230100_project_templates_closeout.sql",
       "frontend_referenced": true,
       "name": "create_project_from_template",
@@ -1043,6 +1036,13 @@
       "defined_in": "20260914170621_security_harden_invite_and_subsidiary_authorization_v1.sql",
       "frontend_referenced": true,
       "name": "create_subsidiary",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119180000_message_to_task.sql",
+      "frontend_referenced": true,
+      "name": "create_task_from_message",
       "security_sensitive": true,
       "signature": ""
     },
@@ -2587,13 +2587,6 @@
       "signature": ""
     },
     {
-      "defined_in": "20261119170000_message_mentions.sql",
-      "frontend_referenced": false,
-      "name": "notify_message_mentions",
-      "security_sensitive": true,
-      "signature": ""
-    },
-    {
       "defined_in": "099_intelligence_notifications.sql",
       "frontend_referenced": false,
       "name": "notify_critical_recommendation",
@@ -2604,6 +2597,13 @@
       "defined_in": "052_email_provider_wiring.sql",
       "frontend_referenced": false,
       "name": "notify_email_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "frontend_referenced": false,
+      "name": "notify_message_mentions",
       "security_sensitive": true,
       "signature": ""
     },
