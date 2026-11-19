@@ -174,4 +174,4 @@ The pilot is complete only when it can:
 - Link to existing product PRs and workstreams. Do not duplicate their implementation or claim draft work is complete.
 - Keep production release authority separate from development autonomy.
 
-**Initial state:** branch-only Godmode foundation. The GitHub portfolio collector, privacy-safe feedback metadata contract, aggregate journey-metric contract and pure branch-only autonomy policy evaluator are implemented as proposals. The policy evaluator is not yet connected to an autonomous executor. No customer-source integration, customer-data persistence or production action is authorised by this document.
+**Initial state:** branch-only Godmode foundation. The GitHub portfolio collector, privacy-safe feedback metadata contract, aggregate journey-metric contract, pure branch-only autonomy policy evaluator and CLI gate are implemented as proposals. The CLI is not yet connected to an autonomous executor. No customer-source integration, customer-data persistence or production action is authorised by this document.
