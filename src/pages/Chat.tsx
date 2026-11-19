@@ -1012,7 +1012,7 @@ export default function Chat() {
               <Hash size={18} className="text-[var(--av-text)]" />
               <span className="font-medium text-[var(--av-text)]">{selectedChannel.type === 'direct' ? (selectedChannel.description || 'Direct message') : selectedChannel.name}</span>
               <span className="text-[11px] text-[var(--av-text-secondary)]" aria-live="polite">{onlineClientCount} active</span>
-              {typingClientCount > 0 && <span className="text-[11px] text-[var(--av-primary)]" aria-live="polite">{typingClientCount === 1 ? 'Someone is typing…' : typingClientCount + ' people are typing…'}</span>}
+              {typingClientCount > 0 && <span className="text-[11px] text-[var(--av-primary)]" aria-live="polite">Typing in {typingClientCount} other session{typingClientCount === 1 ? '' : 's'}…</span>}
             </div>
             <div className="ml-auto flex items-center gap-1">
               <button
