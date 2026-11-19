@@ -63,11 +63,8 @@ export function summarizeChecks(checkRuns, { truncated = false } = {}) {
 export function classifyRunnerAllocation(jobs) {
   if (!Array.isArray(jobs)) throw new TypeError('jobs must be an array')
   if (jobs.length === 0) return 'NOT VERIFIED'
-  const allUnallocated = jobs.every((job) =>
-    job?.conclusion === 'failure' &&
-    job?.runner_id === 0 &&
-    Array.isArray(job?.steps) &&
-    job.steps.length === 0,
-  )
-  return allUnallocated ? 'BLOCKED' : 'NOT RUNNER BLOCKED'
+  const failedJobs = jobs.filter((job) => job?.conclusion === 'failure')
+  const noJobExecuted = jobs.every((job) => Array.isArray(job?.steps) && job.steps.length === 0)
+  const allFailuresUnallocated = failedJobs.length > 0 && failedJobs.every((job) => job?.runner_id === 0)
+  return noJobExecuted && allFailuresUnallocated ? 'BLOCKED' : 'NOT RUNNER BLOCKED'
 }
