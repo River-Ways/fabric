@@ -189,7 +189,7 @@ export default function Handoffs() {
         <div className="space-y-3">{visible.map(item => {
           const incoming = item.to_staff_id === staff?.id
           const canRespond = incoming && item.status === 'handed_off'
-          const canComplete = (incoming || item.from_staff_id === staff?.id) && item.status === 'accepted'
+          const canComplete = incoming && item.status === 'accepted'
           return <article key={item.id} className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
