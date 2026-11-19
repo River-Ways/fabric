@@ -980,6 +980,11 @@ export default function Chat() {
               </div>
             )}
             <div className="flex items-end gap-3">
+              <input ref={attachmentInputRef} type="file" className="hidden"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.webp,.gif,.mp3,.m4a,.ogg,.mp4,.webm"
+                onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadMessageAttachment(file) }} />
+              <button type="button" onClick={() => attachmentInputRef.current?.click()} disabled={uploadingAttachment || Boolean(selectedChannel.is_announcement && !canPublishAnnouncements && !replyTo)}
+                className="rounded-xl border border-[var(--av-border)] p-3 text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)] disabled:opacity-50" aria-label="Attach a file" title="Attach a file"><Paperclip size={18} /></button>
               <div className="flex-1 relative">
                 {showMentionPicker && messageMentionSuggestions.length > 0 && (
                   <div className="absolute bottom-full left-0 right-0 z-30 mb-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-1 shadow-xl">
@@ -1051,7 +1056,7 @@ export default function Chat() {
                 <Send size={18} />
               </button>
             </div>
-            <p className="text-xs text-[var(--av-text)] mt-2">Press Enter to send, Shift+Enter for new line</p>
+            <p className="text-xs text-[var(--av-text)] mt-2">{uploadingAttachment ? 'Uploading secure attachment…' : 'Press Enter to send, Shift+Enter for new line · Attachments up to 20 MB'}</p>
           </div>
         </div>
       ) : (
