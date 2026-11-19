@@ -2537,5 +2537,7 @@
   ],
   "intentional_absent": [],
   "renamed_replaced": [],
-  "dependency_bound": []
-}
+  "dependency_bound": [],
+  "ordering_basis": "frontend_reference_priority_only",
+  "executable": false
+}\n
