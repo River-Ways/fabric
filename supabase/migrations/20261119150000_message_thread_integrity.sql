@@ -42,3 +42,5 @@ CREATE TRIGGER messages_thread_integrity
   ON public.messages
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_message_thread_integrity();
+
+REVOKE ALL ON FUNCTION public.enforce_message_thread_integrity() FROM PUBLIC, anon, authenticated;
