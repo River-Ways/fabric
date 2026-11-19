@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import policy from '../policy/godmode-autonomy-policy.json' with { type: 'json' }
+import { readFileSync } from 'node:fs'
+const policy = JSON.parse(readFileSync(new URL('../policy/godmode-autonomy-policy.json', import.meta.url), 'utf8'))
 import { evaluateGodmodeAction } from '../scripts/godmode-autonomy-policy.mjs'
 
 const request = (overrides = {}) => ({
