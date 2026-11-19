@@ -92,6 +92,33 @@ $function$;
 REVOKE ALL ON FUNCTION public.can_access_meeting_material(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_access_meeting_material(UUID) TO authenticated;
 
+-- Guest bearer tokens are validated by a definer helper. This avoids making
+-- guests read the meetings or participant tables to use their own token.
+CREATE OR REPLACE FUNCTION public.is_meeting_guest_token_valid(
+  p_meeting_id UUID,
+  p_guest_token TEXT
+) RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+  SELECT p_guest_token IS NOT NULL
+    AND length(p_guest_token) >= 32
+    AND EXISTS (
+      SELECT 1
+      FROM public.meeting_participants mp
+      JOIN public.meetings m ON m.id = mp.meeting_id
+      WHERE mp.meeting_id = p_meeting_id
+        AND mp.guest_token = p_guest_token
+        AND mp.status IN ('invited','joined','left')
+        AND COALESCE(m.visibility, 'business') <> 'private'
+    );
+$function$;
+REVOKE ALL ON FUNCTION public.is_meeting_guest_token_valid(UUID, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_meeting_guest_token_valid(UUID, TEXT) TO anon, authenticated;
+
+
 -- Private meetings are host-only: do not mint external guest bearer tokens.
 CREATE OR REPLACE FUNCTION public.generate_meeting_token(
   p_meeting_id UUID,
@@ -266,11 +293,7 @@ FOR SELECT TO anon, authenticated
 USING (
   guest_token IS NOT NULL
   AND guest_token = current_setting('meeting.guest_token', true)
-  AND EXISTS (
-    SELECT 1 FROM public.meetings m
-    WHERE m.id = meeting_participants.meeting_id
-      AND COALESCE(m.visibility, 'business') <> 'private'
-  )
+  AND public.is_meeting_guest_token_valid(meeting_id, guest_token)
 );
 
 DROP POLICY IF EXISTS meeting_participant_events_host_or_participant_read ON public.meeting_participant_events;
@@ -421,10 +444,7 @@ USING (
   OR (
     guest_token IS NOT NULL
     AND guest_token = current_setting('meeting.guest_token', true)
-    AND EXISTS (
-      SELECT 1 FROM public.meetings m
-      WHERE m.id = meeting_id AND COALESCE(m.visibility, 'business') <> 'private'
-    )
+    AND public.is_meeting_guest_token_valid(meeting_id, guest_token)
   )
 );
 
@@ -443,14 +463,7 @@ FOR INSERT TO authenticated
 WITH CHECK (
   guest_token IS NOT NULL
   AND guest_token = current_setting('meeting.guest_token', true)
-  AND EXISTS (
-    SELECT 1 FROM public.meetings m
-    JOIN public.meeting_participants mp ON mp.meeting_id = m.id
-    WHERE m.id = meeting_id
-      AND COALESCE(m.visibility, 'business') <> 'private'
-      AND mp.guest_token = meeting_chat_messages.guest_token
-      AND mp.status IN ('invited','joined','left')
-  )
+  AND public.is_meeting_guest_token_valid(meeting_id, guest_token)
 );
 
 CREATE OR REPLACE FUNCTION public.send_meeting_chat_guest(
