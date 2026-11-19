@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyRunnerAllocation, domainFromLabels, isExactCommitSha, summarizeChecks, verifyCommitIdentity } from '../scripts/godmode-portfolio-lib.mjs'
+import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, isExactCommitSha, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from '../scripts/godmode-portfolio-lib.mjs'
 
 test('empty checks remain NOT VERIFIED', () => {
   assert.equal(summarizeChecks([]).status, 'NOT VERIFIED')
@@ -136,4 +136,28 @@ test('checks all bound to the requested SHA retain normal status rules', () => {
   ], { expectedSha: SHA_A })
   assert.equal(result.status, 'PASS')
   assert.deepEqual(result.identity_mismatches, [])
+})
+
+test('priority uses only explicit approved labels', () => {
+  assert.equal(priorityFromLabels([{ name: 'priority:P0' }]), 'P0')
+  assert.equal(priorityFromLabels(['high']), 'P1')
+  assert.equal(priorityFromLabels(['urgent-ish']), 'UNKNOWN')
+  assert.throws(() => priorityFromLabels('P0'), TypeError)
+})
+
+test('top blockers rank explicit priority and preserve source links', () => {
+  const result = buildTopBlockers([
+    { kind: 'issue', number: 10, title: 'Security exposure', url: 'https://github.com/example/repo/issues/10', priority: 'P1', domains: ['security'] },
+    { kind: 'issue', number: 11, title: 'Small UX improvement', url: 'https://github.com/example/repo/issues/11', priority: 'P3', domains: ['product'] },
+  ], [
+    { kind: 'pull_request', number: 12, title: 'Failed build', url: 'https://github.com/example/repo/pull/12', priority: 'P2', domains: ['delivery'], verification: { status: 'FAIL' } },
+  ])
+  assert.deepEqual(result.map((item) => item.number), [10, 12])
+  assert.equal(result[0].url, 'https://github.com/example/repo/issues/10')
+  assert.equal(result[1].verification_status, 'FAIL')
+})
+
+test('blocker ranking rejects malformed inputs and unsafe limits', () => {
+  assert.throws(() => buildTopBlockers(null, []), TypeError)
+  assert.throws(() => buildTopBlockers([], [], 0), RangeError)
 })
