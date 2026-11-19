@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 358
+    "policies": 364
   },
   "policies": [
     {
@@ -672,6 +672,16 @@
       "defined_in": "zzzaaa_demand_capture.sql",
       "policy": "demand_activity_read",
       "table": "demand_activity"
+    },
+    {
+      "defined_in": "20261119180000_org_structure_group_scope_rls.sql",
+      "policy": "departments_manage_group_scope",
+      "table": "departments"
+    },
+    {
+      "defined_in": "20261119180000_org_structure_group_scope_rls.sql",
+      "policy": "departments_select_accessible_business",
+      "table": "departments"
     },
     {
       "defined_in": "20260818220000_business_brain.sql",
@@ -1619,6 +1629,11 @@
       "table": "separation_of_duties_rules"
     },
     {
+      "defined_in": "20261119180000_org_structure_group_scope_rls.sql",
+      "policy": "staff_assignments_select_accessible_business",
+      "table": "staff_assignments"
+    },
+    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "staff_member_read",
       "table": "staff"
@@ -1636,6 +1651,11 @@
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "staff_owner_admin_manage",
+      "table": "staff"
+    },
+    {
+      "defined_in": "20261119180000_org_structure_group_scope_rls.sql",
+      "policy": "staff_select_accessible_business",
       "table": "staff"
     },
     {
@@ -1682,6 +1702,16 @@
       "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
       "policy": "tax_rules_member_read",
       "table": "tax_rules"
+    },
+    {
+      "defined_in": "20261119180000_org_structure_group_scope_rls.sql",
+      "policy": "teams_manage_group_scope",
+      "table": "teams"
+    },
+    {
+      "defined_in": "20261119180000_org_structure_group_scope_rls.sql",
+      "policy": "teams_select_accessible_business",
+      "table": "teams"
     },
     {
       "defined_in": "055_timesheets_approval_cycle.sql",
