@@ -7,6 +7,7 @@
  * It never writes to GitHub.
  */
 import { writeFile } from 'node:fs/promises'
+import { domainFromLabels, summarizeChecks } from './godmode-portfolio-lib.mjs'
 
 const API = 'https://api.github.com'
 const repo = process.env.GITHUB_REPOSITORY || process.argv[2]
@@ -51,31 +52,7 @@ async function listAll(path) {
   return rows
 }
 
-function domainFromLabels(labels = []) {
-  const values = labels.map((label) => typeof label === 'string' ? label : label.name || '')
-  const known = ['customer-experience', 'security', 'privacy', 'reliability', 'performance', 'product', 'ai-automation', 'delivery']
-  return known.filter((domain) => values.includes(domain))
-}
 
-function summarizeChecks(checkRuns) {
-  const checks = checkRuns.map((check) => ({
-    name: check.name,
-    status: check.status,
-    conclusion: check.conclusion || null,
-    started_at: check.started_at || null,
-    completed_at: check.completed_at || null,
-    details_url: check.details_url || null,
-  }))
-  const pending = checks.filter((check) => check.status !== 'completed')
-  const failed = checks.filter((check) => check.status === 'completed' && check.conclusion !== 'success' && check.conclusion !== 'neutral' && check.conclusion !== 'skipped')
-  const unverified = checks.filter((check) => check.status === 'completed' && !['success', 'neutral'].includes(check.conclusion))
-  const successful = checks.filter((check) => check.status === 'completed' && ['success', 'neutral'].includes(check.conclusion))
-  let status = 'NOT VERIFIED'
-  if (failed.length) status = 'FAIL'
-  else if (pending.length) status = 'BLOCKED'
-  else if (checks.length && unverified.length === 0 && successful.length === checks.length) status = 'PASS'
-  return { status, total: checks.length, pending: pending.length, failed: failed.length, unverified: unverified.length, checks }
-}
 
 const [issues, pullRequests] = await Promise.all([
   listAll(`/repos/${repo}/issues?state=open`),
