@@ -100,7 +100,14 @@ BEGIN
   IF position('s.email' IN v_definition) > 0 THEN
     RAISE EXCEPTION 'Other signers email addresses must not be returned';
   END IF;
-  IF has_function_privilege('PUBLIC', 'public.get_signature_request_by_token(text)', 'EXECUTE') THEN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc AS p
+    CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) AS acl
+    WHERE p.oid = 'public.get_signature_request_by_token(text)'::regprocedure
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'EXECUTE'
+  ) THEN
     RAISE EXCEPTION 'PUBLIC must not inherit signing token RPC access';
   END IF;
   IF NOT has_function_privilege('anon', 'public.get_signature_request_by_token(text)', 'EXECUTE') THEN
