@@ -355,6 +355,8 @@ BEGIN
        SELECT 1 FROM public.staff_assignments a
         WHERE a.staff_id = v_me.id AND a.team_id = v_team.id
           AND a.is_active = true AND a.role_in_dept = 'lead'
+          AND a.start_date <= CURRENT_DATE
+          AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
      ) THEN
     RAISE EXCEPTION 'You cannot create this team channel.' USING ERRCODE = '42501';
   END IF;
@@ -415,7 +417,7 @@ BEGIN
   END IF;
 
   IF v_me.role NOT IN ('owner', 'admin', 'manager')
-     AND COALESCE(v_department.head_staff_id, v_department.head_id) IS DISTINCT FROM v_me.id THEN
+     AND v_department.head_staff_id IS DISTINCT FROM v_me.id THEN
     RAISE EXCEPTION 'You cannot create this department channel.' USING ERRCODE = '42501';
   END IF;
 
