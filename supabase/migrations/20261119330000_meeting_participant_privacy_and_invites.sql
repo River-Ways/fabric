@@ -45,6 +45,7 @@ CREATE POLICY meeting_participant_events_host_or_participant_read ON public.meet
 
 -- Remove table-wide SELECT so the bearer token cannot be read by browser roles.
 REVOKE SELECT ON TABLE public.meeting_participants FROM PUBLIC, anon, authenticated;
+REVOKE SELECT (guest_token) ON TABLE public.meeting_participants FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
   id, meeting_id, user_id, staff_id, guest_name, guest_email, role,
   invited_at, joined_at, left_at, total_seconds, status, created_at, updated_at
