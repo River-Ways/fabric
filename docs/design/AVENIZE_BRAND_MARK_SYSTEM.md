@@ -12,7 +12,7 @@ The canonical Avenize symbol is the supplied four-part geometric artwork. Its fo
 - Do not replace it with the old three-plane layered mark, a letter A, or icon-library geometry.
 - Product and marketing surfaces must consume the master artwork through `AvenizeMark` or the canonical asset wrappers.
 
-The source artwork is preserved as `public/brand/avenize-master-mark.png`. The transparent runtime asset is derived from the supplied artwork without changing the symbol's geometry.
+The supplied four-part artwork is the geometry authority. `public/brand/avenize-master-mark.png` is the transparent runtime export derived from that approved source; its four-piece geometry and Electric Lime fill are preserved without reconstruction. The original supplied reference remains in the brand reference library.
 
 ## Final identity palette
 
