@@ -249,6 +249,25 @@ SELECT tests.assert_results_eq(
     WHERE id = ''11000000-0000-0000-0000-000000000001''',
   ARRAY['true'], 'Accepting stamps accepted_at');
 
+SELECT tests.assert_denied(
+  'UPDATE public.handoffs SET context = ''Tampered by recipient''
+    WHERE id = ''11000000-0000-0000-0000-000000000001''',
+  'Recipient cannot rewrite handoff context');
+
+-- The sender is a participant for visibility, but cannot reassign the row or
+-- perform the recipient's lifecycle actions.
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+SELECT tests.assert_denied(
+  'UPDATE public.handoffs SET to_staff_id = ''aa000000-0000-0000-0000-000000000005''
+    WHERE id = ''11000000-0000-0000-0000-000000000001''',
+  'Sender cannot reassign the recipient');
+SELECT tests.assert_denied(
+  'UPDATE public.handoffs SET status = ''completed''
+    WHERE id = ''11000000-0000-0000-0000-000000000001''',
+  'Sender cannot complete the recipient handoff');
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+
 -- Notification fan-out targets the original sender, not the receiver.
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
