@@ -35,7 +35,8 @@ class SignatureFreshnessTests(unittest.TestCase):
         source = SERVER_PATH.read_text(encoding="utf-8")
         self.assertGreaterEqual(source.count("if not signatures_are_fresh():"), 2)
         self.assertIn('"error": "signatures_stale"', source)
-        self.assertIn('"error": "signatures_stale"', source)
+        self.assertIn('reload_reply.startswith("RELOADING")', source)
+        self.assertIn("last_signature_refresh = time.time()", source)
 
 
 if __name__ == "__main__":
