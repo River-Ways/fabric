@@ -620,9 +620,53 @@ export default function Chat() {
       setReplyTo(null); await loadMessages(selectedChannel.id); showToast('File attached to the conversation.', 'success')
     } catch (error) {
       console.error('Message attachment upload failed:', error)
-      if (objectUploaded) await supabase.storage.from('message-attachments').remove([objectPath])
-      if (messageCreated) await supabase.from('messages').delete().eq('id', messageId)
-      showToast(error instanceof Error ? error.message : 'Could not upload this file.', 'error')
+      let canDeletePlaceholderMessage = true
+
+      if (objectUploaded) {
+        const storageCleanup = await supabase.storage.from('message-attachments').remove([objectPath])
+        if (storageCleanup.error) {
+          // Preserve a durable, channel-scoped cleanup record when Storage
+          // cannot remove the object. A null message_id makes it discoverable
+          // by the channel cleanup retry action.
+          const recoveryRecord = await supabase.from('message_attachments').insert({
+            business_id: staff.business_id,
+            channel_id: selectedChannel.id,
+            message_id: null,
+            uploader_staff_id: staff.id,
+            object_path: objectPath,
+            file_name: file.name.slice(0, 255),
+            mime_type: file.type,
+            size_bytes: file.size,
+          })
+          if (recoveryRecord.error) {
+            console.error('Attachment cleanup recovery record could not be saved:', recoveryRecord.error, { objectPath })
+            canDeletePlaceholderMessage = false
+            showToast('Upload failed. File cleanup also failed; a manager must review this channel.', 'error')
+          } else {
+            showToast('Upload failed. File cleanup is pending; use Clean up files to retry.', 'error')
+          }
+        }
+      }
+
+      if (messageCreated && canDeletePlaceholderMessage) {
+        const messageCleanup = await supabase.from('messages').delete().eq('id', messageId)
+        if (messageCleanup.error) {
+          console.error('Failed to remove the failed-upload message:', messageCleanup.error)
+          showToast('Upload failed. The message could not be removed; please retry message deletion.', 'error')
+          return
+        }
+      }
+
+      if (canDeletePlaceholderMessage && !objectUploaded) {
+        // The specific pending-cleanup message above is more useful than the
+        // original upload error because it tells the user how to recover.
+        if (objectUploaded) {
+          // No further toast: storage cleanup either succeeded or the retry
+          // record was created and the user was already notified.
+        } else {
+          showToast(error instanceof Error ? error.message : 'Could not upload this file.', 'error')
+        }
+      }
     } finally { setUploadingAttachment(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }
   }
 
