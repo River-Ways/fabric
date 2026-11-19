@@ -57,8 +57,8 @@ SET search_path TO 'public'
 AS $function$
 BEGIN
   IF NEW.is_announcement = true THEN
-    INSERT INTO public.channel_members (channel_id, staff_id, role)
-    SELECT NEW.id, s.id, 'member'
+    INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+    SELECT NEW.id, s.id, s.user_id, 'member'
       FROM public.staff AS s
      WHERE s.business_id = NEW.business_id
        AND s.is_active = true
