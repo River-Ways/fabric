@@ -11,7 +11,7 @@ if [ -f /etc/cloudflare/certs/cloudflare-containers-ca.crt ]; then
 fi
 
 # Signature updates are required before the scanner becomes healthy.
-su -s /bin/sh clamav -c 'freshclam --stdout'
+su -s /bin/sh clamav -c 'freshclam --no-dns --stdout'
 su -s /bin/sh clamav -c 'clamd --foreground=true --config-file=/etc/clamav/clamd.conf' &
 
 python3 - <<'PY'
