@@ -63,15 +63,15 @@
    Use dependable system fonts; do not request font files that are not shipped. */
 :root {
   color-scheme: light;
-  --av-public-ink: #18231d;
-  --av-public-muted: #667169;
-  --av-public-line: #e2e7df;
-  --av-public-paper: #fbfcf9;
-  --av-public-surface: #ffffff;
-  --av-public-soft: #f1f4ee;
-  --av-public-accent: #263d2d;
+  --av-public-ink: #08070C;
+  --av-public-muted: #68716C;
+  --av-public-line: #E2E3DB;
+  --av-public-paper: #F5F5F0;
+  --av-public-surface: #FFFFFF;
+  --av-public-soft: #ECEDE6;
+  --av-public-accent: #C9FA00;
   --av-public-radius: 16px;
-  --av-public-shadow: 0 14px 36px rgba(26, 39, 29, .055);
+  --av-public-shadow: 0 14px 36px rgba(8, 7, 12, .055);
 }
 html { scroll-behavior: smooth; }
 body {
@@ -121,7 +121,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   border: 1px solid var(--av-public-accent);
   border-radius: 10px;
   background: var(--av-public-accent);
-  color: #fff !important;
+  color: #08070C !important;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
@@ -129,13 +129,13 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   box-shadow: none;
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
-.button:hover { background: #36513c; border-color: #36513c; transform: translateY(-1px); }
+.button:hover { background: #D7FF45; border-color: #D7FF45; color: #08070C !important; transform: translateY(-1px); }
 .button.secondary {
-  border-color: #d9e0d7;
-  background: #fff;
+  border-color: #E2E3DB;
+  background: #ECEDE6;
   color: var(--av-public-ink) !important;
 }
-.button.secondary:hover { background: var(--av-public-soft); border-color: #c5d0c3; }
+.button.secondary:hover { background: #E7EBE2; border-color: #D9D9D2; }
 .hero {
   padding: clamp(64px, 8vw, 104px) 0 clamp(48px, 6vw, 76px);
 }
