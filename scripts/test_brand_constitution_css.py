@@ -66,3 +66,25 @@ class LastCssDeclarationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CanonicalBrandIdentityTests(unittest.TestCase):
+    def test_design_constitution_matches_final_brand_law(self):
+        doc = (ROOT / "docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md").read_text(encoding="utf-8")
+        self.assertIn("Business, in sync.", doc)
+        self.assertIn("#08070C", doc)
+        self.assertIn("#C9FA00", doc)
+        self.assertIn("#F5F5F0", doc)
+        self.assertNotIn("The Avenue for Business", doc)
+        self.assertNotIn("#171D20", doc)
+        self.assertNotIn("#C6F36A", doc)
+
+    def test_runtime_uses_semantic_obsidian_and_lime_tokens_with_legacy_aliases(self):
+        foundation = (ROOT / "src/styles/avenize-design-constitution.css").read_text(encoding="utf-8")
+        brand = (ROOT / "src/styles/avenize-brand.css").read_text(encoding="utf-8")
+        self.assertIn("--av-brand-obsidian: #08070C", foundation)
+        self.assertIn("--av-brand-lime: #C9FA00", foundation)
+        self.assertIn("--av-brand-navy: var(--av-brand-obsidian)", foundation)
+        self.assertIn("--av-brand-gold: var(--av-brand-lime)", foundation)
+        self.assertIn("--av-primary:var(--av-brand-obsidian)", brand)
+        self.assertIn("--av-accent:var(--av-brand-lime)", brand)
