@@ -90,6 +90,7 @@ export default {
     ctx.waitUntil((async () => {
       const response = await fetch(`${env.SUPABASE_URL.replace(/\/$/, "")}/functions/v1/scan-uploads`, {
         method: "POST",
+        redirect: "error",
         headers: {
           "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
           "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
