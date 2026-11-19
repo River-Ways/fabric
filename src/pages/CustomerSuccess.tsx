@@ -90,10 +90,6 @@ export default function CustomerSuccess() {
   useEffect(() => { void load() }, [load])
 
   const businessDataReady = loadedBusinessId === businessId
-  if (!businessId || loading || !businessDataReady) {
-    return <div className="p-12 flex justify-center"><Loader2 className="animate-spin" /></div>
-  }
-
   const contactMap = useMemo(() => new Map(contacts.map(c => [c.id, c])), [contacts])
   const ownerMap = useMemo(() => new Map(staffList.map(s => [s.id, s.name])), [staffList])
   const filtered = accounts.filter(a => {
@@ -106,6 +102,10 @@ export default function CustomerSuccess() {
   const upcomingRenewals = renewalQueue.length
   const overdueFollowUps = countOverdueFollowUps(accounts)
   const openActions = actions.length
+
+  if (!businessId || loading || !businessDataReady) {
+    return <div className="p-12 flex justify-center"><Loader2 className="animate-spin" /></div>
+  }
 
   const completeAction = async (id: string) => {
     const { error } = await supabase.from('customer_success_actions').update({ status: 'done', completed_at: new Date().toISOString() }).eq('id', id).eq('business_id', businessId)
