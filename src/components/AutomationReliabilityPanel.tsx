@@ -52,7 +52,7 @@ export function AutomationReliabilityPanel({ health, unavailable = false }: Prop
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold text-[var(--av-text)]">Automation reliability</h2>
-          <p className="text-xs text-[var(--av-text-muted)]">Execution recovery and failed-run review</p>
+          <p className="text-xs text-[var(--av-text-muted)]">All recorded runs · operational reliability, not a productivity measure</p>
         </div>
         <span className={summary.dead_lettered_count > 0 ? 'rounded-full bg-[var(--av-danger-soft)] px-2 py-1 text-xs text-[var(--av-danger)]' : 'rounded-full bg-[var(--av-success-soft)] px-2 py-1 text-xs text-[var(--av-success)]'}>
           {summary.dead_lettered_count > 0 ? 'Review required' : 'No dead letters'}
