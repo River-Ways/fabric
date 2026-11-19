@@ -1,22 +1,13 @@
 name: Avenize Godmode Portfolio
 
 on:
-  pull_request:
-    paths:
-      - 'scripts/godmode-portfolio*'
-      - 'tests/godmode-portfolio.test.mjs'
-      - '.github/workflows/godmode-portfolio.yml'
-      - 'docs/engineering/AVENIZE_GODMODE.md'
   workflow_dispatch:
-  schedule:
-    - cron: "17 6 * * *"
 
 permissions:
   contents: read
   issues: read
   pull-requests: read
   checks: read
-  actions: read
 
 concurrency:
   group: avenize-godmode-portfolio
@@ -32,10 +23,9 @@ jobs:
       issues: read
       pull-requests: read
       checks: read
-      actions: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
 
@@ -52,7 +42,7 @@ jobs:
 
       - name: Upload portfolio evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a
         with:
           name: avenize-godmode-portfolio-${{ github.run_id }}
           path: artifacts/
