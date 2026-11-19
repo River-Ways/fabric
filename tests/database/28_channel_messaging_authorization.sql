@@ -339,6 +339,35 @@ SELECT tests.assert_denied(
   'SELECT public.create_task_from_message(''e0000000-0000-0000-0000-00000000000b'')',
   'Staff A cannot create a task from an inaccessible private-channel message');
 
+-- TEST GROUP 14: announcement channels auto-join the business and restrict root posts.
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_members WHERE channel_id = ''c0000000-0000-0000-0000-00000000000f''',
+  ARRAY['3'], 'All active business staff join an announcement channel');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channels (business_id, name, type, created_by, is_private, is_announcement)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''staff-announcement-attempt'', ''public'', ''aa000000-0000-0000-0000-000000000003'', false, true)',
+  'Staff cannot create an announcement channel');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.messages (channel_id, sender_id, content)
+   VALUES (''c0000000-0000-0000-0000-00000000000f'', ''aa000000-0000-0000-0000-000000000003'', ''unauthorized root announcement'')',
+  'Staff cannot publish a root announcement');
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.messages (channel_id, sender_id, content, parent_id)
+   VALUES (''c0000000-0000-0000-0000-00000000000f'', ''aa000000-0000-0000-0000-000000000003'', ''staff reply'', ''e0000000-0000-0000-0000-00000000000f'')',
+  'Staff can reply to an announcement thread');
+
+RESET ROLE;
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.messages (channel_id, sender_id, content, message_type)
+   VALUES (''c0000000-0000-0000-0000-00000000000f'', ''aa000000-0000-0000-0000-000000000001'', ''Owner root announcement'', ''announcement'')',
+  'Owner can publish a root announcement');
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
