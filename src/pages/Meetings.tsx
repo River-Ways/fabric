@@ -47,8 +47,9 @@ export default function Meetings(){
   }
   if(generation!==loadGenerationRef.current||businessIdRef.current!==businessId)return
   const mapped=meetingRows.map((m:any)=>{
-   const relational=participantRows.filter((p:any)=>p.meeting_id===m.id&&p.status!=='removed'&&p.staff_id)
-   const attendees=relational.length?relational.map((p:any)=>({
+   const meetingParticipants=participantRows.filter((p:any)=>p.meeting_id===m.id)
+   const relational=meetingParticipants.filter((p:any)=>p.status!=='removed'&&p.staff_id)
+   const attendees=meetingParticipants.length?relational.map((p:any)=>({
     id:p.staff_id,
     name:p.staff?.full_name||'Team member',
     email:p.staff?.email||'',
