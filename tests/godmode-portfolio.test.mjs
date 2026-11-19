@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { domainFromLabels, summarizeChecks } from '../scripts/godmode-portfolio-lib.mjs'
+import { classifyRunnerAllocation, domainFromLabels, summarizeChecks } from '../scripts/godmode-portfolio-lib.mjs'
 
 test('empty checks remain NOT VERIFIED', () => {
   assert.equal(summarizeChecks([]).status, 'NOT VERIFIED')
@@ -67,4 +67,22 @@ test('truncated check lists never produce PASS', () => {
   ], { truncated: true })
   assert.equal(result.status, 'NOT VERIFIED')
   assert.equal(result.truncated, true)
+})
+
+test('runner allocation failure is BLOCKED when no job starts', () => {
+  assert.equal(classifyRunnerAllocation([
+    { conclusion: 'failure', runner_id: 0, steps: [] },
+    { conclusion: 'failure', runner_id: 0, steps: [] },
+  ]), 'BLOCKED')
+})
+
+test('a job that ran and failed is not classified as runner blocked', () => {
+  assert.equal(classifyRunnerAllocation([
+    { conclusion: 'failure', runner_id: 42, steps: [{ name: 'test', conclusion: 'failure' }] },
+  ]), 'NOT RUNNER BLOCKED')
+})
+
+test('missing job evidence remains NOT VERIFIED', () => {
+  assert.equal(classifyRunnerAllocation([]), 'NOT VERIFIED')
+  assert.throws(() => classifyRunnerAllocation(null), TypeError)
 })
