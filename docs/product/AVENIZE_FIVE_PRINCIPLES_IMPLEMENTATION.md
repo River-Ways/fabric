@@ -75,6 +75,7 @@ A route, table, migration, RPC, or document is not proof of a working lifecycle.
 - The panel clears prior reliability data while the active business reloads. It shows a distinct unavailable or unauthorized state. It does not carry forward the previous business's reliability data.
 - Focused component tests cover populated results, an empty dead-letter queue, service failure, and unauthorized access.
 - These are operational reliability signals. They are not measures of employee productivity, time saved, cost saved, or revenue leverage. Those measures remain unimplemented until supported by governed before/after evidence.
+- The Executive Cockpit's Leverage principle now links directly to the Automations workspace and states the distinction between execution reliability and measured productivity.
 
 **Verification boundary:** source changes and test cases are committed. Runtime test execution, tenant-switch browser verification, and exact-SHA CI are not certified yet.
 
