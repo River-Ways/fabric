@@ -709,7 +709,7 @@ BEGIN
 
   SELECT pg_get_functiondef('public.generate_recording_signed_url(text,integer)'::regprocedure)
     INTO v_txt;
-  IF position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0
+  IF position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0
      OR position('V_STAFF.ROLE NOT IN' IN upper(v_txt)) > 0 THEN
     RAISE EXCEPTION 'E2E FAIL meetings: recording signed URL is not participant scoped';
   END IF;
@@ -718,7 +718,7 @@ BEGIN
   WHERE schemaname='storage' AND tablename='objects'
     AND policyname='meeting_recordings_participant_read';
   IF v_txt IS NULL OR position('MEETING_MEDIA' IN upper(v_txt)) = 0
-     OR position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0 THEN
+     OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
     RAISE EXCEPTION 'E2E FAIL meetings: storage read policy is not exact-path participant scoped';
   END IF;
 
@@ -756,6 +756,13 @@ BEGIN
     INTO v_txt;
   IF position('ONLY THE MEETING HOST OR A LISTED PARTICIPANT' IN upper(v_txt)) = 0 THEN
     RAISE EXCEPTION 'E2E FAIL meetings: report generation is not participant scoped';
+  END IF;
+
+  SELECT pg_get_functiondef('public.can_access_meeting_material(uuid)'::regprocedure) INTO v_txt;
+  IF position('V_MEETING.VISIBILITY' IN upper(v_txt)) = 0
+     OR position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0
+     OR position('V_MEETING.VISIBILITY = ''PRIVATE''' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: sensitive material helper does not enforce host/participant/private rules';
   END IF;
 
   -- Meeting visibility modes must be enforced by the canonical helper and all sensitive read paths.
