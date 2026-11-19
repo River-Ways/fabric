@@ -95,3 +95,15 @@ describe('BusinessPrinciplesPanel', () => {
     expect(screen.queryByText('125K')).toBeNull()
   })
 })
+
+describe('recurring revenue navigation', () => {
+  it('opens the customer success lifecycle workspace', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <BusinessPrinciplesPanel metrics={[]} health={null} />
+      </MemoryRouter>
+    )
+
+    expect(container.querySelector('[data-principle="recurring"] a')?.getAttribute('href')).toBe('/app/customer-success')
+  })
+})
