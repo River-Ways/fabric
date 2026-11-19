@@ -672,3 +672,50 @@ body:has(> .site-header) :is(a,button,summary):focus-visible {
   .pricing-choice-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pricing-choice { padding-inline: 9px; font-size: 12px; }
 }
+
+
+/* Approved Avenize master identity — Nov 18 final artwork and palette. */
+.avenize-home {
+  --ink: #08070C;
+  --muted: #72736D;
+  --line: #E2E3DB;
+  --paper: #F5F5F0;
+  --soft: #ECEDE6;
+  --accent: #C9FA00;
+  background: var(--paper);
+  color: var(--ink);
+}
+.avenize-home .home-nav { background: rgba(245,245,240,.94); }
+.avenize-home .home-nav .navin { border-bottom-color: rgba(8,7,12,.12); }
+.home-brand { gap: 10px; font-size: 15px; letter-spacing: -.035em; color: #08070C; }
+.home-brand>span:last-child { gap: 3px; }
+.home-brand small { font-size: 10px; letter-spacing: .035em; font-weight: 500; text-transform: none; color: #777870; }
+.brand-symbol { background: #08070C; color: #F5F5F0; border-radius: 11px; }
+.brand-symbol img { display: block; width: 27px; height: 27px; object-fit: contain; }
+.avenize-home .home-hero {
+  background: radial-gradient(ellipse at 78% 24%, rgba(201,250,0,.13), transparent 38%), linear-gradient(180deg,#F5F5F0,#ECEDE6);
+}
+.avenize-home .home-hero h1 { color: #08070C; }
+.avenize-home .home-hero h1 span,
+.avenize-home .home-intro h2 span,
+.avenize-home .section-heading h2 span,
+.avenize-home .home-roles h2 span,
+.avenize-home .final-panel h2 span { color: #73756C; }
+.avenize-home .home-primary { background: #C9FA00 !important; color: #08070C !important; box-shadow: none; }
+.avenize-home .home-primary:hover { background: #D7FF45 !important; color: #08070C !important; }
+.avenize-home .home-secondary { background: rgba(255,255,255,.72) !important; border-color: #D7D8D0; color: #08070C !important; }
+.avenize-home .home-connection { background: #ECEDE6; border-color: #E2E3DB; }
+.avenize-home .home-final .final-panel { background: #08070C; color: #F5F5F0; }
+.avenize-home .home-final .final-panel h2,
+.avenize-home .home-final .final-panel p { color: #F5F5F0; }
+.avenize-home .home-footer { background: #ECEDE6; }
+.avenize-home .home-nav .navlinks .button { background: #C9FA00 !important; color: #08070C !important; }
+body:not(.avenize-home) { background: #F5F5F0; color: #08070C; }
+body:not(.avenize-home) .site-header { background: rgba(245,245,240,.96); border-bottom-color: #E2E3DB; }
+body:not(.avenize-home) .site-header .brand { color: #08070C; }
+body:not(.avenize-home) .site-header .button,
+body:not(.avenize-home) .pricing-card a { background: #C9FA00; color: #08070C; }
+body:not(.avenize-home) .pricing-card { background: #FFFFFF; border-color: #E2E3DB; }
+@media (prefers-reduced-motion: reduce) {
+  .avenize-home *, .avenize-home *::before, .avenize-home *::after { transition: none !important; animation: none !important; }
+}
