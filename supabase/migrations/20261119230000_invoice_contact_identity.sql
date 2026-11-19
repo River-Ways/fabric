@@ -8,6 +8,12 @@
 ALTER TABLE public.invoices
   ADD COLUMN IF NOT EXISTS contact_id uuid;
 
+-- A composite referenced key is required for tenant-matching foreign keys.
+-- The primary key on contacts.id already guarantees uniqueness; this index
+-- exposes the (business_id,id) pair to PostgreSQL's FK validator.
+CREATE UNIQUE INDEX IF NOT EXISTS contacts_business_id_id_uidx
+  ON public.contacts (business_id, id);
+
 CREATE UNIQUE INDEX IF NOT EXISTS invoices_business_id_id_uidx
   ON public.invoices (business_id, id);
 
