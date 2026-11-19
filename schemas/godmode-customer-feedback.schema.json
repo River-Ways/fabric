@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://avenize.com/schemas/godmode-customer-feedback.schema.json",
+  "title": "Avenize Godmode privacy-safe customer feedback record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "feedback_id", "received_at", "source", "category", "severity", "journey", "summary_redacted", "status"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "feedback_id": { "type": "string", "minLength": 8, "maxLength": 80, "pattern": "^[A-Za-z0-9_-]+$" },
+    "received_at": { "type": "string", "format": "date-time" },
+    "source": { "enum": ["in_app_feedback", "support_ticket", "support_call", "customer_interview", "survey"] },
+    "source_record_ref": { "type": "string", "maxLength": 120, "pattern": "^[A-Za-z0-9_-]+$" },
+    "category": { "enum": ["bug", "usability", "feature_request", "onboarding", "billing", "reliability", "security", "other"] },
+    "severity": { "enum": ["low", "medium", "high", "critical"] },
+    "journey": { "enum": ["discovery", "signup", "onboarding", "workspace_setup", "crm", "projects", "finance", "hr", "team_collaboration", "meetings", "automation", "reporting", "support", "other"] },
+    "summary_redacted": { "type": "string", "minLength": 8, "maxLength": 500 },
+    "customer_impact": { "enum": ["blocked", "degraded", "confusing", "request", "positive"] },
+    "recurrence_count": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+    "satisfaction_rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "status": { "enum": ["new", "triaged", "planned", "in_progress", "resolved", "wont_fix"] },
+    "owner_team": { "enum": ["customer_success", "support", "product", "engineering", "security", "finance"] }
+  }
+}
