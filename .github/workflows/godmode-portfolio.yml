@@ -17,7 +17,7 @@ concurrency:
 jobs:
   collect:
     name: Collect read-only work and verification state
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64, avenize-free]
     timeout-minutes: 10
     permissions:
       contents: read
@@ -37,7 +37,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GODMODE_OUTPUT: artifacts/godmode-portfolio.json
         run: |
-          mkdir -p artifacts
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+        shell: pwsh
           node --check scripts/godmode-portfolio.mjs
           node --test tests/godmode-portfolio.test.mjs
           node --test tests/godmode-feedback-contract.test.mjs
