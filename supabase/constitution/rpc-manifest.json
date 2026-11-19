@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 622
+    "functions": 623
   },
   "functions": [
     {
@@ -882,6 +882,13 @@
       "defined_in": "20260924233000_processes_document_sharing.sql",
       "frontend_referenced": true,
       "name": "create_direct_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119153000_private_group_channels.sql",
+      "frontend_referenced": true,
+      "name": "create_private_channel",
       "security_sensitive": true,
       "signature": ""
     },
