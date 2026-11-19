@@ -508,6 +508,10 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.message_attachments WHERE message_id IS NULL AND object_path LIKE ''%ffffffff-0000-0000-0000-000000000020''',
   ARRAY['1'], 'Failed upload recovery manifest is persisted without message content');
 
+RESET ROLE;
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+
 SELECT tests.assert_denied(
   'DELETE FROM public.message_attachments WHERE object_path LIKE ''%ffffffff-0000-0000-0000-000000000020''',
   'A different ordinary staff member cannot delete another uploader orphan manifest');
