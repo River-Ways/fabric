@@ -78,6 +78,58 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
             {"subprocess": SimpleNamespace(run=run), "print": lambda *args, **kwargs: None},
         )
         guard()
+\n
+    def test_security_inventory_does_not_treat_token_text_as_authorization(self):
+        classify = load_function(
+            "scripts/security_inventory.py", "classify", "",
+            {"re": re, "GUARD_PATTERNS": [
+                r"get_current_staff\\s*\\(", r"auth\\.uid\\s*\\(\\)",
+                r"is_platform_admin\\s*\\(",
+                r"(?:user_id|owner_id|created_by|staff_id)\\s*=\\s*auth\\.uid\\s*\\(\\)",
+            ], "PUBLIC_BY_DESIGN": set()},
+        )
+        result = classify({
+            "name": "dangerous_lookup", "params": "p_business_id UUID",
+            "body": "INSERT INTO audit_log(token) VALUES (p_token);",
+            "tail": "SECURITY DEFINER SET search_path = public",
+        })
+        self.assertFalse(result["guarded"])
+        self.assertIn("BIZID_UNGUARDED", result["flags"])
+
+    def test_security_inventory_does_not_treat_arbitrary_staff_lookup_as_guard(self):
+        classify = load_function(
+            "scripts/security_inventory.py", "classify", "",
+            {"re": re, "GUARD_PATTERNS": [
+                r"get_current_staff\\s*\\(", r"auth\\.uid\\s*\\(\\)",
+                r"is_platform_admin\\s*\\(",
+                r"(?:user_id|owner_id|created_by|staff_id)\\s*=\\s*auth\\.uid\\s*\\(\\)",
+            ], "PUBLIC_BY_DESIGN": set()},
+        )
+        result = classify({
+            "name": "dangerous_staff_lookup",
+            "params": "p_business_id UUID, p_staff_id UUID",
+            "body": "SELECT * FROM staff WHERE id = p_staff_id;",
+            "tail": "SECURITY DEFINER SET search_path = public",
+        })
+        self.assertFalse(result["guarded"])
+        self.assertIn("BIZID_UNGUARDED", result["flags"])
+
+    def test_security_inventory_accepts_caller_membership_guard(self):
+        classify = load_function(
+            "scripts/security_inventory.py", "classify", "",
+            {"re": re, "GUARD_PATTERNS": [
+                r"get_current_staff\\s*\\(", r"auth\\.uid\\s*\\(\\)",
+                r"is_platform_admin\\s*\\(",
+                r"(?:user_id|owner_id|created_by|staff_id)\\s*=\\s*auth\\.uid\\s*\\(\\)",
+            ], "PUBLIC_BY_DESIGN": set()},
+        )
+        result = classify({
+            "name": "safe_lookup", "params": "p_business_id UUID",
+            "body": "IF NOT EXISTS (SELECT 1 FROM get_current_staff() WHERE business_id = p_business_id) THEN RETURN; END IF;",
+            "tail": "SECURITY DEFINER SET search_path = public",
+        })
+        self.assertTrue(result["guarded"])
+        self.assertNotIn("BIZID_UNGUARDED", result["flags"])
 \n    def test_frontend_priority_is_not_dependency_order(self):
         prioritize = load_function(
             "scripts/governance/classify_missing.py", "prioritize_missing_objects"
