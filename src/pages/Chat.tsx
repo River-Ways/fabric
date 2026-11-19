@@ -626,7 +626,7 @@ export default function Chat() {
   }
 
   const openMessageAttachment = async (attachment: MessageAttachment) => {
-    const result = await supabase.storage.from('message-attachments').createSignedUrl(attachment.object_path, 300)
+    const result = await supabase.storage.from('message-attachments').createSignedUrl(attachment.object_path, 60)
     if (result.error || !result.data?.signedUrl) { showToast(result.error?.message || 'Could not open this attachment.', 'error'); return }
     window.open(result.data.signedUrl, '_blank', 'noopener,noreferrer')
   }
