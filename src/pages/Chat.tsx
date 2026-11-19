@@ -892,7 +892,13 @@ export default function Chat() {
                               )}
                             </div>
                             {msg.message_type === 'announcement' && <span className="mb-1 inline-flex rounded-full bg-[var(--av-primary-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--av-primary)]">Announcement</span>}
-            <p className="text-sm text-[var(--av-text)] break-words">{msg.content}</p>
+            <p className="text-sm text-[var(--av-text)] break-words">{msg.message_type === 'file' ? 'Attached file' : msg.content}</p>
+                            {(msg.attachments ?? []).map((attachment) => (
+                              <button key={attachment.id} type="button" onClick={() => void openMessageAttachment(attachment)} className="mt-2 flex max-w-full items-center gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-left hover:bg-[var(--av-surface-3)]">
+                                <FileText size={16} className="shrink-0 text-[var(--av-primary)]" />
+                                <span className="min-w-0"><span className="block truncate text-sm font-medium text-[var(--av-text)]">{attachment.file_name}</span><span className="text-xs text-[var(--av-text-secondary)]">{(attachment.size_bytes / 1024 / 1024).toFixed(2)} MB · Secure download</span></span><ExternalLink size={14} className="ml-auto shrink-0" />
+                              </button>
+                            ))}
                             <button
                               type="button"
                               onClick={() => setReplyTo(msg)}
@@ -914,7 +920,12 @@ export default function Chat() {
                                   <span className="text-xs font-semibold text-[var(--av-text)]">{reply.sender_name}</span>
                                   <span className="text-[11px] text-[var(--av-text-secondary)]">{formatTime(reply.created_at)}</span>
                                 </div>
-                                <p className="text-sm text-[var(--av-text)] break-words">{reply.content}</p>
+                                <p className="text-sm text-[var(--av-text)] break-words">{reply.message_type === 'file' ? 'Attached file' : reply.content}</p>
+                                {(reply.attachments ?? []).map((attachment) => (
+                                  <button key={attachment.id} type="button" onClick={() => void openMessageAttachment(attachment)} className="mt-2 flex max-w-full items-center gap-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-left hover:bg-[var(--av-surface-3)]">
+                                    <FileText size={15} className="shrink-0 text-[var(--av-primary)]" /><span className="min-w-0"><span className="block truncate text-xs font-medium text-[var(--av-text)]">{attachment.file_name}</span><span className="text-[11px] text-[var(--av-text-secondary)]">{(attachment.size_bytes / 1024 / 1024).toFixed(2)} MB · Secure download</span></span><ExternalLink size={13} className="ml-auto shrink-0" />
+                                  </button>
+                                ))}
                                 <button
                                   type="button"
                                   onClick={() => void createTaskFromMessage(reply.id)}
