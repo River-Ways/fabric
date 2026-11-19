@@ -58,8 +58,9 @@ const PRINCIPLES: {
     title: 'Recurring revenue',
     description: 'Build repeatable customer revenue and manage renewals.',
     icon: Repeat2,
-    href: '/app/finance',
+    href: '/app/customer-success',
     metricKeys: ['customer_recurring_revenue', 'customer_retention_rate', 'revenue_retention_rate'],
+    metricNote: 'Renewal workflows are available. Recurring revenue and retention remain unmeasured until customer billing identity is reliable.',
     empty: 'Recurring customer revenue is not yet measured by a governed metric.',
   },
 ]
