@@ -19,7 +19,7 @@ const metric = (overrides: Partial<GovernedMetric>): GovernedMetric => ({
   period: 'month',
   last_calculated_at: '2026-11-19T10:00:00Z',
   ...overrides,
-  it('formats canonical duration and ratio units for business owners', () => {
+  it('formats canonical duration and numeric units for business owners', () => {
     render(
       <MemoryRouter>
         <BusinessPrinciplesPanel
@@ -33,7 +33,7 @@ const metric = (overrides: Partial<GovernedMetric>): GovernedMetric => ({
             metric({
               metric_key: 'inventory_turnover_proxy',
               name: 'Inventory movement',
-              unit: 'ratio',
+              unit: 'number',
               current_value: 1.25,
             }),
           ]}
@@ -43,7 +43,7 @@ const metric = (overrides: Partial<GovernedMetric>): GovernedMetric => ({
     )
 
     expect(screen.getByText('7.5 days')).toBeTruthy()
-    expect(screen.getByText('1.25×')).toBeTruthy()
+    expect(screen.getByText('1.25')).toBeTruthy()
   })
 
 })
