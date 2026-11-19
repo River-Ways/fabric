@@ -828,6 +828,12 @@ SELECT tests.assert_results_eq(
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.channels WHERE scope_type = ''department'' AND scope_id = ''d0000000-0000-0000-0000-000000000001''',
   ARRAY['1'], 'The canonical department head can access the department channel');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_members cm JOIN public.channels c ON c.id = cm.channel_id WHERE c.scope_type = ''team'' AND c.scope_id = ''d0000000-0000-0000-0000-000000000002'' AND cm.staff_id = ''aa000000-0000-0000-0000-000000000004''',
+  ARRAY['1'], 'Changing the team lead synchronizes channel membership');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_members cm JOIN public.channels c ON c.id = cm.channel_id WHERE c.scope_type = ''department'' AND c.scope_id = ''d0000000-0000-0000-0000-000000000001'' AND cm.staff_id = ''aa000000-0000-0000-0000-000000000004''',
+  ARRAY['1'], 'Changing the department head synchronizes channel membership');
 RESET ROLE;
 
 -- Changing the authoritative leadership records removes the former leader.
