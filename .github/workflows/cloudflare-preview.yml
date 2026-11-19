@@ -1,4 +1,4 @@
-name: Avenize Cloudflare PR Preview
+name: Avenize Cloudflare Preview
 
 on:
   pull_request:
@@ -15,24 +15,32 @@ on:
       - 'wrangler.jsonc'
       - 'scripts/verify-cloudflare-build.mjs'
       - 'scripts/verify-cloudflare-production.mjs'
+      - 'scripts/check_csp_inline_scripts.mjs'
+      - 'scripts/check_cloudflare_preview_workflow.mjs'
       - '.github/workflows/cloudflare-preview.yml'
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type PREVIEW to build and publish the trusted main-branch preview'
+        required: true
+        type: string
 
+# PR validation never receives environment secrets or Cloudflare write access.
+# A preview deployment is a separate manual action from trusted main only.
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
-  group: avenize-cloudflare-pr-${{ github.event.pull_request.number }}
+  group: avenize-cloudflare-preview-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  preview:
-    if: github.event.action != 'closed'
+  pr-validation:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: preview
     steps:
-      - name: Checkout PR
+      - name: Checkout PR source (untrusted; no secrets are available in this job)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -55,6 +63,44 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
+      - name: Enforce CSP-compatible static HTML
+        run: node scripts/check_csp_inline_scripts.mjs
+
+      - name: Enforce secret-free Cloudflare PR workflow
+        run: node scripts/check_cloudflare_preview_workflow.mjs
+
+      # This is a non-deploying build with public CI fixture values. It does not
+      # run the deploy preflight or the production-artifact verifier.
+      - name: Build PR artifact without secrets
+        run: npm run build
+        env:
+          DEPLOY_ENV: ci
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-test-key
+          VITE_SITE_URL: https://avenize.com
+          VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
+
+  trusted-preview-deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm == 'PREVIEW'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: preview
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
       - name: Deploy environment preflight
         run: npm run verify:deploy-env
         env:
@@ -66,25 +112,23 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_PREVIEW_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_PREVIEW_ANON_KEY }}
 
-      - name: Build
+      - name: Build trusted preview artifact
         run: npm run build
         env:
-          # Previews must use a dedicated non-production Supabase project.
-          # Never fall back to repository-level production credentials.
           DEPLOY_ENV: preview
           VITE_SUPABASE_PREVIEW_URL: ${{ secrets.VITE_SUPABASE_PREVIEW_URL }}
           VITE_SUPABASE_PREVIEW_ANON_KEY: ${{ secrets.VITE_SUPABASE_PREVIEW_ANON_KEY }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_PREVIEW_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_PREVIEW_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
-          VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
+          VITE_GIT_SHA: ${{ github.sha }}
 
       - name: Verify the preview artifact
         run: npm run verify:cloudflare-build
 
       - name: Deploy Cloudflare preview
         id: deploy
-        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-pr-${{ github.event.pull_request.number }}"
+        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-main-preview"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -92,14 +136,27 @@ jobs:
       - name: Publish preview URL
         run: |
           echo '## Cloudflare Preview' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Preview Worker: `avenize-pr-${{ github.event.pull_request.number }}`' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Trusted main preview Worker: `avenize-main-preview`' >> "$GITHUB_STEP_SUMMARY"
           echo 'The Wrangler deployment output above contains the workers.dev URL.' >> "$GITHUB_STEP_SUMMARY"
 
   cleanup:
-    if: github.event.action == 'closed'
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Delete Cloudflare preview worker
+      # Cleanup uses only trusted main configuration; it never checks out PR code.
+      - name: Checkout trusted main configuration
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Delete legacy PR preview worker
         run: npx --yes wrangler@4.133.0 delete --name "avenize-pr-${{ github.event.pull_request.number }}" --force --config wrangler.preview.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

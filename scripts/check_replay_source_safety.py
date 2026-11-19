@@ -115,6 +115,57 @@ try:
           "AI role seeding has controlled search_path")
     check("revoke all on function public.seed_ai_roles(uuid) from public, anon;" in seed,
           "AI role seeding revokes PUBLIC and anon")
+
+    # Replaying a migration must drop every object it creates before recreating it.
+    # This specifically protects the observed 074 failure where businesses_own_select
+    # already existed, aborting the migration before its user_xp lockdown ran.
+    def check_replay_guarded_creations(filename: str, object_kind: str, expected_count: int) -> None:
+        source = uncomment(read(filename))
+        if object_kind == "trigger":
+            drop_pattern = re.compile(
+                r"DROP\s+TRIGGER\s+IF\s+EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)\s+ON\s+([A-Za-z_][A-Za-z0-9_]*)\s*;",
+                re.I,
+            )
+            create_pattern = re.compile(
+                r"CREATE\s+TRIGGER\s+([A-Za-z_][A-Za-z0-9_]*)\b[^;]*?\bON\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+                re.I | re.S,
+            )
+        elif object_kind == "policy":
+            drop_pattern = re.compile(
+                r'DROP\s+POLICY\s+IF\s+EXISTS\s+"([^"]+)"\s+ON\s+([A-Za-z_][A-Za-z0-9_]*)\s*;',
+                re.I,
+            )
+            create_pattern = re.compile(
+                r'CREATE\s+POLICY\s+"([^"]+)"\s+ON\s+([A-Za-z_][A-Za-z0-9_]*)\b',
+                re.I | re.S,
+            )
+        else:
+            raise ValueError(f"unsupported replay-guard object kind: {object_kind}")
+
+        drops = list(drop_pattern.finditer(source))
+        creates = list(create_pattern.finditer(source))
+        check(
+            len(creates) == expected_count,
+            f"{filename} retains exactly {expected_count} expected CREATE {object_kind.upper()} statements",
+        )
+
+        last_create: dict[tuple[str, str], int] = {}
+        for created in creates:
+            key = (created.group(1).lower(), created.group(2).lower())
+            previous_create = last_create.get(key, -1)
+            guarded = any(
+                (dropped.group(1).lower(), dropped.group(2).lower()) == key
+                and previous_create < dropped.start() < created.start()
+                for dropped in drops
+            )
+            check(
+                guarded,
+                f"{filename} drops {object_kind} {key[0]} on {key[1]} before recreation",
+            )
+            last_create[key] = created.start()
+
+    check_replay_guarded_creations("059_event_emitter_triggers.sql", "trigger", 7)
+    check_replay_guarded_creations("074_critical_rls_fix.sql", "policy", 12)
 except Exception as exc:
     print(f"FAIL: {exc}", file=sys.stderr)
     raise SystemExit(1)
