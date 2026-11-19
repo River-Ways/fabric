@@ -475,6 +475,22 @@ export default function Chat() {
     }
   }
 
+  const createTaskFromMessage = async (messageId: string) => {
+    try {
+      const { data, error } = await supabase.rpc('create_task_from_message', {
+        p_message_id: messageId,
+      })
+      if (error || !data) {
+        showToast(error?.message || 'Could not create a task from this message.', 'error')
+        return
+      }
+      showToast('Task created or already linked. Manage it in Tasks.', 'success')
+    } catch (error) {
+      console.error('Message-to-task conversion failed:', error)
+      showToast('Could not create a task from this message.', 'error')
+    }
+  }
+
   const createChannel = async () => {
     if (!newChannelName.trim() || !staff?.business_id) return
     const { data, error } = await supabase
@@ -770,6 +786,13 @@ export default function Chat() {
                             >
                               Reply{(repliesByParent.get(msg.id)?.length ?? 0) > 0 ? ` · ${repliesByParent.get(msg.id)!.length} replies` : ''}
                             </button>
+                            {msg.message_type !== 'system' && (
+                              <button
+                                type="button"
+                                onClick={() => void createTaskFromMessage(msg.id)}
+                                className="ml-3 mt-1 text-xs text-[var(--av-text-secondary)] hover:text-[var(--av-primary)]"
+                              >Create task</button>
+                            )}
                             {(repliesByParent.get(msg.id) ?? []).map((reply) => (
                               <div key={reply.id} data-message-id={reply.id} className="mt-2 ml-3 border-l-2 border-[var(--av-border)] pl-3">
                                 <div className="flex items-baseline gap-2">
@@ -777,6 +800,11 @@ export default function Chat() {
                                   <span className="text-[11px] text-[var(--av-text-secondary)]">{formatTime(reply.created_at)}</span>
                                 </div>
                                 <p className="text-sm text-[var(--av-text)] break-words">{reply.content}</p>
+                                <button
+                                  type="button"
+                                  onClick={() => void createTaskFromMessage(reply.id)}
+                                  className="mt-1 text-xs text-[var(--av-text-secondary)] hover:text-[var(--av-primary)]"
+                                >Create task</button>
                               </div>
                             ))}
                             {msg.shared_document_id && (
