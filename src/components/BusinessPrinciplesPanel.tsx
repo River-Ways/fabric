@@ -66,6 +66,11 @@ const PRINCIPLES: {
   },
 ]
 
+function displayName(metric: GovernedMetric): string {
+  if (metric.metric_key === 'avg_collection_period_days') return 'Payment-recording lag (proxy)'
+  return metric.name
+}
+
 function displayValue(metric: GovernedMetric): string {
   if (metric.current_value == null || metric.confidence === 'insufficient' || metric.confidence === 'error') {
     return metric.insufficient_note || 'Insufficient data'
@@ -129,7 +134,7 @@ export function BusinessPrinciplesPanel({
                 <ul className="space-y-2">
                   {available.map(metric => (
                     <li key={metric.metric_key} className="border-t border-[var(--av-border)] pt-2 first:border-0 first:pt-0">
-                      <span className="block text-[11px] text-[var(--av-text-muted)]">{metric.name}</span>
+                      <span className="block text-[11px] text-[var(--av-text-muted)]">{displayName(metric)}</span>
                       <span className="block text-sm font-semibold text-[var(--av-text)]">{displayValue(metric)}</span>
                       <span className="block text-[10px] text-[var(--av-text-muted)]">
                         {metric.confidence === 'high' ? 'High confidence' : metric.confidence === 'medium' ? 'Medium confidence' : metric.confidence === 'low' ? 'Low confidence' : 'Evidence limited'}
