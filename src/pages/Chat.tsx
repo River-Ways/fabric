@@ -621,6 +621,7 @@ export default function Chat() {
     } catch (error) {
       console.error('Message attachment upload failed:', error)
       let canDeletePlaceholderMessage = true
+      let recoveryNotified = false
 
       if (objectUploaded) {
         const storageCleanup = await supabase.storage.from('message-attachments').remove([objectPath])
@@ -643,6 +644,7 @@ export default function Chat() {
             canDeletePlaceholderMessage = false
             showToast('Upload failed. File cleanup also failed; a manager must review this channel.', 'error')
           } else {
+            recoveryNotified = true
             showToast('Upload failed. File cleanup is pending; use Clean up files to retry.', 'error')
           }
         }
@@ -657,15 +659,8 @@ export default function Chat() {
         }
       }
 
-      if (canDeletePlaceholderMessage && !objectUploaded) {
-        // The specific pending-cleanup message above is more useful than the
-        // original upload error because it tells the user how to recover.
-        if (objectUploaded) {
-          // No further toast: storage cleanup either succeeded or the retry
-          // record was created and the user was already notified.
-        } else {
-          showToast(error instanceof Error ? error.message : 'Could not upload this file.', 'error')
-        }
+      if (canDeletePlaceholderMessage && !recoveryNotified) {
+        showToast(error instanceof Error ? error.message : 'Could not upload this file.', 'error')
       }
     } finally { setUploadingAttachment(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }
   }
