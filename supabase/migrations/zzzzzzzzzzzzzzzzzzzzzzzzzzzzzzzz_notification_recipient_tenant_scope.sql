@@ -64,3 +64,13 @@ COMMENT ON FUNCTION public.create_notification(
   public.notification_channel, TEXT, UUID, JSONB, TEXT, TEXT, TIMESTAMPTZ
 ) IS
   'Tenant-scoped notification writer. Recipient must be an active member of the target business; browser callers must also belong to that business. Scheduler callers retain service-role execution.';
+
+REVOKE ALL ON FUNCTION public.create_notification(
+  UUID, UUID, TEXT, TEXT, public.notification_category,
+  public.notification_channel, TEXT, UUID, JSONB, TEXT, TEXT, TIMESTAMPTZ
+) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.create_notification(
+  UUID, UUID, TEXT, TEXT, public.notification_category,
+  public.notification_channel, TEXT, UUID, JSONB, TEXT, TEXT, TIMESTAMPTZ
+) TO authenticated, service_role;
