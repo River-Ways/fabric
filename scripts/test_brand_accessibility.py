@@ -1,6 +1,6 @@
 """Unit tests for the Avenize brand accessibility gate."""
 import unittest
-from check_brand_accessibility import CONTRAST_PAIRS, MINIMUM_CONTRAST, check_contrast, contrast_ratio, relative_luminance
+from check_brand_accessibility import CONTRAST_PAIRS, MINIMUM_CONTRAST, check_contrast, check_source_contracts, contrast_ratio, relative_luminance
 
 class ContrastMathTests(unittest.TestCase):
     def test_black_and_white_have_maximum_contrast(self):
@@ -19,6 +19,9 @@ class ContrastMathTests(unittest.TestCase):
 
     def test_muted_light_text_pair_is_not_accidentally_weakened(self):
         self.assertGreaterEqual(contrast_ratio("#68716C", "#F4F6F1"), MINIMUM_CONTRAST)
+
+    def test_branding_follows_active_business_and_saves_latest_snapshot(self):
+        self.assertEqual(check_source_contracts(), [])
 
 if __name__ == "__main__":
     unittest.main()
