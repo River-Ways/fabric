@@ -38,7 +38,6 @@ jobs:
           GODMODE_OUTPUT: artifacts/godmode-portfolio.json
         run: |
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-        shell: pwsh
           node --check scripts/godmode-portfolio.mjs
           node --test tests/godmode-portfolio.test.mjs
           node --test tests/godmode-feedback-contract.test.mjs
@@ -48,6 +47,7 @@ jobs:
           node --test tests/godmode-authorize-action.test.mjs
           node --test tests/godmode-task-executor.test.mjs
           node scripts/godmode-portfolio.mjs > artifacts/godmode-portfolio.stdout.json
+        shell: pwsh
 
       - name: Upload portfolio evidence
         if: always()
