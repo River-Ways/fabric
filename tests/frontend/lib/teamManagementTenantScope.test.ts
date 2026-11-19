@@ -19,6 +19,10 @@ describe('Organization team management tenant scope', () => {
     expect(organization).toContain(".update({ is_active: false }).eq('id', id).eq('business_id', businessId)")
   })
 
+  it('deduplicates department roster people by canonical staff identity', () => {
+    expect(organization).toContain('new Map((staffByDept[d.id] || []).filter(Boolean).map(person => [person.id, person]))')
+  })
+
   it('keeps legacy nullable active departments, teams, and assignments visible', () => {
     expect(organization).toContain(".or('is_active.is.null,is_active.eq.true')")
     expect(organization).not.toContain(".eq('is_active', true)")
