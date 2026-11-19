@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
   const authorized = (memberships || []).some((membership: { role?: string }) =>
     ['owner', 'admin', 'manager'].includes(membership.role || '')
   )
-  if (!authorized) return json({ error: 'Not authorized' }, 403, origin)
+  if (!authorized) return json({ error: 'Invitation not found' }, 404, origin)
 
   if (invitation.status === 'accepted') return json({ error: 'Invitation already accepted' }, 409, origin)
   if (invitation.expires_at && new Date(invitation.expires_at).getTime() < Date.now()) {
