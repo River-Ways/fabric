@@ -123,20 +123,20 @@ try:
         source = uncomment(read(filename))
         if object_kind == "trigger":
             drop_pattern = re.compile(
-                r"DROP\\s+TRIGGER\\s+IF\\s+EXISTS\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+ON\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*;",
+                r"DROP\s+TRIGGER\s+IF\s+EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)\s+ON\s+([A-Za-z_][A-Za-z0-9_]*)\s*;",
                 re.I,
             )
             create_pattern = re.compile(
-                r"CREATE\\s+TRIGGER\\s+([A-Za-z_][A-Za-z0-9_]*)\\b[^;]*?\\bON\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+                r"CREATE\s+TRIGGER\s+([A-Za-z_][A-Za-z0-9_]*)\b[^;]*?\bON\s+([A-Za-z_][A-Za-z0-9_]*)\b",
                 re.I | re.S,
             )
         elif object_kind == "policy":
             drop_pattern = re.compile(
-                r'DROP\\s+POLICY\\s+IF\\s+EXISTS\\s+"([^"]+)"\\s+ON\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*;',
+                r'DROP\s+POLICY\s+IF\s+EXISTS\s+"([^"]+)"\s+ON\s+([A-Za-z_][A-Za-z0-9_]*)\s*;',
                 re.I,
             )
             create_pattern = re.compile(
-                r'CREATE\\s+POLICY\\s+"([^"]+)"\\s+ON\\s+([A-Za-z_][A-Za-z0-9_]*)\\b',
+                r'CREATE\s+POLICY\s+"([^"]+)"\s+ON\s+([A-Za-z_][A-Za-z0-9_]*)\b',
                 re.I | re.S,
             )
         else:
