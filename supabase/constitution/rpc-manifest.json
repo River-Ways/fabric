@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 623
+    "functions": 625
   },
   "functions": [
     {
@@ -2573,6 +2573,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "frontend_referenced": false,
+      "name": "notify_message_mentions",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "099_intelligence_notifications.sql",
       "frontend_referenced": false,
       "name": "notify_critical_recommendation",
@@ -3556,6 +3563,13 @@
       "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
       "frontend_referenced": false,
       "name": "sanitize_comment_mentions",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "frontend_referenced": false,
+      "name": "sanitize_message_mentions",
       "security_sensitive": true,
       "signature": ""
     },
