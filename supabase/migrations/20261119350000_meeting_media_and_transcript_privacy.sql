@@ -285,8 +285,130 @@ BEGIN
 END;
 $function$;
 
+-- Browser clients cannot rewrite transcript text or timestamped evidence.
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.meeting_transcripts FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.transcript_segments FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.meeting_summaries FROM PUBLIC, anon, authenticated;
+
+-- Finalization is an authenticated participant/creator action, not a
+-- business-wide status write. The supplied path must identify an exact row.
+CREATE OR REPLACE FUNCTION public.finalize_recording(
+  p_storage_path TEXT,
+  p_duration_seconds INT DEFAULT NULL,
+  p_size_bytes BIGINT DEFAULT NULL,
+  p_meeting_id UUID DEFAULT NULL,
+  p_capture_id UUID DEFAULT NULL
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, extensions, pg_temp
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_meeting_id UUID;
+  v_host_staff_id UUID;
+  v_capture_creator UUID;
+  v_staff RECORD;
+BEGIN
+  IF auth.uid() IS NULL OR p_storage_path IS NULL OR length(btrim(p_storage_path)) = 0 THEN
+    RETURN FALSE;
+  END IF;
+  IF p_duration_seconds IS NOT NULL AND p_duration_seconds < 0 THEN
+    RAISE EXCEPTION 'Duration cannot be negative' USING ERRCODE = '22023';
+  END IF;
+  IF p_size_bytes IS NOT NULL AND p_size_bytes < 0 THEN
+    RAISE EXCEPTION 'File size cannot be negative' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT m.business_id, m.id, m.staff_id
+    INTO v_business_id, v_meeting_id, v_host_staff_id
+  FROM public.meeting_media mm
+  JOIN public.meetings m ON m.id = mm.meeting_id
+  WHERE mm.storage_path = p_storage_path
+    AND (p_meeting_id IS NULL OR m.id = p_meeting_id)
+  FOR UPDATE OF mm;
+
+  IF v_business_id IS NOT NULL THEN
+    SELECT s.* INTO v_staff
+    FROM public.get_current_staff() s
+    WHERE s.business_id = v_business_id
+    LIMIT 1;
+    IF v_staff.id IS NULL
+       OR (v_staff.id IS DISTINCT FROM v_host_staff_id
+           AND NOT EXISTS (
+             SELECT 1 FROM public.meeting_participants mp
+             WHERE mp.meeting_id = v_meeting_id
+               AND mp.staff_id = v_staff.id
+               AND mp.status IN ('invited','joined','left','disconnected')
+           )) THEN
+      RAISE EXCEPTION 'Only the meeting host or a listed participant can finalize media'
+        USING ERRCODE = '42501';
+    END IF;
+
+    UPDATE public.meeting_media
+    SET processing_status = 'available',
+        duration_seconds = COALESCE(p_duration_seconds, duration_seconds),
+        size_bytes = COALESCE(p_size_bytes, size_bytes),
+        updated_at = NOW()
+    WHERE storage_path = p_storage_path
+      AND meeting_id = v_meeting_id;
+  ELSE
+    SELECT c.business_id, c.creator_id
+      INTO v_business_id, v_capture_creator
+    FROM public.meeting_captures c
+    WHERE c.storage_path = p_storage_path
+      AND (p_capture_id IS NULL OR c.id = p_capture_id)
+      AND c.deleted_at IS NULL
+    FOR UPDATE;
+
+    IF v_business_id IS NULL THEN
+      RETURN FALSE;
+    END IF;
+    SELECT s.* INTO v_staff
+    FROM public.get_current_staff() s
+    WHERE s.business_id = v_business_id
+    LIMIT 1;
+    IF v_staff.id IS NULL
+       OR (v_staff.id IS DISTINCT FROM v_capture_creator
+           AND v_staff.role NOT IN ('owner','admin')) THEN
+      RAISE EXCEPTION 'Only the capture creator or a business owner/admin can finalize capture media'
+        USING ERRCODE = '42501';
+    END IF;
+
+    UPDATE public.meeting_captures
+    SET processing_status = 'available',
+        duration_seconds = COALESCE(p_duration_seconds, duration_seconds),
+        size_bytes = COALESCE(p_size_bytes, size_bytes),
+        updated_at = NOW()
+    WHERE storage_path = p_storage_path
+      AND business_id = v_business_id;
+  END IF;
+
+  BEGIN
+    PERFORM public.emit_business_event(
+      v_business_id,
+      'recording_finalized',
+      COALESCE(v_meeting_id, p_capture_id),
+      jsonb_build_object('duration',p_duration_seconds,'size',p_size_bytes)
+    );
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+  RETURN TRUE;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.finalize_recording(TEXT,INT,BIGINT,UUID,UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.finalize_recording(TEXT,INT,BIGINT,UUID,UUID) TO authenticated;
+
 DO $verify$
 BEGIN
+  IF has_table_privilege('authenticated', 'public.meeting_transcripts', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.transcript_segments', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_summaries', 'INSERT') THEN
+    RAISE EXCEPTION 'Browser roles retain direct transcript or summary writes';
+  END IF;
   IF has_table_privilege('authenticated', 'public.meeting_media', 'INSERT')
      OR has_table_privilege('authenticated', 'public.meeting_media', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.meeting_media', 'DELETE') THEN
