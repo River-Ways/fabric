@@ -4,6 +4,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import { supabase } from '../lib/supabase'
+import { STAFF_DIRECTORY_COLUMNS } from '../lib/staffColumns'
 
 type HandoffStatus = 'handed_off' | 'accepted' | 'declined' | 'completed'
 type Handoff = {
@@ -21,7 +22,7 @@ type Handoff = {
   created_at: string
   accepted_at: string | null
 }
-type StaffOption = { id: string; full_name: string; email: string | null }
+type StaffOption = { id: string; full_name: string | null; name: string | null; email: string | null }
 
 const STATUS_LABEL: Record<HandoffStatus, string> = {
   handed_off: 'Awaiting response',
@@ -54,7 +55,7 @@ export default function Handoffs() {
         .order('created_at', { ascending: false })
         .limit(200),
       supabase.from('staff')
-        .select('id,full_name,email')
+        .select(STAFF_DIRECTORY_COLUMNS)
         .eq('business_id', businessId)
         .eq('active', true)
         .order('full_name', { ascending: true })
@@ -131,7 +132,7 @@ export default function Handoffs() {
     await load()
   }
 
-  const personName = (id: string | null) => people.find(person => person.id === id)?.full_name ?? 'Team member'
+  const personName = (id: string | null) => people.find(person => person.id === id)?.full_name || people.find(person => person.id === id)?.name || 'Team member'
   const overdue = (item: Handoff) => !!item.deadline && new Date(item.deadline).getTime() < Date.now() && !['completed', 'declined'].includes(item.status)
 
   if (loading) return <div className="av-loading-structure rounded-2xl p-6" aria-busy="true">Loading handoffs…</div>
@@ -155,7 +156,7 @@ export default function Handoffs() {
           <label className="text-sm">Recipient
             <select value={form.to_staff_id} onChange={event => setForm(value => ({ ...value, to_staff_id: event.target.value }))} className="mt-1 w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3">
               <option value="">Select a teammate</option>
-              {people.filter(person => person.id !== staff?.id).map(person => <option key={person.id} value={person.id}>{person.full_name}{person.email ? ` · ${person.email}` : ''}</option>)}
+              {people.filter(person => person.id !== staff?.id).map(person => <option key={person.id} value={person.id}>{person.full_name || person.name || 'Team member'}{person.email ? ` · ${person.email}` : ''}</option>)}
             </select>
           </label>
           <label className="text-sm">Deadline (optional)
