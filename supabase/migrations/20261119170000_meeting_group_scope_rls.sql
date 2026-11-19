@@ -173,11 +173,14 @@ CREATE POLICY meeting_participant_events_tenant_binding_insert ON public.meeting
 DROP POLICY IF EXISTS meetings_tenant_binding_insert ON public.meetings;
 CREATE POLICY meetings_tenant_binding_insert ON public.meetings
   AS RESTRICTIVE FOR INSERT TO authenticated
-  WITH CHECK (EXISTS (
-    SELECT 1 FROM public.staff s
-    WHERE s.id = meetings.staff_id
-      AND s.business_id = meetings.business_id
-  ));
+  WITH CHECK (
+    public.is_business_member(meetings.business_id)
+    AND EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = meetings.staff_id
+        AND s.business_id = meetings.business_id
+    )
+  );
 
 DROP POLICY IF EXISTS meetings_tenant_binding_update ON public.meetings;
 CREATE POLICY meetings_tenant_binding_update ON public.meetings
