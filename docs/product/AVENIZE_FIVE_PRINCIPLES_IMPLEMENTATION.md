@@ -83,6 +83,8 @@ A route, table, migration, RPC, or document is not proof of a working lifecycle.
 **Customer Success identity and tenant-switch safeguard:**
 - The Customer Success workspace uses the stable `contacts.id` relationship through `customer_success_accounts.contact_id`; it does not identify customers by display name.
 - Account, contact, staff, and action reads are filtered by the active `business_id`.
+- Every query in the four-part Customer Success load is now checked. If any account, contact, staff, or action query fails, the page rejects the incomplete load and shows an error instead of silently presenting missing relationship data as an empty result.
+- The active-business ref is updated in a layout effect, so a response from the previous business is rejected immediately after the new business commits; the request-generation check remains in place as a second guard.
 - The page clears previously loaded records when a new business load starts and accepts an asynchronous response only when both its request generation and active business ID still match.
 - The page does not render account data until the new business's records have loaded. This is a client-side stale-response safeguard; it does not replace database RLS or prove cross-tenant isolation.
 - The existing Customer Success migration applies tenant RLS to its account and action tables. A separate database-level review of cross-business foreign-key consistency remains required before claiming complete relational tenant isolation.
