@@ -698,6 +698,93 @@ SELECT tests.assert_allowed(
 RESET ROLE;
 
 
+
+-- TEST GROUP 25: team channels use canonical assignments and revoke access when assignments end.
+RESET ROLE;
+INSERT INTO public.departments (id, business_id, name, is_active)
+VALUES ('d0000000-0000-0000-0000-000000000001',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Collaboration Department', true)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.teams (id, business_id, department_id, name, lead_id, is_active)
+VALUES ('d0000000-0000-0000-0000-000000000002',
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'd0000000-0000-0000-0000-000000000001',
+        'Collaboration Team', 'aa000000-0000-0000-0000-000000000001', true)
+ON CONFLICT (id) DO NOTHING;
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SET LOCAL ROLE authenticated;
+SELECT public.create_team_channel('d0000000-0000-0000-0000-000000000002');
+RESET ROLE;
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_denied(
+  'SELECT public.create_team_channel(''d0000000-0000-0000-0000-000000000002'')',
+  'An ordinary staff member cannot create a team channel when they are not its lead');
+RESET ROLE;
+
+-- Add an active assignment after channel creation. The trigger must add the
+-- staff member to channel_members and scoped-channel access must now succeed.
+INSERT INTO public.staff_assignments
+  (staff_id, department_id, team_id, role_in_dept, start_date, is_primary, is_active)
+VALUES
+  ('aa000000-0000-0000-0000-000000000003',
+   'd0000000-0000-0000-0000-000000000001',
+   'd0000000-0000-0000-0000-000000000002',
+   'member', CURRENT_DATE, true, true)
+ON CONFLICT DO NOTHING;
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type = ''team'' AND scope_id = ''d0000000-0000-0000-0000-000000000002''',
+  ARRAY['1'], 'An active team assignee can discover their private team channel');
+RESET ROLE;
+
+DELETE FROM public.staff_assignments
+ WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
+   AND team_id = 'd0000000-0000-0000-0000-000000000002';
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type = ''team'' AND scope_id = ''d0000000-0000-0000-0000-000000000002''',
+  ARRAY['0'], 'Ending a team assignment revokes access to its scoped channel');
+RESET ROLE;
+
+-- TEST GROUP 26: department channels are private and assignment-scoped.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SET LOCAL ROLE authenticated;
+SELECT public.create_department_channel('d0000000-0000-0000-0000-000000000001');
+RESET ROLE;
+
+INSERT INTO public.staff_assignments
+  (staff_id, department_id, role_in_dept, start_date, is_primary, is_active)
+VALUES
+  ('aa000000-0000-0000-0000-000000000003',
+   'd0000000-0000-0000-0000-000000000001',
+   'member', CURRENT_DATE, true, true)
+ON CONFLICT DO NOTHING;
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type = ''department'' AND scope_id = ''d0000000-0000-0000-0000-000000000001''',
+  ARRAY['1'], 'An active department assignee can discover their private department channel');
+RESET ROLE;
+
+DELETE FROM public.staff_assignments
+ WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
+   AND department_id = 'd0000000-0000-0000-0000-000000000001';
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type = ''department'' AND scope_id = ''d0000000-0000-0000-0000-000000000001''',
+  ARRAY['0'], 'Ending a department assignment revokes access to its scoped channel');
+RESET ROLE;
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
