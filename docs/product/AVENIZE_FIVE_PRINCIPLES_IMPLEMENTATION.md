@@ -200,7 +200,7 @@ This is a renewal-management foundation. It is NOT a recurring-revenue or retent
 
 ### Data-integrity limitation
 
-The canonical invoice schema uses `client_name` / `client_email`; it does not provide a stable `contact_id` on invoices. The legacy legal-contract schema stores a free-text `counterparty`. Do not join either source to Customer Success accounts by display name and report the result as a governed financial metric. A future schema change must establish a tenant-scoped stable customer relationship, reconcile legacy records, and pass migration, RLS, replay, and metric-reconciliation tests before recurring revenue or retention rates can be certified.
+The base invoice schema uses `client_name` / `client_email`; migration `20261119230000_invoice_contact_identity.sql` now adds nullable `invoices.contact_id` with a same-business composite foreign key. Existing invoices remain unlinked; no name/email-based backfill is allowed. The legacy legal-contract schema still stores a free-text `counterparty`. A same-business invoice/contact positive fixture and cross-business rejection assertion were added to `tests/database/04_rls_attack_suite.sql`, but the SQL suite and migration replay have not yet run. The invoice creation RPC and Finance UI still need an explicit contact-selection path that writes the stable `contact_id`. Until that is implemented and verified, recurring revenue and retention remain unmeasured.
 
 ### Exact-candidate verification
 
