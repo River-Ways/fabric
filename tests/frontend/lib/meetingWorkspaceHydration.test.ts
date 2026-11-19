@@ -11,6 +11,11 @@ describe('Meetings respects active workspace hydration', () => {
     expect(meetings).toContain('[businessId,businessLoading,staff?.user_id,showToast]')
   })
 
+  it('keeps legacy nullable active flags eligible for meeting participants and the current staff identity', () => {
+    expect(meetings).toContain(".or('active.is.null,active.eq.true').or('is_active.is.null,is_active.eq.true')")
+    expect(meetings).not.toContain(".eq('active',true).eq('is_active',true)")
+  })
+
   it('requires a staff membership resolved in the selected business before creation', () => {
     expect(meetings).toContain('if(!businessId||!activeStaffId||!form.title.trim())')
     expect(meetings).toContain(".eq('business_id',businessId).eq('user_id',staff.user_id)")
