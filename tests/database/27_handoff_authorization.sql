@@ -136,6 +136,21 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
+-- Linked records must exist in the same business.
+DO $linked_record_guard$
+BEGIN
+  BEGIN
+    UPDATE public.handoffs
+       SET entity_type = 'task',
+           entity_id = '99999999-9999-9999-9999-999999999999'
+     WHERE id = '11000000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'TEST FAIL: unknown linked record should be rejected';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('TEST FAIL' IN SQLERRM) > 0 THEN RAISE; END IF;
+    RAISE NOTICE 'ok: unknown linked record is rejected';
+  END;
+END $linked_record_guard$;
+
 -- GROUP 0: dispatch creates one recipient-scoped in-app notification.
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.notifications
