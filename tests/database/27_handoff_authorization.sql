@@ -173,6 +173,34 @@ SELECT tests.assert_results_eq(
   'SELECT public.escalate_overdue_handoffs()',
   ARRAY['0'], 'Overdue escalation does not send duplicate notifications');
 
+-- A bounded worker must progress beyond its first 500 completed handoffs.
+-- The initial fixture has already been delivered and must not occupy a slot.
+INSERT INTO public.handoffs (
+  id, business_id, from_staff_id, to_staff_id, context, status, deadline
+)
+SELECT
+  md5('handoff-escalation-batch-' || n::text)::uuid,
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'aa000000-0000-0000-0000-000000000004',
+  'aa000000-0000-0000-0000-000000000003',
+  'Batch handoff ' || n::text,
+  'handed_off',
+  NOW() - INTERVAL '2 minutes'
+FROM generate_series(1, 501) AS n;
+
+SELECT tests.assert_results_eq(
+  'SELECT public.escalate_overdue_handoffs()',
+  ARRAY['2000'], 'First escalation batch processes 500 handoffs for four recipients');
+SELECT tests.assert_results_eq(
+  'SELECT public.escalate_overdue_handoffs()',
+  ARRAY['4'], 'Next escalation pass reaches the 501st handoff');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND type = ''handoff_overdue''
+      AND source_type = ''handoff_escalation''',
+  ARRAY['2004'], 'All 501 handoffs receive exactly four overdue notifications');
+
 -- ------------------------------------------------------------------
 -- Act as `authenticated` (RLS enforced)
 -- ------------------------------------------------------------------
