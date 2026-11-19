@@ -1986,14 +1986,50 @@ export async function inviteMeetingParticipant(
   staffId: string
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
+    // The canonical unique key is a partial index (staff_id IS NOT NULL).
+    // A plain PostgREST ON CONFLICT target cannot reliably infer that index,
+    // so read first and use explicit insert/update operations instead.
+    const { data: existing, error: readError } = await supabase
       .from('meeting_participants')
-      .upsert(
-        { meeting_id: meetingId, staff_id: staffId, role: 'participant', status: 'invited' },
-        { onConflict: 'meeting_id,staff_id' }
-      )
-    if (error) {
-      console.warn('[meetings] invite participant failed:', error.message)
+      .select('id,status')
+      .eq('meeting_id', meetingId)
+      .eq('staff_id', staffId)
+      .maybeSingle()
+    if (readError) {
+      console.warn('[meetings] participant lookup failed:', readError.message)
+      return false
+    }
+
+    if (existing) {
+      if (['removed', 'declined', 'no_show'].includes(existing.status)) {
+        const { error } = await supabase
+          .from('meeting_participants')
+          .update({ status: 'invited', invited_at: new Date().toISOString(), joined_at: null, left_at: null, updated_at: new Date().toISOString() })
+          .eq('id', existing.id)
+          .eq('meeting_id', meetingId)
+        if (error) {
+          console.warn('[meetings] participant re-invite failed:', error.message)
+          return false
+        }
+      }
+      return true
+    }
+
+    const { error: insertError } = await supabase
+      .from('meeting_participants')
+      .insert({ meeting_id: meetingId, staff_id: staffId, role: 'participant', status: 'invited' })
+    if (insertError) {
+      // A concurrent invite may have inserted the same unique participant.
+      if (insertError.code === '23505') {
+        const { data: raced, error: raceReadError } = await supabase
+          .from('meeting_participants')
+          .select('id')
+          .eq('meeting_id', meetingId)
+          .eq('staff_id', staffId)
+          .maybeSingle()
+        return !raceReadError && Boolean(raced)
+      }
+      console.warn('[meetings] invite participant failed:', insertError.message)
       return false
     }
     return true
