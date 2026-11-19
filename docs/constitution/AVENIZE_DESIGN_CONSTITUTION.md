@@ -1,6 +1,6 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Governing design law. **Version:** 4.0 (2026-11-17)
 
 The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
 
@@ -13,14 +13,16 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
 4. The desired user feeling is: **I understand my business.**
 
-## D2 — Neutral-first visual system (HARD RULE)
+## D2 — Obsidian + Electric Lime visual system (HARD RULE)
 
-1. Core identity uses Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
-2. Semantic colours are reserved for meaningful state: success, attention, error and information.
-3. Purple/violet is not the Avenize brand identity or AI treatment.
-4. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
-5. Radius uses the 8 / 12 / 16 / 24px scale.
-6. Spacing uses the 4px grid.
+1. **Obsidian `#171D20`** is the primary structural colour; **Electric Lime `#C6F36A`** is the signature accent.
+2. White `#FFFFFF`, Mist `#F4F6F1`, Stone `#E7EBE2`, and Slate `#68716C` establish the neutral surface and text hierarchy through `--av-*` tokens.
+3. The system remains neutral-first: Obsidian and quiet neutral surfaces carry the interface; Electric Lime is reserved for purposeful emphasis, selected states, and meaningful interaction. Never use lime as a blanket background or decoration.
+4. Semantic colours are reserved for meaningful state: success, attention, error and information.
+5. Purple/violet is not the Avenize brand identity or AI treatment.
+6. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
+7. Radius uses the 8 / 12 / 16 / 24px scale.
+8. Spacing uses the 4px grid.
 
 ## D3 — Typography (HARD RULE)
 
@@ -131,9 +133,14 @@ The gate verifies:
 - the canonical font is Hanken Grotesk Variable;
 - Google Sans is not used in runtime brand styles;
 - the canonical line **The Avenue for Business** is present in public metadata;
-- core identity styles remain neutral-first;
+- Obsidian and Electric Lime are enforced through canonical runtime tokens with neutral-first restraint;
 - prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
 - the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
+- canonical light/dark text and action pairings meet WCAG AA contrast of at least 4.5:1;
+- tenant-selected brand colours cannot override Avenize product chrome;
+- app and marketing surfaces retain visible keyboard focus, reduced-motion support and a keyboard-operable skip link.
+
+The source-level accessibility and identity-boundary checks run through `scripts/check_brand_accessibility.py` and its unit tests in the Brand Constitution workflow. Browser-based accessibility and responsive visual QA remain required release evidence.
 
 ## D15 — Final acceptance test
 
