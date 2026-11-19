@@ -340,20 +340,20 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/35_reports_scope_boundary.sql
 
+      - name: Departments duplicate column guard
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/37_departments_duplicate_column_guard.sql
+
       - name: Notification recipient tenant isolation
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/37_notification_recipient_tenant.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/38_notification_recipient_tenant.sql
 
       - name: Notification read confidentiality
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/38_notification_read_confidentiality.sql
-
-      - name: Notification recipient tenant scope
-        env:
-          PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/39_notification_recipient_tenant.sql
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/39_notification_read_confidentiality.sql
 
       # Platform error ingest is browser-callable, so it must stay scoped to the
       # caller, rate-limited, and unable to write rows directly. The table keeps
