@@ -149,6 +149,16 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.staff_assignments
   WHERE team_id = '56000000-0000-0000-0000-000000000001' AND is_active = true;
   IF v_count <> 0 THEN RAISE EXCEPTION 'TEST FAIL: team archive left active assignments'; END IF;
+  SELECT count(*) INTO v_count
+  FROM public.staff_assignments
+  WHERE team_id = '56000000-0000-0000-0000-000000000001'
+    AND is_active = false
+    AND end_date IS NOT NULL
+    AND ended_at IS NOT NULL
+    AND updated_at IS NOT NULL;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: team archive did not preserve both assignment end dates and update timestamp';
+  END IF;
   IF (SELECT is_active FROM public.teams WHERE id = '56000000-0000-0000-0000-000000000001') IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'TEST FAIL: team was not archived';
   END IF;
