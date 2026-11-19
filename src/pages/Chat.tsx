@@ -558,7 +558,12 @@ export default function Chat() {
       return
     }
 
-    const remainingText = { value: newMessage.toLowerCase() }
+    const messageText = newMessage.toLowerCase()
+    const mentionedUserIds: string[] = []
+    const mentionCandidates = getMentionableMembers()
+    for (const member of mentionCandidates) {
+      const label = (member.full_name || member.name).trim().toLowerCase()
+      const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\    const remainingText = { value: newMessage.toLowerCase() }
     const mentionedUserIds: string[] = []
     const mentionCandidates = getMentionableMembers().sort((a, b) =>
       (b.full_name || b.name).length - (a.full_name || a.name).length
@@ -568,6 +573,13 @@ export default function Chat() {
       if (remainingText.value.includes(token) && member.user_id) {
         mentionedUserIds.push(member.user_id)
         remainingText.value = remainingText.value.split(token).join(' ')
+      }
+    }')
+      // Match a complete @mention token. Do not match an email address or
+      // a longer display name that only starts with this member's name.
+      const mentionPattern = new RegExp(`(^|\\s)@${escapedLabel}(?=$|\\s|[.,!?;:])`)
+      if (member.user_id && mentionPattern.test(messageText)) {
+        mentionedUserIds.push(member.user_id)
       }
     }
 
