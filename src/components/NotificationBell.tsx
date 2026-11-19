@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Bell, X, Check, MessageSquare, Calendar, AlertCircle, User, DollarSign, BellOff, Sparkles } from 'lucide-react'
+import { Bell, X, Check, MessageSquare, Calendar, AlertCircle, User, DollarSign, BellOff, Sparkles, ArrowLeftRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -19,6 +19,10 @@ const NOTIFICATION_ICONS: Record<string, typeof Bell> = {
   meeting: Calendar,
   reminder: Calendar,
   task_assigned: Check,
+  handoff_assigned: ArrowLeftRight,
+  handoff_accepted: Check,
+  handoff_declined: AlertCircle,
+  handoff_completed: Check,
   task_due: AlertCircle,
   task_completed: Check,
   invoice_paid: DollarSign,
@@ -38,6 +42,10 @@ const NOTIFICATION_COLORS: Record<string, string> = {
   meeting: 'text-[var(--av-primary)] bg-[var(--av-primary-soft)]',
   reminder: 'text-[var(--av-primary)] bg-[var(--av-primary-soft)]',
   task_assigned: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
+  handoff_assigned: 'text-[var(--av-primary)] bg-[var(--av-primary-soft)]',
+  handoff_accepted: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
+  handoff_declined: 'text-[var(--av-danger)] bg-[var(--av-danger-soft)]',
+  handoff_completed: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
   task_due: 'text-[var(--av-warning)] bg-[var(--av-warning-soft)]',
   task_completed: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
   invoice_paid: 'text-[var(--av-success)] bg-[var(--av-success-soft)]',
@@ -70,6 +78,10 @@ const NOTIFICATION_PRIORITY: Record<string, number> = {
   reminder: 60,
   meeting: 55,
   task_assigned: 50,
+  handoff_assigned: 52,
+  handoff_accepted: 48,
+  handoff_declined: 75,
+  handoff_completed: 25,
   mention: 45,
   comment: 40,
   chat_message: 35,
