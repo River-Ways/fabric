@@ -405,18 +405,18 @@ SELECT tests.assert_denied(
   'Attachment metadata cannot point to a different object UUID');
 
 SELECT tests.assert_denied(
-  'INSERT INTO public.message_attachments (business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
-   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000b'', NULL, ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000b/aa000000-0000-0000-0000-000000000003/bbbbbbbb-0000-0000-0000-000000000015'', ''private.pdf'', ''application/pdf'', 1024)',
+  'INSERT INTO public.message_attachments (id, business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
+   VALUES (''bbbbbbbb-0000-0000-0000-000000000015'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000b'', NULL, ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000b/aa000000-0000-0000-0000-000000000003/bbbbbbbb-0000-0000-0000-000000000015'', ''private.pdf'', ''application/pdf'', 1024)',
   'Staff A cannot register an attachment in an inaccessible private channel');
 
 SELECT tests.assert_denied(
-  'INSERT INTO public.message_attachments (business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
-   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-000000000015'', ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/cccccccc-0000-0000-0000-000000000015'', ''payload.exe'', ''application/x-msdownload'', 1024)',
+  'INSERT INTO public.message_attachments (id, business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
+   VALUES (''cccccccc-0000-0000-0000-000000000015'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-000000000015'', ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/cccccccc-0000-0000-0000-000000000015'', ''payload.exe'', ''application/x-msdownload'', 1024)',
   'Disallowed executable attachment MIME types are rejected');
 
 SELECT tests.assert_denied(
-  'INSERT INTO public.message_attachments (business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
-   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-000000000015'', ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/dddddddd-0000-0000-0000-000000000015'', ''wrong-channel.pdf'', ''application/pdf'', 1024)',
+  'INSERT INTO public.message_attachments (id, business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
+   VALUES (''dddddddd-0000-0000-0000-000000000015'', ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-000000000015'', ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/dddddddd-0000-0000-0000-000000000015'', ''wrong-channel.pdf'', ''application/pdf'', 1024)',
   'An attachment cannot claim a different message channel');
 
 -- TEST GROUP 16: channel pins are shared only with channel members.
