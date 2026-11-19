@@ -62,16 +62,19 @@ BEGIN
 
   -- Add the creator first. This gives the caller access to the new private
   -- channel before the creator-membership policy adds the other participants.
-  INSERT INTO public.channel_members (channel_id, staff_id, role)
-  VALUES (v_channel_id, v_me.id, 'owner')
+  INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+  VALUES (v_channel_id, v_me.id, v_me.user_id, 'owner')
   ON CONFLICT (channel_id, staff_id) DO NOTHING;
 
-  INSERT INTO public.channel_members (channel_id, staff_id, role)
-  SELECT v_channel_id, requested.member_id, 'member'
+  INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+  SELECT v_channel_id, s.id, s.user_id, 'member'
     FROM (
       SELECT DISTINCT requested.member_id
         FROM unnest(p_member_ids) AS requested(member_id)
     ) AS requested
+    JOIN public.staff AS s ON s.id = requested.member_id
+   WHERE s.business_id = v_me.business_id
+     AND s.is_active = true
   ON CONFLICT (channel_id, staff_id) DO NOTHING;
 
   RETURN v_channel_id;
