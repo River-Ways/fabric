@@ -116,6 +116,7 @@ const PlatformOpsDashboard = lazy(() => import('./pages/PlatformOpsDashboard'))
 const RiverwaysAdmin = lazy(() => import('./pages/RiverwaysAdmin'))
 const MonthlyReview = lazy(() => import('./pages/MonthlyReview'))
 const Meetings = lazy(() => import('./pages/Meetings'))
+const Handoffs = lazy(() => import('./pages/Handoffs'))
 const MeetingCapture = lazy(() => import('./pages/MeetingCapture'))
 const MeetingIntelligenceView = lazy(() => import('./pages/MeetingIntelligenceView'))
 const MeetingReportView = lazy(() => import('./pages/MeetingReportView'))
@@ -589,6 +590,7 @@ function AppRoutes() {
         <Route path="organogram" element={guarded(<Organogram />)} />
           <Route path="departments" element={guarded(<Departments />)} />
         <Route path="meetings" element={guarded(<Meetings />)} />
+        <Route path="handoffs" element={guarded(<Handoffs />)} />
         <Route path="meeting-capture" element={guarded(<MeetingCapture />)} />
         <Route path="meetings/:meetingId/intelligence" element={guarded(<MeetingIntelligenceView />)} />
         <Route path="meetings/:meetingId/report" element={guarded(<MeetingReportView />)} />
