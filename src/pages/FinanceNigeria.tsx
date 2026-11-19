@@ -166,14 +166,14 @@ export default function FinanceNigeria() {
       const { data: contactData, error: contactError } = await supabase
         .from('contacts')
         .select('id,name,email')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .order('name')
         .limit(1000)
 
       const { data: payData, error: payError } = await supabase
         .from('payments')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .order('created_at', { ascending: false })
         .limit(50)
 
