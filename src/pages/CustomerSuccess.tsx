@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HeartHandshake, Plus, Search, CalendarClock, X, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -46,12 +46,24 @@ export default function CustomerSuccess() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(true)
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
+  const loadGenerationRef = useRef(0)
+  const businessIdRef = useRef(businessId)
+  businessIdRef.current = businessId
   const [showModal, setShowModal] = useState(false)
   const [selected, setSelected] = useState<Account | null>(null)
 
   const load = useCallback(async () => {
-    if (!businessId) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) {
+      setAccounts([]); setContacts([]); setStaffList([]); setActions([])
+      setLoadedBusinessId(null); setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadedBusinessId(null)
+    setAccounts([]); setContacts([]); setStaffList([]); setActions([])
     try {
       const [{ data: a, error: ae }, { data: c }, { data: s }, { data: ac }] = await Promise.all([
         supabase.from('customer_success_accounts').select('*').eq('business_id', businessId).order('health_score', { ascending: true }),
@@ -60,17 +72,27 @@ export default function CustomerSuccess() {
         supabase.from('customer_success_actions').select('id,success_account_id,action_type,title,owner_id,due_at,status').eq('business_id', businessId).neq('status', 'done').order('due_at').limit(500),
       ])
       if (ae) throw ae
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setAccounts((a || []) as Account[])
       setContacts((c || []) as Contact[])
       setStaffList((s || []) as Staff[])
       setActions((ac || []) as Action[])
+      setLoadedBusinessId(requestedBusinessId)
     } catch (e) {
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       console.error('Customer Success load failed:', e)
       showToast('Customer Success could not be loaded.', 'error')
-    } finally { setLoading(false) }
+    } finally {
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
+    }
   }, [businessId, showToast])
 
   useEffect(() => { void load() }, [load])
+
+  const businessDataReady = loadedBusinessId === businessId
+  if (!businessId || loading || !businessDataReady) {
+    return <div className="p-12 flex justify-center"><Loader2 className="animate-spin" /></div>
+  }
 
   const contactMap = useMemo(() => new Map(contacts.map(c => [c.id, c])), [contacts])
   const ownerMap = useMemo(() => new Map(staffList.map(s => [s.id, s.name])), [staffList])
