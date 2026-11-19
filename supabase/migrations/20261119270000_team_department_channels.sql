@@ -205,7 +205,9 @@ BEGIN
          OR (c.scope_type = 'department' AND c.scope_id = p_department_id)
        )
   LOOP
-    IF v_staff.is_active = true AND (EXISTS (
+    IF v_staff.is_active = true AND (
+      v_staff.role IN ('owner', 'admin', 'manager')
+      OR EXISTS (
       SELECT 1
         FROM public.staff_assignments a
        WHERE a.staff_id = p_staff_id
@@ -354,6 +356,11 @@ BEGIN
         UNION
         SELECT 'department'::text, d.id
           FROM public.departments d WHERE d.head_staff_id = NEW.id
+        UNION
+        SELECT c.scope_type, c.scope_id
+          FROM public.channel_members cm
+          JOIN public.channels c ON c.id = cm.channel_id
+         WHERE cm.staff_id = NEW.id AND c.scope_type IS NOT NULL
       ) scopes
   LOOP
     PERFORM public.sync_org_channel_membership(
@@ -371,7 +378,7 @@ REVOKE ALL ON FUNCTION public.sync_staff_org_channel_memberships()
 
 DROP TRIGGER IF EXISTS staff_sync_org_channel_memberships ON public.staff;
 CREATE TRIGGER staff_sync_org_channel_memberships
-  AFTER UPDATE OF is_active, user_id, business_id ON public.staff
+  AFTER UPDATE OF is_active, user_id, business_id, role ON public.staff
   FOR EACH ROW EXECUTE FUNCTION public.sync_staff_org_channel_memberships();
 
 CREATE OR REPLACE FUNCTION public.create_team_channel(p_team_id uuid)
