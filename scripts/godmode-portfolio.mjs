@@ -54,6 +54,21 @@ async function listAll(path) {
   return { rows, truncated }
 }
 
+async function listCheckRuns(path) {
+  const rows = []
+  let totalCount = null
+  for (let page = 1; page <= maxPages; page += 1) {
+    const response = await github(`${path}&per_page=${perPage}&page=${page}`)
+    if (!response || !Array.isArray(response.check_runs) || !Number.isInteger(response.total_count)) {
+      throw new Error('Unexpected GitHub check-runs response')
+    }
+    totalCount = response.total_count
+    rows.push(...response.check_runs)
+    if (rows.length >= totalCount) break
+  }
+  return { rows, truncated: totalCount !== null && rows.length < totalCount, totalCount }
+}
+
 
 
 const [issueCollection, prCollection] = await Promise.all([
@@ -82,10 +97,11 @@ for (const pr of pullRequests.slice(0, maxCheckRequests)) {
   let verification = { status: 'NOT VERIFIED', total: 0, pending: 0, failed: 0, checks: [] }
   let checkError = null
   try {
-    const response = await github(`/repos/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`)
-    verification = summarizeChecks(response.check_runs || [])
+    const checkCollection = await listCheckRuns(`/repos/${repo}/commits/${pr.head.sha}/check-runs?`)
+    verification = summarizeChecks(checkCollection.rows, { truncated: checkCollection.truncated })
+    verification.total_available = checkCollection.totalCount
   } catch (error) {
-    checkError = error.message
+    checkError = error instanceof Error ? error.message.slice(0, 300) : 'Unknown check retrieval error'
   }
   prRows.push({
     kind: 'pull_request',
