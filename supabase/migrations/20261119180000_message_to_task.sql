@@ -83,8 +83,8 @@ BEGIN
     v_title,
     left(
       'Created from a message in #' || v_message.channel_name ||
-      E'\\nSource message: ' || v_message.id::text ||
-      E'\\n\\n' || COALESCE(v_message.content, ''),
+      chr(10) || 'Source message: ' || v_message.id::text ||
+      chr(10) || chr(10) || COALESCE(v_message.content, ''),
       5000
     ),
     'todo',
