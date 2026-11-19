@@ -144,6 +144,13 @@ BEGIN
   SELECT prosecdef INTO v_is_definer
   FROM pg_proc
   WHERE oid = 'public.guard_handoff_linked_record()'::regprocedure;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p, unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS setting
+    WHERE p.oid = 'public.guard_handoff_linked_record()'::regprocedure
+      AND setting = 'search_path=pg_catalog, public, pg_temp'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: linked-record guard search_path is not pinned';
+  END IF;
   IF v_is_definer IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'TEST FAIL: linked-record guard is not SECURITY DEFINER';
   END IF;
