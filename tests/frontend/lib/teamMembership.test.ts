@@ -21,6 +21,10 @@ describe('team membership operational workflow', () => {
     expect(organization).toContain("is_active: false")
     expect(organization).toContain('handleAddTeamMember')
     expect(organization).toContain('handleRemoveTeamMember')
+    expect(organization).toContain('Active team assignments will be ended')
+    expect(organization).not.toContain(".from('teams').delete")
+    expect(departments).toContain(".from('teams').update({ is_active: false })")
+    expect(departments).not.toContain(".from('teams').delete")
   })
 
   it('shows real membership counts in the Teams surface', () => {
