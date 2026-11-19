@@ -304,6 +304,23 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.messages WHERE channel_id = ''c0000000-0000-0000-0000-00000000000b'' AND content ILIKE ''%CONFIDENTIAL board note%''',
   ARRAY['0'], 'Search cannot reveal messages in an inaccessible private channel');
 
+-- TEST GROUP 13: message-to-task conversion is authorized and idempotent.
+SELECT tests.assert_allowed(
+  'SELECT public.create_task_from_message(''e0000000-0000-0000-0000-00000000000a'')',
+  'Staff A can create a task from an accessible channel message');
+
+SELECT tests.assert_allowed(
+  'SELECT public.create_task_from_message(''e0000000-0000-0000-0000-00000000000a'')',
+  'Retry returns the existing task for the same source message');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.tasks WHERE source_message_id = ''e0000000-0000-0000-0000-00000000000a''',
+  ARRAY['1'], 'A message creates no duplicate tasks on retry');
+
+SELECT tests.assert_denied(
+  'SELECT public.create_task_from_message(''e0000000-0000-0000-0000-00000000000b'')',
+  'Staff A cannot create a task from an inaccessible private-channel message');
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
