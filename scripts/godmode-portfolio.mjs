@@ -7,7 +7,7 @@
  * It never writes to GitHub.
  */
 import { writeFile } from 'node:fs/promises'
-import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, extractCheckRunsResponse, extractWorkflowJobsResponse, extractWorkflowRunsResponse, isValidPullRequestRecord, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from './godmode-portfolio-lib.mjs'
+import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, extractCheckRunsResponse, extractWorkflowJobsResponse, extractWorkflowRunsResponse, isValidPullRequestRecord, isWorkflowRunForCommit, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from './godmode-portfolio-lib.mjs'
 
 const API = 'https://api.github.com'
 const repo = process.env.GITHUB_REPOSITORY || process.argv[2]
@@ -82,8 +82,7 @@ async function hasRunnerAllocationFailure(headSha) {
   const runsResponse = await github(`/repos/${repo}/actions/runs?head_sha=${headSha}&per_page=10&page=1`)
   const workflowRuns = extractWorkflowRunsResponse(runsResponse)
   for (const run of workflowRuns) {
-    if (run.conclusion !== 'failure' || !Number.isInteger(run.id)) continue
-    if (run.head_sha !== headSha) continue
+    if (!isWorkflowRunForCommit(run, headSha)) continue
     const jobsResponse = await github(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100&page=1`)
     const workflowJobs = extractWorkflowJobsResponse(jobsResponse)
     if (classifyRunnerAllocation(workflowJobs) === 'BLOCKED') {
