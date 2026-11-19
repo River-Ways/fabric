@@ -1,9 +1,10 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "avenize",
+  "name": "fabric",
   "main": "./cloudflare/worker.ts",
   "compatibility_date": "2026-09-17",
   "workers_dev": false,
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -14,6 +15,5 @@
   "routes": [
     { "pattern": "avenize.com", "custom_domain": true },
     { "pattern": "app.avenize.com", "custom_domain": true }
-  ],
-  "previews": {}
+  ]
 }
