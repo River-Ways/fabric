@@ -1,16 +1,16 @@
 (() => {
-  const toggle = document.querySelector('.home-nav-toggle');
-  const navigation = document.querySelector('#home-primary-navigation');
-
-  const closeNavigation = ({ restoreFocus = false } = {}) => {
+  const setupNavigation = (toggleSelector, navigationSelector) => {
+    const toggle = document.querySelector(toggleSelector);
+    const navigation = document.querySelector(navigationSelector);
     if (!toggle || !navigation) return;
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', 'Open navigation');
-    navigation.classList.remove('is-open');
-    if (restoreFocus) toggle.focus();
-  };
 
-  if (toggle && navigation) {
+    const closeNavigation = ({ restoreFocus = false } = {}) => {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Open navigation');
+      navigation.classList.remove('is-open');
+      if (restoreFocus) toggle.focus();
+    };
+
     toggle.addEventListener('click', () => {
       const isOpen = toggle.getAttribute('aria-expanded') === 'true';
       toggle.setAttribute('aria-expanded', String(!isOpen));
@@ -31,7 +31,10 @@
     window.addEventListener('resize', () => {
       if (window.innerWidth > 650) closeNavigation();
     });
-  }
+  };
+
+  setupNavigation('.home-nav-toggle', '#home-primary-navigation');
+  setupNavigation('.site-nav-toggle', '#site-primary-navigation');
 
   const relationshipData = {
     customer: [
