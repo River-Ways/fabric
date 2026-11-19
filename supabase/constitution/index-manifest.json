@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 634
+    "indexes": 635
   },
   "indexes": [
     {
@@ -3172,6 +3172,11 @@
       "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
       "index": "idx_xp_history_user",
       "table": "xp_history"
+    },
+    {
+      "defined_in": "20261119180000_message_to_task.sql",
+      "index": "tasks_source_message_id_unique",
+      "table": "tasks"
     }
   ]
 }
