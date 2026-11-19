@@ -50,10 +50,6 @@ function labelsOf(item) {
     .filter(Boolean)
 }
 
-function validSha(value) {
-  return typeof value === 'string' && /^[a-f0-9]{40}$/i.test(value)
-}
-
 async function listAll(path) {
   const rows = []
   let truncated = false
