@@ -529,7 +529,12 @@ export default function Chat() {
       // would have a channel they cannot see.
       const { error: joinError } = await supabase
         .from('channel_members')
-        .insert({ channel_id: data.id, staff_id: staff?.id })
+        .upsert({
+          channel_id: data.id,
+          staff_id: staff.id,
+          user_id: staff.user_id ?? null,
+          role: 'owner',
+        }, { onConflict: 'channel_id,staff_id', ignoreDuplicates: true })
       await loadChannels()
       setSelectedChannel({ ...data, unread_count: 0, last_message_at: null })
       setNewChannelName('')
