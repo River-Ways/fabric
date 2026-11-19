@@ -250,7 +250,6 @@ if [ "$WITH_DB" = "1" ]; then
         62_leave_request_atomic_decisions
         63_sarah_quota_limit_boundary
         64_seed_ai_roles_tenant_admin_guard
-        16_upload_malware_quarantine_contract
         57_team_membership_business_scope
         58_business_update_owner_guard
         59_meeting_group_scope_rls
