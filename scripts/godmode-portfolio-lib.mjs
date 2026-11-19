@@ -170,3 +170,9 @@ export function extractWorkflowJobsResponse(response) {
   }
   return response.jobs
 }
+
+export function isWorkflowRunForCommit(run, expectedSha) {
+  return Boolean(run && typeof run === 'object' && !Array.isArray(run) &&
+    Number.isInteger(run.id) && run.conclusion === 'failure' &&
+    isExactCommitSha(expectedSha, run.head_sha))
+}
