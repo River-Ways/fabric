@@ -2,7 +2,7 @@
 
 -- Preserve canonical calculations. Reject anon and cross-business callers.
 
-CREATE OR REPLACE FUNCTION public.capacity_intelligence(p_business_id UUID)
+CREATE OR REPLACE FUNCTION public.capacity_intelligence(UUID)
 RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
@@ -47,13 +47,13 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.capacity_intelligence(p_business_id UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.capacity_intelligence(UUID) FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION public.capacity_intelligence(p_business_id UUID) FROM anon;
+REVOKE ALL ON FUNCTION public.capacity_intelligence(UUID) FROM anon;
 
-GRANT EXECUTE ON FUNCTION public.capacity_intelligence(p_business_id UUID) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.capacity_intelligence(UUID) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.process_bottleneck_intelligence(p_business_id UUID)
+CREATE OR REPLACE FUNCTION public.process_bottleneck_intelligence(UUID)
 RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
@@ -103,13 +103,13 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.process_bottleneck_intelligence(p_business_id UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.process_bottleneck_intelligence(UUID) FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION public.process_bottleneck_intelligence(p_business_id UUID) FROM anon;
+REVOKE ALL ON FUNCTION public.process_bottleneck_intelligence(UUID) FROM anon;
 
-GRANT EXECUTE ON FUNCTION public.process_bottleneck_intelligence(p_business_id UUID) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.process_bottleneck_intelligence(UUID) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.risk_anomaly_intelligence(p_business_id UUID)
+CREATE OR REPLACE FUNCTION public.risk_anomaly_intelligence(UUID)
 RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
@@ -166,13 +166,13 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.risk_anomaly_intelligence(p_business_id UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.risk_anomaly_intelligence(UUID) FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION public.risk_anomaly_intelligence(p_business_id UUID) FROM anon;
+REVOKE ALL ON FUNCTION public.risk_anomaly_intelligence(UUID) FROM anon;
 
-GRANT EXECUTE ON FUNCTION public.risk_anomaly_intelligence(p_business_id UUID) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.risk_anomaly_intelligence(UUID) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.revenue_forecast(p_business_id UUID, p_horizon_months INTEGER DEFAULT 3)
+CREATE OR REPLACE FUNCTION public.revenue_forecast(UUID, INTEGER)
 RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
@@ -213,13 +213,13 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.revenue_forecast(p_business_id UUID, p_horizon_months INTEGER DEFAULT 3) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.revenue_forecast(UUID, INTEGER) FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION public.revenue_forecast(p_business_id UUID, p_horizon_months INTEGER DEFAULT 3) FROM anon;
+REVOKE ALL ON FUNCTION public.revenue_forecast(UUID, INTEGER) FROM anon;
 
-GRANT EXECUTE ON FUNCTION public.revenue_forecast(p_business_id UUID, p_horizon_months INTEGER DEFAULT 3) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.revenue_forecast(UUID, INTEGER) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.early_warnings(p_business_id UUID)
+CREATE OR REPLACE FUNCTION public.early_warnings(UUID)
 RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
@@ -255,13 +255,13 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.early_warnings(p_business_id UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.early_warnings(UUID) FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION public.early_warnings(p_business_id UUID) FROM anon;
+REVOKE ALL ON FUNCTION public.early_warnings(UUID) FROM anon;
 
-GRANT EXECUTE ON FUNCTION public.early_warnings(p_business_id UUID) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.early_warnings(UUID) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.opportunity_intelligence(p_business_id UUID)
+CREATE OR REPLACE FUNCTION public.opportunity_intelligence(UUID)
 RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
@@ -296,13 +296,13 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.opportunity_intelligence(p_business_id UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.opportunity_intelligence(UUID) FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION public.opportunity_intelligence(p_business_id UUID) FROM anon;
+REVOKE ALL ON FUNCTION public.opportunity_intelligence(UUID) FROM anon;
 
-GRANT EXECUTE ON FUNCTION public.opportunity_intelligence(p_business_id UUID) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.opportunity_intelligence(UUID) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.strategic_alignment(p_business_id UUID)
+CREATE OR REPLACE FUNCTION public.strategic_alignment(UUID)
 RETURNS JSONB
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
@@ -342,8 +342,8 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.strategic_alignment(p_business_id UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.strategic_alignment(UUID) FROM PUBLIC;
 
-REVOKE ALL ON FUNCTION public.strategic_alignment(p_business_id UUID) FROM anon;
+REVOKE ALL ON FUNCTION public.strategic_alignment(UUID) FROM anon;
 
-GRANT EXECUTE ON FUNCTION public.strategic_alignment(p_business_id UUID) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.strategic_alignment(UUID) TO authenticated, service_role;
