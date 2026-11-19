@@ -428,6 +428,25 @@ SELECT tests.assert_denied(
 
 RESET ROLE;
 
+-- TEST GROUP 17: offboarding revokes channel, search, pin and attachment access.
+RESET ROLE;
+UPDATE public.staff SET is_active = false, active = false
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.messages WHERE id IN (''e0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-000000000015'')',
+  ARRAY['0'], 'An offboarded staff member cannot read channel history or search results');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.message_attachments WHERE message_id = ''e0000000-0000-0000-0000-000000000015''',
+  ARRAY['0'], 'An offboarded staff member cannot read attachment metadata');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_message_pins WHERE message_id = ''e0000000-0000-0000-0000-00000000000a''',
+  ARRAY['0'], 'An offboarded staff member cannot read channel pins');
+
 RESET ROLE;
 
 SELECT set_config('request.jwt.claims', '', false);
