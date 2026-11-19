@@ -60,3 +60,11 @@ test('malformed check and label inputs fail closed', () => {
   assert.throws(() => summarizeChecks(null), TypeError)
   assert.throws(() => domainFromLabels('security'), TypeError)
 })
+
+test('truncated check lists never produce PASS', () => {
+  const result = summarizeChecks([
+    { name: 'typecheck', status: 'completed', conclusion: 'success' },
+  ], { truncated: true })
+  assert.equal(result.status, 'NOT VERIFIED')
+  assert.equal(result.truncated, true)
+})
