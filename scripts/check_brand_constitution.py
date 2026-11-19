@@ -431,7 +431,7 @@ def main() -> int:
         fail("the design foundation must route display typography through the Hanken brand token", failures)
     for fragment in ("--av-home-ink:#08070C", "--av-home-gold:#C9FA00", "--av-home-dark:#08070C", ".av-skip-link:focus"):
         if fragment not in homepage_css:
-            fail(f"homepage runtime is missing v4 identity/accessibility rule: {fragment}", failures)
+            fail(f"homepage runtime is missing v5 identity/accessibility rule: {fragment}", failures)
 
     for fragment in (
         ".av-home-nav__cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;align-self:stretch;padding:0 22px;background:#C9FA00;color:#08070C",
