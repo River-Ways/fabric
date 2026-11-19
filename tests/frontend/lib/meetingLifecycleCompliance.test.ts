@@ -99,4 +99,16 @@ describe('meeting lifecycle contract', () => {
     const idempotent = "IF EXISTS (SELECT 1 FROM public.meetings WHERE id = p_meeting_id AND status = 'completed')"
     expect(idempotent).toContain('completed')
   })
+
+  it('participant data hides guest bearer tokens and uses the host invitation RPC', () => {
+    const migration = readFileSync('supabase/migrations/20261119330000_meeting_participant_privacy_and_invites.sql', 'utf8')
+    const helper = readFileSync('src/lib/businessOS.ts', 'utf8')
+    const report = readFileSync('src/pages/MeetingReportView.tsx', 'utf8')
+    expect(migration).toContain('meeting_participants_host_or_self_read')
+    expect(migration).toContain("guest_token', 'SELECT")
+    expect(migration).toContain('invite_meeting_participant')
+    expect(helper).toContain("supabase.rpc('invite_meeting_participant'")
+    expect(helper).not.toContain(".from('meeting_participants')\n      .upsert(")
+    expect(report).not.toContain('guest_token')
+  })
 })
