@@ -42,6 +42,14 @@ Do not describe this client check as server-side enforcement. A complete enforce
 
 Until one of these controls is active and tested, retain this client check as defence in depth and record the server-enforcement gap as open.
 
+## Passwordless sign-in pilot
+
+The login page now offers an optional email sign-in link for existing accounts. It calls Supabase `signInWithOtp` with `shouldCreateUser: false`, so this route does not create new customer accounts. The existing password, OAuth, and passkey routes remain available. The shared Auth callback exchanges the one-time PKCE code and applies the existing post-login MFA and membership routing.
+
+This is an opt-in customer sign-in path, not a passwordless-only migration. It does not disable password sign-in, password signup, or password updates at the Supabase Auth API boundary. Email-link security depends on the user's email account and mailbox recovery controls. Keep platform administrators on enforced MFA/AAL2 and do not treat email possession as a substitute for their second factor.
+
+The login response intentionally does not reveal whether an email address belongs to an account. Validate delivery, rate limiting, callback allowlists, MFA routing, invitation handling, and account recovery in an isolated Auth project before enabling a wider rollout.
+
 ## Verification
 
 `tests/frontend/lib/passwordSecurity.test.ts` covers:
@@ -49,7 +57,8 @@ Until one of these controls is active and tested, retain this client check as de
 - hash-suffix parsing;
 - k-anonymity prefix behavior;
 - compromised-password rejection;
-- fail-closed behavior when the screening service is unavailable.
+- fail-closed behavior when the screening service is unavailable;
+- fail-closed behavior when browser Web Crypto is unavailable.
 
 This is a compensating application control, not a claim that the Supabase dashboard's native Pro-only setting is enabled.
 
