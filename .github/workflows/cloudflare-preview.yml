@@ -16,6 +16,7 @@ on:
       - 'scripts/verify-cloudflare-build.mjs'
       - 'scripts/verify-cloudflare-production.mjs'
       - 'scripts/check_csp_inline_scripts.mjs'
+      - 'scripts/check_cloudflare_preview_workflow.mjs'
       - '.github/workflows/cloudflare-preview.yml'
   workflow_dispatch:
     inputs:
@@ -64,6 +65,9 @@ jobs:
 
       - name: Enforce CSP-compatible static HTML
         run: node scripts/check_csp_inline_scripts.mjs
+
+      - name: Enforce secret-free Cloudflare PR workflow
+        run: node scripts/check_cloudflare_preview_workflow.mjs
 
       # This is a non-deploying build with public CI fixture values. It does not
       # run the deploy preflight or the production-artifact verifier.
