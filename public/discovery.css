@@ -1034,3 +1034,21 @@ body:not(.avenize-home) .pricing-card { background: #FFFFFF; border-color: #E2E3
 @media (max-width: 620px) {
   .home-brand .brand-mark-image { width: 31px; height: 31px; }
 }
+
+
+@keyframes av-product-arrive {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes av-map-reverb {
+  0%, 100% { transform: scale(.96); opacity: .58; }
+  50% { transform: scale(1.035); opacity: .92; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .avenize-home .home-hero-visual .home-product {
+    animation: av-product-arrive .72s cubic-bezier(.2,.72,.22,1) .12s both;
+  }
+  .avenize-home .center-orbit {
+    animation: av-map-reverb 6s ease-in-out infinite;
+  }
+}
