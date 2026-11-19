@@ -61,6 +61,10 @@ export default function Chat() {
   const [creatingChannel, setCreatingChannel] = useState(false)
   const [newChannelName, setNewChannelName] = useState('')
   const [showDirectPicker, setShowDirectPicker] = useState(false)
+  const [showGroupPicker, setShowGroupPicker] = useState(false)
+  const [groupName, setGroupName] = useState('')
+  const [selectedGroupMembers, setSelectedGroupMembers] = useState<string[]>([])
+  const [creatingGroup, setCreatingGroup] = useState(false)
   const [showDocumentPicker, setShowDocumentPicker] = useState(false)
   const [teamMembers, setTeamMembers] = useState<StaffMember[]>([])
   const [documents, setDocuments] = useState<SharedDocument[]>([])
@@ -241,6 +245,47 @@ export default function Chat() {
     setShowDirectPicker(false)
   }
 
+  const createGroupConversation = async () => {
+    if (!staff?.business_id || !groupName.trim() || selectedGroupMembers.length === 0 || creatingGroup) return
+
+    setCreatingGroup(true)
+    try {
+      const { data, error } = await supabase.rpc('create_private_channel', {
+        p_name: groupName.trim(),
+        p_member_ids: selectedGroupMembers,
+      })
+      if (error || !data) {
+        showToast(error?.message || 'Could not create the group conversation.', 'error')
+        return
+      }
+
+      const { data: channelData, error: channelError } = await supabase
+        .from('channels')
+        .select('id, name, description, type')
+        .eq('id', data)
+        .single()
+
+      if (channelError || !channelData) {
+        await loadChannels()
+        showToast('The group was created, but it could not be opened. Refresh the channel list and try again.', 'error')
+        return
+      }
+
+      await loadChannels()
+      setSelectedChannel({
+        ...channelData,
+        unread_count: 0,
+        last_message_at: null,
+      } as Channel)
+      setShowGroupPicker(false)
+      setGroupName('')
+      setSelectedGroupMembers([])
+      showToast('Private group conversation created.', 'success')
+    } finally {
+      setCreatingGroup(false)
+    }
+  }
+
   const shareDocument = async (doc: SharedDocument) => {
     if (!selectedChannel || !staff) return
     const { error } = await supabase.from('messages').insert({
@@ -414,6 +459,7 @@ export default function Chat() {
 
         <div className="p-3 border-t border-[var(--av-border-strong)]/[0.06]">
           <button onClick={() => setShowDirectPicker(true)} className="flex items-center gap-2 text-xs text-[var(--av-text)] mb-3"><Users size={14}/> New direct message</button>
+          <button onClick={() => { setGroupName(''); setSelectedGroupMembers([]); setShowGroupPicker(true) }} className="flex items-center gap-2 text-xs text-[var(--av-text)] mb-3"><Users size={14}/> New group conversation</button>
           {creatingChannel ? (
             <div className="flex gap-2">
               <input
@@ -625,6 +671,62 @@ export default function Chat() {
 
       {showDirectPicker && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl"><div className="flex items-center justify-between mb-4"><div><h3 className="font-semibold">New direct message</h3><p className="text-xs text-[var(--av-text-secondary)]">Choose a person in your business.</p></div><button onClick={() => setShowDirectPicker(false)}><X size={18}/></button></div><div className="space-y-1 max-h-80 overflow-y-auto">{teamMembers.filter(m => m.id !== staff?.id).map(m => <button key={m.id} onClick={() => void startDirectMessage(m.id)} className="w-full flex items-center gap-3 p-3 rounded-xl text-left hover:bg-[var(--av-surface-3)]"><Avatar name={m.full_name || m.name || 'User'} src={m.avatar_url || undefined} size={36} /><div><div className="text-sm font-medium">{m.full_name || m.name}</div><div className="text-xs text-[var(--av-text-secondary)]">{m.email || ''}</div></div></button>)}</div></div></div>
+      )}
+
+      {showGroupPicker && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[var(--av-surface)] rounded-2xl p-5 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-semibold text-[var(--av-text)]">New group conversation</h3>
+                <p className="text-xs text-[var(--av-text-secondary)]">Create a private channel for selected colleagues.</p>
+              </div>
+              <button type="button" onClick={() => setShowGroupPicker(false)} aria-label="Close group conversation dialog"><X size={18}/></button>
+            </div>
+            <label className="block text-xs font-medium text-[var(--av-text-secondary)] mb-1" htmlFor="avenize-group-name">Group name</label>
+            <input
+              id="avenize-group-name"
+              value={groupName}
+              onChange={(event) => setGroupName(event.target.value)}
+              maxLength={60}
+              placeholder="e.g. Project launch"
+              className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm text-[var(--av-text)] bg-[var(--av-surface)] mb-4"
+            />
+            <p className="text-xs font-medium text-[var(--av-text-secondary)] mb-2">Add colleagues</p>
+            <div className="space-y-1 max-h-64 overflow-y-auto">
+              {teamMembers.filter(member => member.id !== staff?.id).map(member => (
+                <label key={member.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-[var(--av-surface-3)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedGroupMembers.includes(member.id)}
+                    onChange={() => setSelectedGroupMembers(previous => previous.includes(member.id)
+                      ? previous.filter(id => id !== member.id)
+                      : [...previous, member.id])}
+                  />
+                  <Avatar name={member.full_name || member.name || 'User'} src={member.avatar_url || undefined} size={32} />
+                  <span className="min-w-0">
+                    <span className="block text-sm text-[var(--av-text)]">{member.full_name || member.name}</span>
+                    <span className="block text-xs text-[var(--av-text-secondary)]">{member.email || ''}</span>
+                  </span>
+                </label>
+              ))}
+              {teamMembers.filter(member => member.id !== staff?.id).length === 0 && (
+                <p className="py-5 text-center text-sm text-[var(--av-text-secondary)]">No other active colleagues are available.</p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <button type="button" onClick={() => setShowGroupPicker(false)} className="px-3 py-2 rounded-lg text-sm text-[var(--av-text-secondary)]">Cancel</button>
+              <button
+                type="button"
+                onClick={() => void createGroupConversation()}
+                disabled={!groupName.trim() || selectedGroupMembers.length === 0 || creatingGroup}
+                className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--av-primary)] text-white disabled:opacity-50"
+              >
+                {creatingGroup ? 'Creating…' : 'Create private group'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {showDocumentPicker && selectedChannel && (
