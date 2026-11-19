@@ -426,6 +426,23 @@ SELECT tests.assert_denied(
    VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-00000000000b'', ''aa000000-0000-0000-0000-000000000003'')',
   'A pin cannot attach a message from a different channel');
 
+SELECT tests.assert_allowed(
+  'INSERT INTO public.messages (id, channel_id, sender_id, content, parent_id)
+   VALUES (''e0000000-0000-0000-0000-000000000016'', ''c0000000-0000-0000-0000-00000000000a'', ''aa000000-0000-0000-0000-000000000003'', ''reply for pin test'', ''e0000000-0000-0000-0000-00000000000a'')',
+  'Staff A can create a reply for the root-only pin test');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_message_pins (business_id, channel_id, message_id, pinned_by_staff_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-000000000016'', ''aa000000-0000-0000-0000-000000000003'')',
+  'Replies cannot be pinned; only root messages can be pinned');
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_denied(
+  'DELETE FROM public.channel_message_pins WHERE message_id = ''e0000000-0000-0000-0000-00000000000a''',
+  'An ordinary channel member cannot remove another member pin');
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+
 RESET ROLE;
 
 -- TEST GROUP 17: offboarding revokes channel, search, pin and attachment access.
