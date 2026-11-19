@@ -285,6 +285,28 @@ SELECT tests.assert_fk_rejected(
 );
 
 -- ------------------------------------------------------------------
+-- INVOICE -> CONTACT RELATIONAL TENANT BOUNDARY
+-- The same-business invoice is a positive control. The negative insert runs
+-- as the database owner so RLS cannot conceal a missing composite FK.
+-- ------------------------------------------------------------------
+INSERT INTO public.invoices
+  (id, business_id, invoice_number, client_name, total, status, issue_date, contact_id)
+VALUES
+  ('11110001-0000-0000-0000-0000000000a1',
+   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'INV-A-CONTACT-001', 'Business A contact', 100, 'draft', CURRENT_DATE,
+   'cccc000a-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.invoices (business_id, invoice_number, client_name, total, status, issue_date, contact_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''INV-A-CROSS-CONTACT-001'', ''Cross-business contact'', 100, ''draft'', CURRENT_DATE,
+           ''cccc0001-0000-0000-0000-000000000001'')',
+  'Invoice cannot reference another business contact'
+);
+
+-- ------------------------------------------------------------------
 -- TEST GROUP 0: invariant — every business-scoped table must have RLS
 -- enabled. Without RLS, any authenticated user can read and write every
 -- business's rows. Runs as the connection owner (before switching roles) so
