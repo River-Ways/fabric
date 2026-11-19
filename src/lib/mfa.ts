@@ -55,7 +55,7 @@ export function clearMfaVerified(userId: string): void {
   }
 }
 
-/** Load the current user's MFA row (or null if none / not enabled). */
+/** Load the current user's MFA row. Return null only when no row exists; fail closed on lookup errors. */
 export async function getUserMfa(session: Session | null): Promise<UserMfaRow | null> {
   if (!session?.user?.id) return null
   // .maybeSingle() — returns null with no error when no row exists (first run)
@@ -67,7 +67,7 @@ export async function getUserMfa(session: Session | null): Promise<UserMfaRow | 
 
   if (error) {
     console.warn('Failed to load MFA row:', error.message)
-    return null
+    throw new Error('Unable to verify MFA settings')
   }
   return data as UserMfaRow | null
 }
