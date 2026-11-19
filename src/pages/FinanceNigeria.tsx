@@ -109,6 +109,15 @@ export default function FinanceNigeria() {
   useLayoutEffect(() => {
     businessIdRef.current = businessId
     loadGenerationRef.current += 1
+    // Clear the previous tenant before the browser paints the new tenant view.
+    setInvoices([])
+    setPayments([])
+    setInvoiceContacts([])
+    setLoadedBusinessId(null)
+    setLoading(Boolean(businessId))
+    setShowNewInvoice(false)
+    setShowRecordPayment(false)
+    setSelectedInvoice(null)
   }, [businessId])
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all')
