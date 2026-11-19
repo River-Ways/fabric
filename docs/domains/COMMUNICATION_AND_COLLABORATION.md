@@ -32,6 +32,7 @@ client usage: a dead table, not a leak. Confirmed by direct `pg_class` read.
 
 ## States
 
+- Channel thread: a root message can have replies in the same channel. Replies point to the root message; nested replies and cross-channel parent links are rejected by `20261119150000_message_thread_integrity.sql`. The migration and UI journey remain unverified until the database suite runs on the candidate commit.
 - Message: created → (edited) → (deleted). No soft-delete or retention policy is
   defined in source; deletion semantics are **not yet specified**.
 - Channel membership: member ↔ removed. Removal behaviour (history access,
