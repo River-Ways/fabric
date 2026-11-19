@@ -305,41 +305,56 @@ export default function Chat() {
 
   const searchMessages = async () => {
     const query = messageSearchQuery.trim()
-    if (!selectedChannel || !query) {
+    if (!query) {
       setMessageSearchResults([])
       return
     }
 
     setSearchingMessages(true)
     try {
-      const escapedQuery = query
+      // RLS scopes this query to messages the caller can actually read.
       const { data, error } = await supabase
         .from('messages')
         .select('*')
-        .eq('channel_id', selectedChannel.id)
-        .ilike('content', `%${escapedQuery}%`)
+        .ilike('content', `%${query}%`)
         .order('created_at', { ascending: false })
         .limit(50)
 
       if (error) throw error
-      const senderIds = [...new Set((data ?? []).map((message) => message.sender_id).filter((id): id is string => typeof id === 'string'))]
-      const { data: senders } = senderIds.length
-        ? await supabase.from('staff').select('id,full_name,name').in('id', senderIds)
-        : { data: [] }
+      const rows = data ?? []
+      const channelIds = [...new Set(rows.map((message) => message.channel_id))]
+      const senderIds = [...new Set(rows.map((message) => message.sender_id).filter((id): id is string => typeof id === 'string'))]
+      const [{ data: channelRows, error: channelError }, { data: senders }] = await Promise.all([
+        channelIds.length
+          ? supabase.from('channels').select('id,name,description,type,is_announcement').in('id', channelIds)
+          : Promise.resolve({ data: [], error: null }),
+        senderIds.length
+          ? supabase.from('staff').select('id,full_name,name').in('id', senderIds)
+          : Promise.resolve({ data: [] }),
+      ])
+      if (channelError) throw channelError
+      const channelMap = new Map((channelRows ?? []).map((channel) => [channel.id, channel]))
       const senderMap = new Map((senders ?? []).map((sender) => [sender.id, sender.full_name ?? sender.name ?? 'Unknown']))
-      setMessageSearchResults((data ?? []).map((message) => ({
-        ...message,
-        sender_name: message.sender_id ? senderMap.get(message.sender_id) ?? 'Unknown' : 'Unknown',
-      })) as Array<Message & { sender_name: string }>)
+      setMessageSearchResults(rows.flatMap((message) => {
+        const channel = channelMap.get(message.channel_id)
+        if (!channel) return []
+        return [{
+          ...message,
+          sender_name: message.sender_id ? senderMap.get(message.sender_id) ?? 'Unknown' : 'Unknown',
+          channel_name: channel.name,
+          channel_description: channel.description,
+          channel_type: channel.type,
+          channel_is_announcement: channel.is_announcement,
+        }]
+      }) as Array<Message & { sender_name: string; channel_name: string; channel_description: string | null; channel_type: Channel['type']; channel_is_announcement: boolean }>)
     } catch (error) {
       console.error('Message search failed:', error)
-      showToast('Could not search this channel. Please try again.', 'error')
+      showToast('Could not search messages. Please try again.', 'error')
       setMessageSearchResults([])
     } finally {
       setSearchingMessages(false)
     }
   }
-
   const startDirectMessage = async (memberId: string) => {
     if (!staff?.business_id || memberId === staff.id) return
     const { data, error } = await supabase.rpc('create_direct_channel', { p_other_staff_id: memberId })
