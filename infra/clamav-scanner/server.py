@@ -136,7 +136,7 @@ def refresh_signatures():
         time.sleep(4 * 60 * 60)
         try:
             result = subprocess.run(
-                ["su", "-s", "/bin/sh", "clamav", "-c", "freshclam --stdout"],
+                ["su", "-s", "/bin/sh", "clamav", "-c", "freshclam --no-dns --stdout"],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=300,
