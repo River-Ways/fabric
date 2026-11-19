@@ -156,6 +156,18 @@ BEGIN
   END IF;
 END $linked_record_guard_security$;
 
+-- The tenant check must lock the target row against concurrent deletion or reassignment.
+DO $linked_record_guard_lock$
+DECLARE
+  v_definition TEXT;
+BEGIN
+  SELECT pg_get_functiondef('public.guard_handoff_linked_record()'::regprocedure)
+    INTO v_definition;
+  IF position('FOR SHARE' IN upper(v_definition)) = 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: linked-record guard does not lock the target row';
+  END IF;
+END $linked_record_guard_lock$;
+
 -- Linked records must exist in the same business.
 DO $linked_record_guard$
 BEGIN
