@@ -721,3 +721,21 @@
 /* Keyboard users can bypass the immersive navigation immediately. */
 .av-skip-link{position:absolute;top:-5rem;left:1rem;z-index:100;padding:.75rem 1rem;border-radius:8px;background:var(--av-home-dark);color:#fff;font-weight:700;text-decoration:none}
 .av-skip-link:focus{top:1rem}
+
+
+/* Approved Nov 18 identity: four-part master mark, Obsidian, Electric Lime, Soft White. */
+.av-home-excellence {
+  --av-home-ink: #08070C;
+  --av-home-accent: #C9FA00;
+  --av-home-paper: #F5F5F0;
+  color: #08070C;
+  background: #F5F5F0;
+}
+.av-home-nav__inner { border-color: rgba(8,7,12,.12); background: rgba(245,245,240,.76); color: #08070C; }
+.av-home-nav__brand { color: #08070C; }
+.av-home-nav__brand-mark { background: #08070C; border-color: #08070C; color: #F5F5F0; box-shadow: none; }
+.av-home-nav__brand-mark .avenize-brand-mark { width: 28px; height: 28px; }
+.av-home-nav__brand-name { font-size: 17px; font-weight: 650; letter-spacing: -.045em; text-transform: lowercase; color: #08070C; }
+.av-home-nav__brand-type { font-size: 10px; letter-spacing: .025em; text-transform: none; color: #777870; }
+.av-home-nav__cta { background: #C9FA00; color: #08070C; border-color: #C9FA00; }
+.av-home-nav__cta:hover { background: #D7FF45; color: #08070C; }
