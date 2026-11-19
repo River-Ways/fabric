@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 542,
     "views": 6
   },
   "tables": [
@@ -1857,6 +1857,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "merit_entries"
+    },
+    {
+      "name": "message_attachments",
+      "kind": "table",
+      "defined_in": "20261119200000_secure_message_attachments.sql",
+      "frontend_referenced": false
     },
     {
       "defined_in": "005_chat.sql",
