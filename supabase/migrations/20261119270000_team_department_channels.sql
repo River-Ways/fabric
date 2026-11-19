@@ -63,6 +63,11 @@ AS $function$
                 AND a.is_active = true
                 AND a.start_date <= CURRENT_DATE
                 AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+                AND EXISTS (
+                  SELECT 1 FROM public.teams t
+                   WHERE t.id = a.team_id AND t.business_id = c.business_id
+                     AND t.is_active = true
+                )
            )
          ))
          OR
@@ -81,6 +86,11 @@ AS $function$
                 AND a.is_active = true
                 AND a.start_date <= CURRENT_DATE
                 AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+                AND EXISTS (
+                  SELECT 1 FROM public.departments d
+                   WHERE d.id = a.department_id AND d.business_id = c.business_id
+                     AND d.is_active = true
+                )
            )
          ))
        )
@@ -203,8 +213,14 @@ BEGIN
          AND a.start_date <= CURRENT_DATE
          AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
          AND (
-           (v_channel.scope_type = 'team' AND a.team_id = v_channel.scope_id)
-           OR (v_channel.scope_type = 'department' AND a.department_id = v_channel.scope_id)
+           (v_channel.scope_type = 'team' AND a.team_id = v_channel.scope_id
+             AND EXISTS (SELECT 1 FROM public.teams t
+                          WHERE t.id = a.team_id AND t.business_id = v_staff.business_id
+                            AND t.is_active = true))
+           OR (v_channel.scope_type = 'department' AND a.department_id = v_channel.scope_id
+             AND EXISTS (SELECT 1 FROM public.departments d
+                          WHERE d.id = a.department_id AND d.business_id = v_staff.business_id
+                            AND d.is_active = true))
          )
     ) OR (
       v_staff.is_active = true AND (
