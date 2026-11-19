@@ -135,4 +135,18 @@ describe('meeting lifecycle contract', () => {
     expect(migration).toContain('Only the meeting host or a listed participant can generate meeting reports')
     expect(migration).toContain('REVOKE ALL ON TABLE public.meeting_reports')
   })
+
+  it('meeting visibility modes gate metadata, guests, media and reports', () => {
+    const visibility = readFileSync('supabase/migrations/20261119380000_meeting_visibility_enforcement.sql', 'utf8')
+    const join = readFileSync('supabase/migrations/20261119360000_meeting_join_requires_invitation.sql', 'utf8')
+    const report = readFileSync('supabase/migrations/20261119370000_meeting_report_participant_access.sql', 'utf8')
+    const recording = readFileSync('supabase/migrations/20261119340000_meeting_recording_participant_access.sql', 'utf8')
+    expect(visibility).toContain("v_meeting.visibility = 'business'")
+    expect(visibility).toContain("v_meeting.visibility = 'participants'")
+    expect(visibility).toContain("guest_token = current_setting('meeting.guest_token', true)")
+    expect(visibility).toContain("COALESCE(m.visibility, 'business') <> 'private'")
+    expect(join).toContain('public.can_access_meeting(p_meeting_id)')
+    expect(report).toContain('public.can_access_meeting(p_meeting_id)')
+    expect(recording).toContain('public.can_access_meeting')
+  })
 })
