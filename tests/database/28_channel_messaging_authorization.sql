@@ -368,6 +368,11 @@ SELECT tests.assert_allowed(
    VALUES (''c0000000-0000-0000-0000-00000000000f'', ''aa000000-0000-0000-0000-000000000001'', ''Owner root announcement'', ''announcement'')',
   'Owner can publish a root announcement');
 
+RESET ROLE;
+SELECT tests.assert_denied(
+  'UPDATE public.messages SET channel_id = ''c0000000-0000-0000-0000-00000000000e'' WHERE id = ''e0000000-0000-0000-0000-00000000000a''',
+  'A root message with replies cannot be moved to another channel');
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
