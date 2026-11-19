@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 625
+    "functions": 626
   },
   "functions": [
     {
@@ -889,6 +889,13 @@
       "defined_in": "20261119153000_private_group_channels.sql",
       "frontend_referenced": true,
       "name": "create_private_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119180000_message_to_task.sql",
+      "frontend_referenced": true,
+      "name": "create_task_from_message",
       "security_sensitive": true,
       "signature": ""
     },
