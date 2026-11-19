@@ -189,25 +189,9 @@ const Budgets = lazy(() => import('./pages/Budgets'))
 // Loading fallback component
 function PageLoader() {
   return (
-    <main
-      className="min-h-screen p-6 bg-[var(--av-bg)] text-[var(--av-text)]"
-      aria-busy="true"
-      aria-label="Preparing your Avenize workspace"
-    >
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-7 flex items-center gap-3">
-          <AvenizeMark size={36} />
-          <div>
-            <p className="text-sm font-semibold tracking-[0.18em]">AVENIZE</p>
-            <p className="text-xs text-[var(--av-text-muted)]">Preparing your workspace</p>
-          </div>
-        </div>
-        <div className="av-loading-track mb-8" role="status" aria-label="Loading">
-          <span />
-        </div>
-        <PageSkeleton />
-      </div>
-    </main>
+    <div className="p-6 bg-[var(--av-bg)]" aria-busy="true" aria-label="Loading page content">
+      <PageSkeleton />
+    </div>
   )
 }
 
