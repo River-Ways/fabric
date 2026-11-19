@@ -163,12 +163,36 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: team was not archived';
   END IF;
 
+  -- Archived teams must reject new active assignments at the database boundary.
+  v_denied := FALSE;
+  BEGIN
+    INSERT INTO public.staff_assignments (staff_id, department_id, team_id, role_in_dept, is_active)
+    VALUES ('54000000-0000-0000-0000-000000000001', '55000000-0000-0000-0000-000000000001', '56000000-0000-0000-0000-000000000001', 'member', true);
+  EXCEPTION WHEN check_violation THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: active assignment was accepted for an archived team';
+  END IF;
+
   v_archive := public.archive_org_structure('department', '55000000-0000-0000-0000-000000000001');
   IF COALESCE((v_archive->>'ok')::boolean, false) IS NOT TRUE THEN
     RAISE EXCEPTION 'TEST FAIL: authorized department archive did not return success';
   END IF;
   IF (SELECT is_active FROM public.departments WHERE id = '55000000-0000-0000-0000-000000000001') IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'TEST FAIL: department was not archived';
+  END IF;
+
+  -- A direct department assignment must also fail after department archive.
+  v_denied := FALSE;
+  BEGIN
+    INSERT INTO public.staff_assignments (staff_id, department_id, role_in_dept, is_active)
+    VALUES ('54000000-0000-0000-0000-000000000001', '55000000-0000-0000-0000-000000000001', 'member', true);
+  EXCEPTION WHEN check_violation THEN
+    v_denied := TRUE;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: active assignment was accepted for an archived department';
   END IF;
 END;
 $assert_a$;
