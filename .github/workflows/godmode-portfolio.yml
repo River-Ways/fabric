@@ -41,6 +41,7 @@ jobs:
           node --check scripts/godmode-portfolio.mjs
           node --test tests/godmode-portfolio.test.mjs
           node --test tests/godmode-feedback-contract.test.mjs
+          node --test tests/godmode-journey-metrics.test.mjs
           node scripts/godmode-portfolio.mjs > artifacts/godmode-portfolio.stdout.json
 
       - name: Upload portfolio evidence
