@@ -24,14 +24,24 @@ END $$;
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 
-SELECT CASE
-  WHEN has_function_privilege(
+DO $assert$
+BEGIN
+  IF has_function_privilege(
     'authenticated',
     'public.emit_platform_activity(text,text,uuid,text,text,text,text,jsonb)',
     'EXECUTE'
-  ) THEN pg_catalog.raise_exception('authenticated can still execute platform activity emitter')
-  ELSE true
-END;
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated can still execute platform activity emitter';
+  END IF;
+  IF NOT has_function_privilege(
+    'service_role',
+    'public.emit_platform_activity(text,text,uuid,text,text,text,text,jsonb)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: trusted service role lost platform activity execution';
+  END IF;
+END
+$assert$;
 
 SET LOCAL ROLE authenticated;
 SELECT tests.assert_denied(
