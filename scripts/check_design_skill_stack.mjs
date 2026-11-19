@@ -18,6 +18,7 @@ const requiredFiles = [
   'src/pages/Login.tsx',
   'public/logo.svg',
   'public/brand/avenize-master-mark.png',
+  'public/marketing/hero-team.webp',
   'public/brand/avenize-mark.svg',
   'public/brand/avenize-mark-mono.svg',
 ]
