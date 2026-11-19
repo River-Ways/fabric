@@ -20,7 +20,7 @@ try {
   if (checkout.error) throw checkout.error
   const branchValidation = validateGodmodeCheckoutBranch(task, checkout.status === 0 ? checkout.stdout.trim() : '')
   if (!branchValidation.valid) {
-    process.stdout.write(`${JSON.stringify({ status: 'DENIED', errors: branchValidation.errors })}\\n`)
+    process.stdout.write(`${JSON.stringify({ status: 'DENIED', errors: branchValidation.errors })}\n`)
     process.exit(4)
   }
   const policy = JSON.parse(await readFile(new URL('../policy/godmode-autonomy-policy.json', import.meta.url), 'utf8'))
