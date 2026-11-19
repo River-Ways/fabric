@@ -643,6 +643,36 @@ SELECT tests.assert_results_eq(
 
 RESET ROLE;
 
+-- TEST GROUP 23: private Realtime presence topics reject malformed UUIDs.
+-- The bare PostgreSQL CI shim does not install Supabase Realtime. When the
+-- schema exists, assert that both policies use the canonical UUID guard.
+DO $test$
+BEGIN
+  IF to_regclass('realtime.messages') IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1
+        FROM pg_policies
+       WHERE schemaname = 'realtime'
+         AND tablename = 'messages'
+         AND policyname = 'chat_presence_realtime_select'
+         AND qual LIKE '%[0-9a-fA-F]{8}%'
+    ) THEN
+      RAISE EXCEPTION 'Realtime presence SELECT policy is missing its canonical UUID guard.';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1
+        FROM pg_policies
+       WHERE schemaname = 'realtime'
+         AND tablename = 'messages'
+         AND policyname = 'chat_presence_realtime_insert'
+         AND with_check LIKE '%[0-9a-fA-F]{8}%'
+    ) THEN
+      RAISE EXCEPTION 'Realtime presence INSERT policy is missing its canonical UUID guard.';
+    END IF;
+  END IF;
+END
+$test$;
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
