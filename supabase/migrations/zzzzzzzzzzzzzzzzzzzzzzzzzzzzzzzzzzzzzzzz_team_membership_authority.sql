@@ -96,7 +96,7 @@ BEGIN
          updated_at = now()
    WHERE sa.business_id = v_business_id
      AND sa.team_id = p_team_id
-     AND sa.is_active IS TRUE
+     AND COALESCE(sa.is_active, true)
      AND sa.entity_type IS NULL
      AND sa.entity_id IS NULL
      AND NOT (sa.staff_id = ANY(v_requested_ids));
@@ -145,7 +145,7 @@ BEGIN
   FROM public.staff_assignments sa
   WHERE sa.business_id = v_business_id
     AND sa.team_id = p_team_id
-    AND sa.is_active IS TRUE
+    AND COALESCE(sa.is_active, true)
     AND sa.entity_type IS NULL
      AND sa.entity_id IS NULL;
 
