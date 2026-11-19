@@ -3,6 +3,12 @@
 ALTER TABLE public.channels
   ADD COLUMN IF NOT EXISTS is_announcement boolean NOT NULL DEFAULT false;
 
+ALTER TABLE public.messages
+  DROP CONSTRAINT IF EXISTS messages_message_type_check;
+ALTER TABLE public.messages
+  ADD CONSTRAINT messages_message_type_check
+  CHECK (message_type IN ('text', 'system', 'file', 'announcement'));
+
 DROP POLICY IF EXISTS "Channels create" ON public.channels;
 DROP POLICY IF EXISTS channels_create ON public.channels;
 CREATE POLICY channels_create
