@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 344
+    "policies": 355
   },
   "policies": [
     {
@@ -494,6 +494,11 @@
       "table": "chat_conversations"
     },
     {
+      "defined_in": "20260927051301_live_chat_management_boundary.sql",
+      "policy": "chat_conversations_update_manager",
+      "table": "chat_conversations"
+    },
+    {
       "defined_in": "20260927051326_live_chat_message_edit_boundary.sql",
       "policy": "chat_messages_update_own_or_manager",
       "table": "chat_messages"
@@ -979,6 +984,11 @@
       "table": "meeting_captures"
     },
     {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_captures_select_accessible_business",
+      "table": "meeting_captures"
+    },
+    {
       "defined_in": "20260820210000_native_meetings.sql",
       "policy": "meeting_captures_select_member",
       "table": "meeting_captures"
@@ -1024,6 +1034,11 @@
       "table": "meeting_chat_messages"
     },
     {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_chat_select_accessible_business",
+      "table": "meeting_chat_messages"
+    },
+    {
       "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
       "policy": "meeting_chat_select_participant",
       "table": "meeting_chat_messages"
@@ -1059,6 +1074,11 @@
       "table": "meeting_media"
     },
     {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_media_select_accessible_business",
+      "table": "meeting_media"
+    },
+    {
       "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
       "policy": "meeting_participant_events_business_read",
       "table": "meeting_participant_events"
@@ -1069,8 +1089,23 @@
       "table": "meeting_participant_events"
     },
     {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participant_events_insert_accessible_business",
+      "table": "meeting_participant_events"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participant_events_select_accessible_business",
+      "table": "meeting_participant_events"
+    },
+    {
       "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
       "policy": "meeting_participants_business_read",
+      "table": "meeting_participants"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participants_delete_accessible_business",
       "table": "meeting_participants"
     },
     {
@@ -1091,6 +1126,21 @@
     {
       "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
       "policy": "meeting_participants_host_update",
+      "table": "meeting_participants"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participants_insert_accessible_business",
+      "table": "meeting_participants"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participants_select_accessible_business",
+      "table": "meeting_participants"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participants_update_accessible_business",
       "table": "meeting_participants"
     },
     {
@@ -1159,8 +1209,18 @@
       "table": "meetings"
     },
     {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meetings_select_accessible_business",
+      "table": "meetings"
+    },
+    {
       "defined_in": "20260820210000_native_meetings.sql",
       "policy": "meetings_select_member",
+      "table": "meetings"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meetings_update_accessible_business",
       "table": "meetings"
     },
     {
@@ -1325,6 +1385,11 @@
     },
     {
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_accessible_businesses_active_flags.sql",
+      "policy": "organizations_select_member",
+      "table": "organizations"
+    },
+    {
+      "defined_in": "20260818100000_fix_org_hierarchy_is_active.sql",
       "policy": "organizations_select_member",
       "table": "organizations"
     },
@@ -1712,16 +1777,6 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "work_routes_viewable",
       "table": "work_routes"
-    },
-    {
-      "defined_in": "20260927051301_live_chat_management_boundary.sql",
-      "policy": "chat_conversations_update_manager",
-      "table": "chat_conversations"
-    },
-    {
-      "defined_in": "20260818100000_fix_org_hierarchy_is_active.sql",
-      "policy": "organizations_select_member",
-      "table": "organizations"
     }
   ]
 }
