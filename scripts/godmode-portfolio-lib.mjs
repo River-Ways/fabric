@@ -54,3 +54,20 @@ export function summarizeChecks(checkRuns, { truncated = false } = {}) {
     checks,
   }
 }
+
+/**
+ * Detect a GitHub-hosted runner allocation failure.
+ * Only classify it as BLOCKED when every failed job never received a runner
+ * and no job executed a step. A real executed failure must remain FAIL.
+ */
+export function classifyRunnerAllocation(jobs) {
+  if (!Array.isArray(jobs)) throw new TypeError('jobs must be an array')
+  if (jobs.length === 0) return 'NOT VERIFIED'
+  const allUnallocated = jobs.every((job) =>
+    job?.conclusion === 'failure' &&
+    job?.runner_id === 0 &&
+    Array.isArray(job?.steps) &&
+    job.steps.length === 0,
+  )
+  return allUnallocated ? 'BLOCKED' : 'NOT RUNNER BLOCKED'
+}
