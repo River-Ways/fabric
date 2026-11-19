@@ -246,3 +246,12 @@ Legal now supports changing or clearing the optional CRM contact on an existing 
 - The seeded automation action registry contains a legacy `create_invoice` label, but the current Automations UI does not offer that action and `execute-automation` does not dispatch it. Do not describe invoice creation by automation as a supported workflow. Do not use this registry row as evidence of recurring-revenue automation.
 - A future automation invoice action requires a dedicated service-side RPC. It must derive business and creator identity from an enabled automation, enforce tenant scope, use a stable event idempotency key, validate any CRM contact against that business, calculate invoice totals on the server, and use the canonical invoice ledger. Do not call the authenticated-user invoice wrapper with service-role credentials.
 - Recurring revenue and retention remain unmeasured. Contact linkage is a foundation only. A governed metric requires coverage of invoice and contract lifecycle paths, payment/refund/credit-note handling, multi-currency treatment, historical reconciliation, and a tested definition of recurring revenue and retention.
+
+
+### Intelligence tenant boundary — risk anomaly RPC
+
+- The canonical `risk_anomaly_intelligence(business_id)` function is SECURITY DEFINER and returns invoice-derived aggregates plus CRM contact IDs.
+- Its original definition did not verify that the caller belongs to the requested business. The function was frontend-referenced, so this was an active tenant-boundary gap, unlike the deprecated `intelligence_risk_anomalies` twin.
+- Added `20261119235000_risk_anomaly_intelligence_membership_guard.sql`: the canonical RPC now checks `is_business_member(p_business_id)`, fails with SQLSTATE `42501` for a foreign business, and fixes its search path. Its output and calculations remain unchanged.
+- Extended `tests/database/04_rls_attack_suite.sql` with a cross-business denial assertion and a same-business positive control.
+- Source and test changes are committed. The PostgreSQL migration replay and RLS attack suite have not been run. No database changes have been applied.
