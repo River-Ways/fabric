@@ -97,7 +97,7 @@ export default function Login() {
           setLoading(false)
         }
       } catch {
-        await supabase.auth.signOut({ scope: 'local' })
+        try { await supabase.auth.signOut({ scope: 'local' }) } catch { /* remain on the sign-in screen */ }
         setError('We could not verify your security settings. Sign in again after the security check is available.')
         setLoading(false)
       }
@@ -151,7 +151,7 @@ export default function Login() {
             return
           }
         } catch {
-          await supabase.auth.signOut({ scope: 'local' })
+          try { await supabase.auth.signOut({ scope: 'local' }) } catch { /* remain on the sign-in screen */ }
           setError('We could not verify your security settings. Sign in again after the security check is available.')
           setLoading(false)
           return
