@@ -44,6 +44,10 @@
         choosePlan.href = 'https://app.avenize.com/pricing?currency=' + encodeURIComponent(currency) + '&billing=' + encodeURIComponent(billing);
         choosePlan.textContent = 'Continue with this pricing';
       }
+    const url = new URL(window.location.href);
+    url.searchParams.set('currency', currency);
+    url.searchParams.set('billing', billing);
+    window.history.replaceState({}, '', url.pathname + url.search + url.hash);
     });
   };
 
