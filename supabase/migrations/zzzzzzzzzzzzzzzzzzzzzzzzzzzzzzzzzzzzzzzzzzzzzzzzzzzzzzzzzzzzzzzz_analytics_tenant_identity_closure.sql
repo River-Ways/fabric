@@ -86,9 +86,9 @@ CREATE OR REPLACE FUNCTION public.track_analytics_event(
 )
 RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = pg_catalog, public, pg_temp
-AS $$
+AS $
 DECLARE
   v_staff record;
 BEGIN
@@ -108,7 +108,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.track_analytics_event(text, jsonb, uuid, uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.track_analytics_event(text, jsonb, uuid, uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.track_analytics_event(text, jsonb, uuid, uuid) TO authenticated;
 
 -- Canonical frontend RPC. Require the authenticated user to own the supplied
 -- user ID and to belong to the supplied business. Trusted service-role callers
@@ -127,31 +127,38 @@ CREATE OR REPLACE FUNCTION public.record_analytics_event(
 )
 RETURNS UUID
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = pg_catalog, public, pg_temp
-AS $$
+AS $
 DECLARE
   v_event_id UUID;
+  v_staff_id UUID;
+  v_staff_id UUID;
 BEGIN
-  IF COALESCE(auth.role(), '') <> 'service_role' THEN
+  IF COALESCE(auth.jwt() ->> 'role', '') <> 'service_role' THEN
     IF auth.uid() IS NULL OR p_user_id IS DISTINCT FROM auth.uid() THEN
       RAISE EXCEPTION 'Not authorized';
     END IF;
 
-    IF p_business_id IS NULL OR NOT EXISTS (
-      SELECT 1
-      FROM public.get_current_staff() cs
-      WHERE cs.business_id = p_business_id
-    ) THEN
+    IF p_business_id IS NULL THEN
+      RAISE EXCEPTION 'Not authorized';
+    END IF;
+
+    SELECT cs.id INTO v_staff_id
+    FROM public.get_current_staff() cs
+    WHERE cs.business_id = p_business_id
+    LIMIT 1;
+
+    IF NOT FOUND THEN
       RAISE EXCEPTION 'Not authorized';
     END IF;
   END IF;
 
   INSERT INTO public.analytics_events (
-    business_id, user_id, event_name, category,
+    business_id, staff_id, user_id, event_name, category,
     page, component, action, metadata, duration_ms, session_id
   ) VALUES (
-    p_business_id, p_user_id, p_event_name, p_category,
+    p_business_id, v_staff_id, p_user_id, p_event_name, p_category,
     p_page, p_component, p_action, COALESCE(p_metadata, '{}'::jsonb),
     p_duration_ms, p_session_id
   )
