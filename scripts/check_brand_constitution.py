@@ -2,9 +2,9 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v4 Avenize identity:
-- The Avenue for Business
+- Business, in sync.
 - Hanken Grotesk Variable typography
-- Obsidian (#171D20) + Electric Lime (#C6F36A), applied with neutral-first restraint
+- Obsidian (#08070C) + Electric Lime (#C9FA00), applied with neutral-first restraint
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
 - Vercel Git deployments disabled
@@ -178,29 +178,29 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
-    if "The Avenue for Business" not in index_html:
-        fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
+    if "Business, in sync." not in index_html:
+        fail("index.html must expose the canonical brand line: Business, in sync.", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
     for fragment in (
-        'name="title" content="Avenize — The Avenue for Business"',
-        'property="og:title" content="Avenize — The Avenue for Business"',
-        'name="twitter:title" content="Avenize — The Avenue for Business"',
+        'name="title" content="Avenize — Business, in sync."',
+        'property="og:title" content="Avenize — Business, in sync."',
+        'name="twitter:title" content="Avenize — Business, in sync."',
     ):
         if fragment not in index_html:
             fail(f"public metadata is missing canonical brand title: {fragment}", failures)
-    if "<title>Avenize — The Avenue for Business</title>" not in marketing_html:
+    if "<title>Avenize — Business, in sync.</title>" not in marketing_html:
         fail("the static marketing surface must use the canonical brand title", failures)
 
     for fragment in (
-        "--accent: #C6F36A",
+        "--accent: #C9FA00",
         ".home-nav-cta",
-        "background: #C6F36A !important",
-        "color: #171D20 !important",
+        "background: #C9FA00 !important",
+        "color: #08070C !important",
         'font-family: "Hanken Grotesk Variable"',
         'font-family: "Hanken Grotesk Variable";',
         "hanken-grotesk-latin-wght-normal-CaVRRdDk.woff2",
-        "--av-static-accent: #171D20",
+        "--av-static-accent: #08070C",
     ):
         if fragment not in discovery_css:
             fail(f"static marketing runtime is missing v4 brand rule: {fragment}", failures)
@@ -220,7 +220,7 @@ def main() -> int:
             fail(f"onboarding actions are missing theme-aware brand tokens: {fragment}", failures)
     if "#1247A0" in onboarding:
         fail("onboarding must not restore the retired blue action hover", failures)
-    if "'#171D20'" not in avatar_images:
+    if "'#08070C'" not in avatar_images:
         fail("generated avatar palette must retain the canonical Obsidian brand anchor", failures)
     if "#155BB4" in avatar_images:
         fail("generated avatar palette must not use the retired blue brand anchor", failures)
@@ -254,9 +254,9 @@ def main() -> int:
             fail(f"retired hardcoded auth surface token remains: {retired}", failures)
 
     for fragment in (
-        "name: 'Obsidian', hex: '#171D20'",
-        "name: 'Electric Lime', hex: '#C6F36A'",
-        "name: 'Mist', hex: '#F4F6F1'",
+        "name: 'Obsidian', hex: '#08070C'",
+        "name: 'Electric Lime', hex: '#C9FA00'",
+        "name: 'Soft White', hex: '#F5F5F0'",
         "hover:bg-[var(--av-primary-hover)]",
         "bg-[var(--av-surface)]",
         "text-[var(--av-action-text)]",
@@ -267,21 +267,21 @@ def main() -> int:
         fail("onboarding must not ship fixed white surfaces or retired blue hover actions", failures)
     for fragment in (
         "const AVATAR_COLORS = [",
-        "'#171D20'", "'#68716C'", "'#657B56'", "'#9B7741'",
+        "'#08070C'", "'#68716C'", "'#657B56'", "'#9B7741'",
         "'#A66F56'", "'#A66F78'", "'#607C83'", "'#8B9185'",
     ):
         if fragment not in image_utils:
             fail(f"generated avatar palette is missing the canonical neutral palette entry: {fragment}", failures)
 
     for fragment in (
-        "primary: '#171D20'",
+        "primary: '#08070C'",
         "actionText: '#FFFFFF'",
-        "primary: '#C6F36A'",
-        "actionText: '#171D20'",
+        "primary: '#C9FA00'",
+        "actionText: '#08070C'",
         "root.dataset.theme = branding.theme_mode",
         "root.classList.toggle('dark', dark)",
         "--av-tenant-primary",
-        "root.style.setProperty('--av-accent', '#C6F36A')",
+        "root.style.setProperty('--av-accent', '#C9FA00')",
     ):
         if fragment not in branding_context:
             fail(f"branding provider is not enforcing canonical theme behavior: {fragment}", failures)
@@ -294,9 +294,9 @@ def main() -> int:
     for mode in ("value: 'light'", "value: 'dark'", "value: 'system'"):
         if mode not in branding_settings:
             fail(f"branding settings must expose explicit and system theme mode: {mode}", failures)
-    if 'name="theme-color" content="#171D20"' not in index_html:
+    if 'name="theme-color" content="#08070C"' not in index_html:
         fail("index.html theme-color must use canonical Obsidian", failures)
-    if '<p className="av-home-kicker">The Avenue for Business</p>' not in landing:
+    if '<p className="av-home-kicker">Business, in sync.</p>' not in landing:
         fail("the public homepage must lead with the canonical Avenize brand line", failures)
     if re.search(r"Acme Industries|₦(?:2\.4m|480k)|Owner · Ada", landing, re.IGNORECASE):
         fail("the public homepage must not present fictional customer or financial records as real", failures)
@@ -306,11 +306,11 @@ def main() -> int:
         fail("src/index.css must not identify a retired runtime typeface", failures)
 
     required_css_fragments = [
-        "--av-primary: #171D20",
+        "--av-primary: #08070C",
         "--av-action-text: #FFFFFF",
-        "--av-accent: #C6F36A",
+        "--av-accent: #C9FA00",
         "--av-surface: #FFFFFF",
-        "--av-surface-2: #F4F6F1",
+        "--av-surface-2: #F5F5F0",
         "--av-surface-3: #E7EBE2",
         "--av-text-muted: #68716C",
         "--av-gradient: none",
@@ -326,21 +326,21 @@ def main() -> int:
         fail("light-theme form placeholders must use the readable shared text-muted token", failures)
     dark_theme_fragments = [
         ':root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"])',
-        '--av-surface: #171D20',
-        '--av-surface-2: #20282B',
-        '--av-text: #F4F6F1',
-        '--av-primary: #C6F36A',
-        '--av-action-text: #171D20',
-        '--av-primary-soft-hover: rgba(198,243,106,.12)',
+        '--av-surface: #08070C',
+        '--av-surface-2: #1B1920',
+        '--av-text: #F5F5F0',
+        '--av-primary: #C9FA00',
+        '--av-action-text: #08070C',
+        '--av-primary-soft-hover: rgba(201,250,0,.12)',
         'prefers-color-scheme: dark',
-        'background: #C6F36A !important',
-        'color: #171D20 !important',
+        'background: #C9FA00 !important',
+        'color: #08070C !important',
         ':not([data-theme="light"])',
         '[class~="bg-white"]',
         '[class~="text-black"]',
         'prefers-color-scheme: dark',
         'background-color: var(--av-surface-elevated) !important',
-        'outline-color: #C6F36A',
+        'outline-color: #C9FA00',
         '[class~=\"border-black/5\"]',
         '[class~=\"bg-black/[0.02]\"]',
         '[class~=\"bg-[var(--av-primary)]\"]',
@@ -352,10 +352,10 @@ def main() -> int:
 
     app_dark_fragments = (
         ':root:is(.dark,[data-theme="dark"],[data-color-scheme="dark"])[data-avenize-surface="app"]',
-        '--av-text: #F4F6F1',
-        '--av-surface: #171D20',
-        '--av-surface-2: #20282B',
-        '--av-action-text: #171D20',
+        '--av-text: #F5F5F0',
+        '--av-surface: #08070C',
+        '--av-surface-2: #1B1920',
+        '--av-action-text: #08070C',
         'prefers-color-scheme: dark',
     )
     for fragment in app_dark_fragments:
@@ -363,18 +363,18 @@ def main() -> int:
             fail(f"authenticated app dark theme is missing required token: {fragment}", failures)
 
     required_app_fragments = [
-        "--av-primary: #171D20",
-        "--av-accent: #C6F36A",
-        "--av-surface-2: #F4F6F1",
+        "--av-primary: #08070C",
+        "--av-accent: #C9FA00",
+        "--av-surface-2: #F5F5F0",
     ]
     for fragment in required_app_fragments:
         if fragment not in app_css:
             fail(f"authenticated app palette missing v4 token: {fragment}", failures)
     required_foundation_fragments = [
-        "--av-brand-navy: #171D20",
-        "--av-brand-gold: #C6F36A",
-        "--av-mark-navy: #171D20",
-        "--av-mark-cyan: #C6F36A",
+        "--av-brand-navy: #08070C",
+        "--av-brand-gold: #C9FA00",
+        "--av-mark-navy: #08070C",
+        "--av-mark-cyan: #C9FA00",
     ]
     for fragment in required_foundation_fragments:
         if fragment not in foundation_css:
@@ -391,32 +391,32 @@ def main() -> int:
         fail("secondary editorial typefaces are not permitted in the Avenize visual system", failures)
     if re.search(r"font\s*:[^;{}]*\bsystem-ui\b|font-family\s*:\s*system-ui\b", foundation_css, re.IGNORECASE):
         fail("the design foundation must route display typography through the Hanken brand token", failures)
-    for fragment in ("--av-home-ink:#171D20", "--av-home-gold:#C6F36A", "--av-home-dark:#171D20", ".av-skip-link:focus"):
+    for fragment in ("--av-home-ink:#08070C", "--av-home-gold:#C9FA00", "--av-home-dark:#08070C", ".av-skip-link:focus"):
         if fragment not in homepage_css:
             fail(f"homepage runtime is missing v4 identity/accessibility rule: {fragment}", failures)
 
     for fragment in (
-        ".av-home-nav__cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;align-self:stretch;padding:0 22px;background:#C6F36A;color:#171D20",
-        ".av-home-primary{background:#C6F36A;color:#171D20",
-        ".av-home-primary:hover{transform:translateY(-2px);background:#D5FA8D",
-        ".av-home-nav__mobile-actions a:last-child{background:#C6F36A;color:#171D20}",
+        ".av-home-nav__cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;align-self:stretch;padding:0 22px;background:#C9FA00;color:#08070C",
+        ".av-home-primary{background:#C9FA00;color:#08070C",
+        ".av-home-primary:hover{transform:translateY(-2px);background:#D7FF45",
+        ".av-home-nav__mobile-actions a:last-child{background:#C9FA00;color:#08070C}",
     ):
         if fragment not in homepage_css:
             fail(f"homepage primary actions must use Electric Lime with Obsidian text: {fragment}", failures)
 
     # Check the final declaration for each property independently. Responsive
     # rules may later hide a CTA without redefining its brand colors.
-    if last_css_declaration(homepage_css, ".av-home-primary", "background") != "#C6F36A" or last_css_declaration(homepage_css, ".av-home-primary", "color") != "#171D20":
+    if last_css_declaration(homepage_css, ".av-home-primary", "background") != "#C9FA00" or last_css_declaration(homepage_css, ".av-home-primary", "color") != "#08070C":
         fail("the final effective homepage hero action must be Electric Lime with Obsidian text", failures)
-    if last_css_declaration(homepage_css, ".av-home-primary:hover", "background") != "#D5FA8D":
+    if last_css_declaration(homepage_css, ".av-home-primary:hover", "background") != "#D7FF45":
         fail("the final effective homepage hero action hover must remain Electric Lime", failures)
-    if last_css_declaration(homepage_css, ".av-home-nav__cta", "background") != "#C6F36A" or last_css_declaration(homepage_css, ".av-home-nav__cta", "color") != "#171D20":
+    if last_css_declaration(homepage_css, ".av-home-nav__cta", "background") != "#C9FA00" or last_css_declaration(homepage_css, ".av-home-nav__cta", "color") != "#08070C":
         fail("the final effective homepage navigation action must be Electric Lime with Obsidian text", failures)
     if re.search(r"\b(?:Inter|Poppins|Roboto)\b", discovery_css, re.IGNORECASE):
         fail("static marketing typography must resolve through Hanken Grotesk Variable, not Inter/Poppins/Roboto", failures)
     if "#0b1f44" in design_refinement_css.lower() or "--av-home-blue" in design_refinement_css:
         fail("public interaction focus states must not fall back to the retired navy identity", failures)
-    for fragment in ("var(--av-accent, #C6F36A)",):
+    for fragment in ("var(--av-accent, #C9FA00)",):
         if fragment not in design_refinement_css:
             fail("public interaction focus states must use the canonical Electric Lime accent", failures)
 
@@ -449,7 +449,7 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
+    print("brand: Business, in sync.")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: Obsidian + Electric Lime, neutral-first restraint, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
