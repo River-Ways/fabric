@@ -492,7 +492,7 @@ SELECT tests.assert_allowed(
 
 SELECT tests.assert_allowed(
   'DELETE FROM public.messages WHERE id = ''e0000000-0000-0000-0000-000000000019''',
-  'Staff A can delete the message after Storage object removal');
+  'Staff A can delete the message while preserving the attachment manifest for Storage cleanup');
 
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.message_attachments WHERE object_path = ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000019'' AND message_id IS NULL',
