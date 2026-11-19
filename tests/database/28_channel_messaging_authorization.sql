@@ -495,6 +495,33 @@ SELECT tests.assert_allowed(
 
 RESET ROLE;
 
+-- TEST GROUP 20: failed upload rollback can leave a safe, retryable orphan manifest.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.message_attachments (business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', NULL, ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/ffffffff-0000-0000-0000-000000000020'', ''rollback-recovery.pdf'', ''application/pdf'', 1024)',
+  'Uploader can register an orphan manifest when Storage rollback fails');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.message_attachments WHERE message_id IS NULL AND object_path LIKE ''%ffffffff-0000-0000-0000-000000000020''',
+  ARRAY['1'], 'Failed upload recovery manifest is persisted without message content');
+
+SELECT tests.assert_denied(
+  'DELETE FROM public.message_attachments WHERE object_path LIKE ''%ffffffff-0000-0000-0000-000000000020''',
+  'A different ordinary staff member cannot delete another uploader orphan manifest');
+
+RESET ROLE;
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'DELETE FROM public.message_attachments WHERE object_path LIKE ''%ffffffff-0000-0000-0000-000000000020''',
+  'Uploader can clean up their failed-upload orphan manifest');
+
+RESET ROLE;
+
 -- TEST GROUP 17: offboarding revokes channel, search, pin and attachment access.
 RESET ROLE;
 UPDATE public.staff SET is_active = false, active = false
