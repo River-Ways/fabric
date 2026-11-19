@@ -26,6 +26,8 @@ describe('Avenize first-arrival identity', () => {
   it('uses restrained Intersection Reverb and respects reduced motion', () => {
     const css = read('public/avenize-bootstrap.css')
     expect(css).toContain('av-intersection-reverb')
+    expect(css).toContain('av-intersection-cut')
+    expect(css).toContain('av-intersection-point')
     expect(css).toContain('1.25s')
     expect(css).toContain('@media (prefers-reduced-motion: reduce)')
     expect(css).not.toContain('width: 100%; height: 100%;')
