@@ -366,13 +366,29 @@ export default function Chat() {
     })
   }
 
+  const getMentionableMembers = () => teamMembers.filter((member) => {
+    if (member.id === staff?.id || !member.user_id) return false
+    const label = (member.full_name || member.name).trim().toLowerCase()
+    return teamMembers.filter((candidate) =>
+      (candidate.full_name || candidate.name).trim().toLowerCase() === label
+    ).length === 1
+  })
+
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedChannel || !staff) return
 
-    const mentionedUserIds = [...new Set(teamMembers
-      .filter((member) => member.id !== staff.id && member.user_id)
-      .filter((member) => [member.full_name, member.name].some((name) => name && newMessage.includes(`@${name}`)))
-      .map((member) => member.user_id as string))]
+    const remainingText = { value: newMessage.toLowerCase() }
+    const mentionedUserIds: string[] = []
+    const mentionCandidates = getMentionableMembers().sort((a, b) =>
+      (b.full_name || b.name).length - (a.full_name || a.name).length
+    )
+    for (const member of mentionCandidates) {
+      const token = `@${(member.full_name || member.name).trim().toLowerCase()}`
+      if (remainingText.value.includes(token) && member.user_id) {
+        mentionedUserIds.push(member.user_id)
+        remainingText.value = remainingText.value.split(token).join(' ')
+      }
+    }
 
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
@@ -468,8 +484,7 @@ export default function Chat() {
     return formatDateLib(date, { month: 'short', day: 'numeric' })
   }
 
-  const messageMentionSuggestions = teamMembers
-    .filter((member) => member.id !== staff?.id)
+  const messageMentionSuggestions = getMentionableMembers()
     .filter((member) => {
       const label = member.full_name || member.name
       return !mentionQuery || label.toLowerCase().includes(mentionQuery.toLowerCase())
