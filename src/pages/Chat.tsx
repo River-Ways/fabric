@@ -638,6 +638,16 @@ export default function Chat() {
   }
 
   const deleteMessage = async (messageId: string) => {
+    const { data: attachments, error: attachmentReadError } = await supabase
+      .from('message_attachments').select('id,object_path').eq('message_id', messageId)
+    if (attachmentReadError) { showToast('Could not prepare attachment cleanup. Please try again.', 'error'); return }
+    const objectPaths = (attachments ?? []).map((attachment) => attachment.object_path)
+    if (objectPaths.length) {
+      const { error: storageError } = await supabase.storage.from('message-attachments').remove(objectPaths)
+      if (storageError) { showToast('The attachment could not be removed. The message was kept.', 'error'); return }
+      const { error: metadataError } = await supabase.from('message_attachments').delete().eq('message_id', messageId)
+      if (metadataError) { showToast('The file was removed, but its record could not be cleaned up. Retry message deletion.', 'error'); return }
+    }
     const { error } = await supabase.from('messages').delete().eq('id', messageId)
     if (error) { showToast('Could not delete the message. Please try again.', 'error'); return }
     setMessages((prev) => prev.filter((m) => m.id !== messageId))
