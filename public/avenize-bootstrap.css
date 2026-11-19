@@ -2,3 +2,54 @@ body { margin: 0; font-family: 'Geist', ui-sans-serif, system-ui, -apple-system,
 #root { min-height: 100vh; }
 #avenize-download-link { position: fixed; right: 20px; bottom: 20px; z-index: 9998; display: inline-flex; align-items: center; padding: 11px 15px; border-radius: 999px; background: #111111; color: #fff; text-decoration: none; font: 600 14px/1 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
 @media (max-width: 640px) { #avenize-download-link { right: 14px; bottom: 14px; } }
+
+
+/* First-arrival identity moment: static by default, animated only once per tab. */
+html, body { min-height: 100%; }
+body { background: #08070C; }
+.av-boot-splash {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  padding: 32px;
+  overflow: hidden;
+  background: #08070C;
+  color: #F5F5F0;
+  text-align: center;
+}
+.av-boot-splash__lockup { display: flex; align-items: center; gap: 18px; }
+.av-boot-splash__symbol { position: relative; display: grid; place-items: center; width: 72px; height: 72px; }
+.av-boot-splash__symbol::before,
+.av-boot-splash__symbol::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border: 1px solid rgba(201,250,0,.34);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.av-boot-splash__symbol img { display: block; width: 64px; height: 64px; object-fit: contain; }
+.av-boot-splash__identity { display: grid; gap: 3px; text-align: left; }
+.av-boot-splash__identity strong { color: #F5F5F0; font: 650 30px/1 'Hanken Grotesk', system-ui, sans-serif; letter-spacing: -.055em; }
+.av-boot-splash__identity small { color: rgba(245,245,240,.72); font: 500 11px/1.4 'Hanken Grotesk', system-ui, sans-serif; letter-spacing: .08em; }
+.av-boot-splash__status { margin: 0; color: rgba(245,245,240,.62); font: 500 12px/1.5 'Hanken Grotesk', system-ui, sans-serif; letter-spacing: .04em; }
+.av-boot-splash.is-first-arrival .av-boot-splash__lockup { animation: av-brand-arrive 1.25s cubic-bezier(.2,.75,.2,1) both; }
+.av-boot-splash.is-first-arrival .av-boot-splash__symbol::before { animation: av-intersection-reverb 1.25s ease-out both; }
+.av-boot-splash.is-first-arrival .av-boot-splash__symbol::after { animation: av-intersection-reverb 1.25s .18s ease-out both; }
+.av-boot-splash.is-first-arrival .av-boot-splash__status { animation: av-status-arrive .55s .32s ease-out both; }
+@keyframes av-brand-arrive { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes av-intersection-reverb { 0% { opacity: 0; transform: scale(.78); } 30% { opacity: .65; } 100% { opacity: 0; transform: scale(1.42); } }
+@keyframes av-status-arrive { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 420px) {
+  .av-boot-splash__lockup { gap: 13px; }
+  .av-boot-splash__identity strong { font-size: 26px; }
+  .av-boot-splash__symbol, .av-boot-splash__symbol img { width: 58px; height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-boot-splash.is-first-arrival *,
+  .av-boot-splash.is-first-arrival *::before,
+  .av-boot-splash.is-first-arrival *::after { animation: none !important; opacity: 1 !important; transform: none !important; }
+}
