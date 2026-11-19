@@ -24,6 +24,9 @@ BEGIN
   IF v_business_id IS NULL THEN
     RETURN '[]'::JSONB;
   END IF;
+  IF NOT public.can_access_meeting(p_meeting_id) THEN
+    RAISE EXCEPTION 'Meeting visibility does not permit report access' USING ERRCODE = '42501';
+  END IF;
 
   SELECT s.id INTO v_staff_id
   FROM public.get_current_staff() s
@@ -93,6 +96,9 @@ BEGIN
 
   IF v_business_id IS NULL THEN
     RETURN jsonb_build_object('error','Meeting not found');
+  END IF;
+  IF NOT public.can_access_meeting(p_meeting_id) THEN
+    RAISE EXCEPTION 'Meeting visibility does not permit report generation' USING ERRCODE = '42501';
   END IF;
 
   SELECT s.* INTO v_staff
