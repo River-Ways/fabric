@@ -19,6 +19,33 @@ const metric = (overrides: Partial<GovernedMetric>): GovernedMetric => ({
   period: 'month',
   last_calculated_at: '2026-11-19T10:00:00Z',
   ...overrides,
+  it('formats canonical duration and ratio units for business owners', () => {
+    render(
+      <MemoryRouter>
+        <BusinessPrinciplesPanel
+          metrics={[
+            metric({
+              metric_key: 'avg_collection_period_days',
+              name: 'Average collection period',
+              unit: 'duration_days',
+              current_value: 7.5,
+            }),
+            metric({
+              metric_key: 'inventory_turnover_proxy',
+              name: 'Inventory movement',
+              unit: 'ratio',
+              current_value: 1.25,
+            }),
+          ]}
+          health={null}
+        />
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText('7.5 days')).toBeTruthy()
+    expect(screen.getByText('1.25×')).toBeTruthy()
+  })
+
 })
 
 describe('BusinessPrinciplesPanel', () => {
