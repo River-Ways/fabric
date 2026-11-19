@@ -24,7 +24,16 @@ type Props = {
 }
 
 export function AutomationReliabilityPanel({ health, unavailable = false }: Props) {
-  if (!health || !health.authorized || !health.summary) {
+  if (health && !health.authorized) {
+    return (
+      <section aria-label="Automation reliability" className="mb-6 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4">
+        <h2 className="font-semibold text-[var(--av-text)]">Automation reliability</h2>
+        <p className="mt-1 text-sm text-[var(--av-text-muted)]">Your current role cannot access automation reliability for this business.</p>
+      </section>
+    )
+  }
+
+  if (!health || !health.summary) {
     return (
       <section aria-label="Automation reliability" className="mb-6 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4">
         <h2 className="font-semibold text-[var(--av-text)]">Automation reliability</h2>
