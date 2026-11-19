@@ -149,12 +149,18 @@ fi
 if [ -n "$deno_path" ]; then
   export PATH="$(dirname "$deno_path"):$PATH"
   run_gate "edge functions" "edge-functions" bash scripts/check_edge_functions.sh
+  run_gate "active-business unit tests" "active-business-tests" "$deno_path" test supabase/functions/_shared/active-business.test.ts
 else
   blocked "edge functions" "deno not installed (set DENO_BIN, or 'npm i deno'; CI uses denoland/setup-deno@v2)"
 fi
 
 if [ "$QUICK" != "1" ]; then
   run_gate "unit tests" "unit" npm run test:unit
+  if command -v deno >/dev/null 2>&1; then
+    run_gate "active-business Edge Function authorization tests" "edge-active-business" deno test --allow-env --allow-read supabase/functions/_shared/active-business.test.ts
+  else
+    blocked "active-business Edge Function authorization tests" "deno is not installed"
+  fi
   run_gate "production build" "build" npm run build
 fi
 
@@ -181,6 +187,7 @@ if [ "$WITH_DB" = "1" ]; then
       done
       export PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres PGDATABASE=test_avenize PGPORT
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
+      run_gate "migration freshness" "db-freshness" python3 scripts/check_migration_apply.py --check-only
       run_gate "migrations apply + targeted replays" "db-migrations" \
         python3 scripts/check_migration_apply.py \
           --replay-migration 059_event_emitter_triggers.sql \
@@ -241,6 +248,15 @@ if [ "$WITH_DB" = "1" ]; then
         60_legacy_contract_rpc_search_path
         61_meeting_recording_tenant_boundary
         62_leave_request_atomic_decisions
+        63_sarah_quota_limit_boundary
+        64_seed_ai_roles_tenant_admin_guard
+        57_team_membership_business_scope
+        58_business_update_owner_guard
+        59_meeting_group_scope_rls
+        60_org_structure_group_scope_rls
+        65_calendar_group_scope_rls
+        66_tenant_reparenting_guards
+        59_staff_self_update_authority_guard
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -252,9 +268,6 @@ if [ "$WITH_DB" = "1" ]; then
           psql -v ON_ERROR_STOP=1 -q -f "tests/database/$spec.sql"
       done
 
-      # Keep focused regressions in the same zero-cost local database gate.
-      run_gate "db:24_sso_provider_lookup_return" "db-24_sso_provider_lookup_return" \
-        psql -v ON_ERROR_STOP=1 -q -f "tests/database/24_sso_provider_lookup_return.sql"
     else
       blocked "database suites" "could not start postgres:15 container (see pg-start.log)"
     fi

@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Plus, Search, Edit, Trash2, Mail, Phone, Building, User } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter } from '../components/ui'
 import Modal from '../components/Modal'
@@ -19,6 +20,9 @@ interface PropertyOwner {
 
 export default function PropertyOwners() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const [owners, setOwners] = useState<PropertyOwner[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -32,12 +36,13 @@ export default function PropertyOwners() {
     is_active: true,
   })
 
-  useEffect(() => {
-    fetchOwners()
-  }, [staff])
+  useEffect(() => { setOwners([]); void fetchOwners() }, [businessId])
 
   async function fetchOwners() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) { setOwners([]); setLoading(false); return }
+    setLoading(true)
     // Pull owners with a count of their properties so the manager sees each
     // owner's portfolio at a glance without opening a detail page.
     const { data, error } = await supabase
@@ -46,8 +51,9 @@ export default function PropertyOwners() {
         id, name, email, phone, is_active, portal_user_id, created_at,
         properties:properties!owner_id_uuid(count)
       `)
-      .eq('business_id', staff.business_id)
+      .eq('business_id', requestedBusinessId)
       .order('name')
+    if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
     if (error) {
       console.error('Error loading owners:', error)
       setOwners([])
@@ -80,9 +86,9 @@ export default function PropertyOwners() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!staff?.business_id) return
+    if (!businessId) return
     const payload = {
-      business_id: staff.business_id,
+      business_id: businessId,
       name: form.name,
       email: form.email || null,
       phone: form.phone || null,
@@ -90,7 +96,7 @@ export default function PropertyOwners() {
     }
     try {
       if (editing) {
-        const { error } = await supabase.from('property_owners').update(payload).eq('id', editing.id)
+        const { error } = await supabase.from('property_owners').update(payload).eq('id', editing.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('property_owners').insert(payload)
@@ -105,8 +111,9 @@ export default function PropertyOwners() {
   }
 
   async function remove(o: PropertyOwner) {
+    if (!businessId || !owners.some(item => item.id === o.id)) return
     if (!confirm(`Remove ${o.name}? Their properties stay on file but lose this owner link.`)) return
-    const { error } = await supabase.from('property_owners').delete().eq('id', o.id)
+    const { error } = await supabase.from('property_owners').delete().eq('id', o.id).eq('business_id', businessId)
     if (error) {
       alert('Could not remove the owner.')
       return

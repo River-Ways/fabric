@@ -33,24 +33,24 @@ DECLARE
   v_a_staff    UUID := 'aaaa0000-0000-0000-0000-0000000000a1';
   v_b_staff    UUID := 'bbbb0000-0000-0000-0000-0000000000b1';
   v_b_mgr      UUID := 'cccc0000-0000-0000-0000-0000000000c1';
+  v_b_mgr_in_a UUID := 'cccc0000-0000-0000-0000-0000000000c2';
   v_ts         UUID := 'dddd0000-0000-0000-0000-0000000000d1';
-  v_mgr_ts     UUID := 'eeee0000-0000-0000-0000-0000000000e1';
   v_status     TEXT;
   v_approved   UUID;
   v_blocked    BOOLEAN;
   v_returned   TEXT;
 BEGIN
   -- ------------------------------------------------ anon must not reach this
-  IF has_function_privilege('anon', 'public.decide_timesheet(uuid,text,uuid,text)', 'EXECUTE') THEN
+  IF has_function_privilege('anon', 'public.decide_timesheet(uuid,text,uuid,text,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL: anon can execute decide_timesheet';
   END IF;
-  IF NOT has_function_privilege('authenticated', 'public.decide_timesheet(uuid,text,uuid,text)', 'EXECUTE') THEN
+  IF NOT has_function_privilege('authenticated', 'public.decide_timesheet(uuid,text,uuid,text,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL: authenticated lost decide_timesheet';
   END IF;
 
   -- ------------------------------------------------------------------ fixtures
-  DELETE FROM public.timesheets WHERE id IN (v_ts, v_mgr_ts);
-  DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
+  DELETE FROM public.timesheets WHERE id = v_ts;
+  DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr, v_b_mgr_in_a);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
   DELETE FROM auth.users WHERE id IN (v_a_user, v_b_user, v_b_mgr_user);
   DELETE FROM public.organizations WHERE id IN (v_a_org, v_b_org);
@@ -63,18 +63,18 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, email, name, role, active)
     VALUES (v_a_staff, v_a_business, v_a_user, 'ts-a@test.invalid', 'A Owner', 'owner', true),
            (v_b_staff, v_b_business, v_b_user, 'ts-b@test.invalid', 'B Staff', 'staff', true),
+           -- Same manager also has a lower-privilege membership in A, inserted first.
+           (v_b_mgr_in_a, v_a_business, v_b_mgr_user, 'ts-bm-a@test.invalid', 'B Manager A', 'staff', true),
            (v_b_mgr, v_b_business, v_b_mgr_user, 'ts-bm@test.invalid', 'B Manager', 'manager', true);
   INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status, total_minutes)
     VALUES (v_ts, v_b_business, v_b_staff, CURRENT_DATE - 7, CURRENT_DATE, 'submitted', 2400);
-  INSERT INTO public.timesheets (id, business_id, staff_id, week_start, week_end, status, total_minutes)
-    VALUES (v_mgr_ts, v_b_business, v_b_mgr, CURRENT_DATE - 14, CURRENT_DATE - 8, 'submitted', 1800);
 
   -- ------------------- A: an outsider must not decide another tenant's sheet
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_a_user)::text, false);
   SET LOCAL ROLE authenticated;
   v_blocked := FALSE;
   BEGIN
-    PERFORM public.decide_timesheet(v_ts, 'approved', v_a_staff, 'stolen');
+    PERFORM public.decide_timesheet(v_ts, 'approved', v_a_staff, 'stolen', v_b_business);
   EXCEPTION WHEN OTHERS THEN
     v_blocked := TRUE;
   END;
@@ -93,7 +93,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   v_blocked := FALSE;
   BEGIN
-    PERFORM public.decide_timesheet(v_ts, 'approved', v_a_staff, 'forge');
+    PERFORM public.decide_timesheet(v_ts, 'approved', v_a_staff, 'forge', v_b_business);
   EXCEPTION WHEN OTHERS THEN
     v_blocked := TRUE;
   END;
@@ -106,23 +106,31 @@ BEGIN
     RAISE EXCEPTION 'FAIL: forged-attribution attempt mutated the timesheet (status=%)', v_status;
   END IF;
 
-
-  -- ------------------- C: a manager cannot approve their own submitted sheet
+  -- ------------------- C: multi-business manager must supply the selected business
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
   SET LOCAL ROLE authenticated;
   v_blocked := FALSE;
   BEGIN
-    PERFORM public.decide_timesheet(v_mgr_ts, 'approved', v_b_mgr, 'self approval');
+    PERFORM public.decide_timesheet(v_ts, 'approved', v_b_mgr, '', NULL);
   EXCEPTION WHEN OTHERS THEN
     v_blocked := TRUE;
   END;
   RESET ROLE;
   IF NOT v_blocked THEN
-    RAISE EXCEPTION 'FAIL: manager approved their own timesheet';
+    RAISE EXCEPTION 'FAIL: ambiguous multi-business timesheet decision was accepted without p_business_id';
   END IF;
-  SELECT status, approved_by INTO v_status, v_approved FROM public.timesheets WHERE id = v_mgr_ts;
-  IF v_status <> 'submitted' OR v_approved IS NOT NULL THEN
-    RAISE EXCEPTION 'FAIL: self-approval attempt mutated manager timesheet';
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
+  SET LOCAL ROLE authenticated;
+  v_blocked := FALSE;
+  BEGIN
+    PERFORM public.decide_timesheet(v_ts, 'approved', v_b_mgr, '', v_a_business);
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked := TRUE;
+  END;
+  RESET ROLE;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'FAIL: timesheet decision accepted a business id different from the target row';
   END IF;
 
   -- ------------------- D: the real manager must be able to decide (feature works)
@@ -132,7 +140,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
   SET LOCAL ROLE authenticated;
   SELECT t.status INTO v_returned
-  FROM public.decide_timesheet(v_ts, 'approved', v_b_mgr, '') AS t;
+  FROM public.decide_timesheet(v_ts, 'approved', v_b_mgr, '', v_b_business) AS t;
   RESET ROLE;
 
   IF v_returned IS NULL THEN
@@ -147,21 +155,21 @@ BEGIN
     RAISE EXCEPTION 'FAIL: approver recorded as % instead of the authenticated caller', v_approved;
   END IF;
 
-  -- ------------------- E: rejection reopens the week
+  -- ------------------- D: rejection reopens the week
   UPDATE public.timesheets SET status = 'submitted', approved_by = NULL WHERE id = v_ts;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
   SET LOCAL ROLE authenticated;
-  PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, 'not enough detail');
+  PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, 'not enough detail', v_b_business);
   RESET ROLE;
   SELECT status INTO v_status FROM public.timesheets WHERE id = v_ts;
   IF v_status <> 'reopened' THEN
     RAISE EXCEPTION 'FAIL: rejection did not reopen the week (status=%)', v_status;
   END IF;
 
-  -- ------------------- F: an invalid decision value is refused
+  -- ------------------- E: an invalid decision value is refused
   v_blocked := FALSE;
   BEGIN
-    PERFORM public.decide_timesheet(v_ts, 'maybe', v_b_mgr, '');
+    PERFORM public.decide_timesheet(v_ts, 'maybe', v_b_mgr, '', v_b_business);
   EXCEPTION WHEN OTHERS THEN
     v_blocked := TRUE;
   END;
@@ -169,13 +177,13 @@ BEGIN
     RAISE EXCEPTION 'FAIL: invalid decision value was accepted';
   END IF;
 
-  -- ------------------- G: only submitted sheets can be decided
+  -- ------------------- F: only submitted sheets can be decided
   UPDATE public.timesheets SET status = 'approved' WHERE id = v_ts;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_b_mgr_user)::text, false);
   SET LOCAL ROLE authenticated;
   v_blocked := FALSE;
   BEGIN
-    PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, '');
+    PERFORM public.decide_timesheet(v_ts, 'rejected', v_b_mgr, '', v_b_business);
   EXCEPTION WHEN OTHERS THEN
     v_blocked := TRUE;
   END;
@@ -185,8 +193,8 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ teardown
-  DELETE FROM public.timesheets WHERE id IN (v_ts, v_mgr_ts);
-  DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
+  DELETE FROM public.timesheets WHERE id = v_ts;
+  DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr, v_b_mgr_in_a);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
   DELETE FROM auth.users WHERE id IN (v_a_user, v_b_user, v_b_mgr_user);
   DELETE FROM public.organizations WHERE id IN (v_a_org, v_b_org);

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useAuth, type Staff } from './AuthContext'
+import { useActiveBusinessId, useActiveStaff, useBusiness } from './BusinessContext'
+import { hasDirectStaffIdentityForBusiness } from './toolAccessPolicy'
 import { useAccessibleTools, type ToolKey, TOOLS } from './useToolAccess'
 import { useWorkspaceSelection } from './useWorkspaceSelection'
 
@@ -53,6 +55,7 @@ export interface ExperienceContext {
   role: Staff['role'] | null
   isPrivileged: boolean
   businessId: string | null
+  staffId: string | null
   industry: string | null
   companySize: number
   complexity: ComplexityLevel
@@ -83,22 +86,29 @@ interface BusinessProfile {
 const businessProfileCache = new Map<string, BusinessProfile>()
 
 export function useExperienceContext(): ExperienceContext {
-  const { staff } = useAuth()
+  const { staff: authStaff } = useAuth()
+  const businessId = useActiveBusinessId(authStaff)
+  const { loading: businessLoading } = useBusiness()
+  const { activeStaff, loading: activeStaffLoading } = useActiveStaff()
+  const hasDirectStaffIdentity = hasDirectStaffIdentityForBusiness(activeStaff, businessId)
+  const activeAccessRole = hasDirectStaffIdentity ? activeStaff?.role ?? null : null
+  const staff = hasDirectStaffIdentity ? activeStaff : null
   const { tools: authorizedTools, loading: toolsLoading } = useAccessibleTools()
   const { selectedTools, selectionCompleted, loading: selLoading } = useWorkspaceSelection()
   const [profile, setProfile] = useState<BusinessProfile | null>(
-    staff?.business_id ? businessProfileCache.get(staff.business_id) ?? null : null,
+    businessId ? businessProfileCache.get(businessId) ?? null : null,
   )
   const [profileLoading, setProfileLoading] = useState(!profile)
 
   useEffect(() => {
-    if (!staff?.business_id) {
+    if (!businessId) {
       setProfile(null)
       setProfileLoading(false)
       return
     }
-    const bid = staff.business_id
+    const bid = businessId
     const cached = businessProfileCache.get(bid)
+    setProfile(cached ?? null)
     if (cached) {
       setProfile(cached)
       setProfileLoading(false)
@@ -107,13 +117,16 @@ export function useExperienceContext(): ExperienceContext {
     setProfileLoading(true)
     let cancelled = false
     ;(async () => {
-      // One joined query: the business's industry + its staff count (company
-      // size). Best-effort — if the column/query is unavailable on a
-      // deployment, the context degrades to industry=null, size=0 (solo).
+      // One joined query: the business's industry + active staff count (company
+      // size). NULL activity flags remain active, matching authorization.
+      // Best-effort — if the query is unavailable, degrade to industry=null, size=0.
       try {
         const [biz, head] = await Promise.all([
           supabase.from('businesses').select('industry').eq('id', bid).maybeSingle(),
-          supabase.from('staff').select('id', { count: 'exact', head: true }).eq('business_id', bid),
+          supabase.from('staff').select('id', { count: 'exact', head: true })
+            .eq('business_id', bid)
+            .not('active', 'is', false)
+            .not('is_active', 'is', false),
         ])
         if (cancelled) return
         const p: BusinessProfile = {
@@ -132,9 +145,10 @@ export function useExperienceContext(): ExperienceContext {
       }
     })()
     return () => { cancelled = true }
-  }, [staff?.business_id])
+  }, [businessId])
 
-  const isPrivileged = staff?.role === 'owner' || staff?.role === 'admin'
+  const role = (activeAccessRole ?? null) as Staff['role'] | null
+  const isPrivileged = role === 'owner' || role === 'admin'
   const companySize = profile?.companySize ?? 0
 
   // active = authorized ∩ selected. If the user hasn't curated (or cleared),
@@ -148,15 +162,16 @@ export function useExperienceContext(): ExperienceContext {
   const complexity = deriveComplexity(companySize, activeTools.length)
 
   const isToolActive = (key: ToolKey) =>
-    (isPrivileged || authorizedTools.includes(key)) &&
+    authorizedTools.includes(key) &&
     (!selectionCompleted || selectedTools.length === 0 || selectedTools.includes(key))
-  const isToolAuthorized = (key: ToolKey) => isPrivileged || authorizedTools.includes(key)
+  const isToolAuthorized = (key: ToolKey) => authorizedTools.includes(key)
 
   return {
     staff,
-    role: staff?.role ?? null,
+    role,
     isPrivileged,
-    businessId: staff?.business_id ?? null,
+    businessId,
+    staffId: hasDirectStaffIdentity ? activeStaff?.id ?? null : null,
     industry: profile?.industry ?? null,
     companySize,
     complexity,
@@ -165,7 +180,7 @@ export function useExperienceContext(): ExperienceContext {
     selectionCompleted,
     activeTools,
     activeToolCount: activeTools.length,
-    loading: toolsLoading || selLoading || profileLoading,
+    loading: businessLoading || toolsLoading || selLoading || profileLoading || activeStaffLoading,
     isToolActive,
     isToolAuthorized,
   }

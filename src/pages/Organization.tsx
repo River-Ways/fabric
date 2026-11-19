@@ -1,5 +1,5 @@
 import { AvenizeState } from '../components/AvenizeState'
-import { useState, useEffect, useId } from 'react'
+import { useState, useEffect, useId, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Building2, Users, Plus, Edit2, Trash2, ChevronRight,
@@ -7,6 +7,7 @@ import {
   Crown, Landmark, Globe2, ShieldCheck
 } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
+import { useActiveBusinessId, useBusiness } from '../lib/BusinessContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
@@ -30,7 +31,7 @@ interface Team {
   id: string
   name: string
   code: string
-  department_id: string
+  department_id: string | null
   lead_id: string
   color: string
   staff?: any[]
@@ -38,48 +39,72 @@ interface Team {
 
 export default function OrganizationPage() {
   const { staff } = useAuth()
+  const businessId = useActiveBusinessId(staff)
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? staff?.role
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const rawTab = searchParams.get('tab')
-  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy' ? rawTab : 'structure'
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
+  const activeBusiness = accessibleBusinesses.find((business) => business.business_id === businessId)
+  const isGroupScopeActive = activeBusiness?.access_reason === 'organization_scope'
+    && ['group_owner', 'group_admin'].includes(activeBusiness.access_role)
+  const tab = rawTab === 'governance' || rawTab === 'global' || rawTab === 'privacy'
+    ? rawTab
+    : isGroupScopeActive ? 'global' : 'structure'
+  const isAdmin = ['owner','admin','group_owner','group_admin'].includes(accessRole || '')
   const [departments, setDepartments] = useState<Department[]>([])
   const [teams, setTeams] = useState<Team[]>([])
   const [loading, setLoading] = useState(true)
   const [expandedDepts, setExpandedDepts] = useState<Set<string>>(new Set())
   const [showModal, setShowModal] = useState<'dept' | 'team' | null>(null)
   const [editingItem, setEditingItem] = useState<any>(null)
+  const [managingTeam, setManagingTeam] = useState<Team | null>(null)
+  const [availableStaff, setAvailableStaff] = useState<any[]>([])
 
-  useEffect(() => {
-    loadData()
-  }, [staff?.business_id])
+  useEffect(() => { setDepartments([]); setTeams([]); void loadData() }, [businessId])
 
   async function loadData() {
-    if (!staff?.business_id) return
+    const generation = ++loadGenerationRef.current
+    if (!businessId) { setDepartments([]); setTeams([]); setLoading(false); return }
     setLoading(true)
 
     try {
       // Load departments
-      const { data: depts } = await supabase
+      const { data: depts, error: deptsError } = await supabase
         .from('departments')
         .select('*')
-        .eq('business_id', staff.business_id)
-        .eq('is_active', true)
+        .eq('business_id', businessId)
+        .or('is_active.is.null,is_active.eq.true')
         .order('name')
+      if (deptsError) throw deptsError
 
       // Load teams
-      const { data: tm } = await supabase
+      const { data: tm, error: teamsError } = await supabase
         .from('teams')
         .select('*')
-        .eq('business_id', staff.business_id)
-        .eq('is_active', true)
+        .eq('business_id', businessId)
+        .or('is_active.is.null,is_active.eq.true')
         .order('name')
+      if (teamsError) throw teamsError
 
       // Load staff assignments with staff details
-      const { data: assignments } = await supabase
+      const { data: assignments, error: assignmentsError } = await supabase
         .from('staff_assignments')
         .select('*, staff:staff(id, full_name, email, avatar_url)')
-        .eq('is_active', true)
+        .eq('business_id', businessId)
+        .or('is_active.is.null,is_active.eq.true')
+      if (assignmentsError) throw assignmentsError
+
+      const { data: staffRows, error: staffRowsError } = await supabase
+        .from('staff')
+        .select('id, full_name, email, avatar_url')
+        .eq('business_id', businessId)
+        .or('active.is.null,active.eq.true')
+        .or('is_active.is.null,is_active.eq.true')
+        .order('full_name')
+      if (staffRowsError) throw staffRowsError
 
       // Group staff by department and team
       const staffByDept: Record<string, any[]> = {}
@@ -96,19 +121,37 @@ export default function OrganizationPage() {
         }
       })
 
-      // Attach staff to departments
+      // Attach staff to their teams using the existing canonical assignment rows.
+      // De-duplicate people because a staff member may have multiple assignment
+      // records for the same team (for example, primary and secondary history).
+      const teamsWithStaff = (tm || []).map(team => {
+        const members = new Map<string, any>()
+        ;(staffByTeam[team.id] || []).filter(Boolean).forEach(person => {
+          if (person?.id) members.set(person.id, person)
+        })
+        return { ...team, staff: [...members.values()] }
+      })
+
       const deptsWithStaff = depts?.map(d => ({
         ...d,
-        staff: staffByDept[d.id] || [],
-        teams: tm?.filter(t => t.department_id === d.id) || []
+        staff: [...new Map((staffByDept[d.id] || []).filter(Boolean).map(person => [person.id, person])).values()],
+        teams: teamsWithStaff.filter(t => t.department_id === d.id)
       })) || []
 
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setDepartments(deptsWithStaff)
-      setTeams(tm || [])
+      setTeams(teamsWithStaff)
+      setAvailableStaff(staffRows || [])
     } catch (e) {
-      console.error('Failed to load org data:', e)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) {
+        console.error('Failed to load org data:', e)
+        setDepartments([])
+        setTeams([])
+        setAvailableStaff([])
+        showToast('Could not load organization data. Please retry.', 'error')
+      }
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
     }
   }
 
@@ -123,16 +166,16 @@ export default function OrganizationPage() {
   }
 
   async function handleSaveDept(data: Partial<Department>) {
-    if (!staff?.business_id) return
+    if (!businessId || !isAdmin) return
 
     try {
       if (editingItem) {
-        const { error } = await supabase.from('departments').update(data).eq('id', editingItem.id)
+        const { error } = await supabase.from('departments').update(data).eq('id', editingItem.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('departments').insert({
           ...data,
-          business_id: staff.business_id
+          business_id: businessId
         })
         if (error) throw error
       }
@@ -145,16 +188,16 @@ export default function OrganizationPage() {
   }
 
   async function handleSaveTeam(data: Partial<Team>) {
-    if (!staff?.business_id) return
+    if (!businessId || !isAdmin) return
 
     try {
       if (editingItem) {
-        const { error } = await supabase.from('teams').update(data).eq('id', editingItem.id)
+        const { error } = await supabase.from('teams').update(data).eq('id', editingItem.id).eq('business_id', businessId)
         if (error) throw error
       } else {
         const { error } = await supabase.from('teams').insert({
           ...data,
-          business_id: staff.business_id
+          business_id: businessId
         })
         if (error) throw error
       }
@@ -166,12 +209,30 @@ export default function OrganizationPage() {
     }
   }
 
+  async function handleSaveTeamMembers(team: Team, staffIds: string[]) {
+    if (!businessId || !isAdmin) return
+    try {
+      const { error } = await supabase.rpc('replace_team_members', {
+        p_team_id: team.id,
+        p_staff_ids: staffIds,
+      })
+      if (error) throw error
+      setManagingTeam(null)
+      showToast('Team membership updated', 'success')
+      await loadData()
+    } catch (e) {
+      showToast('Failed to update team members: ' + (e instanceof Error ? e.message : String(e)), 'error')
+    }
+  }
+
   async function handleDelete(type: 'dept' | 'team', id: string) {
+    if (!businessId || !isAdmin) return
+    if (type === 'dept' ? !departments.some(d => d.id === id) : !teams.some(t => t.id === id)) return
     if (!confirm(`Delete this ${type}? Staff will be unassigned.`)) return
 
     try {
       const table = type === 'dept' ? 'departments' : 'teams'
-      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id)
+      const { error } = await supabase.from(table).update({ is_active: false }).eq('id', id).eq('business_id', businessId)
       if (error) throw error
       loadData()
     } catch (e) {
@@ -281,7 +342,9 @@ export default function OrganizationPage() {
         {loading ? (
           <AvenizeState kind="loading" title="Loading organization" description="Getting your people and structure ready." />
         ) : departments.length === 0 ? (
-          <AvenizeState kind="first-use" title="No departments yet" description="Create your first department to start shaping the organization." action={isAdmin ? { label: 'Add Department', onClick: () => { setEditingItem(null); setShowModal('dept') } } : undefined} />
+          teams.length === 0
+            ? <AvenizeState kind="first-use" title="No departments yet" description="Create your first department to start shaping the organization." action={isAdmin ? { label: 'Add Department', onClick: () => { setEditingItem(null); setShowModal('dept') } } : undefined} />
+            : <p className="p-4 text-sm text-black/60">There are no departments yet. Existing unassigned teams are listed below.</p>
         ) : (
           <div className="divide-y divide-black/[0.06]">
             {departments.map(dept => (
@@ -294,10 +357,31 @@ export default function OrganizationPage() {
                 onDelete={() => handleDelete('dept', dept.id)}
                 onEditTeam={(team) => { setEditingItem(team); setShowModal('team') }}
                 onDeleteTeam={(id) => handleDelete('team', id)}
+                onManageTeamMembers={setManagingTeam}
                 isAdmin={isAdmin}
               />
             ))}
           </div>
+        )}
+        {teams.some(team => !team.department_id) && (
+          <section className="mt-6 rounded-xl border border-black/[0.08] p-4">
+            <div className="mb-3">
+              <h3 className="text-sm font-semibold">Unassigned teams</h3>
+              <p className="text-xs text-black/60">These teams are not linked to a department yet.</p>
+            </div>
+            <div className="space-y-2">
+              {teams.filter(team => !team.department_id).map(team => (
+                <TeamRow
+                  key={team.id}
+                  team={team}
+                  onEdit={() => { setEditingItem(team); setShowModal('team') }}
+                  onDelete={() => handleDelete('team', team.id)}
+                  onManageMembers={() => setManagingTeam(team)}
+                  isAdmin={isAdmin}
+                />
+              ))}
+            </div>
+          </section>
         )}
       </div>
 
@@ -324,6 +408,15 @@ export default function OrganizationPage() {
           departments={departments}
         />
       )}
+      {managingTeam && (
+        <TeamMembersModal
+          key={managingTeam.id}
+          team={managingTeam}
+          staff={availableStaff}
+          onSave={(ids) => handleSaveTeamMembers(managingTeam, ids)}
+          onClose={() => setManagingTeam(null)}
+        />
+      )}
       </>
       )}
     </div>
@@ -343,7 +436,7 @@ function StatCard({ title, value, icon, color }: any) {
 }
 
 function DepartmentRow({ 
-  department, isExpanded, onToggle, onEdit, onDelete, onEditTeam, onDeleteTeam, isAdmin 
+  department, isExpanded, onToggle, onEdit, onDelete, onEditTeam, onDeleteTeam, onManageTeamMembers, isAdmin 
 }: { 
   department: Department
   isExpanded: boolean
@@ -352,6 +445,7 @@ function DepartmentRow({
   onDelete: () => void
   onEditTeam: (team: Team) => void
   onDeleteTeam: (id: string) => void
+  onManageTeamMembers: (team: Team) => void
   isAdmin: boolean
 }) {
   const teamCount = department.teams?.length || 0
@@ -420,6 +514,7 @@ function DepartmentRow({
                 team={team}
                 onEdit={() => onEditTeam(team)}
                 onDelete={() => onDeleteTeam(team.id)}
+                onManageMembers={() => onManageTeamMembers(team)}
                 isAdmin={isAdmin}
               />
             ))}
@@ -430,15 +525,27 @@ function DepartmentRow({
   )
 }
 
-function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () => void; onDelete: () => void; isAdmin: boolean }) {
+function TeamRow({ team, onEdit, onDelete, onManageMembers, isAdmin }: { team: Team; onEdit: () => void; onDelete: () => void; onManageMembers: () => void; isAdmin: boolean }) {
   return (
     <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-black/[0.06]">
       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: team.color || '#10B981' }} />
       <Users size={16} className="text-emerald-500" />
-      <div className="flex-1 font-medium text-sm">{team.name}</div>
+      <div className="flex-1 min-w-0">
+        <div className="font-medium text-sm">{team.name}</div>
+        <div className="text-xs text-black mt-0.5">
+          {team.staff?.length
+            ? team.staff.slice(0, 3).map(person => person.full_name || 'Team member').join(', ')
+              + (team.staff.length > 3 ? ` +${team.staff.length - 3} more` : '')
+            : 'No members assigned'}
+        </div>
+      </div>
+      <span className="text-xs text-black whitespace-nowrap">{team.staff?.length || 0} members</span>
       {team.code && <span className="text-xs text-black">{team.code}</span>}
       {isAdmin && (
         <div className="flex items-center gap-1">
+          <button onClick={onManageMembers} className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-lg hover:bg-black/10">
+            <Users size={13} /> Members
+          </button>
           <button onClick={onEdit} className="p-1 hover:bg-black/10 rounded">
             <Edit2 size={14} className="text-black" />
           </button>
@@ -447,6 +554,70 @@ function TeamRow({ team, onEdit, onDelete, isAdmin }: { team: Team; onEdit: () =
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+function TeamMembersModal({
+  team, staff, onSave, onClose
+}: {
+  team: Team
+  staff: any[]
+  onSave: (ids: string[]) => Promise<void>
+  onClose: () => void
+}) {
+  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
+    (team.staff || []).map(person => person.id).filter(Boolean)
+  )
+  const [saving, setSaving] = useState(false)
+
+  async function handleSave() {
+    if (saving) return
+    setSaving(true)
+    try {
+      await onSave(selectedIds)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" role="presentation">
+      <section role="dialog" aria-modal="true" aria-labelledby="team-members-title" className="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
+        <header className="flex items-start justify-between gap-4 border-b border-black/[0.08] p-5">
+          <div>
+            <h2 id="team-members-title" className="text-lg font-semibold">Manage {team.name}</h2>
+            <p className="mt-1 text-sm text-black/60">Choose active people in this business to assign to the team.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 hover:bg-black/5">
+            <X size={18} />
+          </button>
+        </header>
+        <div className="max-h-[55vh] overflow-y-auto p-5 space-y-2">
+          {staff.length === 0 ? (
+            <p className="text-sm text-black/60">No active staff members are available in this business.</p>
+          ) : staff.map(person => {
+            const checked = selectedIds.includes(person.id)
+            return (
+              <label key={person.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-black/[0.08] p-3 hover:bg-black/[0.02]">
+                <input type="checkbox" checked={checked} onChange={event => setSelectedIds(current =>
+                  event.target.checked ? [...current, person.id] : current.filter(id => id !== person.id)
+                )} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{person.full_name || person.email || 'Team member'}</span>
+                  {person.email && <span className="block truncate text-xs text-black/50">{person.email}</span>}
+                </span>
+              </label>
+            )
+          })}
+        </div>
+        <footer className="flex justify-end gap-2 border-t border-black/[0.08] p-5">
+          <button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-black/10 px-4 py-2 text-sm">Cancel</button>
+          <button type="button" onClick={handleSave} disabled={saving} className="rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm text-white disabled:opacity-50">
+            {saving ? 'Saving…' : 'Save members'}
+          </button>
+        </footer>
+      </section>
     </div>
   )
 }

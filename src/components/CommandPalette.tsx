@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useKeyboardShortcuts, formatShortcut, type KeyboardShortcut } from '../hooks/useKeyboardShortcuts'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { businessSearch, type BusinessSearchHit, type SearchEntityType } from '../lib/businessOS'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -33,21 +34,27 @@ export default function CommandPalette({ isOpen, onClose, items }: CommandPalett
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const { activeBusinessId, loading: businessContextLoading } = useBusiness()
   const searchSeq = useRef(0)
 
   useEffect(() => {
     const q = query.trim()
-    if (q.length < 2) { setSearchHits([]); setSearching(false); return }
-    setSearching(true)
     const seq = ++searchSeq.current
+    if (q.length < 2) { setSearchHits([]); setSearching(false); return }
+    if (businessContextLoading || !activeBusinessId) {
+      setSearchHits([])
+      setSearching(false)
+      return
+    }
+    setSearching(true)
     const t = setTimeout(async () => {
-      const res = await businessSearch(q)
+      const res = await businessSearch(q, undefined, 20, activeBusinessId)
       if (seq !== searchSeq.current) return
       setSearching(false)
       setSearchHits(res?.authorized ? res.results : [])
     }, 200)
     return () => clearTimeout(t)
-  }, [query])
+  }, [query, activeBusinessId, businessContextLoading])
 
   const searchItems = useMemo<CommandItem[]>(() => searchHits.map((hit) => ({
     id: `search-${hit.type}-${hit.id}`, label: hit.title,

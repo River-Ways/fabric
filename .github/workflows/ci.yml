@@ -214,6 +214,8 @@ jobs:
       - run: npm ci
       - name: Run Vitest
         run: npm run test:unit -- --coverage
+      - name: Test security inventory parser
+        run: python3 -m unittest discover -s tests -p 'test_security_inventory.py'
       - name: Upload coverage
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
         with:
@@ -256,6 +258,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Verify disposable migration target is pristine
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+        run: python3 scripts/check_migration_apply.py --check-only
       - name: Apply migrations and replay selected security migrations in-chain
         env:
           PGHOST: localhost
@@ -344,12 +353,6 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_platform_error_ingest_scope.sql
 
-      - name: Payment E2E closeout contract
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
-
       - name: Security event isolation (own-account only)
         env:
           PGPASSWORD: postgres
@@ -397,6 +400,142 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      - name: Approval business scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_approval_business_scope.sql
+
+      - name: Timesheet decision authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/12_timesheet_decision_guard.sql
+
+      - name: Atomic approval decision authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/54_approval_decision_authorization.sql
+
+      - name: Cashflow automation idempotency
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_cashflow_automation_idempotency.sql
+
+      - name: Automation run status lifecycle contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/56_automation_run_status_contract.sql
+
+      - name: Staff lifecycle business scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_staff_lifecycle_business_scope.sql
+
+      - name: Invite and member-kind business scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_invite_member_kind_business_scope.sql
+
+      - name: Target-resource authorization scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_target_resource_authorization_scope.sql
+
+      - name: Meeting transcript status lifecycle contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_meeting_transcript_status_contract.sql
+
+      - name: Meeting transcript caller and tenant authorization contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/53_meeting_transcript_explicit_business_rpc.sql
+
+      - name: Field visit explicit business authorization contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/54_field_visit_explicit_business_scope.sql
+
+      - name: Timesheet and approval trigger actor scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_timesheet_approval_trigger_scope.sql
+
+      - name: Module access direct staff authorization contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/54_module_gate_direct_staff_contract.sql
+
+      - name: Workspace selection business isolation contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/55_workspace_selection_business_scope.sql
+
+      - name: Chat selected business RPC contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/56_chat_selected_business_rpc.sql
+
+      - name: Attendance explicit business scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_attendance_explicit_business_scope.sql
+
+      - name: Sarah action active membership contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_sarah_action_active_membership_contract.sql
+
+      - name: Explicit business search scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/52_business_search_explicit_business_scope.sql
+
+      - name: Team membership business scope
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/57_team_membership_business_scope.sql
+
+      - name: Business update owner/admin guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/58_business_update_owner_guard.sql
+
+      - name: Staff self-update authority guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/59_staff_self_update_authority_guard.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/59_meeting_group_scope_rls.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/60_org_structure_group_scope_rls.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_calendar_group_scope_rls.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/66_tenant_reparenting_guards.sql
+
+      - name: Payment E2E closeout contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
@@ -407,6 +546,8 @@ jobs:
           deno-version: v2.x
       - run: bash scripts/check_edge_functions.sh
         name: deno check every edge function
+      - run: deno test supabase/functions/_shared/active-business.test.ts
+        name: active-business authorization unit tests
 
   ux-tests:
     name: UX Gate
@@ -442,6 +583,19 @@ jobs:
         run: npx playwright test tests/ux/module-gate.spec.ts
       - name: Auth launch matrix
         run: npx playwright test tests/ux/auth-matrix.spec.ts
+
+  meeting-automation-security:
+    name: Meeting and automation security audits
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Audit meeting transcription authorization and lifecycle
+        run: node scripts/security/audit-meeting-transcription.mjs
+      - name: Audit automation tenant authorization and idempotency
+        run: node scripts/security/audit-execute-automation.mjs
 
   build:
     name: Build

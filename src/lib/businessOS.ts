@@ -1986,14 +1986,50 @@ export async function inviteMeetingParticipant(
   staffId: string
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
+    // The canonical unique key is a partial index (staff_id IS NOT NULL).
+    // A plain PostgREST ON CONFLICT target cannot reliably infer that index,
+    // so read first and use explicit insert/update operations instead.
+    const { data: existing, error: readError } = await supabase
       .from('meeting_participants')
-      .upsert(
-        { meeting_id: meetingId, staff_id: staffId, role: 'participant', status: 'invited' },
-        { onConflict: 'meeting_id,staff_id' }
-      )
-    if (error) {
-      console.warn('[meetings] invite participant failed:', error.message)
+      .select('id,status')
+      .eq('meeting_id', meetingId)
+      .eq('staff_id', staffId)
+      .maybeSingle()
+    if (readError) {
+      console.warn('[meetings] participant lookup failed:', readError.message)
+      return false
+    }
+
+    if (existing) {
+      if (['removed', 'declined', 'no_show'].includes(existing.status)) {
+        const { error } = await supabase
+          .from('meeting_participants')
+          .update({ status: 'invited', invited_at: new Date().toISOString(), joined_at: null, left_at: null, updated_at: new Date().toISOString() })
+          .eq('id', existing.id)
+          .eq('meeting_id', meetingId)
+        if (error) {
+          console.warn('[meetings] participant re-invite failed:', error.message)
+          return false
+        }
+      }
+      return true
+    }
+
+    const { error: insertError } = await supabase
+      .from('meeting_participants')
+      .insert({ meeting_id: meetingId, staff_id: staffId, role: 'participant', status: 'invited' })
+    if (insertError) {
+      // A concurrent invite may have inserted the same unique participant.
+      if (insertError.code === '23505') {
+        const { data: raced, error: raceReadError } = await supabase
+          .from('meeting_participants')
+          .select('id')
+          .eq('meeting_id', meetingId)
+          .eq('staff_id', staffId)
+          .maybeSingle()
+        return !raceReadError && Boolean(raced)
+      }
+      console.warn('[meetings] invite participant failed:', insertError.message)
       return false
     }
     return true
@@ -2077,8 +2113,11 @@ export async function createCapture(
       console.warn('[meetings] create_capture failed:', error.message)
       return null
     }
-    const row = data as { capture_id: string; upload_path: string } | null
-    if (!row) return null
+    const row = data as { capture_id?: unknown; upload_path?: unknown; error?: unknown } | null
+    if (!row || typeof row.capture_id !== 'string' || typeof row.upload_path !== 'string') {
+      console.warn('[meetings] create_capture returned no usable upload path:', row?.error ?? 'invalid response')
+      return null
+    }
     return { captureId: row.capture_id, uploadPath: row.upload_path }
   } catch (e) {
     console.warn('[meetings] create_capture error:', e)
@@ -2345,6 +2384,7 @@ export async function searchTranscripts(
     const { data, error } = await supabase.rpc('search_transcripts', {
       p_query: query,
       p_limit: limit,
+      p_business_id: businessId ?? null,
     })
     if (error) {
       console.warn('[meetings] search transcripts failed:', error.message)
@@ -3279,7 +3319,8 @@ export interface BusinessSearchResult {
 export async function businessSearch(
   query: string,
   types?: SearchEntityType[],
-  limit = 20
+  limit = 20,
+  businessId?: string | null
 ): Promise<BusinessSearchResult | null> {
   if (!query || query.trim().length < 2) return null
   try {
@@ -3287,6 +3328,7 @@ export async function businessSearch(
       p_query: query,
       p_types: types ?? null,
       p_limit: limit,
+      p_business_id: businessId ?? null,
     })
     if (error) return null
     return (data as BusinessSearchResult) ?? null

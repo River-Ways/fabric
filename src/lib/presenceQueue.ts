@@ -1,6 +1,8 @@
+export type PresenceScope = { userId: string; businessId: string; staffId: string }
+
 export type PresenceAction =
-  | { id: string; kind: 'clock_in' | 'clock_out'; createdAt: string; payload: Record<string, unknown> }
-  | { id: string; kind: 'start_visit' | 'complete_visit'; createdAt: string; payload: Record<string, unknown> }
+  | { id: string; kind: 'clock_in' | 'clock_out'; createdAt: string; payload: Record<string, unknown>; scope?: PresenceScope }
+  | { id: string; kind: 'start_visit' | 'complete_visit'; createdAt: string; payload: Record<string, unknown>; scope?: PresenceScope }
 
 const KEY = 'avenize:presence-queue:v1'
 
@@ -34,6 +36,7 @@ export function enqueuePresenceAction(action: Omit<PresenceAction, 'id' | 'creat
 export function getPresenceQueue() {
   return readQueue()
 }
+
 
 export function removePresenceAction(id: string) {
   writeQueue(readQueue().filter(item => item.id !== id))

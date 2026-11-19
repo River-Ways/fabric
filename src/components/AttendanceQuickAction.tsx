@@ -2,9 +2,9 @@ import { formatTime as formatTimeLib } from '../lib/format'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Clock3, LocateFixed, LogIn, LogOut, RefreshCw, ShieldCheck, WifiOff, Settings2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { useToast } from './Toast'
-import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState, removePresenceAction } from '../lib/presenceQueue'
+import { enqueuePresenceAction, getPresenceQueue, presenceNetworkState } from '../lib/presenceQueue'
 import { businessDateKey } from '../lib/businessTimezone'
 import { useAttendanceTimezone } from '../lib/useAttendanceTimezone'
 import { resolveAttendanceDisplay, type AttendanceSessionRow } from '../lib/attendanceSession'
@@ -50,10 +50,13 @@ async function getPosition() {
   return new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }))
 }
 
-export default function AttendanceQuickAction({ staffId }: { staffId: string }) {
+export default function AttendanceQuickAction({ staffId: _staffId }: { staffId: string }) {
   const { showToast } = useToast()
-  const { staff } = useAuth()
-  const timezone = useAttendanceTimezone(staff?.business_id)
+  const { activeStaff, businessId } = useActiveStaff()
+  const { loading: businessContextLoading } = useBusiness()
+  const scopeUnavailable = businessContextLoading || !businessId || !activeStaff?.id
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const timezone = useAttendanceTimezone(businessId)
   const [today, setToday] = useState<AttendanceRecord | null>(null)
   const [openSession, setOpenSession] = useState<AttendanceRecord | null>(null)
   const [loading, setLoading] = useState(true)
@@ -73,7 +76,9 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }
 
   const load = useCallback(async () => {
-    if (!staffId) {
+    const requestedBusinessId = businessId
+    const requestedStaffId = activeStaff?.id
+    if (!requestedBusinessId || !requestedStaffId) {
       setToday(null)
       setOpenSession(null)
       setLoadError(true)
@@ -86,12 +91,14 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
       const { data, error } = await supabase
         .from('attendance_records')
         .select('id,date,check_in_at,check_out_at,work_hours,verification_status')
-        .eq('staff_id', staffId)
+        .eq('business_id', requestedBusinessId)
+        .eq('staff_id', requestedStaffId)
         .eq('date', businessDateKey(new Date(), timezone))
         .order('check_in_at', { ascending: false, nullsFirst: false })
         .limit(1)
         .maybeSingle()
       if (error) throw error
+      if (businessIdRef.current !== requestedBusinessId) return
       setToday((data as AttendanceRecord | null) ?? null)
 
       // Also fetch the OPEN session. After midnight an overnight shift's row is
@@ -100,24 +107,26 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
       const { data: open, error: openError } = await supabase
         .from('attendance_records')
         .select('id,date,check_in_at,check_out_at,work_hours,verification_status')
-        .eq('staff_id', staffId)
+        .eq('business_id', requestedBusinessId)
+        .eq('staff_id', requestedStaffId)
         .not('check_in_at', 'is', null)
         .is('check_out_at', null)
         .order('date', { ascending: false })
         .limit(1)
         .maybeSingle()
       if (openError) throw openError
+      if (businessIdRef.current !== requestedBusinessId) return
       setOpenSession((open as AttendanceRecord | null) ?? null)
     } catch (error) {
-      // If the session state is unknown, never leave stale actions enabled.
-      setToday(null)
-      setOpenSession(null)
-      setLoadError(true)
-      console.error('attendance.quick.load', error)
+      if (businessIdRef.current === requestedBusinessId) {
+        // If the session state is unknown, never leave stale actions enabled.
+        setToday(null); setOpenSession(null); setLoadError(true)
+        console.error('attendance.quick.load', error)
+      }
     } finally {
-      setLoading(false)
+      if (businessIdRef.current === requestedBusinessId) setLoading(false)
     }
-  }, [staffId, timezone])
+  }, [businessId, activeStaff?.id, timezone])
 
   useEffect(() => { void load() }, [load])
 
@@ -149,15 +158,16 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const completed = display.state === 'completed'
   const stale = display.stale
   const recoverStale = async () => {
+    if (!businessId || !activeStaff?.id || scopeUnavailable) { showToast('Select a business with an active staff membership before recovering attendance.', 'error'); return }
     setBusy(true)
     try {
-      const { data, error } = await supabase.rpc('resolve_stale_attendance_session', { p_client_event_id: crypto.randomUUID() })
+      const { data, error } = await supabase.rpc('resolve_stale_attendance_session', { p_client_event_id: crypto.randomUUID(), p_business_id: businessId })
       if (error) throw error
       showToast(`Stale work session closed at the ${Number(data?.work_hours || 24).toFixed(2)}h maximum.`, 'success')
       await load()
     } catch (error: any) {
       const message = String(error?.message || '')
-      showToast(message.includes('SESSION_NOT_STALE') ? 'This session is no longer stale. Refreshing its current state.' : message.includes('NOT_CLOCKED_IN') ? 'There is no open work session to recover.' : 'The stale work session could not be recovered. Try again.', 'error')
+      showToast(message.includes('BUSINESS_ID_REQUIRED') || message.includes('AMBIGUOUS_STAFF_MEMBERSHIP') ? 'Select one of your active businesses and try again.' : message.includes('SESSION_NOT_STALE') ? 'This session is no longer stale. Refreshing its current state.' : message.includes('NOT_CLOCKED_IN') ? 'There is no open work session to recover.' : 'The stale work session could not be recovered. Try again.', 'error')
       await load()
     } finally {
       setBusy(false)
@@ -187,6 +197,8 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   }, [active?.id, active?.check_in_at, checkedIn, now, timerSettings.browserReminders, timerSettings.reminderAfterHours])
 
   const perform = async (kind: 'clock_in' | 'clock_out') => {
+    if (!businessId || !activeStaff?.id || !activeStaff.user_id) { showToast('An active staff membership is required.', 'error'); return }
+    if (scopeUnavailable) { showToast('Select a business with an active staff membership before using attendance.', 'error'); return }
     setBusy(true)
     const clientEventId = crypto.randomUUID()
     let position: GeolocationPosition | null = null
@@ -198,10 +210,11 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
       p_device: navigator.userAgent.slice(0, 240),
       p_network_state: presenceNetworkState(),
       p_client_event_id: clientEventId,
+      p_business_id: businessId,
     }
 
     if (!navigator.onLine) {
-      enqueuePresenceAction({ kind, payload, id: clientEventId })
+      enqueuePresenceAction({ kind, payload, id: clientEventId, scope: { userId: activeStaff.user_id, businessId, staffId: activeStaff.id } })
       setQueued(getPresenceQueue().length)
       showToast(`${kind === 'clock_in' ? 'Check-in' : 'Check-out'} saved offline. It will sync when you reconnect.`, 'success')
       setBusy(false)
@@ -224,7 +237,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
           showToast('This session exceeded the 24-hour maximum. Resolve the stale session to stop the timer.', 'error')
           await load()
         } else {
-          showToast(message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
+          showToast(message.includes('BUSINESS_ID_REQUIRED') || message.includes('AMBIGUOUS_STAFF_MEMBERSHIP') ? 'Select one of your active businesses and try again.' : message.includes('OUTSIDE_GEOFENCE') ? 'You are outside the allowed work location.' : message.includes('LOCATION_REQUIRED') ? 'Location is required for this business. Enable location and try again.' : message.includes('NOT_CLOCKED_IN') ? 'There is no active work session to check out.' : 'The attendance action could not be completed.', 'error')
         }
       }
     } finally {
@@ -258,9 +271,9 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
         </div>
 
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:min-w-[190px]">
-          {display.canCheckIn && <MotionButton onClick={() => void perform('clock_in')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogIn size={17} /> {busy ? 'Starting…' : 'Check in & start work'}</MotionButton>}
-          {stale && <MotionButton onClick={() => void recoverStale()} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-warning)] px-5 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"><LogOut size={17} /> {busy ? 'Resolving…' : 'Resolve stale session'}</MotionButton>}
-          {!stale && checkedIn && <MotionButton onClick={() => void perform('clock_out')} disabled={busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogOut size={17} /> {busy ? 'Closing…' : display.overnight ? 'Check out & finish overnight shift' : 'Check out & finish'}</MotionButton>}
+          {display.canCheckIn && <MotionButton onClick={() => void perform('clock_in')} disabled={busy || scopeUnavailable} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogIn size={17} /> {busy ? 'Starting…' : 'Check in & start work'}</MotionButton>}
+          {stale && <MotionButton onClick={() => void recoverStale()} disabled={busy || scopeUnavailable} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-warning)] px-5 font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"><LogOut size={17} /> {busy ? 'Resolving…' : 'Resolve stale session'}</MotionButton>}
+          {!stale && checkedIn && <MotionButton onClick={() => void perform('clock_out')} disabled={busy || scopeUnavailable} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--av-primary)] px-5 font-semibold text-white shadow-sm hover:bg-[var(--av-primary-hover)] disabled:opacity-50"><LogOut size={17} /> {busy ? 'Closing…' : display.overnight ? 'Check out & finish overnight shift' : 'Check out & finish'}</MotionButton>}
           {completed && <div className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-4 text-sm font-semibold text-[var(--av-text)]"><CheckCircle2 size={17} className="text-[var(--av-success)]" /> Workday complete</div>}
         </div>
       </div>

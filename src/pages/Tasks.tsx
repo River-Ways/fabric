@@ -1,12 +1,12 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
   CheckCircle2, AlertCircle, User, GitBranch,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff, useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import type { Staff } from '../lib/AuthContext'
@@ -69,7 +69,12 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 }
 
 export default function Tasks() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const { accessibleBusinesses } = useBusiness()
+  const accessRole = accessibleBusinesses.find(b => b.business_id === businessId)?.access_role ?? activeStaff?.role
+  const permissionRole = accessRole === 'group_owner' ? 'owner' : accessRole === 'group_admin' ? 'admin' : accessRole
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
+  const loadGenerationRef = useRef(0)
   const { showToast } = useToast()
   const [tasks, setTasks] = useState<Task[]>([])
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
@@ -90,13 +95,8 @@ export default function Tasks() {
   // Any authenticated staff member may create their own task; management-only
   // assignment actions elsewhere use canManage. RLS is the real boundary —
   // this gate was over-restrictive and left staff users with no way to start.
-  const canCreate = !!staff
-  const canManage =
-    !!staff &&
-    (staff.role === 'owner' ||
-      staff.role === 'admin' ||
-      staff.role === 'manager' ||
-      staff.role === 'team_lead')
+  const canCreate = !!businessId && !!activeStaff?.id
+  const canManage = ['owner', 'admin', 'manager', 'team_lead'].includes(permissionRole || '')
 
   const memberName = useCallback(
     (id?: string | null) =>
@@ -107,7 +107,7 @@ export default function Tasks() {
   )
 
   const loadData = useCallback(async () => {
-    if (!staff?.business_id) {
+    if (!businessId) {
       setTasks([])
       setLoading(false)
       return
@@ -118,31 +118,29 @@ export default function Tasks() {
         supabase
           .from('tasks')
           .select('*')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .order('created_at', { ascending: false }),
         supabase
           .from('staff')
           .select('id, full_name, name, role, job_title')
-          .eq('business_id', staff.business_id)
+          .eq('business_id', businessId)
           .eq('active', true),
       ])
       if (tasksRes.error) throw tasksRes.error
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== businessId) return
       setTasks((tasksRes.data as Task[]) || [])
       if (membersRes.error) {
         console.warn('Could not load team members:', membersRes.error.message)
       }
       setTeamMembers((membersRes.data as Staff[]) || [])
     } catch (error) {
-      console.warn('Tasks not available:', (error as any)?.message)
-      setTasks([])
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) { console.warn('Tasks not available:', (error as any)?.message); setTasks([]) }
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === businessId) setLoading(false)
     }
-  }, [staff?.business_id])
+  }, [businessId])
 
-  useEffect(() => {
-    loadData()
-  }, [loadData])
+  useEffect(() => { setTasks([]); setTeamMembers([]); void loadData() }, [loadData])
 
   const resetForm = () => {
     setNewTitle('')
@@ -155,13 +153,13 @@ export default function Tasks() {
   }
 
   const addTask = async () => {
-    if (!newTitle.trim() || !staff?.business_id) return
+    if (!newTitle.trim() || !businessId || !activeStaff?.id) return
     const est = newEstimate.trim() ? parseFloat(newEstimate) : null
     const payload = {
       title: newTitle.trim(),
       description: newDesc.trim() || null,
-      business_id: staff.business_id,
-      created_by: staff.id,
+      business_id: businessId,
+      created_by: activeStaff.id,
       status: 'todo' as TaskStatus,
       priority: newPriority,
       assignee_id: newAssignee || null,
@@ -173,7 +171,7 @@ export default function Tasks() {
       if (error) throw error
       logPlatformActivity('task.created', {
         feature: 'tasks',
-        businessId: staff?.business_id,
+        businessId,
         result: 'completed',
       })
       setTasks((prev) => [data as Task, ...prev])
@@ -193,7 +191,7 @@ export default function Tasks() {
         .from('tasks')
         .update(patch)
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId)
       if (error) throw error
     } catch (error) {
       console.warn('Could not update task:', (error as any)?.message)
@@ -217,7 +215,7 @@ export default function Tasks() {
         .from('tasks')
         .delete()
         .eq('id', id)
-        .eq('business_id', staff!.business_id!)
+        .eq('business_id', businessId)
       if (error) throw error
       showToast('Task deleted', 'info')
     } catch (error) {
@@ -503,11 +501,11 @@ export default function Tasks() {
           teamMembers={teamMembers}
           memberName={memberName}
           canManage={canManage}
-          currentUserId={staff?.id}
+          currentUserId={activeStaff?.id}
           onClose={() => setSelectedTask(null)}
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
-          businessId={staff?.business_id}
+          businessId={businessId}
           allTasks={tasks}
           onDependenciesChanged={loadData}
         />

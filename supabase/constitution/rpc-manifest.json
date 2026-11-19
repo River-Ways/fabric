@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 622
+    "functions": 653
   },
   "functions": [
     {
@@ -102,6 +102,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
+      "frontend_referenced": false,
+      "name": "apply_automation_deal_update",
+      "security_sensitive": true,
+      "signature": "(uuid, uuid, uuid, text, text, text, numeric)"
+    },
+    {
       "defined_in": "045_purchase_vendor_workflow.sql",
       "frontend_referenced": false,
       "name": "apply_goods_receipt",
@@ -116,25 +123,18 @@
       "signature": ""
     },
     {
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_04_approval_business_scope.sql",
       "frontend_referenced": false,
       "name": "approve_expense_claim",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
-      "frontend_referenced": true,
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_04_approval_business_scope.sql",
+      "frontend_referenced": false,
       "name": "approve_leave_request",
       "security_sensitive": true,
-      "signature": "public.approve_leave_request(uuid,uuid,text)"
-    },
-    {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
-      "frontend_referenced": true,
-      "name": "reject_leave_request",
-      "security_sensitive": true,
-      "signature": "public.reject_leave_request(uuid,uuid,text)"
+      "signature": ""
     },
     {
       "defined_in": "017_requisitions_approvals.sql",
@@ -403,7 +403,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_search_explicit_scope.sql",
       "frontend_referenced": true,
       "name": "business_search",
       "security_sensitive": true,
@@ -438,6 +438,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql",
+      "frontend_referenced": false,
+      "name": "can_add_channel_member",
+      "security_sensitive": true,
+      "signature": "(uuid, uuid)"
+    },
+    {
       "defined_in": "20260818330000_board_members_seats_invites.sql",
       "frontend_referenced": false,
       "name": "can_add_team_member",
@@ -450,6 +457,13 @@
       "name": "can_approve",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_channel_member_insert_tenant_guard.sql",
+      "frontend_referenced": false,
+      "name": "can_join_public_channel",
+      "security_sensitive": true,
+      "signature": "(uuid, uuid)"
     },
     {
       "defined_in": "20260917090000_account_deletion_requests.sql",
@@ -634,14 +648,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
       "frontend_referenced": true,
       "name": "clock_in_staff",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
       "frontend_referenced": true,
       "name": "clock_out_staff",
       "security_sensitive": true,
@@ -886,18 +900,18 @@
       "signature": ""
     },
     {
-      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
       "frontend_referenced": true,
       "name": "create_direct_channel",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "p_business_id uuid, p_other_staff_id uuid"
     },
     {
-      "defined_in": "20260914170702_security_harden_task_requisition_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_06_field_visit_explicit_business_scope.sql",
       "frontend_referenced": true,
       "name": "create_field_visit",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "p_assigned_staff_id uuid, p_customer_name text, p_customer_phone text, p_customer_address text, p_lat numeric, p_lng numeric, p_radius_meters numeric, p_scheduled_at timestamptz, p_notes text, p_business_id uuid"
     },
     {
       "defined_in": "20260825201000_step_up_human_decisions.sql",
@@ -1033,6 +1047,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_message_task_conversion.sql",
+      "frontend_referenced": true,
+      "name": "create_task_from_message",
+      "security_sensitive": true,
+      "signature": "p_message_id uuid, p_business_id uuid, p_title text, p_description text"
+    },
+    {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": true,
       "name": "current_business_health",
@@ -1096,11 +1117,11 @@
       "signature": ""
     },
     {
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_07_timesheet_and_approval_trigger_scope.sql",
       "frontend_referenced": true,
       "name": "decide_timesheet",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "p_timesheet_id uuid, p_decision text, p_approver_id uuid, p_reason text, p_business_id uuid"
     },
     {
       "defined_in": "20260825160000_governance_engine.sql",
@@ -1481,7 +1502,7 @@
       "signature": ""
     },
     {
-      "defined_in": "007_automations.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "execute_automation_action",
       "security_sensitive": true,
@@ -1502,7 +1523,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260925000005_fix_scheduled_automation_execution.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "execute_due_automations",
       "security_sensitive": true,
@@ -1712,7 +1733,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260818100000_fix_org_hierarchy_is_active.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_accessible_businesses_active_flags.sql",
       "frontend_referenced": true,
       "name": "get_current_accessible_businesses",
       "security_sensitive": true,
@@ -2139,7 +2160,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "increment_automation_stats",
       "security_sensitive": true,
@@ -2293,11 +2314,11 @@
       "signature": ""
     },
     {
-      "defined_in": "005_chat.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_chat_selected_business_rpc_contract.sql",
       "frontend_referenced": true,
       "name": "join_channel",
       "security_sensitive": true,
-      "signature": ""
+      "signature": "p_channel_id uuid, p_business_id uuid"
     },
     {
       "defined_in": "20260926152533_meeting_attendance_recovery_stage1.sql",
@@ -2454,21 +2475,21 @@
       "signature": ""
     },
     {
-      "defined_in": "20260818240000_platform_resilience.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "mark_automation_run_failed",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260818240000_platform_resilience.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "mark_automation_run_success",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260927051301_live_chat_management_boundary.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_live_chat_selected_business_guard.sql",
       "frontend_referenced": true,
       "name": "mark_chat_conversation_read",
       "security_sensitive": true,
@@ -3126,7 +3147,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260818240000_platform_resilience.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "reprocess_failed_automations",
       "security_sensitive": true,
@@ -3210,7 +3231,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_sarah_action_active_membership_contract.sql",
+      "frontend_referenced": false,
+      "name": "resolve_sarah_actor_staff",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
       "frontend_referenced": true,
       "name": "resolve_stale_attendance_session",
       "security_sensitive": true,
@@ -3616,7 +3644,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260902095000_restrict_event_and_transcript_rpc_access.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_meeting_transcript_save_explicit_business.sql",
       "frontend_referenced": false,
       "name": "save_transcript",
       "security_sensitive": true,
@@ -3917,7 +3945,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_attendance_explicit_business_scope.sql",
       "frontend_referenced": false,
       "name": "supersede_abandoned_attendance_sessions",
       "security_sensitive": true,
@@ -4057,7 +4085,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "trigger_deal_automation",
       "security_sensitive": true,
@@ -4071,7 +4099,21 @@
       "signature": ""
     },
     {
-      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
+      "frontend_referenced": false,
+      "name": "trigger_invoice_automation",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
+      "frontend_referenced": false,
+      "name": "trigger_staff_automation",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
       "frontend_referenced": false,
       "name": "trigger_task_automation",
       "security_sensitive": true,
@@ -4281,6 +4323,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_automation_cashflow_idempotency.sql",
+      "frontend_referenced": false,
+      "name": "validate_cashflow_automation_source",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
       "frontend_referenced": false,
       "name": "validate_customer_success_action_tenant_links",
@@ -4361,6 +4410,167 @@
       "defined_in": "20260101000010_owner_intelligence.sql",
       "frontend_referenced": false,
       "name": "workflow_funnel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "frontend_referenced": false,
+      "name": "approve_expense_claim",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "frontend_referenced": true,
+      "name": "approve_leave_request",
+      "security_sensitive": true,
+      "signature": "public.approve_leave_request(uuid,uuid,text)"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_payroll_authorization_closure.sql",
+      "frontend_referenced": true,
+      "name": "reject_leave_request",
+      "security_sensitive": true,
+      "signature": "public.reject_leave_request(uuid,uuid,text)"
+    },
+    {
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "frontend_referenced": true,
+      "name": "business_search",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "frontend_referenced": true,
+      "name": "clock_in_staff",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "frontend_referenced": true,
+      "name": "clock_out_staff",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "frontend_referenced": true,
+      "name": "create_direct_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260914170702_security_harden_task_requisition_assignment_boundaries_v1.sql",
+      "frontend_referenced": true,
+      "name": "create_field_visit",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "055_timesheets_approval_cycle.sql",
+      "frontend_referenced": true,
+      "name": "decide_timesheet",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "frontend_referenced": false,
+      "name": "execute_automation_action",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260925000005_fix_scheduled_automation_execution.sql",
+      "frontend_referenced": false,
+      "name": "execute_due_automations",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260818100000_fix_org_hierarchy_is_active.sql",
+      "frontend_referenced": true,
+      "name": "get_current_accessible_businesses",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "frontend_referenced": false,
+      "name": "increment_automation_stats",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "005_chat.sql",
+      "frontend_referenced": true,
+      "name": "join_channel",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260818240000_platform_resilience.sql",
+      "frontend_referenced": false,
+      "name": "mark_automation_run_failed",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260818240000_platform_resilience.sql",
+      "frontend_referenced": false,
+      "name": "mark_automation_run_success",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260927051301_live_chat_management_boundary.sql",
+      "frontend_referenced": true,
+      "name": "mark_chat_conversation_read",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260818240000_platform_resilience.sql",
+      "frontend_referenced": false,
+      "name": "reprocess_failed_automations",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "frontend_referenced": true,
+      "name": "resolve_stale_attendance_session",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20260902095000_restrict_event_and_transcript_rpc_access.sql",
+      "frontend_referenced": false,
+      "name": "save_transcript",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
+      "frontend_referenced": false,
+      "name": "supersede_abandoned_attendance_sessions",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "frontend_referenced": false,
+      "name": "trigger_deal_automation",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "frontend_referenced": false,
+      "name": "trigger_task_automation",
       "security_sensitive": true,
       "signature": ""
     }

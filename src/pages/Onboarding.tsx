@@ -310,7 +310,7 @@ export default function Onboarding() {
                   selected_tools: selectedTools,
                   selection_completed: true,
                 },
-                { onConflict: 'user_id' },
+                { onConflict: 'user_id,business_id' },
               )
             if (selectionError && isPermanentSchemaError(selectionError)) {
               markSchemaUnavailable('user_workspace_selections')

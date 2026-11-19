@@ -1,7 +1,7 @@
 import { formatTime, formatDate } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/AuthContext'
+import { useActiveStaff } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import {
@@ -20,6 +20,7 @@ type Event = {
   location: string | null
   status: string
   organizer_name: string | null
+  attendees?: Array<{ staff_id: string; name?: string; email?: string; status?: string }>
 }
 
 type StaffMember = {
@@ -31,6 +32,17 @@ type StaffMember = {
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
+function localDateInput(date: Date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function localDateTimeToIso(date: string, time: string) {
+  return new Date(`${date}T${time}`).toISOString()
+}
+
 const EVENT_COLORS = {
   event: { bg: 'bg-[var(--av-primary-soft)]', border: 'border-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]' },
   meeting: { bg: 'bg-[var(--av-primary-soft)]', border: 'border-[var(--av-border-strong)]', text: 'text-[var(--av-primary)]' },
@@ -39,10 +51,11 @@ const EVENT_COLORS = {
 }
 
 export default function Calendar() {
-  const { staff } = useAuth()
+  const { activeStaff, businessId } = useActiveStaff()
+  const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
   const { showToast } = useToast()
   const [events, setEvents] = useState<Event[]>([])
-  const [,setStaffMembers] = useState<StaffMember[]>([])
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
   const [,setLoading] = useState(true)
   const [currentDate, setCurrentDate] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
@@ -58,13 +71,14 @@ export default function Calendar() {
   const [endTime, setEndTime] = useState('10:00')
   const [allDay, setAllDay] = useState(false)
   const [location, setLocation] = useState('')
-  const [,setAttendees] = useState<string[]>([])
+  const [attendees, setAttendees] = useState<string[]>([])
 
   const loadEvents = async () => {
-    setLoading(true)
+    const requestedBusinessId = businessId
+    setEvents([]); setStaffMembers([]); setLoading(true)
 
     // Load events for the current month via RPC, falling back to empty state.
-    if (!staff?.business_id) {
+    if (!requestedBusinessId) {
       setEvents([])
       setStaffMembers([])
       setLoading(false)
@@ -75,30 +89,35 @@ export default function Calendar() {
       const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1)
       const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0, 23, 59, 59)
 
-      const { data } = await supabase.rpc('get_events_in_range', {
-        p_business_id: staff.business_id,
+      const { data, error: eventsError } = await supabase.rpc('get_events_in_range', {
+        p_business_id: requestedBusinessId,
         p_start_date: startOfMonth.toISOString(),
         p_end_date: endOfMonth.toISOString(),
       })
 
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
+      if (eventsError) throw eventsError
 
-      if (data && Array.isArray(data) && data.length > 0) {
+      const { data: staffData, error: staffError } = await supabase.from('staff').select('id, full_name, name').eq('business_id', requestedBusinessId).or('active.is.null,active.eq.true').or('is_active.is.null,is_active.eq.true')
+
+      if (staffError) throw staffError
+      if (businessIdRef.current !== requestedBusinessId) return
+      if (data && Array.isArray(data)) {
         setEvents(data as Event[])
       }
       if (staffData) {
         setStaffMembers(staffData as StaffMember[])
       }
-    } catch {
-      setEvents([])
-      setStaffMembers([])
+    } catch (error) {
+      if (businessIdRef.current === requestedBusinessId) {
+        setEvents([])
+        setStaffMembers([])
+        showToast(error instanceof Error ? `Calendar could not load: ${error.message}` : 'Calendar could not load. Please retry.', 'error')
+      }
     }
-    setLoading(false)
+    if (businessIdRef.current === requestedBusinessId) setLoading(false)
   }
 
-  useEffect(() => {
-    loadEvents()
-  }, [currentDate])
+  useEffect(() => { void loadEvents() }, [currentDate, businessId])
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear()
@@ -141,12 +160,16 @@ export default function Calendar() {
   }
 
   const openNewEvent = (date?: Date) => {
+    if (!activeStaff?.id) {
+      showToast('A staff profile in this business is required to host a new calendar event. You can still view and update existing events.', 'error')
+      return
+    }
     const d = date || new Date()
     setEditingEvent(null)
     setEventTitle('')
     setEventDescription('')
     setEventType('event')
-    setStartDate(d.toISOString().split('T')[0])
+    setStartDate(localDateInput(d))
     setStartTime('09:00')
     setEndTime('10:00')
     setAllDay(false)
@@ -155,32 +178,39 @@ export default function Calendar() {
     setShowEventModal(true)
   }
 
-  const openEditEvent = (event: Event) => {
+  const openEditEvent = async (event: Event) => {
     setEditingEvent(event)
     setEventTitle(event.title)
     setEventDescription(event.description || '')
     setEventType(event.event_type)
     const start = new Date(event.start_time)
-    setStartDate(start.toISOString().split('T')[0])
+    setStartDate(localDateInput(start))
     setStartTime(start.toTimeString().slice(0, 5))
     setAllDay(event.all_day)
     setLocation(event.location || '')
+    setAttendees([])
+    const { data: eventDetails, error } = await supabase.from('events').select('attendees').eq('id', event.id).eq('business_id', businessId).maybeSingle()
+    if (error) { showToast('Could not load meeting participants.', 'error'); return }
+    const savedAttendees = Array.isArray(eventDetails?.attendees) ? eventDetails.attendees : []
+    setAttendees(savedAttendees.map((item: any) => item?.staff_id).filter((id: unknown): id is string => typeof id === 'string'))
     setShowEventModal(true)
   }
 
   const saveEvent = async () => {
+    if (!businessId || !activeStaff?.id) return
     if (!eventTitle.trim()) {
       showToast('Enter event title', 'error')
       return
     }
 
-    const startDateTime = allDay
-      ? `${startDate}T00:00:00`
-      : `${startDate}T${startTime}:00`
+    const startDateTime = localDateTimeToIso(startDate, allDay ? '00:00:00' : `${startTime}:00`)
+    const endDateTime = localDateTimeToIso(startDate, allDay ? '23:59:59' : `${endTime}:00`)
 
-    const endDateTime = allDay
-      ? `${startDate}T23:59:59`
-      : `${startDate}T${endTime}:00`
+    if (!startDate || (!allDay && endTime <= startTime)) {
+      showToast('Choose a valid date and an end time after the start time.', 'error')
+      return
+    }
+    const attendeeRecords = staffMembers.filter(person => attendees.includes(person.id)).map(person => ({ staff_id: person.id, name: person.full_name || person.name || 'Team member', email: null, status: 'pending' }))
 
     if (editingEvent) {
       // Update
@@ -194,8 +224,9 @@ export default function Calendar() {
           end_time: endDateTime,
           all_day: allDay,
           location,
+          attendees: attendeeRecords,
         })
-        .eq('id', editingEvent.id)
+        .eq('id', editingEvent.id).eq('business_id', businessId)
 
       if (error) {
         showToast('Failed to update event', 'error')
@@ -207,7 +238,7 @@ export default function Calendar() {
     } else {
       // Create
       const { error } = await supabase.from('events').insert({
-        business_id: staff?.business_id,
+        business_id: businessId,
         title: eventTitle,
         description: eventDescription,
         event_type: eventType,
@@ -215,7 +246,8 @@ export default function Calendar() {
         end_time: endDateTime,
         all_day: allDay,
         location,
-        organizer_id: staff?.id,
+        organizer_id: activeStaff.id,
+        attendees: attendeeRecords,
       })
 
       if (error) {
@@ -229,10 +261,10 @@ export default function Calendar() {
   }
 
   const deleteEvent = async () => {
-    if (!editingEvent) return
+    if (!businessId || !editingEvent) return
     if (!confirm('Delete this event?')) return
 
-    const { error } = await supabase.from('events').delete().eq('id', editingEvent.id)
+    const { error } = await supabase.from('events').delete().eq('id', editingEvent.id).eq('business_id', businessId)
     if (error) { showToast('Could not delete the event. Please try again.', 'error'); return }
     showToast('Event deleted', 'info')
     setShowEventModal(false)
@@ -272,7 +304,9 @@ export default function Calendar() {
           </button>
           <button
             onClick={() => openNewEvent()}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
+            disabled={!activeStaff?.id}
+            title={!activeStaff?.id ? "A staff profile in this business is required to host a calendar event." : undefined}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={16} />
             New Event
@@ -517,6 +551,28 @@ export default function Calendar() {
                   placeholder="Add location or video link"
                   className="w-full px-4 py-2 rounded-xl border border-[var(--av-border)]"
                 />
+              </div>
+
+              {/* Internal participants */}
+              <div>
+                <label className="text-xs text-[var(--av-text)] block mb-2">Participants</label>
+                {staffMembers.length === 0 ? (
+                  <p className="text-xs text-[var(--av-text)]/60">No active staff members are available in this business.</p>
+                ) : (
+                  <div className="max-h-36 overflow-y-auto rounded-xl border border-[var(--av-border)] p-2 space-y-1">
+                    {staffMembers.map((person) => (
+                      <label key={person.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-black/[0.04]">
+                        <input
+                          type="checkbox"
+                          checked={attendees.includes(person.id)}
+                          onChange={(event) => setAttendees((current) => event.target.checked ? [...new Set([...current, person.id])] : current.filter((id) => id !== person.id))}
+                        />
+                        <span>{person.full_name || person.name || 'Team member'}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <p className="text-xs text-[var(--av-text)]/60 mt-1">Participants are saved with the event in this business.</p>
               </div>
 
               {/* Description */}
