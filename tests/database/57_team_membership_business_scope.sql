@@ -61,11 +61,15 @@ BEGIN
   INSERT INTO public.organizations (id, name)
   VALUES ('e6000000-0000-6000-8000-000000000001', 'Team Membership Test Org')
   ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.organizations (id, name)
+  VALUES ('e6000000-0000-6000-8000-000000000016', 'Unrelated Organization')
+  ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.businesses (id, name, organization_id)
   VALUES
     ('e6000000-0000-6000-8000-000000000002', 'Team Membership A', 'e6000000-0000-6000-8000-000000000001'),
-    ('e6000000-0000-6000-8000-000000000003', 'Team Membership B', 'e6000000-0000-6000-8000-000000000001')
+    ('e6000000-0000-6000-8000-000000000003', 'Team Membership B', 'e6000000-0000-6000-8000-000000000001'),
+    ('e6000000-0000-6000-8000-000000000017', 'Unrelated Business', 'e6000000-0000-6000-8000-000000000016')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO auth.users (id, email) VALUES
@@ -94,6 +98,12 @@ BEGIN
 
   INSERT INTO public.teams (id, business_id, name, is_active)
   VALUES ('e6000000-0000-6000-8000-000000000014', 'e6000000-0000-6000-8000-000000000002', 'Scoped Team', true)
+  ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.teams (id, business_id, name, is_active)
+  VALUES ('e6000000-0000-6000-8000-000000000018', 'e6000000-0000-6000-8000-000000000017', 'Unrelated Team', true)
+  ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.departments (id, business_id, name)
+  VALUES ('e6000000-0000-6000-8000-000000000019', 'e6000000-0000-6000-8000-000000000002', 'Existing Department')
   ON CONFLICT (id) DO NOTHING;
 
   FOR trigger_row IN
@@ -175,6 +185,78 @@ BEGIN
   END IF;
 END
 $group_admin$;
+
+-- Exercise the direct table reads and group-only management policies as an
+-- authenticated group admin with no staff row in the subsidiary.
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', 'e6000000-0000-6000-8000-000000000015', 'role', 'authenticated')::text,
+  true
+);
+
+DO $group_admin_rls$
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.teams
+  WHERE business_id = 'e6000000-0000-6000-8000-000000000002';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin cannot read subsidiary teams';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.departments
+  WHERE business_id = 'e6000000-0000-6000-8000-000000000002';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin cannot read subsidiary departments';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.staff
+  WHERE business_id = 'e6000000-0000-6000-8000-000000000002';
+  IF v_count < 4 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin cannot read the subsidiary staff directory projection';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.staff_assignments
+  WHERE business_id = 'e6000000-0000-6000-8000-000000000002'
+    AND team_id = 'e6000000-0000-6000-8000-000000000014';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin cannot read subsidiary team assignments';
+  END IF;
+
+  INSERT INTO public.departments (id, business_id, name)
+  VALUES ('e6000000-0000-6000-8000-000000000020', 'e6000000-0000-6000-8000-000000000002', 'Group Admin Department');
+
+  INSERT INTO public.teams (id, business_id, name, is_active)
+  VALUES ('e6000000-0000-6000-8000-000000000021', 'e6000000-0000-6000-8000-000000000002', 'Group Admin Team', true);
+
+  UPDATE public.teams SET name = 'Group Admin Team Updated'
+  WHERE id = 'e6000000-0000-6000-8000-000000000021';
+
+  SELECT count(*) INTO v_count FROM public.teams
+  WHERE business_id = 'e6000000-0000-6000-8000-000000000017';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin can read an unrelated business';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.teams (id, business_id, name, is_active)
+    VALUES ('e6000000-0000-6000-8000-000000000022', 'e6000000-0000-6000-8000-000000000017', 'Unauthorized Team', true);
+    RAISE EXCEPTION 'TEST FAIL: group admin wrote to an unrelated business';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: group admin cannot write to an unrelated business';
+  END;
+
+  BEGIN
+    PERFORM date_of_birth FROM public.staff
+    WHERE id = 'e6000000-0000-6000-8000-000000000010';
+    RAISE EXCEPTION 'TEST FAIL: group admin read a private HR field';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: group admin cannot read private HR fields';
+  END;
+END
+$group_admin_rls$;
+RESET ROLE;
 
 -- Negative control: foreign-business people and non-admin callers are denied.
 DO $negative$
