@@ -1,6 +1,12 @@
 name: Avenize Godmode Portfolio
 
 on:
+  pull_request:
+    paths:
+      - 'scripts/godmode-portfolio*'
+      - 'tests/godmode-portfolio.test.mjs'
+      - '.github/workflows/godmode-portfolio.yml'
+      - 'docs/engineering/AVENIZE_GODMODE.md'
   workflow_dispatch:
   schedule:
     - cron: "17 6 * * *"
@@ -41,6 +47,7 @@ jobs:
         run: |
           mkdir -p artifacts
           node --check scripts/godmode-portfolio.mjs
+          node --test tests/godmode-portfolio.test.mjs
           node scripts/godmode-portfolio.mjs > artifacts/godmode-portfolio.stdout.json
 
       - name: Upload portfolio evidence
