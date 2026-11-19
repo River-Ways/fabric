@@ -516,22 +516,52 @@ BEGIN
   END IF;
 
 
-  -- risk_anomaly_intelligence is SECURITY DEFINER and returns aggregate
-  -- invoice/contact identifiers. Cross-business calls must hard-fail.
-  v_hard_denied := false;
+  -- Canonical Intelligence Hub SECURITY DEFINER RPCs must reject
+  -- cross-business callers and preserve same-business access.
+  DECLARE v_rpc TEXT;
   BEGIN
-    PERFORM public.risk_anomaly_intelligence('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
-  EXCEPTION WHEN OTHERS THEN v_hard_denied := true; END;
-  IF NOT v_hard_denied THEN
-    RAISE EXCEPTION 'TEST FAIL: cross-tenant risk_anomaly_intelligence allowed';
-  END IF;
+    FOREACH v_rpc IN ARRAY ARRAY[
+      'capacity_intelligence',
+      'process_bottleneck_intelligence',
+      'risk_anomaly_intelligence',
+      'revenue_forecast',
+      'early_warnings',
+      'opportunity_intelligence',
+      'strategic_alignment'
+    ] LOOP
+      v_hard_denied := false;
+      BEGIN
+        IF v_rpc = 'revenue_forecast' THEN
+          EXECUTE format('SELECT public.%I($1, 3)', v_rpc)
+            USING 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid;
+        ELSE
+          EXECUTE format('SELECT public.%I($1)', v_rpc)
+            USING 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid;
+        END IF;
+      EXCEPTION WHEN OTHERS THEN v_hard_denied := true; END;
+      IF NOT v_hard_denied THEN
+        RAISE EXCEPTION 'TEST FAIL: cross-tenant % allowed', v_rpc;
+      END IF;
 
-  -- Positive control: owner A can call the same intelligence RPC for A.
-  BEGIN
-    PERFORM public.risk_anomaly_intelligence('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
-  EXCEPTION WHEN OTHERS THEN
-    RAISE EXCEPTION 'TEST FAIL: owner A denied own risk_anomaly_intelligence: %', SQLERRM;
+      IF v_rpc = 'revenue_forecast' THEN
+        EXECUTE format('SELECT public.%I($1, 3)', v_rpc)
+          USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
+      ELSE
+        EXECUTE format('SELECT public.%I($1)', v_rpc)
+          USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
+      END IF;
+    END LOOP;
   END;
+
+  IF has_function_privilege('anon', 'public.capacity_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.process_bottleneck_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.risk_anomaly_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.revenue_forecast(uuid,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.early_warnings(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.opportunity_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.strategic_alignment(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anon retains execute access to a tenant-scoped intelligence RPC';
+  END IF;
 
   RAISE NOTICE 'TEST GROUP 3 PASS: cross-tenant RPC denied by hard or soft guard';
 END $$;
