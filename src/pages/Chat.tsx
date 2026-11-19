@@ -630,6 +630,9 @@ export default function Chat() {
           // cannot remove the object. A null message_id makes it discoverable
           // by the channel cleanup retry action.
           const recoveryRecord = await supabase.from('message_attachments').insert({
+            // The RLS policy binds the manifest ID to the final object-path UUID.
+            // Reuse the upload's objectId so cleanup recovery remains authorized.
+            id: objectId,
             business_id: staff.business_id,
             channel_id: selectedChannel.id,
             message_id: null,
