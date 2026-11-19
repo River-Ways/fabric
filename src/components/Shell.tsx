@@ -150,7 +150,7 @@ const FUNCTION_GROUP_PRIORITY: Record<BusinessFunction, string[]> = {
 const SHELL_LABEL_KEYS: Record<string, string> = {
   Home: 'home', Reach: 'reach', Money: 'money', People: 'people', Operations: 'operations',
   Organization: 'organization', Calendar: 'calendar', Inventory: 'inventory', Reports: 'reports',
-  Support: 'support', Notifications: 'notifications', Branding: 'branding',
+  Support: 'support', Notifications: 'notifications', Branding: 'branding', 'Brand Hub': 'brandHub',
   'Search or jump to…': 'searchJump', 'Quick Capture': 'quickCapture', More: 'more',
   'Upgrade to Pro': 'upgradeToPro', 'Sign out': 'signOut',
   Dashboard: 'dashboard', CRM: 'crm', Finance: 'finance', Tasks: 'tasks', Projects: 'projects',
