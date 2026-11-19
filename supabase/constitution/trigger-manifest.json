@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 258
+    "triggers": 259
   },
   "triggers": [
     {
@@ -1102,6 +1102,11 @@
       "defined_in": "20260819060000_staff_role_immutability.sql",
       "table": "staff",
       "trigger": "staff_role_immutability"
+    },
+    {
+      "defined_in": "20261119270000_team_department_channels.sql",
+      "table": "staff",
+      "trigger": "staff_sync_org_channel_memberships"
     },
     {
       "defined_in": "001_initial_schema.sql",
