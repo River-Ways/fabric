@@ -23,6 +23,11 @@ describe('password security / HIBP k-anonymity contract', () => {
     expect(result).toEqual({ ok: false, compromised: true, count: 123 })
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.pwnedpasswords.com/range/5BAA6')
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({
+      Accept: 'text/plain',
+      'Add-Padding': 'true',
+    })
+    expect(fetchMock.mock.calls[0][1].cache).toBe('no-store')
   })
 
   it('fails closed when the password screening service is unavailable', async () => {
