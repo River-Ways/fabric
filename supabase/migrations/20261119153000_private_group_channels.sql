@@ -50,6 +50,7 @@ BEGIN
         ON s.id = requested.member_id
        AND s.business_id = v_me.business_id
        AND s.is_active = true
+       AND s.user_id IS NOT NULL
      WHERE s.id IS NULL
   ) THEN
     RAISE EXCEPTION 'Every group member must be active in your business.'
