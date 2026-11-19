@@ -292,8 +292,8 @@ SELECT tests.assert_results_eq(
 RESET ROLE;
 
 SELECT tests.assert_results_eq(
-  'SELECT count(*) FROM public.notifications WHERE user_id = ''11111111-1111-1111-1111-111111111111'' AND type = ''mention'' AND data->>''message_id'' = ''e0000000-0000-0000-0000-000000000011'' AND body = ''You were mentioned in a channel message.''',
-  ARRAY['1'], 'A generic mention notification is sent to the authorized group member only');
+  'SELECT count(*) FROM public.notifications WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'' AND staff_id = ''aa000000-0000-0000-0000-000000000001'' AND user_id = ''11111111-1111-1111-1111-111111111111'' AND type = ''mention'' AND category = ''social'' AND channel = ''in_app'' AND data->>''message_id'' = ''e0000000-0000-0000-0000-000000000011'' AND body = ''You were mentioned in a channel message.''',
+  ARRAY['1'], 'A tenant-scoped generic mention notification is sent only to the authorized group member');
 
 SELECT set_config('request.jwt.claims', '', false);
 
