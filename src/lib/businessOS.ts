@@ -3374,3 +3374,62 @@ export async function clearMetricTarget(
     return false
   }
 }
+
+
+/**
+ * Update meeting details through the audited lifecycle RPC. The page must not
+ * write directly to the meetings table because that bypasses business events.
+ */
+export async function updateMeetingDetails(input: {
+  meetingId: string
+  title: string
+  description: string | null
+  date: string
+  startTime: string
+  endTime: string | null
+  location: string | null
+  agenda: string | null
+  notes: string | null
+}): Promise<Meeting | null> {
+  try {
+    const { data, error } = await supabase.rpc('update_meeting_details', {
+      p_meeting_id: input.meetingId,
+      p_title: input.title,
+      p_description: input.description,
+      p_date: input.date,
+      p_start_time: input.startTime,
+      p_end_time: input.endTime,
+      p_location: input.location,
+      p_agenda: input.agenda,
+      p_notes: input.notes,
+    })
+    if (error) {
+      console.warn('[meetings] update_meeting_details failed:', error.message)
+      return null
+    }
+    return (data as Meeting | null) ?? null
+  } catch (e) {
+    console.warn('[meetings] update_meeting_details error:', e)
+    return null
+  }
+}
+
+/**
+ * Cancel, rather than hard-delete, a meeting so participant evidence and the
+ * event history remain available for audit and reporting.
+ */
+export async function cancelMeeting(meetingId: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('cancel_meeting', {
+      p_meeting_id: meetingId,
+    })
+    if (error) {
+      console.warn('[meetings] cancel_meeting failed:', error.message)
+      return false
+    }
+    return data === true
+  } catch (e) {
+    console.warn('[meetings] cancel_meeting error:', e)
+    return false
+  }
+}
