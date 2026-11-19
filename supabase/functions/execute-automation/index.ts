@@ -76,7 +76,7 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
+      const { data: membership } = await supabase.from('staff').select('business_id,active,is_active').eq('user_id', user.id).eq('active', true).eq('is_active', true).limit(1)
       callerBusinessId = membership?.[0]?.business_id || null
       if (!callerBusinessId) {
         return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
