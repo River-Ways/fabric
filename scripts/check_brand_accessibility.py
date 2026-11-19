@@ -12,19 +12,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MINIMUM_CONTRAST = 4.5
 CONTRAST_PAIRS = (
-    ("light primary text on white", "#171D20", "#FFFFFF"),
-    ("light primary text on mist", "#171D20", "#F4F6F1"),
-    ("light primary text on stone", "#171D20", "#E7EBE2"),
-    ("light secondary text on mist", "#454D4D", "#F4F6F1"),
-    ("light muted text on mist", "#68716C", "#F4F6F1"),
+    ("light primary text on white", "#08070C", "#FFFFFF"),
+    ("light primary text on mist", "#08070C", "#F5F5F0"),
+    ("light primary text on stone", "#08070C", "#E7EBE2"),
+    ("light secondary text on mist", "#454D4D", "#F5F5F0"),
+    ("light muted text on mist", "#68716C", "#F5F5F0"),
     ("light muted text on white", "#68716C", "#FFFFFF"),
-    ("light action text on obsidian", "#FFFFFF", "#171D20"),
-    ("dark primary text on obsidian", "#F4F6F1", "#171D20"),
-    ("dark primary text on dark surface", "#F4F6F1", "#20282B"),
-    ("dark secondary text on dark surface", "#D2D9D2", "#20282B"),
-    ("dark muted text on obsidian", "#A7B1AA", "#171D20"),
-    ("dark action text on electric lime", "#171D20", "#C6F36A"),
-    ("dark body text on dark background", "#F4F6F1", "#111719"),
+    ("light action text on obsidian", "#FFFFFF", "#08070C"),
+    ("dark primary text on obsidian", "#F5F5F0", "#08070C"),
+    ("dark primary text on dark surface", "#F5F5F0", "#1B1920"),
+    ("dark secondary text on dark surface", "#D9D9D2", "#1B1920"),
+    ("dark muted text on obsidian", "#A7A79F", "#08070C"),
+    ("dark action text on electric lime", "#08070C", "#C9FA00"),
+    ("dark body text on dark background", "#F5F5F0", "#0D0B12"),
 )
 
 def channel(value: int) -> float:
@@ -71,7 +71,7 @@ def check_source_contracts() -> list[str]:
         "root.style.setProperty('--av-tenant-primary', branding.primary_color)",
         "root.style.setProperty('--av-tenant-accent', branding.accent_color)",
         "root.style.setProperty('--av-primary', palette.primary)",
-        "root.style.setProperty('--av-accent', '#C6F36A')",
+        "root.style.setProperty('--av-accent', '#C9FA00')",
     )
     for fragment in tenant_contracts:
         if fragment not in branding:
@@ -88,7 +88,7 @@ def check_source_contracts() -> list[str]:
     ):
         if fragment not in branding:
             failures.append(f"active-business branding contract is missing: {fragment}")
-    if "primary: '#171D20', accent: '#C6F36A'" not in brand_settings:
+    if "primary: '#08070C', accent: '#C9FA00'" not in brand_settings:
         failures.append("Avenize Default preset must persist concrete canonical colour values")
     if "Used in business-branded exports and customer-facing assets" not in brand_settings:
         failures.append("tenant colour controls must not claim to override Avenize app chrome")
@@ -115,7 +115,7 @@ def check_source_contracts() -> list[str]:
         failures.append("public marketing surface must expose a keyboard-operable skip link")
 
     for label, source in (("BrandingContext", branding), ("runtime brand CSS", brand_css)):
-        for token in ("#171D20", "#C6F36A", "#F4F6F1", "#E7EBE2", "#68716C"):
+        for token in ("#08070C", "#C9FA00", "#F5F5F0", "#E7EBE2", "#68716C"):
             if token not in source:
                 failures.append(f"{label} is missing canonical brand token {token}")
     return failures
