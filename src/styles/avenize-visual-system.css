@@ -1,11 +1,11 @@
-/* Avenize Visual System v1
+/* Avenize Visual System v2
  * Foundation layer. Keep semantic values centralized here.
  * This layer intentionally does not replace the existing brand runtime yet.
  */
 
 :root {
   --av-font-product: 'Hanken Grotesk Variable', var(--av-font-sans);
-  --av-font-editorial: Georgia, "Times New Roman", serif;
+  --av-font-editorial: 'Hanken Grotesk Variable', var(--av-font-sans);
   --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --av-type-display-size: clamp(2.25rem, 5vw, 4.75rem);
