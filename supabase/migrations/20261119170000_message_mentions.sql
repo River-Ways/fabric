@@ -142,3 +142,6 @@ CREATE TRIGGER trg_notify_message_mentions
   AFTER INSERT ON public.messages
   FOR EACH ROW
   EXECUTE FUNCTION public.notify_message_mentions();
+
+REVOKE ALL ON FUNCTION public.sanitize_message_mentions() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.notify_message_mentions() FROM PUBLIC, anon, authenticated;
