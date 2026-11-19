@@ -139,16 +139,24 @@ export default function Departments() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Are you sure you want to delete this team?')) return
+    if (!confirm('Archive this team? Active member assignments will be ended.')) return
 
     try {
-      const { error } = await supabase.from('teams').delete().eq('id', id)
+      const today = new Date().toISOString().slice(0, 10)
+      const { error: assignmentError } = await supabase
+        .from('staff_assignments')
+        .update({ is_active: false, end_date: today })
+        .eq('team_id', id)
+        .eq('is_active', true)
+      if (assignmentError) throw assignmentError
+
+      const { error } = await supabase.from('teams').update({ is_active: false }).eq('id', id)
       if (error) throw error
-      showToast('Team deleted', 'success')
+      showToast('Team archived', 'success')
       loadData()
     } catch (error) {
-      console.error('Failed to delete:', error)
-      showToast('Failed to delete team', 'error')
+      console.error('Failed to archive team:', error)
+      showToast('Failed to archive team', 'error')
     }
   }
 
