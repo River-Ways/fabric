@@ -17,7 +17,7 @@ export function domainFromLabels(labels = []) {
   return [...DOMAINS].filter((domain) => values.includes(domain))
 }
 
-export function summarizeChecks(checkRuns) {
+export function summarizeChecks(checkRuns, { truncated = false } = {}) {
   if (!Array.isArray(checkRuns)) throw new TypeError('checkRuns must be an array')
   const checks = checkRuns.map((check) => ({
     name: String(check?.name || 'unnamed-check'),
@@ -43,13 +43,14 @@ export function summarizeChecks(checkRuns) {
   let status = 'NOT VERIFIED'
   if (failed.length) status = 'FAIL'
   else if (pending.length) status = 'BLOCKED'
-  else if (checks.length && unverified.length === 0 && successful.length === checks.length) status = 'PASS'
+  else if (!truncated && checks.length && unverified.length === 0 && successful.length === checks.length) status = 'PASS'
   return {
     status,
     total: checks.length,
     pending: pending.length,
     failed: failed.length,
     unverified: unverified.length,
+    truncated,
     checks,
   }
 }
