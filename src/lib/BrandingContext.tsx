@@ -6,6 +6,9 @@ import { useActiveBusinessId } from './BusinessContext'
 export type Branding = {
   brand_name: string | null
   tagline: string | null
+  brand_voice: string | null
+  brand_guidelines: string | null
+  messaging_pillars: string[]
   custom_name: string | null
   custom_tagline: string | null
   logo_url: string | null
@@ -34,7 +37,7 @@ export type Branding = {
 }
 
 const DEFAULT_BRANDING: Branding = {
-  brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
+  brand_name: null, tagline: null, brand_voice: null, brand_guidelines: null, messaging_pillars: [], custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
   primary_color: '#08070C', accent_color: '#C9FA00',
   background_color: '#F5F5F0', surface_color: '#FFFFFF', text_color: '#08070C',
