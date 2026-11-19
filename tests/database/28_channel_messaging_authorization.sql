@@ -233,6 +233,27 @@ SELECT tests.assert_denied(
    VALUES (''c0000000-0000-0000-0000-00000000000a'', ''aa000000-0000-0000-0000-000000000003'', ''nested reply'', ''e0000000-0000-0000-0000-000000000010'')',
   'A reply cannot target another reply');
 
+-- TEST GROUP 9: create a private group atomically and reject cross-tenant members.
+SELECT tests.assert_allowed(
+  'SELECT public.create_private_channel(''ops-group'', ARRAY[''aa000000-0000-0000-0000-000000000001'']::uuid[])',
+  'Staff A can create a private group with an active colleague');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE name = ''ops-group'' AND type = ''private''',
+  ARRAY['1'], 'The private group channel is persisted');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_members cm JOIN public.channels c ON c.id = cm.channel_id WHERE c.name = ''ops-group''',
+  ARRAY['2'], 'The creator and selected colleague are both members');
+
+SELECT tests.assert_denied(
+  'SELECT public.create_private_channel(''cross-tenant-group'', ARRAY[''bb000000-0000-0000-0000-000000000001'']::uuid[])',
+  'Staff A cannot add a member from another business');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE name = ''cross-tenant-group''',
+  ARRAY['0'], 'A rejected cross-tenant group leaves no partial channel');
+
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
