@@ -68,6 +68,16 @@ A route, table, migration, RPC, or document is not proof of a working lifecycle.
 - AI cannot bypass RLS, role checks, approval requirements, or financial controls.
 - Users can complete the core workflow without AI being available.
 
+**Implemented on the current candidate:**
+- The Automations workspace reads the existing `automation_health_with_dlq(p_business_id)` RPC for the active business.
+- The panel reports failed runs, recovered runs, dead-lettered runs, average retries to successful recovery, and the existing dead-letter queue details for operator review.
+- The RPC checks membership through `get_current_staff()` and joins run records to automations filtered by the requested `business_id`. The client does not replace this server-side authorization with a client-only filter.
+- The panel clears prior reliability data while the active business reloads. It shows a distinct unavailable or unauthorized state. It does not carry forward the previous business's reliability data.
+- Focused component tests cover populated results, an empty dead-letter queue, service failure, and unauthorized access.
+- These are operational reliability signals. They are not measures of employee productivity, time saved, cost saved, or revenue leverage. Those measures remain unimplemented until supported by governed before/after evidence.
+
+**Verification boundary:** source changes and test cases are committed. Runtime test execution, tenant-switch browser verification, and exact-SHA CI are not certified yet.
+
 ### P0 — Capital-velocity visibility
 
 **Reuse:** canonical invoices, payments, expenses, purchase orders, inventory/stock movements, projects, and governed finance metrics.
