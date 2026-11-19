@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 355
+    "policies": 358
   },
   "policies": [
     {
@@ -1099,6 +1099,11 @@
       "table": "meeting_participant_events"
     },
     {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participant_events_tenant_binding_insert",
+      "table": "meeting_participant_events"
+    },
+    {
       "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
       "policy": "meeting_participants_business_read",
       "table": "meeting_participants"
@@ -1136,6 +1141,16 @@
     {
       "defined_in": "20261119170000_meeting_group_scope_rls.sql",
       "policy": "meeting_participants_select_accessible_business",
+      "table": "meeting_participants"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participants_tenant_binding_insert",
+      "table": "meeting_participants"
+    },
+    {
+      "defined_in": "20261119170000_meeting_group_scope_rls.sql",
+      "policy": "meeting_participants_tenant_binding_update",
       "table": "meeting_participants"
     },
     {
