@@ -252,6 +252,6 @@ Legal now supports changing or clearing the optional CRM contact on an existing 
 
 - The canonical `risk_anomaly_intelligence(business_id)` function is SECURITY DEFINER and returns invoice-derived aggregates plus CRM contact IDs.
 - Its original definition did not verify that the caller belongs to the requested business. The function was frontend-referenced, so this was an active tenant-boundary gap, unlike the deprecated `intelligence_risk_anomalies` twin.
-- Added `20261119235000_risk_anomaly_intelligence_membership_guard.sql`: the canonical RPC now checks `is_business_member(p_business_id)`, fails with SQLSTATE `42501` for a foreign business, and fixes its search path. Its output and calculations remain unchanged.
+- Added `20261119235000_risk_anomaly_intelligence_membership_guard.sql`: the canonical RPC now checks the authenticated caller against `get_current_staff()` for the requested business, fails with SQLSTATE `42501` for a foreign business, and fixes its search path. Its output and calculations remain unchanged.
 - Extended `tests/database/04_rls_attack_suite.sql` with a cross-business denial assertion and a same-business positive control.
 - Source and test changes are committed. The PostgreSQL migration replay and RLS attack suite have not been run. No database changes have been applied.
