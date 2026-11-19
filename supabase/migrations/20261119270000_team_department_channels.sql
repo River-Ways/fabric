@@ -339,11 +339,22 @@ DECLARE
   v_scope record;
 BEGIN
   FOR v_scope IN
-    SELECT DISTINCT c.scope_type, c.scope_id
-      FROM public.channel_members cm
-      JOIN public.channels c ON c.id = cm.channel_id
-     WHERE cm.staff_id = NEW.id
-       AND c.scope_type IS NOT NULL
+    SELECT DISTINCT scope_type, scope_id
+      FROM (
+        SELECT 'team'::text AS scope_type, a.team_id AS scope_id
+          FROM public.staff_assignments a
+         WHERE a.staff_id = NEW.id AND a.team_id IS NOT NULL
+        UNION
+        SELECT 'department'::text, a.department_id
+          FROM public.staff_assignments a
+         WHERE a.staff_id = NEW.id AND a.department_id IS NOT NULL
+        UNION
+        SELECT 'team'::text, t.id
+          FROM public.teams t WHERE t.lead_id = NEW.id
+        UNION
+        SELECT 'department'::text, d.id
+          FROM public.departments d WHERE d.head_staff_id = NEW.id
+      ) scopes
   LOOP
     PERFORM public.sync_org_channel_membership(
       NEW.id,
