@@ -2113,8 +2113,11 @@ export async function createCapture(
       console.warn('[meetings] create_capture failed:', error.message)
       return null
     }
-    const row = data as { capture_id: string; upload_path: string } | null
-    if (!row) return null
+    const row = data as { capture_id?: unknown; upload_path?: unknown; error?: unknown } | null
+    if (!row || typeof row.capture_id !== 'string' || typeof row.upload_path !== 'string') {
+      console.warn('[meetings] create_capture returned no usable upload path:', row?.error ?? 'invalid response')
+      return null
+    }
     return { captureId: row.capture_id, uploadPath: row.upload_path }
   } catch (e) {
     console.warn('[meetings] create_capture error:', e)
