@@ -19,9 +19,9 @@ import {
 // Avenize's three canonical surfaces are the only onboarding theme choices.
 // These preferences change the workspace presentation, never the product identity.
 const BRAND_COLORS = [
-  { id: 'obsidian', name: 'Obsidian', hex: '#171D20', previewBg: '#2A3437', previewText: '#F4F6F1' },
-  { id: 'lime', name: 'Electric Lime', hex: '#C6F36A', previewBg: '#E7EBE2', previewText: '#171D20' },
-  { id: 'mist', name: 'Mist', hex: '#F4F6F1', previewBg: '#E7EBE2', previewText: '#171D20' },
+  { id: 'obsidian', name: 'Obsidian', hex: '#08070C', previewBg: '#25232A', previewText: '#F5F5F0' },
+  { id: 'lime', name: 'Electric Lime', hex: '#C9FA00', previewBg: '#E7EBE2', previewText: '#08070C' },
+  { id: 'mist', name: 'Soft White', hex: '#F5F5F0', previewBg: '#E7EBE2', previewText: '#08070C' },
 ]
 
 // Shared brand tokens — routed through the --av-* design system so the public
