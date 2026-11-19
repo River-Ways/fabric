@@ -195,7 +195,7 @@ BEGIN
          OR (c.scope_type = 'department' AND c.scope_id = p_department_id)
        )
   LOOP
-    IF v_staff.is_active = true AND EXISTS (
+    IF v_staff.is_active = true AND (EXISTS (
       SELECT 1
         FROM public.staff_assignments a
        WHERE a.staff_id = p_staff_id
@@ -219,7 +219,7 @@ BEGIN
              AND d.business_id = v_staff.business_id AND d.is_active = true
         ))
       )
-    ) AND v_staff.user_id IS NOT NULL THEN
+    )) AND v_staff.user_id IS NOT NULL THEN
       INSERT INTO public.channel_members(channel_id, staff_id, user_id, role)
       VALUES (v_channel.id, v_staff.id, v_staff.user_id, 'member')
       ON CONFLICT (channel_id, staff_id) DO UPDATE
