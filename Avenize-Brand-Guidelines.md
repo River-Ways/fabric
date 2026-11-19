@@ -1,5 +1,5 @@
 # AVENIZE
-## Brand Guidelines v3.0
+## Brand Guidelines v5.0
 ### The Avenue for Business
 
 > Business should have a clear way forward.
@@ -17,7 +17,7 @@
 Avenize is built from the idea of an **avenue**: a clear route, a place where things connect, and a way forward.
 
 ### Primary brand line
-**The Avenue for Business.**
+**Business, in sync.**
 
 ### Brand essence
 **Clarity in motion.**
@@ -84,14 +84,14 @@ The logo communicates:
 
 The symbol does not need to depict an avenue literally or depend on the letter A.
 
-### Primary use
-Avenize Black on light surfaces.
+### Master artwork
+The supplied four-part geometric artwork is immutable. Never redraw, stretch, skew, rotate, rearrange, crop or independently animate its four shapes. Use the approved horizontal, vertical and symbol-only lockups through `AvenizeMark`.
 
-### Reverse use
-White on dark surfaces.
+### Intersection Reverb
+Reverb and cut-through paths are separate effect layers. They may pass behind or around the master symbol but must never alter its geometry or reduce legibility.
 
 ### Motion
-Where animated, the logo may express separation → connection → direction. Keep this restrained and purposeful.
+The first-arrival sequence may express emergence → formation → resonance → arrival. Keep it restrained, respect reduced motion, and yield immediately when the app is ready.
 
 ---
 
@@ -101,11 +101,11 @@ Where animated, the logo may express separation → connection → direction. Ke
 
 | Token | Value |
 |---|---|
-| Avenize Black | `#111111` |
+| Avenize Black | `#08070C` |
 | Avenize White | `#FFFFFF` |
-| Avenize Mist | `#F5F5F5` |
-| Avenize Stone | `#E7E7E7` |
-| Avenize Slate | `#71717A` |
+| Avenize Mist | `#F5F5F0` |
+| Avenize Stone | `#E7EBE2` |
+| Avenize Slate | `#68716C` |
 
 ### Semantic colours
 
@@ -119,7 +119,7 @@ Where animated, the logo may express separation → connection → direction. Ke
 Semantic colours must communicate meaning. They are not decorative workspace identities.
 
 ### Prohibited
-The old blue-to-violet signature gradient is retired as an Avenize identity treatment.
+The old blue-to-violet signature gradient is retired as an Avenize identity treatment. Obsidian and quiet neutral surfaces carry the experience; Electric Lime is reserved for purposeful emphasis and selected states.
 
 ---
 
@@ -188,9 +188,9 @@ Motion represents:
 
 **Arrival · Connection · Direction · Progress · Continuity · Completion · Change**
 
-Product motion is subtle and fast.
+Product motion is restrained and purposeful: 100ms immediate feedback, 200ms normal interaction, 280ms structural transition and 360ms emphasis. Respect `prefers-reduced-motion` everywhere.
 
-Marketing motion can be more expressive, especially for storytelling, but never becomes visual noise.
+Marketing motion can be more expressive for storytelling, but never becomes visual noise.
 
 ---
 
