@@ -24,6 +24,7 @@ type Handoff = {
   decline_reason: string | null
 }
 type StaffOption = { id: string; full_name: string | null; name: string | null; email: string | null }
+type LinkedRecord = { id: string; type: 'task' | 'job' | 'deal' | 'contact'; label: string }
 
 const STATUS_LABEL: Record<HandoffStatus, string> = {
   handed_off: 'Awaiting response',
@@ -39,6 +40,7 @@ export default function Handoffs() {
   const businessId = activeBusinessId ?? staff?.business_id ?? null
   const [items, setItems] = useState<Handoff[]>([])
   const [people, setPeople] = useState<StaffOption[]>([])
+  const [linkedRecords, setLinkedRecords] = useState<LinkedRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
@@ -46,12 +48,12 @@ export default function Handoffs() {
   const [query, setQuery] = useState('')
   const [declineTarget, setDeclineTarget] = useState<string | null>(null)
   const [declineReason, setDeclineReason] = useState('')
-  const [form, setForm] = useState({ to_staff_id: '', context: '', objective: '', next_action: '', deadline: '' })
+  const [form, setForm] = useState({ to_staff_id: '', context: '', objective: '', next_action: '', deadline: '', entity_type: '', entity_id: '' })
 
   const load = useCallback(async () => {
     if (!businessId) { setItems([]); setLoading(false); return }
     setLoading(true)
-    const [handoffs, members] = await Promise.all([
+    const [handoffs, members, tasks, jobs, deals, contacts] = await Promise.all([
       supabase.from('handoffs')
         .select('id,business_id,from_staff_id,to_staff_id,context,objective,status,next_action,deadline,entity_type,entity_id,created_at,accepted_at,decline_reason')
         .eq('business_id', businessId)
@@ -63,11 +65,22 @@ export default function Handoffs() {
         .eq('active', true)
         .order('full_name', { ascending: true })
         .limit(500),
+      supabase.from('tasks').select('id,title').eq('business_id', businessId).order('created_at', { ascending: false }).limit(100),
+      supabase.from('jobs').select('id,title,job_number').eq('business_id', businessId).order('created_at', { ascending: false }).limit(100),
+      supabase.from('deals').select('id,title').eq('business_id', businessId).order('created_at', { ascending: false }).limit(100),
+      supabase.from('contacts').select('id,full_name,company').eq('business_id', businessId).order('created_at', { ascending: false }).limit(100),
     ])
     if (handoffs.error) showToast('Handoffs could not be loaded. Check access and retry.', 'error')
     else setItems((handoffs.data ?? []) as Handoff[])
     if (members.error) showToast('Team directory could not be loaded.', 'error')
     else setPeople((members.data ?? []) as StaffOption[])
+    const records: LinkedRecord[] = [
+      ...((tasks.data ?? []).map(row => ({ id: row.id, type: 'task' as const, label: row.title || 'Untitled task' }))),
+      ...((jobs.data ?? []).map(row => ({ id: row.id, type: 'job' as const, label: [row.job_number, row.title].filter(Boolean).join(' — ') || 'Untitled project' }))),
+      ...((deals.data ?? []).map(row => ({ id: row.id, type: 'deal' as const, label: row.title || 'Untitled deal' }))),
+      ...((contacts.data ?? []).map(row => ({ id: row.id, type: 'contact' as const, label: [row.full_name, row.company].filter(Boolean).join(' — ') || 'Unnamed contact' }))),
+    ]
+    setLinkedRecords(records)
     setLoading(false)
   }, [businessId, showToast])
 
@@ -105,13 +118,15 @@ export default function Handoffs() {
       next_action: form.next_action.trim() || null,
       deadline: form.deadline ? new Date(form.deadline).toISOString() : null,
       status: 'handed_off',
+      entity_type: form.entity_type || null,
+      entity_id: form.entity_type && form.entity_id ? form.entity_id : null,
     })
     setSaving(false)
     if (error) {
       showToast('Handoff could not be dispatched. Check your permissions and try again.', 'error')
       return
     }
-    setForm({ to_staff_id: '', context: '', objective: '', next_action: '', deadline: '' })
+    setForm({ to_staff_id: '', context: '', objective: '', next_action: '', deadline: '', entity_type: '', entity_id: '' })
     setShowCreate(false)
     showToast('Handoff dispatched.', 'success')
     await load()
@@ -141,6 +156,7 @@ export default function Handoffs() {
   }
 
   const personName = (id: string | null) => people.find(person => person.id === id)?.full_name || people.find(person => person.id === id)?.name || 'Team member'
+  const linkedRecord = (item: Handoff) => linkedRecords.find(record => record.id === item.entity_id && record.type === item.entity_type)
   const overdue = (item: Handoff) => !!item.deadline && new Date(item.deadline).getTime() < Date.now() && !['completed', 'declined'].includes(item.status)
 
   if (loading) return <div className="av-loading-structure rounded-2xl p-6" aria-busy="true">Loading handoffs…</div>
@@ -169,6 +185,21 @@ export default function Handoffs() {
           </label>
           <label className="text-sm">Deadline (optional)
             <input type="datetime-local" value={form.deadline} onChange={event => setForm(value => ({ ...value, deadline: event.target.value }))} className="mt-1 w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"/>
+          </label>
+          <label className="text-sm">Link to a business record (optional)
+            <select value={form.entity_type} onChange={event => setForm(value => ({ ...value, entity_type: event.target.value, entity_id: '' }))} className="mt-1 w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3">
+              <option value="">No linked record</option>
+              <option value="task">Task</option>
+              <option value="job">Project / job</option>
+              <option value="deal">CRM deal</option>
+              <option value="contact">CRM contact</option>
+            </select>
+          </label>
+          <label className="text-sm">Select record
+            <select value={form.entity_id} disabled={!form.entity_type} onChange={event => setForm(value => ({ ...value, entity_id: event.target.value }))} className="mt-1 w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 disabled:opacity-50">
+              <option value="">{form.entity_type ? 'Select a record' : 'Choose a record type first'}</option>
+              {linkedRecords.filter(record => record.type === form.entity_type).map(record => <option key={record.id} value={record.id}>{record.label}</option>)}
+            </select>
           </label>
           <label className="text-sm md:col-span-2">Context
             <textarea rows={3} value={form.context} onChange={event => setForm(value => ({ ...value, context: event.target.value }))} placeholder="What does the recipient need to know?" className="mt-1 w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"/>
@@ -210,6 +241,7 @@ export default function Handoffs() {
                 {item.objective && <p className="mt-1 text-sm text-[var(--av-text-muted)]">{item.objective}</p>}
                 <p className="mt-3 text-xs text-[var(--av-text-muted)]">From {personName(item.from_staff_id)} <span aria-hidden="true">→</span> To {personName(item.to_staff_id)}</p>
                 {item.next_action && <p className="mt-2 text-sm"><strong>Next action:</strong> {item.next_action}</p>}
+                {item.entity_type && item.entity_id && <p className="mt-2 text-xs text-[var(--av-text-muted)]"><strong>Linked record:</strong> {linkedRecord(item)?.label || (item.entity_type + ' · ' + item.entity_id.slice(0, 8))}</p>}
                 {item.status === 'declined' && item.decline_reason && <p className="mt-2 rounded-xl bg-[var(--av-surface-2)] p-3 text-sm"><strong>Decline reason:</strong> {item.decline_reason}</p>}
                 {item.deadline && <p className="mt-2 inline-flex items-center gap-1 text-xs text-[var(--av-text-muted)]"><Clock3 size={13}/> Due {new Date(item.deadline).toLocaleString()}</p>}
               </div>
