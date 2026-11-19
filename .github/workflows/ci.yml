@@ -437,6 +437,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_signature_signer_privacy.sql
 
+      - name: Billing read active membership
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_billing_read_active_membership.sql
+
       - name: SSO provider lookup return contract
         env:
           PGPASSWORD: postgres
