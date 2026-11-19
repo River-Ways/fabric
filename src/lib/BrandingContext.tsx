@@ -47,7 +47,7 @@ const DEFAULT_BRANDING: Branding = {
   website: null, phone: null, email: null, address: null, social_links: {},
 }
 
-type BrandingContextType = { branding: Branding; loading: boolean; saving: boolean; error: string | null; updateBranding: (updates: Partial<Branding>) => Promise<void>; uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>; resetBranding: () => Promise<void>; saveBranding: () => Promise<void> }
+type BrandingContextType = { branding: Branding; loading: boolean; saving: boolean; error: string | null; updateBranding: (updates: Partial<Branding>) => Promise<void>; uploadLogo: (file: File, type: 'logo' | 'logo_dark' | 'favicon') => Promise<string | null>; resetBranding: () => Promise<void>; saveBranding: () => Promise<boolean> }
 type Timeout = ReturnType<typeof setTimeout>
 const BrandingContext = createContext<BrandingContextType | undefined>(undefined)
 
@@ -172,19 +172,21 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     return () => { mounted = false }
   }, [businessId])
   useEffect(() => { if (loading || typeof window === 'undefined') return; setThemeVariables(branding); const media = window.matchMedia('(prefers-color-scheme: dark)'); const onChange = () => { if (branding.theme_mode === 'system') setThemeVariables(branding) }; media.addEventListener?.('change', onChange); let favicon = document.querySelector<HTMLLinkElement>("link[rel='icon']"); if (!favicon) { favicon = document.createElement('link'); favicon.rel = 'icon'; document.head.appendChild(favicon) }; favicon.href = branding.favicon_url || '/favicon.svg'; return () => media.removeEventListener?.('change', onChange) }, [branding, loading])
-  const saveBranding = useCallback(async () => {
+  const saveBranding = useCallback(async (): Promise<boolean> => {
     if (saveTimeoutRef.current) { clearTimeout(saveTimeoutRef.current); saveTimeoutRef.current = null }
     const targetBusinessId = businessIdRef.current
-    if (!targetBusinessId) return
+    if (!targetBusinessId) return false
     const snapshot = brandingRef.current
     setSaving(true)
     setError(null)
     try {
       const { error } = await supabase.from('business_branding').upsert({ ...snapshot, business_id: targetBusinessId, updated_at: new Date().toISOString() })
       if (error) throw error
+      return true
     } catch (err) {
       console.error('Error saving branding:', err)
       setError('Failed to save branding')
+      return false
     } finally {
       setSaving(false)
     }
