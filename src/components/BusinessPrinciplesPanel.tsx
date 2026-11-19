@@ -32,7 +32,7 @@ const PRINCIPLES: {
     icon: Landmark,
     href: '/app/finance',
     metricKeys: ['receivables_outstanding', 'overdue_receivables_pct', 'avg_collection_period_days', 'inventory_turnover_proxy'],
-    metricNote: 'Inventory movement is a proxy, not a full cash conversion cycle. Invoice and payment measures remain separate.',
+    metricNote: 'Collection period is currently a payment-recording-lag proxy. Inventory movement counts distinct products sold, not turnover. Neither is a full cash conversion cycle.',
     empty: 'Capital-flow metrics are not available for this period.',
   },
   {
