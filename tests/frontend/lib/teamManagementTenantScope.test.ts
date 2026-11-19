@@ -18,4 +18,9 @@ describe('Organization team management tenant scope', () => {
   it('pins team deletion to the selected business', () => {
     expect(organization).toContain(".update({ is_active: false }).eq('id', id).eq('business_id', businessId)")
   })
+
+  it('keeps legacy nullable active departments, teams, and assignments visible', () => {
+    expect(organization).toContain(".or('is_active.is.null,is_active.eq.true')")
+    expect(organization).not.toContain(".eq('is_active', true)")
+  })
 })
