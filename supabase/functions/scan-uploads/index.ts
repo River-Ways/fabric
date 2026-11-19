@@ -87,6 +87,7 @@ Deno.serve(async (req) => {
 
       const response = await fetch(scannerUrl, {
         method: 'POST',
+        redirect: 'error',
         headers: {
           Authorization: `Bearer ${scannerToken}`,
           'Content-Type': 'application/octet-stream',
