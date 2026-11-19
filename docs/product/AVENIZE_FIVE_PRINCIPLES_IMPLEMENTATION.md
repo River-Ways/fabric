@@ -230,3 +230,11 @@ The composite identity constraints are intentionally `NOT VALID`: PostgreSQL enf
 ### Invoice identity and staff-attribution regression
 
 The database attack suite now includes both negative and positive contact-aware invoice RPC cases. The negative case calls the RPC as Business A with Business B's contact and requires a `CONTACT_NOT_FOUND` result with no invoice created. The positive case calls as Business A with a valid Business A contact but deliberately supplies Business B's staff ID in the legacy staff parameter; it requires the saved invoice to use the authenticated Business A staff ID and the selected Business A contact ID. This is a committed regression assertion only; the SQL suite has not been executed.
+
+### Campaign-send security gate alignment
+
+The exact-head Cloudflare build log showed that `security:all` stopped at `audit-campaign-send.mjs`. The edge function already uses bounded strict JSON parsing, rejects fields outside `campaignId` and the selected `business_id`, resolves the caller's accessible business and staff membership through the shared server-side resolver, and checks the resolved role before reading a campaign. The audit expected an older direct staff query and did not allow the explicit business selector. Updated the audit to assert the actual shared resolver contract, its accessible-business RPC, active staff flags, the role gate, and existing atomic/event-specific delivery controls. Source readback matched all 12 focused assertions. This is source-level verification; the Node security audit and complete build have not yet been executed successfully.
+
+### Existing legal contract CRM relationship management
+
+Legal now supports changing or clearing the optional CRM contact on an existing contract, not only selecting a contact at creation. Each update filters by both contract ID and its stored business ID, uses only contacts loaded for the active business, disables the selector while saving, restores the previous selection on error, and refreshes the list after success. No contract counterparty text is used to infer a CRM identity. Browser and database tests have not been run.
