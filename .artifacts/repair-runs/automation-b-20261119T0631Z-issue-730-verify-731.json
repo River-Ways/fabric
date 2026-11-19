@@ -1,0 +1,77 @@
+{
+  "artifact": "repair-run",
+  "stage": "Automation B - autonomous repair loop (DEDUP_VERIFY + minimal gap fix)",
+  "run_id": "automation-b-20261119T0631Z",
+  "timestamp_utc": "2026-11-19T06:31:05Z",
+  "timestamp_finished_utc": "2026-11-19T06:41:00Z",
+  "issue": 730,
+  "mode": "DEDUP_VERIFY_THEN_MINIMAL_GAP_COMMIT",
+  "candidate_sha": "36f0c4a9c70c779da32d0b8562c86971a23501c7",
+  "candidate_sha_source": "git rev-parse HEAD after cloning main (SETUP step)",
+  "pr": 731,
+  "pr_base": "main",
+  "pr_head_before": "70070bc1a9cc1634134bfe7db429f9717a5db2e7",
+  "pr_head_after": "caa1ba577980b924734db0f8acbf0942c478bc3f",
+  "second_pr_created": false,
+  "branch_reused": "openhands/730-migration-location-guard",
+  "tool_versions": {
+    "node": "v24.22.2",
+    "python": "3.13.15",
+    "git": "2.47.3",
+    "psql": "NOT PRESENT - no database in sandbox"
+  },
+  "deduplication": {
+    "open_prs_listed": 100,
+    "issue_730_covering_pr": "PR 731 (draft, base main, head openhands/730-migration-location-guard)",
+    "competing_pr": "PR 743 also addresses #730 by MOVING the root SQL into supabase/migrations/ = expands approved apply set = human scope decision. NOT touched, NOT merged.",
+    "decision": "PR 731 already implements #730's in-authority half. Per the dedup rule, verified it and pushed a minimal commit to THAT SAME branch. No second PR opened.",
+    "claim_prior_state": "issue-730.json was status=completed from automation-b-20261114T0646Z, so the issue was free to claim.",
+    "queue_source": ".artifacts/engineering-queue.json (generated 2026-11-19T06:13Z) recommended_handoff named exactly this task."
+  },
+  "issue_614_note": "The prompt names #614 as the highest-priority candidate. #614 is already covered by open draft PR 617 and its claim is status=completed (2026-11-17, DEDUP_VERIFY, PR_617_VERIFIED). Per the dedup rule no competing work was done and #614 was not re-claimed. The queue's own recommended_handoff redirected this run to #730/PR 731.",
+  "commands": [
+    {"cmd": "python3 scripts/check_migration_locations.py", "where": "PR 731 head on the real tree", "exit": 0, "class": "TEST-CONFIRMED", "output": "NOTE: [baselined] zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql / OK (with baseline): no NEW stray migrations."},
+    {"cmd": "python3 -m unittest tests.test_migration_locations -v", "where": "PR 731 head BEFORE this run's fix", "exit": 0, "class": "TEST-CONFIRMED", "output": "Ran 10 tests - OK"},
+    {"cmd": "python3 scripts/check_migration_locations.py --root /tmp/adv --baseline ...", "where": "fixture: NEW zzz_new_stray_migration.sql at repo root", "exit": 1, "class": "TEST-CONFIRMED", "output": "FAIL: NEW *.sql file(s) outside an allowed migration directory"},
+    {"cmd": "python3 scripts/check_migration_locations.py --root /tmp/adv2 --baseline ...", "where": "fixture: supabase/migrations_old/sneaky.sql", "exit": 1, "class": "TEST-CONFIRMED", "output": "FAIL: NEW *.sql - sibling directory of the canonical dir is not allowed"},
+    {"cmd": "python3 scripts/check_migration_locations.py --root /tmp/adv3 --baseline <missing>", "where": "fixture: baseline file absent", "exit": 1, "class": "TEST-CONFIRMED", "output": "FAIL: NEW *.sql - every stray is NEW without a baseline (strict)"},
+    {"cmd": "python3 scripts/check_migration_locations.py --root /tmp/adv3 --baseline bad.json", "where": "fixture: malformed baseline", "exit": 1, "class": "TEST-CONFIRMED", "output": "FAIL: baseline must have a `known_stray_migrations` list of strings."},
+    {"cmd": "python3 scripts/check_migration_locations.py --root /tmp/adv3 --baseline stale.json", "where": "fixture: baseline entry ghost.sql does not exist", "exit": 1, "class": "TEST-CONFIRMED", "output": "FAIL: baseline lists stray migration(s) that no longer exist"},
+    {"cmd": "python3 scripts/check_migration_locations.py --root /tmp/adv5 --baseline ...", "where": "fixture: supabase/migrations/20261119_dead_control.SQL (INSIDE the canonical dir, uppercase extension)", "exit": 0, "exit_after_fix": 1, "class": "TEST-CONFIRMED", "output": "BEFORE FIX: OK (with baseline) - the mis-cased file was NOT detected. AFTER FIX: FAIL: NEW *.sql file(s) - supabase/migrations/20261119_dead_control.SQL"},
+    {"cmd": "python3 -c \"Path('supabase/migrations').glob('*.sql')\"", "where": "fixture /tmp/adv5", "exit": 0, "class": "TEST-CONFIRMED", "output": "the mis-cased file is invisible to the same glob every migration tool uses - i.e. it would never be applied"},
+    {"cmd": "python3 -m unittest tests.test_migration_locations  (new tests vs ORIGINAL unfixed guard)", "where": "/tmp/redcheck built from 70070bc1a", "exit": 1, "class": "TEST-CONFIRMED", "output": "Ran 15 tests - FAILED (failures=4) - RED proof"},
+    {"cmd": "python3 -m unittest tests.test_migration_locations -v  (new tests vs FIXED guard)", "where": "working tree at caa1ba577", "exit": 0, "class": "TEST-CONFIRMED", "output": "Ran 15 tests - OK - GREEN proof"},
+    {"cmd": "python3 scripts/check_migration_locations.py", "where": "real tree AFTER fix", "exit": 0, "class": "TEST-CONFIRMED", "output": "OK (with baseline): no NEW stray migrations - no real migration was newly flagged"},
+    {"cmd": "python3 scripts/check_schema_drift.py", "where": "PR 731 head", "exit": 0, "class": "TEST-CONFIRMED", "output": "OK: 261 tables, 26 RPCs, 5 storage buckets - all have backing migrations."},
+    {"cmd": "bash scripts/test_convergence_guards.sh", "where": "PR 731 head", "exit": 0, "class": "TEST-CONFIRMED", "output": "guards passed: 21 | failed: 0"}
+  ],
+  "input_hashes": {
+    "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql": {"sha256": "9d589c53943c83f3a98e5d20ca1d2d250c299f984ff442f585086d4d8b53a742", "lines": 232},
+    "scripts/check_migration_locations.py_at_pr731_head": {"commit": "70070bc1a9cc1634134bfe7db429f9717a5db2e7"},
+    "scripts/check_migration_locations.py_after_fix": {"commit": "caa1ba577980b924734db0f8acbf0942c478bc3f"}
+  },
+  "source_confirmed_findings": [
+    "At candidate 36f0c4a9 the guard does not exist on main: scripts/check_migration_locations.py and tests/test_migration_locations.py are absent (ls -> No such file or directory).",
+    "The stray root migration exists on main: git ls-files '*.sql' filtered to non-allowed dirs returns exactly zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql (232 lines, sha256 9d589c53...).",
+    "grep -rn check_migration_locations .github/workflows/ on main returns nothing - the guard is not wired on main.",
+    "PR 731 wires the guard into the schema-drift job of ci.yml as two blocking steps (guard + unittest).",
+    "schema-drift is in the needs: list of BOTH build (ci.yml:392) and e2e-tests (ci.yml:409), so a guard failure blocks the workflow's terminal jobs. Blocking wiring is SOURCE-CONFIRMED.",
+    "All three migration tools glob lowercase *.sql case-sensitively: apply_migrations_live.sh:37 'ls supabase/migrations/*.sql', plan_migration_convergence.py:187/201 MIGRATIONS.glob('*.sql'), check_migration_apply.py:42/137 MIGRATIONS.glob('*.sql').",
+    "The repository contains zero uppercase .SQL files today (git ls-files | grep -E '\\.SQL$' returns nothing), so the fix changes no existing behaviour."
+  ],
+  "gap_found_and_fixed": {
+    "gap": "PR 731's guard recognised only lowercase '.sql'. A file named 'x.SQL' or 'x.Sql' was invisible to the guard AND invisible to every migration tool - the exact dead-control class #730 exists to catch. The sharper case: a mis-cased file INSIDE supabase/migrations/ looks canonical to a reviewer but is never applied.",
+    "why_it_is_in_authority": "It strengthens an existing fail-closed control. No check, assertion or test was removed, weakened or shrunk; 5 tests were added and the existing 10 are untouched. No migration-set change, no database, no credentials, no production contact.",
+    "fix": "find_stray_sql() now treats any case variant of the .sql extension as SQL, and treats a non-lowercase extension as stray even inside an allowed directory.",
+    "regression_tests_added": 5,
+    "tests_that_fail_before_the_fix": 4,
+    "positive_control": "test_lowercase_sql_is_still_allowed_after_the_case_fix proves the fix does not start flagging real migrations."
+  },
+  "not_verified": {
+    "db_backed_test": "tests/database/47_approval_business_scope.sql - BLOCKED (no database in sandbox). Not run. Not claimed as passing.",
+    "primary_repair_of_730": "Moving the root SQL into supabase/migrations/ is still BLOCKED: it expands the approved apply set (charter: human scope decision) and needs a database to settle necessity and replay order. PR 743 must not be merged by an automation.",
+    "ci_execution": "INFRASTRUCTURE-BLOCKED. No workflow on this account can allocate a runner (runner_id=0, zero steps). The new CI wiring is SOURCE-CONFIRMED only. No check in this run is reported as PASS on the basis of CI."
+  },
+  "verdict": "PR_731_VERIFIED__GENUINE_GAP_FIXED_ON_ITS_OWN_BRANCH__PRIMARY_MOVE_STILL_HUMAN_SCOPE__NO_NEW_PR__NO_MERGE",
+  "safety": "No production writes, no migration application, no deployment, no credentials read or used, no paid service, no merge, no scope expansion."
+}
