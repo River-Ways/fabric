@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 631
+    "functions": 634
   },
   "functions": [
     {
@@ -4029,6 +4029,20 @@
       "signature": ""
     },
     {
+      "defined_in": "20261119270000_team_department_channels.sql",
+      "frontend_referenced": false,
+      "name": "sync_org_channel_leadership",
+      "security_sensitive": true,
+      "signature": "uuid, uuid, uuid"
+    },
+    {
+      "defined_in": "20261119270000_team_department_channels.sql",
+      "frontend_referenced": false,
+      "name": "sync_org_channel_membership",
+      "security_sensitive": true,
+      "signature": "uuid, uuid, uuid"
+    },
+    {
       "defined_in": "023_company_home_blocks.sql",
       "frontend_referenced": false,
       "name": "sync_organogram",
@@ -4040,6 +4054,13 @@
       "frontend_referenced": false,
       "name": "sync_payment_aliases",
       "security_sensitive": false,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119270000_team_department_channels.sql",
+      "frontend_referenced": false,
+      "name": "sync_staff_assignment_org_channels",
+      "security_sensitive": true,
       "signature": ""
     },
     {
