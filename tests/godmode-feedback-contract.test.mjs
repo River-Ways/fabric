@@ -55,3 +55,15 @@ test('rejects malformed and incomplete records', () => {
   assert.equal(validateFeedbackRecord(null).valid, false)
   assert.equal(validateFeedbackRecord({ schema_version: 1 }).valid, false)
 })
+
+test('requires strict RFC 3339 timestamps with a timezone', () => {
+  for (const received_at of ['2026-11-19', 'November 19, 2026', '2026-11-19T12:00:00', 'not-a-date']) {
+    assert.equal(validateFeedbackRecord({ ...validRecord(), received_at }).valid, false)
+  }
+})
+
+test('rejects inherited fields and non-plain objects', () => {
+  const inherited = Object.create({ schema_version: 1 })
+  assert.equal(validateFeedbackRecord(inherited).valid, false)
+  assert.equal(validateFeedbackRecord(new Date()).valid, false)
+})
