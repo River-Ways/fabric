@@ -81,3 +81,5 @@ CREATE TRIGGER trg_auto_join_announcement_channel
   AFTER INSERT ON public.channels
   FOR EACH ROW
   EXECUTE FUNCTION public.auto_join_announcement_channel();
+
+REVOKE ALL ON FUNCTION public.auto_join_announcement_channel() FROM PUBLIC, anon, authenticated;
