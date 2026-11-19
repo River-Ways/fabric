@@ -83,6 +83,8 @@ def check_source_contracts() -> list[str]:
         "useActiveBusinessId(staff)",
         ".eq('business_id', businessId)",
         "const snapshot = brandingRef.current",
+        "upsert({ ...snapshot, business_id: targetBusinessId",
+        "branding.favicon_url || '/favicon.svg'",
     ):
         if fragment not in branding:
             failures.append(f"active-business branding contract is missing: {fragment}")
