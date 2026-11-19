@@ -1,17 +1,14 @@
 {
  "issue": 730,
- "run_id": "automation-b-20261114T0646Z",
- "claimed_at": "2026-11-14T06:46:25Z",
- "completed_at": "2026-11-14T06:56:00Z",
- "status": "completed",
- "branch": "openhands/730-migration-location-guard",
+ "run_id": "automation-b-20261119T0631Z",
+ "claimed_at": "2026-11-19T06:35:00Z",
+ "status": "in_progress",
+ "mode": "DEDUP_VERIFY",
+ "branch": "verification-only",
  "base": "main",
- "mode": "REPAIR",
  "pr": 731,
  "pr_head": "70070bc1a9cc1634134bfe7db429f9717a5db2e7",
- "verdict": "PARTIAL_REPAIR_SHIPPED__PRIMARY_MOVE_BLOCKED_HUMAN_SCOPE",
- "summary": "Shipped the independent in-authority part: a fail-closed migration-location guard (scripts/check_migration_locations.py) + baseline + 10 hermetic regression tests + CI wiring, so a *.sql migration outside supabase/migrations/ can never ship silently again. The primary repair (moving zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql into supabase/migrations/) is BLOCKED: it would expand the applied migration set (human scope decision under the charter) and needs a database to verify necessity/order. Filed as issue #730. TEST-CONFIRMED: guard RED(exit1)/GREEN(exit0), 10/10 unit tests, convergence guards 21/0, schema drift 0. UNRESOLVED: DB-backed tests/database/47_approval_business_scope.sql BLOCKED (no DB); CI INFRASTRUCTURE-BLOCKED (runner_id=0, zero steps). No production contact. No merge.",
- "evidence_path": ".artifacts/repair-runs/automation-b-20261114T0646Z-issue-730.json",
- "new_issues": [730],
- "safety": "no production writes, no migration application, no deployment, no credentials, no merge"
+ "candidate_sha": "36f0c4a9c70c779da32d0b8562c86971a23501c7",
+ "note": "No competing fix. Open draft PR 731 already implements the in-authority half of #730 (fail-closed migration-location guard). This run verifies PR 731 on its own head and re-runs its adversarial control. It will not create a second guard, will not open a new PR, will not merge, and will not touch PR 743 (moving the root SQL into supabase/migrations/ expands the approved apply set = human scope decision).",
+ "prior_claim": "automation-b-20261114T0646Z (completed 2026-11-14T06:56Z)"
 }
