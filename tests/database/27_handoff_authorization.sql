@@ -132,7 +132,7 @@ BEGIN
   INSERT INTO public.handoffs (id, business_id, from_staff_id, to_staff_id, context, objective, status) VALUES
     ('11000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
      'aa000000-0000-0000-0000-000000000004', 'aa000000-0000-0000-0000-000000000003',
-     'Ops handoff', 'Close the month', 'handed_off')
+     'Ops handoff', 'Close the month', 'handed_off', NOW() - INTERVAL '1 minute')
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
@@ -143,6 +143,20 @@ SELECT tests.assert_results_eq(
       AND staff_id = ''aa000000-0000-0000-0000-000000000003''
       AND type = ''handoff_assigned'' AND related_id = ''11000000-0000-0000-0000-000000000001''',
   ARRAY['1'], 'Dispatch creates one notification for the intended recipient');
+
+-- GROUP 0B: overdue escalation notifies participants and management once.
+SELECT tests.assert_results_eq(
+  'SELECT public.escalate_overdue_handoffs()',
+  ARRAY['3'], 'Overdue handoff notifies sender, recipient and manager');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND type = ''handoff_overdue''
+      AND related_id = ''11000000-0000-0000-0000-000000000001''',
+  ARRAY['3'], 'Overdue escalation creates three scoped notifications');
+SELECT tests.assert_results_eq(
+  'SELECT public.escalate_overdue_handoffs()',
+  ARRAY['0'], 'Overdue escalation does not send duplicate notifications');
 
 -- ------------------------------------------------------------------
 -- Act as `authenticated` (RLS enforced)
