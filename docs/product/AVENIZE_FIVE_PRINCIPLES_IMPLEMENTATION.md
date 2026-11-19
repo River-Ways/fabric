@@ -238,3 +238,11 @@ The exact-head Cloudflare build log showed that `security:all` stopped at `audit
 ### Existing legal contract CRM relationship management
 
 Legal now supports changing or clearing the optional CRM contact on an existing contract, not only selecting a contact at creation. Each update filters by both contract ID and its stored business ID, uses only contacts loaded for the active business, disables the selector while saving, restores the previous selection on error, and refreshes the list after success. No contract counterparty text is used to infer a CRM identity. Browser and database tests have not been run.
+
+
+## Recurring-revenue coverage boundary
+
+- Finance can create an invoice with an explicit CRM contact ID through `create_invoice_for_contact`. Legal contracts can also link, change, or clear an explicit CRM contact ID. These links use stable IDs and same-business constraints; they do not infer identity from names or email addresses.
+- The seeded automation action registry contains a legacy `create_invoice` label, but the current Automations UI does not offer that action and `execute-automation` does not dispatch it. Do not describe invoice creation by automation as a supported workflow. Do not use this registry row as evidence of recurring-revenue automation.
+- A future automation invoice action requires a dedicated service-side RPC. It must derive business and creator identity from an enabled automation, enforce tenant scope, use a stable event idempotency key, validate any CRM contact against that business, calculate invoice totals on the server, and use the canonical invoice ledger. Do not call the authenticated-user invoice wrapper with service-role credentials.
+- Recurring revenue and retention remain unmeasured. Contact linkage is a foundation only. A governed metric requires coverage of invoice and contract lifecycle paths, payment/refund/credit-note handling, multi-currency treatment, historical reconciliation, and a tested definition of recurring revenue and retention.
