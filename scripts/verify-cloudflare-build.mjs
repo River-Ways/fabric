@@ -101,6 +101,17 @@ const PUBLIC_INTERACTION_ASSETS = [
 ]
 for (const asset of PUBLIC_INTERACTION_ASSETS) await requireFile(asset)
 
+const BRAND_RUNTIME_ASSETS = [
+  'dist/avenize-bootstrap.css',
+  'dist/brand-arrival.js',
+  'dist/brand/avenize-master-mark.png',
+  'dist/brand/avenize-mark.svg',
+  'dist/brand/avenize-mark-mono.svg',
+  'dist/favicon.svg',
+  'dist/manifest.json',
+]
+for (const asset of BRAND_RUNTIME_ASSETS) await requireFile(asset)
+
 // --- 4. Social preview metadata -------------------------------------------
 // These pages are hand-authored, so a page can ship with a correct title and
 // canonical URL yet no social preview at all — which is what had happened to
@@ -197,5 +208,6 @@ console.log(
   `\nCloudflare deployment artifact check passed (${passes.length} checks: entry document, ` +
     `${STATIC_MARKETING_PAGES.length} marketing routes, ${OCR_ASSETS.length} OCR runtime assets, ` +
     `${PUBLIC_INTERACTION_ASSETS.length} public interaction assets, ` +
+    `${BRAND_RUNTIME_ASSETS.length} brand runtime assets, ` +
     `crawl surface, social preview, bundle configuration).`
 )
