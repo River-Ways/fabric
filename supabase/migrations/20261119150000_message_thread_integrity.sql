@@ -11,6 +11,20 @@ DECLARE
   v_parent_channel_id uuid;
   v_parent_parent_id uuid;
 BEGIN
+  -- A root message with replies cannot be moved to another channel or turned
+  -- into a reply; either operation would orphan or nest its existing thread.
+  IF TG_OP = 'UPDATE'
+     AND (
+       NEW.channel_id IS DISTINCT FROM OLD.channel_id
+       OR NEW.parent_id IS DISTINCT FROM OLD.parent_id
+     )
+     AND EXISTS (
+       SELECT 1 FROM public.messages AS child WHERE child.parent_id = OLD.id
+     ) THEN
+    RAISE EXCEPTION 'A root message with replies cannot change its channel or parent.'
+      USING ERRCODE = '23514';
+  END IF;
+
   IF NEW.parent_id IS NULL THEN
     RETURN NEW;
   END IF;
