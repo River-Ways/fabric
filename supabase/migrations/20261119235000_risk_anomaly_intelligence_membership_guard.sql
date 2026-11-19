@@ -13,7 +13,18 @@ DECLARE
   v_concentration JSONB;
   v_anomalies JSONB;
 BEGIN
-  IF NOT public.is_business_member(p_business_id) THEN
+  -- Do not depend on is_business_member(): its final definition is in
+  -- zz_rpc_role_authorization_closure.sql, which runs after timestamped
+  -- migrations. Authenticated callers must resolve to staff in this business.
+  IF COALESCE(
+       NULLIF(current_setting('request.jwt.claims', true), ''),
+       '{}'
+     )::jsonb->>'sub' IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1
+       FROM public.get_current_staff() cs
+       WHERE cs.business_id = p_business_id
+     ) THEN
     RAISE EXCEPTION 'Unauthorized: not a member of this business'
       USING ERRCODE = '42501';
   END IF;
