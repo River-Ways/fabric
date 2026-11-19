@@ -42,6 +42,7 @@ const PRINCIPLES: {
     icon: Brain,
     href: '/app/memory',
     metricKeys: [],
+    metricNote: 'Lessons, decisions, and event history are available. Memory coverage and decision-outcome rates are not yet measured.',
     empty: 'Business memory coverage is not yet measured.',
   },
   {
