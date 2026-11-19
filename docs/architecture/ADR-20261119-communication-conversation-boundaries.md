@@ -27,6 +27,8 @@ Use the existing channel model as the canonical persistence model for Avenize Co
 - `messages`
 - `message_reactions`
 - `channel_reads`
+- `message_attachments` stores private channel-scoped file metadata; binary objects live in the private `message-attachments` bucket.
+- Private Realtime presence uses `chat-presence:<channel UUID>` topics and `can_access_channel` authorization.
 
 This model owns staff direct messages, group conversations, and public/private/team/project channels. Use `create_direct_channel` for one-to-one channel creation. Use channel membership and existing RLS as the authorization boundary.
 
