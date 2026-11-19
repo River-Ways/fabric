@@ -92,6 +92,157 @@ $function$;
 REVOKE ALL ON FUNCTION public.can_access_meeting_material(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_access_meeting_material(UUID) TO authenticated;
 
+-- Private meetings are host-only: do not mint external guest bearer tokens.
+CREATE OR REPLACE FUNCTION public.generate_meeting_token(
+  p_meeting_id UUID,
+  p_guest_email TEXT,
+  p_guest_name TEXT DEFAULT NULL
+) RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, extensions, pg_temp
+AS $function$
+DECLARE
+  v_meeting RECORD;
+  v_staff_id UUID;
+  v_token TEXT;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT m.id, m.business_id, m.staff_id, COALESCE(m.visibility, 'business') AS visibility
+    INTO v_meeting
+  FROM public.meetings m
+  WHERE m.id = p_meeting_id
+  FOR UPDATE;
+
+  IF v_meeting.id IS NULL THEN
+    RAISE EXCEPTION 'Meeting not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_meeting.visibility = 'private' THEN
+    RAISE EXCEPTION 'Private meetings do not support guest invitations' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_staff_id
+  FROM public.get_current_staff() s
+  WHERE s.business_id = v_meeting.business_id
+  LIMIT 1;
+  IF v_staff_id IS NULL OR v_staff_id <> v_meeting.staff_id THEN
+    RAISE EXCEPTION 'Only the meeting host can invite guests' USING ERRCODE = '42501';
+  END IF;
+
+  v_token := encode(gen_random_bytes(24), 'hex');
+  INSERT INTO public.meeting_participants (
+    meeting_id, guest_name, guest_email, guest_token, role, status
+  ) VALUES (
+    p_meeting_id, COALESCE(p_guest_name, p_guest_email), p_guest_email,
+    v_token, 'guest', 'invited'
+  );
+
+  INSERT INTO public.meeting_participant_events (meeting_id, participant_id, event_type)
+  SELECT p_meeting_id, id, 'invited'
+  FROM public.meeting_participants
+  WHERE meeting_id = p_meeting_id AND guest_token = v_token;
+
+  RETURN v_token;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.generate_meeting_token(UUID, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.generate_meeting_token(UUID, TEXT, TEXT) TO authenticated;
+
+-- A private meeting has no participant invitations.
+CREATE OR REPLACE FUNCTION public.invite_meeting_participant(
+  p_meeting_id UUID,
+  p_staff_id UUID
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, extensions, pg_temp
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_host_staff_id UUID;
+  v_target_user_id UUID;
+  v_participant_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT m.business_id INTO v_business_id
+  FROM public.meetings m
+  WHERE m.id = p_meeting_id
+  FOR UPDATE;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Meeting not found' USING ERRCODE = '42501';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.meetings m
+    WHERE m.id = p_meeting_id AND m.visibility = 'private'
+  ) THEN
+    RAISE EXCEPTION 'Private meetings do not support participant invitations'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_host_staff_id
+  FROM public.get_current_staff() s
+  WHERE s.business_id = v_business_id
+  LIMIT 1;
+
+  IF v_host_staff_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.meetings m
+    WHERE m.id = p_meeting_id AND m.staff_id = v_host_staff_id
+  ) THEN
+    RAISE EXCEPTION 'Only the meeting host can invite participants'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.user_id INTO v_target_user_id
+  FROM public.staff s
+  WHERE s.id = p_staff_id
+    AND s.business_id = v_business_id
+    AND s.is_active = TRUE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Invitee must be an active member of the same business'
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.meeting_participants (
+    meeting_id, staff_id, user_id, role, status, invited_at
+  )
+  VALUES (
+    p_meeting_id, p_staff_id, v_target_user_id, 'participant', 'invited', NOW()
+  )
+  ON CONFLICT (meeting_id, staff_id) WHERE staff_id IS NOT NULL
+  DO UPDATE SET
+    user_id = EXCLUDED.user_id,
+    invited_at = NOW(),
+    status = CASE
+      WHEN public.meeting_participants.status IN ('removed','declined','no_show')
+      THEN 'invited'
+      ELSE public.meeting_participants.status
+    END,
+    updated_at = NOW()
+  RETURNING id INTO v_participant_id;
+
+  INSERT INTO public.meeting_participant_events (
+    meeting_id, participant_id, event_type, occurred_at, metadata
+  )
+  VALUES (
+    p_meeting_id, v_participant_id, 'invited', NOW(),
+    jsonb_build_object('invited_by_staff_id', v_host_staff_id)
+  );
+
+  RETURN v_participant_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.invite_meeting_participant(UUID, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.invite_meeting_participant(UUID, UUID) TO authenticated;
+
 DROP POLICY IF EXISTS "Business members can view meetings" ON public.meetings;
 CREATE POLICY "Business members can view meetings" ON public.meetings
 FOR SELECT TO authenticated
