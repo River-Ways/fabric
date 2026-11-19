@@ -19,6 +19,9 @@ const metric = (overrides: Partial<GovernedMetric>): GovernedMetric => ({
   period: 'month',
   last_calculated_at: '2026-11-19T10:00:00Z',
   ...overrides,
+})
+
+describe('BusinessPrinciplesPanel metric formatting', () => {
   it('formats canonical duration and numeric units for business owners', () => {
     render(
       <MemoryRouter>
@@ -45,7 +48,6 @@ const metric = (overrides: Partial<GovernedMetric>): GovernedMetric => ({
     expect(screen.getByText('7.5 days')).toBeTruthy()
     expect(screen.getByText('1.25')).toBeTruthy()
   })
-
 })
 
 describe('BusinessPrinciplesPanel', () => {
