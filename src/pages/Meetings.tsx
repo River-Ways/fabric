@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast'
 import { logPlatformActivity } from '../lib/riverwaysActivity'
 import { createMeeting, inviteMeetingParticipant, updateMeetingDetails, cancelMeeting } from '../lib/businessOS'
 import { AttendeeSelector, AgendaBuilder } from '../components/MeetingComponents'
-import { Calendar, Clock, Plus, Search, Video, Users, Bell, Trash2, ExternalLink, FileText } from 'lucide-react'
+import { Calendar, Clock, Plus, Search, Video, Users, Bell, ExternalLink, FileText } from 'lucide-react'
 import { AvenizeIcon } from '../components/ui/avenize-icon'
 import { AvenizeVisualCard } from '../components/ui/avenize-visual-cards'
 
