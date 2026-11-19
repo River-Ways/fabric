@@ -515,6 +515,24 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: cross-tenant owner_intelligence allowed';
   END IF;
 
+
+  -- risk_anomaly_intelligence is SECURITY DEFINER and returns aggregate
+  -- invoice/contact identifiers. Cross-business calls must hard-fail.
+  v_hard_denied := false;
+  BEGIN
+    PERFORM public.risk_anomaly_intelligence('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
+  EXCEPTION WHEN OTHERS THEN v_hard_denied := true; END;
+  IF NOT v_hard_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: cross-tenant risk_anomaly_intelligence allowed';
+  END IF;
+
+  -- Positive control: owner A can call the same intelligence RPC for A.
+  BEGIN
+    PERFORM public.risk_anomaly_intelligence('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION 'TEST FAIL: owner A denied own risk_anomaly_intelligence: %', SQLERRM;
+  END;
+
   RAISE NOTICE 'TEST GROUP 3 PASS: cross-tenant RPC denied by hard or soft guard';
 END $$;
 
