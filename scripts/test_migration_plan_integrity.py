@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def load_function(path: str, function_name: str, extra_imports: str = ""):
+def load_function(path: str, function_name: str, extra_imports: str = "", injected=None):
     source = (ROOT / path).read_text()
     tree = ast.parse(source)
     node = next(
@@ -53,7 +53,32 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         )
         self.assertLess(parse_order("20260824170000_a.sql"), parse_order("001_legacy.sql"))
 
-    def test_frontend_priority_is_not_dependency_order(self):
+
+    def test_fresh_database_guard_detects_any_public_relation(self):
+        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="1\\n", stderr=""))
+        guard = load_function(
+            "scripts/check_migration_apply.py",
+            "assert_fresh_database",
+            "import subprocess",
+            {"subprocess": SimpleNamespace(run=run), "print": lambda *args, **kwargs: None},
+        )
+        with self.assertRaises(SystemExit):
+            guard()
+        query = run.call_args.args[0][-1]
+        self.assertIn("pg_class", query)
+        self.assertIn("relkind IN", query)
+        self.assertNotIn("businesses", query)
+
+    def test_fresh_database_guard_allows_empty_public_schema(self):
+        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="0\\n", stderr=""))
+        guard = load_function(
+            "scripts/check_migration_apply.py",
+            "assert_fresh_database",
+            "import subprocess",
+            {"subprocess": SimpleNamespace(run=run), "print": lambda *args, **kwargs: None},
+        )
+        guard()
+\n    def test_frontend_priority_is_not_dependency_order(self):
         prioritize = load_function(
             "scripts/governance/classify_missing.py", "prioritize_missing_objects"
         )
