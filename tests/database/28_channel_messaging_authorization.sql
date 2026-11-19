@@ -791,6 +791,25 @@ SELECT tests.assert_results_eq(
   ARRAY['0'], 'Ending a department assignment revokes access to its scoped channel');
 RESET ROLE;
 
+
+-- TEST GROUP 27: organization channel RPCs reject cross-tenant identifiers.
+RESET ROLE;
+INSERT INTO public.teams (id, business_id, name, lead_id, is_active)
+VALUES ('d0000000-0000-0000-0000-000000000003',
+        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        'Business B Team', 'bb000000-0000-0000-0000-000000000001', true)
+ON CONFLICT (id) DO NOTHING;
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_denied(
+  'SELECT public.create_team_channel(''d0000000-0000-0000-0000-000000000003'')',
+  'A staff member cannot create or join a team channel from another business');
+SELECT tests.assert_denied(
+  'SELECT public.create_department_channel(''d0000000-0000-0000-0000-000000000001'')',
+  'An ordinary staff member cannot create a department channel without authority');
+RESET ROLE;
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
