@@ -8,6 +8,7 @@ permissions:
   issues: read
   pull-requests: read
   checks: read
+  actions: read
 
 concurrency:
   group: avenize-godmode-portfolio
@@ -23,6 +24,7 @@ jobs:
       issues: read
       pull-requests: read
       checks: read
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -38,6 +40,7 @@ jobs:
           mkdir -p artifacts
           node --check scripts/godmode-portfolio.mjs
           node --test tests/godmode-portfolio.test.mjs
+          node --test tests/godmode-feedback-contract.test.mjs
           node scripts/godmode-portfolio.mjs > artifacts/godmode-portfolio.stdout.json
 
       - name: Upload portfolio evidence
