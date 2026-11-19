@@ -13,6 +13,7 @@ test('public pricing switches currency and billing using the published catalog',
   await expect(price).toContainText('15,000')
   await expect(firstCard.locator('[data-price-period]')).toHaveText('/month')
   await expect(billed).toContainText('15,000')
+  await expect(firstCard.getByRole('link')).toHaveAttribute('href', 'https://app.avenize.com/pricing?currency=NGN&billing=monthly')
 
   const usd = page.getByRole('button', { name: 'International · USD' })
   await usd.click()
@@ -27,6 +28,7 @@ test('public pricing switches currency and billing using the published catalog',
   await expect(firstCard.locator('[data-price-period]')).toHaveText('/month equivalent')
   await expect(billed).toContainText('190')
   await expect(billed).toContainText('Save 2 months')
+  await expect(firstCard.getByRole('link')).toHaveAttribute('href', 'https://app.avenize.com/pricing?currency=USD&billing=yearly')
 
   const ngn = page.getByRole('button', { name: 'Nigeria · NGN' })
   await ngn.click()
