@@ -670,6 +670,32 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL leg14: scheduled run_behavior_recommendation_rules did no work';
   END IF;
 
+  -- Meeting participant privacy: only host/self can read participant rows,
+  -- and browser roles cannot read guest bearer tokens.
+  IF has_column_privilege('authenticated', 'public.meeting_participants', 'guest_token', 'SELECT')
+     OR has_column_privilege('anon', 'public.meeting_participants', 'guest_token', 'SELECT') THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: guest bearer token is readable by browser roles';
+  END IF;
+
+  SELECT qual INTO v_txt
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'meeting_participants'
+    AND policyname = 'meeting_participants_host_or_self_read';
+  IF v_txt IS NULL
+     OR position('STAFF_ID' IN upper(v_txt)) = 0
+     OR position('USER_ID' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: participant visibility is not host-or-self scoped';
+  END IF;
+
+  SELECT pg_get_functiondef('public.invite_meeting_participant(uuid,uuid)'::regprocedure)
+    INTO v_txt;
+  IF position('M.STAFF_ID = V_HOST_STAFF_ID' IN upper(v_txt)) = 0
+     OR position('S.BUSINESS_ID = V_BUSINESS_ID' IN upper(v_txt)) = 0
+     OR position('S.IS_ACTIVE = TRUE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: invitation RPC lacks host and tenant guards';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
