@@ -906,8 +906,9 @@ export default function Chat() {
                   ref={messageInputRef}
                   value={newMessage}
                   onChange={(e) => handleMessageChange(e.target.value, e.target.selectionStart)}
-                  placeholder={replyTo ? `Reply to ${replyTo.sender_name || 'message'}` : `Message #${selectedChannel.name}`}
-                  className="w-full resize-none rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text)] bg-[var(--av-surface)] placeholder:text-[var(--av-text)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
+                  placeholder={replyTo ? `Reply to ${replyTo.sender_name || 'message'}` : selectedChannel.is_announcement && !canPublishAnnouncements ? 'Reply to an announcement thread' : `Message #${selectedChannel.name}`}
+                  disabled={Boolean(selectedChannel.is_announcement && !canPublishAnnouncements && !replyTo)}
+                  className="w-full resize-none rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text)] bg-[var(--av-surface)] placeholder:text-[var(--av-text)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30 disabled:cursor-not-allowed disabled:opacity-60"
                   rows={1}
                   onKeyDown={(e) => {
                     if (showMentionPicker && messageMentionSuggestions.length > 0) {
@@ -946,7 +947,7 @@ export default function Chat() {
               </div>
               <button
                 onClick={sendMessage}
-                disabled={!newMessage.trim()}
+                disabled={!newMessage.trim() || Boolean(selectedChannel.is_announcement && !canPublishAnnouncements && !replyTo)}
                 className="p-3 rounded-xl avenize-gradient text-white disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition"
               >
                 <Send size={18} />
