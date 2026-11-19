@@ -71,6 +71,7 @@ A route, table, migration, RPC, or document is not proof of a working lifecycle.
 **Implemented on the current candidate:**
 - The Automations workspace reads the existing `automation_health_with_dlq(p_business_id)` RPC for the active business.
 - The panel reports failed runs, recovered runs, dead-lettered runs, average retries to successful recovery, and the existing dead-letter queue details for operator review.
+- The panel labels these as all-time operational reliability signals. It does not present them as productivity or time-saved metrics.
 - The RPC checks membership through `get_current_staff()` and joins run records to automations filtered by the requested `business_id`. The client does not replace this server-side authorization with a client-only filter.
 - The client hides automation cards until their loaded business ID matches the active business ID. It clears automation cards, run history, selected staff, reliability data, run drawers, and builder selections when the business changes. It does not carry forward the previous business's automation data.
 - Focused component tests cover populated results, an empty dead-letter queue, service failure, and unauthorized access.
