@@ -57,8 +57,8 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  INSERT INTO public.channels (business_id, name, description, type, created_by)
-  VALUES (v_me.business_id, v_channel_name, 'Private group conversation', 'private', v_me.id)
+  INSERT INTO public.channels (business_id, name, description, type, is_private, created_by)
+  VALUES (v_me.business_id, v_channel_name, 'Private group conversation', 'private', true, v_me.id)
   RETURNING id INTO v_channel_id;
 
   -- Add the creator first. This gives the caller access to the new private
