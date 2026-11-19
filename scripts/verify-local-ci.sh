@@ -217,6 +217,7 @@ if [ "$WITH_DB" = "1" ]; then
         45_audit_log_read_scope
         46_platform_admin_aal2
         47_platform_activity_rpc_lockdown
+        48_platform_admin_role_boundaries
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
