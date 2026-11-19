@@ -22,6 +22,7 @@ type Team = {
 export default function Departments() {
   const { staff } = useAuth()
   const { showToast } = useToast()
+  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
 
   const [loading, setLoading] = useState(true)
   const [teams, setTeams] = useState<Team[]>([])
@@ -52,6 +53,7 @@ export default function Departments() {
         .from('teams')
         .select('*')
         .eq('business_id', staff.business_id)
+        .eq('is_active', true)
         .order('name')
 
       if (error) throw error
@@ -97,7 +99,7 @@ export default function Departments() {
   }
 
   async function handleSave() {
-    if (!formData.name || !staff?.business_id) {
+    if (!isAdmin || !formData.name || !staff?.business_id) {
       showToast('Team name is required', 'error')
       return
     }
@@ -139,6 +141,7 @@ export default function Departments() {
   }
 
   async function handleDelete(id: string) {
+    if (!isAdmin) return
     if (!confirm('Archive this team? Active member assignments will be ended.')) return
 
     try {
@@ -184,12 +187,12 @@ export default function Departments() {
           <h1 className="text-xl font-semibold text-black">Teams</h1>
           <p className="text-sm text-black mt-1">Organize your team into groups</p>
         </div>
-        <button
+        {isAdmin && <button
           onClick={openAddModal}
           className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-text)] text-white text-sm font-medium"
         >
           <Plus size={18} /> Add Team
-        </button>
+        </button>}
       </div>
 
       {/* Search */}
@@ -210,12 +213,12 @@ export default function Departments() {
           <Building2 size={48} className="mx-auto mb-4 text-black/50" />
           <h3 className="font-semibold mb-2">No teams yet</h3>
           <p className="text-sm text-black mb-4">Create teams to organize your workforce</p>
-          <button
+          {isAdmin && <button
             onClick={openAddModal}
             className="px-4 py-2 rounded-lg bg-[var(--av-text)] text-white text-sm font-medium"
           >
             Create Team
-          </button>
+          </button>}
         </div>
       ) : (
         <div className="space-y-3">
@@ -239,20 +242,22 @@ export default function Departments() {
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
+                {isAdmin && <div className="flex items-center gap-4">
                   <button
                     onClick={() => openEditModal(team)}
                     className="p-2 hover:bg-black/5 rounded-lg"
+                    aria-label={`Edit ${team.name}`}
                   >
                     <Edit3 size={18} className="text-black" />
                   </button>
                   <button
                     onClick={() => handleDelete(team.id)}
                     className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg"
+                    aria-label={`Archive ${team.name}`}
                   >
                     <Trash2 size={18} className="text-red-400" />
                   </button>
-                </div>
+                </div>}
               </div>
             </div>
           ))}
