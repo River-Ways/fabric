@@ -8,6 +8,7 @@ describe('Meeting participant lifecycle', () => {
   it('hydrates participants from the canonical relational table on reload', () => {
     expect(meetings).toContain(".from('meeting_participants').select('meeting_id,staff_id,status,staff:staff(id,full_name,email)')")
     expect(meetings).toContain("p.status!=='removed'&&p.staff_id")
+    expect(meetings).toContain('meetingParticipants.length?relational.map')
     expect(meetings).toContain("status:p.status==='declined'?'declined':p.status==='invited'?'pending':'accepted'")
   })
 
