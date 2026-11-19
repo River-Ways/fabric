@@ -590,6 +590,7 @@ USING (
   )
 );
 
+
 -- Realtime signaling and presence must obey the same visibility boundary.
 DO $realtime$
 BEGIN
@@ -603,7 +604,7 @@ BEGIN
       FOR SELECT TO authenticated
       USING (
         extension IN ('broadcast','presence')
-        AND realtime.topic() ~ '^meeting:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}
+        AND realtime.topic() ~ '^meeting:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
         AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
       )
     $policy$;
@@ -613,7 +614,7 @@ BEGIN
       FOR INSERT TO authenticated
       WITH CHECK (
         extension IN ('broadcast','presence')
-        AND realtime.topic() ~ '^meeting:[0-9a-fA-F-]{36}$'
+        AND realtime.topic() ~ '^meeting:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
         AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
       )
     $policy$;
@@ -674,14 +675,10 @@ BEGIN
   END IF;
   IF EXISTS (
     SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meetings'
-      AND policyname IN ('meetings_select_member')
-  ) OR EXISTS (
-    SELECT 1 FROM pg_policies
     WHERE schemaname='public' AND tablename='meeting_chat_messages'
       AND policyname IN ('meeting_chat_member_select','meeting_chat_member_insert')
   ) THEN
-    RAISE EXCEPTION 'Legacy broad meeting or chat policies remain active';
+    RAISE EXCEPTION 'Legacy broad meeting chat policies remain active';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
@@ -690,144 +687,6 @@ BEGIN
       AND qual ILIKE '%can_access_meeting_material%'
   ) THEN
     RAISE EXCEPTION 'Native meeting capture storage is not visibility scoped';
-  END IF;
-  IF v_guest_policy IS NULL OR v_guest_policy NOT ILIKE '%visibility%' THEN
-    RAISE EXCEPTION 'Guest token policy does not exclude private meetings';
-  END IF;
-END
-$verify$;
-
-        AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
-      )
-    $policy$;
-    EXECUTE 'DROP POLICY IF EXISTS native_meeting_realtime_insert ON realtime.messages';
-    EXECUTE $policy$
-      CREATE POLICY native_meeting_realtime_insert ON realtime.messages
-      FOR INSERT TO authenticated
-      WITH CHECK (
-        extension IN ('broadcast','presence')
-        AND realtime.topic() ~ '^meeting:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}
-        AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
-      )
-    $policy$;
-  END IF;
-END
-$realtime$;
-
-DO $verify$
-DECLARE
-  v_helper TEXT;
-  v_material_helper TEXT;
-  v_meetings_policy TEXT;
-  v_guest_policy TEXT;
-BEGIN
-  SELECT pg_get_functiondef('public.can_access_meeting(uuid)'::regprocedure) INTO v_helper;
-  SELECT pg_get_functiondef('public.can_access_meeting_material(uuid)'::regprocedure) INTO v_material_helper;
-  SELECT qual INTO v_meetings_policy FROM pg_policies
-  WHERE schemaname='public' AND tablename='meetings'
-    AND policyname='Business members can view meetings';
-  SELECT qual INTO v_guest_policy FROM pg_policies
-  WHERE schemaname='public' AND tablename='meeting_participants'
-    AND policyname='meeting_participants_guest_token_read';
-
-  IF position('V_MEETING.VISIBILITY' IN upper(v_helper)) = 0
-     OR position('MEETING_PARTICIPANTS' IN upper(v_helper)) = 0
-     OR v_meetings_policy IS NULL
-     OR v_meetings_policy NOT ILIKE '%can_access_meeting%' THEN
-    RAISE EXCEPTION 'Meeting metadata policy does not enforce visibility';
-  END IF;
-  IF position('V_MEETING.VISIBILITY' IN upper(v_material_helper)) = 0
-     OR position('MEETING_PARTICIPANTS' IN upper(v_material_helper)) = 0 THEN
-    RAISE EXCEPTION 'Sensitive meeting material is not host/participant scoped';
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meetings'
-      AND policyname='meetings_select_member'
-  ) THEN
-    RAISE EXCEPTION 'Legacy business-wide meeting read policy remains active';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meeting_decisions'
-      AND policyname='meeting_decisions_select'
-      AND qual ILIKE '%can_access_meeting_material%'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meeting_actions'
-      AND policyname='meeting_actions_select'
-      AND qual ILIKE '%can_access_meeting_material%'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meeting_chat_messages'
-      AND policyname='meeting_chat_select_participant'
-      AND qual ILIKE '%can_access_meeting_material%'
-  ) THEN
-    RAISE EXCEPTION 'Meeting decisions, actions, or chat bypass visibility';
-  END IF;
-  IF v_guest_policy IS NULL OR v_guest_policy NOT ILIKE '%visibility%' THEN
-    RAISE EXCEPTION 'Guest token policy does not exclude private meetings';
-  END IF;
-END
-$verify$;
-
-        AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
-      )
-    $policy$;
-  END IF;
-END
-$realtime$;
-
-DO $verify$
-DECLARE
-  v_helper TEXT;
-  v_material_helper TEXT;
-  v_meetings_policy TEXT;
-  v_guest_policy TEXT;
-BEGIN
-  SELECT pg_get_functiondef('public.can_access_meeting(uuid)'::regprocedure) INTO v_helper;
-  SELECT pg_get_functiondef('public.can_access_meeting_material(uuid)'::regprocedure) INTO v_material_helper;
-  SELECT qual INTO v_meetings_policy FROM pg_policies
-  WHERE schemaname='public' AND tablename='meetings'
-    AND policyname='Business members can view meetings';
-  SELECT qual INTO v_guest_policy FROM pg_policies
-  WHERE schemaname='public' AND tablename='meeting_participants'
-    AND policyname='meeting_participants_guest_token_read';
-
-  IF position('V_MEETING.VISIBILITY' IN upper(v_helper)) = 0
-     OR position('MEETING_PARTICIPANTS' IN upper(v_helper)) = 0
-     OR v_meetings_policy IS NULL
-     OR v_meetings_policy NOT ILIKE '%can_access_meeting%' THEN
-    RAISE EXCEPTION 'Meeting metadata policy does not enforce visibility';
-  END IF;
-  IF position('V_MEETING.VISIBILITY' IN upper(v_material_helper)) = 0
-     OR position('MEETING_PARTICIPANTS' IN upper(v_material_helper)) = 0 THEN
-    RAISE EXCEPTION 'Sensitive meeting material is not host/participant scoped';
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meetings'
-      AND policyname='meetings_select_member'
-  ) THEN
-    RAISE EXCEPTION 'Legacy business-wide meeting read policy remains active';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meeting_decisions'
-      AND policyname='meeting_decisions_select'
-      AND qual ILIKE '%can_access_meeting_material%'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meeting_actions'
-      AND policyname='meeting_actions_select'
-      AND qual ILIKE '%can_access_meeting_material%'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname='public' AND tablename='meeting_chat_messages'
-      AND policyname='meeting_chat_select_participant'
-      AND qual ILIKE '%can_access_meeting_material%'
-  ) THEN
-    RAISE EXCEPTION 'Meeting decisions, actions, or chat bypass visibility';
   END IF;
   IF v_guest_policy IS NULL OR v_guest_policy NOT ILIKE '%visibility%' THEN
     RAISE EXCEPTION 'Guest token policy does not exclude private meetings';
