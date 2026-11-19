@@ -87,6 +87,9 @@ check('execution-protocol:agent-instructions', agentInstructions.includes('Imple
 check('execution-protocol:workflow-closeout', agentInstructions.includes('Mark the workflow closed only when its acceptance criteria pass.'), 'AI coding instructions enforce evidence-based workflow closure')
 
 const harness = read('.agents/AGENT_ENGINEERING_HARNESS.md') || ''
+check('execution-protocol:harness-section', harness.includes('## Concise execution and implementation protocol'), 'agent harness includes the active implementation lifecycle')
+check('execution-protocol:no-audit-only', harness.includes('Do not replace implementation with recommendations.'), 'agent harness requires implementation instead of audit-only output')
+check('execution-protocol:obstacle-recovery', harness.includes('Do not stop at the first error.'), 'agent harness requires obstacle diagnosis and recovery')
 for (const term of [
   'Orient → Trace → Plan → Implement → Test → Browser Verify → Security Verify → Diff Review → Deploy Verify → Record Evidence',
   'AI output is never proof of success',
