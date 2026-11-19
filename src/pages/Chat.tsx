@@ -325,7 +325,7 @@ export default function Chat() {
   useEffect(() => {
     if (!selectedChannel?.id || !staff?.id) { setOnlineStaffIds([]); return }
     const presenceChannel = supabase.channel('chat-presence:' + selectedChannel.id, {
-      config: { private: true, presence: { key: staff.id } },
+      config: { private: true, presence: { enabled: true, key: staff.id } },
     })
     presenceChannel.on('presence', { event: 'sync' }, () => {
       const presence = presenceChannel.presenceState()
@@ -335,7 +335,7 @@ export default function Chat() {
     presenceChannel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         const result = await presenceChannel.track({ staff_id: staff.id, online_at: new Date().toISOString() })
-        if (result.error) console.warn('Chat presence could not be published:', result.error.message)
+        if (result !== 'ok') console.warn('Chat presence could not be published:', result)
       }
     })
     return () => { setOnlineStaffIds([]); void supabase.removeChannel(presenceChannel) }
