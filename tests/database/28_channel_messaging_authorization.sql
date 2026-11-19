@@ -740,6 +740,9 @@ SET LOCAL ROLE authenticated;
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.channels WHERE scope_type = ''team'' AND scope_id = ''d0000000-0000-0000-0000-000000000002''',
   ARRAY['1'], 'An active team assignee can discover their private team channel');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.get_my_channels() WHERE id = (SELECT id FROM public.channels WHERE scope_type = ''team'' AND scope_id = ''d0000000-0000-0000-0000-000000000002'')',
+  ARRAY['1'], 'The channel-list RPC returns an active team channel to its assignee');
 RESET ROLE;
 
 DELETE FROM public.staff_assignments
@@ -751,6 +754,9 @@ SET LOCAL ROLE authenticated;
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.channels WHERE scope_type = ''team'' AND scope_id = ''d0000000-0000-0000-0000-000000000002''',
   ARRAY['0'], 'Ending a team assignment revokes access to its scoped channel');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.get_my_channels() WHERE id = (SELECT id FROM public.channels WHERE scope_type = ''team'' AND scope_id = ''d0000000-0000-0000-0000-000000000002'')',
+  ARRAY['0'], 'The channel-list RPC hides a team channel after assignment ends');
 RESET ROLE;
 
 -- TEST GROUP 26: department channels are private and assignment-scoped.
