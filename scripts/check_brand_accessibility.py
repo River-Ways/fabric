@@ -63,6 +63,7 @@ def check_source_contracts() -> list[str]:
         brand_css = read("src/styles/avenize-brand-final.css")
         homepage_css = read("src/styles/avenize-homepage-excellence.css")
         landing = read("src/pages/LandingCanonical.tsx")
+        brand_settings = read("src/pages/BrandingSettings.tsx")
     except (OSError, FileNotFoundError) as error:
         return [str(error)]
 
@@ -75,6 +76,20 @@ def check_source_contracts() -> list[str]:
     for fragment in tenant_contracts:
         if fragment not in branding:
             failures.append(f"tenant/master identity boundary is missing: {fragment}")
+
+    # Branding must follow the selected subsidiary and persist the latest edit,
+    # not the stale React render captured before the debounce timer fires.
+    for fragment in (
+        "useActiveBusinessId(staff)",
+        ".eq('business_id', businessId)",
+        "const snapshot = brandingRef.current",
+    ):
+        if fragment not in branding:
+            failures.append(f"active-business branding contract is missing: {fragment}")
+    if "primary: '#171D20', accent: '#C6F36A'" not in brand_settings:
+        failures.append("Avenize Default preset must persist concrete canonical colour values")
+    if "Used in business-branded exports and customer-facing assets" not in brand_settings:
+        failures.append("tenant colour controls must not claim to override Avenize app chrome")
     forbidden = (
         "root.style.setProperty('--av-primary', branding.primary_color)",
         "root.style.setProperty('--av-accent', branding.accent_color)",
