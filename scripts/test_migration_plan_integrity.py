@@ -83,7 +83,6 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         classify = load_function(
             "scripts/security_inventory.py", "classify", "",
             {"re": re, "GUARD_PATTERNS": [
-                r"get_current_staff\s*\(", r"auth\.uid\s*\(\)",
                 r"is_platform_admin\s*\(",
                 r"(?:user_id|owner_id|created_by|staff_id)\s*=\s*auth\.uid\s*\(\)",
             ], "PUBLIC_BY_DESIGN": set()},
@@ -100,7 +99,6 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         classify = load_function(
             "scripts/security_inventory.py", "classify", "",
             {"re": re, "GUARD_PATTERNS": [
-                r"get_current_staff\s*\(", r"auth\.uid\s*\(\)",
                 r"is_platform_admin\s*\(",
                 r"(?:user_id|owner_id|created_by|staff_id)\s*=\s*auth\.uid\s*\(\)",
             ], "PUBLIC_BY_DESIGN": set()},
@@ -118,7 +116,6 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         classify = load_function(
             "scripts/security_inventory.py", "classify", "",
             {"re": re, "GUARD_PATTERNS": [
-                r"get_current_staff\s*\(", r"auth\.uid\s*\(\)",
                 r"is_platform_admin\s*\(",
                 r"(?:user_id|owner_id|created_by|staff_id)\s*=\s*auth\.uid\s*\(\)",
             ], "PUBLIC_BY_DESIGN": set()},
