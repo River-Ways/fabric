@@ -3390,7 +3390,7 @@ export async function updateMeetingDetails(input: {
   location: string | null
   agenda: string | null
   notes: string | null
-}): Promise<Meeting | null> {
+}): Promise<Record<string, any> | null> {
   try {
     const { data, error } = await supabase.rpc('update_meeting_details', {
       p_meeting_id: input.meetingId,
@@ -3407,7 +3407,7 @@ export async function updateMeetingDetails(input: {
       console.warn('[meetings] update_meeting_details failed:', error.message)
       return null
     }
-    return (data as Meeting | null) ?? null
+    return (data as Record<string, any> | null) ?? null
   } catch (e) {
     console.warn('[meetings] update_meeting_details error:', e)
     return null
