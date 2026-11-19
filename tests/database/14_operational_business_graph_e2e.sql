@@ -820,6 +820,26 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL meetings: chat is not participant scoped';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='meetings'
+      AND policyname='meetings_select_member'
+  ) THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: legacy tenant-wide metadata policy remains';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='storage' AND tablename='objects'
+    AND policyname='meeting_capture_objects_select';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING_MATERIAL' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: native capture objects are not visibility scoped';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='realtime' AND tablename='messages'
+    AND policyname='native_meeting_realtime_select';
+  IF v_txt IS NOT NULL AND position('CAN_ACCESS_MEETING' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: realtime read policy ignores visibility';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
