@@ -19,10 +19,14 @@ async function sha1Hex(value: string): Promise<string> {
 export function parsePwnedPasswordResponse(body: string, suffix: string): number {
   const target = suffix.toUpperCase()
   for (const line of body.split(/\r?\n/)) {
-    const [returnedSuffix, rawCount, ...extra] = line.trim().split(':')
-    if (returnedSuffix?.toUpperCase() === target) {
-      if (extra.length > 0 || !/^\d+$/.test(rawCount || '')) return -1
-      const count = Number(rawCount)
+    const entry = line.trim()
+    if (!entry) continue
+
+    const match = entry.match(/^([A-F0-9]{35}):(\d+)$/i)
+    if (!match) return -1
+
+    if (match[1].toUpperCase() === target) {
+      const count = Number(match[2])
       return Number.isSafeInteger(count) ? count : -1
     }
   }
