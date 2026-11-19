@@ -129,7 +129,7 @@ BEGIN
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B',    'owner-b@biz-b.test',    'owner',   'owner')
   ON CONFLICT (id) DO NOTHING;
 
-  INSERT INTO public.handoffs (id, business_id, from_staff_id, to_staff_id, context, objective, status) VALUES
+  INSERT INTO public.handoffs (id, business_id, from_staff_id, to_staff_id, context, objective, status, deadline) VALUES
     ('11000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
      'aa000000-0000-0000-0000-000000000004', 'aa000000-0000-0000-0000-000000000003',
      'Ops handoff', 'Close the month', 'handed_off', NOW() - INTERVAL '1 minute')
@@ -147,13 +147,13 @@ SELECT tests.assert_results_eq(
 -- GROUP 0B: overdue escalation notifies participants and management once.
 SELECT tests.assert_results_eq(
   'SELECT public.escalate_overdue_handoffs()',
-  ARRAY['3'], 'Overdue handoff notifies sender, recipient and manager');
+  ARRAY['4'], 'Overdue handoff notifies sender, recipient, owner and manager');
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.notifications
     WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
       AND type = ''handoff_overdue''
       AND related_id = ''11000000-0000-0000-0000-000000000001''',
-  ARRAY['3'], 'Overdue escalation creates three scoped notifications');
+  ARRAY['4'], 'Overdue escalation creates four scoped notifications');
 SELECT tests.assert_results_eq(
   'SELECT public.escalate_overdue_handoffs()',
   ARRAY['0'], 'Overdue escalation does not send duplicate notifications');
