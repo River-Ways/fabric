@@ -32,7 +32,7 @@ BEGIN
   FROM public.teams t
   JOIN public.businesses b ON b.id = t.business_id
   WHERE t.id = p_team_id
-    AND t.is_active IS TRUE
+    AND COALESCE(t.is_active, true)
   FOR UPDATE OF t;
 
   IF v_business_id IS NULL THEN
