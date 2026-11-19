@@ -11,6 +11,8 @@ describe('Avenize first-arrival identity', () => {
     expect(html).toContain('class="av-boot-splash"')
     expect(html).toContain('src="/brand/avenize-master-mark.png"')
     expect(html).toContain('Business, in sync.')
+    expect(html).toContain('Avenize, Business in sync, business operating system')
+    expect(html.toLowerCase()).not.toContain('the avenue for business')
     expect(html).toContain('<script src="/brand-arrival.js" defer></script>')
   })
 
