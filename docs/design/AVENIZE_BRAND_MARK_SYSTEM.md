@@ -1,47 +1,53 @@
-# Avenize Brand Mark System
+# Avenize master mark system
 
-## Temporary canonical mark — October 2026
+**Status:** Approved source-of-truth artwork  
+**Effective:** 2026-11-18
 
-The approved temporary Avenize mark is the **layered structural stack** selected from the October 2026 logo exploration.
+## Master symbol
 
-It uses three geometric planes:
+The canonical Avenize symbol is the supplied four-part geometric artwork. Its four original pieces and their relationships are immutable.
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+- Do not redraw or approximate the geometry.
+- Do not stretch, skew, rotate, rearrange, crop, or independently animate any of the four pieces.
+- Do not replace it with the old three-plane layered mark, a letter A, or icon-library geometry.
+- Product and marketing surfaces must consume the master artwork through `AvenizeMark` or the canonical asset wrappers.
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+The supplied four-part artwork is the geometry authority. `public/brand/avenize-master-mark.png` is the transparent runtime export derived from that approved source; its four-piece geometry and Electric Lime fill are preserved without reconstruction. The original supplied reference remains in the brand reference library.
 
-## Canonical mark colors
+## Final identity palette
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+- **Obsidian:** `#08070C`
+- **Electric Lime:** `#C9FA00`
+- **Soft White:** `#F5F5F0`
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+On Obsidian, use the Electric Lime symbol and Soft White wordmark/supporting line. Light-surface variants may use the approved monochrome treatment; do not invent new accent colours.
 
-## Variants
+## Wordmark and lockups
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
+- Wordmark: lowercase **avenize**.
+- Supporting line: **Business, in sync.**
+- Approved lockups: horizontal, vertical and symbol-only.
+- Preserve the original symbol-to-wordmark proportions and clear space.
 
-## Lockups
+## Intersection Reverb
 
-The symbol can appear:
+Intersection Reverb is a separate visual-effect layer, not part of the logo artwork. It may be used in the first-arrival splash, preloader and selected marketing moments:
 
-- by itself as the product/app icon;
-- beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
+- subtle concentric reverb waves;
+- fine cut-through paths;
+- a luminous Electric Lime intersection point.
 
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
+Effects may pass around or behind the master symbol. They must never alter its four original shapes or reduce legibility.
 
-## Implementation rule
+## Motion and accessibility
 
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
+- Balanced brand personality and restrained motion.
+- First-arrival sequence: emergence, formation, resonance and arrival.
+- Target duration is 1–1.5 seconds only when startup initialization needs it; yield immediately when the application is ready.
+- Returning users should not repeatedly receive the full arrival sequence.
+- Respect `prefers-reduced-motion`; use a static master mark and accessible status.
+- No fake progress percentages, artificial wait, or full-screen loaders for ordinary route changes.
 
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
+## Customer-brand boundary
 
-## Temporary-status rule
-
-This mark is the current production-safe placeholder while the final Avenize identity is being developed and approved. It may be replaced later through the same canonical primitive without changing business logic or product surfaces.
+Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize master mark.
