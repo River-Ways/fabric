@@ -94,8 +94,59 @@ CREATE POLICY handoffs_delete ON public.handoffs
 CREATE OR REPLACE FUNCTION public.guard_handoff_status_transition()
 RETURNS trigger
 LANGUAGE plpgsql
+SET search_path = public, auth, pg_temp
 AS $fn$
+DECLARE
+  v_dispatch_authorized BOOLEAN;
 BEGIN
+  v_dispatch_authorized := public.has_business_role(
+    OLD.business_id, ARRAY['owner', 'admin', 'manager', 'team_lead']
+  );
+
+  IF NOT v_dispatch_authorized THEN
+    -- A participant may only perform lifecycle actions as the assigned recipient.
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.get_current_staff() cs
+      WHERE cs.business_id = OLD.business_id
+        AND cs.id = OLD.to_staff_id
+    ) THEN
+      RAISE EXCEPTION 'Only the assigned recipient or a dispatch manager can change handoff state'
+        USING ERRCODE = '42501';
+    END IF;
+
+    -- Participants cannot rewrite the commitment, reassign it, change its
+    -- business, or replace its linked record. Only lifecycle fields are mutable.
+    IF (to_jsonb(NEW) - ARRAY['status', 'accepted_at', 'decline_reason'])
+       IS DISTINCT FROM
+       (to_jsonb(OLD) - ARRAY['status', 'accepted_at', 'decline_reason']) THEN
+      RAISE EXCEPTION 'Handoff participants cannot edit or reassign handoff details'
+        USING ERRCODE = '42501';
+    END IF;
+
+    -- A decline reason is written once, with the decline transition. It cannot
+    -- be rewritten after the sender has received the original decision.
+    IF NEW.decline_reason IS DISTINCT FROM OLD.decline_reason
+       AND NOT (OLD.status IN ('handed_off', 'accepted') AND NEW.status = 'declined') THEN
+      RAISE EXCEPTION 'A decline reason can only be set when declining a handoff'
+        USING ERRCODE = '42501';
+    END IF;
+
+    -- Only the server-side acceptance transition can stamp accepted_at.
+    IF NEW.accepted_at IS DISTINCT FROM OLD.accepted_at
+       AND NOT (OLD.status = 'handed_off' AND NEW.status = 'accepted') THEN
+      RAISE EXCEPTION 'accepted_at is managed by the handoff lifecycle'
+        USING ERRCODE = '42501';
+    END IF;
+
+    -- Re-dispatch after a decline is a manager action. The sender uses a new
+    -- handoff for follow-up so the original decline remains immutable evidence.
+    IF OLD.status = 'declined' AND NEW.status = 'handed_off' THEN
+      RAISE EXCEPTION 'Create a new handoff to follow up on a declined handoff'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
   IF NEW.status IS DISTINCT FROM OLD.status THEN
     IF NOT (
          (OLD.status = 'handed_off' AND NEW.status IN ('accepted', 'declined', 'completed'))
@@ -105,8 +156,8 @@ BEGIN
       RAISE EXCEPTION 'invalid handoff status transition: % -> %', OLD.status, NEW.status;
     END IF;
 
-    IF NEW.status = 'accepted' AND NEW.accepted_at IS NULL THEN
-      NEW.accepted_at := now();
+    IF NEW.status = 'accepted' THEN
+      NEW.accepted_at := COALESCE(OLD.accepted_at, now());
     END IF;
   END IF;
   RETURN NEW;
