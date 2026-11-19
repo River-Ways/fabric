@@ -16,12 +16,12 @@ the existing `wrangler.jsonc`, app deployment, or production resources.
 - Request bodies, filenames, storage paths, and secrets are never logged.
 - Signature updates are required at startup and refreshed every four hours.
   If fresh signatures cannot be loaded at startup, the container does not become
-  healthy. The current Worker starts the container with unrestricted Internet egress
-  because ClamAV must fetch signature databases. This is a known production security
-  blocker: before provisioning, replace broad egress with an explicit FreshClam mirror
-  allowlist using Cloudflare Container outbound interception, then test initial and
-  scheduled signature refreshes. Do not treat this initial egress configuration as
-  production-certified.
+  healthy. Runtime egress is default-deny: the Worker disables general Internet access
+  and intercepts HTTP/HTTPS only for `database.clamav.net`, forwarding GET/HEAD requests
+  after validating the destination. The container trusts Cloudflare's ephemeral
+  interception CA before FreshClam starts. Redirects to any other host and all non-HTTP
+  egress remain blocked. Initial and scheduled signature refreshes still require runtime
+  verification before production certification.
 
 ## Provisioning (not performed)
 
