@@ -122,7 +122,21 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         self.assertFalse(result["guarded"])
         self.assertIn("BIZID_UNGUARDED", result["flags"])
 
-    def test_security_inventory_accepts_caller_membership_guard(self):
+
+    def test_security_inventory_does_not_treat_uid_capture_as_authorization(self):
+        classify = load_function(
+            "scripts/security_inventory.py", "classify", "",
+            {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
+                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN")},
+        )
+        result = classify({
+            "name": "uid_capture_only", "params": "p_business_id UUID",
+            "body": "v_actor := auth.uid(); INSERT INTO audit_log(actor_id) VALUES (v_actor);",
+            "tail": "SECURITY DEFINER SET search_path = public",
+        })
+        self.assertFalse(result["guarded"])
+        self.assertIn("BIZID_UNGUARDED", result["flags"])
+\n    def test_security_inventory_accepts_caller_membership_guard(self):
         classify = load_function(
             "scripts/security_inventory.py", "classify", "",
             {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
