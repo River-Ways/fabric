@@ -23,7 +23,7 @@ export function evaluateGodmodeAction(policy, request) {
   if (request.target_environment !== 'local' && request.target_environment !== 'isolated_ci') {
     return { allowed: false, status: 'DENIED', reason: 'only local or isolated CI environments are allowed' }
   }
-  if (request.action !== 'inspect_repository' && request.action !== 'run_local_tests' && request.action !== 'write_evidence_artifact') {
+  if (request.action !== 'inspect_repository' && request.action !== 'write_evidence_artifact') {
     if (typeof request.target_branch !== 'string' || !branchPattern.test(request.target_branch) ||
         protectedBranches.has(request.target_branch.split('/')[0])) {
       return { allowed: false, status: 'DENIED', reason: 'writes must target an isolated feature, fix, docs or test branch' }
