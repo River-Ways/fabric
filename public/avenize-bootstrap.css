@@ -90,3 +90,12 @@ html, body { min-height: 100%; }
   .av-boot-splash.is-first-arrival *::before,
   .av-boot-splash.is-first-arrival *::after { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .av-boot-splash.is-first-arrival .av-boot-splash__symbol::before,
+  .av-boot-splash.is-first-arrival .av-boot-splash__symbol::after,
+  .av-boot-splash.is-first-arrival .av-boot-splash__reverb::before,
+  .av-boot-splash.is-first-arrival .av-boot-splash__reverb::after {
+    opacity: 0 !important;
+  }
+}
