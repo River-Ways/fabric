@@ -917,7 +917,7 @@ RETURNS TABLE(
 AS $guard$
 
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = p_business_id) THEN
+  IF NOT public.is_business_member(p_business_id) THEN
     RETURN;
   END IF;
 
@@ -960,7 +960,7 @@ AS $guard$
 
 BEGIN
 -- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
-  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = p_business_id) THEN
+  IF NOT public.is_business_member(p_business_id) THEN
     RETURN;
   END IF;
 
@@ -979,7 +979,7 @@ BEGIN
   LEFT JOIN reporting_channels rc ON rc.staff_id = s.id
   LEFT JOIN reporting_assignments ra ON ra.channel_id = rc.channel_id AND ra.is_primary = TRUE
   WHERE s.business_id = p_business_id
-    AND s.is_active = TRUE
+    AND COALESCE(s.is_active, s.active, true)
   ORDER BY s.level NULLS LAST, s.name;
 END;
 
