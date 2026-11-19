@@ -639,11 +639,13 @@ DO $verify$
 DECLARE
   v_helper TEXT;
   v_material_helper TEXT;
+  v_guest_helper TEXT;
   v_meetings_policy TEXT;
   v_guest_policy TEXT;
 BEGIN
   SELECT pg_get_functiondef('public.can_access_meeting(uuid)'::regprocedure) INTO v_helper;
   SELECT pg_get_functiondef('public.can_access_meeting_material(uuid)'::regprocedure) INTO v_material_helper;
+  SELECT pg_get_functiondef('public.is_meeting_guest_token_valid(uuid,text)'::regprocedure) INTO v_guest_helper;
   SELECT qual INTO v_meetings_policy FROM pg_policies
   WHERE schemaname='public' AND tablename='meetings'
     AND policyname='Business members can view meetings';
@@ -660,6 +662,10 @@ BEGIN
   IF position('V_MEETING.VISIBILITY' IN upper(v_material_helper)) = 0
      OR position('MEETING_PARTICIPANTS' IN upper(v_material_helper)) = 0 THEN
     RAISE EXCEPTION 'Sensitive meeting material is not host/participant scoped';
+  END IF;
+  IF position('MEETING_PARTICIPANTS' IN upper(v_guest_helper)) = 0
+     OR position('PRIVATE' IN upper(v_guest_helper)) = 0 THEN
+    RAISE EXCEPTION 'Guest token validator does not enforce participant and visibility scope';
   END IF;
   IF EXISTS (
     SELECT 1 FROM pg_policies
