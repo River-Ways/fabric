@@ -91,3 +91,87 @@ CREATE POLICY brand_assets_storage_manage_roles ON storage.objects
         AND ab.access_role IN ('owner', 'manager', 'group_owner', 'group_admin')
     )
   );
+
+
+-- Import legacy business logos into the governed asset library as drafts.
+INSERT INTO public.brand_assets (
+  business_id, name, asset_type, file_url, approval_status, license_status,
+  version, is_primary, tags
+)
+SELECT b.business_id, v.name, 'logo', v.file_url, 'draft', 'unknown',
+       1, v.is_primary, v.tags
+FROM public.business_branding b
+CROSS JOIN LATERAL (
+  VALUES
+    ('Primary logo', b.logo_url, true, ARRAY['logo','legacy']::text[]),
+    ('Dark logo', b.logo_dark_url, false, ARRAY['logo_dark','legacy']::text[]),
+    ('Favicon', b.favicon_url, false, ARRAY['favicon','legacy']::text[])
+) AS v(name, file_url, is_primary, tags)
+WHERE v.file_url IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM public.brand_assets a
+    WHERE a.business_id = b.business_id AND a.file_url = v.file_url
+  );
+
+-- A logo becomes active only after an authorized reviewer approves it.
+CREATE OR REPLACE FUNCTION public.set_active_brand_asset(p_asset_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_asset public.brand_assets%ROWTYPE;
+  v_kind TEXT;
+BEGIN
+  SELECT * INTO v_asset
+  FROM public.brand_assets
+  WHERE id = p_asset_id
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_asset.asset_type <> 'logo'
+     OR v_asset.approval_status <> 'approved'
+     OR v_asset.file_url IS NULL THEN
+    RAISE EXCEPTION 'Only approved logo assets can be activated' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.get_current_accessible_businesses() ab
+    WHERE ab.business_id = v_asset.business_id
+      AND ab.access_role IN ('owner', 'manager', 'group_owner', 'group_admin')
+  ) THEN
+    RAISE EXCEPTION 'Brand administration permission required' USING ERRCODE = '42501';
+  END IF;
+
+  v_kind := CASE
+    WHEN COALESCE(v_asset.tags, '{}'::text[]) @> ARRAY['logo_dark'] THEN 'logo_dark'
+    WHEN COALESCE(v_asset.tags, '{}'::text[]) @> ARRAY['favicon'] THEN 'favicon'
+    ELSE 'logo'
+  END;
+
+  IF v_kind = 'logo' THEN
+    UPDATE public.brand_assets
+    SET is_primary = false
+    WHERE business_id = v_asset.business_id
+      AND asset_type = 'logo'
+      AND COALESCE(tags, '{}'::text[]) @> ARRAY['logo'];
+    UPDATE public.brand_assets SET is_primary = true WHERE id = v_asset.id;
+  END IF;
+
+  INSERT INTO public.business_branding (business_id, logo_url, logo_dark_url, favicon_url)
+  VALUES (
+    v_asset.business_id,
+    CASE WHEN v_kind = 'logo' THEN v_asset.file_url END,
+    CASE WHEN v_kind = 'logo_dark' THEN v_asset.file_url END,
+    CASE WHEN v_kind = 'favicon' THEN v_asset.file_url END
+  )
+  ON CONFLICT (business_id) DO UPDATE SET
+    logo_url = COALESCE(EXCLUDED.logo_url, business_branding.logo_url),
+    logo_dark_url = COALESCE(EXCLUDED.logo_dark_url, business_branding.logo_dark_url),
+    favicon_url = COALESCE(EXCLUDED.favicon_url, business_branding.favicon_url),
+    updated_at = NOW();
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.set_active_brand_asset(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_active_brand_asset(UUID) TO authenticated;
