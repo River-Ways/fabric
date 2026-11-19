@@ -7,7 +7,7 @@ class ContrastMathTests(unittest.TestCase):
         self.assertAlmostEqual(contrast_ratio("#000000", "#FFFFFF"), 21.0, places=5)
 
     def test_contrast_is_order_independent(self):
-        self.assertAlmostEqual(contrast_ratio("#171D20", "#C6F36A"), contrast_ratio("#C6F36A", "#171D20"), places=8)
+        self.assertAlmostEqual(contrast_ratio("#08070C", "#C9FA00"), contrast_ratio("#C9FA00", "#08070C"), places=8)
 
     def test_invalid_hex_is_rejected(self):
         with self.assertRaises(ValueError):
@@ -18,7 +18,7 @@ class ContrastMathTests(unittest.TestCase):
         self.assertTrue(all(contrast_ratio(fg, bg) >= MINIMUM_CONTRAST for _, fg, bg in CONTRAST_PAIRS))
 
     def test_muted_light_text_pair_is_not_accidentally_weakened(self):
-        self.assertGreaterEqual(contrast_ratio("#68716C", "#F4F6F1"), MINIMUM_CONTRAST)
+        self.assertGreaterEqual(contrast_ratio("#68716C", "#F5F5F0"), MINIMUM_CONTRAST)
 
     def test_branding_follows_active_business_and_saves_latest_snapshot(self):
         self.assertEqual(check_source_contracts(), [])
