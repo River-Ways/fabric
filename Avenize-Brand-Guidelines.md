@@ -76,13 +76,18 @@ The interface should make the user feel:
 
 ---
 
-## 05. Logo
+## 05. Master mark
 
 The logo communicates:
 
 **Connection · Direction · Flow · Continuity · Movement**
 
 The symbol does not need to depict an avenue literally or depend on the letter A.
+
+### Approved lockups
+- Primary dark lockup: Obsidian field with the Electric Lime symbol and Soft White wordmark/supporting line.
+- Light lockup: approved Obsidian monochrome mark on Soft White or White.
+- Use only approved horizontal, vertical and symbol-only artwork; preserve clear space and minimum size.
 
 ### Master artwork
 The supplied four-part geometric artwork is immutable. Never redraw, stretch, skew, rotate, rearrange, crop or independently animate its four shapes. Use the approved horizontal, vertical and symbol-only lockups through `AvenizeMark`.
