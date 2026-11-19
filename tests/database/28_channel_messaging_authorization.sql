@@ -254,6 +254,19 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.channels WHERE name = ''cross-tenant-group''',
   ARRAY['0'], 'A rejected cross-tenant group leaves no partial channel');
 
+-- TEST GROUP 10: read receipts are scoped to channels the member can access.
+SELECT tests.assert_allowed(
+  'INSERT INTO public.channel_reads (channel_id, staff_id, last_read_at)
+   VALUES (''c0000000-0000-0000-0000-00000000000a'', ''aa000000-0000-0000-0000-000000000003'', now())
+   ON CONFLICT (channel_id, staff_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at',
+  'Staff A can record a read receipt for an accessible channel');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.channel_reads (channel_id, staff_id, last_read_at)
+   VALUES (''c0000000-0000-0000-0000-00000000000b'', ''aa000000-0000-0000-0000-000000000003'', now())
+   ON CONFLICT (channel_id, staff_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at',
+  'Staff A cannot record a read receipt for an inaccessible private channel');
+
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
