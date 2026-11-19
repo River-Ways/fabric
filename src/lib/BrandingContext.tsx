@@ -39,7 +39,7 @@ const DEFAULT_BRANDING: Branding = {
   primary_color: '#08070C', accent_color: '#C9FA00',
   background_color: '#F5F5F0', surface_color: '#FFFFFF', text_color: '#08070C',
   dark_primary_color: '#C9FA00', dark_accent_color: '#C9FA00',
-  dark_background_color: '#111719', dark_surface_color: '#20282B', dark_text_color: '#F5F5F0',
+  dark_background_color: '#0D0B12', dark_surface_color: '#1B1920', dark_text_color: '#F5F5F0',
   theme_mode: 'system', border_radius: 'lg', font_family: 'Hanken Grotesk Variable', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
@@ -62,8 +62,8 @@ function setThemeVariables(branding: Branding) {
   const palette = dark ? {
     primary: '#C9FA00', primaryHover: '#D7FF45', primaryActive: '#B3DF00',
     actionText: '#08070C', primarySoft: 'rgba(201,250,0,.14)',
-    surface: '#08070C', surface2: '#20282B', surface3: '#2A3437',
-    surfaceElevated: '#20282B', background: '#111719',
+    surface: '#08070C', surface2: '#1B1920', surface3: '#25232A',
+    surfaceElevated: '#1B1920', background: '#0D0B12',
     text: '#F5F5F0', textSecondary: '#D2D9D2', textMuted: '#A7B1AA',
     textDisabled: '#77827B', border: '#354044', borderStrong: '#52605A',
   } : {
