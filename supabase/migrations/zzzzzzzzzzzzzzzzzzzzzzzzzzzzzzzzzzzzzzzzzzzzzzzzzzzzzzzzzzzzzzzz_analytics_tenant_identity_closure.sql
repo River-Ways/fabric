@@ -52,7 +52,7 @@ CREATE POLICY "analytics_events_insert_own_staff_business"
     )
   );
 
-CREATE POLICY "analytics_events_select_same_business_admin"
+CREATE POLICY "analytics_events_select_business_admin_manager"
   ON public.analytics_events FOR SELECT TO authenticated
   USING (
     business_id IS NOT NULL
@@ -205,7 +205,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_policy
     WHERE polrelid = 'public.analytics_events'::regclass
-      AND polname = 'analytics_events_select_same_business_admin'
+      AND polname = 'analytics_events_select_business_admin_manager'
   ) THEN
     RAISE EXCEPTION 'analytics events admin select policy is missing';
   END IF;
