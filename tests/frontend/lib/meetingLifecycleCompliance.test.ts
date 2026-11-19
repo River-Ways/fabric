@@ -111,4 +111,14 @@ describe('meeting lifecycle contract', () => {
     expect(helper).not.toContain(".from('meeting_participants')\n      .upsert(")
     expect(report).not.toContain('guest_token')
   })
+
+  it('recordings and transcripts are participant-scoped at storage and metadata layers', () => {
+    const migration = readFileSync('supabase/migrations/20261119350000_meeting_media_and_transcript_privacy.sql', 'utf8')
+    expect(migration).toContain('meeting_media_host_or_participant_read')
+    expect(migration).toContain('meeting_transcripts_host_or_participant_read')
+    expect(migration).toContain('meeting_recordings_participant_read')
+    expect(migration).toContain('REVOKE INSERT, UPDATE, DELETE ON TABLE public.meeting_media')
+    expect(migration).toContain('Only the meeting host or a listed participant can finalize media')
+    expect(migration).toContain("mm.storage_path = name")
+  })
 })
