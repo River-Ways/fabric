@@ -248,10 +248,11 @@ Legal now supports changing or clearing the optional CRM contact on an existing 
 - Recurring revenue and retention remain unmeasured. Contact linkage is a foundation only. A governed metric requires coverage of invoice and contract lifecycle paths, payment/refund/credit-note handling, multi-currency treatment, historical reconciliation, and a tested definition of recurring revenue and retention.
 
 
-### Intelligence tenant boundary — risk anomaly RPC
+### Intelligence RPC final ACL and search-path hardening
 
-- The canonical `risk_anomaly_intelligence(business_id)` function is SECURITY DEFINER and returns invoice-derived aggregates plus CRM contact IDs.
-- Its original definition did not verify that the caller belongs to the requested business. The function was frontend-referenced, so this was an active tenant-boundary gap, unlike the deprecated `intelligence_risk_anomalies` twin.
-- Added `20261119235000_risk_anomaly_intelligence_membership_guard.sql`: the canonical RPC now checks the authenticated caller against `get_current_staff()` for the requested business, fails with SQLSTATE `42501` for a foreign business, and fixes its search path. Its output and calculations remain unchanged.
-- Extended `tests/database/04_rls_attack_suite.sql` with a cross-business denial assertion and a same-business positive control.
-- Source and test changes are committed. The PostgreSQL migration replay and RLS attack suite have not been run. No database changes have been applied.
+- Follow-up inspection of the final migration chain corrected an earlier source-review conclusion: `zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql` already injects `assert_business_access(p_business_id)` into the canonical tenant-scoped SECURITY DEFINER functions. The earlier statement that `risk_anomaly_intelligence` had no final-chain membership guard was incorrect; the timestamped experimental migration was removed.
+- The remaining hardening target is the final function configuration after all late definitions and the 998 blanket grant: default-PUBLIC execution and unpinned search paths.
+- Added a final-order migration, `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_intelligence_rpc_acl_search_path.sql`. It does not redefine function bodies. It pins the search path, revokes EXECUTE from PUBLIC and anon, and grants authenticated/service_role access for 11 tenant-guarded Intelligence RPCs.
+- The final migration asserts that every target function exists, anon cannot execute it, authenticated can execute it, and the pinned search path is present.
+- Extended `tests/database/04_rls_attack_suite.sql` with cross-business denial and same-business positive controls for all 11 RPCs, plus anonymous EXECUTE checks.
+- Source readback confirms the migration and assertions. PostgreSQL replay and the SQL attack suite have NOT been run. No database changes have been applied.
