@@ -29,6 +29,7 @@ export default function Legal() {
   const [obligations, setObligations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const loadGenerationRef = useRef(0)
 
@@ -36,6 +37,7 @@ export default function Legal() {
     loadGenerationRef.current += 1
     setContracts([]); setContacts([]); setCases([]); setObligations([])
     setLoadedBusinessId(null)
+    setLoadError(false)
     if (bid) { setLoading(true); void loadAll() }
     else setLoading(false)
   }, [bid])
@@ -59,8 +61,13 @@ export default function Legal() {
       if (generation !== loadGenerationRef.current) return
       setContracts(c.data || []); setContacts(p.data || []); setCases(k.data || []); setObligations(o.data || [])
       setLoadedBusinessId(requestedBid)
+      setLoadError(false)
     } catch (error) {
-      if (generation === loadGenerationRef.current) showToast('Could not load legal workspace data', 'error')
+      if (generation === loadGenerationRef.current) {
+        setLoadError(true)
+        setLoadedBusinessId(requestedBid)
+        showToast('Could not load legal workspace data', 'error')
+      }
     } finally {
       if (generation === loadGenerationRef.current) setLoading(false)
     }
@@ -114,6 +121,11 @@ export default function Legal() {
 
       {loading || loadedBusinessId !== bid ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
+      ) : loadError ? (
+        <div className="rounded-xl border border-[var(--av-border)] bg-white p-6 text-sm">
+          <p className="mb-3 text-[var(--av-text-secondary)]">Legal workspace data could not be loaded.</p>
+          <button onClick={() => void loadAll()} className="rounded-lg bg-[var(--av-primary)] px-3 py-2 text-white">Retry</button>
+        </div>
       ) : tab === 'contracts' ? (
         <ContractList items={contracts} contacts={contacts} expiring={expiring} expired={expired} onAction={loadAll} showToast={showToast} />
       ) : tab === 'cases' ? (
