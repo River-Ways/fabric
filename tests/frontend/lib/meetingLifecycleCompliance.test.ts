@@ -128,4 +128,11 @@ describe('meeting lifecycle contract', () => {
     expect(migration).toContain('Only the authenticated host can start the meeting')
     expect(migration).toContain('IF NOT v_is_guest AND v_staff_id = v_host_staff_id')
   })
+
+  it('meeting reports require host or participant identity', () => {
+    const migration = readFileSync('supabase/migrations/20261119370000_meeting_report_participant_access.sql', 'utf8')
+    expect(migration).toContain('Only the meeting host or a listed participant can read meeting reports')
+    expect(migration).toContain('Only the meeting host or a listed participant can generate meeting reports')
+    expect(migration).toContain('REVOKE ALL ON TABLE public.meeting_reports')
+  })
 })
