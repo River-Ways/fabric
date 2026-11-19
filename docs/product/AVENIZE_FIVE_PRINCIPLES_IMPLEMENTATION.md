@@ -182,3 +182,16 @@ The canonical invoice schema uses `client_name` / `client_email`; it does not pr
 - The candidate's three GitHub Actions workflows completed with failure conclusions. The returned jobs contain `steps: null` and no logs URL, so the failure cause is not established.
 - No successful TypeScript, Vitest, lint, build, browser, tenant-isolation, or independent-review result is claimed.
 - Keep the pull request in draft until exact-SHA checks pass and an independent reviewer records a decision.
+
+
+### Durable business memory workflow
+
+The Organizational Memory workspace now reads three existing sources in the active business context:
+
+- Active lessons from `organizational_memory`, with an explicit `business_id` filter.
+- Recent decisions from `decisions`, with an explicit `business_id` filter.
+- Recent business history from the existing `fetchBusinessEvents` helper and `business_events` event bus.
+
+The history view shows event type, entity type, source, and date. It does not expose raw event payloads in this general-purpose memory view. Mark-applied updates also include both the memory row ID and business ID. Query failures are surfaced instead of being silently represented as an empty history.
+
+Memory coverage and decision-outcome rates remain unmeasured. This work reuses the existing event bus and memory tables; it does not create a second activity timeline or memory store.
