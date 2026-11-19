@@ -368,6 +368,15 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL leg9: browser roles can bypass meeting lifecycle RPCs';
   END IF;
 
+  IF has_table_privilege('authenticated', 'public.meeting_participants', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_participants', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.meeting_participants', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.meeting_participant_events', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_participant_events', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.meeting_participant_events', 'DELETE') THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: browser roles can forge or rewrite meeting attendance';
+  END IF;
+
   v_res := public.save_meeting_decisions(
     p_meeting_id => v_meeting,
     p_decisions  => '[{"text":"E2E decision recorded"}]'::jsonb
