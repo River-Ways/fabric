@@ -19,12 +19,12 @@
 
 
 :root {
-  --av-primary:var(--av-brand-navy); --av-primary-hover:#101416; --av-primary-active:#101416; --av-primary-soft:rgba(8,7,12,.08); --av-primary-subtle:rgba(8,7,12,.04);
+  --av-primary:var(--av-brand-obsidian); --av-primary-hover:#101416; --av-primary-active:#101416; --av-primary-soft:rgba(8,7,12,.08); --av-primary-subtle:rgba(8,7,12,.04);
   --av-surface:#FFFFFF; --av-surface-2:#F5F5F0; --av-surface-3:#E7EBE2; --av-surface-muted:#FAFAFA; --av-surface-elevated:#FFFFFF;
   --av-text:#08070C; --av-text-secondary:#454D4D; --av-text-muted:#68716C; --av-text-disabled:#A1A1AA;
   --av-border:#E1E7DE; --av-border-strong:#C7D0C3;
   --av-success:#157342; --av-success-soft:rgba(21,115,66,.08); --av-warning:#845400; --av-warning-soft:rgba(132,84,0,.08); --av-danger:#B3261E; --av-danger-soft:rgba(179,38,30,.08); --av-info:#3F3F46; --av-info-soft:rgba(63,63,70,.08);
-  --av-accent:var(--av-brand-gold); --av-accent-soft:rgba(201,250,0,.18); --av-gradient:none;
+  --av-accent:var(--av-brand-lime); --av-accent-soft:rgba(201,250,0,.18); --av-gradient:none;
   /* Official Google OAuth brand colours, referenced by GoogleMark. Defined once
      here so the provider mark resolves through the design system like every
      other colour instead of inlining literals in the component. */
