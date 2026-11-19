@@ -72,6 +72,29 @@ describe('meeting lifecycle contract', () => {
     expect(page).toContain("selected.status!=='completed'&&selected.status!=='cancelled'&&<button onClick={()=>remind(selected)}")
   })
 
+
+  it('browser clients cannot bypass meeting lifecycle RPCs with direct table writes', () => {
+    const migration = readFileSync('supabase/migrations/20261119300000_meetings_rpc_only_writes.sql', 'utf8')
+    const page = readFileSync('src/pages/Meetings.tsx', 'utf8')
+    const capture = readFileSync('src/pages/MeetingCapture.tsx', 'utf8')
+    expect(migration).toContain('REVOKE INSERT, UPDATE, DELETE ON TABLE public.meetings FROM PUBLIC, anon, authenticated')
+    expect(migration).toContain("has_table_privilege('authenticated', 'public.meetings', 'UPDATE')")
+    expect(page).not.toContain(".from('meetings').update")
+    expect(page).not.toContain(".from('meetings').delete")
+    expect(capture).not.toContain(".from('meetings').update({status:'completed'})")
+    expect(capture).toContain('endMeetingRpc(meetingId)')
+  })
+
+  it('meeting host and attendance identity are enforced in database migrations', () => {
+    const lifecycle = readFileSync('supabase/migrations/20261119290000_meeting_host_and_participant_authorization.sql', 'utf8')
+    const creator = readFileSync('supabase/migrations/20261119280000_meeting_creator_identity_guard.sql', 'utf8')
+    expect(creator).toContain('p_created_by <> v_staff_id')
+    expect(lifecycle).toContain('Only the meeting host can start this meeting')
+    expect(lifecycle).toContain('Only the meeting host can end this meeting')
+    expect(lifecycle).toContain('v_participant_user_id = auth.uid()')
+    expect(lifecycle).toContain('mp.guest_token = p_guest_token')
+  })
+
   it('end_meeting is idempotent and records duration from actual_start', () => {
     const idempotent = "IF EXISTS (SELECT 1 FROM public.meetings WHERE id = p_meeting_id AND status = 'completed')"
     expect(idempotent).toContain('completed')
