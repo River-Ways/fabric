@@ -867,7 +867,9 @@ SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.channels WHERE scope_type IN (''team'', ''department'')',
   ARRAY['0'], 'Demotion revokes scoped governance access without an assignment');
 RESET ROLE;
-
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_members cm JOIN public.channels c ON c.id = cm.channel_id WHERE c.scope_type IN (''team'', ''department'') AND cm.staff_id = ''aa000000-0000-0000-0000-000000000004''',
+  ARRAY['0'], 'Demotion removes stale scoped channel membership rows');
 
 -- TEST GROUP 29: deactivating an organization scope revokes its channel access.
 RESET ROLE;
