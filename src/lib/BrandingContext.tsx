@@ -36,10 +36,10 @@ export type Branding = {
 const DEFAULT_BRANDING: Branding = {
   brand_name: null, tagline: null, custom_name: null, custom_tagline: null,
   logo_url: null, logo_dark_url: null, favicon_url: null, og_image_url: null,
-  primary_color: '#171D20', accent_color: '#C6F36A',
-  background_color: '#F4F6F1', surface_color: '#FFFFFF', text_color: '#171D20',
-  dark_primary_color: '#C6F36A', dark_accent_color: '#C6F36A',
-  dark_background_color: '#111719', dark_surface_color: '#20282B', dark_text_color: '#F4F6F1',
+  primary_color: '#08070C', accent_color: '#C9FA00',
+  background_color: '#F5F5F0', surface_color: '#FFFFFF', text_color: '#08070C',
+  dark_primary_color: '#C9FA00', dark_accent_color: '#C9FA00',
+  dark_background_color: '#111719', dark_surface_color: '#20282B', dark_text_color: '#F5F5F0',
   theme_mode: 'system', border_radius: 'lg', font_family: 'Hanken Grotesk Variable', button_style: 'rounded',
   website: null, phone: null, email: null, address: null, social_links: {},
 }
@@ -60,18 +60,18 @@ function setThemeVariables(branding: Branding) {
 
   // Canonical product tokens are invariant across tenant branding choices.
   const palette = dark ? {
-    primary: '#C6F36A', primaryHover: '#D5FA8D', primaryActive: '#B8E95A',
-    actionText: '#171D20', primarySoft: 'rgba(198,243,106,.14)',
-    surface: '#171D20', surface2: '#20282B', surface3: '#2A3437',
+    primary: '#C9FA00', primaryHover: '#D7FF45', primaryActive: '#B3DF00',
+    actionText: '#08070C', primarySoft: 'rgba(201,250,0,.14)',
+    surface: '#08070C', surface2: '#20282B', surface3: '#2A3437',
     surfaceElevated: '#20282B', background: '#111719',
-    text: '#F4F6F1', textSecondary: '#D2D9D2', textMuted: '#A7B1AA',
+    text: '#F5F5F0', textSecondary: '#D2D9D2', textMuted: '#A7B1AA',
     textDisabled: '#77827B', border: '#354044', borderStrong: '#52605A',
   } : {
-    primary: '#171D20', primaryHover: '#101416', primaryActive: '#101416',
-    actionText: '#FFFFFF', primarySoft: 'rgba(23,29,32,.08)',
-    surface: '#FFFFFF', surface2: '#F4F6F1', surface3: '#E7EBE2',
-    surfaceElevated: '#FFFFFF', background: '#F4F6F1',
-    text: '#171D20', textSecondary: '#454D4D', textMuted: '#68716C',
+    primary: '#08070C', primaryHover: '#101416', primaryActive: '#101416',
+    actionText: '#FFFFFF', primarySoft: 'rgba(8,7,12,.08)',
+    surface: '#FFFFFF', surface2: '#F5F5F0', surface3: '#E7EBE2',
+    surfaceElevated: '#FFFFFF', background: '#F5F5F0',
+    text: '#08070C', textSecondary: '#454D4D', textMuted: '#68716C',
     textDisabled: '#A1A1AA', border: '#E7EBE2', borderStrong: '#C7D0C3',
   }
 
@@ -79,11 +79,11 @@ function setThemeVariables(branding: Branding) {
   root.style.setProperty('--av-primary-hover', palette.primaryHover)
   root.style.setProperty('--av-primary-active', palette.primaryActive)
   root.style.setProperty('--av-primary-soft', palette.primarySoft)
-  root.style.setProperty('--av-primary-soft-hover', dark ? 'rgba(198,243,106,.12)' : 'rgba(23,29,32,.12)')
-  root.style.setProperty('--av-primary-subtle', dark ? 'rgba(198,243,106,.08)' : 'rgba(23,29,32,.04)')
+  root.style.setProperty('--av-primary-soft-hover', dark ? 'rgba(201,250,0,.12)' : 'rgba(8,7,12,.12)')
+  root.style.setProperty('--av-primary-subtle', dark ? 'rgba(201,250,0,.08)' : 'rgba(8,7,12,.04)')
   root.style.setProperty('--av-action-text', palette.actionText)
-  root.style.setProperty('--av-accent', '#C6F36A')
-  root.style.setProperty('--av-accent-soft', 'rgba(198,243,106,.18)')
+  root.style.setProperty('--av-accent', '#C9FA00')
+  root.style.setProperty('--av-accent-soft', 'rgba(201,250,0,.18)')
   root.style.setProperty('--av-surface', palette.surface)
   root.style.setProperty('--av-surface-2', palette.surface2)
   root.style.setProperty('--av-surface-3', palette.surface3)
