@@ -70,21 +70,24 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
-  SELECT s.id INTO v_host_staff_id
-  FROM public.get_current_staff() s
-  LIMIT 1;
-
-  IF v_host_staff_id IS NULL THEN
-    RAISE EXCEPTION 'Staff membership required' USING ERRCODE = '42501';
-  END IF;
-
   SELECT m.business_id INTO v_business_id
   FROM public.meetings m
   WHERE m.id = p_meeting_id
-    AND m.staff_id = v_host_staff_id
   FOR UPDATE;
 
   IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Meeting not found' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.id INTO v_host_staff_id
+  FROM public.get_current_staff() s
+  WHERE s.business_id = v_business_id
+  LIMIT 1;
+
+  IF v_host_staff_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.meetings m
+    WHERE m.id = p_meeting_id AND m.staff_id = v_host_staff_id
+  ) THEN
     RAISE EXCEPTION 'Only the meeting host can invite participants'
       USING ERRCODE = '42501';
   END IF;
