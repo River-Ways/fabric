@@ -215,7 +215,7 @@ BEGIN
   INSERT INTO public.channels
     (business_id, name, description, type, is_private, created_by, scope_type, scope_id)
   VALUES
-    (v_me.business_id, 'team-' || v_team.name, 'Team conversation', 'private', true,
+    (v_me.business_id, left('team-' || regexp_replace(lower(v_team.name), '[^a-z0-9_-]+', '-', 'g'), 45) || '-' || substr(v_team.id::text, 1, 8), 'Team conversation', 'private', true,
      v_me.id, 'team', v_team.id)
   ON CONFLICT (scope_type, scope_id) WHERE scope_type IS NOT NULL
   DO UPDATE SET updated_at = now()
@@ -271,7 +271,7 @@ BEGIN
   INSERT INTO public.channels
     (business_id, name, description, type, is_private, created_by, scope_type, scope_id)
   VALUES
-    (v_me.business_id, 'department-' || v_department.name, 'Department conversation',
+    (v_me.business_id, left('department-' || regexp_replace(lower(v_department.name), '[^a-z0-9_-]+', '-', 'g'), 45) || '-' || substr(v_department.id::text, 1, 8), 'Department conversation',
      'private', true, v_me.id, 'department', v_department.id)
   ON CONFLICT (scope_type, scope_id) WHERE scope_type IS NOT NULL
   DO UPDATE SET updated_at = now()
