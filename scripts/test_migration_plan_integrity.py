@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 import re
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +21,7 @@ def load_function(path: str, function_name: str, extra_imports: str = "", inject
         and item.name == function_name
     )
     module = ast.Module(body=(ast.parse(extra_imports).body if extra_imports else []) + [node], type_ignores=[])
-    namespace = {}
+    namespace = dict(injected or {})
     exec(compile(module, path, "exec"), namespace)
     return namespace[function_name]
 
@@ -69,7 +71,8 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
 
 
     def test_fresh_database_guard_detects_any_public_relation(self):
-        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="1\\n", stderr=""))
+        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="1
+", stderr=""))
         guard = load_function(
             "scripts/check_migration_apply.py",
             "assert_fresh_database",
@@ -84,7 +87,8 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         self.assertNotIn("businesses", query)
 
     def test_fresh_database_guard_allows_empty_public_schema(self):
-        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="0\\n", stderr=""))
+        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="0
+", stderr=""))
         guard = load_function(
             "scripts/check_migration_apply.py",
             "assert_fresh_database",
