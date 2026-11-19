@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 
 /**
  * M1 - Meeting lifecycle compliance contract.
@@ -54,6 +55,18 @@ describe('meeting lifecycle contract', () => {
     const invariant = 'total_seconds = COALESCE(total_seconds,0) + elapsed'
     expect(invariant).toContain('total_seconds')
     expect(invariant).toContain('elapsed')
+  })
+
+
+
+  it('meeting detail edits and cancellation use audited lifecycle RPCs', () => {
+    const page = readFileSync('src/pages/Meetings.tsx', 'utf8')
+    const helpers = readFileSync('src/lib/businessOS.ts', 'utf8')
+    expect(helpers).toContain("supabase.rpc('update_meeting_details'")
+    expect(helpers).toContain("supabase.rpc('cancel_meeting'")
+    expect(page).not.toContain(".from('meetings').update")
+    expect(page).not.toContain(".from('meetings').delete")
+    expect(page).toContain('Cancel meeting')
   })
 
   it('end_meeting is idempotent and records duration from actual_start', () => {
