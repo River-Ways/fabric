@@ -18,14 +18,23 @@ tracked work with a named owner.
 
 ## Entities
 
-Messaging is currently **fragmented across three parallel stacks**. There is no
-single canonical conversation model yet.
+The repository has separate conversation stores for separate user journeys.
+This is an intentional domain boundary, not a reason to create another generic
+message table. See
+`docs/architecture/ADR-20261119-communication-conversation-boundaries.md`.
 
-| Stack | Tables | Client use | Assessment |
+| Domain | Tables | Current client | Ownership |
 |---|---|---|---|
-| `005_chat` | `messages`, `channels`, `channel_members`, `message_reactions` | `messages` (4), `channels` (2), `channel_members` (1), `message_reactions` (1) | Live, channel-oriented |
-| `046_missing_table_backfill` | `chat_conversations`, `chat_messages` | `chat_conversations` (3), `chat_messages` (2) | Live, DM/conversation-oriented |
-| Domain-scoped comment tables | `comments`, `comment_attachments`, `task_comments`, `ticket_comments`, `portal_comments`, `home_block_comments`, `kb_page_comments`, `meeting_chat_messages` | varies per feature | Record-context discussion, not messaging |
+| Internal team collaboration | `channels`, `channel_members`, `messages`, `message_reactions`, `channel_reads` | `src/pages/Chat.tsx` | Canonical Avenize Connect store. Direct messages use private channels created by `create_direct_channel`. |
+| External customer support | `chat_conversations`, `chat_messages` | `src/pages/LiveChat.tsx` | Separate support store. It contains customer identity/contact data, assignment, status and customer/agent messages. |
+| Record-context discussion | `comments`, `comment_attachments`, `task_comments`, `ticket_comments`, `portal_comments`, `home_block_comments`, `kb_page_comments` | `src/pages/CommentsAndTimeline.tsx` and feature-specific surfaces | Each comment remains scoped to its business record and existing authorization. |
+| Meeting chat | `meeting_chat_messages` | `src/components/meeting/MeetingChatPanel.tsx` | Meeting-scoped store. Meeting participant and guest access remain authoritative. |
+
+SMS, WhatsApp and Copilot messages remain in their integration or agent-specific
+stores. Notifications are a delivery rail. Activity timeline is an event feed.
+Neither is a conversation store. A future unified Connect inbox or search must
+use permission-checked adapters; it must not copy private content into a wider
+table or bypass the source model's authorization.
 
 `ticket_comments` has RLS enabled with **zero policies** (deny-all) and no
 client usage: a dead table, not a leak. Confirmed by direct `pg_class` read.
@@ -44,19 +53,17 @@ client usage: a dead table, not a leak. Confirmed by direct `pg_class` read.
 ## User flows
 
 - Channel messaging via `src/pages/Chat.tsx`.
-- Conversation/DM messaging via the `chat_conversations` stack.
+- Direct and group conversations via the internal `channels` and `messages` model.
+- Customer support conversations via `chat_conversations` and `chat_messages`.
 - Record-context comments on tasks, tickets, portal records and KB pages.
 
 ## Permissions
 
 - `messages`, `channels`, `channel_members`, `message_reactions`: RLS enabled
   (2–7 policies each).
-- `chat_conversations` (1 policy), `chat_messages` (2 policies): RLS enabled.
+- `chat_conversations` and `chat_messages`: RLS enabled; see the live-chat authorization regression suite.
 - Notification payloads are governed by `NOTIFICATIONS.md`.
 
 ## Known gaps
 
-See the ledger. Highest-priority open items: no canonical conversation model
-(three stacks); no defined message deletion/retention/offboarding semantics; no
-instruction-acknowledgement state; notification content is not permission-filtered
-at construction time.
+See the ledger. Highest-priority open items: no defined message deletion/retention/offboarding semantics; no instruction-acknowledgement state; channel and customer-support realtime journeys still need multi-client verification; and message-to-task conversion is not implemented. Notification recipient and read confidentiality fixes are recorded as closed in the ledger.
