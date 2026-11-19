@@ -160,6 +160,10 @@ export default function Calendar() {
   }
 
   const openNewEvent = (date?: Date) => {
+    if (!activeStaff?.id) {
+      showToast('A staff profile in this business is required to host a new calendar event. You can still view and update existing events.', 'error')
+      return
+    }
     const d = date || new Date()
     setEditingEvent(null)
     setEventTitle('')
@@ -300,7 +304,9 @@ export default function Calendar() {
           </button>
           <button
             onClick={() => openNewEvent()}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
+            disabled={!activeStaff?.id}
+            title={!activeStaff?.id ? "A staff profile in this business is required to host a calendar event." : undefined}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={16} />
             New Event
