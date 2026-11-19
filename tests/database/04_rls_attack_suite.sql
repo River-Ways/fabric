@@ -286,6 +286,26 @@ SELECT tests.assert_fk_rejected(
 );
 
 -- ------------------------------------------------------------------
+-- LEGAL CONTRACT -> CONTACT RELATIONAL TENANT BOUNDARY
+-- ------------------------------------------------------------------
+INSERT INTO public.legal_contracts
+  (id, business_id, title, contact_id)
+VALUES
+  ('22220001-0000-0000-0000-0000000000a1',
+   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'Business A linked contract',
+   'cccc000a-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.legal_contracts (business_id, title, contact_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''Cross-business contact contract'',
+           ''cccc0001-0000-0000-0000-000000000001'')',
+  'Legal contract cannot reference another business contact'
+);
+
+-- ------------------------------------------------------------------
 -- INVOICE -> CONTACT RELATIONAL TENANT BOUNDARY
 -- The same-business invoice is a positive control. The negative insert runs
 -- as the database owner so RLS cannot conceal a missing composite FK.
