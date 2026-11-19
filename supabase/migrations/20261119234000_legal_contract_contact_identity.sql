@@ -2,6 +2,9 @@
 ALTER TABLE public.legal_contracts
   ADD COLUMN IF NOT EXISTS contact_id uuid;
 
+CREATE UNIQUE INDEX IF NOT EXISTS contacts_business_id_id_uidx
+  ON public.contacts (business_id, id);
+
 CREATE UNIQUE INDEX IF NOT EXISTS legal_contracts_business_id_id_uidx
   ON public.legal_contracts (business_id, id);
 
