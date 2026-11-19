@@ -70,6 +70,8 @@ Prioritise by customer impact, severity, affected users, likelihood, recurrence,
 - Convert recurring or high-impact themes into engineering work with measurable acceptance criteria.
 - After release, verify that the affected journey improved. Track recurrence and customer-reported resolution.
 - Do not infer satisfaction from usage alone. Combine task success, direct feedback, support resolution and reliability measures.
+- Use `schemas/godmode-journey-metric.schema.json` and `scripts/godmode-journey-metrics.mjs` for aggregate journey metrics. Require at least 10 observations in a reported group. This is a minimum suppression rule, not a guarantee of anonymity.
+- Accept only aggregate counts and duration measures. Do not accept customer IDs, user IDs, email addresses, message text or arbitrary cohort labels. Do not persist raw events in Godmode.
 
 ## 6. Security engine responsibilities
 
@@ -143,7 +145,7 @@ Use baselines and trends; do not invent targets before measuring current perform
 1. Inventory existing GitHub workflows, the ADS Gate command centre, Strix, red-team skill, security battery, issue/PR labels and current product work registers. Reuse existing controls; do not create competing registries.
 2. Define one canonical Godmode work-item schema and status vocabulary. Link, do not duplicate, existing issues and PRs.
 3. Add a read-only portfolio/status collector for GitHub issues, PRs, checks, workflow runs and runner-allocation evidence. Bind every PR report to the exact base/head commit and tree. Reject check evidence with a missing or different head SHA.
-4. Define and test a privacy-safe customer-feedback metadata contract. Do not connect live sources or persist customer data until source permissions, consent, retention and access controls are approved.
+4. Define and test privacy-safe contracts for customer feedback and aggregate journey metrics. Do not connect live sources or persist customer data until source permissions, consent, retention and access controls are approved.
 5. Rank open work from explicit P0/P1 labels and security/privacy domains. Link each blocker to its source issue or pull request. Do not infer a priority from the title.
 5. Add policy-controlled task planning and branch-only implementation workflow.
 6. Integrate test, security, accessibility, performance and customer-journey evidence.
