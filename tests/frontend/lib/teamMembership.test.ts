@@ -52,7 +52,7 @@ describe('team membership operational workflow', () => {
   it('archives teams and departments in one tenant-checked database transaction', () => {
     expect(organization).toContain("supabase.rpc('archive_org_structure'")
     expect(teams).toContain("supabase.rpc('archive_org_structure'")
-    expect(archiveMigration).toContain("v_staff.role NOT IN ('owner', 'admin')")
+    expect(archiveMigration).toContain("COALESCE(v_staff.role, '') NOT IN ('owner', 'admin')")
     expect(archiveMigration).toContain('FOR UPDATE')
     expect(archiveMigration).toContain('UPDATE public.staff_assignments')
     expect(archiveMigration).toContain('UPDATE public.teams')
