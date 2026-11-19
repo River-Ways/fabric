@@ -19,10 +19,11 @@ async function sha1Hex(value: string): Promise<string> {
 export function parsePwnedPasswordResponse(body: string, suffix: string): number {
   const target = suffix.toUpperCase()
   for (const line of body.split(/\r?\n/)) {
-    const [returnedSuffix, rawCount] = line.trim().split(':')
+    const [returnedSuffix, rawCount, ...extra] = line.trim().split(':')
     if (returnedSuffix?.toUpperCase() === target) {
-      const count = Number.parseInt(rawCount || '0', 10)
-      return Number.isFinite(count) ? count : 0
+      if (extra.length > 0 || !/^\\d+$/.test(rawCount || '')) return -1
+      const count = Number(rawCount)
+      return Number.isSafeInteger(count) ? count : -1
     }
   }
   return 0
@@ -56,6 +57,8 @@ export async function checkPasswordCompromised(password: string): Promise<Passwo
         'Add-Padding': 'true',
       },
       cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
       signal: controller.signal,
     })
 
@@ -64,6 +67,7 @@ export async function checkPasswordCompromised(password: string): Promise<Passwo
     }
 
     const count = parsePwnedPasswordResponse(await response.text(), suffix)
+    if (count < 0) return { ok: false, compromised: false, unavailable: true }
     return count > 0
       ? { ok: false, compromised: true, count }
       : { ok: true, compromised: false, count: 0 }
