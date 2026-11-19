@@ -68,12 +68,13 @@ function summarizeChecks(checkRuns) {
   }))
   const pending = checks.filter((check) => check.status !== 'completed')
   const failed = checks.filter((check) => check.status === 'completed' && check.conclusion !== 'success' && check.conclusion !== 'neutral' && check.conclusion !== 'skipped')
-  const successful = checks.filter((check) => check.status === 'completed' && ['success', 'neutral', 'skipped'].includes(check.conclusion))
+  const unverified = checks.filter((check) => check.status === 'completed' && !['success', 'neutral'].includes(check.conclusion))
+  const successful = checks.filter((check) => check.status === 'completed' && ['success', 'neutral'].includes(check.conclusion))
   let status = 'NOT VERIFIED'
   if (failed.length) status = 'FAIL'
   else if (pending.length) status = 'BLOCKED'
-  else if (checks.length && successful.length === checks.length) status = 'PASS'
-  return { status, total: checks.length, pending: pending.length, failed: failed.length, checks }
+  else if (checks.length && unverified.length === 0 && successful.length === checks.length) status = 'PASS'
+  return { status, total: checks.length, pending: pending.length, failed: failed.length, unverified: unverified.length, checks }
 }
 
 const [issues, pullRequests] = await Promise.all([
