@@ -48,10 +48,12 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'CONTACT_NOT_FOUND');
   END IF;
 
-  v_result := public.create_invoice(
+-- The authenticated staff identity is server-derived. Do not trust the
+  -- caller-supplied p_staff_id for invoice attribution.
+    v_result := public.create_invoice(
     p_client_name, p_items, p_vat_rate, p_apply_wht, p_wht_rate,
     p_client_email, p_client_address, p_job_reference, p_invoice_number,
-    p_due_date, p_is_proforma, p_notes, p_currency, p_staff_id,
+    p_due_date, p_is_proforma, p_notes, p_currency, v_staff.id,
     v_staff.business_id
   );
 
