@@ -382,10 +382,24 @@ jobs:
       - name: Auth launch matrix
         run: npx playwright test tests/ux/auth-matrix.spec.ts
 
+  godmode-portfolio-contract:
+    name: Godmode Portfolio Contract
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Validate read-only portfolio status rules
+        run: |
+          node --check scripts/godmode-portfolio.mjs
+          node --test tests/godmode-portfolio.test.mjs
+
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests, godmode-portfolio-contract]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
