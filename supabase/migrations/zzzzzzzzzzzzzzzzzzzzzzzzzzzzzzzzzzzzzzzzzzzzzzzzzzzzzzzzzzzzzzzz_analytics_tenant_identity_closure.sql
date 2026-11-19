@@ -3,6 +3,9 @@
 
 BEGIN;
 
+ALTER TABLE public.beta_feedback ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.analytics_events ENABLE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "Beta feedback insertable" ON public.beta_feedback;
 DROP POLICY IF EXISTS "Beta feedback admin only" ON public.beta_feedback;
 DROP POLICY IF EXISTS "Analytics events append" ON public.analytics_events;
@@ -200,6 +203,37 @@ $privileges$;
 
 DO $verify$
 BEGIN
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.beta_feedback'::regclass) THEN
+    RAISE EXCEPTION 'beta_feedback row-level security is disabled';
+  END IF;
+
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.analytics_events'::regclass) THEN
+    RAISE EXCEPTION 'analytics_events row-level security is disabled';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policy
+    WHERE polrelid = 'public.beta_feedback'::regclass
+      AND polname NOT IN (
+        'beta_feedback_insert_own_staff_business',
+        'beta_feedback_select_same_business_admin'
+      )
+  ) THEN
+    RAISE EXCEPTION 'unexpected beta_feedback policy remains; inspect before release';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policy
+    WHERE polrelid = 'public.analytics_events'::regclass
+      AND polname NOT IN (
+        'analytics_events_insert_own_staff_business',
+        'analytics_events_select_business_admin_manager',
+        'analytics_events_select_own_staff_business'
+      )
+  ) THEN
+    RAISE EXCEPTION 'unexpected analytics_events policy remains; inspect before release';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_policy
     WHERE polrelid = 'public.beta_feedback'::regclass
