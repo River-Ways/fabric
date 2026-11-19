@@ -555,7 +555,7 @@ BEGIN
           USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
       ELSIF v_rpc = 'compensation_review_recommendation' THEN
         EXECUTE format('SELECT public.%I($1, $2)', v_rpc)
-          USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, '11111111-1111-1111-1111-111111111111'::uuid;
+          USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'aa000000-0000-0000-0000-000000000001'::uuid;
       ELSE
         EXECUTE format('SELECT public.%I($1)', v_rpc)
           USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
