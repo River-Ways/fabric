@@ -3,10 +3,12 @@
     const toggle = document.querySelector(toggleSelector);
     const navigation = document.querySelector(navigationSelector);
     if (!toggle || !navigation) return;
+    const icon = toggle.querySelector('[aria-hidden="true"]');
 
     const closeNavigation = ({ restoreFocus = false } = {}) => {
       toggle.setAttribute('aria-expanded', 'false');
       toggle.setAttribute('aria-label', 'Open navigation');
+      if (icon) icon.textContent = '☰';
       navigation.classList.remove('is-open');
       if (restoreFocus) toggle.focus();
     };
@@ -15,6 +17,7 @@
       const isOpen = toggle.getAttribute('aria-expanded') === 'true';
       toggle.setAttribute('aria-expanded', String(!isOpen));
       toggle.setAttribute('aria-label', isOpen ? 'Open navigation' : 'Close navigation');
+      if (icon) icon.textContent = isOpen ? '☰' : '×';
       navigation.classList.toggle('is-open', !isOpen);
     });
 
