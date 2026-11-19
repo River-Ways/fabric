@@ -38,7 +38,7 @@ BEGIN
     IF v_business_id IS NULL THEN
       RAISE EXCEPTION 'Meeting not found' USING ERRCODE = '42501';
     END IF;
-    IF NOT public.can_access_meeting(p_meeting_id) THEN
+    IF NOT public.can_access_meeting_material(p_meeting_id) THEN
       RAISE EXCEPTION 'Meeting visibility does not permit media upload' USING ERRCODE = '42501';
     END IF;
 
@@ -135,7 +135,7 @@ BEGIN
   LIMIT 1;
 
   IF v_business_id IS NOT NULL THEN
-    IF NOT public.can_access_meeting((SELECT mm.meeting_id FROM public.meeting_media mm WHERE mm.storage_path = p_storage_path LIMIT 1)) THEN
+    IF NOT public.can_access_meeting_material((SELECT mm.meeting_id FROM public.meeting_media mm WHERE mm.storage_path = p_storage_path LIMIT 1)) THEN
       RETURN NULL;
     END IF;
     SELECT s.* INTO v_staff
