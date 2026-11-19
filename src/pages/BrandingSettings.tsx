@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 
 const PRESET_THEMES = [
-  { name: 'Avenize Default', primary: 'var(--av-primary)', accent: 'var(--av-accent)', label: 'Signature' },
+  { name: 'Avenize Default', primary: '#171D20', accent: '#C6F36A', label: 'Signature' },
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
   { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
   { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
@@ -161,7 +161,7 @@ export default function BrandingSettings() {
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-black mt-1">Used for buttons, links, highlights</p>
+                <p className="text-xs text-black mt-1">Used in business-branded exports and customer-facing assets; Avenize app chrome stays on the master identity.</p>
               </div>
 
               <div>
@@ -180,7 +180,7 @@ export default function BrandingSettings() {
                     className="flex-1 px-3 rounded-lg border text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-black mt-1">Used for secondary actions, badges</p>
+                <p className="text-xs text-black mt-1">Business-brand accent for exports and customer-facing assets.</p>
               </div>
 
               <div>
@@ -348,7 +348,7 @@ export default function BrandingSettings() {
                     className="hidden"
                   />
                 </label>
-                <p className="text-xs text-black mt-2">Recommended: 200x200px, PNG or SVG</p>
+                <p className="text-xs text-black mt-2">Recommended: 200x200px, PNG, JPEG or WebP.</p>
                 <button
                   onClick={() => updateBranding({ logo_url: null })}
                   className="text-xs text-[var(--av-danger)] mt-2 hover:underline"
