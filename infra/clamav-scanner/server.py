@@ -14,6 +14,8 @@ CLAMD_HOST = "127.0.0.1"
 CLAMD_PORT = 3310
 PORT = int(os.environ.get("PORT", "8080"))
 MAX_BYTES = int(os.environ.get("MAX_SCAN_BYTES", str(200 * 1024 * 1024)))
+MAX_SIGNATURE_AGE_SECONDS = int(os.environ.get("MAX_SIGNATURE_AGE_SECONDS", str(12 * 60 * 60)))
+last_signature_refresh = time.time()  # entrypoint.sh requires a successful initial FreshClam run
 DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -29,6 +31,10 @@ def clamd_command(command: bytes) -> str:
             if b"\0" in part:
                 break
         return b"".join(chunks).split(b"\0", 1)[0].decode("utf-8", "replace")
+
+
+def signatures_are_fresh() -> bool:
+    return time.time() - last_signature_refresh <= MAX_SIGNATURE_AGE_SECONDS
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -50,6 +56,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/health":
             return self.send_json(404, {"error": "not_found"})
+        if not signatures_are_fresh():
+            return self.send_json(503, {"ok": False, "error": "signatures_stale"})
         try:
             version = clamd_command(b"zVERSION")
             return self.send_json(200, {"ok": True, "scanner_version": version})
@@ -59,6 +67,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/scan":
             return self.send_json(404, {"error": "not_found"})
+
+        if not signatures_are_fresh():
+            return self.send_json(503, {"error": "signatures_stale"})
 
         expected = (self.headers.get("X-Content-SHA256") or "").lower()
         if expected and not DIGEST_RE.fullmatch(expected):
@@ -133,6 +144,8 @@ def refresh_signatures():
             )
             if result.returncode == 0:
                 clamd_command(b"zRELOAD")
+                global last_signature_refresh
+                last_signature_refresh = time.time()
                 print("clamav_signature_refresh_ok")
             else:
                 print("clamav_signature_refresh_failed")
