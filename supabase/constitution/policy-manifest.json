@@ -1131,7 +1131,7 @@
     {
       "table": "message_attachments",
       "policy": "message_attachments_delete",
-      "defined_in": "20261119220000_message_attachment_moderator_cleanup.sql"
+      "defined_in": "20261119221000_message_attachment_moderator_cleanup.sql"
     },
     {
       "table": "message_attachments",
