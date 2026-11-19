@@ -3,21 +3,26 @@ import { describe, expect, it } from 'vitest'
 import { AvenizeMark } from '../../../src/components/AvenizeMark'
 
 describe('AvenizeMark', () => {
-  it('renders the canonical layered structural geometry', () => {
+  it('uses the supplied four-part master artwork without reconstructing its geometry', () => {
     const { container } = render(<AvenizeMark size={48} aria-label="Avenize" />)
     const svg = container.querySelector('svg')
+    const master = svg?.querySelector('image')
 
     expect(svg).toHaveAttribute('viewBox', '0 0 64 64')
     expect(svg).toHaveAttribute('width', '48')
-    expect(svg?.querySelectorAll('path')).toHaveLength(3)
-    expect(svg?.querySelector('linearGradient')).toBeTruthy()
+    expect(master).toHaveAttribute('href', '/brand/avenize-master-mark.png')
+    expect(master).toHaveAttribute('preserveAspectRatio', 'xMidYMid meet')
+    expect(svg?.querySelectorAll('path')).toHaveLength(0)
     expect(svg?.querySelector('title')).toHaveTextContent('Avenize')
   })
 
-  it('supports a monochrome product mark', () => {
+  it('supports a monochrome variant without changing the master geometry', () => {
     const { container } = render(<AvenizeMark variant="mono" />)
-    expect(container.querySelectorAll('svg path')).toHaveLength(3)
-    expect(container.querySelectorAll('svg path')[0]).toHaveAttribute('fill', 'currentColor')
-    expect(container.querySelector('linearGradient')).toBeNull()
+    const svg = container.querySelector('svg')
+    const master = svg?.querySelector('image')
+
+    expect(svg).toHaveClass('avenize-brand-mark--mono')
+    expect(master).toHaveAttribute('href', '/brand/avenize-master-mark.png')
+    expect(master).toHaveStyle({ filter: 'brightness(0) saturate(100%)' })
   })
 })
