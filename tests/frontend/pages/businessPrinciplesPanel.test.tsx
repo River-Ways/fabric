@@ -120,3 +120,16 @@ describe('durable memory navigation', () => {
     expect(screen.getByText(/Memory coverage and decision-outcome rates are not yet measured/)).toBeTruthy()
   })
 })
+
+describe('leverage navigation', () => {
+  it('opens the automation reliability workspace', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <BusinessPrinciplesPanel metrics={[]} health={null} />
+      </MemoryRouter>
+    )
+
+    expect(container.querySelector('[data-principle="leverage"] a')?.getAttribute('href')).toBe('/app/automations')
+    expect(screen.getByText(/Automation reliability and recovery are available in Automations/)).toBeTruthy()
+  })
+})
