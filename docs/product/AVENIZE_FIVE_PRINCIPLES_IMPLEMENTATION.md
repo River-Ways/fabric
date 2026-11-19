@@ -222,3 +222,7 @@ The Organizational Memory workspace now reads three existing sources in the acti
 The history view shows event type, entity type, source, and date. It does not expose raw event payloads in this general-purpose memory view. Mark-applied updates also include both the memory row ID and business ID. Query failures are surfaced instead of being silently represented as an empty history.
 
 Memory coverage and decision-outcome rates remain unmeasured. This work reuses the existing event bus and memory tables; it does not create a second activity timeline or memory store.
+
+### Historical tenant-link audit before constraint validation
+
+The composite identity constraints are intentionally `NOT VALID`: PostgreSQL enforces new and updated links, but existing rows still require a separate audit. Added `scripts/audits/customer_identity_tenant_link_audit.sql` as a read-only pre-validation report. It checks invoice/contact, legal-contract/contact, Customer Success account/contact and owner, and Customer Success action/account and owner relationships. It reports counts only and does not expose customer names, email addresses, or contract text. Run it after the identity migrations and before any future `VALIDATE CONSTRAINT` migration. Every relationship must report zero violations; nonzero results require a separately reviewed reconciliation plan. The audit script has not been executed, and no constraint has been validated or applied to production.
