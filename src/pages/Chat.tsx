@@ -29,6 +29,7 @@ type Message = {
   shared_document_id?: string | null
   shared_document_access?: string | null
   shared_document_expires_at?: string | null
+  mentions?: string[]
 }
 
 type Reaction = {
@@ -39,6 +40,7 @@ type Reaction = {
 
 type StaffMember = {
   id: string
+  user_id: string | null
   full_name: string | null
   name: string
   email?: string | null
@@ -69,7 +71,12 @@ export default function Chat() {
   const [teamMembers, setTeamMembers] = useState<StaffMember[]>([])
   const [documents, setDocuments] = useState<SharedDocument[]>([])
   const [showEmojiPicker, setShowEmojiPicker] = useState<string | null>(null)
+  const [showMentionPicker, setShowMentionPicker] = useState(false)
+  const [mentionQuery, setMentionQuery] = useState('')
+  const [mentionStartIndex, setMentionStartIndex] = useState(-1)
+  const [selectedMentionIndex, setSelectedMentionIndex] = useState(0)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const messageInputRef = useRef<HTMLTextAreaElement>(null)
   const channelListRef = useRef<HTMLDivElement>(null)
 
   const scrollToBottom = useCallback(() => {
@@ -119,7 +126,7 @@ export default function Chat() {
       setChannels([])
     }
     const [{ data: team }, { data: docs }] = await Promise.all([
-      supabase.from('staff').select('id,full_name,name,email,avatar_url').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
+      supabase.from('staff').select('id,user_id,full_name,name,email,avatar_url').eq('business_id', staff.business_id).eq('is_active', true).order('name'),
       supabase.from('company_documents').select('id,title,file_url,document_type').eq('business_id', staff.business_id).eq('status', 'active').order('title'),
     ])
     setTeamMembers((team ?? []) as StaffMember[])
@@ -327,8 +334,45 @@ export default function Chat() {
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
   }
 
+  const handleMessageChange = (value: string, cursor: number) => {
+    setNewMessage(value)
+    const textBeforeCursor = value.slice(0, cursor)
+    const match = textBeforeCursor.match(/(^|\\s)@([^\\s@]*)$/)
+    if (!match) {
+      setShowMentionPicker(false)
+      return
+    }
+    setMentionQuery(match[2])
+    setMentionStartIndex(cursor - match[2].length - 1)
+    setSelectedMentionIndex(0)
+    setShowMentionPicker(true)
+  }
+
+  const insertMessageMention = (member: StaffMember) => {
+    const input = messageInputRef.current
+    const caret = input?.selectionStart ?? newMessage.length
+    const before = newMessage.slice(0, mentionStartIndex)
+    const after = newMessage.slice(caret)
+    const label = member.full_name || member.name
+    const insertion = `@${label} `
+    const nextMessage = before + insertion + after
+    const nextCaret = before.length + insertion.length
+
+    setNewMessage(nextMessage)
+    setShowMentionPicker(false)
+    requestAnimationFrame(() => {
+      input?.focus()
+      input?.setSelectionRange(nextCaret, nextCaret)
+    })
+  }
+
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedChannel || !staff) return
+
+    const mentionedUserIds = [...new Set(teamMembers
+      .filter((member) => member.id !== staff.id && member.user_id)
+      .filter((member) => [member.full_name, member.name].some((name) => name && newMessage.includes(`@${name}`)))
+      .map((member) => member.user_id as string))]
 
     const { error } = await supabase.from('messages').insert({
       channel_id: selectedChannel.id,
@@ -336,6 +380,7 @@ export default function Chat() {
       content: newMessage.trim(),
       message_type: 'text',
       parent_id: replyTo?.id ?? null,
+      mentions: mentionedUserIds,
     })
 
     if (error) {
@@ -343,6 +388,7 @@ export default function Chat() {
     } else {
       setNewMessage('')
       setReplyTo(null)
+      setShowMentionPicker(false)
     }
   }
 
@@ -421,6 +467,14 @@ export default function Chat() {
     if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
     return formatDateLib(date, { month: 'short', day: 'numeric' })
   }
+
+  const messageMentionSuggestions = teamMembers
+    .filter((member) => member.id !== staff?.id)
+    .filter((member) => {
+      const label = member.full_name || member.name
+      return !mentionQuery || label.toLowerCase().includes(mentionQuery.toLowerCase())
+    })
+    .slice(0, 8)
 
   // Render root messages by date; replies stay attached to their parent.
   const repliesByParent = new Map<string, Message[]>()
@@ -643,13 +697,55 @@ export default function Chat() {
             )}
             <div className="flex items-end gap-3">
               <div className="flex-1 relative">
+                {showMentionPicker && messageMentionSuggestions.length > 0 && (
+                  <div className="absolute bottom-full left-0 right-0 z-30 mb-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-1 shadow-xl">
+                    {messageMentionSuggestions.map((member, index) => (
+                      <button
+                        key={member.id}
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => insertMessageMention(member)}
+                        className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left ${index === selectedMentionIndex ? 'bg-[var(--av-surface-3)]' : 'hover:bg-[var(--av-surface-3)]'}`}
+                      >
+                        <Avatar name={member.full_name || member.name || 'User'} src={member.avatar_url || undefined} size={28} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm text-[var(--av-text)]">{member.full_name || member.name}</span>
+                          <span className="block truncate text-xs text-[var(--av-text-secondary)]">{member.email || ''}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <textarea
+                  ref={messageInputRef}
                   value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
+                  onChange={(e) => handleMessageChange(e.target.value, e.target.selectionStart)}
                   placeholder={replyTo ? `Reply to ${replyTo.sender_name || 'message'}` : `Message #${selectedChannel.name}`}
                   className="w-full resize-none rounded-xl border border-[var(--av-border)] px-4 py-3 text-sm text-[var(--av-text)] bg-[var(--av-surface)] placeholder:text-[var(--av-text)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
                   rows={1}
                   onKeyDown={(e) => {
+                    if (showMentionPicker && messageMentionSuggestions.length > 0) {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault()
+                        setSelectedMentionIndex((index) => Math.min(index + 1, messageMentionSuggestions.length - 1))
+                        return
+                      }
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault()
+                        setSelectedMentionIndex((index) => Math.max(index - 1, 0))
+                        return
+                      }
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        insertMessageMention(messageMentionSuggestions[selectedMentionIndex])
+                        return
+                      }
+                      if (e.key === 'Escape') {
+                        e.preventDefault()
+                        setShowMentionPicker(false)
+                        return
+                      }
+                    }
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault()
                       sendMessage()
