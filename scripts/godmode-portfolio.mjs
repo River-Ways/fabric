@@ -7,7 +7,7 @@
  * It never writes to GitHub.
  */
 import { writeFile } from 'node:fs/promises'
-import { classifyRunnerAllocation, domainFromLabels, summarizeChecks } from './godmode-portfolio-lib.mjs'
+import { classifyRunnerAllocation, domainFromLabels, summarizeChecks, verifyCommitIdentity } from './godmode-portfolio-lib.mjs'
 
 const API = 'https://api.github.com'
 const repo = process.env.GITHUB_REPOSITORY || process.argv[2]
@@ -80,6 +80,7 @@ async function hasRunnerAllocationFailure(headSha) {
   }
   for (const run of runsResponse.workflow_runs) {
     if (run.conclusion !== 'failure' || !Number.isInteger(run.id)) continue
+    if (run.head_sha !== headSha) continue
     const jobsResponse = await github(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100&page=1`)
     if (!jobsResponse || !Array.isArray(jobsResponse.jobs)) {
       throw new Error('Unexpected GitHub workflow-jobs response')
@@ -119,9 +120,20 @@ for (const pr of pullRequests.slice(0, maxCheckRequests)) {
   let verification = { status: 'NOT VERIFIED', total: 0, pending: 0, failed: 0, checks: [] }
   let checkError = null
   let runnerEvidence = { blocked: false, inspected: false }
+  let headCommitIdentity = { valid: false, reason: 'not inspected', commit_sha: null, tree_sha: null }
+  let baseCommitIdentity = { valid: false, reason: 'not inspected', commit_sha: null, tree_sha: null }
   try {
+    const [headCommit, baseCommit] = await Promise.all([
+      github(`/repos/${repo}/commits/${pr.head.sha}`),
+      github(`/repos/${repo}/commits/${pr.base.sha}`),
+    ])
+    headCommitIdentity = verifyCommitIdentity(pr.head.sha, headCommit)
+    baseCommitIdentity = verifyCommitIdentity(pr.base.sha, baseCommit)
+    if (!headCommitIdentity.valid || !baseCommitIdentity.valid) {
+      throw new Error('Commit or tree identity did not match the pull request refs')
+    }
     const checkCollection = await listCheckRuns(`/repos/${repo}/commits/${pr.head.sha}/check-runs?`)
-    verification = summarizeChecks(checkCollection.rows, { truncated: checkCollection.truncated })
+    verification = summarizeChecks(checkCollection.rows, { truncated: checkCollection.truncated, expectedSha: pr.head.sha })
     verification.total_available = checkCollection.totalCount
     if (verification.status === 'FAIL' && runnerInvestigations < maxRunnerInvestigations) {
       try {
@@ -148,6 +160,9 @@ for (const pr of pullRequests.slice(0, maxCheckRequests)) {
     base_sha: pr.base.sha,
     head_ref: pr.head.ref,
     head_sha: pr.head.sha,
+    head_tree_sha: headCommitIdentity.tree_sha,
+    base_commit_identity: baseCommitIdentity,
+    head_commit_identity: headCommitIdentity,
     verification,
     check_error: checkError,
     runner_evidence: runnerEvidence,
