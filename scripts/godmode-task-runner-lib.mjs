@@ -24,6 +24,17 @@ export function validateGodmodeTask(task) {
   return { valid: errors.length === 0, errors }
 }
 
+/** Require the actual checkout to match the branch named in the task request. */
+export function validateGodmodeCheckoutBranch(task, currentBranch) {
+  if (typeof task?.target_branch !== 'string' || typeof currentBranch !== 'string' || !currentBranch) {
+    return { valid: false, errors: ['cannot verify the current checkout branch'] }
+  }
+  if (currentBranch !== task.target_branch) {
+    return { valid: false, errors: ['current checkout branch does not match target_branch'] }
+  }
+  return { valid: true, errors: [] }
+}
+
 export function commandForGodmodeTask(task) {
   if (!validateGodmodeTask(task).valid) throw new TypeError('task is not valid')
   return { executable: process.execPath, args: ['--test', ...suites.get(task.check_suite)] }
