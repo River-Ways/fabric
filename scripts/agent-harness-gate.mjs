@@ -80,6 +80,12 @@ const browser = read('.github/workflows/production-browser-certification.yml') |
 check('production-browser:manual-only', /on:\s*\n\s*workflow_dispatch:/.test(browser) && !/^\s+push:/m.test(browser), 'live browser certification is manual-only and cannot silently execute on push')
 check('production-browser:read-only', /permissions:\s*\n\s*contents:\s*read/.test(browser), 'production browser certification has read-only repository permissions')
 
+const executionProtocol = read('docs/engineering/AVENIZE_STE_EXECUTION_PROTOCOL.md') || ''
+const agentInstructions = read('.github/copilot-instructions.md') || ''
+check('execution-protocol:document', executionProtocol.includes('Understand → Implement → Test → Fix → Verify → Record → Continue'), 'repository execution protocol defines the implementation lifecycle')
+check('execution-protocol:agent-instructions', agentInstructions.includes('Implement the required change.') && agentInstructions.includes('Fix failures and rerun them.'), 'AI coding instructions require implementation and failure repair')
+check('execution-protocol:workflow-closeout', agentInstructions.includes('Mark the workflow closed only when its acceptance criteria pass.'), 'AI coding instructions enforce evidence-based workflow closure')
+
 const harness = read('.agents/AGENT_ENGINEERING_HARNESS.md') || ''
 for (const term of [
   'Orient → Trace → Plan → Implement → Test → Browser Verify → Security Verify → Diff Review → Deploy Verify → Record Evidence',
