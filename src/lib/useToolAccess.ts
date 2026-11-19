@@ -39,7 +39,7 @@ export const TOOLS = [
   { key: 'merit', label: 'Merit', category: 'hr', description: 'Recognize team members for good work.' },
   { key: 'social-recognition', label: 'Recognition', category: 'hr', description: 'Public recognition and kudos for your team.' },
   { key: 'api', label: 'API & Webhooks', category: 'settings', description: 'Programmatic access for developers.' },
-  { key: 'branding', label: 'Branding', category: 'settings', description: 'Customize colors, logo, and appearance.' },
+  { key: 'branding', label: 'Brand Hub', category: 'settings', description: 'Govern brand identity, assets, voice, templates and compliance.' },
   { key: 'settings', label: 'Settings', category: 'settings', description: 'Account and workspace configuration.' },
 ] as const
 
