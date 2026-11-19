@@ -359,6 +359,15 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL leg9: meeting lifecycle authorization is not identity-bound';
   END IF;
 
+  IF has_table_privilege('authenticated', 'public.meetings', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meetings', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.meetings', 'DELETE')
+     OR has_table_privilege('anon', 'public.meetings', 'INSERT')
+     OR has_table_privilege('anon', 'public.meetings', 'UPDATE')
+     OR has_table_privilege('anon', 'public.meetings', 'DELETE') THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: browser roles can bypass meeting lifecycle RPCs';
+  END IF;
+
   v_res := public.save_meeting_decisions(
     p_meeting_id => v_meeting,
     p_decisions  => '[{"text":"E2E decision recorded"}]'::jsonb
