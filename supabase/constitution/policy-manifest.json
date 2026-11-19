@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 344
   },
   "policies": [
     {
@@ -482,6 +482,16 @@
       "defined_in": "20260927051301_live_chat_management_boundary.sql",
       "policy": "chat_conversations_update_manager",
       "table": "chat_conversations"
+    },
+    {
+      "defined_in": "20261119160000_channel_read_state_authorization.sql",
+      "policy": "channel_reads_manage_own",
+      "table": "channel_reads"
+    },
+    {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "policy": "channels_create",
+      "table": "channels"
     },
     {
       "defined_in": "20260927051326_live_chat_message_edit_boundary.sql",
@@ -1122,6 +1132,11 @@
       "defined_in": "20260818190000_feature_discovery.sql",
       "policy": "module_value_propositions_read",
       "table": "module_value_propositions"
+    },
+    {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "policy": "messages_insert",
+      "table": "messages"
     },
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
