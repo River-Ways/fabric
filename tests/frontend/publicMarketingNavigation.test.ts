@@ -6,8 +6,26 @@ const root = process.cwd()
 const html = readFileSync(resolve(root, 'public/marketing/index.html'), 'utf8')
 const css = readFileSync(resolve(root, 'public/discovery.css'), 'utf8')
 const script = readFileSync(resolve(root, 'public/marketing/homepage.js'), 'utf8')
+const shell = readFileSync(resolve(root, 'scripts/normalize-marketing-shells.mjs'), 'utf8')
 
 describe('public marketing homepage navigation and CSP contract', () => {
+  it('uses the canonical v5 mark and lowercase wordmark on marketing surfaces', () => {
+    expect(html).toContain('/brand/avenize-mark-mono.svg')
+    expect(html).toContain('Business, in sync.')
+    expect(html).toContain('<span>avenize<small>Business, in sync.</small></span>')
+    expect(html).not.toContain('brand-symbol">A</span>')
+    expect(shell).toContain('/brand/avenize-mark.svg')
+    expect(shell).toContain('site-brand-wordmark">avenize')
+    expect(shell).toContain('Business, in sync.')
+  })
+
+  it('normalizes all static marketing pages to an accessible mobile menu', () => {
+    expect(shell).toContain('class="site-nav-toggle"')
+    expect(shell).toContain('aria-controls="site-primary-navigation"')
+    expect(shell).toContain('id="site-primary-navigation"')
+    expect(shell).toContain('/marketing/homepage.js')
+  })
+
   it('loads homepage interaction code as a same-origin external script', () => {
     expect(html).toContain('<script src="/marketing/homepage.js" defer></script>')
     expect(html).not.toContain('<script>\n(function(){')
