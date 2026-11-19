@@ -400,6 +400,7 @@ jobs:
         run: |
           node --check scripts/godmode-portfolio.mjs
           node --test tests/godmode-portfolio.test.mjs
+          node --test tests/godmode-feedback-contract.test.mjs
       - name: Collect read-only GitHub portfolio
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
