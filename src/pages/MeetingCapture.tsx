@@ -204,7 +204,7 @@ export default function MeetingCapture(){
    if(recording)await stopRecording()
    if(participantIdRef.current)await leaveMeeting(meetingId,participantIdRef.current)
    const ok=await endMeetingRpc(meetingId)
-   if(!ok){const { error } = await supabase.from('meetings').update({status:'completed'}).eq('id',meetingId);if(error)console.error(error)}
+   if(!ok){console.error('Meeting end was not authorized or could not be completed; the lifecycle RPC remains authoritative.');return}
    try{await generateMeetingReport(meetingId,true)}catch{}
  };window.location.assign(`/app/meetings/${meetingId}/report`)}
 
