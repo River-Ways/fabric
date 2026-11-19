@@ -38,6 +38,7 @@ export default function Legal() {
     setContracts([]); setContacts([]); setCases([]); setObligations([])
     setLoadedBusinessId(null)
     setLoadError(false)
+    setShowForm(false)
     if (bid) { setLoading(true); void loadAll() }
     else setLoading(false)
   }, [bid])
@@ -101,13 +102,15 @@ export default function Legal() {
         </button>
       </div>
 
-      {/* Risk signals */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <Signal label="Expiring (60d)" count={expiring.length} tone="warn" icon={CalendarClock} />
-        <Signal label="Expired" count={expired.length} tone="danger" icon={AlertTriangle} />
-        <Signal label="Overdue obligations" count={overdueOblig.length} tone="danger" icon={ClipboardCheck} />
-        <Signal label="Open cases" count={openCases.length} tone="info" icon={Gavel} />
-      </div>
+      {/* Risk signals are hidden until the active business has loaded. */}
+      {!loading && loadedBusinessId === bid && !loadError && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <Signal label="Expiring (60d)" count={expiring.length} tone="warn" icon={CalendarClock} />
+          <Signal label="Expired" count={expired.length} tone="danger" icon={AlertTriangle} />
+          <Signal label="Overdue obligations" count={overdueOblig.length} tone="danger" icon={ClipboardCheck} />
+          <Signal label="Open cases" count={openCases.length} tone="info" icon={Gavel} />
+        </div>
+      )}
 
       <div className="flex gap-1 p-1 rounded-xl bg-[var(--av-surface-3)] mb-4">
         {(['contracts','cases','obligations'] as Tab[]).map(t => (
