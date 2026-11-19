@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 637
+    "indexes": 638
   },
   "indexes": [
     {
@@ -102,6 +102,11 @@
       "defined_in": "20261119210000_channel_message_pins.sql",
       "index": "channel_message_pins_channel_created_idx",
       "table": "channel_message_pins"
+    },
+    {
+      "defined_in": "20261119270000_team_department_channels.sql",
+      "index": "channels_one_org_scope",
+      "table": "channels"
     },
     {
       "defined_in": "20260819090000_discovery_intelligence.sql",
