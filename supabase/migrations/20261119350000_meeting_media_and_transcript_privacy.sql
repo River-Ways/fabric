@@ -2,6 +2,7 @@
 -- host or a listed participant. Browser roles cannot write media metadata.
 DROP POLICY IF EXISTS meeting_media_business_read ON public.meeting_media;
 DROP POLICY IF EXISTS meeting_media_host_write ON public.meeting_media;
+DROP POLICY IF EXISTS meeting_media_host_or_participant_read ON public.meeting_media;
 CREATE POLICY meeting_media_host_or_participant_read ON public.meeting_media
   FOR SELECT TO authenticated
   USING (
@@ -25,6 +26,7 @@ GRANT SELECT ON TABLE public.meeting_media TO authenticated;
 
 -- Transcript text and timestamped segments are private meeting material.
 DROP POLICY IF EXISTS meeting_transcripts_select ON public.meeting_transcripts;
+DROP POLICY IF EXISTS meeting_transcripts_host_or_participant_read ON public.meeting_transcripts;
 CREATE POLICY meeting_transcripts_host_or_participant_read ON public.meeting_transcripts
   FOR SELECT TO authenticated
   USING (
@@ -44,6 +46,7 @@ CREATE POLICY meeting_transcripts_host_or_participant_read ON public.meeting_tra
   );
 
 DROP POLICY IF EXISTS transcript_segments_select ON public.transcript_segments;
+DROP POLICY IF EXISTS transcript_segments_host_or_participant_read ON public.transcript_segments;
 CREATE POLICY transcript_segments_host_or_participant_read ON public.transcript_segments
   FOR SELECT TO authenticated
   USING (
@@ -65,6 +68,7 @@ CREATE POLICY transcript_segments_host_or_participant_read ON public.transcript_
   );
 
 DROP POLICY IF EXISTS meeting_summaries_select ON public.meeting_summaries;
+DROP POLICY IF EXISTS meeting_summaries_host_or_participant_read ON public.meeting_summaries;
 CREATE POLICY meeting_summaries_host_or_participant_read ON public.meeting_summaries
   FOR SELECT TO authenticated
   USING (
