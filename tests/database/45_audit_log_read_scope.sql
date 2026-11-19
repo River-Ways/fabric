@@ -23,9 +23,8 @@ CREATE OR REPLACE FUNCTION tests.assert_results_eq(
 ) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE v_actual text[];
 BEGIN
-  EXECUTE format('SELECT array_agg((x)::text) FROM (%s) AS q(x)')
-    INTO v_actual
-    USING p_query;
+  EXECUTE format('SELECT array_agg((x)::text) FROM (%s) AS q(x)', p_query)
+    INTO v_actual;
   IF COALESCE(v_actual, ARRAY[]::text[]) IS DISTINCT FROM COALESCE(p_expected, ARRAY[]::text[]) THEN
     RAISE EXCEPTION 'TEST FAIL: % -- expected %, got %', p_description, p_expected, v_actual;
   END IF;
