@@ -39,8 +39,10 @@ excluded from health + MPR.
 | `overdue_receivables` | Overdue receivables | SUM(balance) where due_date < now and status≠paid | invoices | currency | 1 | ✅ |
 | `overdue_receivables_pct` | Overdue receivables % | overdue / receivables_outstanding | invoices | % | 1 | ✅ |
 | `collection_rate` | Collection rate | revenue_collected / revenue_billed | payments, invoices | % | 1 | ✅ |
-| `avg_collection_period_days` | Avg collection period | AVG(payment_date − invoice_date) | payments, invoices | days | 3 | ✅ |
+| `avg_collection_period_days` | Avg payment-recording lag (proxy) | AVG(payments.created_at − invoices.created_at) | payments, invoices | days | 3 | ⚠️ proxy |
 | `revenue_concentration_top1` | Revenue concentration (top customer) | top customer revenue / total revenue | invoices | % | 5 | ✅ |
+
+**Finance metric limitations:** `avg_collection_period_days` currently measures the time between invoice creation and payment-record creation. It does not use the payment's recorded transaction date. Treat it as a payment-recording-lag proxy until the governed refresh logic is corrected. `inventory_turnover_proxy` counts distinct products with sale/return transactions. It is not units sold divided by average inventory value or quantity.
 
 ## Sales / CRM
 
@@ -69,7 +71,7 @@ excluded from health + MPR.
 | Key | Name | Formula (summary) | Sources | Unit | Min sample | Status |
 |-----|------|-------------------|---------|------|------------|--------|
 | `inventory_low_count` | Low-stock items | COUNT(*) where stock <= reorder_point | products / inventory | count | 1 | ✅ |
-| `inventory_turnover_proxy` | Inventory turnover (proxy) | sold units / avg stock level | stock_movements, products | ratio | 1 | ✅ |
+| `inventory_turnover_proxy` | Inventory movement (proxy) | COUNT(DISTINCT transaction_items.product_id) for sale/return transactions in trailing 90 days | transactions, transaction_items | number | 1 | ⚠️ proxy |
 
 ## People
 
