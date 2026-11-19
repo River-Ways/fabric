@@ -57,3 +57,36 @@ Every agent report separates:
 - SECURITY-CONFIRMED
 - INFERRED
 - UNRESOLVED
+
+
+## Concise execution and implementation protocol
+
+Use short, direct technical language based on ASD-STE100 principles. This is an internal adaptation, not a claim of formal ASD-STE100 compliance.
+
+For every implementation workflow:
+
+1. **Orient:** Read the relevant source, contracts, tests, and repository instructions.
+2. **Trace:** Find the real caller, data path, permissions, and affected modules.
+3. **Implement:** Make the smallest complete code change. Do not replace implementation with recommendations.
+4. **Test:** Run the focused test and relevant regression checks.
+5. **Fix:** If a check fails, inspect the cause, change the implementation, and rerun it. Do not weaken the test.
+6. **Verify:** Check security, tenant isolation, runtime behavior, and UI behavior where relevant.
+7. **Review:** Inspect the final diff and exact commit.
+8. **Close:** Record commands, results, evidence, and unresolved risks.
+9. **Continue:** Move to the next ready workflow. Do not repeat completed work without new evidence.
+
+### Obstacle handling
+
+Do not stop at the first error. Classify it as code, test, configuration, tooling, permission, or external dependency. Fix causes within scope and authority. After two failed attempts using the same approach, inspect the source and logs and change approach. Continue independent work while an external blocker remains. Escalate only the exact owner action that is required.
+
+### Required implementation evidence
+
+A task is not CLOSED because an audit passed or a report was written. It is CLOSED only when:
+- the requested implementation exists;
+- focused tests pass;
+- relevant regression and security checks pass;
+- browser verification is complete for UI changes;
+- evidence is tied to the exact commit;
+- unresolved items are listed.
+
+Use the status format: `FOUND`, `FIXED`, `VERIFY`, `STATUS`, `NEXT`. Never report an unrun check as passed.
