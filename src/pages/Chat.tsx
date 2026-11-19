@@ -7,6 +7,7 @@ import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
 import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X, Search, Pin } from 'lucide-react'
 import { extractChatMentionUserIds } from '../lib/chatMentions'
+import { summarizeChatPresenceSessions } from '../lib/chatPresence'
 
 type Channel = {
   id: string
@@ -358,18 +359,9 @@ export default function Chat() {
     })
     presenceChannelRef.current = presenceChannel
     presenceChannel.on('presence', { event: 'sync' }, () => {
-      const presence = presenceChannel.presenceState()
-      const remoteClients = Object.entries(presence).filter(([key]) => key !== presenceClientKey)
-      const typingClients = remoteClients.filter(([, metas]) =>
-        (metas as any[]).some((entry) =>
-          entry.is_typing === true &&
-          typeof entry.typing_at === 'string' &&
-          Number.isFinite(Date.parse(entry.typing_at)) &&
-          Date.now() - Date.parse(entry.typing_at) < 5000,
-        ),
-      )
-      setOnlineClientCount(remoteClients.length)
-      setTypingClientCount(typingClients.length)
+      const counts = summarizeChatPresenceSessions(presenceChannel.presenceState(), presenceClientKey)
+      setOnlineClientCount(counts.activeSessionCount)
+      setTypingClientCount(counts.typingSessionCount)
     })
     presenceChannel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
