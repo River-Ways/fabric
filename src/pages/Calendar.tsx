@@ -96,8 +96,12 @@ export default function Calendar() {
       if (staffData) {
         setStaffMembers(staffData as StaffMember[])
       }
-    } catch {
-      if (businessIdRef.current === requestedBusinessId) { setEvents([]); setStaffMembers([]) }
+    } catch (error) {
+      if (businessIdRef.current === requestedBusinessId) {
+        setEvents([])
+        setStaffMembers([])
+        showToast(error instanceof Error ? `Calendar could not load: ${error.message}` : 'Calendar could not load. Please retry.', 'error')
+      }
     }
     if (businessIdRef.current === requestedBusinessId) setLoading(false)
   }
