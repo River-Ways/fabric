@@ -1,6 +1,6 @@
 -- Security boundary: audit records are visible only to business owners and admins.
 -- Client applications write through public.record_audit(), which verifies auth.uid()
--- and the caller's business membership. Direct client writes can forge audit history.
+-- and the caller's business membership. Direct table DML is not an approved write path.
 
 BEGIN;
 
@@ -30,6 +30,6 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE
   FROM anon, authenticated;
 
 COMMENT ON POLICY "audit_logs_owner_admin_read" ON public.audit_logs
-  IS 'Only active business owners and admins returned by get_current_staff() can read business audit history.';
+  IS 'Only current business owners and admins returned by get_current_staff() can read business audit history.';
 
 COMMIT;
