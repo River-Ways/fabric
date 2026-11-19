@@ -297,11 +297,11 @@ SELECT tests.assert_results_eq(
 
 -- TEST GROUP 12: channel message search uses the same RLS boundary as message reads.
 SELECT tests.assert_results_eq(
-  'SELECT count(*) FROM public.messages WHERE channel_id = ''c0000000-0000-0000-0000-00000000000a'' AND content ILIKE ''%PUBLIC A note%''',
+  'SELECT count(*) FROM public.messages WHERE channel_id = ''c0000000-0000-0000-0000-00000000000a'' AND content ILIKE ''%public note%''',
   ARRAY['1'], 'Search can find a message in an accessible channel');
 
 SELECT tests.assert_results_eq(
-  'SELECT count(*) FROM public.messages WHERE channel_id = ''c0000000-0000-0000-0000-00000000000b'' AND content ILIKE ''%PRIVATE B note%''',
+  'SELECT count(*) FROM public.messages WHERE channel_id = ''c0000000-0000-0000-0000-00000000000b'' AND content ILIKE ''%CONFIDENTIAL board note%''',
   ARRAY['0'], 'Search cannot reveal messages in an inaccessible private channel');
 
 SELECT set_config('request.jwt.claims', '', false);
