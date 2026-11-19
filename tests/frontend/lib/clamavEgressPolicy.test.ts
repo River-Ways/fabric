@@ -33,5 +33,7 @@ describe('ClamAV scanner outbound security', () => {
   it('documents that other hosts and non-HTTP egress remain blocked', () => {
     expect(readme).toContain('Runtime egress is default-deny')
     expect(readme).toContain('Redirects to any other host')
+    expect(readme).toContain('FreshClam runs with `--no-dns`')
+    expect(readme).toContain('current.cvd.clamav.net')
   })
 })
