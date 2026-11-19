@@ -130,3 +130,26 @@ when the source data is reliable and the min_sample gate is meaningful.
 
 Each will be added to `metric_definitions` + `refresh_business_metrics` + this
 dictionary when implemented. Until then it does NOT exist in the product.
+
+
+## Five-principles candidate metrics (not implemented)
+
+These candidates support the Avenize five-principles product doctrine. They are
+not live metrics and must not be shown as measured values until their source
+contracts, SQL definitions, tenant scope, sample-size rules, and tests exist.
+
+| Principle | Candidate metric | Required source contract | Guardrail |
+|---|---|---|---|
+| Leverage | `revenue_per_active_employee` / `gross_profit_per_active_employee` | Reconciled revenue/profit period plus active staff snapshot | Label as a ratio, not proof of AI productivity; compare equivalent periods |
+| Leverage | `automation_success_rate` | Durable automation run, retry, terminal status, and idempotency records | Exclude cancelled/test runs; expose failures and sample size |
+| Capital velocity | `cash_conversion_cycle_days` | DSO + DIO − DPO with invoice, payment, stock-cost, and supplier-payment dates | Do not calculate until inventory COGS and payables timing are reliable |
+| Capital velocity | `project_gross_margin` | Project-linked revenue and attributable labour/material/other costs | No margin when project costs are incomplete |
+| Durability | `decision_outcome_coverage` | Decision log plus linked outcome records | Coverage is not decision quality; preserve source and outcome provenance |
+| Simplicity | `manual_steps_removed` | Measured workflow baseline and post-automation completion telemetry | Never infer time saved from automation count alone |
+| Recurring revenue | `customer_recurring_revenue` | Active customer contracts/subscriptions and recurring invoice schedules | Separate contracted, invoiced, collected, and recognised revenue |
+| Recurring revenue | `customer_retention_rate` / `revenue_retention_rate` | Stable customer identity and repeat-period invoice/contract history | Define cohort, grace period, refunds, and minimum sample before release |
+
+A candidate becomes implemented only after it is added to
+`metric_definitions`, calculated by `refresh_business_metrics`, returned by
+`current_metrics`, covered by the governed-metric tests, and documented here
+with a verified status. Do not add dashboard-local formulas.
