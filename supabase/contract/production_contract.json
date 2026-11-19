@@ -3,7 +3,7 @@
     "tables": 544,
     "views": 6,
     "functions": 644,
-    "buckets": 10,
+    "buckets": 11,
     "edge_functions": 36
   },
   "objects": [
