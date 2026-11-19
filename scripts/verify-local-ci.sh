@@ -214,6 +214,7 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        19_beta_feedback_analytics_tenant_scope
         45_audit_log_read_scope
         46_platform_admin_aal2
         47_platform_activity_rpc_lockdown
