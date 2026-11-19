@@ -30,14 +30,33 @@ export default function Meetings(){
   if(businessLoading){setLoading(true);return}
   if(!businessId||!staff?.user_id){setMeetings([]);setStaffList([]);setActiveStaffId(null);setSelected(null);setMode('list');setLoading(false);return}
   setLoading(true);setLoadError(null);setMeetings([]);setStaffList([]);setActiveStaffId(null);setSelected(null);setMode('list')
-  const [{data,error},{data:members},{data:activeMember,error:activeMemberError}]=await Promise.all([
+  const [{data,error},{data:members,error:membersError},{data:activeMember,error:activeMemberError}]=await Promise.all([
    supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100),
    supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).or('active.is.null,active.eq.true').or('is_active.is.null,is_active.eq.true'),
    supabase.from('staff').select('id').eq('business_id',businessId).eq('user_id',staff.user_id).or('active.is.null,active.eq.true').or('is_active.is.null,is_active.eq.true').maybeSingle()
   ])
   if(generation!==loadGenerationRef.current||businessIdRef.current!==businessId)return
-  if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}
-  else setMeetings((data||[]).map((m:any)=>({...m,attendees:Array.isArray(m.attendees)?m.attendees:[]})))
+  if(error||membersError){console.error(error||membersError);setLoadError('Meetings or staff could not be loaded. Check your connection and retry.');showToast('Failed to load meetings and participants','error');setLoading(false);return}
+  const meetingRows=data||[]
+  const meetingIds=meetingRows.map((m:any)=>m.id)
+  let participantRows:any[]=[]
+  if(meetingIds.length){
+   const {data:rows,error:participantError}=await supabase.from('meeting_participants').select('meeting_id,staff_id,status,staff:staff(id,full_name,email)').in('meeting_id',meetingIds)
+   if(participantError){console.error(participantError);setLoadError('Meeting participants could not be loaded. Retry to see accurate attendance.');showToast('Failed to load meeting participants','error');setLoading(false);return}
+   participantRows=rows||[]
+  }
+  if(generation!==loadGenerationRef.current||businessIdRef.current!==businessId)return
+  const mapped=meetingRows.map((m:any)=>{
+   const relational=participantRows.filter((p:any)=>p.meeting_id===m.id&&p.status!=='removed'&&p.staff_id)
+   const attendees=relational.length?relational.map((p:any)=>({
+    id:p.staff_id,
+    name:p.staff?.full_name||'Team member',
+    email:p.staff?.email||'',
+    status:p.status==='declined'?'declined':p.status==='invited'?'pending':'accepted'
+   })):Array.isArray(m.attendees)?m.attendees:[]
+   return {...m,attendees}
+  })
+  setMeetings(mapped)
   if(!activeMemberError)setActiveStaffId(activeMember?.id??null)
   setStaffList(members||[]);setLoading(false)
  },[businessId,businessLoading,staff?.user_id,showToast])
@@ -60,7 +79,34 @@ export default function Meetings(){
   let unnotified=0;for(const a of invitees){await inviteMeetingParticipant(mid,a.id);const {error:nErr}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:mid});if(nErr)unnotified++}
   if(data)setMeetings(v=>[...v,{...data,attendees:invitees}])
   reset();setMode('list');showToast(unnotified?`Meeting scheduled, but ${unnotified} invitee${unnotified===1?'':'s'} could not be notified`:'Meeting scheduled',unnotified?'error':'success');logPlatformActivity('meeting.scheduled',{feature:'meetings',businessId,result:'completed',payload:{title:form.title.trim()}})}
- const update=async()=>{if(!businessId||!selected||!form.title.trim())return;const {data,error}=await supabase.from('meetings').update({title:form.title.trim(),description:form.description||null,date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null,updated_at:new Date().toISOString()}).eq('id',selected.id).eq('business_id',businessId).select().single();if(error){showToast('Failed to update meeting','error');return}setMeetings(v=>v.map(m=>m.id===selected.id?data:m));setSelected(data);setMode('detail');showToast('Meeting updated','success')}
+ const update=async()=>{
+  if(!businessId||!selected||!form.title.trim())return
+  const {data,error}=await supabase.from('meetings').update({title:form.title.trim(),description:form.description||null,date:form.date,start_time:form.start_time,end_time:form.end_time||null,location:form.location||null,agenda:agenda.length?JSON.stringify(agenda):null,notes:form.notes||null,updated_at:new Date().toISOString()}).eq('id',selected.id).eq('business_id',businessId).select().single()
+  if(error){showToast('Failed to update meeting','error');return}
+  const {data:existing,error:participantReadError}=await supabase.from('meeting_participants').select('id,staff_id,status').eq('meeting_id',selected.id)
+  if(participantReadError){showToast('Meeting details saved, but participants could not be synchronized. Retry editing participants.','error');return}
+  const existingByStaff=new Map((existing||[]).filter((row:any)=>row.staff_id).map((row:any)=>[row.staff_id,row]))
+  const selectedIds=new Set(invitees.map(person=>person.id))
+  let participantFailures=0
+  for(const person of invitees){
+   const current:any=existingByStaff.get(person.id)
+   if(!current||['removed','declined','no_show'].includes(current.status)){
+    const ok=await inviteMeetingParticipant(selected.id,person.id)
+    if(!ok){participantFailures++;continue}
+    const {error:notifyError}=await supabase.from('notifications').insert({business_id:businessId,staff_id:person.id,title:'Meeting Invitation',body:`You've been invited to ${form.title.trim()} on ${dateLabel(form.date)} at ${time12(form.start_time)}`,type:'meeting',related_id:selected.id})
+    if(notifyError)participantFailures++
+   }
+  }
+  for(const row of existing||[]){
+   if(row.staff_id&&!selectedIds.has(row.staff_id)&&row.status!=='removed'){
+    const {error:removeError}=await supabase.from('meeting_participants').update({status:'removed',left_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',row.id).eq('meeting_id',selected.id)
+    if(removeError)participantFailures++
+   }
+  }
+  const updated={...data,attendees:invitees}
+  setMeetings(v=>v.map(m=>m.id===selected.id?updated:m));setSelected(updated);setMode('detail')
+  showToast(participantFailures?'Meeting saved, but some participant changes or notifications failed.':'Meeting and participants updated',participantFailures?'error':'success')
+ }
  const remove=async(id:string)=>{if(!businessId)return;if(!confirm('Delete this meeting?'))return;const {error}=await supabase.from('meetings').delete().eq('id',id).eq('business_id',businessId);if(error){showToast('Failed to delete meeting','error');return}setMeetings(v=>v.filter(m=>m.id!==id));setSelected(null);setMode('list');showToast('Meeting deleted','success')}
  const remind=async(m:Meeting)=>{const recipients=m.attendees||[];if(!recipients.length){showToast('No participants to remind','error');return}let sent=0;for(const a of recipients){const {error}=await supabase.from('notifications').insert({business_id:businessId,staff_id:a.id,title:'Meeting Reminder',body:`${m.title} starts at ${time12(m.start_time)}`,type:'reminder',related_id:m.id});if(!error)sent++}if(sent===0){showToast('Reminders could not be sent — please try again','error');return}showToast(sent===recipients.length?`Reminders sent to ${sent} participant${sent===1?'':'s'}`:`Sent ${sent} of ${recipients.length} reminders`,sent===recipients.length?'success':'error')}
  if(loading)return <div className="av-loading-structure min-h-48 rounded-2xl p-6" aria-busy="true" aria-label="Loading meetings"><div className="h-5 w-40 rounded bg-[var(--av-surface-3)]"/><div className="mt-4 h-24 rounded-xl bg-[var(--av-surface-2)]"/></div>
