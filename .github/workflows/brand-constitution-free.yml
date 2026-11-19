@@ -30,7 +30,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
-       startsWith(github.head_ref, 'fix/brand-v4-enforcement-'))
+       (startsWith(github.head_ref, 'fix/brand-v4-enforcement-') ||
+        startsWith(github.head_ref, 'fix/brand-v4-current-main-')))
     runs-on: [self-hosted, Windows, X64, avenize-free]
     steps:
       - name: Checkout
