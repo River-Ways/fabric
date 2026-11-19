@@ -271,6 +271,56 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: group admin cannot read private HR fields';
   END;
+
+  SELECT count(*) INTO v_count FROM public.events
+  WHERE business_id = 'e6000000-0000-6000-8000-000000000002';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin cannot read subsidiary calendar events';
+  END IF;
+
+  UPDATE public.events
+  SET title = 'Group Admin Updated Calendar Event'
+  WHERE id = 'e6000000-0000-6000-8000-000000000023';
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin cannot update subsidiary calendar event';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.event_participants
+  WHERE event_id = 'e6000000-0000-6000-8000-000000000023';
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin cannot read subsidiary event participants';
+  END IF;
+
+  INSERT INTO public.event_participants (event_id, staff_id, email, name)
+  VALUES ('e6000000-0000-6000-8000-000000000023',
+          'e6000000-0000-6000-8000-000000000011',
+          'two@probe.test', 'Member Two');
+
+  SELECT count(*) INTO v_count FROM public.events
+  WHERE business_id = 'e6000000-0000-6000-8000-000000000017';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin can read an unrelated calendar event';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.event_participants (event_id, staff_id, email, name)
+    VALUES ('e6000000-0000-6000-8000-000000000023',
+            'e6000000-0000-6000-8000-000000000012',
+            'foreign@probe.test', 'Foreign Member');
+    RAISE EXCEPTION 'TEST FAIL: group admin attached foreign-business staff to a subsidiary event';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: foreign-business event participant rejected';
+  END;
+
+  BEGIN
+    INSERT INTO public.events (business_id, title, event_type, start_time, organizer_id)
+    VALUES ('e6000000-0000-6000-8000-000000000002',
+            'Group Admin Event Without Host', 'event', now(), NULL);
+    RAISE EXCEPTION 'TEST FAIL: group admin created an event without a local staff host';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: calendar event creation still requires local staff identity';
+  END;
 END
 $group_admin_rls$;
 RESET ROLE;
