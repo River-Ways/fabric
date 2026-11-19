@@ -313,10 +313,11 @@ export default function Chat() {
     setSearchingMessages(true)
     try {
       // RLS scopes this query to messages the caller can actually read.
+      const escapedQuery = query.replace(/[%_]/g, (character) => String.fromCharCode(92) + character)
       const { data, error } = await supabase
         .from('messages')
         .select('*')
-        .ilike('content', `%${query}%`)
+        .ilike('content', `%${escapedQuery}%`)
         .order('created_at', { ascending: false })
         .limit(50)
 
