@@ -27,6 +27,16 @@ BEGIN
     RETURN;
   END IF;
 
+  IF p_guest_token IS NULL AND NOT public.can_access_meeting(p_meeting_id) THEN
+    RETURN QUERY SELECT NULL::UUID, FALSE;
+    RETURN;
+  ELSIF p_guest_token IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.meetings m WHERE m.id = p_meeting_id AND m.visibility = 'private'
+  ) THEN
+    RETURN QUERY SELECT NULL::UUID, FALSE;
+    RETURN;
+  END IF;
+
   IF p_guest_token IS NOT NULL THEN
     SELECT mp.id INTO v_participant_id
     FROM public.meeting_participants mp
@@ -117,6 +127,13 @@ BEGIN
 
   IF v_business_id IS NULL THEN
     RAISE EXCEPTION 'Meeting not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF (NOT v_is_guest AND NOT public.can_access_meeting(p_meeting_id))
+     OR (v_is_guest AND EXISTS (
+       SELECT 1 FROM public.meetings m WHERE m.id = p_meeting_id AND m.visibility = 'private'
+     )) THEN
+    RAISE EXCEPTION 'Meeting visibility does not permit access' USING ERRCODE = '42501';
   END IF;
 
   IF v_is_guest THEN
