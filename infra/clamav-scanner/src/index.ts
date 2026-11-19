@@ -30,7 +30,8 @@ export class FreshclamEgress extends WorkerEntrypoint<Env> {
     ) {
       return new Response("Outbound destination denied", { status: 403 });
     }
-    return fetch(request);
+    // Return redirects to FreshClam so any redirected host must pass the container allowlist too.
+    return fetch(request, { redirect: "manual" });
   }
 }
 
