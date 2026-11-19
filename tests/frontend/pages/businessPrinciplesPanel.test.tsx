@@ -107,3 +107,16 @@ describe('recurring revenue navigation', () => {
     expect(container.querySelector('[data-principle="recurring"] a')?.getAttribute('href')).toBe('/app/customer-success')
   })
 })
+
+describe('durable memory navigation', () => {
+  it('describes available history without claiming a coverage metric', () => {
+    render(
+      <MemoryRouter>
+        <BusinessPrinciplesPanel metrics={[]} health={null} />
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText(/Lessons, decisions, and event history are available/)).toBeTruthy()
+    expect(screen.getByText(/Memory coverage and decision-outcome rates are not yet measured/)).toBeTruthy()
+  })
+})
