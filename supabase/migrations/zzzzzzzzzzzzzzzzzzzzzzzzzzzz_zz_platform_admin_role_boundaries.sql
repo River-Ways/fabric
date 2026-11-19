@@ -51,6 +51,7 @@ DO $harden$
 DECLARE
   v_name text;
   v_definition text;
+  v_count integer;
 BEGIN
   FOREACH v_name IN ARRAY ARRAY[
     'delete_platform_oncall',
@@ -58,24 +59,31 @@ BEGIN
     'update_platform_threshold',
     'upsert_platform_oncall'
   ] LOOP
-    SELECT pg_get_functiondef(p.oid)
-      INTO v_definition
-    FROM pg_proc AS p
-    JOIN pg_namespace AS n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'
-      AND p.proname = v_name
-      AND p.prosecdef;
+    v_count := 0;
+    FOR v_definition IN
+      SELECT pg_get_functiondef(p.oid)
+      FROM pg_proc AS p
+      JOIN pg_namespace AS n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND p.proname = v_name
+        AND p.prosecdef
+    LOOP
+      IF position('is_platform_admin()' IN v_definition) = 0 THEN
+        RAISE EXCEPTION 'Expected platform-admin authorization guard missing from %', v_name;
+      END IF;
 
-    IF v_definition IS NULL OR position('is_platform_admin()' IN v_definition) = 0 THEN
-      RAISE EXCEPTION 'Expected platform-admin authorization guard missing from %', v_name;
+      v_definition := replace(
+        v_definition,
+        'is_platform_admin()',
+        'is_platform_admin_operator()'
+      );
+      EXECUTE v_definition;
+      v_count := v_count + 1;
+    END LOOP;
+
+    IF v_count <> 1 THEN
+      RAISE EXCEPTION 'Expected exactly one SECURITY DEFINER overload for %, found %', v_name, v_count;
     END IF;
-
-    v_definition := replace(
-      v_definition,
-      'is_platform_admin()',
-      'is_platform_admin_operator()'
-    );
-    EXECUTE v_definition;
   END LOOP;
 END
 $harden$;
