@@ -18,7 +18,7 @@ describe('Avenize global language and currency catalogs', () => {
   })
 
   it('offers a broad ISO currency catalog independently of user country', () => {
-    expect(CURRENCY_CATALOG.length).toBeGreaterThanOrEqual(40)
+    expect(CURRENCY_CATALOG).toHaveLength(46)
     expect(new Set(CURRENCY_CATALOG.map((item) => item.code)).size).toBe(CURRENCY_CATALOG.length)
     expect(CURRENCY_CATALOG.map((item) => item.code)).toContain('NGN')
     expect(CURRENCY_CATALOG.map((item) => item.code)).toContain('USD')
