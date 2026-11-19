@@ -32,7 +32,11 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  IF COALESCE(cardinality(p_member_ids), 0) = 0 THEN
+  IF COALESCE(cardinality(p_member_ids), 0) = 0
+     OR NOT EXISTS (
+       SELECT 1 FROM unnest(p_member_ids) AS requested(member_id)
+        WHERE requested.member_id <> v_me.id
+     ) THEN
     RAISE EXCEPTION 'Select at least one other active member.'
       USING ERRCODE = '22023';
   END IF;
@@ -64,7 +68,10 @@ BEGIN
 
   INSERT INTO public.channel_members (channel_id, staff_id, role)
   SELECT v_channel_id, requested.member_id, 'member'
-    FROM (SELECT DISTINCT member_id FROM unnest(p_member_ids) AS member_id) AS requested
+    FROM (
+      SELECT DISTINCT requested.member_id
+        FROM unnest(p_member_ids) AS requested(member_id)
+    ) AS requested
   ON CONFLICT (channel_id, staff_id) DO NOTHING;
 
   RETURN v_channel_id;
