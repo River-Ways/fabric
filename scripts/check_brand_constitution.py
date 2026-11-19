@@ -156,6 +156,7 @@ def main() -> int:
     visual_css = read("src/styles/avenize-visual-system.css")
     foundation_css = read("src/styles/avenize-design-constitution.css")
     design_constitution = read("docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md")
+    brand_guidelines = read("Avenize-Brand-Guidelines.md")
     foundation_brand_css = read("src/styles/avenize-brand.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
@@ -191,6 +192,11 @@ def main() -> int:
             fail(f"design constitution is missing final v5 identity value: {fragment}", failures)
     if "The Avenue for Business" in design_constitution or "#171D20" in design_constitution.lower() or "#c6f36a" in design_constitution.lower():
         fail("design constitution contains a superseded brand line or palette", failures)
+    for fragment in ("Business, in sync.", "#08070C", "#C9FA00", "#F5F5F0"):
+        if fragment not in brand_guidelines:
+            fail(f"brand guidelines are missing final v5 identity value: {fragment}", failures)
+    if "The Avenue for Business" in brand_guidelines or "#111111" in brand_guidelines:
+        fail("brand guidelines contain a superseded brand line or palette", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
     for fragment in (
