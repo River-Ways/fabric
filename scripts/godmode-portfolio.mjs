@@ -68,9 +68,9 @@ async function listCheckRuns(path) {
   let totalCount = null
   for (let page = 1; page <= maxPages; page += 1) {
     const response = await github(`${path}&per_page=${perPage}&page=${page}`)
-    const page = extractCheckRunsResponse(response)
-    totalCount = page.totalCount
-    rows.push(...page.rows)
+    const pageResult = extractCheckRunsResponse(response)
+    totalCount = pageResult.totalCount
+    rows.push(...pageResult.rows)
     if (rows.length >= totalCount) break
   }
   return { rows, truncated: totalCount !== null && rows.length < totalCount, totalCount }
