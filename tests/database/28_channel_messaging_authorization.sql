@@ -135,8 +135,8 @@ BEGIN
   )
   ON CONFLICT (id) DO NOTHING;
 
-  -- Only Owner A is a member of the private/direct channels; Staff A joins only
-  -- the public one.
+  -- Owner A is the only initial member of the private/direct channels.
+  -- The announcement-channel trigger separately joins all active Business A staff.
   INSERT INTO public.channel_members (channel_id, staff_id, user_id, role) VALUES
     ('c0000000-0000-0000-0000-00000000000a', v_owner_a, '11111111-1111-1111-1111-111111111111', 'owner'),
     ('c0000000-0000-0000-0000-00000000000b', v_owner_a, '11111111-1111-1111-1111-111111111111', 'owner'),
