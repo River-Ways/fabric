@@ -137,6 +137,21 @@ BEGIN
 END
 $fixture$;
 
+-- Parent-link immutability is tested as the database owner so the trigger, not
+-- an unrelated UPDATE RLS denial, is the assertion under test.
+DO $reparenting$
+BEGIN
+  BEGIN
+    UPDATE public.event_participants
+    SET event_id = 'e6000000-0000-6000-8000-000000000024'
+    WHERE id = 'e6000000-0000-6000-8000-000000000025';
+    RAISE EXCEPTION 'TEST FAIL: event participant was moved to another business event';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: event participant parent is immutable';
+  END;
+END
+$reparenting$;
+
 DO $behavior$
 DECLARE
   v_count integer;
@@ -340,14 +355,6 @@ BEGIN
     RAISE NOTICE 'PASS: calendar event business ownership is immutable';
   END;
 
-  BEGIN
-    UPDATE public.event_participants
-    SET event_id = 'e6000000-0000-6000-8000-000000000024'
-    WHERE id = 'e6000000-0000-6000-8000-000000000025';
-    RAISE EXCEPTION 'TEST FAIL: event participant was moved to another business event';
-  EXCEPTION WHEN check_violation THEN
-    RAISE NOTICE 'PASS: event participant parent is immutable';
-  END;
 END
 $group_admin_rls$;
 RESET ROLE;
