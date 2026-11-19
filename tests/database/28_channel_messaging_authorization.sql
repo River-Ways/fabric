@@ -848,6 +848,44 @@ SELECT tests.assert_results_eq(
   ARRAY['0'], 'Demotion revokes scoped governance access without an assignment');
 RESET ROLE;
 
+
+-- TEST GROUP 29: deactivating an organization scope revokes its channel access.
+RESET ROLE;
+INSERT INTO public.staff_assignments
+  (staff_id, department_id, team_id, role_in_dept, start_date, is_primary, is_active)
+VALUES
+  ('aa000000-0000-0000-0000-000000000003',
+   'd0000000-0000-0000-0000-000000000001',
+   'd0000000-0000-0000-0000-000000000002',
+   'member', CURRENT_DATE, true, true)
+ON CONFLICT DO NOTHING;
+
+UPDATE public.teams SET is_active = false
+ WHERE id = 'd0000000-0000-0000-0000-000000000002';
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type = ''team'' AND scope_id = ''d0000000-0000-0000-0000-000000000002''',
+  ARRAY['0'], 'Deactivating a team revokes access despite an active assignment');
+RESET ROLE;
+
+UPDATE public.teams SET is_active = true
+ WHERE id = 'd0000000-0000-0000-0000-000000000002';
+UPDATE public.departments SET is_active = false
+ WHERE id = 'd0000000-0000-0000-0000-000000000001';
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channels WHERE scope_type = ''department'' AND scope_id = ''d0000000-0000-0000-0000-000000000001''',
+  ARRAY['0'], 'Deactivating a department revokes access despite an active assignment');
+RESET ROLE;
+
+UPDATE public.departments SET is_active = true
+ WHERE id = 'd0000000-0000-0000-0000-000000000001';
+DELETE FROM public.staff_assignments
+ WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
+   AND team_id = 'd0000000-0000-0000-0000-000000000002';
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
