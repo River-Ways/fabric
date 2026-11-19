@@ -58,17 +58,31 @@ DEFAULT_BASELINE = os.path.join("scripts", "migration_location_baseline.json")
 SKIP_DIR_NAMES = {".git", "node_modules", "dist", "build", "coverage", ".venv", "__pycache__"}
 
 
+def _is_sql_file(name: str) -> bool:
+    return name.lower().endswith(".sql")
+
+
 def find_stray_sql(root: str) -> list[str]:
-    """Return repo-relative paths of ``*.sql`` files outside ALLOWED_DIRS."""
+    """Return repo-relative paths of SQL files no migration tool would apply.
+
+    Two shapes are stray:
+
+    * a ``*.sql`` file outside ALLOWED_DIRS (the defect ac47415d shipped), and
+    * a SQL file whose extension is not exactly lowercase ``.sql``, even inside
+      an allowed directory. Every tool globs ``*.sql`` case-sensitively, so
+      ``x.SQL`` is dead code wherever it sits - the same silent-control failure
+      one directory deeper.
+    """
     allowed = {os.path.normpath(os.path.join(root, d)) for d in ALLOWED_DIRS}
     stray: list[str] = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIR_NAMES]
         here = os.path.normpath(dirpath)
-        if any(here == a or here.startswith(a + os.sep) for a in allowed):
-            continue
+        inside_allowed = any(here == a or here.startswith(a + os.sep) for a in allowed)
         for name in filenames:
-            if name.endswith(".sql"):
+            if not _is_sql_file(name):
+                continue
+            if not inside_allowed or not name.endswith(".sql"):
                 stray.append(os.path.relpath(os.path.join(here, name), root))
     return sorted(stray)
 

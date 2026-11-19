@@ -61,6 +61,45 @@ class MigrationLocationGuardTests(unittest.TestCase):
             _write(os.path.join(root, "docs", "scratch.sql"))
             self.assertEqual(guard.find_stray_sql(root), [os.path.join("docs", "scratch.sql")])
 
+    def test_miscased_extension_is_flagged_inside_the_canonical_directory(self):
+        """x.SQL inside supabase/migrations/ is dead code: tools glob *.sql only."""
+        with tempfile.TemporaryDirectory() as root:
+            _write(os.path.join(root, "supabase", "migrations", "20260101000000_dead.SQL"))
+            self.assertEqual(
+                guard.find_stray_sql(root),
+                [os.path.join("supabase", "migrations", "20260101000000_dead.SQL")],
+            )
+
+    def test_miscased_extension_is_flagged_outside_allowed_directories(self):
+        with tempfile.TemporaryDirectory() as root:
+            _write(os.path.join(root, "Approval.SQL"))
+            self.assertEqual(guard.find_stray_sql(root), ["Approval.SQL"])
+
+    def test_mixed_case_extension_is_flagged(self):
+        with tempfile.TemporaryDirectory() as root:
+            _write(os.path.join(root, "supabase", "migrations", "20260101000000_x.Sql"))
+            self.assertEqual(
+                guard.find_stray_sql(root),
+                [os.path.join("supabase", "migrations", "20260101000000_x.Sql")],
+            )
+
+    def test_lowercase_sql_is_still_allowed_after_the_case_fix(self):
+        """Positive control: the case fix must not start flagging real migrations."""
+        with tempfile.TemporaryDirectory() as root:
+            _write(os.path.join(root, "supabase", "migrations", "20260101000000_x.sql"))
+            _write(os.path.join(root, "tests", "database", "47_x.sql"))
+            self.assertEqual(guard.find_stray_sql(root), [])
+
+    def test_miscased_migration_fails_the_gate_not_just_the_scanner(self):
+        """The end-to-end gate must exit 1, not merely list the file."""
+        with tempfile.TemporaryDirectory() as root:
+            _write(os.path.join(root, "supabase", "migrations", "20260101000000_dead.SQL"))
+            baseline = os.path.join(root, "baseline.json")
+            with open(baseline, "w", encoding="utf-8") as fh:
+                fh.write('{"known_stray_migrations": []}')
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
+
     def test_non_sql_files_are_ignored(self):
         with tempfile.TemporaryDirectory() as root:
             _write(os.path.join(root, "README.md"))
