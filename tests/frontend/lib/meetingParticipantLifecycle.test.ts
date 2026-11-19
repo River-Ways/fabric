@@ -21,6 +21,11 @@ describe('Meeting participant lifecycle', () => {
     expect(meetings).toContain('if(!invited){unnotified++;continue}')
   })
 
+  it('validates meeting time ranges and keeps scheduled timestamps synchronized on edit', () => {
+    expect(meetings).toContain("if(!form.date||(form.end_time&&form.end_time<=form.start_time))")
+    expect(meetings).toContain('scheduled_start:scheduledStart,scheduled_end:scheduledEnd')
+  })
+
   it('uses the local calendar date and converts scheduled wall time to an explicit instant', () => {
     expect(meetings).toContain("const today=()=>{const d=new Date()")
     expect(meetings).toContain("new Date(`${form.date}T${form.start_time}:00`).toISOString()")
