@@ -124,6 +124,9 @@ const [automations, setAutomations] = useState<Automation[]>([])
       return
     }
     setLoading(true)
+    setAutomations([])
+    setRuns([])
+    setActiveStaffId(null)
     setReliability(null)
     setReliabilityUnavailable(false)
     try {
