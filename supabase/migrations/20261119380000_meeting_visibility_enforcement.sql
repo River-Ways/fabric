@@ -349,6 +349,188 @@ WITH CHECK (
   )
 );
 
+
+-- Decisions and action items follow meeting visibility. Business-visible
+-- metadata does not expose sensitive meeting decisions to every employee.
+DROP POLICY IF EXISTS meeting_decisions_select ON public.meeting_decisions;
+CREATE POLICY meeting_decisions_select ON public.meeting_decisions
+FOR SELECT TO authenticated
+USING (public.can_access_meeting_material(meeting_id));
+
+DROP POLICY IF EXISTS meeting_decisions_insert ON public.meeting_decisions;
+CREATE POLICY meeting_decisions_insert ON public.meeting_decisions
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.can_access_meeting(meeting_id)
+  AND business_id = (SELECT m.business_id FROM public.meetings m WHERE m.id = meeting_id)
+);
+
+DROP POLICY IF EXISTS meeting_decisions_update ON public.meeting_decisions;
+CREATE POLICY meeting_decisions_update ON public.meeting_decisions
+FOR UPDATE TO authenticated
+USING (public.can_access_meeting(meeting_id))
+WITH CHECK (
+  public.can_access_meeting(meeting_id)
+  AND business_id = (SELECT m.business_id FROM public.meetings m WHERE m.id = meeting_id)
+);
+
+DROP POLICY IF EXISTS meeting_decisions_delete ON public.meeting_decisions;
+CREATE POLICY meeting_decisions_delete ON public.meeting_decisions
+FOR DELETE TO authenticated
+USING (public.can_access_meeting(meeting_id));
+
+DROP POLICY IF EXISTS meeting_actions_select ON public.meeting_actions;
+CREATE POLICY meeting_actions_select ON public.meeting_actions
+FOR SELECT TO authenticated
+USING (public.can_access_meeting_material(meeting_id));
+
+DROP POLICY IF EXISTS meeting_actions_insert ON public.meeting_actions;
+CREATE POLICY meeting_actions_insert ON public.meeting_actions
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.can_access_meeting(meeting_id)
+  AND business_id = (SELECT m.business_id FROM public.meetings m WHERE m.id = meeting_id)
+);
+
+DROP POLICY IF EXISTS meeting_actions_update ON public.meeting_actions;
+CREATE POLICY meeting_actions_update ON public.meeting_actions
+FOR UPDATE TO authenticated
+USING (public.can_access_meeting(meeting_id))
+WITH CHECK (
+  public.can_access_meeting(meeting_id)
+  AND business_id = (SELECT m.business_id FROM public.meetings m WHERE m.id = meeting_id)
+);
+
+DROP POLICY IF EXISTS meeting_actions_delete ON public.meeting_actions;
+CREATE POLICY meeting_actions_delete ON public.meeting_actions
+FOR DELETE TO authenticated
+USING (public.can_access_meeting(meeting_id));
+
+-- Meeting chat is also meeting content. Guest chat remains token-scoped and
+-- cannot operate on private meetings.
+DROP POLICY IF EXISTS meeting_chat_select_participant ON public.meeting_chat_messages;
+CREATE POLICY meeting_chat_select_participant ON public.meeting_chat_messages
+FOR SELECT TO authenticated
+USING (
+  public.can_access_meeting_material(meeting_id)
+  OR (
+    guest_token IS NOT NULL
+    AND guest_token = current_setting('meeting.guest_token', true)
+    AND EXISTS (
+      SELECT 1 FROM public.meetings m
+      WHERE m.id = meeting_id AND COALESCE(m.visibility, 'business') <> 'private'
+    )
+  )
+);
+
+DROP POLICY IF EXISTS meeting_chat_insert_member ON public.meeting_chat_messages;
+CREATE POLICY meeting_chat_insert_member ON public.meeting_chat_messages
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.can_access_meeting(meeting_id)
+  AND business_id = (SELECT m.business_id FROM public.meetings m WHERE m.id = meeting_id)
+  AND staff_id IN (SELECT s.id FROM public.get_current_staff() s WHERE s.business_id = business_id)
+);
+
+DROP POLICY IF EXISTS meeting_chat_insert_guest ON public.meeting_chat_messages;
+CREATE POLICY meeting_chat_insert_guest ON public.meeting_chat_messages
+FOR INSERT TO authenticated
+WITH CHECK (
+  guest_token IS NOT NULL
+  AND guest_token = current_setting('meeting.guest_token', true)
+  AND EXISTS (
+    SELECT 1 FROM public.meetings m
+    JOIN public.meeting_participants mp ON mp.meeting_id = m.id
+    WHERE m.id = meeting_id
+      AND COALESCE(m.visibility, 'business') <> 'private'
+      AND mp.guest_token = meeting_chat_messages.guest_token
+      AND mp.status IN ('invited','joined','left')
+  )
+);
+
+CREATE OR REPLACE FUNCTION public.send_meeting_chat_guest(
+  p_meeting_id UUID,
+  p_guest_token TEXT,
+  p_body TEXT
+) RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_guest_name TEXT;
+  v_id UUID;
+BEGIN
+  IF p_body IS NULL OR length(trim(p_body)) = 0 THEN
+    RAISE EXCEPTION 'Message body is required';
+  END IF;
+  SELECT m.business_id INTO v_business_id
+  FROM public.meetings m
+  WHERE m.id = p_meeting_id
+    AND COALESCE(m.visibility, 'business') <> 'private';
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Meeting not found or guest access is not permitted' USING ERRCODE = '42501';
+  END IF;
+  SELECT p.guest_name INTO v_guest_name
+  FROM public.meeting_participants p
+  WHERE p.meeting_id = p_meeting_id
+    AND p.guest_token = p_guest_token
+    AND p.status IN ('invited','joined','left')
+  LIMIT 1;
+  IF v_guest_name IS NULL THEN
+    RAISE EXCEPTION 'Invalid guest token' USING ERRCODE = '42501';
+  END IF;
+  PERFORM set_config('meeting.guest_token', p_guest_token, true);
+  INSERT INTO public.meeting_chat_messages
+    (meeting_id, business_id, guest_token, guest_name, body)
+  VALUES (p_meeting_id, v_business_id, p_guest_token, v_guest_name, trim(p_body))
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.send_meeting_chat_guest(UUID, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.send_meeting_chat_guest(UUID, TEXT, TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.send_meeting_chat(
+  p_meeting_id UUID,
+  p_body TEXT
+) RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_staff_id UUID;
+  v_id UUID;
+BEGIN
+  IF p_body IS NULL OR length(trim(p_body)) = 0 THEN
+    RAISE EXCEPTION 'Message body is required';
+  END IF;
+  SELECT m.business_id INTO v_business_id
+  FROM public.meetings m
+  WHERE m.id = p_meeting_id;
+  IF v_business_id IS NULL OR NOT public.can_access_meeting(p_meeting_id) THEN
+    RAISE EXCEPTION 'Not authorized to chat in this meeting' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.id INTO v_staff_id
+  FROM public.get_current_staff() s
+  WHERE s.business_id = v_business_id
+  LIMIT 1;
+  IF v_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized to chat in this meeting' USING ERRCODE = '42501';
+  END IF;
+  INSERT INTO public.meeting_chat_messages
+    (meeting_id, business_id, staff_id, body)
+  VALUES (p_meeting_id, v_business_id, v_staff_id, trim(p_body))
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.send_meeting_chat(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.send_meeting_chat(UUID, TEXT) TO authenticated;
+
 DO $verify$
 DECLARE
   v_helper TEXT;
