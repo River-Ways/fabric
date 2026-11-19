@@ -88,7 +88,7 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $track$
 DECLARE
   v_staff record;
 BEGIN
@@ -105,7 +105,7 @@ BEGIN
   INSERT INTO public.analytics_events (business_id, staff_id, user_id, event_name, meta)
   VALUES (v_staff.business_id, v_staff.id, auth.uid(), p_event_name, COALESCE(p_meta, '{}'::jsonb));
 END;
-$$;
+$track$;
 
 REVOKE ALL ON FUNCTION public.track_analytics_event(text, jsonb, uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.track_analytics_event(text, jsonb, uuid, uuid) TO authenticated;
@@ -129,10 +129,9 @@ RETURNS UUID
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $record$
 DECLARE
   v_event_id UUID;
-  v_staff_id UUID;
   v_staff_id UUID;
 BEGIN
   IF COALESCE(auth.jwt() ->> 'role', '') <> 'service_role' THEN
@@ -166,7 +165,7 @@ BEGIN
 
   RETURN v_event_id;
 END;
-$$;
+$record$;
 
 REVOKE ALL ON FUNCTION public.record_analytics_event(uuid, uuid, text, text, text, text, text, jsonb, integer, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.record_analytics_event(uuid, uuid, text, text, text, text, text, jsonb, integer, text) TO authenticated, service_role;
