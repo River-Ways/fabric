@@ -28,13 +28,15 @@ export default function Legal() {
   const [cases, setCases] = useState<any[]>([])
   const [obligations, setObligations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const loadGenerationRef = useRef(0)
 
   useEffect(() => {
     loadGenerationRef.current += 1
     setContracts([]); setContacts([]); setCases([]); setObligations([])
-    if (bid) void loadAll()
+    setLoadedBusinessId(null)
+    if (bid) { setLoading(true); void loadAll() }
     else setLoading(false)
   }, [bid])
 
@@ -56,6 +58,7 @@ export default function Legal() {
       if (o.error) throw o.error
       if (generation !== loadGenerationRef.current) return
       setContracts(c.data || []); setContacts(p.data || []); setCases(k.data || []); setObligations(o.data || [])
+      setLoadedBusinessId(requestedBid)
     } catch (error) {
       if (generation === loadGenerationRef.current) showToast('Could not load legal workspace data', 'error')
     } finally {
@@ -109,10 +112,10 @@ export default function Legal() {
         ))}
       </div>
 
-      {loading ? (
+      {loading || loadedBusinessId !== bid ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
       ) : tab === 'contracts' ? (
-        <ContractList items={contracts} expiring={expiring} expired={expired} onAction={loadAll} showToast={showToast} />
+        <ContractList items={contracts} contacts={contacts} expiring={expiring} expired={expired} onAction={loadAll} showToast={showToast} />
       ) : tab === 'cases' ? (
         <CaseList items={cases} onAction={loadAll} showToast={showToast} />
       ) : (
@@ -143,7 +146,7 @@ function StatusPill({ status }: { status: string }) {
   return <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded" style={{ color, backgroundColor: 'var(--av-surface-3)' }}>{status}</span>
 }
 
-function ContractList({ items, expiring, _expired }: any) {
+function ContractList({ items, contacts, expiring, _expired }: any) {
   if (items.length === 0) return <Empty label="contracts" />
   return (
     <div className="space-y-2">
@@ -158,6 +161,7 @@ function ContractList({ items, expiring, _expired }: any) {
               </div>
               <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
                 {c.counterparty && <span>{c.counterparty}</span>}
+                {c.contact_id && <span>CRM: {contacts.find((contact: any) => contact.id === c.contact_id)?.name || 'Linked contact'}</span>}
                 {c.contract_type && <span className="capitalize">{c.contract_type}</span>}
                 {c.start_date && <span>{formatDate(c.start_date)} → {c.end_date ? formatDate(c.end_date) : '—'}</span>}
                 {c.value != null && <span>{formatCurrency(c.value, 'NGN')}</span>}
