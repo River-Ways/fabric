@@ -28,6 +28,9 @@ BEGIN
   IF position('COALESCE(t.is_active, true)' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: team membership RPC excludes legacy nullable-active teams';
   END IF;
+  IF length(v_definition) - length(replace(v_definition, 'COALESCE(sa.is_active, true)', '')) < 2 * length('COALESCE(sa.is_active, true)') THEN
+    RAISE EXCEPTION 'TEST FAIL: team membership RPC does not reconcile and count legacy nullable-active assignments';
+  END IF;
 END
 $contract$;
 
