@@ -537,6 +537,28 @@ export default function Calendar() {
                 />
               </div>
 
+              {/* Internal participants */}
+              <div>
+                <label className="text-xs text-[var(--av-text)] block mb-2">Participants</label>
+                {staffMembers.length === 0 ? (
+                  <p className="text-xs text-[var(--av-text)]/60">No active staff members are available in this business.</p>
+                ) : (
+                  <div className="max-h-36 overflow-y-auto rounded-xl border border-[var(--av-border)] p-2 space-y-1">
+                    {staffMembers.map((person) => (
+                      <label key={person.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-black/[0.04]">
+                        <input
+                          type="checkbox"
+                          checked={attendees.includes(person.id)}
+                          onChange={(event) => setAttendees((current) => event.target.checked ? [...new Set([...current, person.id])] : current.filter((id) => id !== person.id))}
+                        />
+                        <span>{person.full_name || person.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <p className="text-xs text-[var(--av-text)]/60 mt-1">Participants are saved with the event in this business.</p>
+              </div>
+
               {/* Description */}
               <div>
                 <label className="text-xs text-[var(--av-text)] block mb-1">Description</label>
