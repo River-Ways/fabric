@@ -206,7 +206,7 @@ export default function Calendar() {
       showToast('Choose a valid date and an end time after the start time.', 'error')
       return
     }
-    const attendeeRecords = staffMembers.filter(person => attendees.includes(person.id)).map(person => ({ staff_id: person.id, name: person.full_name || person.name, email: null, status: 'pending' }))
+    const attendeeRecords = staffMembers.filter(person => attendees.includes(person.id)).map(person => ({ staff_id: person.id, name: person.full_name || person.name || 'Team member', email: null, status: 'pending' }))
 
     if (editingEvent) {
       // Update
@@ -561,7 +561,7 @@ export default function Calendar() {
                           checked={attendees.includes(person.id)}
                           onChange={(event) => setAttendees((current) => event.target.checked ? [...new Set([...current, person.id])] : current.filter((id) => id !== person.id))}
                         />
-                        <span>{person.full_name || person.name}</span>
+                        <span>{person.full_name || person.name || 'Team member'}</span>
                       </label>
                     ))}
                   </div>
