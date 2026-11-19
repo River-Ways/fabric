@@ -105,18 +105,32 @@ BEGIN
       CONTINUE;
     END IF;
 
-    PERFORM public.send_notification(
-      v_user_id,
+    -- Include both tenant and recipient identities. The notification
+    -- recipient guard requires business_id, staff_id and user_id to agree.
+    INSERT INTO public.notifications (
+      business_id, staff_id, user_id, type, title, body, message,
+      category, channel, data, priority
+    )
+    SELECT
+      v_business_id,
+      s.id,
+      s.user_id,
       'mention',
       'You were mentioned in a message',
       'You were mentioned in a channel message.',
+      'You were mentioned in a channel message.',
+      'social',
+      'in_app',
       jsonb_build_object(
         'message_id', NEW.id,
         'channel_id', NEW.channel_id,
         'business_id', v_business_id
       ),
       'normal'
-    );
+    FROM public.staff AS s
+    WHERE s.user_id = v_user_id
+      AND s.business_id = v_business_id
+      AND s.is_active = true;
   END LOOP;
 
   RETURN NEW;
