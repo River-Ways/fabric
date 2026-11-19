@@ -39,4 +39,14 @@ describe('password security / HIBP k-anonymity contract', () => {
       unavailable: true,
     })
   })
+  it('fails closed when Web Crypto is unavailable', async () => {
+    vi.stubGlobal('crypto', {})
+
+    await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
+  })
+
 })
