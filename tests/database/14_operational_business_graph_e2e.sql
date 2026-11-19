@@ -846,6 +846,15 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL meetings: guest token validator is not visibility scoped';
   END IF;
 
+  SELECT pg_get_functiondef('public.set_meeting_visibility(uuid,text)'::regprocedure) INTO v_txt;
+  IF position('V_HOST_STAFF_ID' IN upper(v_txt)) = 0
+     OR position('ONLY THE MEETING HOST CAN CHANGE VISIBILITY' IN upper(v_txt)) = 0
+     OR position('BUSINESS' IN upper(v_txt)) = 0
+     OR position('PARTICIPANTS' IN upper(v_txt)) = 0
+     OR position('PRIVATE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: visibility update RPC is not host-only or mode constrained';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
