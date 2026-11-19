@@ -11,6 +11,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
 import { useToast } from '../components/Toast'
 import { ClaimTag, ClaimNote } from '../components/Evidence'
+import { fetchBusinessEvents, type BusinessEvent } from '../lib/businessOS'
 import {
   Brain, Plus, Search, Loader2, BookOpen, Sparkles, X, Lightbulb,
 } from 'lucide-react'
@@ -22,6 +23,7 @@ export default function OrganizationalMemory() {
   const { showToast } = useToast()
   const [items, setItems] = useState<any[]>([])
   const [decisions, setDecisions] = useState<any[]>([])
+  const [events, setEvents] = useState<BusinessEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -31,12 +33,18 @@ export default function OrganizationalMemory() {
   async function load() {
     if (!bid) return
     setLoading(true)
-    const [m, d] = await Promise.allSettled([
-      supabase.from('organizational_memory').select('*').eq('status','active').order('updated_at', { ascending: false }).limit(50),
+    const [m, d, e] = await Promise.allSettled([
+      supabase.from('organizational_memory').select('*').eq('business_id', bid).eq('status','active').order('updated_at', { ascending: false }).limit(50),
       supabase.from('decisions').select('id,title,summary:context,actual_outcome,decided_at,status').eq('business_id',bid).order('decided_at', { ascending: false }).limit(20),
+      fetchBusinessEvents(bid, 10),
     ])
-    const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
-    setItems(pick(m)); setDecisions(pick(d)); setLoading(false)
+    const memoryError = m.status === 'fulfilled' ? m.value.error : m.reason
+    const decisionError = d.status === 'fulfilled' ? d.value.error : d.reason
+    if (memoryError || decisionError || e.status === 'rejected') showToast('Some business history could not be loaded.', 'error')
+    setItems(m.status === 'fulfilled' && !m.value.error ? (m.value.data || []) : [])
+    setDecisions(d.status === 'fulfilled' && !d.value.error ? (d.value.data || []) : [])
+    setEvents(e.status === 'fulfilled' ? e.value : [])
+    setLoading(false)
   }
 
   const filtered = q.trim()
@@ -73,7 +81,7 @@ export default function OrganizationalMemory() {
           <div className="space-y-2 mb-6">
             {filtered.length === 0 ? (
               <ClaimNote>No lessons recorded yet. Record the first one — what did the business learn from the last decision?</ClaimNote>
-            ) : filtered.map(m => <MemoryCard key={m.id} mem={m} onAction={load} showToast={showToast} />)}
+            ) : filtered.map(m => <MemoryCard key={m.id} mem={m} businessId={bid} onAction={load} showToast={showToast} />)}
           </div>
 
           <div className="av-card-base av-visual-card av-visual-card--relationship p-5">
@@ -99,6 +107,11 @@ export default function OrganizationalMemory() {
             )}
           </div>
 
+          <div className="av-card-base av-visual-card av-visual-card--relationship p-5 mt-4">
+            <h2 className="font-semibold text-[var(--av-text)] flex items-center gap-2 mb-3"><BookOpen size={18} /> Recent business history <ClaimTag type="FACT" /></h2>
+            {events.length === 0 ? <p className="text-sm text-[var(--av-text-muted)]">No business events are available for this workspace yet.</p> : <div className="space-y-2">{events.map(event => <div key={event.id} className="flex items-start justify-between gap-3 border-t border-[var(--av-border)] pt-2 first:border-0 first:pt-0"><div><p className="text-sm font-medium text-[var(--av-text)]">{event.event_type.replace(/([A-Z])/g, ' $1').trim()}</p><p className="text-xs text-[var(--av-text-muted)]">{event.entity_type || 'Business'} · {event.source || 'recorded'}</p></div><span className="text-[11px] text-[var(--av-text-muted)]">{formatDate(new Date(event.occurred_at))}</span></div>)}</div>}
+          </div>
+
           <div className="mt-4">
             <ClaimNote tone="info">
               Memory entries are <b>inferences</b> — lessons drawn from experience, not facts. Each carries a confidence so you can weigh how much to trust it.
@@ -112,13 +125,13 @@ export default function OrganizationalMemory() {
   )
 }
 
-function MemoryCard({ mem, onAction, showToast }: any) {
+function MemoryCard({ mem, businessId, onAction, showToast }: any) {
   const [applying, setApplying] = useState(false)
   async function markApplied() {
     setApplying(true)
     const { error } = await supabase.from('organizational_memory').update({
       times_applied: (mem.times_applied || 0) + 1, last_applied_at: new Date().toISOString(),
-    }).eq('id', mem.id)
+    }).eq('id', mem.id).eq('business_id', businessId)
     setApplying(false)
     if (error) { showToast('Could not update', 'error'); return }
     showToast('Marked as applied', 'success'); onAction()
