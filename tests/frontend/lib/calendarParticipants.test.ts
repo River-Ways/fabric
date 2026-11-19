@@ -12,6 +12,7 @@ describe('Calendar meeting participants', () => {
 
   it('lets organizers select internal staff participants', () => {
     expect(calendar).toContain('checked={attendees.includes(person.id)}')
+    expect(calendar).toContain("person.full_name || person.name || 'Team member'")
     expect(calendar).toContain('setAttendees((current)')
   })
 
