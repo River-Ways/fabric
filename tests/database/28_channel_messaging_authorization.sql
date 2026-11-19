@@ -445,6 +445,28 @@ SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 
 RESET ROLE;
 
+-- TEST GROUP 18: moderator attachment cleanup is scoped to the business and channel.
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_denied(
+  'DELETE FROM public.message_attachments WHERE message_id = ''e0000000-0000-0000-0000-000000000015''',
+  'A non-uploader staff member cannot delete another member attachment');
+
+RESET ROLE;
+UPDATE public.staff SET role = 'manager'
+ WHERE id = 'aa000000-0000-0000-0000-000000000004';
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'DELETE FROM public.message_attachments WHERE message_id = ''e0000000-0000-0000-0000-000000000015''',
+  'A channel manager can clean up an attachment during message deletion');
+
+RESET ROLE;
+UPDATE public.staff SET role = 'staff'
+ WHERE id = 'aa000000-0000-0000-0000-000000000004';
+
 -- TEST GROUP 17: offboarding revokes channel, search, pin and attachment access.
 RESET ROLE;
 UPDATE public.staff SET is_active = false, active = false
