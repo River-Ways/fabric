@@ -62,6 +62,7 @@ BEGIN
       FROM public.staff AS s
      WHERE s.business_id = NEW.business_id
        AND s.is_active = true
+       AND s.user_id IS NOT NULL
     ON CONFLICT (channel_id, staff_id) DO NOTHING;
   END IF;
 
