@@ -91,6 +91,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
   const [reliability, setReliability] = useState<AutomationReliability | null>(null)
   const [reliabilityUnavailable, setReliabilityUnavailable] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
   const [showBuilder, setShowBuilder] = useState(false)
   const [selectedAutomation, setSelectedAutomation] = useState<Automation | null>(null)
   const [showRuns, setShowRuns] = useState(false)
@@ -120,10 +121,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
       setReliability(null)
       setReliabilityUnavailable(false)
       setActiveStaffId(null)
+      setLoadedBusinessId(null)
       setLoading(false)
       return
     }
     setLoading(true)
+    setLoadedBusinessId(null)
+    setShowRuns(false)
+    setSelectedAutomation(null)
     setAutomations([])
     setRuns([])
     setActiveStaffId(null)
@@ -157,7 +162,10 @@ const [automations, setAutomations] = useState<Automation[]>([])
       setReliabilityUnavailable(true)
       setActiveStaffId(null)
     }
-    if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
+    if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) {
+      setLoadedBusinessId(requestedBusinessId)
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -241,6 +249,10 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   
   
+
+  const businessDataReady = loadedBusinessId === businessId
+  const isLoading = loading || !businessDataReady
+  const visibleAutomations = businessDataReady ? automations : []
 
   const getRecentRunsForAutomation = (autoId: string) => {
     return runs.filter((r) => r.automation_id === autoId).slice(0, 5)
@@ -376,7 +388,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
             <span className="text-xs text-black uppercase tracking-wide">Active</span>
           </div>
           <p className="text-2xl font-bold text-black">
-            {automations.filter((a) => a.enabled).length}
+            {visibleAutomations.filter((a) => a.enabled).length}
           </p>
         </div>
         <div className="bg-white rounded-2xl  p-4">
@@ -385,7 +397,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
             <span className="text-xs text-black uppercase tracking-wide">Total runs</span>
           </div>
           <p className="text-2xl font-bold text-black">
-            {automations.reduce((sum, a) => sum + a.run_count, 0)}
+            {visibleAutomations.reduce((sum, a) => sum + a.run_count, 0)}
           </p>
         </div>
         <div className="bg-white rounded-2xl  p-4">
@@ -394,8 +406,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
             <span className="text-xs text-black uppercase tracking-wide">Last run</span>
           </div>
           <p className="text-sm font-medium text-black">
-            {automations.filter((a) => a.last_run_at).length > 0
-              ? formatDate(new Date(Math.max(...automations.filter((a) => a.last_run_at).map((a) => new Date(a.last_run_at!).getTime()))))
+            {visibleAutomations.filter((a) => a.last_run_at).length > 0
+              ? formatDate(new Date(Math.max(...visibleAutomations.filter((a) => a.last_run_at).map((a) => new Date(a.last_run_at!).getTime()))))
               : 'Never'}
           </p>
         </div>
@@ -404,7 +416,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
       <AutomationReliabilityPanel health={reliability} unavailable={reliabilityUnavailable} />
 
       {/* Automations List */}
-      {loading ? (
+      {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="bg-white rounded-2xl  p-4 animate-pulse">
@@ -413,7 +425,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
             </div>
           ))}
         </div>
-      ) : automations.length === 0 ? (
+      ) : visibleAutomations.length === 0 ? (
         <div className="bg-white rounded-2xl  p-12 text-center">
           <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center text-white text-2xl mx-auto mb-4">
             🤖
@@ -432,7 +444,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         </div>
       ) : (
         <div className="space-y-3">
-          {automations.map((auto) => {
+          {visibleAutomations.map((auto) => {
             const trigger = TRIGGERS.find((t) => t.type === auto.trigger_type)
             const action = ACTIONS.find((a) => a.type === auto.action_type)
             
