@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 251
+    "triggers": 252
   },
   "triggers": [
     {
@@ -687,6 +687,11 @@
       "defined_in": "20261119170000_message_mentions.sql",
       "table": "messages",
       "trigger": "trg_sanitize_message_mentions"
+    },
+    {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "table": "channels",
+      "trigger": "trg_auto_join_announcement_channel"
     },
     {
       "defined_in": "086_metric_registry_and_engine.sql",
