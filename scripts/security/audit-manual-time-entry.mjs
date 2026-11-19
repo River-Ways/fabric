@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const migration = readFileSync('supabase/migrations/20261119221500_harden_manual_time_entry_identity.sql', 'utf8')
 const test = readFileSync('tests/database/49_manual_time_entry_identity.sql', 'utf8')
+const ui = readFileSync('src/pages/TimeTracking.tsx', 'utf8')
 const failures = []
 if (!/auth\.uid\(\) IS NULL/.test(migration)) failures.push('manual time entry must require an authenticated caller')
 if (!/FROM public\.get_current_staff\(\)/.test(migration)) failures.push('manual time entry must resolve an active membership')
