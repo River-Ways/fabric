@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, getAvenizeAuthRedirect } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
@@ -189,7 +189,7 @@ export default function Login() {
         email: identifier,
         options: {
           shouldCreateUser: false,
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: getAvenizeAuthRedirect(),
         },
       })
       if (linkError) {
