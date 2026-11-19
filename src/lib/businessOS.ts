@@ -1888,14 +1888,14 @@ export async function fetchMeetingParticipants(meetingId: string): Promise<Meeti
   try {
     const { data, error } = await supabase
       .from('meeting_participants')
-      .select('*')
+      .select('id,meeting_id,staff_id,guest_name,guest_email,role,status,invited_at,joined_at,left_at,total_seconds')
       .eq('meeting_id', meetingId)
       .order('joined_at', { ascending: true, nullsFirst: false })
     if (error) {
       console.warn('[meetings] fetch participants failed:', error.message)
       return []
     }
-    return (data as MeetingParticipant[]) ?? []
+    return ((data ?? []).map(row => ({ ...row, guest_token: null })) as MeetingParticipant[])
   } catch (e) {
     console.warn('[meetings] fetch participants error:', e)
     return []
@@ -1986,12 +1986,10 @@ export async function inviteMeetingParticipant(
   staffId: string
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
-      .from('meeting_participants')
-      .upsert(
-        { meeting_id: meetingId, staff_id: staffId, role: 'participant', status: 'invited' },
-        { onConflict: 'meeting_id,staff_id' }
-      )
+    const { error } = await supabase.rpc('invite_meeting_participant', {
+      p_meeting_id: meetingId,
+      p_staff_id: staffId,
+    })
     if (error) {
       console.warn('[meetings] invite participant failed:', error.message)
       return false
