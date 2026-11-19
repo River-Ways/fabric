@@ -119,9 +119,9 @@ BEGIN
   ORDER BY ms.created_at DESC
   LIMIT 1;
 
-  v_report_data := jsonb_build_object(
+  SELECT jsonb_build_object(
     'meeting', jsonb_build_object(
-      'id', p_meeting_id,
+      'id', m.id,
       'title', m.title,
       'date', m.date,
       'start_time', m.start_time,
@@ -133,6 +133,7 @@ BEGIN
     'generated_at', NOW(),
     'generated_by', v_staff.id
   )
+  INTO v_report_data
   FROM public.meetings m
   WHERE m.id = p_meeting_id;
 
