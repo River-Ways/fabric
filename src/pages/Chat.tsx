@@ -63,6 +63,7 @@ export default function Chat() {
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
+  const [onlineStaffIds, setOnlineStaffIds] = useState<string[]>([])
   const [uploadingAttachment, setUploadingAttachment] = useState(false)
   const attachmentInputRef = useRef<HTMLInputElement>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
