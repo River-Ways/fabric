@@ -95,6 +95,12 @@ const OCR_ASSETS = [
 ]
 for (const asset of OCR_ASSETS) await requireFile(asset)
 
+const PUBLIC_INTERACTION_ASSETS = [
+  'dist/marketing/homepage.js',
+  'dist/pricing/pricing.js',
+]
+for (const asset of PUBLIC_INTERACTION_ASSETS) await requireFile(asset)
+
 // --- 4. Social preview metadata -------------------------------------------
 // These pages are hand-authored, so a page can ship with a correct title and
 // canonical URL yet no social preview at all — which is what had happened to
@@ -187,5 +193,6 @@ if (failures.length > 0) {
 console.log(
   `\nCloudflare deployment artifact check passed (${passes.length} checks: entry document, ` +
     `${STATIC_MARKETING_PAGES.length} marketing routes, ${OCR_ASSETS.length} OCR runtime assets, ` +
+    `${PUBLIC_INTERACTION_ASSETS.length} public interaction assets, ` +
     `crawl surface, social preview, bundle configuration).`
 )
