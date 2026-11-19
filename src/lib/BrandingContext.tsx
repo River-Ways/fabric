@@ -199,17 +199,66 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     saveTimeoutRef.current = setTimeout(() => { void saveBranding() }, 500)
   }, [saveBranding])
   const uploadLogo = useCallback(async (file: File, type: 'logo' | 'logo_dark' | 'favicon'): Promise<string | null> => {
-    if (!businessIdRef.current) return null
+    const targetBusinessId = businessIdRef.current
+    if (!targetBusinessId) return null
     const rules = type === 'favicon' ? { maxBytes: 1 * 1024 * 1024, mimes: new Set(['image/png','image/x-icon','image/vnd.microsoft.icon']) } : { maxBytes: 5 * 1024 * 1024, mimes: new Set(['image/png','image/jpeg','image/webp']) }
-    if (file.size <= 0 || file.size > rules.maxBytes || !rules.mimes.has(file.type)) { setError(type === 'favicon' ? 'Favicon must be a supported image under 1 MB.' : 'Logo must be PNG, JPEG or WebP under 5 MB.'); return null }
+    if (file.size <= 0 || file.size > rules.maxBytes || !rules.mimes.has(file.type)) {
+      setError(type === 'favicon' ? 'Favicon must be a supported image under 1 MB.' : 'Logo must be PNG, JPEG or WebP under 5 MB.')
+      return null
+    }
+    const assetName = type === 'logo' ? 'Primary logo' : type === 'logo_dark' ? 'Dark logo' : 'Favicon'
     try {
       const ext = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/webp' ? 'webp' : file.type.includes('icon') ? 'ico' : 'png'
-      const fileName = `${businessIdRef.current}/${type}/${crypto.randomUUID()}.${ext}`
-      const { error } = await supabase.storage.from('brand-assets').upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: file.type })
-      if (error) { console.error('Error uploading logo:', error); return null }
-      const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName); const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const; await updateBranding({ [fieldMap[type]]: urlData.publicUrl }); return urlData.publicUrl
-    } catch (err) { console.error('Error uploading logo:', err); return null }
-  }, [updateBranding])
+      const fileName = `${targetBusinessId}/${type}/${crypto.randomUUID()}.${ext}`
+      const { error: uploadError } = await supabase.storage.from('brand-assets').upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: file.type })
+      if (uploadError) { console.error('Error uploading logo:', uploadError); return null }
+
+      const { data: previous } = await supabase.from('brand_assets')
+        .select('id, version')
+        .eq('business_id', targetBusinessId)
+        .eq('name', assetName)
+        .eq('asset_type', 'logo')
+        .order('version', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      const { data: urlData } = supabase.storage.from('brand-assets').getPublicUrl(fileName)
+      const publicUrl = urlData.publicUrl
+      const { error: assetError } = await supabase.from('brand_assets').insert({
+        business_id: targetBusinessId,
+        name: assetName,
+        asset_type: 'logo',
+        file_url: publicUrl,
+        storage_path: fileName,
+        file_size: file.size,
+        mime_type: file.type,
+        description: 'Uploaded from Brand Hub appearance settings',
+        tags: [type],
+        version: (previous?.version || 0) + 1,
+        previous_version_id: previous?.id || null,
+        is_primary: type === 'logo',
+        approval_status: 'draft',
+        license_status: 'unknown',
+      })
+      if (assetError) {
+        await supabase.storage.from('brand-assets').remove([fileName])
+        console.error('Error recording brand asset:', assetError)
+        return null
+      }
+
+      const fieldMap = { logo: 'logo_url', logo_dark: 'logo_dark_url', favicon: 'favicon_url' } as const
+      await updateBranding({ [fieldMap[type]]: publicUrl })
+      const saved = await saveBranding()
+      if (!saved) {
+        await supabase.from('brand_assets').delete().eq('business_id', targetBusinessId).eq('file_url', publicUrl)
+        await supabase.storage.from('brand-assets').remove([fileName])
+        return null
+      }
+      return publicUrl
+    } catch (err) {
+      console.error('Error uploading logo:', err)
+      return null
+    }
+  }, [updateBranding, saveBranding])
   const resetBranding = useCallback(async () => {
     const targetBusinessId = businessIdRef.current
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
