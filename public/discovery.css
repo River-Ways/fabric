@@ -451,7 +451,7 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 }
 
 
-/* Avenize v4 static marketing surface: Obsidian + Electric Lime, neutral-first. */
+/* Avenize v5 static marketing surface: Obsidian + Electric Lime, neutral-first. */
 .avenize-home {
   --ink: #08070C;
   --muted: #68716C;
@@ -718,4 +718,159 @@ body:not(.avenize-home) .pricing-card a { background: #C9FA00; color: #08070C; }
 body:not(.avenize-home) .pricing-card { background: #FFFFFF; border-color: #E2E3DB; }
 @media (prefers-reduced-motion: reduce) {
   .avenize-home *, .avenize-home *::before, .avenize-home *::after { transition: none !important; animation: none !important; }
+}
+
+
+/* Public marketing light/dark parity follows the visitor's system preference. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --av-static-ink: #F5F5F0;
+    --av-static-muted: #A7A79F;
+    --av-static-line: #354044;
+    --av-static-paper: #08070C;
+    --av-static-soft: #1B1920;
+    --av-static-accent: #C9FA00;
+  }
+  body.avenize-home,
+  body:has(> .site-header) {
+    background: #08070C;
+    color: #F5F5F0;
+  }
+  .avenize-home .home-nav,
+  body:has(> .site-header) .site-header {
+    background: rgba(8,7,12,.96);
+    border-color: #354044;
+  }
+  .avenize-home .home-nav .brand,
+  body:has(> .site-header) .site-header .brand {
+    color: #F5F5F0;
+  }
+  .avenize-home .home-brand small { color: #A7A79F; }
+  .avenize-home .home-nav .navlinks a:not(.button),
+  body:has(> .site-header) .site-navlinks a:not(.button) {
+    color: #D2D9D2;
+  }
+  .avenize-home .home-hero {
+    background:
+      radial-gradient(ellipse at 78% 24%, rgba(201,250,0,.10), transparent 38%),
+      linear-gradient(180deg, #08070C, #0D0B12);
+  }
+  .avenize-home .home-hero h1,
+  .avenize-home .home-connection h2,
+  .avenize-home .home-modules h2,
+  .avenize-home .home-roles h2,
+  .avenize-home .home-final h2 {
+    color: #F5F5F0;
+  }
+  .avenize-home .home-hero h1 span,
+  .avenize-home .home-intro h2 span,
+  .avenize-home .section-heading h2 span,
+  .avenize-home .home-roles h2 span,
+  .avenize-home .final-panel h2 span {
+    color: #A7A79F;
+  }
+  .avenize-home .hero-lead,
+  .avenize-home .home-hero .hero-reassurance,
+  .avenize-home .section-heading p,
+  .avenize-home .home-footer small {
+    color: #A7A79F;
+  }
+  .avenize-home .home-product,
+  .avenize-home .home-module,
+  .avenize-home .relationship-insight {
+    background: #1B1920;
+    border-color: #354044;
+    color: #F5F5F0;
+  }
+  .avenize-home .home-connection,
+  .avenize-home .home-modules,
+  .avenize-home .home-footer {
+    background: #0D0B12;
+    border-color: #354044;
+    color: #F5F5F0;
+  }
+  .avenize-home .home-roles,
+  .avenize-home .home-final .final-panel {
+    background: #08070C;
+    color: #F5F5F0;
+    border-color: #354044;
+  }
+  .avenize-home .home-roles .role-stack,
+  .avenize-home .home-roles .role-stack article {
+    border-color: #354044;
+    color: #F5F5F0;
+  }
+  .avenize-home .home-nav-toggle {
+    background: #1B1920;
+    border-color: #354044;
+    color: #F5F5F0;
+  }
+  .avenize-home .home-nav .navlinks.is-open {
+    background: #1B1920;
+    border-color: #354044;
+    box-shadow: 0 16px 38px rgba(0,0,0,.38);
+  }
+  .avenize-home .home-nav .navlinks a:hover { background: #25232A; }
+  .avenize-home .home-secondary {
+    background: #1B1920 !important;
+    border-color: #354044 !important;
+    color: #F5F5F0 !important;
+  }
+  body:has(> .site-header) main.hero h1,
+  body:has(> .site-header) main.hero h2 {
+    color: #F5F5F0;
+  }
+  body:has(> .site-header) main.hero > p:not(.eyebrow),
+  body:has(> .site-header) .eyebrow,
+  body:has(> .site-header) .site-footer small {
+    color: #A7A79F;
+  }
+  body:has(> .site-header) .card,
+  body:has(> .site-header) .panel {
+    background: #1B1920;
+    border-color: #354044;
+    color: #F5F5F0;
+    box-shadow: none;
+  }
+  body:has(> .site-header) .card a { color: #F5F5F0; }
+  body:has(> .site-header) .site-footer {
+    background: #1B1920;
+    border-color: #354044;
+    color: #A7A79F;
+  }
+  body:has(> .site-header) .site-footer nav a { color: #D2D9D2; }
+  body:has(> .site-header) .pricing-controls {
+    background: #1B1920;
+    border-color: #354044;
+  }
+  body:has(> .site-header) .pricing-choice {
+    background: #25232A;
+    border-color: #354044;
+    color: #F5F5F0;
+  }
+  body:has(> .site-header) .pricing-choice[aria-pressed="true"] {
+    background: #C9FA00;
+    border-color: #C9FA00;
+    color: #08070C;
+  }
+  body:has(> .site-header) .pricing-choice-group legend,
+  body:has(> .site-header) .pricing-value span,
+  body:has(> .site-header) .pricing-note {
+    color: #A7A79F;
+  }
+  body:has(> .site-header) .pricing-value strong,
+  body:has(> .site-header) .pricing-billed {
+    color: #F5F5F0;
+  }
+  body:has(> .site-header) .pricing-card a,
+  body:has(> .site-header) .site-header .button {
+    background: #C9FA00;
+    border-color: #C9FA00;
+    color: #08070C;
+  }
+  body:has(> .site-header) :is(a,button,summary):focus-visible,
+  .avenize-home :is(a,button,summary):focus-visible {
+    outline-color: #C9FA00;
+  }
 }
