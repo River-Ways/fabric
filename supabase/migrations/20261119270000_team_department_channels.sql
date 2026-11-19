@@ -340,6 +340,13 @@ AS $function$
 DECLARE
   v_scope record;
 BEGIN
+  DELETE FROM public.channel_members cm
+   USING public.channels c
+   WHERE c.id = cm.channel_id
+     AND cm.staff_id = NEW.id
+     AND c.scope_type IS NOT NULL
+     AND c.business_id IS DISTINCT FROM NEW.business_id;
+
   FOR v_scope IN
     SELECT DISTINCT scope_type, scope_id
       FROM (
