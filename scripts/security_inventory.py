@@ -9,11 +9,11 @@ Outputs:
 Definitions:
   - SECURITY DEFINER is detected in the function OPTION TAIL (after the body):
       AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path ...
-  - GUARDED: the body references the caller's identity/tenant membership
-    (get_current_staff / auth.uid() / is_platform_admin / raw staff check /
-    a *_id = auth.uid() comparison / token-based public access by design).
-  - Public/token-gated helpers (signing, invites, rate limits, api verify,
-    SSO options) are an intentional exception class, tagged PUBLIC_BY_DESIGN.
+  - GUARDED: the body contains a caller membership helper, platform-admin
+    check, or an explicit caller-identity comparison.
+  - Token-only public helpers are exceptions only when their exact RPC name is
+    listed in PUBLIC_BY_DESIGN. Generic token text and arbitrary staff reads
+    do not establish authorization.
 """
 import re
 import glob
