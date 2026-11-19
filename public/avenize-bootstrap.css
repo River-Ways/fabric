@@ -4,7 +4,7 @@ body { margin: 0; font-family: 'Hanken Grotesk Variable', ui-sans-serif, system-
 @media (max-width: 640px) { #avenize-download-link { right: 14px; bottom: 14px; } }
 
 
-/* First-arrival identity moment: static by default, animated only once per tab. */
+/* First-arrival identity moment: static by default, animated only for a first-time visitor. */
 html, body { min-height: 100%; }
 .av-boot-splash {
   min-height: 100svh;
