@@ -28,5 +28,8 @@ BEGIN
      OR position('get_current_staff() cs WHERE cs.business_id = p_business_id' IN v_org_chart) > 0 THEN
     RAISE EXCEPTION 'FAIL: organization chart read excludes organization-level accessible businesses';
   END IF;
+  IF position('COALESCE(s.is_active, s.active, true)' IN v_org_chart) = 0 THEN
+    RAISE EXCEPTION 'FAIL: organization chart hides legacy nullable-active staff';
+  END IF;
 END
 $$;
