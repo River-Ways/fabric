@@ -47,6 +47,7 @@ client usage: a dead table, not a leak. Confirmed by direct `pg_class` read.
 - Channel membership: member ↔ removed. Removal behaviour (history access,
   attachment access, search visibility) is **not yet specified**.
 - Channel read receipts use `channel_reads`. `Chat.tsx` writes the caller's read time when a channel loads and when a new realtime message arrives. Migration `20261119160000_channel_read_state_authorization.sql` scopes writes to channels the caller can access. This code and its regression test remain unverified until the database suite runs.
+- Channel @mentions use user IDs. The database removes inactive, cross-business, self, and non-member recipients before it sends alerts. Mention alerts use generic text and do not include private message content. See `20261119170000_message_mentions.sql`; verification remains pending.
 - Instruction acknowledgement is **not modelled**. A delivered message, a read
   message and an acknowledged instruction are three different facts; `channel_reads`
   records read state only.
