@@ -51,6 +51,8 @@ DECLARE
   v_n        INT;
   v_txt      TEXT;
   v_num      NUMERIC;
+  v_rpc_config TEXT[];
+  v_rpc_definition TEXT;
 BEGIN
   ---------------------------------------------------------------------------
   -- LEG 0 -- a clean tenant to run in. Self-contained: no reliance on any
@@ -496,6 +498,28 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   PERFORM public.set_reporting_manager(v_report, v_staff, 'E2E Analyst');
+
+  -- The cycle check must be serialized per business and use a hardened
+  -- SECURITY DEFINER search path. This prevents concurrent moves from
+  -- validating against the same stale hierarchy and committing a cycle.
+  SELECT p.proconfig, pg_get_functiondef(p.oid)
+    INTO v_rpc_config, v_rpc_definition
+  FROM pg_proc p
+  WHERE p.oid = 'public.set_reporting_manager(uuid,uuid,text,text)'::regprocedure;
+  IF NOT ('search_path=pg_catalog, public, pg_temp' = ANY(COALESCE(v_rpc_config, ARRAY[]::text[]))) THEN
+    RAISE EXCEPTION 'E2E FAIL leg13: reporting RPC search_path is not hardened';
+  END IF;
+  IF position('PG_ADVISORY_XACT_LOCK' IN upper(v_rpc_definition)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL leg13: reporting RPC does not serialize hierarchy changes';
+  END IF;
+
+  -- A descendant cannot become the manager of an ancestor.
+  BEGIN
+    PERFORM public.set_reporting_manager(v_staff, v_report, 'Invalid cycle');
+    RAISE EXCEPTION 'E2E FAIL leg13: reporting cycle should be rejected';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('E2E FAIL' IN SQLERRM) > 0 THEN RAISE; END IF;
+  END;
 
   RESET ROLE;
 
