@@ -84,6 +84,8 @@ class CanonicalBrandIdentityTests(unittest.TestCase):
         self.assertIn("#08070C", guide)
         self.assertIn("#C9FA00", guide)
         self.assertIn("#F5F5F0", guide)
+        self.assertIn("Primary dark lockup", guide)
+        self.assertIn("Soft White wordmark", guide)
         self.assertNotIn("The Avenue for Business", guide)
         self.assertNotIn("#111111", guide)
 
