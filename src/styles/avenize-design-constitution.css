@@ -6,12 +6,12 @@
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  --av-brand-navy: #171D20;
-  --av-brand-gold: #C6F36A;
+  --av-brand-navy: #08070C;
+  --av-brand-gold: #C9FA00;
   /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
-  --av-mark-navy: #171D20;
-  --av-mark-blue: #171D20;
-  --av-mark-cyan: #C6F36A;
+  --av-mark-navy: #08070C;
+  --av-mark-blue: #08070C;
+  --av-mark-cyan: #C9FA00;
   --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
   --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
@@ -1700,10 +1700,10 @@ textarea {
   --av-paper: #fbfcfe;
   --av-paper-warm: #f7f9fc;
   --av-line: #e4e8ef;
-  --av-primary: #171D20;
+  --av-primary: #08070C;
   --av-primary-hover: #101416;
-  --av-primary-soft: rgba(23,29,32,.08);
-  --av-primary-subtle: rgba(23,29,32,.04);
+  --av-primary-soft: rgba(8,7,12,.08);
+  --av-primary-subtle: rgba(8,7,12,.04);
   --av-success: #157342;
   --av-warm: #a85a18;
   --av-display-max: 1180px;
