@@ -696,6 +696,32 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL meetings: invitation RPC lacks host and tenant guards';
   END IF;
 
+  -- Recording and transcript material is visible only to meeting
+  -- participants; browser roles cannot write media/transcript metadata.
+  IF has_table_privilege('authenticated', 'public.meeting_media', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_media', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.meeting_media', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.meeting_transcripts', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.transcript_segments', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.meeting_summaries', 'INSERT') THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: browser roles can rewrite meeting media or transcripts';
+  END IF;
+
+  SELECT pg_get_functiondef('public.generate_recording_signed_url(text,integer)'::regprocedure)
+    INTO v_txt;
+  IF position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0
+     OR position('V_STAFF.ROLE NOT IN' IN upper(v_txt)) > 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: recording signed URL is not participant scoped';
+  END IF;
+
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='storage' AND tablename='objects'
+    AND policyname='meeting_recordings_participant_read';
+  IF v_txt IS NULL OR position('MEETING_MEDIA' IN upper(v_txt)) = 0
+     OR position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: storage read policy is not exact-path participant scoped';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
