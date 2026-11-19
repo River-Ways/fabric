@@ -527,13 +527,20 @@ BEGIN
       'revenue_forecast',
       'early_warnings',
       'opportunity_intelligence',
-      'strategic_alignment'
+      'strategic_alignment',
+      'sales_performance_intelligence',
+      'cashflow_forecast_intelligence',
+      'salary_affordability',
+      'compensation_review_recommendation'
     ] LOOP
       v_hard_denied := false;
       BEGIN
-        IF v_rpc = 'revenue_forecast' THEN
+        IF v_rpc IN ('revenue_forecast', 'cashflow_forecast_intelligence') THEN
           EXECUTE format('SELECT public.%I($1, 3)', v_rpc)
             USING 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid;
+        ELSIF v_rpc = 'compensation_review_recommendation' THEN
+          EXECUTE format('SELECT public.%I($1, $2)', v_rpc)
+            USING 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
         ELSE
           EXECUTE format('SELECT public.%I($1)', v_rpc)
             USING 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid;
@@ -543,9 +550,12 @@ BEGIN
         RAISE EXCEPTION 'TEST FAIL: cross-tenant % allowed', v_rpc;
       END IF;
 
-      IF v_rpc = 'revenue_forecast' THEN
+      IF v_rpc IN ('revenue_forecast', 'cashflow_forecast_intelligence') THEN
         EXECUTE format('SELECT public.%I($1, 3)', v_rpc)
           USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
+      ELSIF v_rpc = 'compensation_review_recommendation' THEN
+        EXECUTE format('SELECT public.%I($1, $2)', v_rpc)
+          USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, '11111111-1111-1111-1111-111111111111'::uuid;
       ELSE
         EXECUTE format('SELECT public.%I($1)', v_rpc)
           USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
@@ -559,7 +569,11 @@ BEGIN
      OR has_function_privilege('anon', 'public.revenue_forecast(uuid,integer)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.early_warnings(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.opportunity_intelligence(uuid)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.strategic_alignment(uuid)', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.strategic_alignment(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.sales_performance_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.cashflow_forecast_intelligence(uuid,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.salary_affordability(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.compensation_review_recommendation(uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'TEST FAIL: anon retains execute access to a tenant-scoped intelligence RPC';
   END IF;
 
