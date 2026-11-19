@@ -20,7 +20,9 @@ DECLARE
     'meeting_chat_select_accessible_business',
     'meeting_participants_tenant_binding_insert',
     'meeting_participants_tenant_binding_update',
-    'meeting_participant_events_tenant_binding_insert'
+    'meeting_participant_events_tenant_binding_insert',
+    'meetings_tenant_binding_insert',
+    'meetings_tenant_binding_update'
   ];
 BEGIN
   FOREACH v_name IN ARRAY v_required LOOP
@@ -84,6 +86,24 @@ BEGIN
       AND with_check ILIKE '%meeting_id%'
   ) THEN
     RAISE EXCEPTION 'FAIL: participant event can be attached to another meeting participant';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'meetings'
+      AND policyname = 'meetings_tenant_binding_insert'
+      AND permissive = 'RESTRICTIVE'
+      AND with_check ILIKE '%staff_id%'
+      AND with_check ILIKE '%business_id%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'meetings'
+      AND policyname = 'meetings_tenant_binding_update'
+      AND permissive = 'RESTRICTIVE'
+      AND with_check ILIKE '%staff_id%'
+      AND with_check ILIKE '%business_id%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: meeting host identity is not restrictively bound to its business';
   END IF;
 
   -- Creating a meeting still requires a real staff identity in that business.
