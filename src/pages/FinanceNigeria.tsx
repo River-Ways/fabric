@@ -4,7 +4,7 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 // Naira (₦), VAT, WHT, Multi-bank, Nigerian payment methods
 // ============================================
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
@@ -102,6 +102,19 @@ export default function FinanceNigeria() {
   const [payments, setPayments] = useState<Payment[]>([])
   const [invoiceContacts, setInvoiceContacts] = useState<InvoiceContact[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
+  const businessId = staff?.business_id
+  const businessIdRef = useRef(businessId)
+  const loadGenerationRef = useRef(0)
+  useLayoutEffect(() => {
+    businessIdRef.current = businessId
+    loadGenerationRef.current += 1
+    setInvoices([])
+    setPayments([])
+    setInvoiceContacts([])
+    setLoadedBusinessId(null)
+    setLoading(true)
+  }, [businessId])
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all')
   const [showNewInvoice, setShowNewInvoice] = useState(false)
@@ -133,14 +146,21 @@ export default function FinanceNigeria() {
   })
 
   const loadFinance = useCallback(async () => {
-    if (!staff?.business_id) return
-    
+    const requestedBusinessId = businessId
+    const generation = ++loadGenerationRef.current
+    if (!requestedBusinessId) {
+      setInvoices([]); setPayments([]); setInvoiceContacts([])
+      setLoadedBusinessId(null); setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadedBusinessId(null)
+    setInvoices([]); setPayments([]); setInvoiceContacts([])
     try {
       const { data: invData, error: invError } = await supabase
         .from('invoices')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', requestedBusinessId)
         .order('created_at', { ascending: false })
 
       const { data: contactData, error: contactError } = await supabase
@@ -160,17 +180,21 @@ export default function FinanceNigeria() {
       if (invError) throw invError
       if (payError) throw payError
       if (contactError) throw contactError
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
 
       setInvoices((invData as Invoice[]) ?? [])
       setPayments((payData as Payment[]) ?? [])
       setInvoiceContacts((contactData as InvoiceContact[]) ?? [])
+      setLoadedBusinessId(requestedBusinessId)
     } catch (err) {
-      console.error('Failed to load finance:', err)
-      showToast('Failed to load finance data', 'error')
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) {
+        console.error('Failed to load finance:', err)
+        showToast('Failed to load finance data', 'error')
+      }
     } finally {
-      setLoading(false)
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
     }
-  }, [staff?.business_id, showToast])
+  }, [businessId, showToast])
 
   useEffect(() => {
     loadFinance()
@@ -426,7 +450,7 @@ export default function FinanceNigeria() {
 
       {/* Invoices List */}
       {activeTab === 'invoices' && (
-        loading ? (
+        loading || loadedBusinessId !== businessId ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="bg-white rounded-xl border border-black/[0.06] p-4 animate-pulse">
