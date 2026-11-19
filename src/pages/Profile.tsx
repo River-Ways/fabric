@@ -8,7 +8,6 @@ import { roleLabel } from '../lib/roleHomeConfig'
 import { deriveFunction, functionLabel, deriveSeniority, seniorityLabel } from '../lib/functionHome'
 import { useAvenizeDialog } from '../components/AvenizeDialog'
 import { AlertTriangle, Briefcase, Camera, Check, Loader2, Shield, Trash2, X } from 'lucide-react'
-import { checkPasswordCompromised, passwordSecurityMessage } from '../lib/passwordSecurity'
 import { resolvePasswordIdentityState, type PasswordIdentityState } from '../lib/passwordIdentity'
 
 export default function Profile() {
@@ -201,14 +200,6 @@ export default function Profile() {
     }
 
     setSecurityLoading(true)
-    const passwordCheck = await checkPasswordCompromised(newPassword)
-    const passwordSecurityError = passwordSecurityMessage(passwordCheck)
-    if (passwordSecurityError) {
-      setError(passwordSecurityError)
-      setSecurityLoading(false)
-      return
-    }
-
     const { error: updateError } = passwordIdentityState === 'password'
       ? await supabase.auth.updateUser({
           password: newPassword,
