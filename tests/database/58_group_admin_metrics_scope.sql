@@ -1,0 +1,18 @@
+-- The final metrics RPC definition must use the canonical business-access
+-- helper. Earlier definitions are superseded by zzz closure migrations.
+DO $$
+DECLARE
+  v_metrics TEXT := pg_get_functiondef('public.current_metrics(uuid)'::regprocedure);
+  v_diagnose TEXT := pg_get_functiondef('public.diagnose_business(uuid)'::regprocedure);
+BEGIN
+  IF position('public.is_business_member(p_business_id)' IN v_metrics) = 0 THEN
+    RAISE EXCEPTION 'FAIL: final current_metrics definition excludes organization-level business access';
+  END IF;
+  IF position('public.is_business_member(p_business_id)' IN v_diagnose) = 0 THEN
+    RAISE EXCEPTION 'FAIL: diagnose_business does not use canonical business authorization';
+  END IF;
+  IF position('get_current_staff() cs WHERE cs.business_id = p_business_id' IN v_metrics) > 0 THEN
+    RAISE EXCEPTION 'FAIL: current_metrics retains the direct-staff-only tenant guard';
+  END IF;
+END
+$$;
