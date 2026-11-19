@@ -28,6 +28,7 @@
     "mobile:ios": "npx cap open ios",
     "mobile:doctor": "npx cap doctor",
     "godmode:authorize": "node scripts/godmode-authorize-action.mjs",
+    "godmode:run-checks": "node scripts/godmode-task-executor.mjs",
     "avenize:control-plane": "python3 scripts/avenize_control_plane.py",
     "avenize:security-audit": "python3 scripts/security_launch_audit.py",
     "avenize:brand:check": "python3 scripts/check_brand_constitution.py",
