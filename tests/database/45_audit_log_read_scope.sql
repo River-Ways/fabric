@@ -85,6 +85,12 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
+-- There must be exactly one SELECT policy. PostgreSQL combines permissive
+-- policies with OR, so one broad legacy policy would reopen the data exposure.
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM pg_policies WHERE schemaname = ''public'' AND tablename = ''audit_logs'' AND cmd = ''SELECT''',
+  ARRAY['1'], 'audit_logs has exactly one SELECT policy after lockdown');
+
 -- The read and write grants are part of the security boundary.
 SELECT tests.assert_results_eq(
   'SELECT has_table_privilege(''authenticated'', ''public.audit_logs'', ''INSERT'')',
