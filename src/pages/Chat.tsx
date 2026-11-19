@@ -321,6 +321,26 @@ export default function Chat() {
     }
   }, [selectedChannel?.id, focusedMessageId, markChannelRead])
 
+  // Presence uses a private topic. Only current members of this channel can join.
+  useEffect(() => {
+    if (!selectedChannel?.id || !staff?.id) { setOnlineStaffIds([]); return }
+    const presenceChannel = supabase.channel('chat-presence:' + selectedChannel.id, {
+      config: { private: true, presence: { key: staff.id } },
+    })
+    presenceChannel.on('presence', { event: 'sync' }, () => {
+      const presence = presenceChannel.presenceState()
+      const ids = Object.values(presence).flat().map((entry: any) => entry.staff_id).filter((id: unknown): id is string => typeof id === 'string')
+      setOnlineStaffIds([...new Set(ids)])
+    })
+    presenceChannel.subscribe(async (status) => {
+      if (status === 'SUBSCRIBED') {
+        const result = await presenceChannel.track({ staff_id: staff.id, online_at: new Date().toISOString() })
+        if (result.error) console.warn('Chat presence could not be published:', result.error.message)
+      }
+    })
+    return () => { setOnlineStaffIds([]); void supabase.removeChannel(presenceChannel) }
+  }, [selectedChannel?.id, staff?.id])
+
   const searchMessages = async () => {
     const query = messageSearchQuery.trim()
     if (!query) {
