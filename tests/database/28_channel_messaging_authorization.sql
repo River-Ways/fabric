@@ -972,6 +972,51 @@ DELETE FROM public.staff_assignments
  WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
    AND team_id = 'd0000000-0000-0000-0000-000000000002';
 
+
+-- TEST GROUP 32: an expired organization assignment cannot receive a mention
+-- even if a stale channel_members projection remains.
+RESET ROLE;
+INSERT INTO public.staff_assignments
+  (staff_id, team_id, role_in_dept, start_date, end_date, is_primary, is_active)
+VALUES
+  ('aa000000-0000-0000-0000-000000000004',
+   'd0000000-0000-0000-0000-000000000002',
+   'member', CURRENT_DATE - 10, CURRENT_DATE - 1, false, true)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.channel_members (channel_id, staff_id, user_id, role)
+SELECT c.id, 'aa000000-0000-0000-0000-000000000004',
+       '44444444-4444-4444-4444-444444444444', 'member'
+  FROM public.channels c
+ WHERE c.scope_type = 'team'
+   AND c.scope_id = 'd0000000-0000-0000-0000-000000000002'
+ON CONFLICT (channel_id, staff_id) DO UPDATE
+  SET user_id = EXCLUDED.user_id;
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SET LOCAL ROLE authenticated;
+INSERT INTO public.messages (id, channel_id, sender_id, content, mentions)
+SELECT 'f0000000-0000-0000-0000-000000000032',
+       c.id,
+       'aa000000-0000-0000-0000-000000000001',
+       'Mention authorization regression',
+       ARRAY['44444444-4444-4444-4444-444444444444'::uuid]
+  FROM public.channels c
+ WHERE c.scope_type = 'team'
+   AND c.scope_id = 'd0000000-0000-0000-0000-000000000002';
+RESET ROLE;
+
+SELECT tests.assert_results_eq(
+  'SELECT cardinality(mentions) FROM public.messages WHERE id = ''f0000000-0000-0000-0000-000000000032''',
+  ARRAY['0'], 'Expired organization assignee is removed from message mentions');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications WHERE data->>''message_id'' = ''f0000000-0000-0000-0000-000000000032''',
+  ARRAY['0'], 'Expired organization assignee receives no mention notification');
+
+DELETE FROM public.staff_assignments
+ WHERE staff_id = 'aa000000-0000-0000-0000-000000000004'
+   AND team_id = 'd0000000-0000-0000-0000-000000000002';
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
