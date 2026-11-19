@@ -92,7 +92,8 @@ BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
     ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
-    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test')
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'staff-c@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.organizations (id, name) VALUES
@@ -108,6 +109,7 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind) VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Staff C', 'staff-c@biz-a.test', 'staff', 'staff'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner')
   ON CONFLICT (id) DO NOTHING;
 
@@ -267,7 +269,32 @@ SELECT tests.assert_denied(
    ON CONFLICT (channel_id, staff_id) DO UPDATE SET last_read_at = EXCLUDED.last_read_at',
   'Staff A cannot record a read receipt for an inaccessible private channel');
 
+-- TEST GROUP 11: message mentions notify only active members who can read the channel.
+SELECT tests.assert_allowed(
+  'INSERT INTO public.messages (id, channel_id, sender_id, content, mentions)
+   SELECT ''e0000000-0000-0000-0000-000000000011'', c.id,
+          ''aa000000-0000-0000-0000-000000000003'', ''Please review this update'',
+          ARRAY[
+            ''11111111-1111-1111-1111-111111111111''::uuid,
+            ''44444444-4444-4444-4444-444444444444''::uuid,
+            ''22222222-2222-2222-2222-222222222222''::uuid,
+            ''33333333-3333-3333-3333-333333333333''::uuid
+          ]
+     FROM public.channels c
+    WHERE c.name = ''ops-group''',
+  'Staff A can post a message with candidate mentions in their private group');
+
+SELECT tests.assert_results_eq(
+  'SELECT unnest(m.mentions)::text FROM public.messages m WHERE m.id = ''e0000000-0000-0000-0000-000000000011'' ORDER BY 1',
+  ARRAY['11111111-1111-1111-1111-111111111111'],
+  'Only the active colleague in the private group remains mentioned');
+
 RESET ROLE;
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications WHERE user_id = ''11111111-1111-1111-1111-111111111111'' AND type = ''mention'' AND data->>''message_id'' = ''e0000000-0000-0000-0000-000000000011''',
+  ARRAY['1'], 'A mention notification is sent to the authorized group member only');
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
