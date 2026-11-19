@@ -101,8 +101,8 @@ export default function OrganizationPage() {
         .from('staff')
         .select('id, full_name, email, avatar_url')
         .eq('business_id', businessId)
-        .eq('active', true)
-        .eq('is_active', true)
+        .or('active.is.null,active.eq.true')
+        .or('is_active.is.null,is_active.eq.true')
         .order('full_name')
       if (staffRowsError) throw staffRowsError
 
