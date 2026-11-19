@@ -14,7 +14,7 @@ interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
  */
 export function AvenizeMark({
   size = 24,
-  variant = 'brand',
+  variant = 'mono',
   className = '',
   ...props
 }: AvenizeMarkProps) {
