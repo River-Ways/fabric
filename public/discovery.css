@@ -1028,3 +1028,9 @@ body:not(.avenize-home) .pricing-card { background: #FFFFFF; border-color: #E2E3
 @media (prefers-reduced-motion: reduce) {
   .avenize-home .home-hero-visual .home-product { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+.brand-mark-art { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; }
+.brand-mark-image { display: block; width: 36px; height: 36px; object-fit: contain; }
+@media (max-width: 620px) {
+  .home-brand .brand-mark-image { width: 31px; height: 31px; }
+}
