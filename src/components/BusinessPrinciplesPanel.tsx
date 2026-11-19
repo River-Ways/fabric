@@ -1,0 +1,146 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight, Brain, Gauge, Landmark, Repeat2, Workflow } from 'lucide-react'
+import { formatCompactCurrency, formatNumber } from '../lib/format'
+import type { BusinessHealth, GovernedMetric } from '../lib/businessOS'
+
+type PrincipleKey = 'leverage' | 'capital' | 'durability' | 'simplicity' | 'recurring'
+
+const PRINCIPLES: {
+  key: PrincipleKey
+  title: string
+  description: string
+  icon: typeof Gauge
+  href: string
+  metricKeys: string[]
+  empty: string
+}[] = [
+  {
+    key: 'leverage',
+    title: 'Leverage',
+    description: 'Get more useful work from the people and systems already in place.',
+    icon: Gauge,
+    href: '/app/projects',
+    metricKeys: ['task_completion_rate', 'task_overdue_count'],
+    empty: 'No governed execution signal is available yet.',
+  },
+  {
+    key: 'capital',
+    title: 'Capital velocity',
+    description: 'See where cash is collected, delayed, or tied up.',
+    icon: Landmark,
+    href: '/app/finance',
+    metricKeys: ['receivables_outstanding', 'overdue_receivables_pct', 'avg_collection_period_days', 'inventory_turnover_proxy'],
+    empty: 'Capital-flow metrics are not available for this period.',
+  },
+  {
+    key: 'durability',
+    title: 'Durable business memory',
+    description: 'Preserve decisions, history, and useful operating knowledge.',
+    icon: Brain,
+    href: '/app/intelligence',
+    metricKeys: ['data_quality_score'],
+    empty: 'Business memory coverage is not yet measured.',
+  },
+  {
+    key: 'simplicity',
+    title: 'Simplicity',
+    description: 'Reduce avoidable operational friction and unreliable data.',
+    icon: Workflow,
+    href: '/app/intelligence',
+    metricKeys: ['data_quality_score', 'task_overdue_count'],
+    empty: 'No governed simplicity signal is available yet.',
+  },
+  {
+    key: 'recurring',
+    title: 'Recurring revenue',
+    description: 'Build repeatable customer revenue and manage renewals.',
+    icon: Repeat2,
+    href: '/app/finance',
+    metricKeys: ['customer_recurring_revenue', 'customer_retention_rate', 'revenue_retention_rate'],
+    empty: 'Recurring customer revenue is not yet measured by a governed metric.',
+  },
+]
+
+function displayValue(metric: GovernedMetric): string {
+  if (metric.current_value == null || metric.confidence === 'insufficient' || metric.confidence === 'error') {
+    return metric.insufficient_note || 'Insufficient data'
+  }
+  if (metric.unit === 'currency') return formatCompactCurrency(metric.current_value)
+  if (metric.unit === '%' || metric.unit === 'percent') return `${formatNumber(metric.current_value)}%`
+  if (metric.unit === 'days') return `${formatNumber(metric.current_value)} days`
+  return `${formatNumber(metric.current_value)}${metric.unit && metric.unit !== 'count' ? ` ${metric.unit}` : ''}`
+}
+
+/**
+ * Five-principles lens over the canonical metric registry.
+ * This is deliberately not a composite score: unavailable measures stay
+ * unavailable, and no dashboard-local business formula is introduced.
+ */
+export function BusinessPrinciplesPanel({
+  metrics,
+  health,
+}: {
+  metrics: GovernedMetric[]
+  health: BusinessHealth | null
+}) {
+  const byKey = new Map(metrics.map(metric => [metric.metric_key, metric]))
+
+  return (
+    <section aria-labelledby="business-principles-title" className="mb-6">
+      <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 id="business-principles-title" className="text-lg font-semibold text-[var(--av-text)]">
+            Business performance principles
+          </h2>
+          <p className="text-sm text-[var(--av-text-secondary)]">
+            Five lenses on business performance, using governed data where it exists.
+          </p>
+        </div>
+        <span className="text-xs text-[var(--av-text-muted)]">
+          {health?.overall_score == null ? 'Overall health score unavailable' : `Business health: ${Math.round(health.overall_score)}/100`}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {PRINCIPLES.map(principle => {
+          const Icon = principle.icon
+          const available = principle.metricKeys
+            .map(key => byKey.get(key))
+            .filter((metric): metric is GovernedMetric => Boolean(metric))
+          return (
+            <article
+              key={principle.key}
+              data-principle={principle.key}
+              className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4"
+            >
+              <div className="mb-2 flex items-center gap-2">
+                <Icon size={17} aria-hidden="true" className="text-[var(--av-primary)]" />
+                <h3 className="text-sm font-semibold text-[var(--av-text)]">{principle.title}</h3>
+              </div>
+              <p className="mb-3 min-h-10 text-xs leading-5 text-[var(--av-text-secondary)]">{principle.description}</p>
+              {available.length ? (
+                <ul className="space-y-2">
+                  {available.map(metric => (
+                    <li key={metric.metric_key} className="border-t border-[var(--av-border)] pt-2 first:border-0 first:pt-0">
+                      <span className="block text-[11px] text-[var(--av-text-muted)]">{metric.name}</span>
+                      <span className="block text-sm font-semibold text-[var(--av-text)]">{displayValue(metric)}</span>
+                      <span className="block text-[10px] text-[var(--av-text-muted)]">
+                        {metric.confidence === 'high' ? 'High confidence' : metric.confidence === 'medium' ? 'Medium confidence' : metric.confidence === 'low' ? 'Low confidence' : 'Evidence limited'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="min-h-12 text-xs text-[var(--av-text-muted)]">{principle.empty}</p>
+              )}
+              <Link to={principle.href} className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[var(--av-primary)] hover:underline">
+                Explore <ArrowRight size={12} aria-hidden="true" />
+              </Link>
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+export default BusinessPrinciplesPanel
