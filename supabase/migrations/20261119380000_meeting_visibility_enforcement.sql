@@ -616,7 +616,7 @@ BEGIN
       CREATE POLICY native_meeting_realtime_select ON realtime.messages
       FOR SELECT TO authenticated
       USING (
-        extension IN ('broadcast','presence')
+        realtime.messages.extension IN ('broadcast','presence')
         AND realtime.topic() ~ '^meeting:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
         AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
       )
@@ -626,7 +626,7 @@ BEGIN
       CREATE POLICY native_meeting_realtime_insert ON realtime.messages
       FOR INSERT TO authenticated
       WITH CHECK (
-        extension IN ('broadcast','presence')
+        realtime.messages.extension IN ('broadcast','presence')
         AND realtime.topic() ~ '^meeting:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
         AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
       )
