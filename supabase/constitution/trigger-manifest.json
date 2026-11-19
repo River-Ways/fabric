@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 249
+    "triggers": 251
   },
   "triggers": [
     {
@@ -677,6 +677,16 @@
       "defined_in": "20260820210000_native_meetings.sql",
       "table": "meetings",
       "trigger": "trg_set_avenize_meeting_room"
+    },
+    {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "table": "messages",
+      "trigger": "trg_notify_message_mentions"
+    },
+    {
+      "defined_in": "20261119170000_message_mentions.sql",
+      "table": "messages",
+      "trigger": "trg_sanitize_message_mentions"
     },
     {
       "defined_in": "086_metric_registry_and_engine.sql",
