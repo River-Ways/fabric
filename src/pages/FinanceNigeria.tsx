@@ -20,8 +20,11 @@ type InvoiceStatus = 'draft' | 'sent' | 'partially_paid' | 'paid' | 'overdue' | 
 type PaymentMethod = 'bank_transfer' | 'cash' | 'mobile_money' | 'pos' | 'cheque'
 type PaymentBank = 'access' | 'gtbank' | 'uba' | 'first_bank' | 'other'
 
+type InvoiceContact = { id: string; name: string; email: string | null }
+
 export interface Invoice {
   id: string
+  contact_id?: string | null
   invoice_number: string
   client_name: string
   client_email?: string
@@ -97,6 +100,7 @@ export default function FinanceNigeria() {
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
+  const [invoiceContacts, setInvoiceContacts] = useState<InvoiceContact[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all')
@@ -107,6 +111,7 @@ export default function FinanceNigeria() {
   
   // New invoice form
   const [newInvoice, setNewInvoice] = useState({
+    contact_id: '',
     client_name: '',
     client_email: '',
     client_address: '',
@@ -138,6 +143,13 @@ export default function FinanceNigeria() {
         .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
 
+      const { data: contactData, error: contactError } = await supabase
+        .from('contacts')
+        .select('id,name,email')
+        .eq('business_id', staff.business_id)
+        .order('name')
+        .limit(1000)
+
       const { data: payData, error: payError } = await supabase
         .from('payments')
         .select('*')
@@ -147,9 +159,11 @@ export default function FinanceNigeria() {
 
       if (invError) throw invError
       if (payError) throw payError
+      if (contactError) throw contactError
 
       setInvoices((invData as Invoice[]) ?? [])
       setPayments((payData as Payment[]) ?? [])
+      setInvoiceContacts((contactData as InvoiceContact[]) ?? [])
     } catch (err) {
       console.error('Failed to load finance:', err)
       showToast('Failed to load finance data', 'error')
@@ -185,7 +199,7 @@ export default function FinanceNigeria() {
       const dueDate = new Date()
       dueDate.setDate(dueDate.getDate() + 30) // 30 days payment terms
 
-      const { data: rpcResult, error: rpcError } = await supabase.rpc('create_invoice', {
+      const { data: rpcResult, error: rpcError } = await supabase.rpc('create_invoice_for_contact', {
         p_client_name: newInvoice.client_name,
         p_items: newInvoice.items,
         p_vat_rate: newInvoice.vat_rate,
@@ -201,6 +215,7 @@ export default function FinanceNigeria() {
         p_currency: null,
         p_staff_id: staff.id,
         p_business_id: staff.business_id,
+        p_contact_id: newInvoice.contact_id || null,
       })
 
       if (rpcError) throw rpcError
@@ -218,7 +233,7 @@ export default function FinanceNigeria() {
       setInvoices(prev => [created as Invoice, ...prev])
       setShowNewInvoice(false)
       setNewInvoice({
-        client_name: '', client_email: '', client_address: '', job_reference: '',
+        contact_id: '', client_name: '', client_email: '', client_address: '', job_reference: '',
         is_proforma: false, items: [{ description: '', quantity: 1, unit_price: 0, total: 0 }],
         vat_rate: VAT_RATE, apply_wht: false, notes: '',
       })
@@ -555,6 +570,27 @@ export default function FinanceNigeria() {
             <div className="p-4 space-y-4">
               {/* Client Info */}
               <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <label className="block text-sm font-medium mb-1">CRM Contact (optional)</label>
+                  <select
+                    value={newInvoice.contact_id}
+                    onChange={(e) => {
+                      const contactId = e.target.value
+                      const contact = invoiceContacts.find(item => item.id === contactId)
+                      setNewInvoice(prev => ({
+                        ...prev,
+                        contact_id: contactId,
+                        client_name: contact ? contact.name : prev.client_name,
+                        client_email: contact?.email || (contactId ? '' : prev.client_email),
+                      }))
+                    }}
+                    className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                  >
+                    <option value="">No CRM contact linked</option>
+                    {invoiceContacts.map(contact => <option key={contact.id} value={contact.id}>{contact.name}{contact.email ? ` — ${contact.email}` : ''}</option>)}
+                  </select>
+                  <p className="text-xs text-black/60 mt-1">Link an existing CRM contact to connect invoice history and customer outcomes.</p>
+                </div>
                 <div className="col-span-2">
                   <label className="block text-sm font-medium mb-1">Client Name *</label>
                   <input
