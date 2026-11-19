@@ -32,8 +32,9 @@ Companion domain docs: `docs/domains/COMMUNICATION_AND_COLLABORATION.md`,
   `home_block_comments`, `kb_page_comments`, `meeting_chat_messages`,
   `copilot_messages`, `sms_messages`, `whatsapp_messages`).
 - Parallel conversation stacks: **3** (`005_chat`, `046_chat_*`, domain comments).
-- Org tables: **4** (`staff`, `departments`, `teams`, `reporting_structure`);
-  `team_members` absent.
+- Org tables: `staff`, `departments`, `teams`, `staff_assignments`, and
+  `reporting_structure`; `staff_assignments` is the canonical team-membership
+  join, so no separate `team_members` table is required.
 - Handoff/approval/escalation tables: `handoffs`, `escalation_paths`,
   `escalation_rules`, `operational_intelligence_escalations`.
 
