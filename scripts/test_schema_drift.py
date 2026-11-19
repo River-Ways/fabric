@@ -29,8 +29,9 @@ def main() -> int:
         (migrations / "001_contract.sql").write_text(
             "CREATE TABLE public.staff (id uuid);\n"
             "CREATE FUNCTION public.create_meeting() RETURNS void LANGUAGE sql AS $$ SELECT; $$;\n"
-            "INSERT INTO storage.buckets (id, name) VALUES ('brand-assets', 'brand-assets');\n"
-            "INSERT INTO storage.buckets (id, name) VALUES ('meeting-captures', 'meeting-captures');\n",
+            "INSERT INTO storage.buckets (id, name) VALUES "
+            "('brand-assets', 'brand-assets'), ('meeting-captures', 'meeting-captures') "
+            "ON CONFLICT (id) DO NOTHING;\\n",
             encoding="utf-8",
         )
 
