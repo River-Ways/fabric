@@ -110,12 +110,36 @@ export default function Chat() {
     setLoading(true)
 
     try {
-      const { data: messagesData } = await supabase
+      // Load the latest 100 root messages, then load every reply for those
+      // roots. A single 100-row query can split a thread and hide its replies.
+      const { data: rootMessagesData, error: rootMessagesError } = await supabase
         .from('messages')
         .select('*')
         .eq('channel_id', channelId)
-        .order('created_at', { ascending: true })
+        .is('parent_id', null)
+        .order('created_at', { ascending: false })
         .limit(100)
+
+      if (rootMessagesError) throw rootMessagesError
+
+      const rootMessages = rootMessagesData ?? []
+      const rootMessageIds = rootMessages.map((message) => message.id)
+      let replyMessages: typeof rootMessages = []
+
+      if (rootMessageIds.length > 0) {
+        const { data: replyData, error: replyError } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('channel_id', channelId)
+          .in('parent_id', rootMessageIds)
+          .order('created_at', { ascending: true })
+
+        if (replyError) throw replyError
+        replyMessages = replyData ?? []
+      }
+
+      const messagesData = [...rootMessages, ...replyMessages]
+        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
 
       // Enrich with sender names
       const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
@@ -164,7 +188,40 @@ export default function Chat() {
           ...newMsg,
           sender_name: senderData?.full_name ?? senderData?.name ?? 'Unknown',
         }
-        setMessages((prev) => [...prev, enriched as Message])
+
+        // A reply can target an older root that is outside the latest 100
+        // root messages. Fetch that root so the reply stays visible in context.
+        let missingParent: Message | null = null
+        if (newMsg.parent_id) {
+          const { data: parentData } = await supabase
+            .from('messages')
+            .select('*')
+            .eq('id', newMsg.parent_id)
+            .maybeSingle()
+
+          if (parentData) {
+            const { data: parentSender } = await supabase
+              .from('staff')
+              .select('full_name, name')
+              .eq('id', parentData.sender_id)
+              .maybeSingle()
+            missingParent = {
+              ...parentData,
+              sender_name: parentSender?.full_name ?? parentSender?.name ?? 'Unknown',
+            } as Message
+          }
+        }
+
+        setMessages((prev) => {
+          const next = [...prev]
+          if (missingParent && !next.some((message) => message.id === missingParent!.id)) {
+            next.push(missingParent)
+          }
+          if (!next.some((message) => message.id === enriched.id)) {
+            next.push(enriched as Message)
+          }
+          return next.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+        })
         setTimeout(scrollToBottom, 100)
       })
       .subscribe()
