@@ -244,6 +244,7 @@ REVOKE ALL ON FUNCTION public.invite_meeting_participant(UUID, UUID) FROM PUBLIC
 GRANT EXECUTE ON FUNCTION public.invite_meeting_participant(UUID, UUID) TO authenticated;
 
 DROP POLICY IF EXISTS "Business members can view meetings" ON public.meetings;
+DROP POLICY IF EXISTS meetings_select_member ON public.meetings;
 CREATE POLICY "Business members can view meetings" ON public.meetings
 FOR SELECT TO authenticated
 USING (public.can_access_meeting(id));
@@ -409,6 +410,10 @@ USING (public.can_access_meeting(meeting_id));
 -- Meeting chat is also meeting content. Guest chat remains token-scoped and
 -- cannot operate on private meetings.
 DROP POLICY IF EXISTS meeting_chat_select_participant ON public.meeting_chat_messages;
+DROP POLICY IF EXISTS meeting_chat_member_select ON public.meeting_chat_messages;
+DROP POLICY IF EXISTS meeting_chat_member_insert ON public.meeting_chat_messages;
+DROP POLICY IF EXISTS meeting_chat_member_update ON public.meeting_chat_messages;
+DROP POLICY IF EXISTS meeting_chat_member_delete ON public.meeting_chat_messages;
 CREATE POLICY meeting_chat_select_participant ON public.meeting_chat_messages
 FOR SELECT TO authenticated
 USING (
@@ -531,6 +536,38 @@ $function$;
 REVOKE ALL ON FUNCTION public.send_meeting_chat(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.send_meeting_chat(UUID, TEXT) TO authenticated;
 
+
+-- Realtime signaling and presence must obey the same visibility boundary.
+DO $realtime$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_namespace n JOIN pg_class c ON c.relnamespace=n.oid
+    WHERE n.nspname='realtime' AND c.relname='messages'
+  ) THEN
+    EXECUTE 'DROP POLICY IF EXISTS native_meeting_realtime_select ON realtime.messages';
+    EXECUTE $policy$
+      CREATE POLICY native_meeting_realtime_select ON realtime.messages
+      FOR SELECT TO authenticated
+      USING (
+        extension IN ('broadcast','presence')
+        AND realtime.topic() ~ '^meeting:[0-9a-fA-F-]{36}$'
+        AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
+      )
+    $policy$;
+    EXECUTE 'DROP POLICY IF EXISTS native_meeting_realtime_insert ON realtime.messages';
+    EXECUTE $policy$
+      CREATE POLICY native_meeting_realtime_insert ON realtime.messages
+      FOR INSERT TO authenticated
+      WITH CHECK (
+        extension IN ('broadcast','presence')
+        AND realtime.topic() ~ '^meeting:[0-9a-fA-F-]{36}$'
+        AND public.can_access_meeting(split_part(realtime.topic(), ':', 2)::UUID)
+      )
+    $policy$;
+  END IF;
+END
+$realtime$;
+
 DO $verify$
 DECLARE
   v_helper TEXT;
@@ -556,6 +593,13 @@ BEGIN
   IF position('V_MEETING.VISIBILITY' IN upper(v_material_helper)) = 0
      OR position('MEETING_PARTICIPANTS' IN upper(v_material_helper)) = 0 THEN
     RAISE EXCEPTION 'Sensitive meeting material is not host/participant scoped';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='meetings'
+      AND policyname='meetings_select_member'
+  ) THEN
+    RAISE EXCEPTION 'Legacy business-wide meeting read policy remains active';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
