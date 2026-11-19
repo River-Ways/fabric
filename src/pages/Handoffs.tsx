@@ -21,6 +21,7 @@ type Handoff = {
   entity_id: string | null
   created_at: string
   accepted_at: string | null
+  decline_reason: string | null
 }
 type StaffOption = { id: string; full_name: string | null; name: string | null; email: string | null }
 
@@ -43,6 +44,8 @@ export default function Handoffs() {
   const [showCreate, setShowCreate] = useState(false)
   const [filter, setFilter] = useState<'all' | 'incoming' | 'outgoing' | 'overdue'>('all')
   const [query, setQuery] = useState('')
+  const [declineTarget, setDeclineTarget] = useState<string | null>(null)
+  const [declineReason, setDeclineReason] = useState('')
   const [form, setForm] = useState({ to_staff_id: '', context: '', objective: '', next_action: '', deadline: '' })
 
   const load = useCallback(async () => {
@@ -50,7 +53,7 @@ export default function Handoffs() {
     setLoading(true)
     const [handoffs, members] = await Promise.all([
       supabase.from('handoffs')
-        .select('id,business_id,from_staff_id,to_staff_id,context,objective,status,next_action,deadline,entity_type,entity_id,created_at,accepted_at')
+        .select('id,business_id,from_staff_id,to_staff_id,context,objective,status,next_action,deadline,entity_type,entity_id,created_at,accepted_at,decline_reason')
         .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(200),
@@ -114,11 +117,15 @@ export default function Handoffs() {
     await load()
   }
 
-  const transition = async (item: Handoff, status: HandoffStatus) => {
+  const transition = async (item: Handoff, status: HandoffStatus, reason?: string) => {
     if (saving) return
+    if (status === 'declined' && (!reason || reason.trim().length < 10)) {
+      showToast('Explain why you are declining. Use at least 10 characters.', 'error')
+      return
+    }
     setSaving(true)
     const { error } = await supabase.from('handoffs')
-      .update({ status })
+      .update({ status, ...(status === 'declined' ? { decline_reason: reason?.trim() } : {}) })
       .eq('id', item.id)
       .eq('business_id', businessId)
       .select('id')
@@ -129,6 +136,7 @@ export default function Handoffs() {
       return
     }
     showToast(`Handoff ${STATUS_LABEL[status].toLowerCase()}.`, 'success')
+    if (status === 'declined') { setDeclineTarget(null); setDeclineReason('') }
     await load()
   }
 
@@ -202,13 +210,22 @@ export default function Handoffs() {
                 {item.objective && <p className="mt-1 text-sm text-[var(--av-text-muted)]">{item.objective}</p>}
                 <p className="mt-3 text-xs text-[var(--av-text-muted)]">From {personName(item.from_staff_id)} <span aria-hidden="true">→</span> To {personName(item.to_staff_id)}</p>
                 {item.next_action && <p className="mt-2 text-sm"><strong>Next action:</strong> {item.next_action}</p>}
+                {item.status === 'declined' && item.decline_reason && <p className="mt-2 rounded-xl bg-[var(--av-surface-2)] p-3 text-sm"><strong>Decline reason:</strong> {item.decline_reason}</p>}
                 {item.deadline && <p className="mt-2 inline-flex items-center gap-1 text-xs text-[var(--av-text-muted)]"><Clock3 size={13}/> Due {new Date(item.deadline).toLocaleString()}</p>}
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
-                {canRespond && <><button type="button" disabled={saving} onClick={() => void transition(item, 'accepted')} className="inline-flex items-center gap-1 rounded-xl bg-[var(--av-primary)] px-3 py-2 text-xs font-semibold text-[var(--av-on-primary)]"><Check size={14}/> Accept</button><button type="button" disabled={saving} onClick={() => void transition(item, 'declined')} className="inline-flex items-center gap-1 rounded-xl border border-[var(--av-border)] px-3 py-2 text-xs"><X size={14}/> Decline</button></>}
+                {canRespond && <><button type="button" disabled={saving} onClick={() => void transition(item, 'accepted')} className="inline-flex items-center gap-1 rounded-xl bg-[var(--av-primary)] px-3 py-2 text-xs font-semibold text-[var(--av-on-primary)]"><Check size={14}/> Accept</button><button type="button" disabled={saving} onClick={() => { setDeclineTarget(item.id); setDeclineReason('') }} className="inline-flex items-center gap-1 rounded-xl border border-[var(--av-border)] px-3 py-2 text-xs"><X size={14}/> Decline</button></>}
                 {canComplete && <button type="button" disabled={saving} onClick={() => void transition(item, 'completed')} className="inline-flex items-center gap-1 rounded-xl bg-[var(--av-success)] px-3 py-2 text-xs font-semibold text-white"><Check size={14}/> Complete</button>}
               </div>
             </div>
+            {canRespond && declineTarget === item.id && <div className="mt-4 rounded-xl border border-[var(--av-border)] p-4">
+              <label className="block text-sm font-medium" htmlFor={`decline-reason-${item.id}`}>Why are you declining this handoff?</label>
+              <textarea id={`decline-reason-${item.id}`} rows={3} maxLength={1000} value={declineReason} onChange={event => setDeclineReason(event.target.value)} placeholder="Explain what is missing or what must change (10–1,000 characters)." className="mt-2 w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 text-sm"/>
+              <div className="mt-3 flex justify-end gap-2">
+                <button type="button" disabled={saving} onClick={() => { setDeclineTarget(null); setDeclineReason('') }} className="rounded-xl border border-[var(--av-border)] px-3 py-2 text-xs">Cancel</button>
+                <button type="button" disabled={saving || declineReason.trim().length < 10} onClick={() => void transition(item, 'declined', declineReason)} className="rounded-xl bg-[var(--av-primary)] px-3 py-2 text-xs font-semibold text-[var(--av-on-primary)] disabled:opacity-50">Confirm decline</button>
+              </div>
+            </div>}
           </article>
         })}</div>
       }
