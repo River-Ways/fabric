@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { HeartHandshake, Plus, Search, CalendarClock, X, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -49,7 +49,7 @@ export default function CustomerSuccess() {
   const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
   const loadGenerationRef = useRef(0)
   const businessIdRef = useRef(businessId)
-  businessIdRef.current = businessId
+  useLayoutEffect(() => { businessIdRef.current = businessId }, [businessId])
   const [showModal, setShowModal] = useState(false)
   const [selected, setSelected] = useState<Account | null>(null)
 
@@ -65,18 +65,19 @@ export default function CustomerSuccess() {
     setLoadedBusinessId(null)
     setAccounts([]); setContacts([]); setStaffList([]); setActions([])
     try {
-      const [{ data: a, error: ae }, { data: c }, { data: s }, { data: ac }] = await Promise.all([
+      const [accountsResult, contactsResult, staffResult, actionsResult] = await Promise.all([
         supabase.from('customer_success_accounts').select('*').eq('business_id', businessId).order('health_score', { ascending: true }),
         supabase.from('contacts').select('id,name,email').eq('business_id', businessId).order('name').limit(1000),
         supabase.from('staff').select('id,name').eq('business_id', businessId).order('name').limit(500),
         supabase.from('customer_success_actions').select('id,success_account_id,action_type,title,owner_id,due_at,status').eq('business_id', businessId).neq('status', 'done').order('due_at').limit(500),
       ])
-      if (ae) throw ae
+      const queryError = accountsResult.error || contactsResult.error || staffResult.error || actionsResult.error
+      if (queryError) throw queryError
       if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
-      setAccounts((a || []) as Account[])
-      setContacts((c || []) as Contact[])
-      setStaffList((s || []) as Staff[])
-      setActions((ac || []) as Action[])
+      setAccounts((accountsResult.data || []) as Account[])
+      setContacts((contactsResult.data || []) as Contact[])
+      setStaffList((staffResult.data || []) as Staff[])
+      setActions((actionsResult.data || []) as Action[])
       setLoadedBusinessId(requestedBusinessId)
     } catch (e) {
       if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
