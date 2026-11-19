@@ -219,6 +219,7 @@ if [ "$WITH_DB" = "1" ]; then
         46_platform_admin_aal2
         47_platform_activity_rpc_lockdown
         48_platform_admin_role_boundaries
+        49_manual_time_entry_identity
         24_sso_provider_lookup_return
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
