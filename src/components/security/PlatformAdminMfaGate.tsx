@@ -200,7 +200,7 @@ export default function PlatformAdminMfaGate({ children, scope }: PlatformAdminM
         {state === 'enroll-required' && (
           <div className="space-y-4">
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-              No verified Supabase authenticator factor is available for this administrator account. Set one up before opening the control plane.
+              No verified Supabase authenticator factor is available for this administrator account. Set one up only from a trusted device. If you suspect the account or session is compromised, stop and secure the account before enrolling.
             </div>
             <button
               type="button"
@@ -220,7 +220,7 @@ export default function PlatformAdminMfaGate({ children, scope }: PlatformAdminM
               {qrCode && <img src={qrCode} alt="Authenticator enrollment QR code" className="mx-auto h-48 w-48" />}
               <p className="mt-3 text-xs text-[var(--av-text-muted,#64748b)]">If scanning is unavailable, enter this secret in your authenticator app:</p>
               <code className="mt-2 block break-all rounded-lg bg-[var(--av-surface-muted,#f3f4f6)] p-3 text-center text-sm text-[var(--av-text,#111827)]">{secret}</code>
-              <p className="mt-2 text-xs text-red-700">Keep this secret private. Do not send it to anyone or store it in a shared document.</p>
+              <p className="mt-2 text-xs text-red-700">Keep this secret private. Do not send it to anyone or store it in a shared document. Verifying the factor can sign out other sessions on this account.</p>
             </div>
             <p className="text-sm font-medium text-[var(--av-text,#111827)]">2. Enter the six-digit code from your authenticator</p>
             <form onSubmit={verifyCode} className="space-y-3">
