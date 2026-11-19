@@ -27,6 +27,10 @@ BEGIN
   IF NOT v_ok THEN RAISE EXCEPTION 'FAIL: authenticated cannot invoke guarded create_invoice'; END IF;
   SELECT has_function_privilege('anon','public.create_invoice(text,jsonb,numeric,boolean,numeric,text,text,text,text,timestamptz,boolean,text,text,uuid,uuid)','EXECUTE') INTO v_ok;
   IF v_ok THEN RAISE EXCEPTION 'FAIL: anon can execute create_invoice'; END IF;
+  SELECT has_function_privilege('authenticated','public.create_invoice_for_contact(text,jsonb,numeric,boolean,numeric,text,text,text,text,timestamptz,boolean,text,text,uuid,uuid,uuid)','EXECUTE') INTO v_ok;
+  IF NOT v_ok THEN RAISE EXCEPTION 'FAIL: authenticated cannot invoke guarded create_invoice_for_contact'; END IF;
+  SELECT has_function_privilege('anon','public.create_invoice_for_contact(text,jsonb,numeric,boolean,numeric,text,text,text,text,timestamptz,boolean,text,text,uuid,uuid,uuid)','EXECUTE') INTO v_ok;
+  IF v_ok THEN RAISE EXCEPTION 'FAIL: anon can execute create_invoice_for_contact'; END IF;
   SELECT has_function_privilege('authenticated','public.record_invoice_payment(uuid,numeric,text,text,uuid)','EXECUTE') INTO v_ok;
   IF NOT v_ok THEN RAISE EXCEPTION 'FAIL: authenticated cannot invoke guarded record_invoice_payment'; END IF;
   SELECT has_function_privilege('anon','public.record_invoice_payment(uuid,numeric,text,text,uuid)','EXECUTE') INTO v_ok;
