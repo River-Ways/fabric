@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast'
 import { useFeatureFlag, FEATURE_FLAG_KEYS } from '../lib/useFeatureFlag'
 import { useAnalytics, ANALYTICS_EVENTS } from '../lib/analytics'
 import { BetaBadge } from '../components/BetaTesterGate'
+import { AutomationReliabilityPanel, type AutomationReliability } from '../components/AutomationReliabilityPanel'
 import {
   Zap, Plus, Play, Pause, Trash2, Settings, CheckCircle2,
   XCircle, Clock, ArrowRight, Activity, X, Sparkles
@@ -87,6 +88,8 @@ const loadGenerationRef = useRef(0)
 const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
 const [automations, setAutomations] = useState<Automation[]>([])
   const [runs, setRuns] = useState<Run[]>([])
+  const [reliability, setReliability] = useState<AutomationReliability | null>(null)
+  const [reliabilityUnavailable, setReliabilityUnavailable] = useState(false)
   const [loading, setLoading] = useState(true)
   const [showBuilder, setShowBuilder] = useState(false)
   const [selectedAutomation, setSelectedAutomation] = useState<Automation | null>(null)
@@ -114,19 +117,24 @@ const [automations, setAutomations] = useState<Automation[]>([])
     if (!businessId || !staff?.user_id) {
       setAutomations([])
       setRuns([])
+      setReliability(null)
+      setReliabilityUnavailable(false)
       setActiveStaffId(null)
       setLoading(false)
       return
     }
     setLoading(true)
     try {
-      const [{ data: autoData }, { data: activeStaff }] = await Promise.all([
+      const [{ data: autoData }, { data: activeStaff }, { data: reliabilityData, error: reliabilityError }] = await Promise.all([
         supabase.from('automations').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
         supabase.from('staff').select('id').eq('user_id', staff.user_id).eq('business_id', businessId).eq('active', true).eq('is_active', true).maybeSingle(),
+        supabase.rpc('automation_health_with_dlq', { p_business_id: businessId }),
       ])
       const scopedAutomations = (autoData || []) as Automation[]
       if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setAutomations(scopedAutomations)
+      setReliability(reliabilityData as unknown as AutomationReliability | null)
+      setReliabilityUnavailable(Boolean(reliabilityError) || !reliabilityData || (reliabilityData as any).authorized !== true)
       setActiveStaffId(activeStaff?.id ?? null)
       const automationIds = scopedAutomations.map(a => a.id)
       if (automationIds.length) {
@@ -140,6 +148,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
       if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setAutomations([])
       setRuns([])
+      setReliability(null)
+      setReliabilityUnavailable(true)
       setActiveStaffId(null)
     }
     if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
@@ -385,6 +395,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
           </p>
         </div>
       </div>
+
+      <AutomationReliabilityPanel health={reliability} unavailable={reliabilityUnavailable} />
 
       {/* Automations List */}
       {loading ? (
