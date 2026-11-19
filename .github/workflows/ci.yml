@@ -260,6 +260,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_auth_rate_limit_rpc_lockdown.sql
 
+      - name: Beta feedback and analytics tenant isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/19_beta_feedback_analytics_tenant_scope.sql
+
       - name: Legacy public RPC surface lockdown
         env:
           PGPASSWORD: postgres
