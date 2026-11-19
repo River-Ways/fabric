@@ -326,6 +326,43 @@ CREATE TRIGGER departments_sync_org_channel_leadership
   AFTER INSERT OR UPDATE OF head_staff_id, is_active OR DELETE ON public.departments
   FOR EACH ROW EXECUTE FUNCTION public.sync_org_channel_leadership();
 
+-- Staff offboarding or account relinking must clean up scoped membership
+-- rows immediately. RLS remains the access boundary; this trigger keeps the
+-- membership projection accurate for UI and notification consumers.
+CREATE OR REPLACE FUNCTION public.sync_staff_org_channel_memberships()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_scope record;
+BEGIN
+  FOR v_scope IN
+    SELECT DISTINCT c.scope_type, c.scope_id
+      FROM public.channel_members cm
+      JOIN public.channels c ON c.id = cm.channel_id
+     WHERE cm.staff_id = NEW.id
+       AND c.scope_type IS NOT NULL
+  LOOP
+    PERFORM public.sync_org_channel_membership(
+      NEW.id,
+      CASE WHEN v_scope.scope_type = 'team' THEN v_scope.scope_id END,
+      CASE WHEN v_scope.scope_type = 'department' THEN v_scope.scope_id END
+    );
+  END LOOP;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.sync_staff_org_channel_memberships()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS staff_sync_org_channel_memberships ON public.staff;
+CREATE TRIGGER staff_sync_org_channel_memberships
+  AFTER UPDATE OF is_active, user_id, business_id ON public.staff
+  FOR EACH ROW EXECUTE FUNCTION public.sync_staff_org_channel_memberships();
+
 CREATE OR REPLACE FUNCTION public.create_team_channel(p_team_id uuid)
 RETURNS uuid
 LANGUAGE plpgsql
