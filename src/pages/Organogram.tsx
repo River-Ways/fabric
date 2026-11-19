@@ -49,6 +49,8 @@ export default function Organogram() {
   const [filter, setFilter] = useState('')
   const [showChannelForm, setShowChannelForm] = useState(false)
   const [savingChannel, setSavingChannel] = useState(false)
+  const [managerSelection, setManagerSelection] = useState('')
+  const [savingReportingLine, setSavingReportingLine] = useState(false)
   const [channelForm, setChannelForm] = useState({
     name: '',
     channel_type: 'daily_standup',
@@ -59,6 +61,10 @@ export default function Organogram() {
   useEffect(() => {
     loadData()
   }, [staff?.business_id])
+
+  useEffect(() => {
+    setManagerSelection(selectedNode?.manager_id || '')
+  }, [selectedNode?.staff_id, selectedNode?.manager_id])
 
   async function loadData() {
     setLoading(true)
@@ -131,6 +137,25 @@ export default function Organogram() {
     }
     showToast(channel.is_active ? 'Channel paused.' : 'Channel resumed.', 'success')
     loadData()
+  }
+
+  async function saveReportingLine() {
+    if (!selectedNode || !['owner', 'admin'].includes(staff?.role || '')) return
+    setSavingReportingLine(true)
+    const { error } = await supabase.rpc('set_reporting_manager', {
+      p_staff_id: selectedNode.staff_id,
+      p_manager_id: managerSelection || null,
+      p_position_title: selectedNode.position_title || 'Team member',
+      p_department: selectedNode.department || null,
+    })
+    setSavingReportingLine(false)
+    if (error) {
+      showToast('Reporting line could not be saved. Only business owners and admins can change it.', 'error')
+      return
+    }
+    showToast('Reporting line updated.', 'success')
+    setSelectedNode(null)
+    await loadData()
   }
 
   const toggleNode = (staffId: string) => {
@@ -618,9 +643,34 @@ export default function Organogram() {
                 </div>
                 <div className="flex items-center gap-3 text-sm">
                   <ArrowUpRight size={16} className="text-[var(--av-text)]" />
-                  <span>Reports to: CEO</span>
+                  <span>Reports to: {orgChart.find((node) => node.staff_id === selectedNode.manager_id)?.full_name || (selectedNode.manager_id ? "Team member" : "No manager assigned")}</span>
                 </div>
               </div>
+
+              {['owner', 'admin'].includes(staff?.role || '') && (
+                <div className="mb-6 rounded-xl border border-[var(--av-border)] p-4">
+                  <label className="block text-sm font-medium mb-2" htmlFor="reporting-manager">Reporting manager</label>
+                  <select
+                    id="reporting-manager"
+                    value={managerSelection}
+                    onChange={(event) => setManagerSelection(event.target.value)}
+                    className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2"
+                  >
+                    <option value="">No manager (top level)</option>
+                    {orgChart.filter((node) => node.staff_id !== selectedNode.staff_id).map((node) => (
+                      <option key={node.staff_id} value={node.staff_id}>{node.full_name} · {node.position_title}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void saveReportingLine()}
+                    disabled={savingReportingLine || managerSelection === (selectedNode.manager_id || '')}
+                    className="mt-3 w-full rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-semibold text-[var(--av-on-primary)] disabled:opacity-50"
+                  >
+                    {savingReportingLine ? 'Saving…' : 'Save reporting line'}
+                  </button>
+                </div>
+              )}
 
               <div className="flex gap-2">
                 <button onClick={() => navigate(`/app/staff/${selectedNode.staff_id}`)} className="flex-1 py-2 rounded-lg avenize-gradient text-white text-sm font-medium">
