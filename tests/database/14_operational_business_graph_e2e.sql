@@ -377,6 +377,14 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL leg9: browser roles can forge or rewrite meeting attendance';
   END IF;
 
+  SELECT pg_get_functiondef('public.record_meeting_participant_event(uuid,uuid,text,jsonb)'::regprocedure)
+    INTO v_start_meeting_definition;
+  IF position('V_PARTICIPANT_USER_ID = AUTH.UID()' IN upper(v_start_meeting_definition)) = 0
+     OR position('V_PARTICIPANT_STAFF_ID = V_STAFF_ID' IN upper(v_start_meeting_definition)) = 0
+     OR position('V_STAFF.ROLE NOT IN' IN upper(v_start_meeting_definition)) > 0 THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: participant connection events can be impersonated';
+  END IF;
+
   v_res := public.save_meeting_decisions(
     p_meeting_id => v_meeting,
     p_decisions  => '[{"text":"E2E decision recorded"}]'::jsonb
