@@ -90,7 +90,7 @@ function contrastRatio(foreground: string, background: string) {
 export default function BrandHub() {
   const { staff } = useAuth()
   const { activeBusinessId, accessibleBusinesses } = useBusiness()
-  const { branding, loading: brandingLoading, updateBranding } = useBranding()
+  const { branding, loading: brandingLoading, updateBranding, saveBranding } = useBranding()
   const { showToast } = useToast()
   const activeBusiness = accessibleBusinesses.find(item => item.business_id === activeBusinessId)
   const accessRole = activeBusiness?.access_role || staff?.role || ''
@@ -165,6 +165,7 @@ export default function BrandHub() {
       brand_guidelines: brandGuidelines.trim() || null,
       messaging_pillars: pillars,
     })
+    await saveBranding()
     showToast('Brand guidelines saved', 'success')
   }
 
