@@ -69,8 +69,10 @@ function displayValue(metric: GovernedMetric): string {
   }
   if (metric.unit === 'currency') return formatCompactCurrency(metric.current_value)
   if (metric.unit === '%' || metric.unit === 'percent') return `${formatNumber(metric.current_value)}%`
-  if (metric.unit === 'days') return `${formatNumber(metric.current_value)} days`
-  return `${formatNumber(metric.current_value)}${metric.unit && metric.unit !== 'count' ? ` ${metric.unit}` : ''}`
+  if (metric.unit === 'days' || metric.unit === 'duration_days') return `${formatNumber(metric.current_value)} days`
+  if (metric.unit === 'ratio') return `${formatNumber(metric.current_value)}×`
+  if (metric.unit === 'number' || metric.unit === 'count') return formatNumber(metric.current_value)
+  return `${formatNumber(metric.current_value)} ${metric.unit}`
 }
 
 /**
