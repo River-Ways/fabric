@@ -91,6 +91,20 @@ EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'write blocked as expected: %', SQLERRM;
 END $$;
 
+-- Assert that a statement is rejected by a foreign-key constraint.
+CREATE OR REPLACE FUNCTION tests.assert_fk_rejected(
+  p_sql text, p_description text
+) RETURNS void LANGUAGE plpgsql AS $
+BEGIN
+  BEGIN
+    EXECUTE p_sql;
+  EXCEPTION WHEN foreign_key_violation THEN
+    RAISE NOTICE 'ok - %', p_description;
+    RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL - % (foreign-key violation was not raised)', p_description;
+END $;
+
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 
@@ -163,6 +177,37 @@ BEGIN
           'Business B secret contact', 'Business B secret contact', 'b@biz-b.test')
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO public.contacts (id, business_id, name, full_name, email)
+  VALUES ('cccc000a-0000-0000-0000-000000000001',
+          'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'Business A contact', 'Business A contact', 'a@biz-a.test')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.customer_success_accounts (id, business_id, contact_id, owner_id)
+  VALUES
+    ('ccaa0001-0000-0000-0000-000000000001',
+     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+     'cccc000a-0000-0000-0000-000000000001',
+     'aa000000-0000-0000-0000-000000000001'),
+    ('ccbb0001-0000-0000-0000-000000000001',
+     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+     'cccc0001-0000-0000-0000-000000000001',
+     'bb000000-0000-0000-0000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.customer_success_actions
+    (id, business_id, success_account_id, action_type, title, owner_id)
+  VALUES
+    ('ccaa0002-0000-0000-0000-000000000001',
+     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+     'ccaa0001-0000-0000-0000-000000000001',
+     'check_in', 'Business A check-in', 'aa000000-0000-0000-0000-000000000001'),
+    ('ccbb0002-0000-0000-0000-000000000001',
+     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+     'ccbb0001-0000-0000-0000-000000000001',
+     'check_in', 'Business B check-in', 'bb000000-0000-0000-0000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
   INSERT INTO public.invoices (id, business_id, invoice_number, client_name, client_email, total, status, issue_date)
   VALUES ('11110001-0000-0000-0000-0000000000ff',
           'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
@@ -198,6 +243,46 @@ BEGIN
     EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
   END LOOP;
 END $fixture$;
+
+-- ------------------------------------------------------------------
+-- CUSTOMER SUCCESS RELATIONAL TENANT BOUNDARY
+-- These inserts run as the table owner so RLS cannot mask a missing composite
+-- foreign key. Each must fail because the referenced row belongs to another
+-- business. The valid A/B fixtures above are positive controls.
+-- ------------------------------------------------------------------
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.customer_success_accounts (business_id, contact_id, owner_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''cccc0001-0000-0000-0000-000000000001'',
+           ''aa000000-0000-0000-0000-000000000001'')',
+  'Customer Success account cannot reference another business contact'
+);
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.customer_success_accounts (business_id, contact_id, owner_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''cccc000a-0000-0000-0000-000000000001'',
+           ''bb000000-0000-0000-0000-000000000001'')',
+  'Customer Success account cannot reference another business owner'
+);
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.customer_success_actions (business_id, success_account_id, action_type, title, owner_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''ccbb0001-0000-0000-0000-000000000001'',
+           ''check_in'', ''Cross-business account attempt'',
+           ''aa000000-0000-0000-0000-000000000001'')',
+  'Customer Success action cannot reference another business account'
+);
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.customer_success_actions (business_id, success_account_id, action_type, title, owner_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''ccaa0001-0000-0000-0000-000000000001'',
+           ''check_in'', ''Cross-business owner attempt'',
+           ''bb000000-0000-0000-0000-000000000001'')',
+  'Customer Success action cannot reference another business owner'
+);
 
 -- ------------------------------------------------------------------
 -- TEST GROUP 0: invariant — every business-scoped table must have RLS
