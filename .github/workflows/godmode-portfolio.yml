@@ -1,0 +1,53 @@
+name: Avenize Godmode Portfolio
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  checks: read
+  actions: read
+
+concurrency:
+  group: avenize-godmode-portfolio
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Collect read-only work and verification state
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      checks: read
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Collect GitHub portfolio
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GODMODE_OUTPUT: artifacts/godmode-portfolio.json
+        run: |
+          mkdir -p artifacts
+          node --check scripts/godmode-portfolio.mjs
+          node scripts/godmode-portfolio.mjs > artifacts/godmode-portfolio.stdout.json
+
+      - name: Upload portfolio evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-godmode-portfolio-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
