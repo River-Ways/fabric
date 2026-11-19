@@ -1,8 +1,8 @@
 {
-  "name": "Avenize - The Business Operating System",
+  "name": "Avenize — Business, in sync.",
   "short_name": "Avenize",
   "id": "https://app.avenize.com/app",
-  "description": "Everything. Together. The Business Operating System for modern teams.",
+  "description": "A clearer way to run your business. Bring people, customers, money and work together.",
   "start_url": "https://app.avenize.com/app",
   "scope": "https://app.avenize.com/",
   "display": "standalone",
