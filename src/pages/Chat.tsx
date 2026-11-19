@@ -12,6 +12,7 @@ type Channel = {
   name: string
   description: string | null
   type: 'public' | 'private' | 'direct'
+  is_announcement?: boolean
   unread_count: number
   last_message_at: string | null
 }
@@ -22,7 +23,7 @@ type Message = {
   sender_id: string | null
   sender_name?: string
   content: string
-  message_type: 'text' | 'system' | 'file'
+  message_type: 'text' | 'system' | 'file' | 'announcement'
   parent_id: string | null
   created_at: string
   reactions?: Reaction[]
@@ -54,6 +55,7 @@ const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 export default function Chat() {
   const { staff } = useAuth()
   const { showToast } = useToast()
+  const canPublishAnnouncements = ['owner', 'admin', 'manager'].includes(staff?.role ?? '')
   const [channels, setChannels] = useState<Channel[]>([])
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -62,6 +64,7 @@ export default function Chat() {
   const [loading, setLoading] = useState(true)
   const [creatingChannel, setCreatingChannel] = useState(false)
   const [newChannelName, setNewChannelName] = useState('')
+  const [newChannelType, setNewChannelType] = useState<'public' | 'announcement'>('public')
   const [showDirectPicker, setShowDirectPicker] = useState(false)
   const [showGroupPicker, setShowGroupPicker] = useState(false)
   const [groupName, setGroupName] = useState('')
@@ -115,7 +118,16 @@ export default function Chat() {
     try {
       const { data } = await supabase.rpc('get_my_channels')
       if (data && Array.isArray(data) && data.length > 0) {
-        setChannels(data as Channel[])
+        const channelIds = data.map((channel: Channel) => channel.id)
+        const { data: channelMeta } = await supabase
+          .from('channels')
+          .select('id,is_announcement')
+          .in('id', channelIds)
+        const announcementFlags = new Map((channelMeta ?? []).map((channel) => [channel.id, channel.is_announcement]))
+        setChannels((data as Channel[]).map((channel) => ({
+          ...channel,
+          is_announcement: announcementFlags.get(channel.id) ?? false,
+        })))
       } else {
         // Fallback to querying channels table directly
         const { data: channelData } = await supabase
@@ -443,6 +455,10 @@ export default function Chat() {
 
   const sendMessage = async () => {
     if (!newMessage.trim() || !selectedChannel || !staff) return
+    if (selectedChannel.is_announcement && !replyTo && !canPublishAnnouncements) {
+      showToast('Only owners, admins, and managers can publish announcements.', 'error')
+      return
+    }
 
     const remainingText = { value: newMessage.toLowerCase() }
     const mentionedUserIds: string[] = []
@@ -461,7 +477,7 @@ export default function Chat() {
       channel_id: selectedChannel.id,
       sender_id: staff.id,
       content: newMessage.trim(),
-      message_type: 'text',
+      message_type: selectedChannel.is_announcement && !replyTo ? 'announcement' : 'text',
       parent_id: replyTo?.id ?? null,
       mentions: mentionedUserIds,
     })
@@ -498,6 +514,7 @@ export default function Chat() {
       .insert({ 
         name: newChannelName.toLowerCase().replace(/\s+/g, '-'), 
         type: 'public',
+        is_announcement: newChannelType === 'announcement',
         business_id: staff.business_id,
         created_by: staff.id,
       })
@@ -516,6 +533,7 @@ export default function Chat() {
       await loadChannels()
       setSelectedChannel({ ...data, unread_count: 0, last_message_at: null })
       setNewChannelName('')
+      setNewChannelType('public')
       setCreatingChannel(false)
       if (joinError) {
         showToast(`#${data.name} was created, but you could not be added to it. Open it from the list to join.`, 'error')
@@ -650,6 +668,15 @@ export default function Chat() {
                 autoFocus
                 onKeyDown={(e) => e.key === 'Enter' && createChannel()}
               />
+              <label className="flex items-center gap-2 text-xs text-[var(--av-text-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={newChannelType === 'announcement'}
+                  disabled={!canPublishAnnouncements}
+                  onChange={(event) => setNewChannelType(event.target.checked ? 'announcement' : 'public')}
+                />
+                Announcement channel
+              </label>
               <button onClick={createChannel} className="text-xs text-[var(--av-text)]">
                 Create
               </button>
@@ -777,7 +804,8 @@ export default function Chat() {
                                 </button>
                               )}
                             </div>
-                            <p className="text-sm text-[var(--av-text)] break-words">{msg.content}</p>
+                            {msg.message_type === 'announcement' && <span className="mb-1 inline-flex rounded-full bg-[var(--av-primary-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--av-primary)]">Announcement</span>}
+            <p className="text-sm text-[var(--av-text)] break-words">{msg.content}</p>
                             <button
                               type="button"
                               onClick={() => setReplyTo(msg)}
