@@ -44,21 +44,44 @@ AS $function$
        AND s.is_active = true
      WHERE c.id = p_channel_id
        AND (
-         c.created_by = s.id
-         OR (c.scope_type = 'team' AND EXISTS (
-           SELECT 1 FROM public.staff_assignments a
-            WHERE a.staff_id = s.id AND a.team_id = c.scope_id
-              AND a.is_active = true
-              AND a.start_date <= CURRENT_DATE
-              AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+         -- Business administrators retain governance access while active.
+         s.role IN ('owner', 'admin', 'manager')
+         OR
+         -- Team leads are authoritative in teams.lead_id. Other members
+         -- must hold a current staff_assignments row.
+         (c.scope_type = 'team' AND (
+           EXISTS (
+             SELECT 1 FROM public.teams t
+              WHERE t.id = c.scope_id
+                AND t.business_id = c.business_id
+                AND t.is_active = true
+                AND t.lead_id = s.id
+           )
+           OR EXISTS (
+             SELECT 1 FROM public.staff_assignments a
+              WHERE a.staff_id = s.id AND a.team_id = c.scope_id
+                AND a.is_active = true
+                AND a.start_date <= CURRENT_DATE
+                AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+           )
          ))
          OR
-         (c.scope_type = 'department' AND EXISTS (
-           SELECT 1 FROM public.staff_assignments a
-            WHERE a.staff_id = s.id AND a.department_id = c.scope_id
-              AND a.is_active = true
-              AND a.start_date <= CURRENT_DATE
-              AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+         -- head_staff_id is the canonical department-head column.
+         (c.scope_type = 'department' AND (
+           EXISTS (
+             SELECT 1 FROM public.departments d
+              WHERE d.id = c.scope_id
+                AND d.business_id = c.business_id
+                AND d.is_active = true
+                AND d.head_staff_id = s.id
+           )
+           OR EXISTS (
+             SELECT 1 FROM public.staff_assignments a
+              WHERE a.staff_id = s.id AND a.department_id = c.scope_id
+                AND a.is_active = true
+                AND a.start_date <= CURRENT_DATE
+                AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+           )
          ))
        )
   );
