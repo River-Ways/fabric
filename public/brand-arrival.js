@@ -5,8 +5,8 @@
   const seenKey = 'avenize.brand-arrival-seen';
   let returning = false;
   try {
-    returning = sessionStorage.getItem(seenKey) === '1';
-    if (!returning) sessionStorage.setItem(seenKey, '1');
+    returning = localStorage.getItem(seenKey) === '1';
+    if (!returning) localStorage.setItem(seenKey, '1');
   } catch {
     // Storage may be unavailable; keep the arrival brief and non-blocking.
   }
