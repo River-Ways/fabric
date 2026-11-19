@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""Regression test for scripts/check_migration_locations.py.
+"""Regression tests for the fail-closed migration-location guard.
 
-The guard exists because commit ac47415d committed a SECURITY DEFINER
-authorization repair at the repository root, where no migration tool reads it.
-These tests use disposable temp trees only - they never mutate the real repo,
-never touch a database and never touch the network.
-
-Run:
-  python3 -m unittest tests.test_migration_locations -v
+All tests use disposable temporary directories. They do not access a database,
+the network, production credentials, or the real repository tree.
 """
-
 from __future__ import annotations
 
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -22,124 +17,129 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = os.path.join(REPO, "scripts", "check_migration_locations.py")
 
+spec = importlib.util.spec_from_file_location("check_migration_locations", GUARD)
+guard = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(guard)
 
-def _load_guard():
-    spec = importlib.util.spec_from_file_location("check_migration_locations", GUARD)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
-    return module
-
-
-guard = _load_guard()
+APPROVED = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope.sql"
 
 
-def _write(path: str, text: str = "-- migration\n") -> None:
+def write(path: str, value: str = "-- migration\n") -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
+        fh.write(value)
+
+
+def write_baseline(root: str, entries: list[str] | None = None) -> str:
+    path = os.path.join(root, "scripts", "migration_location_baseline.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if entries is None:
+        entries = list(guard.APPROVED_KNOWN_STRAY_MIGRATIONS)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"known_stray_migrations": entries}, fh)
+    return path
 
 
 class MigrationLocationGuardTests(unittest.TestCase):
     def test_stray_sql_at_repo_root_is_flagged(self):
-        """RED case: the exact defect ac47415d shipped."""
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "zzz_approval_business_scope.sql"))
-            stray = guard.find_stray_sql(root)
-            self.assertEqual(stray, ["zzz_approval_business_scope.sql"])
+            write(os.path.join(root, "new.sql"))
+            self.assertEqual(guard.find_stray_sql(root), ["new.sql"])
 
     def test_allowed_directories_are_not_flagged(self):
-        """Positive control: a real migration and the fixtures pass."""
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "supabase", "migrations", "20260101000000_x.sql"))
-            _write(os.path.join(root, "supabase", "tests", "golden.sql"))
-            _write(os.path.join(root, "tests", "database", "47_x.sql"))
+            write(os.path.join(root, "supabase", "migrations", "20260101000000_x.sql"))
+            write(os.path.join(root, "supabase", "tests", "fixture.sql"))
+            write(os.path.join(root, "tests", "database", "47_x.sql"))
             self.assertEqual(guard.find_stray_sql(root), [])
 
-    def test_stray_sql_in_unrelated_directory_is_flagged(self):
+    def test_unrelated_directory_is_flagged(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "docs", "scratch.sql"))
-            self.assertEqual(guard.find_stray_sql(root), [os.path.join("docs", "scratch.sql")])
+            write(os.path.join(root, "docs", "scratch.sql"))
+            self.assertEqual(guard.find_stray_sql(root), ["docs/scratch.sql"])
 
-    def test_miscased_extension_is_flagged_inside_the_canonical_directory(self):
-        """x.SQL inside supabase/migrations/ is dead code: tools glob *.sql only."""
+    def test_nested_sql_under_canonical_migrations_is_flagged(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "supabase", "migrations", "20260101000000_dead.SQL"))
+            write(os.path.join(root, "supabase", "migrations", "nested", "dead.sql"))
             self.assertEqual(
                 guard.find_stray_sql(root),
-                [os.path.join("supabase", "migrations", "20260101000000_dead.SQL")],
+                ["supabase/migrations/nested/dead.sql"],
             )
 
-    def test_miscased_extension_is_flagged_outside_allowed_directories(self):
+    def test_mixed_case_extensions_are_flagged(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "Approval.SQL"))
-            self.assertEqual(guard.find_stray_sql(root), ["Approval.SQL"])
-
-    def test_mixed_case_extension_is_flagged(self):
-        with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "supabase", "migrations", "20260101000000_x.Sql"))
+            write(os.path.join(root, "supabase", "migrations", "dead.SQL"))
+            write(os.path.join(root, "Approval.Sql"))
             self.assertEqual(
                 guard.find_stray_sql(root),
-                [os.path.join("supabase", "migrations", "20260101000000_x.Sql")],
+                ["Approval.Sql", "supabase/migrations/dead.SQL"],
             )
-
-    def test_lowercase_sql_is_still_allowed_after_the_case_fix(self):
-        """Positive control: the case fix must not start flagging real migrations."""
-        with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "supabase", "migrations", "20260101000000_x.sql"))
-            _write(os.path.join(root, "tests", "database", "47_x.sql"))
-            self.assertEqual(guard.find_stray_sql(root), [])
-
-    def test_miscased_migration_fails_the_gate_not_just_the_scanner(self):
-        """The end-to-end gate must exit 1, not merely list the file."""
-        with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "supabase", "migrations", "20260101000000_dead.SQL"))
-            baseline = os.path.join(root, "baseline.json")
-            with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": []}')
-            with contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
 
     def test_non_sql_files_are_ignored(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "README.md"))
-            _write(os.path.join(root, "src", "schema.ts"))
+            write(os.path.join(root, "README.md"))
+            write(os.path.join(root, "src", "schema.ts"))
             self.assertEqual(guard.find_stray_sql(root), [])
 
-    def test_dependency_trees_are_skipped(self):
+    def test_dependency_and_generated_trees_are_skipped(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "node_modules", "pkg", "setup.sql"))
+            write(os.path.join(root, "node_modules", "pkg", "setup.sql"))
+            write(os.path.join(root, "target", "debug", "generated.sql"))
+            write(os.path.join(root, ".next", "cache", "generated.sql"))
             self.assertEqual(guard.find_stray_sql(root), [])
 
-    def test_new_stray_fails_closed(self):
-        """A NEW stray outside the baseline must fail the gate."""
+    def test_exact_pinned_stray_is_reported_without_failing(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "supabase", "migrations", "20260101000000_x.sql"))
-            baseline = os.path.join(root, "baseline.json")
-            with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": []}')
-            with contextlib.redirect_stderr(io.StringIO()):
+            write(os.path.join(root, APPROVED))
+            baseline = write_baseline(root)
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
                 self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 0)
-            _write(os.path.join(root, "stray.sql"))
+            self.assertIn("[pinned]", stderr.getvalue())
+
+    def test_new_stray_fails_with_correct_pinned_baseline(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(os.path.join(root, APPROVED))
+            write(os.path.join(root, "new.sql"))
+            baseline = write_baseline(root)
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
 
-    def test_baselined_stray_does_not_fail_but_is_reported(self):
+    def test_json_cannot_expand_allowlist_to_authorize_new_stray(self):
         with tempfile.TemporaryDirectory() as root:
-            _write(os.path.join(root, "stray.sql"))
-            baseline = os.path.join(root, "baseline.json")
-            with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": ["stray.sql"]}')
-            err = io.StringIO()
-            with contextlib.redirect_stderr(err):
-                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 0)
-            self.assertIn("stray.sql", err.getvalue())
+            write(os.path.join(root, APPROVED))
+            write(os.path.join(root, "new.sql"))
+            baseline = write_baseline(root, [APPROVED, "new.sql"])
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
 
-    def test_stale_baseline_fails_so_it_cannot_rot(self):
+    def test_json_cannot_replace_pinned_exception(self):
         with tempfile.TemporaryDirectory() as root:
-            baseline = os.path.join(root, "baseline.json")
-            with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": ["gone.sql"]}')
+            write(os.path.join(root, "new.sql"))
+            baseline = write_baseline(root, ["new.sql"])
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
+
+    def test_duplicate_allowlist_entry_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(os.path.join(root, APPROVED))
+            baseline = write_baseline(root, [APPROVED, APPROVED])
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
+
+    def test_missing_baseline_fails_closed(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(os.path.join(root, APPROVED))
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(
+                    guard.main(["--root", root, "--baseline", os.path.join(root, "missing.json")]),
+                    1,
+                )
+
+    def test_stale_pinned_exception_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            baseline = write_baseline(root)
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
 
@@ -147,16 +147,14 @@ class MigrationLocationGuardTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             baseline = os.path.join(root, "baseline.json")
             with open(baseline, "w", encoding="utf-8") as fh:
-                fh.write('{"known_stray_migrations": "not-a-list"}')
+                fh.write("{")
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(guard.main(["--root", root, "--baseline", baseline]), 1)
 
-    def test_allowlist_matches_the_directories_the_tooling_reads(self):
-        """The guard must allow exactly where migrations are applied.
+    def test_code_allowlist_contains_only_exact_approved_path(self):
+        self.assertEqual(guard.APPROVED_KNOWN_STRAY_MIGRATIONS, (APPROVED,))
 
-        If the canonical directory ever moves, this test fails so the guard is
-        updated with it rather than silently allowing the wrong tree.
-        """
+    def test_canonical_migration_directory_is_explicit(self):
         self.assertIn(os.path.join("supabase", "migrations"), guard.ALLOWED_DIRS)
 
 
