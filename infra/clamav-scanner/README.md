@@ -16,7 +16,8 @@ the existing `wrangler.jsonc`, app deployment, or production resources.
 - Request bodies, filenames, storage paths, and secrets are never logged.
 - Signature updates are required at startup and refreshed every four hours.
   If fresh signatures cannot be loaded at startup, the container does not become
-  healthy. Runtime egress is default-deny: the Worker disables general Internet access
+  healthy. Health and scan endpoints fail closed when the last successful signature
+  refresh is older than 12 hours; a failed refresh never silently serves clean verdicts. Runtime egress is default-deny: the Worker disables general Internet access
   and intercepts HTTP/HTTPS only for `database.clamav.net`, forwarding GET/HEAD requests
   after validating the destination. The container trusts Cloudflare's ephemeral
   interception CA before FreshClam starts. Redirects to any other host and all non-HTTP
