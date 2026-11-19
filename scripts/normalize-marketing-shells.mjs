@@ -77,4 +77,4 @@ if (pages.length < 25) failures.push(`Expected at least 25 static marketing page
 for (const file of failures) console.error(`FAIL ${file}`)
 console.log(`Static marketing shell: normalized ${changed}/${pages.length} pages`)
 if (failures.length) process.exit(1)
-console.log('PASS: shared navigation, footer, viewport, language and stylesheet are present on every static marketing route.')
+console.log('PASS: v5 master lockup, accessible navigation, footer, viewport, language and stylesheet are present on every static marketing route.')
