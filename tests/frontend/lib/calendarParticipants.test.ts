@@ -25,5 +25,6 @@ describe('Calendar meeting participants', () => {
     expect(calendar).toContain("endTime <= startTime")
     expect(calendar).toContain('if (eventsError) throw eventsError')
     expect(calendar).toContain('if (staffError) throw staffError')
+    expect(calendar).toContain('Calendar could not load')
   })
 })
