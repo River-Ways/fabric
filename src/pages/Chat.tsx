@@ -225,7 +225,19 @@ export default function Chat() {
         sender_name: m.sender_id ? staffMap.get(m.sender_id) : 'Avenize',
       }))
 
-      setMessages(enrichedMessages as Message[])
+      const messageIds = enrichedMessages.map((message: any) => message.id)
+      const attachmentResult = messageIds.length
+        ? await supabase.from('message_attachments').select('id,message_id,object_path,file_name,mime_type,size_bytes').in('message_id', messageIds)
+        : { data: [], error: null }
+      if (attachmentResult.error) throw attachmentResult.error
+      const attachmentsByMessage = new Map<string, MessageAttachment[]>()
+      ;(attachmentResult.data ?? []).forEach((attachment: MessageAttachment) => {
+        if (!attachment.message_id) return
+        const current = attachmentsByMessage.get(attachment.message_id) ?? []
+        current.push(attachment)
+        attachmentsByMessage.set(attachment.message_id, current)
+      })
+      setMessages(enrichedMessages.map((message: any) => ({ ...message, attachments: attachmentsByMessage.get(message.id) ?? [] })) as Message[])
       await markChannelRead(channelId)
     } catch (err) {
       console.error('Failed to load messages:', err)
