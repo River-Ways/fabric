@@ -249,7 +249,7 @@ jobs:
 
       # This suite covers the internal collaboration surface: channel RLS,
       # threads, private groups, mentions, task conversion, announcements,
-      # attachment metadata and private Storage object policies.
+      # attachment metadata, private Storage object policies and Realtime policy guards.
       - name: Channel messaging and collaboration authorization
         env:
           PGPASSWORD: postgres
