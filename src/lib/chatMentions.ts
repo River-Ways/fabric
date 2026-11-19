@@ -14,8 +14,7 @@ export function extractChatMentionUserIds(
   members: readonly ChatMentionCandidate[],
 ): string[] {
   const messageText = message.toLowerCase()
-  const mentionedUserIds = new Set<string>()
-  const matchedRanges: Array<[number, number]> = []
+  const matchedRanges: Array<{ start: number; end: number; userId: string }> = []
   const candidates = members
     .filter((member) => Boolean(member.user_id))
     .map((member) => ({
@@ -39,12 +38,11 @@ export function extractChatMentionUserIds(
         /[\\s,!?:;]/.test(after) ||
         (after === '.' && (afterIndex + 1 === messageText.length || /\\s/.test(messageText[afterIndex + 1])))
       const overlapsLongerMention = matchedRanges.some(
-        ([start, end]) => mentionIndex < end && afterIndex > start,
+        ({ start, end }) => mentionIndex < end && afterIndex > start,
       )
 
       if (startsAtBoundary && endsAtBoundary && !overlapsLongerMention) {
-        mentionedUserIds.add(member.userId)
-        matchedRanges.push([mentionIndex, afterIndex])
+        matchedRanges.push({ start: mentionIndex, end: afterIndex, userId: member.userId })
         break
       }
 
@@ -52,5 +50,12 @@ export function extractChatMentionUserIds(
     }
   }
 
-  return [...mentionedUserIds]
+  const seen = new Set<string>()
+  return matchedRanges
+    .sort((a, b) => a.start - b.start)
+    .flatMap((match) => {
+      if (seen.has(match.userId)) return []
+      seen.add(match.userId)
+      return [match.userId]
+    })
 }
