@@ -2,12 +2,22 @@
 -- This file sorts after the current 50-z migration so no later migration can
 -- restore the older permissive policies or SECURITY DEFINER implementation.
 
+-- Remove every known historical policy for these tables. PostgreSQL combines
+-- permissive policies with OR. A single old policy can bypass the new scope.
 DROP POLICY IF EXISTS "Beta feedback insertable" ON public.beta_feedback;
 DROP POLICY IF EXISTS "Beta feedback admin only" ON public.beta_feedback;
-DROP POLICY IF EXISTS "Analytics events insertable" ON public.analytics_events;
-DROP POLICY IF EXISTS "Analytics events admin only" ON public.analytics_events;
 DROP POLICY IF EXISTS "beta_feedback_insert_own_staff_business" ON public.beta_feedback;
 DROP POLICY IF EXISTS "beta_feedback_select_same_business_admin" ON public.beta_feedback;
+
+DROP POLICY IF EXISTS "Analytics events insertable" ON public.analytics_events;
+DROP POLICY IF EXISTS "Analytics events admin only" ON public.analytics_events;
+DROP POLICY IF EXISTS "Analytics events append" ON public.analytics_events;
+DROP POLICY IF EXISTS "Analytics events view" ON public.analytics_events;
+DROP POLICY IF EXISTS "Admins can view all analytics" ON public.analytics_events;
+DROP POLICY IF EXISTS "Users can view own analytics" ON public.analytics_events;
+DROP POLICY IF EXISTS "Users insert own analytics" ON public.analytics_events;
+DROP POLICY IF EXISTS "Service can insert analytics" ON public.analytics_events;
+DROP POLICY IF EXISTS "Admins can view business analytics" ON public.analytics_events;
 DROP POLICY IF EXISTS "analytics_events_insert_own_staff_business" ON public.analytics_events;
 DROP POLICY IF EXISTS "analytics_events_select_same_business_admin" ON public.analytics_events;
 
@@ -72,7 +82,21 @@ REVOKE ALL ON FUNCTION public.track_analytics_event(text, jsonb, uuid, uuid) FRO
 GRANT EXECUTE ON FUNCTION public.track_analytics_event(text, jsonb, uuid, uuid) TO authenticated, service_role;
 
 DO $verify$
+DECLARE
+  v_beta_policy_count integer;
+  v_analytics_policy_count integer;
 BEGIN
+  SELECT count(*) INTO v_beta_policy_count
+  FROM pg_policy WHERE polrelid = 'public.beta_feedback'::regclass;
+  SELECT count(*) INTO v_analytics_policy_count
+  FROM pg_policy WHERE polrelid = 'public.analytics_events'::regclass;
+
+  IF v_beta_policy_count <> 2 THEN
+    RAISE EXCEPTION 'beta_feedback must have exactly two tenant-scoped policies; found %', v_beta_policy_count;
+  END IF;
+  IF v_analytics_policy_count <> 2 THEN
+    RAISE EXCEPTION 'analytics_events must have exactly two tenant-scoped policies; found %', v_analytics_policy_count;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'public.beta_feedback'::regclass AND polname = 'beta_feedback_insert_own_staff_business') THEN
     RAISE EXCEPTION 'beta feedback insert policy is missing';
   END IF;
