@@ -32,8 +32,8 @@ export default function Meetings(){
   setLoading(true);setLoadError(null);setMeetings([]);setStaffList([]);setActiveStaffId(null);setSelected(null);setMode('list')
   const [{data,error},{data:members},{data:activeMember,error:activeMemberError}]=await Promise.all([
    supabase.from('meetings').select('*').eq('business_id',businessId).order('date',{ascending:true}).order('start_time',{ascending:true}).limit(100),
-   supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).eq('active',true).eq('is_active',true),
-   supabase.from('staff').select('id').eq('business_id',businessId).eq('user_id',staff.user_id).eq('active',true).eq('is_active',true).maybeSingle()
+   supabase.from('staff').select('id,full_name,email,avatar_url').eq('business_id',businessId).or('active.is.null,active.eq.true').or('is_active.is.null,is_active.eq.true'),
+   supabase.from('staff').select('id').eq('business_id',businessId).eq('user_id',staff.user_id).or('active.is.null,active.eq.true').or('is_active.is.null,is_active.eq.true').maybeSingle()
   ])
   if(generation!==loadGenerationRef.current||businessIdRef.current!==businessId)return
   if(error){console.error(error);setLoadError('Meetings could not be loaded. Check your connection and retry.');showToast('Failed to load meetings','error')}
