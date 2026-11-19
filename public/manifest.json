@@ -6,8 +6,8 @@
   "start_url": "https://app.avenize.com/app",
   "scope": "https://app.avenize.com/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0B1F44",
+  "background_color": "#08070C",
+  "theme_color": "#08070C",
   "orientation": "portrait-primary",
   "icons": [
     {
