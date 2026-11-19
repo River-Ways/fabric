@@ -4,7 +4,11 @@ DO $$
 DECLARE
   v_metrics TEXT := pg_get_functiondef('public.current_metrics(uuid)'::regprocedure);
   v_diagnose TEXT := pg_get_functiondef('public.diagnose_business(uuid)'::regprocedure);
+  v_membership TEXT := pg_get_functiondef('public.is_business_member(uuid)'::regprocedure);
 BEGIN
+  IF position('get_current_accessible_businesses()' IN v_membership) = 0 THEN
+    RAISE EXCEPTION 'FAIL: canonical business membership helper no longer includes organization-level accessible businesses';
+  END IF;
   IF position('public.is_business_member(p_business_id)' IN v_metrics) = 0 THEN
     RAISE EXCEPTION 'FAIL: final current_metrics definition excludes organization-level business access';
   END IF;
