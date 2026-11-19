@@ -11,6 +11,8 @@ describe('Avenize marketing visual system', () => {
     expect(html).toContain('src="/marketing/hero-team.webp"')
     expect(html).toContain('class="home-hero-visual"')
     expect(html).toContain('alt="Colleagues collaborating over a shared business workspace"')
+    expect(html).toContain('<meta name="twitter:title" content="Avenize — Business, in sync.">')
+    expect(html).not.toContain('The Avenue for Business')
     expect(css).toContain('.avenize-home .home-hero-visual .home-product')
     expect(css).toContain('backdrop-filter: blur(24px) saturate(130%)')
   })
