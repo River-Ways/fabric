@@ -18,7 +18,7 @@ async function sha1Hex(value: string): Promise<string> {
 
 export function parsePwnedPasswordResponse(body: string, suffix: string): number {
   const target = suffix.toUpperCase()
-  for (const line of body.split(/\r?\n/)) {
+  for (const line of body.split(/\\r?\\n/)) {
     const [returnedSuffix, rawCount] = line.trim().split(':')
     if (returnedSuffix?.toUpperCase() === target) {
       const count = Number.parseInt(rawCount || '0', 10)
@@ -41,14 +41,14 @@ export function parsePwnedPasswordResponse(body: string, suffix: string): number
 export async function checkPasswordCompromised(password: string): Promise<PasswordSecurityResult> {
   if (!password) return { ok: true, compromised: false, count: 0 }
 
-  const hash = await sha1Hex(password)
-  const prefix = hash.slice(0, 5)
-  const suffix = hash.slice(5)
-
-  const controller = new AbortController()
-  const timeout = window.setTimeout(() => controller.abort(), HIBP_TIMEOUT_MS)
-
+  let timeout: ReturnType<typeof globalThis.setTimeout> | undefined
   try {
+    const hash = await sha1Hex(password)
+    const prefix = hash.slice(0, 5)
+    const suffix = hash.slice(5)
+    const controller = new AbortController()
+    timeout = globalThis.setTimeout(() => controller.abort(), HIBP_TIMEOUT_MS)
+
     const response = await fetch(`${HIBP_RANGE_URL}${prefix}`, {
       method: 'GET',
       headers: {
@@ -70,7 +70,7 @@ export async function checkPasswordCompromised(password: string): Promise<Passwo
   } catch {
     return { ok: false, compromised: false, unavailable: true }
   } finally {
-    window.clearTimeout(timeout)
+    if (timeout !== undefined) globalThis.clearTimeout(timeout)
   }
 }
 
