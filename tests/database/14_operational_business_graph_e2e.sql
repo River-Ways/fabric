@@ -334,6 +334,7 @@ BEGIN
   RETURNING id INTO v_meeting;
 
   -- Meeting creator fields must be derived from the authenticated staff row.
+  DO $meeting_creator_identity$
   DECLARE
     v_create_meeting_definition TEXT;
   BEGIN
@@ -344,7 +345,8 @@ BEGIN
        OR position('MEETING CREATOR MUST MATCH' IN upper(v_create_meeting_definition)) = 0 THEN
       RAISE EXCEPTION 'E2E FAIL leg12: meeting creator identity is caller-spoofable';
     END IF;
-  END;
+  END
+  $meeting_creator_identity$;
 
   v_res := public.save_meeting_decisions(
     p_meeting_id => v_meeting,
