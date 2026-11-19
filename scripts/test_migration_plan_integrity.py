@@ -5,14 +5,14 @@ from __future__ import annotations
 import ast
 import re
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def load_function(path: str, function_name: str, extra_imports: str = "", injected=None):
+def load_function(path: str, function_name: str, injected=None):
     source = (ROOT / path).read_text()
     tree = ast.parse(source)
     node = next(
@@ -20,11 +20,10 @@ def load_function(path: str, function_name: str, extra_imports: str = "", inject
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
         and item.name == function_name
     )
-    module = ast.Module(body=(ast.parse(extra_imports).body if extra_imports else []) + [node], type_ignores=[])
+    module = ast.Module(body=[node], type_ignores=[])
     namespace = dict(injected or {})
     exec(compile(module, path, "exec"), namespace)
     return namespace[function_name]
-
 
 
 def load_assignment(path: str, variable_name: str):
@@ -43,7 +42,7 @@ def load_assignment(path: str, variable_name: str):
 class MigrationPlanIntegrityTests(unittest.TestCase):
     def test_timestamp_order_is_numeric_not_lexicographic(self):
         parse_order = load_function(
-            "scripts/governance/ordered_migrations.py", "parse_order", "import re"
+            "scripts/governance/ordered_migrations.py", "parse_order", {"re": re}
         )
         names = [
             "20260824171000_unified_business_search.sql",
@@ -58,25 +57,22 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
 
     def test_same_timestamp_has_deterministic_filename_tiebreak(self):
         parse_order = load_function(
-            "scripts/governance/ordered_migrations.py", "parse_order", "import re"
+            "scripts/governance/ordered_migrations.py", "parse_order", {"re": re}
         )
         names = ["20260824170000_z.sql", "20260824170000_a.sql"]
         self.assertEqual(sorted(names, key=parse_order), sorted(names))
 
     def test_legacy_migrations_sort_after_timestamped_migrations(self):
         parse_order = load_function(
-            "scripts/governance/ordered_migrations.py", "parse_order", "import re"
+            "scripts/governance/ordered_migrations.py", "parse_order", {"re": re}
         )
         self.assertLess(parse_order("20260824170000_a.sql"), parse_order("001_legacy.sql"))
 
-
     def test_fresh_database_guard_detects_any_public_relation(self):
-        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="1
-", stderr=""))
+        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="1\n", stderr=""))
         guard = load_function(
             "scripts/check_migration_apply.py",
             "assert_fresh_database",
-            "",
             {"subprocess": SimpleNamespace(run=run), "print": lambda *args, **kwargs: None},
         )
         with self.assertRaises(SystemExit):
@@ -87,73 +83,64 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         self.assertNotIn("businesses", query)
 
     def test_fresh_database_guard_allows_empty_public_schema(self):
-        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="0
-", stderr=""))
+        run = Mock(return_value=SimpleNamespace(returncode=0, stdout="0\n", stderr=""))
         guard = load_function(
             "scripts/check_migration_apply.py",
             "assert_fresh_database",
-            "",
             {"subprocess": SimpleNamespace(run=run), "print": lambda *args, **kwargs: None},
         )
         guard()
-\n
-    def test_security_inventory_does_not_treat_token_text_as_authorization(self):
+
+    def _classify_rpc(self, name, params, body):
         classify = load_function(
-            "scripts/security_inventory.py", "classify", "",
-            {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
-                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN")},
+            "scripts/security_inventory.py",
+            "classify",
+            {
+                "re": re,
+                "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
+                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN"),
+            },
         )
-        result = classify({
-            "name": "dangerous_lookup", "params": "p_business_id UUID",
-            "body": "INSERT INTO audit_log(token) VALUES (p_token);",
+        return classify({
+            "name": name,
+            "params": params,
+            "body": body,
             "tail": "SECURITY DEFINER SET search_path = public",
         })
+
+    def test_token_text_is_not_authorization(self):
+        result = self._classify_rpc(
+            "dangerous_lookup", "p_business_id UUID",
+            "INSERT INTO audit_log(token) VALUES (p_token);",
+        )
         self.assertFalse(result["guarded"])
         self.assertIn("BIZID_UNGUARDED", result["flags"])
 
-    def test_security_inventory_does_not_treat_arbitrary_staff_lookup_as_guard(self):
-        classify = load_function(
-            "scripts/security_inventory.py", "classify", "",
-            {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
-                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN")},
+    def test_arbitrary_staff_lookup_is_not_authorization(self):
+        result = self._classify_rpc(
+            "dangerous_staff_lookup", "p_business_id UUID, p_staff_id UUID",
+            "SELECT * FROM staff WHERE id = p_staff_id;",
         )
-        result = classify({
-            "name": "dangerous_staff_lookup",
-            "params": "p_business_id UUID, p_staff_id UUID",
-            "body": "SELECT * FROM staff WHERE id = p_staff_id;",
-            "tail": "SECURITY DEFINER SET search_path = public",
-        })
         self.assertFalse(result["guarded"])
         self.assertIn("BIZID_UNGUARDED", result["flags"])
 
-
-    def test_security_inventory_does_not_treat_uid_capture_as_authorization(self):
-        classify = load_function(
-            "scripts/security_inventory.py", "classify", "",
-            {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
-                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN")},
+    def test_uid_capture_without_comparison_is_not_authorization(self):
+        result = self._classify_rpc(
+            "uid_capture_only", "p_business_id UUID",
+            "v_actor := auth.uid(); INSERT INTO audit_log(actor_id) VALUES (v_actor);",
         )
-        result = classify({
-            "name": "uid_capture_only", "params": "p_business_id UUID",
-            "body": "v_actor := auth.uid(); INSERT INTO audit_log(actor_id) VALUES (v_actor);",
-            "tail": "SECURITY DEFINER SET search_path = public",
-        })
         self.assertFalse(result["guarded"])
         self.assertIn("BIZID_UNGUARDED", result["flags"])
-\n    def test_security_inventory_accepts_caller_membership_guard(self):
-        classify = load_function(
-            "scripts/security_inventory.py", "classify", "",
-            {"re": re, "GUARD_PATTERNS": load_assignment("scripts/security_inventory.py", "GUARD_PATTERNS"),
-                "PUBLIC_BY_DESIGN": load_assignment("scripts/security_inventory.py", "PUBLIC_BY_DESIGN")},
+
+    def test_caller_membership_guard_is_recognized(self):
+        result = self._classify_rpc(
+            "safe_lookup", "p_business_id UUID",
+            "IF NOT EXISTS (SELECT 1 FROM get_current_staff() WHERE business_id = p_business_id) THEN RETURN; END IF;",
         )
-        result = classify({
-            "name": "safe_lookup", "params": "p_business_id UUID",
-            "body": "IF NOT EXISTS (SELECT 1 FROM get_current_staff() WHERE business_id = p_business_id) THEN RETURN; END IF;",
-            "tail": "SECURITY DEFINER SET search_path = public",
-        })
         self.assertTrue(result["guarded"])
         self.assertNotIn("BIZID_UNGUARDED", result["flags"])
-\n    def test_frontend_priority_is_not_dependency_order(self):
+
+    def test_frontend_priority_is_not_dependency_order(self):
         prioritize = load_function(
             "scripts/governance/classify_missing.py", "prioritize_missing_objects"
         )
@@ -163,8 +150,6 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         ]
         result = prioritize(objects)
         self.assertEqual([item["name"] for item in result], ["a_child", "z_parent"])
-        # The function is deliberately named and documented as prioritisation,
-        # not dependency resolution. It must not mutate the source objects.
         self.assertEqual(objects[0]["name"], "z_parent")
 
 
