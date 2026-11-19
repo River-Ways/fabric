@@ -95,6 +95,31 @@ BEGIN
 
   v_denied:=false;
   BEGIN
+    INSERT INTO public.beta_feedback(business_id,staff_id,route,description)
+    VALUES(NULL,NULL,'/orphan/new','Orphan feedback insert');
+  EXCEPTION WHEN insufficient_privilege THEN v_denied:=true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: NULL-business beta feedback insert succeeded'; END IF;
+
+  v_denied:=false;
+  BEGIN
+    INSERT INTO public.analytics_events(business_id,staff_id,event_name,meta)
+    VALUES(NULL,NULL,'orphan_event_insert','{}');
+  EXCEPTION WHEN insufficient_privilege THEN v_denied:=true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: NULL-business analytics insert succeeded'; END IF;
+
+  v_denied:=false;
+  BEGIN
+    INSERT INTO public.analytics_events(business_id,staff_id,event_name,meta)
+    VALUES('99555555-5555-5555-5555-555555555555','99888888-8888-8888-8888-888888888888','forged_staff_event','{}');
+  EXCEPTION WHEN insufficient_privilege THEN v_denied:=true;
+  END;
+  IF NOT v_denied THEN RAISE EXCEPTION 'FAIL: forged staff analytics insert succeeded'; END IF;
+
+
+  v_denied:=false;
+  BEGIN
     PERFORM public.track_analytics_event('forged_staff_event','{}','99555555-5555-5555-5555-555555555555','99888888-8888-8888-8888-888888888888');
   EXCEPTION WHEN raise_exception THEN v_denied:=true;
   END;
