@@ -64,7 +64,7 @@ function setThemeVariables(branding: Branding) {
     actionText: '#08070C', primarySoft: 'rgba(201,250,0,.14)',
     surface: '#08070C', surface2: '#1B1920', surface3: '#25232A',
     surfaceElevated: '#1B1920', background: '#0D0B12',
-    text: '#F5F5F0', textSecondary: '#D2D9D2', textMuted: '#A7B1AA',
+    text: '#F5F5F0', textSecondary: '#D9D9D2', textMuted: '#A7A79F',
     textDisabled: '#77827B', border: '#354044', borderStrong: '#52605A',
   } : {
     primary: '#08070C', primaryHover: '#101416', primaryActive: '#101416',
