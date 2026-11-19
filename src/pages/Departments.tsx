@@ -145,18 +145,13 @@ export default function Departments() {
     if (!confirm('Archive this team? Active member assignments will be ended.')) return
 
     try {
-      const today = new Date().toISOString().slice(0, 10)
-      const { error: assignmentError } = await supabase
-        .from('staff_assignments')
-        .update({ is_active: false, end_date: today })
-        .eq('team_id', id)
-        .eq('is_active', true)
-      if (assignmentError) throw assignmentError
-
-      const { error } = await supabase.from('teams').update({ is_active: false }).eq('id', id)
+      const { error } = await supabase.rpc('archive_org_structure', {
+        p_kind: 'team',
+        p_id: id,
+      })
       if (error) throw error
       showToast('Team archived', 'success')
-      loadData()
+      await loadData()
     } catch (error) {
       console.error('Failed to archive team:', error)
       showToast('Failed to archive team', 'error')
