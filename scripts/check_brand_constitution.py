@@ -209,6 +209,13 @@ def main() -> int:
     if "<title>Avenize — Business, in sync.</title>" not in marketing_html:
         fail("the static marketing surface must use the canonical brand title", failures)
 
+    if 'src="/marketing/hero-team.webp"' not in marketing_html or not (ROOT / "public/marketing/hero-team.webp").is_file():
+        fail("the marketing hero must use the committed human-centered collaboration photograph", failures)
+    if '<span class="center-mark"><img src="/brand/avenize-master-mark.png"' not in marketing_html:
+        fail("the marketing relationship map must use the supplied four-part master mark", failures)
+    if re.search(r'class="(?:metric-icon|node-symbol|module-icon|role-symbol)">[↗↳◎₦◈▦⌁]</span>', marketing_html):
+        fail("generic engineer-style glyphs must not be used as marketing category icons", failures)
+
     # The full-screen arrival is reserved for the initial app boot. Ordinary
     # route transitions stay on contextual skeletons and never replay the splash.
     for fragment in (
