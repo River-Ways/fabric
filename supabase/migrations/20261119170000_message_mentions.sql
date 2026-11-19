@@ -109,7 +109,7 @@ BEGIN
       v_user_id,
       'mention',
       'You were mentioned in a message',
-      LEFT(COALESCE(NEW.content, 'Someone mentioned you in a channel.'), 500),
+      'You were mentioned in a channel message.',
       jsonb_build_object(
         'message_id', NEW.id,
         'channel_id', NEW.channel_id,
