@@ -121,4 +121,11 @@ describe('meeting lifecycle contract', () => {
     expect(migration).toContain('Only the meeting host or a listed participant can finalize media')
     expect(migration).toContain("mm.storage_path = name")
   })
+
+  it('joining cannot create an invitation or start a meeting for a non-host', () => {
+    const migration = readFileSync('supabase/migrations/20261119360000_meeting_join_requires_invitation.sql', 'utf8')
+    expect(migration).toContain('A host invitation is required to join this meeting')
+    expect(migration).toContain('Only the authenticated host can start the meeting')
+    expect(migration).toContain('IF NOT v_is_guest AND v_staff_id = v_host_staff_id')
+  })
 })
