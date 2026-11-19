@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 
 const worker = readFileSync(resolve(process.cwd(), 'infra/clamav-scanner/src/index.ts'), 'utf8')
 const entrypoint = readFileSync(resolve(process.cwd(), 'infra/clamav-scanner/entrypoint.sh'), 'utf8')
+const scanner = readFileSync(resolve(process.cwd(), 'infra/clamav-scanner/server.py'), 'utf8')
 const readme = readFileSync(resolve(process.cwd(), 'infra/clamav-scanner/README.md'), 'utf8')
 
 describe('ClamAV scanner outbound security', () => {
@@ -23,6 +24,8 @@ describe('ClamAV scanner outbound security', () => {
 
   it('trusts the ephemeral interception CA before FreshClam starts', () => {
     expect(entrypoint).toContain('/etc/cloudflare/certs/cloudflare-containers-ca.crt')
+    expect(entrypoint).toContain('freshclam --no-dns --stdout')
+    expect(scanner).toContain('freshclam --no-dns --stdout')
     expect(entrypoint).toContain('update-ca-certificates')
     expect(entrypoint.indexOf('update-ca-certificates')).toBeLessThan(entrypoint.indexOf('freshclam --stdout'))
   })
