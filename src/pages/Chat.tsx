@@ -310,14 +310,14 @@ export default function Chat() {
         .limit(50)
 
       if (error) throw error
-      const senderIds = [...new Set((data ?? []).map((message) => message.sender_id).filter(Boolean))]
+      const senderIds = [...new Set((data ?? []).map((message) => message.sender_id).filter((id): id is string => typeof id === 'string'))]
       const { data: senders } = senderIds.length
         ? await supabase.from('staff').select('id,full_name,name').in('id', senderIds)
         : { data: [] }
       const senderMap = new Map((senders ?? []).map((sender) => [sender.id, sender.full_name ?? sender.name ?? 'Unknown']))
       setMessageSearchResults((data ?? []).map((message) => ({
         ...message,
-        sender_name: senderMap.get(message.sender_id) ?? 'Unknown',
+        sender_name: message.sender_id ? senderMap.get(message.sender_id) ?? 'Unknown' : 'Unknown',
       })) as Array<Message & { sender_name: string }>)
     } catch (error) {
       console.error('Message search failed:', error)
@@ -695,7 +695,7 @@ export default function Chat() {
                   {searchingMessages ? (
                     <p className="p-3 text-xs text-[var(--av-text-secondary)]">Searching messages…</p>
                   ) : messageSearchResults.length === 0 ? (
-                    messageSearchQuery.trim() ? <p className="p-3 text-xs text-[var(--av-text-secondary)]">No matching messages yet. Run the search to check this channel.</p> : <p className="p-3 text-xs text-[var(--av-text-secondary)]">Search messages in the current channel.</p>
+                    messageSearchQuery.trim() ? <p className="p-3 text-xs text-[var(--av-text-secondary)]">No messages match this search.</p> : <p className="p-3 text-xs text-[var(--av-text-secondary)]">Search messages in the current channel.</p>
                   ) : messageSearchResults.map((result) => (
                     <button
                       key={result.id}
