@@ -334,6 +334,9 @@ BEGIN
   FOR UPDATE OF mm;
 
   IF v_business_id IS NOT NULL THEN
+    IF NOT public.can_access_meeting(v_meeting_id) THEN
+      RAISE EXCEPTION 'Meeting visibility does not permit media finalization' USING ERRCODE = '42501';
+    END IF;
     SELECT s.* INTO v_staff
     FROM public.get_current_staff() s
     WHERE s.business_id = v_business_id
