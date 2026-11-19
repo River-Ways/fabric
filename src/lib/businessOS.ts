@@ -1695,6 +1695,24 @@ export interface CreateMeetingResult {
   join_token: string
 }
 
+
+export async function setMeetingVisibility(meetingId: string, visibility: 'business' | 'participants' | 'private'): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('set_meeting_visibility', {
+      p_meeting_id: meetingId,
+      p_visibility: visibility,
+    })
+    if (error) {
+      console.warn('[meetings] set_meeting_visibility failed:', error.message)
+      return false
+    }
+    return data === true
+  } catch (e) {
+    console.warn('[meetings] set_meeting_visibility error:', e)
+    return false
+  }
+}
+
 export async function createMeeting(
   businessId: string,
   title: string,
