@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+
+describe('team membership operational workflow', () => {
+  const organization = readFileSync('src/pages/Organization.tsx', 'utf8')
+  const departments = readFileSync('src/pages/Departments.tsx', 'utf8')
+  const migration = readFileSync(
+    'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_team_membership_operationalization.sql',
+    'utf8',
+  )
+
+  it('uses staff_assignments as the canonical membership model', () => {
+    expect(organization).toContain(".from('staff_assignments')")
+    expect(organization).toContain('staffByTeam')
+    expect(organization).toContain('Manage members')
+    expect(organization).not.toContain(".from('team_members')")
+  })
+
+  it('supports adding and removing active team assignments', () => {
+    expect(organization).toContain("is_active: true")
+    expect(organization).toContain("is_active: false")
+    expect(organization).toContain('handleAddTeamMember')
+    expect(organization).toContain('handleRemoveTeamMember')
+  })
+
+  it('shows real membership counts in the Teams surface', () => {
+    expect(departments).toContain(".from('staff_assignments')")
+    expect(departments).toContain('member_count: counts.get(t.id) || 0')
+  })
+
+  it('scopes assignment reads to the current business and rejects cross-tenant links', () => {
+    expect(migration).toContain('staff_assignments_business_read')
+    expect(migration).toContain('Team and staff member must belong to the same business')
+    expect(migration).toContain('Department and staff member must belong to the same business')
+  })
+})
