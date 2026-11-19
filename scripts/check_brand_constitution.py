@@ -184,6 +184,8 @@ def main() -> int:
 
     if "Business, in sync." not in index_html:
         fail("index.html must expose the canonical brand line: Business, in sync.", failures)
+    if "the avenue for business" in index_html.lower():
+        fail("public metadata must not present the retired brand line as the Avenize tagline", failures)
     for fragment in ("Business, in sync.", "#08070C", "#C9FA00", "#F5F5F0"):
         if fragment not in design_constitution:
             fail(f"design constitution is missing final v5 identity value: {fragment}", failures)
