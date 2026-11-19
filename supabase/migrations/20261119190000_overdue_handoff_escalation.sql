@@ -40,7 +40,28 @@ BEGIN
     WHERE h.status IN ('handed_off', 'accepted')
       AND h.deadline IS NOT NULL
       AND h.deadline <= NOW()
-    ORDER BY h.deadline
+      -- Completed handoffs must leave the bounded batch. Otherwise the same
+      -- oldest 500 rows occupy every scheduler run after their alerts are sent.
+      -- A failed delivery removes its ledger claim, so that recipient remains
+      -- eligible for retry on the next pass.
+      AND EXISTS (
+        SELECT 1
+        FROM public.staff s
+        WHERE s.business_id = h.business_id
+          AND s.is_active = TRUE
+          AND (
+            s.id IN (h.from_staff_id, h.to_staff_id)
+            OR s.role IN ('owner', 'admin', 'manager', 'team_lead')
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM public.handoff_escalation_deliveries d
+            WHERE d.handoff_id = h.id
+              AND d.deadline_at = h.deadline
+              AND d.recipient_staff_id = s.id
+          )
+      )
+    ORDER BY h.deadline, h.id
     LIMIT 500
   LOOP
     FOR v_recipient IN
