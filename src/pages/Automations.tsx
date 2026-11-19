@@ -124,6 +124,8 @@ const [automations, setAutomations] = useState<Automation[]>([])
       return
     }
     setLoading(true)
+    setReliability(null)
+    setReliabilityUnavailable(false)
     try {
       const [{ data: autoData }, { data: activeStaff }, { data: reliabilityData, error: reliabilityError }] = await Promise.all([
         supabase.from('automations').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
@@ -134,7 +136,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
       if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setAutomations(scopedAutomations)
       setReliability(reliabilityData as unknown as AutomationReliability | null)
-      setReliabilityUnavailable(Boolean(reliabilityError) || !reliabilityData || (reliabilityData as any).authorized !== true)
+      setReliabilityUnavailable(Boolean(reliabilityError) || !reliabilityData)
       setActiveStaffId(activeStaff?.id ?? null)
       const automationIds = scopedAutomations.map(a => a.id)
       if (automationIds.length) {
