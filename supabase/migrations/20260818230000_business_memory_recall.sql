@@ -278,13 +278,9 @@ DECLARE
   v_diagnoses JSONB := '[]'::jsonb;
   v_diag JSONB;
 BEGIN
-  -- SECURITY DEFINER boundary: never evaluate another tenant's metrics.
-  IF NOT EXISTS (
-    SELECT 1 FROM public.staff s
-    WHERE s.business_id = p_business_id
-      AND s.user_id = auth.uid()
-      AND s.active = true
-  ) THEN
+  -- SECURITY DEFINER boundary: honor the canonical business-access
+  -- contract, including active organization-level group memberships.
+  IF NOT public.is_business_member(p_business_id) THEN
     RETURN jsonb_build_object('authorized', false, 'diagnoses', '[]'::jsonb);
   END IF;
 
