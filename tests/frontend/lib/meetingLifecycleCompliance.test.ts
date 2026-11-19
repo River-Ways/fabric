@@ -67,6 +67,9 @@ describe('meeting lifecycle contract', () => {
     expect(page).not.toContain(".from('meetings').update")
     expect(page).not.toContain(".from('meetings').delete")
     expect(page).toContain('Cancel meeting')
+    expect(page).toContain("selected.status==='cancelled'?")
+    expect(page).toContain("selected.status!=='completed'&&selected.status!=='cancelled'&&<button onClick={()=>openEdit(selected)}")
+    expect(page).toContain("selected.status!=='completed'&&selected.status!=='cancelled'&&<button onClick={()=>remind(selected)}")
   })
 
   it('end_meeting is idempotent and records duration from actual_start', () => {
