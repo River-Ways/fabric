@@ -29,7 +29,8 @@ describe('public marketing homepage navigation and CSP contract', () => {
   it('loads homepage interaction code as a same-origin external script', () => {
     expect(html).toContain('<script src="/marketing/homepage.js" defer></script>')
     expect(html).not.toContain('<script>\n(function(){')
-    expect(script).toContain("document.querySelector('.home-nav-toggle')")
+    expect(script).toContain("setupNavigation('.home-nav-toggle', '#home-primary-navigation')")
+    expect(script).toContain("setupNavigation('.site-nav-toggle', '#site-primary-navigation')")
   })
 
   it('provides a labelled, stateful mobile navigation control', () => {
