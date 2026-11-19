@@ -22,6 +22,12 @@ describe('Calendar meeting participants', () => {
     expect(calendar).toContain("item?.staff_id")
   })
 
+  it('explains and disables new event creation without a local host staff identity', () => {
+    expect(calendar).toContain('A staff profile in this business is required to host a new calendar event.')
+    expect(calendar).toContain('disabled={!activeStaff?.id}')
+    expect(calendar).toContain('You can still view and update existing events.')
+  })
+
   it('uses local calendar dates and converts local wall time to an explicit instant', () => {
     expect(calendar).toContain('function localDateInput(date: Date)')
     expect(calendar).toContain('function localDateTimeToIso(date: string, time: string)')
