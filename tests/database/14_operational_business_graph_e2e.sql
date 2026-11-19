@@ -840,6 +840,12 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL meetings: realtime read policy ignores visibility';
   END IF;
 
+  SELECT pg_get_functiondef('public.is_meeting_guest_token_valid(uuid,text)'::regprocedure) INTO v_txt;
+  IF position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0
+     OR position('PRIVATE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: guest token validator is not visibility scoped';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
