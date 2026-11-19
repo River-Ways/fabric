@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 628
+    "functions": 629
   },
   "functions": [
     {
@@ -882,6 +882,13 @@
       "defined_in": "20260902100000_harden_bootstrap_and_notification_rpc_identity.sql",
       "frontend_referenced": false,
       "name": "create_default_notification_preferences",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119270000_team_department_channels.sql",
+      "frontend_referenced": true,
+      "name": "create_department_channel",
       "security_sensitive": true,
       "signature": ""
     },
