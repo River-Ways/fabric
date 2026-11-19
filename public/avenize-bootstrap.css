@@ -6,7 +6,6 @@ body { margin: 0; font-family: 'Geist', ui-sans-serif, system-ui, -apple-system,
 
 /* First-arrival identity moment: static by default, animated only once per tab. */
 html, body { min-height: 100%; }
-body { background: #08070C; }
 .av-boot-splash {
   min-height: 100svh;
   display: grid;
