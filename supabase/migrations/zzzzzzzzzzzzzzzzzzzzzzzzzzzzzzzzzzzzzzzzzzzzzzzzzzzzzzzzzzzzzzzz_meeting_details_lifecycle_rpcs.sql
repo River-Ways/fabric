@@ -120,9 +120,10 @@ BEGIN
     RETURN TRUE;
   END IF;
 
+  -- Cancellation is not evidence that the meeting actually ended.
+  -- Keep actual_end reserved for the completed-meeting lifecycle.
   UPDATE public.meetings
   SET status = 'cancelled',
-      actual_end = COALESCE(actual_end, NOW()),
       updated_at = NOW()
   WHERE id = p_meeting_id;
 
