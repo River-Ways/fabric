@@ -82,6 +82,18 @@ test.describe('Gap-fill modules (authenticated)', () => {
     await expect(page.getByRole('button', { name: /contracts/i })).toBeVisible()
     await expect(page.getByRole('button', { name: /cases/i })).toBeVisible()
     await expect(page.getByRole('button', { name: /obligations/i })).toBeVisible()
+    await page.getByRole('button', { name: /^New$/i }).click()
+    await expect(page.getByText('CRM Contact (optional)')).toBeVisible()
+    await expect(page.locator('select').filter({ has: page.locator('option', { hasText: 'No CRM contact linked' }) })).toBeVisible()
+  })
+
+  test('[Gap-fill] Finance invoice form offers an optional CRM contact link', async ({ page }) => {
+    await page.goto('/app/finance')
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('heading', { name: /Finance & Invoicing/i })).toBeVisible({ timeout: 5000 })
+    await page.getByRole('button', { name: /New Invoice/i }).first().click()
+    await expect(page.getByText('CRM Contact (optional)')).toBeVisible()
+    await expect(page.locator('select').filter({ has: page.locator('option', { hasText: 'No CRM contact linked' }) })).toBeVisible()
   })
 
   test('[Gap-fill] Company Wall shows filter tabs', async ({ page }) => {

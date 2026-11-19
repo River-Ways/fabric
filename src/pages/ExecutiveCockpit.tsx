@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import { ClaimTag, ClaimNote, EvidencePanel } from '../components/Evidence'
 import { RepresentationEngine, type RepresentableData } from '../components/RepresentationEngine'
+import { BusinessPrinciplesPanel } from '../components/BusinessPrinciplesPanel'
 
 type Lens = 'ceo' | 'cfo' | 'coo'
 
@@ -258,6 +259,8 @@ export default function ExecutiveCockpit() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             {metrics[lens].map((m, i) => <MetricCard key={i} {...m} />)}
           </div>
+
+          <BusinessPrinciplesPanel metrics={governed} health={health} />
 
           <GovernedMetricsCard metrics={governed} />
 

@@ -91,6 +91,21 @@ EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'write blocked as expected: %', SQLERRM;
 END $$;
 
+-- Assert that a statement is rejected by a foreign-key constraint.
+CREATE OR REPLACE FUNCTION tests.assert_fk_rejected(
+  p_sql text, p_description text
+) RETURNS void LANGUAGE plpgsql AS $assert_fk$
+BEGIN
+  BEGIN
+    EXECUTE p_sql;
+  EXCEPTION WHEN foreign_key_violation THEN
+    RAISE NOTICE 'ok - %', p_description;
+    RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL - % (foreign-key violation was not raised)', p_description;
+END;
+$assert_fk$;
+
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 
@@ -163,6 +178,37 @@ BEGIN
           'Business B secret contact', 'Business B secret contact', 'b@biz-b.test')
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO public.contacts (id, business_id, name, full_name, email)
+  VALUES ('cccc000a-0000-0000-0000-000000000001',
+          'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'Business A contact', 'Business A contact', 'a@biz-a.test')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.customer_success_accounts (id, business_id, contact_id, owner_id)
+  VALUES
+    ('ccaa0001-0000-0000-0000-000000000001',
+     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+     'cccc000a-0000-0000-0000-000000000001',
+     'aa000000-0000-0000-0000-000000000001'),
+    ('ccbb0001-0000-0000-0000-000000000001',
+     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+     'cccc0001-0000-0000-0000-000000000001',
+     'bb000000-0000-0000-0000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.customer_success_actions
+    (id, business_id, success_account_id, action_type, title, owner_id)
+  VALUES
+    ('ccaa0002-0000-0000-0000-000000000001',
+     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+     'ccaa0001-0000-0000-0000-000000000001',
+     'check_in', 'Business A check-in', 'aa000000-0000-0000-0000-000000000001'),
+    ('ccbb0002-0000-0000-0000-000000000001',
+     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+     'ccbb0001-0000-0000-0000-000000000001',
+     'check_in', 'Business B check-in', 'bb000000-0000-0000-0000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
   INSERT INTO public.invoices (id, business_id, invoice_number, client_name, client_email, total, status, issue_date)
   VALUES ('11110001-0000-0000-0000-0000000000ff',
           'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
@@ -198,6 +244,88 @@ BEGIN
     EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
   END LOOP;
 END $fixture$;
+
+-- ------------------------------------------------------------------
+-- CUSTOMER SUCCESS RELATIONAL TENANT BOUNDARY
+-- These inserts run as the table owner so RLS cannot mask a missing composite
+-- foreign key. Each must fail because the referenced row belongs to another
+-- business. The valid A/B fixtures above are positive controls.
+-- ------------------------------------------------------------------
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.customer_success_accounts (business_id, contact_id, owner_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''cccc0001-0000-0000-0000-000000000001'',
+           ''aa000000-0000-0000-0000-000000000001'')',
+  'Customer Success account cannot reference another business contact'
+);
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.customer_success_accounts (business_id, contact_id, owner_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''cccc000a-0000-0000-0000-000000000001'',
+           ''bb000000-0000-0000-0000-000000000001'')',
+  'Customer Success account cannot reference another business owner'
+);
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.customer_success_actions (business_id, success_account_id, action_type, title, owner_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''ccbb0001-0000-0000-0000-000000000001'',
+           ''check_in'', ''Cross-business account attempt'',
+           ''aa000000-0000-0000-0000-000000000001'')',
+  'Customer Success action cannot reference another business account'
+);
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.customer_success_actions (business_id, success_account_id, action_type, title, owner_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''ccaa0001-0000-0000-0000-000000000001'',
+           ''check_in'', ''Cross-business owner attempt'',
+           ''bb000000-0000-0000-0000-000000000001'')',
+  'Customer Success action cannot reference another business owner'
+);
+
+-- ------------------------------------------------------------------
+-- LEGAL CONTRACT -> CONTACT RELATIONAL TENANT BOUNDARY
+-- ------------------------------------------------------------------
+INSERT INTO public.legal_contracts
+  (id, business_id, title, contact_id)
+VALUES
+  ('22220001-0000-0000-0000-0000000000a1',
+   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'Business A linked contract',
+   'cccc000a-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.legal_contracts (business_id, title, contact_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''Cross-business contact contract'',
+           ''cccc0001-0000-0000-0000-000000000001'')',
+  'Legal contract cannot reference another business contact'
+);
+
+-- ------------------------------------------------------------------
+-- INVOICE -> CONTACT RELATIONAL TENANT BOUNDARY
+-- The same-business invoice is a positive control. The negative insert runs
+-- as the database owner so RLS cannot conceal a missing composite FK.
+-- ------------------------------------------------------------------
+INSERT INTO public.invoices
+  (id, business_id, invoice_number, client_name, total, status, issue_date, contact_id)
+VALUES
+  ('11110001-0000-0000-0000-0000000000a1',
+   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'INV-A-CONTACT-001', 'Business A contact', 100, 'draft', CURRENT_DATE,
+   'cccc000a-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+SELECT tests.assert_fk_rejected(
+  'INSERT INTO public.invoices (business_id, invoice_number, client_name, total, status, issue_date, contact_id)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'',
+           ''INV-A-CROSS-CONTACT-001'', ''Cross-business contact'', 100, ''draft'', CURRENT_DATE,
+           ''cccc0001-0000-0000-0000-000000000001'')',
+  'Invoice cannot reference another business contact'
+);
 
 -- ------------------------------------------------------------------
 -- TEST GROUP 0: invariant — every business-scoped table must have RLS
@@ -237,6 +365,77 @@ SET LOCAL ROLE authenticated;
 -- TEST GROUP 1: cross-tenant READ on core business tables.
 -- Acting as Owner A, every row scoped to Business B must be invisible.
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+
+-- A valid invoice request must not attach a contact from Business B.
+-- The wrapper must reject before creating an invoice or invoice items.
+DO $invoice_contact_rpc$
+DECLARE
+  v_result jsonb;
+  v_count integer;
+BEGIN
+  v_result := public.create_invoice_for_contact(
+    'Cross-business contact attempt',
+    '[{"description":"Boundary probe","quantity":1,"unit_price":10}]'::jsonb,
+    0, false, 0, NULL, NULL, NULL,
+    'INV-TENANT-BOUNDARY-PROBE', CURRENT_DATE + INTERVAL '30 days',
+    false, NULL, NULL,
+    'aa000000-0000-0000-0000-000000000001',
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'cccc0001-0000-0000-0000-000000000001'
+  );
+  IF COALESCE((v_result->>'ok')::boolean, false) IS NOT FALSE
+     OR v_result->>'error' <> 'CONTACT_NOT_FOUND' THEN
+    RAISE EXCEPTION 'TEST FAIL: cross-business invoice contact was not rejected: %', v_result;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.invoices
+  WHERE business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND invoice_number = 'INV-TENANT-BOUNDARY-PROBE';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: rejected contact attempt created an invoice';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 1 PASS: invoice RPC rejects cross-business contact before invoice creation';
+END
+$invoice_contact_rpc$;
+
+-- A valid contact link must use the authenticated staff identity even if
+-- the caller supplies another tenant's staff ID as the legacy RPC parameter.
+DO $invoice_staff_attribution$
+DECLARE
+  v_result jsonb;
+  v_staff_id uuid;
+  v_contact_id uuid;
+BEGIN
+  v_result := public.create_invoice_for_contact(
+    'Session attribution probe',
+    '[{"description":"Attribution probe","quantity":1,"unit_price":10}]'::jsonb,
+    0, false, 0, NULL, NULL, NULL,
+    'INV-SESSION-ATTRIBUTION-PROBE', CURRENT_DATE + INTERVAL '30 days',
+    false, NULL, NULL,
+    'bb000000-0000-0000-0000-000000000001',
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'cccc000a-0000-0000-0000-000000000001'
+  );
+  IF COALESCE((v_result->>'ok')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: valid contact-aware invoice was not created: %', v_result;
+  END IF;
+
+  SELECT staff_id, contact_id
+    INTO v_staff_id, v_contact_id
+  FROM public.invoices
+  WHERE id = (v_result->>'invoice_id')::uuid
+    AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+
+  IF v_staff_id IS DISTINCT FROM 'aa000000-0000-0000-0000-000000000001'::uuid THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice attribution did not use authenticated Business A staff';
+  END IF;
+  IF v_contact_id IS DISTINCT FROM 'cccc000a-0000-0000-0000-000000000001'::uuid THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice did not retain the selected same-business contact';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 1 PASS: invoice contact link and staff attribution use authenticated tenant identity';
+END
+$invoice_staff_attribution$;
 
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.deals WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
@@ -294,6 +493,7 @@ DECLARE
   v_hard_denied BOOLEAN := false;
   v_soft        jsonb;
   v_ok          BOOLEAN;
+  v_rpc         TEXT;
 BEGIN
   PERFORM set_config('request.jwt.claims',
     json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
@@ -314,6 +514,67 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN v_hard_denied := true; END;
   IF v_hard_denied IS DISTINCT FROM true AND (v_soft->'authorized')::boolean IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'TEST FAIL: cross-tenant owner_intelligence allowed';
+  END IF;
+
+
+  -- Canonical Intelligence Hub SECURITY DEFINER RPCs must reject
+  -- cross-business callers and preserve same-business access.
+  BEGIN
+    FOREACH v_rpc IN ARRAY ARRAY[
+      'capacity_intelligence',
+      'process_bottleneck_intelligence',
+      'risk_anomaly_intelligence',
+      'revenue_forecast',
+      'early_warnings',
+      'opportunity_intelligence',
+      'strategic_alignment',
+      'sales_performance_intelligence',
+      'cashflow_forecast_intelligence',
+      'salary_affordability',
+      'compensation_review_recommendation'
+    ] LOOP
+      v_hard_denied := false;
+      BEGIN
+        IF v_rpc IN ('revenue_forecast', 'cashflow_forecast_intelligence') THEN
+          EXECUTE format('SELECT public.%I($1, 3)', v_rpc)
+            USING 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid;
+        ELSIF v_rpc = 'compensation_review_recommendation' THEN
+          EXECUTE format('SELECT public.%I($1, $2)', v_rpc)
+            USING 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
+        ELSE
+          EXECUTE format('SELECT public.%I($1)', v_rpc)
+            USING 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid;
+        END IF;
+      EXCEPTION WHEN OTHERS THEN v_hard_denied := true; END;
+      IF NOT v_hard_denied THEN
+        RAISE EXCEPTION 'TEST FAIL: cross-tenant % allowed', v_rpc;
+      END IF;
+
+      IF v_rpc IN ('revenue_forecast', 'cashflow_forecast_intelligence') THEN
+        EXECUTE format('SELECT public.%I($1, 3)', v_rpc)
+          USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
+      ELSIF v_rpc = 'compensation_review_recommendation' THEN
+        EXECUTE format('SELECT public.%I($1, $2)', v_rpc)
+          USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'aa000000-0000-0000-0000-000000000001'::uuid;
+      ELSE
+        EXECUTE format('SELECT public.%I($1)', v_rpc)
+          USING 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid;
+      END IF;
+    END LOOP;
+  END;
+
+  IF has_function_privilege('anon', 'public.capacity_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.process_bottleneck_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.risk_anomaly_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.revenue_forecast(uuid,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.early_warnings(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.opportunity_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.strategic_alignment(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.sales_performance_intelligence(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.cashflow_forecast_intelligence(uuid,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.salary_affordability(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.compensation_review_recommendation(uuid,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: anon retains execute access to a tenant-scoped intelligence RPC';
   END IF;
 
   RAISE NOTICE 'TEST GROUP 3 PASS: cross-tenant RPC denied by hard or soft guard';

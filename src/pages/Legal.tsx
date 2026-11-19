@@ -4,7 +4,7 @@
 // ElectronicSignatures + staff_contracts existed.
 
 import { formatCurrency, formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
@@ -24,24 +24,54 @@ export default function Legal() {
   const { showToast } = useToast()
   const [tab, setTab] = useState<Tab>('contracts')
   const [contracts, setContracts] = useState<any[]>([])
+  const [contacts, setContacts] = useState<any[]>([])
   const [cases, setCases] = useState<any[]>([])
   const [obligations, setObligations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState(false)
   const [showForm, setShowForm] = useState(false)
+  const loadGenerationRef = useRef(0)
 
-  useEffect(() => { if (bid) loadAll() }, [bid])
+  useEffect(() => {
+    loadGenerationRef.current += 1
+    setContracts([]); setContacts([]); setCases([]); setObligations([])
+    setLoadedBusinessId(null)
+    setLoadError(false)
+    setShowForm(false)
+    if (bid) { setLoading(true); void loadAll() }
+    else setLoading(false)
+  }, [bid])
 
   async function loadAll() {
-    if (!bid) return
+    const requestedBid = bid
+    const generation = ++loadGenerationRef.current
+    if (!requestedBid) return
     setLoading(true)
-    const [c, k, o] = await Promise.allSettled([
-      supabase.from('legal_contracts').select('*').order('created_at', { ascending: false }),
-      supabase.from('legal_cases').select('*').order('created_at', { ascending: false }),
-      supabase.from('legal_obligations').select('*').order('due_date', { ascending: true }).limit(50),
-    ])
-    const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
-    setContracts(pick(c)); setCases(pick(k)); setObligations(pick(o))
-    setLoading(false)
+    try {
+      const [c, p, k, o] = await Promise.all([
+        supabase.from('legal_contracts').select('*').eq('business_id', requestedBid).order('created_at', { ascending: false }),
+        supabase.from('contacts').select('id,name,email').eq('business_id', requestedBid).order('name').limit(1000),
+        supabase.from('legal_cases').select('*').eq('business_id', requestedBid).order('created_at', { ascending: false }),
+        supabase.from('legal_obligations').select('*').eq('business_id', requestedBid).order('due_date', { ascending: true }).limit(50),
+      ])
+      if (c.error) throw c.error
+      if (p.error) throw p.error
+      if (k.error) throw k.error
+      if (o.error) throw o.error
+      if (generation !== loadGenerationRef.current) return
+      setContracts(c.data || []); setContacts(p.data || []); setCases(k.data || []); setObligations(o.data || [])
+      setLoadedBusinessId(requestedBid)
+      setLoadError(false)
+    } catch (error) {
+      if (generation === loadGenerationRef.current) {
+        setLoadError(true)
+        setLoadedBusinessId(requestedBid)
+        showToast('Could not load legal workspace data', 'error')
+      }
+    } finally {
+      if (generation === loadGenerationRef.current) setLoading(false)
+    }
   }
 
   // Expiry & risk signals
@@ -72,13 +102,15 @@ export default function Legal() {
         </button>
       </div>
 
-      {/* Risk signals */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <Signal label="Expiring (60d)" count={expiring.length} tone="warn" icon={CalendarClock} />
-        <Signal label="Expired" count={expired.length} tone="danger" icon={AlertTriangle} />
-        <Signal label="Overdue obligations" count={overdueOblig.length} tone="danger" icon={ClipboardCheck} />
-        <Signal label="Open cases" count={openCases.length} tone="info" icon={Gavel} />
-      </div>
+      {/* Risk signals are hidden until the active business has loaded. */}
+      {!loading && loadedBusinessId === bid && !loadError && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <Signal label="Expiring (60d)" count={expiring.length} tone="warn" icon={CalendarClock} />
+          <Signal label="Expired" count={expired.length} tone="danger" icon={AlertTriangle} />
+          <Signal label="Overdue obligations" count={overdueOblig.length} tone="danger" icon={ClipboardCheck} />
+          <Signal label="Open cases" count={openCases.length} tone="info" icon={Gavel} />
+        </div>
+      )}
 
       <div className="flex gap-1 p-1 rounded-xl bg-[var(--av-surface-3)] mb-4">
         {(['contracts','cases','obligations'] as Tab[]).map(t => (
@@ -90,17 +122,22 @@ export default function Legal() {
         ))}
       </div>
 
-      {loading ? (
+      {loading || loadedBusinessId !== bid ? (
         <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[var(--av-primary)]" /></div>
+      ) : loadError ? (
+        <div className="rounded-xl border border-[var(--av-border)] bg-white p-6 text-sm">
+          <p className="mb-3 text-[var(--av-text-secondary)]">Legal workspace data could not be loaded.</p>
+          <button onClick={() => void loadAll()} className="rounded-lg bg-[var(--av-primary)] px-3 py-2 text-white">Retry</button>
+        </div>
       ) : tab === 'contracts' ? (
-        <ContractList items={contracts} expiring={expiring} expired={expired} onAction={loadAll} showToast={showToast} />
+        <ContractList items={contracts} contacts={contacts} expiring={expiring} expired={expired} onAction={loadAll} showToast={showToast} />
       ) : tab === 'cases' ? (
         <CaseList items={cases} onAction={loadAll} showToast={showToast} />
       ) : (
         <ObligationList items={obligations} overdue={overdueOblig} onAction={loadAll} showToast={showToast} />
       )}
 
-      {showForm && <NewContractModal onClose={() => setShowForm(false)} onSaved={() => { setShowForm(false); loadAll() }} bid={bid} staffId={staff?.id} showToast={showToast} />}
+      {showForm && <NewContractModal onClose={() => setShowForm(false)} onSaved={() => { setShowForm(false); loadAll() }} bid={bid} staffId={staff?.id} contacts={contacts} showToast={showToast} />}
     </div>
   )
 }
@@ -124,33 +161,80 @@ function StatusPill({ status }: { status: string }) {
   return <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded" style={{ color, backgroundColor: 'var(--av-surface-3)' }}>{status}</span>
 }
 
-function ContractList({ items, expiring, _expired }: any) {
+function ContractList({ items, contacts, expiring, onAction, showToast }: any) {
   if (items.length === 0) return <Empty label="contracts" />
   return (
     <div className="space-y-2">
       {items.map((c: any) => (
-        <div key={c.id} className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <FileText size={16} className="text-[var(--av-text-muted)]" />
-                <span className="font-medium text-[var(--av-text)]">{c.title}</span>
-                <StatusPill status={c.status} />
-              </div>
-              <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
-                {c.counterparty && <span>{c.counterparty}</span>}
-                {c.contract_type && <span className="capitalize">{c.contract_type}</span>}
-                {c.start_date && <span>{formatDate(c.start_date)} → {c.end_date ? formatDate(c.end_date) : '—'}</span>}
-                {c.value != null && <span>{formatCurrency(c.value, 'NGN')}</span>}
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              {expiring.includes(c) && <ClaimTag type="INFERENCE" />}
-              {c.document_url && <a href={c.document_url} target="_blank" rel="noreferrer" className="text-xs text-[var(--av-primary)]">Open</a>}
-            </div>
-          </div>
-        </div>
+        <ContractCard key={c.id} contract={c} contacts={contacts} expiring={expiring.includes(c)} onSaved={onAction} showToast={showToast} />
       ))}
+    </div>
+  )
+}
+
+function ContractCard({ contract: c, contacts, expiring, onSaved, showToast }: any) {
+  const [contactId, setContactId] = useState(c.contact_id || '')
+  const [savingContact, setSavingContact] = useState(false)
+
+  async function updateContact(nextContactId: string) {
+    if (nextContactId === (c.contact_id || '') || !c.business_id) return
+    setContactId(nextContactId)
+    setSavingContact(true)
+    const { data, error } = await supabase.from('legal_contracts')
+      .update({ contact_id: nextContactId || null })
+      .eq('id', c.id)
+      .eq('business_id', c.business_id)
+      .select('id')
+      .maybeSingle()
+    setSavingContact(false)
+    if (error || !data) {
+      setContactId(c.contact_id || '')
+      showToast(error
+        ? 'Could not update contract contact: ' + error.message
+        : 'Contract was not updated. Refresh the Legal workspace and try again.',
+        'error')
+      return
+    }
+    showToast('Contract contact updated', 'success')
+    onSaved()
+  }
+
+  return (
+    <div className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1">
+          <div className="flex items-center gap-2">
+            <FileText size={16} className="text-[var(--av-text-muted)]" />
+            <span className="font-medium text-[var(--av-text)]">{c.title}</span>
+            <StatusPill status={c.status} />
+          </div>
+          <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
+            {c.counterparty && <span>{c.counterparty}</span>}
+            {c.contact_id && <span>CRM: {contacts.find((contact: any) => contact.id === c.contact_id)?.name || 'Linked contact'}</span>}
+            {c.contract_type && <span className="capitalize">{c.contract_type}</span>}
+            {c.start_date && <span>{formatDate(c.start_date)} → {c.end_date ? formatDate(c.end_date) : '—'}</span>}
+            {c.value != null && <span>{formatCurrency(c.value, 'NGN')}</span>}
+          </div>
+          <label className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-secondary)]">
+            <span>CRM contact</span>
+            <select
+              aria-label={`CRM contact for ${c.title}`}
+              value={contactId}
+              disabled={savingContact}
+              onChange={e => void updateContact(e.target.value)}
+              className="max-w-xs rounded-lg border border-[var(--av-border)] bg-white px-2 py-1 text-[var(--av-text)]"
+            >
+              <option value="">No CRM contact linked</option>
+              {contacts.map((contact: any) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
+            </select>
+            {savingContact && <span>Saving…</span>}
+          </label>
+        </div>
+        <div className="flex items-center gap-1">
+          {expiring && <ClaimTag type="INFERENCE" />}
+          {c.document_url && <a href={c.document_url} target="_blank" rel="noreferrer" className="text-xs text-[var(--av-primary)]">Open</a>}
+        </div>
+      </div>
     </div>
   )
 }
@@ -207,8 +291,8 @@ function Empty({ label }: { label: string }) {
   )
 }
 
-function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
-  const [form, setForm] = useState({ title: '', contract_type: 'agreement', counterparty: '', start_date: '', end_date: '', value: '', notes: '' })
+function NewContractModal({ onClose, onSaved, bid, staffId, contacts, showToast }: any) {
+  const [form, setForm] = useState({ title: '', contract_type: 'agreement', contact_id: '', counterparty: '', start_date: '', end_date: '', value: '', notes: '' })
   const [saving, setSaving] = useState(false)
 
   async function save() {
@@ -217,6 +301,7 @@ function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
     const { error } = await supabase.from('legal_contracts').insert({
       business_id: bid, title: form.title.trim(),
       contract_type: form.contract_type, counterparty: form.counterparty || null,
+      contact_id: form.contact_id || null,
       start_date: form.start_date || null, end_date: form.end_date || null,
       value: form.value ? Number(form.value) : null,
       notes: form.notes || null, owner_id: staffId, status: 'draft',
@@ -238,6 +323,14 @@ function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
           <div className="grid grid-cols-2 gap-3">
             <Select label="Type" value={form.contract_type} options={['agreement','employment','vendor','lease','nda','service','partnership','other']} onChange={(v) => setForm({ ...form, contract_type: v })} />
             <Input label="Counterparty" value={form.counterparty} onChange={(v) => setForm({ ...form, counterparty: v })} />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-[var(--av-text-secondary)] block mb-1">CRM Contact (optional)</label>
+            <select value={form.contact_id} onChange={e => setForm({ ...form, contact_id: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
+              <option value="">No CRM contact linked</option>
+              {contacts.map((contact: any) => <option key={contact.id} value={contact.id}>{contact.name}{contact.email ? ` — ${contact.email}` : ''}</option>)}
+            </select>
+            <p className="text-xs text-[var(--av-text-muted)] mt-1">Links this contract to a CRM contact in the current business.</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Start date" type="date" value={form.start_date} onChange={(v) => setForm({ ...form, start_date: v })} />

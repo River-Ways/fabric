@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast'
 import { useFeatureFlag, FEATURE_FLAG_KEYS } from '../lib/useFeatureFlag'
 import { useAnalytics, ANALYTICS_EVENTS } from '../lib/analytics'
 import { BetaBadge } from '../components/BetaTesterGate'
+import { AutomationReliabilityPanel, type AutomationReliability } from '../components/AutomationReliabilityPanel'
 import {
   Zap, Plus, Play, Pause, Trash2, Settings, CheckCircle2,
   XCircle, Clock, ArrowRight, Activity, X, Sparkles
@@ -87,7 +88,10 @@ const loadGenerationRef = useRef(0)
 const businessIdRef = useRef<string | null>(businessId); businessIdRef.current = businessId
 const [automations, setAutomations] = useState<Automation[]>([])
   const [runs, setRuns] = useState<Run[]>([])
+  const [reliability, setReliability] = useState<AutomationReliability | null>(null)
+  const [reliabilityUnavailable, setReliabilityUnavailable] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
   const [showBuilder, setShowBuilder] = useState(false)
   const [selectedAutomation, setSelectedAutomation] = useState<Automation | null>(null)
   const [showRuns, setShowRuns] = useState(false)
@@ -114,24 +118,44 @@ const [automations, setAutomations] = useState<Automation[]>([])
     if (!businessId || !staff?.user_id) {
       setAutomations([])
       setRuns([])
+      setReliability(null)
+      setReliabilityUnavailable(false)
       setActiveStaffId(null)
+      setShowRuns(false)
+      setSelectedAutomation(null)
+      setShowBuilder(false)
+      setChatChannels([])
+      setLoadedBusinessId(null)
       setLoading(false)
       return
     }
     setLoading(true)
+    setLoadedBusinessId(null)
+    setShowRuns(false)
+    setSelectedAutomation(null)
+    setShowBuilder(false)
+    setChatChannels([])
+    setAutomations([])
+    setRuns([])
+    setActiveStaffId(null)
+    setReliability(null)
+    setReliabilityUnavailable(false)
     try {
-      const [{ data: autoData }, { data: activeStaff }] = await Promise.all([
+      const [{ data: autoData }, { data: activeStaff }, { data: reliabilityData, error: reliabilityError }] = await Promise.all([
         supabase.from('automations').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
         supabase.from('staff').select('id').eq('user_id', staff.user_id).eq('business_id', businessId).eq('active', true).eq('is_active', true).maybeSingle(),
+        supabase.rpc('automation_health_with_dlq', { p_business_id: businessId }),
       ])
       const scopedAutomations = (autoData || []) as Automation[]
       if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setAutomations(scopedAutomations)
+      setReliability(reliabilityData as unknown as AutomationReliability | null)
+      setReliabilityUnavailable(Boolean(reliabilityError) || !reliabilityData)
       setActiveStaffId(activeStaff?.id ?? null)
       const automationIds = scopedAutomations.map(a => a.id)
       if (automationIds.length) {
         const { data: runsData } = await supabase.from('automation_runs').select('*').in('automation_id', automationIds).order('executed_at', { ascending: false }).limit(50)
-        if (generation !== loadGenerationRef.current) return
+        if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
         setRuns((runsData || []) as Run[])
       } else {
         setRuns([])
@@ -140,9 +164,14 @@ const [automations, setAutomations] = useState<Automation[]>([])
       if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       setAutomations([])
       setRuns([])
+      setReliability(null)
+      setReliabilityUnavailable(true)
       setActiveStaffId(null)
     }
-    if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
+    if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) {
+      setLoadedBusinessId(requestedBusinessId)
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -226,6 +255,10 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   
   
+
+  const businessDataReady = loadedBusinessId === businessId
+  const isLoading = loading || !businessDataReady
+  const visibleAutomations = businessDataReady ? automations : []
 
   const getRecentRunsForAutomation = (autoId: string) => {
     return runs.filter((r) => r.automation_id === autoId).slice(0, 5)
@@ -361,7 +394,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
             <span className="text-xs text-black uppercase tracking-wide">Active</span>
           </div>
           <p className="text-2xl font-bold text-black">
-            {automations.filter((a) => a.enabled).length}
+            {visibleAutomations.filter((a) => a.enabled).length}
           </p>
         </div>
         <div className="bg-white rounded-2xl  p-4">
@@ -370,7 +403,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
             <span className="text-xs text-black uppercase tracking-wide">Total runs</span>
           </div>
           <p className="text-2xl font-bold text-black">
-            {automations.reduce((sum, a) => sum + a.run_count, 0)}
+            {visibleAutomations.reduce((sum, a) => sum + a.run_count, 0)}
           </p>
         </div>
         <div className="bg-white rounded-2xl  p-4">
@@ -379,15 +412,17 @@ const [automations, setAutomations] = useState<Automation[]>([])
             <span className="text-xs text-black uppercase tracking-wide">Last run</span>
           </div>
           <p className="text-sm font-medium text-black">
-            {automations.filter((a) => a.last_run_at).length > 0
-              ? formatDate(new Date(Math.max(...automations.filter((a) => a.last_run_at).map((a) => new Date(a.last_run_at!).getTime()))))
+            {visibleAutomations.filter((a) => a.last_run_at).length > 0
+              ? formatDate(new Date(Math.max(...visibleAutomations.filter((a) => a.last_run_at).map((a) => new Date(a.last_run_at!).getTime()))))
               : 'Never'}
           </p>
         </div>
       </div>
 
+      <AutomationReliabilityPanel health={businessDataReady ? reliability : null} unavailable={businessDataReady && reliabilityUnavailable} />
+
       {/* Automations List */}
-      {loading ? (
+      {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="bg-white rounded-2xl  p-4 animate-pulse">
@@ -396,7 +431,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
             </div>
           ))}
         </div>
-      ) : automations.length === 0 ? (
+      ) : visibleAutomations.length === 0 ? (
         <div className="bg-white rounded-2xl  p-12 text-center">
           <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center text-white text-2xl mx-auto mb-4">
             🤖
@@ -415,7 +450,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         </div>
       ) : (
         <div className="space-y-3">
-          {automations.map((auto) => {
+          {visibleAutomations.map((auto) => {
             const trigger = TRIGGERS.find((t) => t.type === auto.trigger_type)
             const action = ACTIONS.find((a) => a.type === auto.action_type)
             
@@ -761,7 +796,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
       )}
 
       {/* Runs Panel */}
-      {showRuns && selectedAutomation && (
+      {showRuns && selectedAutomation && businessDataReady && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-end z-50">
           <div className="bg-white h-full w-full max-w-lg shadow-xl flex flex-col">
             <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">

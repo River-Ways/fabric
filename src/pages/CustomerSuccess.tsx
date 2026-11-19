@@ -1,9 +1,10 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { HeartHandshake, Plus, Search, CalendarClock, X, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { countOverdueFollowUps, daysUntilRenewal, getUpcomingRenewals } from '../lib/customerSuccess'
 
 type Contact = { id: string; name: string; email: string | null }
 type Account = {
@@ -45,32 +46,51 @@ export default function CustomerSuccess() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(true)
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
+  const loadGenerationRef = useRef(0)
+  const businessIdRef = useRef(businessId)
+  useLayoutEffect(() => { businessIdRef.current = businessId }, [businessId])
   const [showModal, setShowModal] = useState(false)
   const [selected, setSelected] = useState<Account | null>(null)
 
   const load = useCallback(async () => {
-    if (!businessId) return
+    const generation = ++loadGenerationRef.current
+    const requestedBusinessId = businessId
+    if (!requestedBusinessId) {
+      setAccounts([]); setContacts([]); setStaffList([]); setActions([])
+      setLoadedBusinessId(null); setLoading(false)
+      return
+    }
     setLoading(true)
+    setLoadedBusinessId(null)
+    setAccounts([]); setContacts([]); setStaffList([]); setActions([])
     try {
-      const [{ data: a, error: ae }, { data: c }, { data: s }, { data: ac }] = await Promise.all([
+      const [accountsResult, contactsResult, staffResult, actionsResult] = await Promise.all([
         supabase.from('customer_success_accounts').select('*').eq('business_id', businessId).order('health_score', { ascending: true }),
         supabase.from('contacts').select('id,name,email').eq('business_id', businessId).order('name').limit(1000),
         supabase.from('staff').select('id,name').eq('business_id', businessId).order('name').limit(500),
         supabase.from('customer_success_actions').select('id,success_account_id,action_type,title,owner_id,due_at,status').eq('business_id', businessId).neq('status', 'done').order('due_at').limit(500),
       ])
-      if (ae) throw ae
-      setAccounts((a || []) as Account[])
-      setContacts((c || []) as Contact[])
-      setStaffList((s || []) as Staff[])
-      setActions((ac || []) as Action[])
+      const queryError = accountsResult.error || contactsResult.error || staffResult.error || actionsResult.error
+      if (queryError) throw queryError
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
+      setAccounts((accountsResult.data || []) as Account[])
+      setContacts((contactsResult.data || []) as Contact[])
+      setStaffList((staffResult.data || []) as Staff[])
+      setActions((actionsResult.data || []) as Action[])
+      setLoadedBusinessId(requestedBusinessId)
     } catch (e) {
+      if (generation !== loadGenerationRef.current || businessIdRef.current !== requestedBusinessId) return
       console.error('Customer Success load failed:', e)
       showToast('Customer Success could not be loaded.', 'error')
-    } finally { setLoading(false) }
+    } finally {
+      if (generation === loadGenerationRef.current && businessIdRef.current === requestedBusinessId) setLoading(false)
+    }
   }, [businessId, showToast])
 
   useEffect(() => { void load() }, [load])
 
+  const businessDataReady = loadedBusinessId === businessId
   const contactMap = useMemo(() => new Map(contacts.map(c => [c.id, c])), [contacts])
   const ownerMap = useMemo(() => new Map(staffList.map(s => [s.id, s.name])), [staffList])
   const filtered = accounts.filter(a => {
@@ -79,8 +99,14 @@ export default function CustomerSuccess() {
     return matchesSearch && (filter === 'all' || a.health_status === filter || a.lifecycle_stage === filter)
   })
   const atRisk = accounts.filter(a => ['at_risk', 'critical'].includes(a.health_status)).length
-  const upcomingRenewals = accounts.filter(a => a.renewal_date && (new Date(a.renewal_date).getTime() - Date.now()) / 86400000 <= 45 && new Date(a.renewal_date).getTime() >= Date.now()).length
+  const renewalQueue = useMemo(() => getUpcomingRenewals(accounts), [accounts])
+  const upcomingRenewals = renewalQueue.length
+  const overdueFollowUps = countOverdueFollowUps(accounts)
   const openActions = actions.length
+
+  if (!businessId || loading || !businessDataReady) {
+    return <div className="p-12 flex justify-center"><Loader2 className="animate-spin" /></div>
+  }
 
   const completeAction = async (id: string) => {
     const { error } = await supabase.from('customer_success_actions').update({ status: 'done', completed_at: new Date().toISOString() }).eq('id', id).eq('business_id', businessId)
@@ -103,6 +129,7 @@ export default function CustomerSuccess() {
       <Metric label="At risk" value={atRisk} tone={atRisk ? 'var(--av-danger)' : 'var(--av-success)'} />
       <Metric label="Renewals ≤45 days" value={upcomingRenewals} tone={upcomingRenewals ? 'var(--av-warning)' : 'var(--av-success)'} />
       <Metric label="Open success actions" value={openActions} />
+      <Metric label="Overdue follow-ups" value={overdueFollowUps} tone={overdueFollowUps ? 'var(--av-danger)' : 'var(--av-success)'} />
     </div>
 
     <div className="flex flex-col md:flex-row gap-2">
@@ -113,6 +140,8 @@ export default function CustomerSuccess() {
     </div>
 
     {openActions > 0 && <section className="av-card-base av-visual-card av-visual-card--relationship p-4"><div className="flex items-center gap-2 mb-3"><CalendarClock size={17} /><h2 className="font-semibold">Customer actions</h2></div><div className="space-y-2">{actions.slice(0, 8).map(a => <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl bg-[var(--av-surface)]"><div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{a.title}</p><p className="text-xs text-[var(--av-text-muted)]">{contactMap.get(accounts.find(x => x.id === a.success_account_id)?.contact_id || '')?.name || 'Customer'}{a.due_at ? ` · due ${formatDate(new Date(a.due_at))}` : ''}</p></div><button onClick={() => completeAction(a.id)} className="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--av-border)] hover:bg-white">Complete</button></div>)}</div></section>}
+
+    {renewalQueue.length > 0 && <section className="av-card-base av-visual-card av-visual-card--relationship p-4"><div className="flex items-center gap-2 mb-3"><CalendarClock size={17} /><h2 className="font-semibold">Renewal queue</h2><span className="text-xs text-[var(--av-text-muted)]">Next 45 days</span></div><div className="grid md:grid-cols-2 xl:grid-cols-3 gap-2">{renewalQueue.map(a => { const c = contactMap.get(a.contact_id); const days = daysUntilRenewal(a.renewal_date!) ?? 0; return <article key={a.id} className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-sm font-semibold truncate">{c?.name || 'Unknown customer'}</p><p className="text-xs text-[var(--av-text-muted)]">{formatDate(new Date(a.renewal_date!))} · {days === 0 ? 'Due today' : `${days} days left`}</p></div><Badge text={a.health_status.replace('_', ' ')} tone={healthTone(a.health_status)} /></div><p className="mt-2 text-xs text-[var(--av-text-secondary)]">Owner: {a.owner_id ? ownerMap.get(a.owner_id) || 'Assigned' : 'Unassigned'}</p><button onClick={() => { setSelected(a); setShowModal(true) }} className="mt-3 text-xs font-semibold text-[var(--av-primary)]">Review renewal</button></article> })}</div></section>}
 
     {loading ? <div className="p-12 flex justify-center"><Loader2 className="animate-spin" /></div> : filtered.length === 0 ? <Empty onAdd={() => setShowModal(true)} /> : <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">{filtered.map(a => {
       const c = contactMap.get(a.contact_id); const score = derivedHealth(a); const tone = healthTone(a.health_status)
