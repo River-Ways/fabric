@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 635
+    "functions": 636
   },
   "functions": [
     {
@@ -448,6 +448,13 @@
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": false,
       "name": "can_approve",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119280000_live_org_channel_mention_authorization.sql",
+      "frontend_referenced": false,
+      "name": "can_staff_access_channel",
       "security_sensitive": true,
       "signature": ""
     },
