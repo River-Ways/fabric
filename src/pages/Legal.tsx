@@ -4,7 +4,7 @@
 // ElectronicSignatures + staff_contracts existed.
 
 import { formatCurrency, formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useDbState, DbStateBanner } from '../lib/useDbState'
@@ -24,24 +24,43 @@ export default function Legal() {
   const { showToast } = useToast()
   const [tab, setTab] = useState<Tab>('contracts')
   const [contracts, setContracts] = useState<any[]>([])
+  const [contacts, setContacts] = useState<any[]>([])
   const [cases, setCases] = useState<any[]>([])
   const [obligations, setObligations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const loadGenerationRef = useRef(0)
 
-  useEffect(() => { if (bid) loadAll() }, [bid])
+  useEffect(() => {
+    loadGenerationRef.current += 1
+    setContracts([]); setContacts([]); setCases([]); setObligations([])
+    if (bid) void loadAll()
+    else setLoading(false)
+  }, [bid])
 
   async function loadAll() {
-    if (!bid) return
+    const requestedBid = bid
+    const generation = ++loadGenerationRef.current
+    if (!requestedBid) return
     setLoading(true)
-    const [c, k, o] = await Promise.allSettled([
-      supabase.from('legal_contracts').select('*').order('created_at', { ascending: false }),
-      supabase.from('legal_cases').select('*').order('created_at', { ascending: false }),
-      supabase.from('legal_obligations').select('*').order('due_date', { ascending: true }).limit(50),
-    ])
-    const pick = (r: any) => r.status === 'fulfilled' ? (r.value.data || []) : []
-    setContracts(pick(c)); setCases(pick(k)); setObligations(pick(o))
-    setLoading(false)
+    try {
+      const [c, p, k, o] = await Promise.all([
+        supabase.from('legal_contracts').select('*').eq('business_id', requestedBid).order('created_at', { ascending: false }),
+        supabase.from('contacts').select('id,name,email').eq('business_id', requestedBid).order('name').limit(1000),
+        supabase.from('legal_cases').select('*').eq('business_id', requestedBid).order('created_at', { ascending: false }),
+        supabase.from('legal_obligations').select('*').eq('business_id', requestedBid).order('due_date', { ascending: true }).limit(50),
+      ])
+      if (c.error) throw c.error
+      if (p.error) throw p.error
+      if (k.error) throw k.error
+      if (o.error) throw o.error
+      if (generation !== loadGenerationRef.current) return
+      setContracts(c.data || []); setContacts(p.data || []); setCases(k.data || []); setObligations(o.data || [])
+    } catch (error) {
+      if (generation === loadGenerationRef.current) showToast('Could not load legal workspace data', 'error')
+    } finally {
+      if (generation === loadGenerationRef.current) setLoading(false)
+    }
   }
 
   // Expiry & risk signals
@@ -100,7 +119,7 @@ export default function Legal() {
         <ObligationList items={obligations} overdue={overdueOblig} onAction={loadAll} showToast={showToast} />
       )}
 
-      {showForm && <NewContractModal onClose={() => setShowForm(false)} onSaved={() => { setShowForm(false); loadAll() }} bid={bid} staffId={staff?.id} showToast={showToast} />}
+      {showForm && <NewContractModal onClose={() => setShowForm(false)} onSaved={() => { setShowForm(false); loadAll() }} bid={bid} staffId={staff?.id} contacts={contacts} showToast={showToast} />}
     </div>
   )
 }
@@ -207,8 +226,8 @@ function Empty({ label }: { label: string }) {
   )
 }
 
-function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
-  const [form, setForm] = useState({ title: '', contract_type: 'agreement', counterparty: '', start_date: '', end_date: '', value: '', notes: '' })
+function NewContractModal({ onClose, onSaved, bid, staffId, contacts, showToast }: any) {
+  const [form, setForm] = useState({ title: '', contract_type: 'agreement', contact_id: '', counterparty: '', start_date: '', end_date: '', value: '', notes: '' })
   const [saving, setSaving] = useState(false)
 
   async function save() {
@@ -217,6 +236,7 @@ function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
     const { error } = await supabase.from('legal_contracts').insert({
       business_id: bid, title: form.title.trim(),
       contract_type: form.contract_type, counterparty: form.counterparty || null,
+      contact_id: form.contact_id || null,
       start_date: form.start_date || null, end_date: form.end_date || null,
       value: form.value ? Number(form.value) : null,
       notes: form.notes || null, owner_id: staffId, status: 'draft',
@@ -238,6 +258,14 @@ function NewContractModal({ onClose, onSaved, bid, staffId, showToast }: any) {
           <div className="grid grid-cols-2 gap-3">
             <Select label="Type" value={form.contract_type} options={['agreement','employment','vendor','lease','nda','service','partnership','other']} onChange={(v) => setForm({ ...form, contract_type: v })} />
             <Input label="Counterparty" value={form.counterparty} onChange={(v) => setForm({ ...form, counterparty: v })} />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-[var(--av-text-secondary)] block mb-1">CRM Contact (optional)</label>
+            <select value={form.contact_id} onChange={e => setForm({ ...form, contact_id: e.target.value })} className="w-full rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm">
+              <option value="">No CRM contact linked</option>
+              {contacts.map((contact: any) => <option key={contact.id} value={contact.id}>{contact.name}{contact.email ? ` — ${contact.email}` : ''}</option>)}
+            </select>
+            <p className="text-xs text-[var(--av-text-muted)] mt-1">Links this contract to a CRM contact in the current business.</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Start date" type="date" value={form.start_date} onChange={(v) => setForm({ ...form, start_date: v })} />
