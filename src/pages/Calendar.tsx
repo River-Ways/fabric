@@ -32,6 +32,17 @@ type StaffMember = {
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
+function localDateInput(date: Date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function localDateTimeToIso(date: string, time: string) {
+  return new Date(`${date}T${time}`).toISOString()
+}
+
 const EVENT_COLORS = {
   event: { bg: 'bg-[var(--av-primary-soft)]', border: 'border-[var(--av-primary-soft)]', text: 'text-[var(--av-primary)]' },
   meeting: { bg: 'bg-[var(--av-primary-soft)]', border: 'border-[var(--av-border-strong)]', text: 'text-[var(--av-primary)]' },
@@ -154,7 +165,7 @@ export default function Calendar() {
     setEventTitle('')
     setEventDescription('')
     setEventType('event')
-    setStartDate(d.toISOString().split('T')[0])
+    setStartDate(localDateInput(d))
     setStartTime('09:00')
     setEndTime('10:00')
     setAllDay(false)
@@ -169,7 +180,7 @@ export default function Calendar() {
     setEventDescription(event.description || '')
     setEventType(event.event_type)
     const start = new Date(event.start_time)
-    setStartDate(start.toISOString().split('T')[0])
+    setStartDate(localDateInput(start))
     setStartTime(start.toTimeString().slice(0, 5))
     setAllDay(event.all_day)
     setLocation(event.location || '')
@@ -188,13 +199,8 @@ export default function Calendar() {
       return
     }
 
-    const startDateTime = allDay
-      ? `${startDate}T00:00:00`
-      : `${startDate}T${startTime}:00`
-
-    const endDateTime = allDay
-      ? `${startDate}T23:59:59`
-      : `${startDate}T${endTime}:00`
+    const startDateTime = localDateTimeToIso(startDate, allDay ? '00:00:00' : `${startTime}:00`)
+    const endDateTime = localDateTimeToIso(startDate, allDay ? '23:59:59' : `${endTime}:00`)
 
     if (!startDate || (!allDay && endTime <= startTime)) {
       showToast('Choose a valid date and an end time after the start time.', 'error')
