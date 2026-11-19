@@ -512,6 +512,42 @@ export default function Chat() {
     }
   }
 
+  const uploadMessageAttachment = async (file: File) => {
+    if (!selectedChannel || !staff || uploadingAttachment) return
+    const allowedTypes = new Set(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/plain','text/csv','image/jpeg','image/png','image/webp','image/gif','audio/mpeg','audio/mp4','audio/ogg','video/mp4','video/webm'])
+    if (!allowedTypes.has(file.type)) { showToast('This file type is not allowed.', 'error'); return }
+    if (file.size <= 0 || file.size > 20 * 1024 * 1024) { showToast('Choose a file smaller than 20 MB.', 'error'); return }
+    if (selectedChannel.is_announcement && !replyTo && !canPublishAnnouncements) { showToast('Only owners, admins, and managers can publish announcements.', 'error'); return }
+    setUploadingAttachment(true)
+    const messageId = crypto.randomUUID()
+    const objectId = crypto.randomUUID()
+    const objectPath = selectedChannel.id + '/' + staff.id + '/' + objectId
+    let objectUploaded = false
+    let messageCreated = false
+    try {
+      const messageResult = await supabase.from('messages').insert({ id: messageId, channel_id: selectedChannel.id, sender_id: staff.id, content: file.name, message_type: 'file', parent_id: replyTo?.id ?? null })
+      if (messageResult.error) throw messageResult.error
+      messageCreated = true
+      const uploadResult = await supabase.storage.from('message-attachments').upload(objectPath, file, { contentType: file.type, upsert: false })
+      if (uploadResult.error) throw uploadResult.error
+      objectUploaded = true
+      const metadataResult = await supabase.from('message_attachments').insert({ id: objectId, business_id: staff.business_id, channel_id: selectedChannel.id, message_id: messageId, uploader_staff_id: staff.id, object_path: objectPath, file_name: file.name.slice(0,255), mime_type: file.type, size_bytes: file.size })
+      if (metadataResult.error) throw metadataResult.error
+      setNewMessage(''); setReplyTo(null); await loadMessages(selectedChannel.id); showToast('File attached to the conversation.', 'success')
+    } catch (error) {
+      console.error('Message attachment upload failed:', error)
+      if (objectUploaded) await supabase.storage.from('message-attachments').remove([objectPath])
+      if (messageCreated) await supabase.from('messages').delete().eq('id', messageId)
+      showToast(error instanceof Error ? error.message : 'Could not upload this file.', 'error')
+    } finally { setUploadingAttachment(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }
+  }
+
+  const openMessageAttachment = async (attachment: MessageAttachment) => {
+    const result = await supabase.storage.from('message-attachments').createSignedUrl(attachment.object_path, 300)
+    if (result.error || !result.data?.signedUrl) { showToast(result.error?.message || 'Could not open this attachment.', 'error'); return }
+    window.open(result.data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
   const createTaskFromMessage = async (messageId: string) => {
     try {
       const { data, error } = await supabase.rpc('create_task_from_message', {
