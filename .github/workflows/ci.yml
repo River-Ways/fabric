@@ -432,6 +432,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_manual_time_entry_identity.sql
 
+      - name: Signature bearer data minimization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_signature_signer_privacy.sql
+
       - name: SSO provider lookup return contract
         env:
           PGPASSWORD: postgres
