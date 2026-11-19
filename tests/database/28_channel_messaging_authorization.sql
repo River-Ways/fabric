@@ -117,7 +117,8 @@ BEGIN
     ('c0000000-0000-0000-0000-00000000000a', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A public',  'public',  v_owner_a, false),
     ('c0000000-0000-0000-0000-00000000000b', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A private', 'private', v_owner_a, true),
     ('c0000000-0000-0000-0000-00000000000c', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A direct',  'direct',  v_owner_a, true),
-    ('c0000000-0000-0000-0000-00000000000d', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'B public',  'public',  'bb000000-0000-0000-0000-000000000001', false)
+    ('c0000000-0000-0000-0000-00000000000d', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'B public',  'public',  'bb000000-0000-0000-0000-000000000001', false),
+    ('c0000000-0000-0000-0000-00000000000e', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A public second', 'public', v_owner_a, false)
   ON CONFLICT (id) DO NOTHING;
 
   -- Only Owner A is a member of the private/direct channels; Staff A joins only
@@ -132,7 +133,8 @@ BEGIN
   INSERT INTO public.messages (id, channel_id, sender_id, content) VALUES
     ('e0000000-0000-0000-0000-00000000000a', 'c0000000-0000-0000-0000-00000000000a', v_owner_a, 'public note'),
     ('e0000000-0000-0000-0000-00000000000b', 'c0000000-0000-0000-0000-00000000000b', v_owner_a, 'CONFIDENTIAL board note'),
-    ('e0000000-0000-0000-0000-00000000000c', 'c0000000-0000-0000-0000-00000000000c', v_owner_a, 'PRIVATE dm note')
+    ('e0000000-0000-0000-0000-00000000000c', 'c0000000-0000-0000-0000-00000000000c', v_owner_a, 'PRIVATE dm note'),
+    ('e0000000-0000-0000-0000-00000000000e', 'c0000000-0000-0000-0000-00000000000e', v_owner_a, 'second public channel root')
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
@@ -213,6 +215,23 @@ SELECT tests.assert_denied(
   'INSERT INTO public.message_reactions (message_id, staff_id, emoji)
    VALUES (''e0000000-0000-0000-0000-00000000000b'', ''aa000000-0000-0000-0000-000000000003'', ''x'')',
   'Staff A cannot react to a message in an inaccessible channel');
+
+-- TEST GROUP 8: thread integrity. A reply must stay in the parent's channel
+-- and must point to a root message, not another reply.
+SELECT tests.assert_allowed(
+  'INSERT INTO public.messages (id, channel_id, sender_id, content, parent_id)
+   VALUES (''e0000000-0000-0000-0000-000000000010'', ''c0000000-0000-0000-0000-00000000000a'', ''aa000000-0000-0000-0000-000000000003'', ''valid reply'', ''e0000000-0000-0000-0000-00000000000a'')',
+  'Staff A can reply to a root message in the same channel');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.messages (channel_id, sender_id, content, parent_id)
+   VALUES (''c0000000-0000-0000-0000-00000000000a'', ''aa000000-0000-0000-0000-000000000003'', ''cross-channel reply'', ''e0000000-0000-0000-0000-00000000000e'')',
+  'Staff A cannot reply to a message in another channel');
+
+SELECT tests.assert_denied(
+  'INSERT INTO public.messages (channel_id, sender_id, content, parent_id)
+   VALUES (''c0000000-0000-0000-0000-00000000000a'', ''aa000000-0000-0000-0000-000000000003'', ''nested reply'', ''e0000000-0000-0000-0000-000000000010'')',
+  'A reply cannot target another reply');
 
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
