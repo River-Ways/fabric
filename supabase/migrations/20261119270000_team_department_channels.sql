@@ -94,6 +94,58 @@ $function$;
 REVOKE ALL ON FUNCTION public.can_access_channel(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.can_access_channel(uuid) TO authenticated;
 
+-- get_my_channels() is SECURITY DEFINER. Filter through the same live access
+-- rule so expired or ended assignments cannot leak channel names or unread
+-- counts through the channel-list RPC.
+CREATE OR REPLACE FUNCTION public.get_my_channels()
+RETURNS TABLE (
+  id uuid,
+  name text,
+  description text,
+  type text,
+  unread_count bigint,
+  last_message_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_staff_id uuid;
+BEGIN
+  SELECT s.id INTO v_staff_id
+    FROM public.staff s
+   WHERE s.user_id = (SELECT auth.uid())
+     AND s.is_active = true
+   LIMIT 1;
+
+  IF v_staff_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT c.id, c.name, c.description, c.type,
+         COALESCE((
+           SELECT count(*)
+             FROM public.messages m
+            WHERE m.channel_id = c.id
+              AND m.created_at > COALESCE(cr.last_read_at, '1970-01-01'::timestamptz)
+              AND m.sender_id IS DISTINCT FROM v_staff_id
+         ), 0)::bigint,
+         (SELECT m.created_at FROM public.messages m
+           WHERE m.channel_id = c.id
+           ORDER BY m.created_at DESC LIMIT 1)
+    FROM public.channels c
+    LEFT JOIN public.channel_reads cr
+      ON cr.channel_id = c.id AND cr.staff_id = v_staff_id
+   WHERE public.can_access_channel(c.id)
+   ORDER BY last_message_at DESC NULLS LAST;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_my_channels() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_my_channels() TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.sync_org_channel_membership(
   p_staff_id uuid,
   p_team_id uuid DEFAULT NULL,
