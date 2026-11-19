@@ -467,6 +467,34 @@ RESET ROLE;
 UPDATE public.staff SET role = 'staff'
  WHERE id = 'aa000000-0000-0000-0000-000000000004';
 
+-- TEST GROUP 19: message deletion preserves the attachment manifest for cleanup retry.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.messages (id, channel_id, sender_id, content)
+   VALUES (''e0000000-0000-0000-0000-000000000019'', ''c0000000-0000-0000-0000-00000000000a'', ''aa000000-0000-0000-0000-000000000003'', ''cleanup recovery test'')',
+  'Staff A can create the message used for cleanup recovery');
+
+SELECT tests.assert_allowed(
+  'INSERT INTO public.message_attachments (business_id, channel_id, message_id, uploader_staff_id, object_path, file_name, mime_type, size_bytes)
+   VALUES (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''c0000000-0000-0000-0000-00000000000a'', ''e0000000-0000-0000-0000-000000000019'', ''aa000000-0000-0000-0000-000000000003'', ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000019'', ''recovery.pdf'', ''application/pdf'', 1024)',
+  'Staff A can create the attachment manifest for cleanup recovery');
+
+SELECT tests.assert_allowed(
+  'DELETE FROM public.messages WHERE id = ''e0000000-0000-0000-0000-000000000019''',
+  'Staff A can delete the message after Storage object removal');
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.message_attachments WHERE object_path = ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000019'' AND message_id IS NULL',
+  ARRAY['1'], 'The attachment manifest survives message deletion for cleanup retry');
+
+SELECT tests.assert_allowed(
+  'DELETE FROM public.message_attachments WHERE object_path = ''c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000019''',
+  'The uploader can remove the orphaned attachment manifest after Storage cleanup');
+
+RESET ROLE;
+
 -- TEST GROUP 17: offboarding revokes channel, search, pin and attachment access.
 RESET ROLE;
 UPDATE public.staff SET is_active = false, active = false
