@@ -567,8 +567,8 @@ export default function Chat() {
         const before = mentionIndex === 0 ? '' : messageText[mentionIndex - 1]
         const afterIndex = mentionIndex + mentionToken.length
         const after = afterIndex >= messageText.length ? '' : messageText[afterIndex]
-        const startsAtBoundary = mentionIndex === 0 || /\\s/.test(before)
-        const endsAtBoundary = afterIndex === messageText.length || /[\\s.,!?;:]/.test(after)
+        const startsAtBoundary = mentionIndex === 0 || /\s/.test(before)
+        const endsAtBoundary = afterIndex === messageText.length || /[\s.,!?;:]/.test(after)
         if (startsAtBoundary && endsAtBoundary) {
           mentionedUserIds.push(member.user_id)
           break
