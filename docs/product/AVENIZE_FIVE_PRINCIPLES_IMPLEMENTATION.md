@@ -157,3 +157,28 @@ For every capability, use the ASD-STE100 plain-language discipline and the follo
 ## Completion definition
 
 A principle is not complete because its heading, page, schema, or mockup exists. It is complete only when the intended user can perform the full workflow, the data is correct and tenant-safe, failure/retry paths work, the outcome is measurable, and exact-candidate verification is recorded.
+
+
+## Implementation update — 2026-11-19
+
+The recurring-revenue workflow now has a first operational surface:
+
+- The existing Customer Success page is registered at `/app/customer-success` and uses the existing CRM module access guard.
+- The recurring-revenue principle links to that workspace.
+- The workspace shows an upcoming-renewal queue (next 45 days) with customer, renewal date, health status, owner, and a direct review action.
+- The workspace counts overdue scheduled customer follow-ups.
+- Date selection and overdue-follow-up logic are isolated in `src/lib/customerSuccess.ts` and have focused Vitest coverage.
+
+This is a renewal-management foundation. It is NOT a recurring-revenue or retention metric.
+
+### Data-integrity limitation
+
+The canonical invoice schema uses `client_name` / `client_email`; it does not provide a stable `contact_id` on invoices. The legacy legal-contract schema stores a free-text `counterparty`. Do not join either source to Customer Success accounts by display name and report the result as a governed financial metric. A future schema change must establish a tenant-scoped stable customer relationship, reconcile legacy records, and pass migration, RLS, replay, and metric-reconciliation tests before recurring revenue or retention rates can be certified.
+
+### Exact-candidate verification
+
+- Latest candidate at this update: `ebbe99eccd9dced842ee04b199b1450ba8c5a843`.
+- Source readback confirms the helper, unit tests, Customer Success route, renewal queue, overdue-follow-up count, and recurring-principle navigation.
+- The candidate's three GitHub Actions workflows completed with failure conclusions. The returned jobs contain `steps: null` and no logs URL, so the failure cause is not established.
+- No successful TypeScript, Vitest, lint, build, browser, tenant-isolation, or independent-review result is claimed.
+- Keep the pull request in draft until exact-SHA checks pass and an independent reviewer records a decision.
