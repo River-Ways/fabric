@@ -413,7 +413,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
         </div>
       </div>
 
-      <AutomationReliabilityPanel health={reliability} unavailable={reliabilityUnavailable} />
+      <AutomationReliabilityPanel health={businessDataReady ? reliability : null} unavailable={businessDataReady && reliabilityUnavailable} />
 
       {/* Automations List */}
       {isLoading ? (
@@ -790,7 +790,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
       )}
 
       {/* Runs Panel */}
-      {showRuns && selectedAutomation && (
+      {showRuns && selectedAutomation && businessDataReady && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-end z-50">
           <div className="bg-white h-full w-full max-w-lg shadow-xl flex flex-col">
             <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
