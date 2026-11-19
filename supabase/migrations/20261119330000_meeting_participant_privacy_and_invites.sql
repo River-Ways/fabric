@@ -2,6 +2,7 @@
 -- bearer tokens through PostgREST. Use a host-authorized RPC for invitations.
 DROP POLICY IF EXISTS meeting_participants_business_read ON public.meeting_participants;
 DROP POLICY IF EXISTS meeting_participants_guest_self_read ON public.meeting_participants;
+DROP POLICY IF EXISTS meeting_participants_host_or_self_read ON public.meeting_participants;
 CREATE POLICY meeting_participants_host_or_self_read ON public.meeting_participants
   FOR SELECT TO authenticated
   USING (
@@ -16,6 +17,7 @@ CREATE POLICY meeting_participants_host_or_self_read ON public.meeting_participa
     OR meeting_participants.user_id = auth.uid()
   );
 
+DROP POLICY IF EXISTS meeting_participants_guest_token_read ON public.meeting_participants;
 CREATE POLICY meeting_participants_guest_token_read ON public.meeting_participants
   FOR SELECT TO anon, authenticated
   USING (
@@ -24,6 +26,7 @@ CREATE POLICY meeting_participants_guest_token_read ON public.meeting_participan
   );
 
 DROP POLICY IF EXISTS meeting_participant_events_business_read ON public.meeting_participant_events;
+DROP POLICY IF EXISTS meeting_participant_events_host_or_participant_read ON public.meeting_participant_events;
 CREATE POLICY meeting_participant_events_host_or_participant_read ON public.meeting_participant_events
   FOR SELECT TO authenticated
   USING (
