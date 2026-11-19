@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
-This gate protects the v4 Avenize identity:
+This gate protects the v5 Avenize identity:
 - Business, in sync.
 - Hanken Grotesk Variable typography
 - Obsidian (#08070C) + Electric Lime (#C9FA00), applied with neutral-first restraint
@@ -395,19 +395,23 @@ def main() -> int:
     ]
     for fragment in required_app_fragments:
         if fragment not in app_css:
-            fail(f"authenticated app palette missing v4 token: {fragment}", failures)
+            fail(f"authenticated app palette missing v5 token: {fragment}", failures)
     required_foundation_fragments = [
-        "--av-brand-navy: #08070C",
-        "--av-brand-gold: #C9FA00",
-        "--av-mark-navy: #08070C",
-        "--av-mark-cyan: #C9FA00",
+        "--av-brand-obsidian: #08070C",
+        "--av-brand-lime: #C9FA00",
+        "--av-mark-obsidian: #08070C",
+        "--av-mark-lime: #C9FA00",
+        "--av-brand-navy: var(--av-brand-obsidian)",
+        "--av-brand-gold: var(--av-brand-lime)",
+        "--av-mark-navy: var(--av-mark-obsidian)",
+        "--av-mark-cyan: var(--av-mark-lime)",
     ]
     for fragment in required_foundation_fragments:
         if fragment not in foundation_css:
-            fail(f"design foundation missing v4 brand token: {fragment}", failures)
-    for fragment in ("--av-primary:var(--av-brand-navy)", "--av-accent:var(--av-brand-gold)", "--av-gradient:none", "--av-glass-blur:0px"):
+            fail(f"design foundation missing v5 brand token or compatibility alias: {fragment}", failures)
+    for fragment in ("--av-primary:var(--av-brand-obsidian)", "--av-accent:var(--av-brand-lime)", "--av-gradient:none", "--av-glass-blur:0px"):
         if fragment not in foundation_brand_css:
-            fail(f"base brand stylesheet missing v4 cascade rule: {fragment}", failures)
+            fail(f"base brand stylesheet missing v5 cascade rule: {fragment}", failures)
     for retired in ("#0B1F44", "#D4AF37", "#086CFF", "#0ED7FF"):
         if retired.lower() in foundation_css.lower() or retired.lower() in foundation_brand_css.lower():
             fail(f"retired navy/gold/blue/cyan identity token remains in foundation CSS: {retired}", failures)
