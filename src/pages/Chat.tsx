@@ -72,6 +72,7 @@ export default function Chat() {
   const typingStartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [uploadingAttachment, setUploadingAttachment] = useState(false)
+  const [cleaningAttachments, setCleaningAttachments] = useState(false)
   const attachmentInputRef = useRef<HTMLInputElement>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [loading, setLoading] = useState(true)
@@ -793,6 +794,46 @@ export default function Chat() {
     showToast('Message deleted', 'info')
   }
 
+  const retryOrphanedAttachmentCleanup = async () => {
+    if (!selectedChannel || !staff?.id || cleaningAttachments) return
+    setCleaningAttachments(true)
+    try {
+      let query = supabase
+        .from('message_attachments')
+        .select('id,object_path,uploader_staff_id')
+        .eq('channel_id', selectedChannel.id)
+        .is('message_id', null)
+
+      // Ordinary members can retry only their own orphaned uploads.
+      // Channel moderators can retry cleanup for the whole channel.
+      if (!canPublishAnnouncements) query = query.eq('uploader_staff_id', staff.id)
+
+      const { data: orphaned, error: readError } = await query
+      if (readError) throw readError
+      if (!orphaned?.length) {
+        showToast('No pending attachment cleanup was found.', 'info')
+        return
+      }
+
+      const paths = orphaned.map((attachment) => attachment.object_path)
+      const { error: storageError } = await supabase.storage.from('message-attachments').remove(paths)
+      if (storageError) throw storageError
+
+      const { error: metadataError } = await supabase
+        .from('message_attachments')
+        .delete()
+        .in('id', orphaned.map((attachment) => attachment.id))
+      if (metadataError) throw metadataError
+
+      showToast('Pending attachment cleanup completed.', 'success')
+    } catch (error) {
+      console.error('Orphaned attachment cleanup failed:', error)
+      showToast('Attachment cleanup is still pending. Please retry.', 'error')
+    } finally {
+      setCleaningAttachments(false)
+    }
+  }
+
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr)
     return formatTimeLib(date)
@@ -942,6 +983,14 @@ export default function Chat() {
                 aria-label="Search messages across accessible channels"
               ><Search size={17} /></button>
               <button type="button" onClick={() => setShowPinnedMessages((open) => !open)} className="rounded-lg px-2 py-2 text-xs text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)]" aria-expanded={showPinnedMessages} aria-label="Show pinned messages"><Pin size={15} className="inline mr-1" />{pinnedMessages.length} pinned</button>
+              <button
+                type="button"
+                onClick={() => void retryOrphanedAttachmentCleanup()}
+                disabled={cleaningAttachments}
+                className="rounded-lg px-2 py-2 text-xs text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-3)] disabled:opacity-50"
+                title="Retry cleanup for orphaned attachments in this channel"
+                aria-label="Retry pending attachment cleanup"
+              ><Trash2 size={15} className="inline mr-1" />{cleaningAttachments ? 'Cleaning…' : 'Clean up files'}</button>
               <button onClick={() => setShowDocumentPicker(true)} className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]" title="Share document"><Paperclip size={17} /></button>
             </div>
             {showMessageSearch && (
