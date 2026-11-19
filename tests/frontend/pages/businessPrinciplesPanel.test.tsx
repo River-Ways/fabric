@@ -135,3 +135,16 @@ describe('leverage navigation', () => {
     expect(screen.getByText(/Automation reliability and recovery are available in Automations/)).toBeTruthy()
   })
 })
+
+describe('capital velocity metric caveats', () => {
+  it('labels payment-recording lag and inventory movement as proxies', () => {
+    render(
+      <MemoryRouter>
+        <BusinessPrinciplesPanel metrics={[]} health={null} />
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText(/Collection period is currently a payment-recording-lag proxy/)).toBeTruthy()
+    expect(screen.getByText(/Inventory movement counts distinct products sold, not turnover/)).toBeTruthy()
+  })
+})
