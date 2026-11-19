@@ -241,6 +241,11 @@ SELECT tests.assert_allowed(
     WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
       AND context = ''dispatched by manager''',
   'Recipient can decline a handoff with a reason');
+SELECT tests.assert_results_eq(
+  'SELECT decline_reason FROM public.handoffs
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND context = ''dispatched by manager''',
+  ARRAY['Missing required delivery evidence.'], 'Decline reason is stored on the handoff');
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 SELECT tests.assert_results_eq(
