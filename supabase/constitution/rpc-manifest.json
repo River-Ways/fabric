@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 626
+    "functions": 627
   },
   "functions": [
     {
@@ -896,6 +896,13 @@
       "defined_in": "20261119180000_message_to_task.sql",
       "frontend_referenced": true,
       "name": "create_task_from_message",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261119190000_announcement_channels.sql",
+      "frontend_referenced": false,
+      "name": "auto_join_announcement_channel",
       "security_sensitive": true,
       "signature": ""
     },
