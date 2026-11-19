@@ -240,6 +240,14 @@ BEGIN
     RAISE EXCEPTION 'legacy analytics policy remains active';
   END IF;
 
+  IF (SELECT prosecdef FROM pg_proc WHERE oid = to_regprocedure('public.track_analytics_event(text,jsonb,uuid,uuid)')) THEN
+    RAISE EXCEPTION 'track_analytics_event must execute as invoker';
+  END IF;
+
+  IF (SELECT prosecdef FROM pg_proc WHERE oid = to_regprocedure('public.record_analytics_event(uuid,uuid,text,text,text,text,text,jsonb,integer,text)')) THEN
+    RAISE EXCEPTION 'record_analytics_event must execute as invoker';
+  END IF;
+
   IF has_function_privilege('anon', 'public.track_analytics_event(text,jsonb,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon must not execute track_analytics_event';
   END IF;
