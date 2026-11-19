@@ -38,8 +38,11 @@ BEGIN
 
     UPDATE public.staff_assignments
     SET is_active = false,
-        end_date = COALESCE(end_date, CURRENT_DATE)
+        end_date = COALESCE(end_date, CURRENT_DATE),
+        ended_at = COALESCE(ended_at, now()),
+        updated_at = now()
     WHERE team_id = v_team_id
+      AND business_id = v_staff.business_id
       AND is_active = true;
 
     UPDATE public.teams
@@ -62,8 +65,11 @@ BEGIN
 
     UPDATE public.staff_assignments sa
     SET is_active = false,
-        end_date = COALESCE(sa.end_date, CURRENT_DATE)
-    WHERE sa.is_active = true
+        end_date = COALESCE(sa.end_date, CURRENT_DATE),
+        ended_at = COALESCE(sa.ended_at, now()),
+        updated_at = now()
+    WHERE sa.business_id = v_staff.business_id
+      AND sa.is_active = true
       AND (
         sa.department_id = p_id
         OR sa.team_id IN (
