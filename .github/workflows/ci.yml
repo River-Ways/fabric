@@ -427,6 +427,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_platform_admin_role_boundaries.sql
 
+      - name: Manual time entry tenant identity
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_manual_time_entry_identity.sql
+
       - name: SSO provider lookup return contract
         env:
           PGPASSWORD: postgres
