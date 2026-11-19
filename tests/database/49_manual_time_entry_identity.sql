@@ -41,6 +41,7 @@ ON CONFLICT (id) DO NOTHING;
 DO $active$
 DECLARE
   v_entry_id uuid;
+  v_selected_entry_id uuid;
   v_business_id uuid;
   v_staff_id uuid;
 BEGIN
@@ -63,7 +64,26 @@ BEGIN
 
   IF v_business_id IS DISTINCT FROM 'e4900000-0000-4000-8000-000000000001'::uuid
      OR v_staff_id IS DISTINCT FROM 'e4900000-0000-4000-8000-000000000005'::uuid THEN
-    RAISE EXCEPTION 'TEST FAIL: business and staff identities were not resolved from the same membership';
+    RAISE EXCEPTION 'TEST FAIL: compatibility wrapper did not resolve one consistent membership';
+  END IF;
+
+  -- The current UI passes its selected business. The RPC must use that exact
+  -- membership instead of silently selecting the user's first business.
+  v_selected_entry_id := public.add_manual_time_entry(
+    'Selected business entry',
+    '2026-11-19T11:00:00Z',
+    '2026-11-19T12:00:00Z',
+    true,
+    ARRAY['selected-business'],
+    'e4900000-0000-4000-8000-000000000002'
+  );
+
+  SELECT business_id, staff_id INTO v_business_id, v_staff_id
+  FROM public.time_entries WHERE id = v_selected_entry_id;
+
+  IF v_business_id IS DISTINCT FROM 'e4900000-0000-4000-8000-000000000002'::uuid
+     OR v_staff_id IS DISTINCT FROM 'e4900000-0000-4000-8000-000000000006'::uuid THEN
+    RAISE EXCEPTION 'TEST FAIL: selected business did not resolve to its matching staff membership';
   END IF;
 END
 $active$;
