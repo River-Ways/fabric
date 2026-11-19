@@ -5,6 +5,7 @@
 CREATE OR REPLACE FUNCTION public.guard_handoff_linked_record()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
 DECLARE
@@ -59,6 +60,19 @@ CREATE TRIGGER trg_handoff_linked_record_guard
   ON public.handoffs
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_handoff_linked_record();
+
+DO $verify$
+DECLARE
+  v_is_definer BOOLEAN;
+BEGIN
+  SELECT prosecdef INTO v_is_definer
+  FROM pg_proc
+  WHERE oid = 'public.guard_handoff_linked_record()'::regprocedure;
+  IF v_is_definer IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'handoff linked-record guard must validate through a controlled definer context';
+  END IF;
+END
+$verify$;
 
 COMMENT ON FUNCTION public.guard_handoff_linked_record() IS
   'Allows handoff links only to same-business tasks, jobs, CRM deals, or CRM contacts.';
