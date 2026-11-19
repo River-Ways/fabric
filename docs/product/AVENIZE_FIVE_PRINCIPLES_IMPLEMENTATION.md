@@ -167,7 +167,7 @@ The recurring-revenue workflow now has a first operational surface:
 - The recurring-revenue principle links to that workspace.
 - The workspace shows an upcoming-renewal queue (next 45 days) with customer, renewal date, health status, owner, and a direct review action.
 - The workspace counts overdue scheduled customer follow-ups.
-- Date selection and overdue-follow-up logic are isolated in `src/lib/customerSuccess.ts` and have focused Vitest coverage.
+- Renewal windows use local calendar days. Date selection and overdue-follow-up logic are isolated in `src/lib/customerSuccess.ts` and have focused Vitest coverage.
 
 This is a renewal-management foundation. It is NOT a recurring-revenue or retention metric.
 
@@ -177,7 +177,7 @@ The canonical invoice schema uses `client_name` / `client_email`; it does not pr
 
 ### Exact-candidate verification
 
-- Latest candidate at this update: `ebbe99eccd9dced842ee04b199b1450ba8c5a843`.
+- Latest code-bearing candidate at this update: `9a1e40c338868940045c2a7bca098a60f36d3fbf`.
 - Source readback confirms the helper, unit tests, Customer Success route, renewal queue, overdue-follow-up count, and recurring-principle navigation.
 - The candidate's three GitHub Actions workflows completed with failure conclusions. The returned jobs contain `steps: null` and no logs URL, so the failure cause is not established.
 - No successful TypeScript, Vitest, lint, build, browser, tenant-isolation, or independent-review result is claimed.
