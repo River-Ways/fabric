@@ -281,6 +281,9 @@ export default function Chat() {
       setGroupName('')
       setSelectedGroupMembers([])
       showToast('Private group conversation created.', 'success')
+    } catch (error) {
+      console.error('Failed to create private group conversation:', error)
+      showToast('Could not create the group conversation. Please try again.', 'error')
     } finally {
       setCreatingGroup(false)
     }
