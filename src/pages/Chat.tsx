@@ -67,9 +67,10 @@ export default function Chat() {
   const [pinningMessageIds, setPinningMessageIds] = useState<string[]>([])
   const [showPinnedMessages, setShowPinnedMessages] = useState(false)
   const [newMessage, setNewMessage] = useState('')
-  const [onlineStaffIds, setOnlineStaffIds] = useState<string[]>([])
-  const [typingStaffIds, setTypingStaffIds] = useState<string[]>([])
+  const [onlineClientCount, setOnlineClientCount] = useState(0)
+  const [typingClientCount, setTypingClientCount] = useState(0)
   const presenceChannelRef = useRef<any>(null)
+  const presenceClientKeyRef = useRef<string | null>(null)
   const typingStartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [uploadingAttachment, setUploadingAttachment] = useState(false)
@@ -343,24 +344,36 @@ export default function Chat() {
     }
   }, [selectedChannel?.id, focusedMessageId, markChannelRead])
 
-  // Presence uses a private topic. Only current members of this channel can join.
+  // Presence payload fields are client supplied. Use an opaque per-tab key and
+  // show session counts only; never trust payload metadata as a staff identity.
   useEffect(() => {
-    if (!selectedChannel?.id || !staff?.id) { setOnlineStaffIds([]); return }
+    if (!selectedChannel?.id || !staff?.id) {
+      setOnlineClientCount(0)
+      setTypingClientCount(0)
+      return
+    }
+    const presenceClientKey = presenceClientKeyRef.current ?? (presenceClientKeyRef.current = crypto.randomUUID())
     const presenceChannel = supabase.channel('chat-presence:' + selectedChannel.id, {
-      config: { private: true, presence: { enabled: true, key: staff.id } },
+      config: { private: true, presence: { enabled: true, key: presenceClientKey } },
     })
     presenceChannelRef.current = presenceChannel
     presenceChannel.on('presence', { event: 'sync' }, () => {
       const presence = presenceChannel.presenceState()
-      const entries = Object.values(presence).flat() as any[]
-      const ids = entries.map((entry) => entry.staff_id).filter((id: unknown): id is string => typeof id === 'string')
-      const typingIds = entries.filter((entry) => entry.staff_id !== staff.id && entry.is_typing === true && Date.now() - new Date(entry.typing_at).getTime() < 5000).map((entry) => entry.staff_id)
-      setOnlineStaffIds([...new Set(ids)])
-      setTypingStaffIds([...new Set(typingIds)])
+      const remoteClients = Object.entries(presence).filter(([key]) => key !== presenceClientKey)
+      const typingClients = remoteClients.filter(([, metas]) =>
+        (metas as any[]).some((entry) =>
+          entry.is_typing === true &&
+          typeof entry.typing_at === 'string' &&
+          Number.isFinite(Date.parse(entry.typing_at)) &&
+          Date.now() - Date.parse(entry.typing_at) < 5000,
+        ),
+      )
+      setOnlineClientCount(remoteClients.length)
+      setTypingClientCount(typingClients.length)
     })
     presenceChannel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
-        const result = await presenceChannel.track({ staff_id: staff.id, online_at: new Date().toISOString() })
+        const result = await presenceChannel.track({ online_at: new Date().toISOString(), is_typing: false })
         if (result !== 'ok') console.warn('Chat presence could not be published:', result)
       }
     })
@@ -368,8 +381,8 @@ export default function Chat() {
       presenceChannelRef.current = null
       if (typingStartTimerRef.current) clearTimeout(typingStartTimerRef.current)
       if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
-      setOnlineStaffIds([])
-      setTypingStaffIds([])
+      setOnlineClientCount(0)
+      setTypingClientCount(0)
       void supabase.removeChannel(presenceChannel)
     }
   }, [selectedChannel?.id, staff?.id])
@@ -505,13 +518,13 @@ export default function Chat() {
     if (typingStartTimerRef.current) clearTimeout(typingStartTimerRef.current)
     if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
     if (!value.trim()) {
-      if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: false, typing_at: new Date().toISOString() })
+      if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ is_typing: false, typing_at: new Date().toISOString() })
     } else {
       typingStartTimerRef.current = setTimeout(() => {
-        if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: true, typing_at: new Date().toISOString() })
+        if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ is_typing: true, typing_at: new Date().toISOString() })
       }, 250)
       typingStopTimerRef.current = setTimeout(() => {
-        if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: false, typing_at: new Date().toISOString() })
+        if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ is_typing: false, typing_at: new Date().toISOString() })
       }, 1800)
     }
     const textBeforeCursor = value.slice(0, cursor)
@@ -575,7 +588,7 @@ export default function Chat() {
       setNewMessage('')
       if (typingStartTimerRef.current) clearTimeout(typingStartTimerRef.current)
       if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
-      if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: false, typing_at: new Date().toISOString() })
+      if (presenceChannelRef.current && staff?.id) void presenceChannelRef.current.track({ is_typing: false, typing_at: new Date().toISOString() })
       setReplyTo(null)
       setShowMentionPicker(false)
     }
@@ -605,7 +618,7 @@ export default function Chat() {
       setNewMessage('');
       if (typingStartTimerRef.current) clearTimeout(typingStartTimerRef.current)
       if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current)
-      if (presenceChannelRef.current && staff.id) void presenceChannelRef.current.track({ staff_id: staff.id, is_typing: false, typing_at: new Date().toISOString() })
+      if (presenceChannelRef.current && staff.id) void presenceChannelRef.current.track({ is_typing: false, typing_at: new Date().toISOString() })
       setReplyTo(null); await loadMessages(selectedChannel.id); showToast('File attached to the conversation.', 'success')
     } catch (error) {
       console.error('Message attachment upload failed:', error)
@@ -998,8 +1011,8 @@ export default function Chat() {
             <div className="flex items-center gap-2">
               <Hash size={18} className="text-[var(--av-text)]" />
               <span className="font-medium text-[var(--av-text)]">{selectedChannel.type === 'direct' ? (selectedChannel.description || 'Direct message') : selectedChannel.name}</span>
-              <span className="text-[11px] text-[var(--av-text-secondary)]" aria-live="polite">{onlineStaffIds.length} online</span>
-              {typingStaffIds.length > 0 && <span className="text-[11px] text-[var(--av-primary)]" aria-live="polite">{typingStaffIds.length === 1 ? 'Someone is typing…' : typingStaffIds.length + ' people are typing…'}</span>}
+              <span className="text-[11px] text-[var(--av-text-secondary)]" aria-live="polite">{onlineClientCount} active</span>
+              {typingClientCount > 0 && <span className="text-[11px] text-[var(--av-primary)]" aria-live="polite">{typingClientCount === 1 ? 'Someone is typing…' : typingClientCount + ' people are typing…'}</span>}
             </div>
             <div className="ml-auto flex items-center gap-1">
               <button
