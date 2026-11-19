@@ -213,6 +213,31 @@ SELECT tests.assert_allowed(
            ''dispatched by manager'', ''handed_off'')',
   'Manager can dispatch a handoff across the team');
 
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', false);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000003''
+      AND type = ''handoff_assigned'' AND message = ''dispatched by manager''',
+  ARRAY['1'], 'Manager dispatch notifies the assigned staff member');
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_allowed(
+  'UPDATE public.handoffs SET status = ''declined''
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND context = ''dispatched by manager''',
+  'Recipient can decline a handoff');
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', false);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000002''
+      AND type = ''handoff_declined'' AND message = ''dispatched by manager''',
+  ARRAY['1'], 'Declining a handoff notifies its sender');
+SET LOCAL ROLE authenticated;
+
 -- TEST GROUP 5: illegal status transitions are rejected.
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 DO $$
@@ -225,7 +250,20 @@ BEGIN
     IF position('TEST FAIL' IN SQLERRM) > 0 THEN RAISE; END IF;
     RAISE NOTICE 'ok: accepted -> handed_off is rejected';
   END;
-END $$;
+END $;
+
+-- A recipient can complete an accepted handoff. The sender receives one
+-- completion notification.
+UPDATE public.handoffs SET status = 'completed'
+WHERE id = '11000000-0000-0000-0000-000000000001';
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', false);
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.notifications
+    WHERE business_id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''
+      AND staff_id = ''aa000000-0000-0000-0000-000000000004''
+      AND type = ''handoff_completed'' AND related_id = ''11000000-0000-0000-0000-000000000001''',
+  ARRAY['1'], 'Completing a handoff notifies its sender');
 
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
