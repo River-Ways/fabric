@@ -151,6 +151,15 @@ BEGIN
     ('e0000000-0000-0000-0000-00000000000e', 'c0000000-0000-0000-0000-00000000000e', v_owner_a, 'second public channel root'),
     ('e0000000-0000-0000-0000-00000000000f', 'c0000000-0000-0000-0000-00000000000f', v_owner_a, 'Official company announcement')
   ON CONFLICT (id) DO NOTHING;
+
+  -- Storage object fixtures are inserted by the database test owner. The
+  -- following authenticated DELETE statements exercise the real RLS policies.
+  INSERT INTO storage.objects (bucket_id, name, owner_id, metadata) VALUES
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000021', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000022', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000a/aa000000-0000-0000-0000-000000000003/eeeeeeee-0000-0000-0000-000000000023', '33333333-3333-3333-3333-333333333333', '{"mimetype":"application/pdf","size":1024}'::jsonb),
+    ('message-attachments', 'c0000000-0000-0000-0000-00000000000d/bb000000-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000024', '22222222-2222-2222-2222-222222222222', '{"mimetype":"application/pdf","size":1024}'::jsonb)
+  ON CONFLICT (bucket_id, name) DO NOTHING;
 END $fixture$;
 
 SET LOCAL ROLE authenticated;
@@ -523,6 +532,44 @@ SET LOCAL ROLE authenticated;
 SELECT tests.assert_allowed(
   'DELETE FROM public.message_attachments WHERE object_path LIKE ''%ffffffff-0000-0000-0000-000000000020''',
   'Uploader can clean up their failed-upload orphan manifest');
+
+RESET ROLE;
+
+-- TEST GROUP 21: private Storage object DELETE policy enforces uploader, moderator and tenant scope.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'DELETE FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000021''',
+  'Uploader can delete their own private message attachment object');
+
+RESET ROLE;
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_denied(
+  'DELETE FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000022''',
+  'A different ordinary staff member cannot delete another uploader Storage object');
+
+RESET ROLE;
+UPDATE public.staff SET role = 'manager'
+ WHERE id = 'aa000000-0000-0000-0000-000000000004';
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_allowed(
+  'DELETE FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000023''',
+  'A channel manager can delete another member private Storage object');
+
+RESET ROLE;
+UPDATE public.staff SET role = 'staff'
+ WHERE id = 'aa000000-0000-0000-0000-000000000004';
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_denied(
+  'DELETE FROM storage.objects WHERE bucket_id = ''message-attachments'' AND name LIKE ''%eeeeeeee-0000-0000-0000-000000000024''',
+  'A staff member cannot delete a private Storage object from another business');
 
 RESET ROLE;
 
