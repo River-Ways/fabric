@@ -237,7 +237,7 @@ def main() -> int:
         "--av-static-accent: #08070C",
     ):
         if fragment not in discovery_css:
-            fail(f"static marketing runtime is missing v4 brand rule: {fragment}", failures)
+            fail(f"static marketing runtime is missing v5 brand rule: {fragment}", failures)
     for fragment in (
         "bg-[var(--av-primary)] text-[var(--av-action-text)]",
         "bg-[var(--av-primary)]",
