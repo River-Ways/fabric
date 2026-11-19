@@ -1,0 +1,304 @@
+-- Team and department conversations use the canonical staff_assignments relation.
+-- Membership is synchronized with active assignments. No parallel team_members table.
+BEGIN;
+
+ALTER TABLE public.channels
+  ADD COLUMN IF NOT EXISTS scope_type text,
+  ADD COLUMN IF NOT EXISTS scope_id uuid;
+
+DO $constraint$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.channels'::regclass
+       AND conname = 'channels_org_scope_check'
+  ) THEN
+    ALTER TABLE public.channels
+      ADD CONSTRAINT channels_org_scope_check
+      CHECK (
+        (scope_type IS NULL AND scope_id IS NULL)
+        OR (scope_type IN ('team', 'department') AND scope_id IS NOT NULL
+            AND is_private = true)
+      );
+  END IF;
+END
+$constraint$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS channels_one_org_scope
+  ON public.channels(scope_type, scope_id)
+  WHERE scope_type IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.is_org_channel_member(p_channel_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.channels c
+      JOIN public.staff s
+        ON s.user_id = (SELECT auth.uid())
+       AND s.business_id = c.business_id
+       AND s.is_active = true
+     WHERE c.id = p_channel_id
+       AND (
+         (c.scope_type = 'team' AND EXISTS (
+           SELECT 1 FROM public.staff_assignments a
+            WHERE a.staff_id = s.id AND a.team_id = c.scope_id
+              AND a.is_active = true
+              AND a.start_date <= CURRENT_DATE
+              AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+         ))
+         OR
+         (c.scope_type = 'department' AND EXISTS (
+           SELECT 1 FROM public.staff_assignments a
+            WHERE a.staff_id = s.id AND a.department_id = c.scope_id
+              AND a.is_active = true
+              AND a.start_date <= CURRENT_DATE
+              AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+         ))
+       )
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.is_org_channel_member(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_org_channel_member(uuid) TO authenticated;
+
+-- Scoped channels always use live assignment membership. A stale channel_members
+-- row cannot preserve access after an assignment ends.
+CREATE OR REPLACE FUNCTION public.can_access_channel(p_channel_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.channels c
+     WHERE c.id = p_channel_id
+       AND (
+         (c.scope_type IS NOT NULL AND public.is_org_channel_member(c.id))
+         OR
+         (c.scope_type IS NULL AND (
+           public.is_channel_member(c.id)
+           OR (c.type = 'public' AND public.is_business_member(c.business_id))
+         ))
+       )
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.can_access_channel(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.can_access_channel(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.sync_org_channel_membership(
+  p_staff_id uuid,
+  p_team_id uuid DEFAULT NULL,
+  p_department_id uuid DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_staff public.staff%ROWTYPE;
+  v_channel record;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE id = p_staff_id;
+  IF v_staff.id IS NULL THEN RETURN; END IF;
+
+  FOR v_channel IN
+    SELECT c.id, c.scope_type, c.scope_id
+      FROM public.channels c
+     WHERE c.business_id = v_staff.business_id
+       AND (
+         (c.scope_type = 'team' AND c.scope_id = p_team_id)
+         OR (c.scope_type = 'department' AND c.scope_id = p_department_id)
+       )
+  LOOP
+    IF v_staff.is_active = true AND EXISTS (
+      SELECT 1
+        FROM public.staff_assignments a
+       WHERE a.staff_id = p_staff_id
+         AND a.is_active = true
+         AND a.start_date <= CURRENT_DATE
+         AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+         AND (
+           (v_channel.scope_type = 'team' AND a.team_id = v_channel.scope_id)
+           OR (v_channel.scope_type = 'department' AND a.department_id = v_channel.scope_id)
+         )
+    ) AND v_staff.user_id IS NOT NULL THEN
+      INSERT INTO public.channel_members(channel_id, staff_id, user_id, role)
+      VALUES (v_channel.id, v_staff.id, v_staff.user_id, 'member')
+      ON CONFLICT (channel_id, staff_id) DO UPDATE
+        SET user_id = EXCLUDED.user_id;
+    ELSE
+      DELETE FROM public.channel_members
+       WHERE channel_id = v_channel.id AND staff_id = p_staff_id;
+    END IF;
+  END LOOP;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.sync_org_channel_membership(uuid, uuid, uuid)
+  FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.sync_staff_assignment_org_channels()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  IF TG_OP IN ('UPDATE', 'DELETE') THEN
+    PERFORM public.sync_org_channel_membership(
+      OLD.staff_id, OLD.team_id, OLD.department_id
+    );
+  END IF;
+
+  IF TG_OP IN ('INSERT', 'UPDATE') THEN
+    PERFORM public.sync_org_channel_membership(
+      NEW.staff_id, NEW.team_id, NEW.department_id
+    );
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.sync_staff_assignment_org_channels()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS staff_assignments_sync_org_channels ON public.staff_assignments;
+CREATE TRIGGER staff_assignments_sync_org_channels
+  AFTER INSERT OR UPDATE OF staff_id, team_id, department_id, is_active, start_date, end_date
+  OR DELETE ON public.staff_assignments
+  FOR EACH ROW EXECUTE FUNCTION public.sync_staff_assignment_org_channels();
+
+CREATE OR REPLACE FUNCTION public.create_team_channel(p_team_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_me public.staff%ROWTYPE;
+  v_team public.teams%ROWTYPE;
+  v_channel_id uuid;
+BEGIN
+  SELECT * INTO v_me FROM public.staff
+   WHERE user_id = (SELECT auth.uid()) AND is_active = true LIMIT 1;
+  IF v_me.id IS NULL THEN
+    RAISE EXCEPTION 'An active staff membership is required.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_team FROM public.teams
+   WHERE id = p_team_id AND business_id = v_me.business_id AND is_active = true;
+  IF v_team.id IS NULL THEN
+    RAISE EXCEPTION 'Active team not found.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_me.role NOT IN ('owner', 'admin', 'manager')
+     AND v_team.lead_id IS DISTINCT FROM v_me.id
+     AND NOT EXISTS (
+       SELECT 1 FROM public.staff_assignments a
+        WHERE a.staff_id = v_me.id AND a.team_id = v_team.id
+          AND a.is_active = true AND a.role_in_dept = 'lead'
+     ) THEN
+    RAISE EXCEPTION 'You cannot create this team channel.' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.channels
+    (business_id, name, description, type, is_private, created_by, scope_type, scope_id)
+  VALUES
+    (v_me.business_id, 'team-' || v_team.name, 'Team conversation', 'private', true,
+     v_me.id, 'team', v_team.id)
+  ON CONFLICT (scope_type, scope_id) WHERE scope_type IS NOT NULL
+  DO UPDATE SET updated_at = now()
+  RETURNING id INTO v_channel_id;
+
+  INSERT INTO public.channel_members(channel_id, staff_id, user_id, role)
+  VALUES (v_channel_id, v_me.id, v_me.user_id, 'owner')
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
+
+  INSERT INTO public.channel_members(channel_id, staff_id, user_id, role)
+  SELECT v_channel_id, s.id, s.user_id, 'member'
+    FROM public.staff_assignments a
+    JOIN public.staff s ON s.id = a.staff_id
+   WHERE a.team_id = v_team.id AND a.is_active = true
+     AND a.start_date <= CURRENT_DATE
+     AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+     AND s.business_id = v_me.business_id AND s.is_active = true
+     AND s.user_id IS NOT NULL
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
+
+  RETURN v_channel_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.create_department_channel(p_department_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_me public.staff%ROWTYPE;
+  v_department public.departments%ROWTYPE;
+  v_channel_id uuid;
+BEGIN
+  SELECT * INTO v_me FROM public.staff
+   WHERE user_id = (SELECT auth.uid()) AND is_active = true LIMIT 1;
+  IF v_me.id IS NULL THEN
+    RAISE EXCEPTION 'An active staff membership is required.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_department FROM public.departments
+   WHERE id = p_department_id AND business_id = v_me.business_id AND is_active = true;
+  IF v_department.id IS NULL THEN
+    RAISE EXCEPTION 'Active department not found.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_me.role NOT IN ('owner', 'admin', 'manager')
+     AND COALESCE(v_department.head_staff_id, v_department.head_id) IS DISTINCT FROM v_me.id THEN
+    RAISE EXCEPTION 'You cannot create this department channel.' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.channels
+    (business_id, name, description, type, is_private, created_by, scope_type, scope_id)
+  VALUES
+    (v_me.business_id, 'department-' || v_department.name, 'Department conversation',
+     'private', true, v_me.id, 'department', v_department.id)
+  ON CONFLICT (scope_type, scope_id) WHERE scope_type IS NOT NULL
+  DO UPDATE SET updated_at = now()
+  RETURNING id INTO v_channel_id;
+
+  INSERT INTO public.channel_members(channel_id, staff_id, user_id, role)
+  VALUES (v_channel_id, v_me.id, v_me.user_id, 'owner')
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
+
+  INSERT INTO public.channel_members(channel_id, staff_id, user_id, role)
+  SELECT v_channel_id, s.id, s.user_id, 'member'
+    FROM public.staff_assignments a
+    JOIN public.staff s ON s.id = a.staff_id
+   WHERE a.department_id = v_department.id AND a.is_active = true
+     AND a.start_date <= CURRENT_DATE
+     AND (a.end_date IS NULL OR a.end_date >= CURRENT_DATE)
+     AND s.business_id = v_me.business_id AND s.is_active = true
+     AND s.user_id IS NOT NULL
+  ON CONFLICT (channel_id, staff_id) DO NOTHING;
+
+  RETURN v_channel_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.create_team_channel(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.create_department_channel(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_team_channel(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_department_channel(uuid) TO authenticated;
+
+COMMIT;
