@@ -385,7 +385,12 @@ jobs:
   godmode-portfolio-contract:
     name: Godmode Portfolio Contract
     runs-on: ubuntu-22.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -395,6 +400,22 @@ jobs:
         run: |
           node --check scripts/godmode-portfolio.mjs
           node --test tests/godmode-portfolio.test.mjs
+      - name: Collect read-only GitHub portfolio
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GODMODE_OUTPUT: artifacts/godmode-portfolio.json
+        run: |
+          mkdir -p artifacts
+          node scripts/godmode-portfolio.mjs > artifacts/godmode-portfolio.stdout.json
+      - name: Upload Godmode evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a
+        with:
+          name: avenize-godmode-portfolio-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
 
   build:
     name: Build
