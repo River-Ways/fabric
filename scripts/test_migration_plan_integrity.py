@@ -73,7 +73,7 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         guard = load_function(
             "scripts/check_migration_apply.py",
             "assert_fresh_database",
-            "import subprocess",
+            "",
             {"subprocess": SimpleNamespace(run=run), "print": lambda *args, **kwargs: None},
         )
         with self.assertRaises(SystemExit):
@@ -88,7 +88,7 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         guard = load_function(
             "scripts/check_migration_apply.py",
             "assert_fresh_database",
-            "import subprocess",
+            "",
             {"subprocess": SimpleNamespace(run=run), "print": lambda *args, **kwargs: None},
         )
         guard()
