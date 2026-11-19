@@ -44,7 +44,8 @@ AS $function$
        AND s.is_active = true
      WHERE c.id = p_channel_id
        AND (
-         (c.scope_type = 'team' AND EXISTS (
+         c.created_by = s.id
+         OR (c.scope_type = 'team' AND EXISTS (
            SELECT 1 FROM public.staff_assignments a
             WHERE a.staff_id = s.id AND a.team_id = c.scope_id
               AND a.is_active = true
