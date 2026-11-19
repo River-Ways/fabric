@@ -459,6 +459,7 @@ DECLARE
   v_denied BOOLEAN := FALSE;
   v_cancelled BOOLEAN;
   v_status TEXT;
+  v_event_count INTEGER;
 BEGIN
   PERFORM set_config('request.jwt.claims',
     json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
@@ -513,6 +514,14 @@ BEGIN
   WHERE id = 'eeee0001-0000-0000-0000-000000000001';
   IF v_cancelled IS NOT TRUE OR v_status <> 'cancelled' THEN
     RAISE EXCEPTION 'TEST FAIL: meeting cancellation did not preserve and mark the meeting';
+  END IF;
+
+  SELECT count(*) INTO v_event_count
+  FROM public.business_events
+  WHERE entity_id = 'eeee0001-0000-0000-0000-000000000001'
+    AND event_type IN ('meeting_updated', 'meeting_cancelled');
+  IF v_event_count <> 2 THEN
+    RAISE EXCEPTION 'TEST FAIL: expected update and cancellation business events, got %', v_event_count;
   END IF;
 
   RAISE NOTICE 'TEST GROUP 6 PASS: meeting detail edits and cancellation are tenant guarded and auditable';
