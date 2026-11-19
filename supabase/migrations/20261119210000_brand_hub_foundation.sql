@@ -6,6 +6,7 @@ ALTER TABLE public.business_branding
   ADD COLUMN IF NOT EXISTS messaging_pillars JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 ALTER TABLE public.brand_assets
+  ADD COLUMN IF NOT EXISTS storage_path TEXT,
   ADD COLUMN IF NOT EXISTS approval_status TEXT NOT NULL DEFAULT 'draft',
   ADD COLUMN IF NOT EXISTS approved_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ,
