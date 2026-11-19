@@ -14,9 +14,13 @@ test('public pricing switches currency and billing using the published catalog',
   await expect(menuToggle).toBeVisible()
   await expect(mainNavigation).toBeHidden()
   await menuToggle.click()
+  await expect(page.getByRole('button', { name: 'Close navigation' })).toBeVisible()
+  await expect(menuToggle.locator('[aria-hidden="true"]')).toHaveText('×')
   await expect(mainNavigation.getByRole('link', { name: 'How it works' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(mainNavigation).toBeHidden()
+  await expect(menuToggle).toHaveAttribute('aria-label', 'Open navigation')
+  await expect(menuToggle.locator('[aria-hidden="true"]')).toHaveText('☰')
   await expect(menuToggle).toBeFocused()
 
   const firstCard = page.locator('.pricing-card[data-plan="starter"]')
