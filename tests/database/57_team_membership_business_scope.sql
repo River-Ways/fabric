@@ -56,8 +56,14 @@ BEGIN
     ('e6000000-0000-6000-8000-000000000005', 'team-member-one@probe.test'),
     ('e6000000-0000-6000-8000-000000000006', 'team-member-two@probe.test'),
     ('e6000000-0000-6000-8000-000000000007', 'team-foreign-member@probe.test'),
-    ('e6000000-0000-6000-8000-000000000008', 'team-ordinary-member@probe.test')
+    ('e6000000-0000-6000-8000-000000000008', 'team-ordinary-member@probe.test'),
+    ('e6000000-0000-6000-8000-000000000015', 'team-group-admin@probe.test')
   ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.organization_memberships (organization_id, user_id, role, is_active)
+  VALUES ('e6000000-0000-6000-8000-000000000001', 'e6000000-0000-6000-8000-000000000015', 'group_admin', true)
+  ON CONFLICT (organization_id, user_id) DO UPDATE
+    SET role = EXCLUDED.role, is_active = true;
 
   INSERT INTO public.staff (
     id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active
@@ -130,6 +136,28 @@ BEGIN
   END IF;
 END
 $behavior$;
+
+-- Organization-level group administrators can manage teams in subsidiaries
+-- they can access, even when they have no direct staff row in that subsidiary.
+DO $group_admin$
+DECLARE
+  v_count integer;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'e6000000-0000-6000-8000-000000000015', 'role', 'authenticated')::text,
+    false
+  );
+
+  v_count := public.replace_team_members(
+    'e6000000-0000-6000-8000-000000000014',
+    ARRAY['e6000000-0000-6000-8000-000000000010'::uuid]
+  );
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: group admin could not manage subsidiary team membership';
+  END IF;
+END
+$group_admin$;
 
 -- Negative control: foreign-business people and non-admin callers are denied.
 DO $negative$
