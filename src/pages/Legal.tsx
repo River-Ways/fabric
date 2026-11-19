@@ -161,34 +161,75 @@ function StatusPill({ status }: { status: string }) {
   return <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded" style={{ color, backgroundColor: 'var(--av-surface-3)' }}>{status}</span>
 }
 
-function ContractList({ items, contacts, expiring, _expired }: any) {
+function ContractList({ items, contacts, expiring, onAction, showToast }: any) {
   if (items.length === 0) return <Empty label="contracts" />
   return (
     <div className="space-y-2">
       {items.map((c: any) => (
-        <div key={c.id} className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <FileText size={16} className="text-[var(--av-text-muted)]" />
-                <span className="font-medium text-[var(--av-text)]">{c.title}</span>
-                <StatusPill status={c.status} />
-              </div>
-              <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
-                {c.counterparty && <span>{c.counterparty}</span>}
-                {c.contact_id && <span>CRM: {contacts.find((contact: any) => contact.id === c.contact_id)?.name || 'Linked contact'}</span>}
-                {c.contract_type && <span className="capitalize">{c.contract_type}</span>}
-                {c.start_date && <span>{formatDate(c.start_date)} → {c.end_date ? formatDate(c.end_date) : '—'}</span>}
-                {c.value != null && <span>{formatCurrency(c.value, 'NGN')}</span>}
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              {expiring.includes(c) && <ClaimTag type="INFERENCE" />}
-              {c.document_url && <a href={c.document_url} target="_blank" rel="noreferrer" className="text-xs text-[var(--av-primary)]">Open</a>}
-            </div>
-          </div>
-        </div>
+        <ContractCard key={c.id} contract={c} contacts={contacts} expiring={expiring.includes(c)} onSaved={onAction} showToast={showToast} />
       ))}
+    </div>
+  )
+}
+
+function ContractCard({ contract: c, contacts, expiring, onSaved, showToast }: any) {
+  const [contactId, setContactId] = useState(c.contact_id || '')
+  const [savingContact, setSavingContact] = useState(false)
+
+  async function updateContact(nextContactId: string) {
+    if (nextContactId === (c.contact_id || '') || !c.business_id) return
+    setContactId(nextContactId)
+    setSavingContact(true)
+    const { error } = await supabase.from('legal_contracts')
+      .update({ contact_id: nextContactId || null })
+      .eq('id', c.id)
+      .eq('business_id', c.business_id)
+    setSavingContact(false)
+    if (error) {
+      setContactId(c.contact_id || '')
+      showToast('Could not update contract contact: ' + error.message, 'error')
+      return
+    }
+    showToast('Contract contact updated', 'success')
+    onSaved()
+  }
+
+  return (
+    <div className="rounded-xl bg-white p-4 shadow-[var(--av-shadow-sm)]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1">
+          <div className="flex items-center gap-2">
+            <FileText size={16} className="text-[var(--av-text-muted)]" />
+            <span className="font-medium text-[var(--av-text)]">{c.title}</span>
+            <StatusPill status={c.status} />
+          </div>
+          <div className="text-xs text-[var(--av-text-secondary)] mt-1 flex flex-wrap gap-x-3">
+            {c.counterparty && <span>{c.counterparty}</span>}
+            {c.contact_id && <span>CRM: {contacts.find((contact: any) => contact.id === c.contact_id)?.name || 'Linked contact'}</span>}
+            {c.contract_type && <span className="capitalize">{c.contract_type}</span>}
+            {c.start_date && <span>{formatDate(c.start_date)} → {c.end_date ? formatDate(c.end_date) : '—'}</span>}
+            {c.value != null && <span>{formatCurrency(c.value, 'NGN')}</span>}
+          </div>
+          <label className="mt-3 flex items-center gap-2 text-xs text-[var(--av-text-secondary)]">
+            <span>CRM contact</span>
+            <select
+              aria-label={`CRM contact for ${c.title}`}
+              value={contactId}
+              disabled={savingContact}
+              onChange={e => void updateContact(e.target.value)}
+              className="max-w-xs rounded-lg border border-[var(--av-border)] bg-white px-2 py-1 text-[var(--av-text)]"
+            >
+              <option value="">No CRM contact linked</option>
+              {contacts.map((contact: any) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
+            </select>
+            {savingContact && <span>Saving…</span>}
+          </label>
+        </div>
+        <div className="flex items-center gap-1">
+          {expiring && <ClaimTag type="INFERENCE" />}
+          {c.document_url && <a href={c.document_url} target="_blank" rel="noreferrer" className="text-xs text-[var(--av-primary)]">Open</a>}
+        </div>
+      </div>
     </div>
   )
 }
