@@ -7,7 +7,7 @@
  * It never writes to GitHub.
  */
 import { writeFile } from 'node:fs/promises'
-import { classifyRunnerAllocation, domainFromLabels, summarizeChecks, verifyCommitIdentity } from './godmode-portfolio-lib.mjs'
+import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from './godmode-portfolio-lib.mjs'
 
 const API = 'https://api.github.com'
 const repo = process.env.GITHUB_REPOSITORY || process.argv[2]
@@ -41,6 +41,17 @@ async function github(path) {
     throw new Error(`GitHub API ${response.status} for ${path}: ${detail}`)
   }
   return response.json()
+}
+
+function labelsOf(item) {
+  if (!Array.isArray(item?.labels)) return []
+  return item.labels
+    .map((label) => typeof label === 'string' ? label : typeof label?.name === 'string' ? label.name : '')
+    .filter(Boolean)
+}
+
+function validSha(value) {
+  return typeof value === 'string' && /^[a-f0-9]{40}$/i.test(value)
 }
 
 async function listAll(path) {
@@ -98,8 +109,10 @@ const [issueCollection, prCollection] = await Promise.all([
   listAll(`/repos/${repo}/issues?state=open`),
   listAll(`/repos/${repo}/pulls?state=open&sort=updated&direction=desc`),
 ])
-const issues = issueCollection.rows
-const pullRequests = prCollection.rows
+const issues = issueCollection.rows.filter((item) => item && typeof item === 'object' && !Array.isArray(item))
+const rawPullRequests = prCollection.rows
+const pullRequests = rawPullRequests.filter((item) => item && typeof item === 'object' && validSha(item.head?.sha) && validSha(item.base?.sha))
+const invalidPullRequests = rawPullRequests.length - pullRequests.length
 
 const issueRows = issues
   .filter((item) => !item.pull_request)
@@ -109,8 +122,9 @@ const issueRows = issues
     title: item.title,
     url: item.html_url,
     state: item.state,
-    labels: (item.labels || []).map((label) => label.name).filter(Boolean),
-    domains: domainFromLabels(item.labels),
+    labels: labelsOf(item),
+    domains: domainFromLabels(labelsOf(item)),
+    priority: priorityFromLabels(labelsOf(item)),
     updated_at: item.updated_at,
     status: 'OPEN',
   }))
@@ -153,8 +167,9 @@ for (const pr of pullRequests.slice(0, maxCheckRequests)) {
     url: pr.html_url,
     state: pr.state,
     draft: Boolean(pr.draft),
-    labels: (pr.labels || []).map((label) => label.name).filter(Boolean),
-    domains: domainFromLabels(pr.labels),
+    labels: labelsOf(pr),
+    domains: domainFromLabels(labelsOf(pr)),
+    priority: priorityFromLabels(labelsOf(pr)),
     updated_at: pr.updated_at,
     base_ref: pr.base.ref,
     base_sha: pr.base.sha,
@@ -170,6 +185,8 @@ for (const pr of pullRequests.slice(0, maxCheckRequests)) {
   })
 }
 
+const topBlockers = buildTopBlockers(issueRows, prRows)
+
 const report = {
   schema_version: 1,
   generated_at: new Date().toISOString(),
@@ -184,12 +201,15 @@ const report = {
   summary: {
     open_issues: issueRows.length,
     open_pull_requests: prRows.length,
+    invalid_pull_requests: invalidPullRequests,
+    top_blockers: topBlockers.length,
     checks_pass: prRows.filter((pr) => pr.verification.status === 'PASS').length,
     checks_fail: prRows.filter((pr) => pr.verification.status === 'FAIL').length,
     checks_blocked: prRows.filter((pr) => pr.verification.status === 'BLOCKED').length,
     checks_not_verified: prRows.filter((pr) => pr.verification.status === 'NOT VERIFIED').length,
     completion_claims: 0,
   },
+  top_blockers: topBlockers,
   issues: issueRows,
   pull_requests: prRows,
 }
