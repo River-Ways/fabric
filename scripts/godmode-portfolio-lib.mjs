@@ -17,16 +17,41 @@ export function domainFromLabels(labels = []) {
   return [...DOMAINS].filter((domain) => values.includes(domain))
 }
 
-export function summarizeChecks(checkRuns, { truncated = false } = {}) {
+export function isExactCommitSha(expectedSha, evidenceSha) {
+  return typeof expectedSha === 'string' &&
+    /^[a-f0-9]{40}$/i.test(expectedSha) &&
+    typeof evidenceSha === 'string' &&
+    /^[a-f0-9]{40}$/i.test(evidenceSha) &&
+    expectedSha.toLowerCase() === evidenceSha.toLowerCase()
+}
+
+export function verifyCommitIdentity(expectedSha, commit) {
+  if (!commit || typeof commit !== 'object' || Array.isArray(commit)) {
+    return { valid: false, reason: 'commit evidence is missing or malformed', commit_sha: null, tree_sha: null }
+  }
+  const commitSha = commit.sha
+  const treeSha = commit.commit?.tree?.sha || commit.tree?.sha
+  if (!isExactCommitSha(expectedSha, commitSha)) {
+    return { valid: false, reason: 'commit SHA does not match the requested SHA', commit_sha: commitSha || null, tree_sha: treeSha || null }
+  }
+  if (typeof treeSha !== 'string' || !/^[a-f0-9]{40}$/i.test(treeSha)) {
+    return { valid: false, reason: 'commit tree SHA is missing or malformed', commit_sha: commitSha, tree_sha: null }
+  }
+  return { valid: true, reason: null, commit_sha: commitSha, tree_sha: treeSha }
+}
+
+export function summarizeChecks(checkRuns, { truncated = false, expectedSha = null } = {}) {
   if (!Array.isArray(checkRuns)) throw new TypeError('checkRuns must be an array')
   const checks = checkRuns.map((check) => ({
     name: String(check?.name || 'unnamed-check'),
+    head_sha: check?.head_sha || null,
     status: check?.status || 'unknown',
     conclusion: check?.conclusion || null,
     started_at: check?.started_at || null,
     completed_at: check?.completed_at || null,
     details_url: check?.details_url || null,
   }))
+  const identityMismatches = expectedSha === null ? [] : checks.filter((check) => !isExactCommitSha(expectedSha, check.head_sha)).map((check) => check.name)
   const pending = checks.filter((check) => check.status !== 'completed')
   const failed = checks.filter((check) =>
     check.status === 'completed' &&
@@ -41,7 +66,8 @@ export function summarizeChecks(checkRuns, { truncated = false } = {}) {
     ['success', 'neutral'].includes(check.conclusion),
   )
   let status = 'NOT VERIFIED'
-  if (failed.length) status = 'FAIL'
+  if (identityMismatches.length) status = 'NOT VERIFIED'
+  else if (failed.length) status = 'FAIL'
   else if (pending.length) status = 'BLOCKED'
   else if (!truncated && checks.length && unverified.length === 0 && successful.length === checks.length) status = 'PASS'
   return {
@@ -51,6 +77,8 @@ export function summarizeChecks(checkRuns, { truncated = false } = {}) {
     failed: failed.length,
     unverified: unverified.length,
     truncated,
+    expected_sha: expectedSha,
+    identity_mismatches: identityMismatches,
     checks,
   }
 }
