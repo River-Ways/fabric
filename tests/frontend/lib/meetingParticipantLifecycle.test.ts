@@ -12,6 +12,12 @@ describe('Meeting participant lifecycle', () => {
     expect(meetings).toContain("status:p.status==='declined'?'declined':p.status==='invited'?'pending':'accepted'")
   })
 
+  it('shows the participant roster and each invitation status in meeting details', () => {
+    expect(meetings).toContain('Participants</h2>')
+    expect(meetings).toContain('selected.attendees.map((person)')
+    expect(meetings).toContain('{person.status}')
+  })
+
   it('synchronizes additions and removals when an existing meeting is edited', () => {
     expect(meetings).toContain("inviteMeetingParticipant(selected.id,person.id)")
     expect(meetings).toContain("status:'removed'")
