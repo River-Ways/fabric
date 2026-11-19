@@ -141,6 +141,15 @@ class MigrationPlanIntegrityTests(unittest.TestCase):
         self.assertFalse(result["guarded"])
         self.assertIn("BIZID_UNGUARDED", result["flags"])
 
+
+    def test_tautological_business_id_comparison_is_not_authorization(self):
+        result = self._classify_rpc(
+            "tautological_guard", "p_business_id UUID",
+            "IF NOT EXISTS (SELECT 1 FROM get_current_staff() WHERE business_id = business_id) THEN RETURN; END IF;",
+        )
+        self.assertFalse(result["guarded"])
+        self.assertIn("BIZID_UNGUARDED", result["flags"])
+
     def test_caller_membership_guard_is_recognized(self):
         result = self._classify_rpc(
             "safe_lookup", "p_business_id UUID",
