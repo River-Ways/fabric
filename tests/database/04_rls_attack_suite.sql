@@ -94,7 +94,7 @@ END $$;
 -- Assert that a statement is rejected by a foreign-key constraint.
 CREATE OR REPLACE FUNCTION tests.assert_fk_rejected(
   p_sql text, p_description text
-) RETURNS void LANGUAGE plpgsql AS $
+) RETURNS void LANGUAGE plpgsql AS $assert_fk$
 BEGIN
   BEGIN
     EXECUTE p_sql;
@@ -103,7 +103,8 @@ BEGIN
     RETURN;
   END;
   RAISE EXCEPTION 'FAIL - % (foreign-key violation was not raised)', p_description;
-END $;
+END;
+$assert_fk$;
 
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
