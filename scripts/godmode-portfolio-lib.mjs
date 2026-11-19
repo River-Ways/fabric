@@ -96,3 +96,48 @@ export function classifyRunnerAllocation(jobs) {
   const allFailuresUnallocated = failedJobs.length > 0 && failedJobs.every((job) => job?.runner_id === 0)
   return noJobExecuted && allFailuresUnallocated ? 'BLOCKED' : 'NOT RUNNER BLOCKED'
 }
+
+const PRIORITY_LABELS = new Map([
+  ['p0', 'P0'], ['priority:p0', 'P0'], ['priority-0', 'P0'], ['critical', 'P0'],
+  ['p1', 'P1'], ['priority:p1', 'P1'], ['priority-1', 'P1'], ['high', 'P1'],
+  ['p2', 'P2'], ['priority:p2', 'P2'], ['priority-2', 'P2'], ['medium', 'P2'],
+  ['p3', 'P3'], ['priority:p3', 'P3'], ['priority-3', 'P3'], ['low', 'P3'],
+])
+
+export function priorityFromLabels(labels = []) {
+  if (!Array.isArray(labels)) throw new TypeError('labels must be an array')
+  const values = labels.map((label) => String(typeof label === 'string' ? label : label?.name || '').trim().toLowerCase())
+  for (const priority of ['P0', 'P1', 'P2', 'P3']) {
+    if (values.some((value) => PRIORITY_LABELS.get(value) === priority)) return priority
+  }
+  return 'UNKNOWN'
+}
+
+export function buildTopBlockers(issues = [], pullRequests = [], limit = 20) {
+  if (!Array.isArray(issues) || !Array.isArray(pullRequests)) throw new TypeError('blocker inputs must be arrays')
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError('limit must be 1-100')
+  const candidates = [
+    ...issues.map((item) => ({ ...item, verification_status: null })),
+    ...pullRequests.map((item) => ({ ...item, verification_status: item.verification?.status || 'NOT VERIFIED' })),
+  ].filter((item) =>
+    ['P0', 'P1'].includes(item.priority) ||
+    (item.domains || []).some((domain) => ['security', 'privacy'].includes(domain)) ||
+    ['FAIL', 'BLOCKED'].includes(item.verification_status),
+  )
+  const rank = { P0: 0, P1: 1, P2: 2, P3: 3, UNKNOWN: 4 }
+  candidates.sort((a, b) =>
+    (rank[a.priority] ?? 4) - (rank[b.priority] ?? 4) ||
+    Number(['FAIL', 'BLOCKED'].includes(b.verification_status)) - Number(['FAIL', 'BLOCKED'].includes(a.verification_status)) ||
+    String(a.title || '').localeCompare(String(b.title || '')),
+  )
+  return candidates.slice(0, limit).map((item) => ({
+    kind: item.kind,
+    number: item.number,
+    title: item.title,
+    url: item.url,
+    priority: item.priority || 'UNKNOWN',
+    domains: Array.isArray(item.domains) ? item.domains : [],
+    verification_status: item.verification_status,
+    updated_at: item.updated_at || null,
+  }))
+}
