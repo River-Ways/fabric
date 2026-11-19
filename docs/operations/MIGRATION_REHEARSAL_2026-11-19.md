@@ -11,12 +11,23 @@ pulled; a thin host `psql` shim forwarded to the container's client so
 was edited. The container was destroyed after the run.
 
 **Verdict: NOT CERTIFIED.** The chain applies cleanly from scratch (468/468), but it is
-not idempotent (92/468 fail on replay), a second apply mutates the privilege surface, and
-the silent `CREATE TABLE IF NOT EXISTS` no-op was confirmed live. A new finding this run:
-the unauthenticated `anon` role can write `public.user_xp` through a `qual = true` policy.
+not idempotent (92/468 fail on replay), a second apply mutates the privilege surface, the
+silent `CREATE TABLE IF NOT EXISTS` no-op was confirmed live, and a partial replay leaves
+weaker RLS than a clean apply.
 
 **Claim status:** `blocked` (terminal — no `in_progress` claim is left behind).
-**Evidence:** `.artifacts/migration-rehearsal.json`.
+**Evidence:** PR #779 (draft) · `.artifacts/migration-rehearsal.json`.
+
+## Correction made during this run
+
+A first pass reported "anon can write `user_xp`" as a standalone security defect. That was
+wrong: it was measured on the **replayed** database. A second database, applied once from
+scratch, has no permissive policy and denies the same insert with
+`new row violates row-level security policy`. The cause: `041` creates
+`Allow all on user_xp` (`USING true`) and `074_critical_rls_fix.sql` drops it, but during a
+replay `074` aborts at line 34 and never reaches its `user_xp` section. The finding is
+kept, re-attributed to B1 and narrowed to "after a partial replay". This is the
+clean-apply-vs-replay confounder the second database exists to catch.
 
 ## Results
 
@@ -29,7 +40,9 @@ the unauthenticated `anon` role can write `public.user_xp` through a `qual = tru
 | Grant surface before vs after replay | **FAIL (mutated)** | TEST-CONFIRMED |
 | Missing-object baseline (silent no-op) | **CONFIRMED LIVE** | TEST-CONFIRMED |
 | Prerequisites / privileges (RLS on 544/544) | PASS | TEST-CONFIRMED |
-| `anon` write access to `public.user_xp` | **FAIL (least-privilege)** | SECURITY-CONFIRMED |
+| Clean-apply cross-check on a second database | PASS (baseline reproduced) | TEST-CONFIRMED |
+| `anon` write to `public.user_xp`: clean apply | **DENIED by RLS** (correct) | TEST-CONFIRMED |
+| `anon` write to `public.user_xp`: after replay | **ALLOWED** (weak RLS) | TEST-CONFIRMED |
 | Scope match (`validate_convergence_plan.py`) | PASS (exit 0, 13/13 sha256) | TEST-CONFIRMED |
 | Negative controls (hash / drop / reorder / add / missing / dup / garbage) | PASS (8/8 fail closed) | TEST-CONFIRMED |
 | Guards harness (`test_convergence_guards.sh`) | PASS (21 / 0) | TEST-CONFIRMED |
@@ -54,13 +67,16 @@ the unauthenticated `anon` role can write `public.user_xp` through a `qual = tru
    on `public.comment_attachments` (`new_col` absent, 2 columns). Surfaces later as
    `SQLSTATE 42703`. The committed tree currently reports 0 shadowed columns, so this is a
    live confirmation of the failure mode, not of a present defect in the tree. #645.
-4. **B4 (P0, SECURITY-CONFIRMED)** — `anon` holds INSERT/UPDATE/DELETE on
-   `public.user_xp` plus a policy `Allow all on user_xp` (`cmd=ALL`, `qual=true`). A live
-   `SET LOCAL ROLE anon; INSERT INTO public.user_xp ...` succeeded (`INSERT 0 1`), then
-   rolled back. `public.businesses` also carries `anon` write grants, but RLS gates them
-   (`get_current_staff()` is NULL for `anon`), so those were not shown exploitable.
-   Reported only: changing grants or policies is a security-control change that needs
-   explicit review.
+4. **B4 (P0, TEST-CONFIRMED)** — a **partial replay leaves weaker RLS than a clean apply**.
+   `041` creates `Allow all on user_xp` (`FOR ALL USING true`) and grants `ALL` to `anon`;
+   `074_critical_rls_fix.sql` drops that policy, but during a replay `074` aborts at line 34
+   (`policy "businesses_own_select" already exists`) and never reaches its `user_xp`
+   section. On the replayed database `SET LOCAL ROLE anon; INSERT INTO public.user_xp ...`
+   succeeded (`INSERT 0 1`), then rolled back. On a clean apply the same insert is denied:
+   `new row violates row-level security policy for table "user_xp"`.
+   This is a consequence of B1, not an independent clean-apply defect. The `anon` GRANTs on
+   `user_xp` and `businesses` exist on a clean apply too but are gated by RLS; tightening
+   them is a security-control change left to human review.
 5. **B5 (P0, UNRESOLVED)** — convergence-plan provenance not independently reproducible
    (`supabase/contract/verification_report.json` is gitignored and absent). The approved
    snapshot is its own trust anchor: narrowing the plan and the snapshot together passes
@@ -79,8 +95,15 @@ The previous run's verdict was not reused. Chain length moved 467 → 468 (one m
 added since `54d587b`), and every result above was re-observed on this candidate's own
 disposable databases. The replay-failure count is unchanged at 92.
 
+## Method note — two databases, on purpose
+
+Two independent databases were used: `rehearsal` (applied once, then replayed) and
+`reh_clean` (applied once, never replayed). The clean database reproduced the pre-replay
+grant baseline exactly and is what caught the wrong B4 first draft. Any finding that
+depends on replay state is labelled as such.
+
 ## Reproduction
 
 See `reproduction.steps` in `.artifacts/migration-rehearsal.json`. The `psql` shim only
 forwarded to the container and rewrote `/workspace/fabric/*` to `/repo/*`; no script was
-modified to make a check pass.
+modified to make a check pass. Both disposable containers were destroyed after the run.

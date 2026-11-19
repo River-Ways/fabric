@@ -22,7 +22,11 @@
     "container": "avenize-rehearsal",
     "host_port": 55432,
     "server_version": "PostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
-    "scratch_databases": ["rehearsal", "reh_missing"],
+    "scratch_databases": [
+      "rehearsal",
+      "reh_missing",
+      "reh_clean"
+    ],
     "repo_mount": "/workspace/fabric:/repo:ro",
     "client": "container psql via a thin host shim (no host psql/pg_isready installed; nothing installed)",
     "production_contact": false,
@@ -73,7 +77,31 @@
     "convergence_guards": 0,
     "verifier_negatives": 0,
     "shadowed_table_definitions": 0,
-    "schema_drift_check": 0
+    "schema_drift_check": 0,
+    "clean_db_second_apply_for_confounder_check": 0
+  },
+  "clean_database_cross_check": {
+    "purpose": "Independent second database applied once, to tell a clean-apply defect apart from a replay artifact before reporting a finding.",
+    "database": "reh_clean (separate container avenize-clean, port 55433)",
+    "apply_failures": 0,
+    "grant_surface": {
+      "table_grants": {
+        "anon": 16,
+        "authenticated": 1997,
+        "service_role": 1521
+      },
+      "routine_grants": {
+        "PUBLIC": 446,
+        "anon": 14,
+        "authenticated": 709,
+        "service_role": 420
+      },
+      "policy_count": 1093,
+      "column_count": 7173
+    },
+    "matches_pre_replay_baseline": true,
+    "finding": "The clean apply reproduces the pre-replay baseline exactly. This disproves one draft finding (see security_probe_anon_write_grants.correction) and confirms that the grant-surface change and the permissive user_xp policy belong to the replay, not to a first apply.",
+    "evidence_class": "TEST-CONFIRMED"
   },
   "idempotency": {
     "result": "FAIL",
@@ -94,16 +122,34 @@
     "result": "FAIL (mutated)",
     "database": "rehearsal",
     "before": {
-      "table_grants": {"anon": 16, "authenticated": 1997, "service_role": 1521},
-      "routine_grants": {"PUBLIC": 446, "anon": 14, "authenticated": 709, "service_role": 420},
+      "table_grants": {
+        "anon": 16,
+        "authenticated": 1997,
+        "service_role": 1521
+      },
+      "routine_grants": {
+        "PUBLIC": 446,
+        "anon": 14,
+        "authenticated": 709,
+        "service_role": 420
+      },
       "policy_count": 1093,
       "table_count": 550,
       "column_count": 7173,
       "function_count": 776
     },
     "after": {
-      "table_grants": {"anon": 16, "authenticated": 1943, "service_role": 2229},
-      "routine_grants": {"PUBLIC": 444, "anon": 14, "authenticated": 595, "service_role": 752},
+      "table_grants": {
+        "anon": 16,
+        "authenticated": 1943,
+        "service_role": 2229
+      },
+      "routine_grants": {
+        "PUBLIC": 444,
+        "anon": 14,
+        "authenticated": 595,
+        "service_role": 752
+      },
       "policy_count": 1091,
       "table_count": 550,
       "column_count": 7176,
@@ -136,13 +182,31 @@
   },
   "prerequisites_and_privileges": {
     "result": "PASS",
-    "extensions": ["ltree", "pgcrypto", "plpgsql"],
+    "extensions": [
+      "ltree",
+      "pgcrypto",
+      "plpgsql"
+    ],
     "roles": {
-      "anon": {"login": false, "bypassrls": false},
-      "authenticated": {"login": false, "bypassrls": false},
-      "service_role": {"login": false, "bypassrls": true}
+      "anon": {
+        "login": false,
+        "bypassrls": false
+      },
+      "authenticated": {
+        "login": false,
+        "bypassrls": false
+      },
+      "service_role": {
+        "login": false,
+        "bypassrls": true
+      }
     },
-    "schemas_present": ["auth", "public", "storage", "supabase_migrations"],
+    "schemas_present": [
+      "auth",
+      "public",
+      "storage",
+      "supabase_migrations"
+    ],
     "auth_uid_function_present": true,
     "public_tables_total": 544,
     "public_tables_rls_enabled": 544,
@@ -150,21 +214,47 @@
     "evidence_class": "TEST-CONFIRMED",
     "note": "Extensions, roles and schemas exist before dependent objects are created; every public table has RLS enabled."
   },
-  "security_finding_anon_write_grants": {
-    "result": "FAIL (least-privilege)",
-    "classification": "SECURITY-CONFIRMED",
-    "observed": {
-      "anon_table_write_grants": [
-        "businesses|DELETE", "businesses|INSERT", "businesses|UPDATE",
-        "user_xp|DELETE", "user_xp|INSERT", "user_xp|UPDATE"
+  "security_probe_anon_write_grants": {
+    "result": "PASS on a clean apply; FAIL only on a replayed database",
+    "classification": "TEST-CONFIRMED",
+    "correction": "An earlier draft of this artifact reported an unauthenticated write path as a standalone defect. That was WRONG: it was measured on the replayed database, not on a clean apply. The corrected result is below, and the replayed-only weakness is folded into B1/B2 as a consequence, not reported as an independent finding.",
+    "clean_apply": {
+      "permissive_policy_present": 0,
+      "policies_on_user_xp": [
+        "Users can insert own XP",
+        "Users can insert their own XP",
+        "Users can update own XP",
+        "Users can update their own XP",
+        "Users can view own XP",
+        "Users can view their own XP",
+        "user_xp_own_delete",
+        "user_xp_own_insert",
+        "user_xp_own_select",
+        "user_xp_own_update"
       ],
-      "permissive_policies": [
-        "user_xp: 'Allow all on user_xp' cmd=ALL roles=public qual=true"
-      ],
-      "live_probe": "BEGIN; SET LOCAL ROLE anon; INSERT INTO public.user_xp (user_id, xp_total) VALUES (<existing user>, 999999); -> INSERT 0 1, one row visible to anon; ROLLBACK"
+      "live_probe": "BEGIN; SET LOCAL ROLE anon; INSERT INTO public.user_xp (user_id, xp_total) VALUES (<existing user>, 999999); -> ERROR: new row violates row-level security policy for table \"user_xp\"; ROLLBACK",
+      "verdict": "RLS correctly denies the unauthenticated write. No defect on a clean apply."
     },
-    "evidence_class": "SECURITY-CONFIRMED",
-    "note": "The unauthenticated role holds INSERT/UPDATE/DELETE grants on public.user_xp and a policy 'Allow all on user_xp' with qual = true, so an unauthenticated session can insert an arbitrary XP row. The probe ran inside a transaction that was rolled back; no data was persisted. On public.businesses the anon write grants are present but RLS still gates them (businesses_own_select/update use get_current_staff(), which is NULL for anon), so those were not demonstrated exploitable. Reported, not repaired: changing grants or policies is a security-control change that requires explicit review."
+    "replayed_database": {
+      "permissive_policy_present": 1,
+      "live_probe": "same statement -> INSERT 0 1, one row visible to anon (rolled back)",
+      "mechanism": "041_business_insert_policy.sql:97 creates 'Allow all on user_xp' (FOR ALL USING true WITH CHECK true) and :80 grants ALL to anon. 074_critical_rls_fix.sql drops that policy, but during the replay 074 aborts at line 34 (policy \"businesses_own_select\" already exists) and never reaches its user_xp section. The permissive policy therefore survives a partial replay.",
+      "verdict": "A partial replay leaves weaker RLS than a clean apply. This is a consequence of B1, and it is the reason B1/B2 are security-relevant rather than cosmetic."
+    },
+    "anon_grants_present_on_both": {
+      "user_xp": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "businesses": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "note": "The GRANTs exist on a clean apply too; on businesses they are gated by RLS (businesses_own_select/update call get_current_staff(), NULL for anon). Grants are broader than necessary but not exploitable while RLS holds. Tightening them is a security-control change and is left to human review."
+    },
+    "evidence_class": "TEST-CONFIRMED"
   },
   "scope_match": {
     "result": "PASS",
@@ -182,14 +272,54 @@
     "result": "PASS (8/8 fail closed)",
     "harness": "independent throwaway fixtures in a private migrations tree; the real plan, approved snapshot and migration files were never modified",
     "controls": [
-      {"control": "control-0 pristine set accepted", "expected_exit": 0, "actual_exit": 0, "result": "PASS"},
-      {"control": "nc1 mutated migration sha256 rejected", "expected_exit": 8, "actual_exit": 8, "result": "PASS"},
-      {"control": "nc2 dropped entry rejected", "expected_exit": 5, "actual_exit": 5, "result": "PASS"},
-      {"control": "nc3 reordered set rejected", "expected_exit": 5, "actual_exit": 5, "result": "PASS"},
-      {"control": "nc4 added unapproved entry rejected", "expected_exit": 5, "actual_exit": 5, "result": "PASS"},
-      {"control": "nc5 missing migration file rejected", "expected_exit": 7, "actual_exit": 7, "result": "PASS"},
-      {"control": "nc6 duplicate entry rejected", "expected_exit": 4, "actual_exit": 4, "result": "PASS"},
-      {"control": "nc7 unparseable plan rejected", "expected_exit": 2, "actual_exit": 2, "result": "PASS"}
+      {
+        "control": "control-0 pristine set accepted",
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "result": "PASS"
+      },
+      {
+        "control": "nc1 mutated migration sha256 rejected",
+        "expected_exit": 8,
+        "actual_exit": 8,
+        "result": "PASS"
+      },
+      {
+        "control": "nc2 dropped entry rejected",
+        "expected_exit": 5,
+        "actual_exit": 5,
+        "result": "PASS"
+      },
+      {
+        "control": "nc3 reordered set rejected",
+        "expected_exit": 5,
+        "actual_exit": 5,
+        "result": "PASS"
+      },
+      {
+        "control": "nc4 added unapproved entry rejected",
+        "expected_exit": 5,
+        "actual_exit": 5,
+        "result": "PASS"
+      },
+      {
+        "control": "nc5 missing migration file rejected",
+        "expected_exit": 7,
+        "actual_exit": 7,
+        "result": "PASS"
+      },
+      {
+        "control": "nc6 duplicate entry rejected",
+        "expected_exit": 4,
+        "actual_exit": 4,
+        "result": "PASS"
+      },
+      {
+        "control": "nc7 unparseable plan rejected",
+        "expected_exit": 2,
+        "actual_exit": 2,
+        "result": "PASS"
+      }
     ],
     "observed_limitation": {
       "control": "plan and approved snapshot edited together",
@@ -237,6 +367,13 @@
     "detail": "The 52 tests/database/*.sql suites were not executed. The environment contract for this run forbids them and they depend on a specific shim/session model; the fresh-apply + replay rehearsal above is the authorized evidence. Recording this as BLOCKED, not PASS.",
     "evidence_class": "UNRESOLVED"
   },
+  "self_correction": {
+    "finding_withdrawn": "An unauthenticated write path to public.user_xp was first reported as a standalone security defect.",
+    "why_it_was_wrong": "It was measured on the replayed database. 074_critical_rls_fix.sql drops the permissive policy but aborts earlier during a replay, so the policy only exists after a partial replay.",
+    "how_it_was_caught": "A second database was applied once from scratch. On it the permissive policy is absent and an anon insert is denied by RLS.",
+    "what_remains": "The replayed-only weakness is kept as B4 and attributed to B1, because it shows the idempotency defect weakens RLS rather than only producing noise.",
+    "evidence_class": "TEST-CONFIRMED"
+  },
   "blockers": [
     {
       "id": "B1",
@@ -244,7 +381,10 @@
       "class": "TEST-CONFIRMED",
       "title": "Migration chain is not idempotent",
       "detail": "92 of 468 migrations fail on a second apply (87 already-exists, 3 cannot-change-return-type, 1 function-name-not-unique, 1 tenant-RPC-closure self-assertion). All failures are fail-closed; no silent destructive re-apply was observed.",
-      "references": ["#636", "#640"]
+      "references": [
+        "#636",
+        "#640"
+      ]
     },
     {
       "id": "B2",
@@ -252,7 +392,11 @@
       "class": "TEST-CONFIRMED",
       "title": "A second apply mutates the privilege surface",
       "detail": "On the same database: authenticated table grants 1997 -> 1943, service_role 1521 -> 2229, authenticated routine grants 709 -> 595, service_role 420 -> 752, PUBLIC 446 -> 444, policies 1093 -> 1091. The effective authorization surface depends on how many times the chain has run.",
-      "references": ["#636", "#640", "#645"]
+      "references": [
+        "#636",
+        "#640",
+        "#645"
+      ]
     },
     {
       "id": "B3",
@@ -260,15 +404,20 @@
       "class": "TEST-CONFIRMED",
       "title": "Silent CREATE TABLE IF NOT EXISTS no-op",
       "detail": "A later redeclaration of an existing table never adds its new column; reproduced live on public.comment_attachments (new_col absent, 2 columns). Surfaces later as SQLSTATE 42703. The committed tree currently reports 0 shadowed columns, so this is a live confirmation of the failure mode, not of a present defect in the tree.",
-      "references": ["#645"]
+      "references": [
+        "#645"
+      ]
     },
     {
       "id": "B4",
       "priority": "P0",
-      "class": "SECURITY-CONFIRMED",
-      "title": "anon holds write grants and a permissive policy on user_xp",
-      "detail": "public.user_xp: anon INSERT/UPDATE/DELETE plus policy 'Allow all on user_xp' (cmd=ALL, qual=true). A live anon-role insert succeeded (rolled back). public.businesses has anon write grants but RLS gates them. Reported only: repairing grants/policies is a security-control change requiring explicit review.",
-      "references": []
+      "class": "TEST-CONFIRMED",
+      "title": "A partial replay leaves weaker RLS than a clean apply",
+      "detail": "041 creates 'Allow all on user_xp' (USING true) and grants ALL to anon; 074 drops that policy, but during a replay 074 aborts at line 34 and never reaches its user_xp section. On the replayed database an anon-role insert into public.user_xp succeeded (rolled back); on a clean apply the same insert is denied by RLS. This is a consequence of B1, recorded separately because it shows the idempotency defect weakens security rather than only producing noise.",
+      "references": [
+        "#636",
+        "#645"
+      ]
     },
     {
       "id": "B5",
@@ -276,7 +425,9 @@
       "class": "UNRESOLVED",
       "title": "Convergence-plan provenance is not independently reproducible",
       "detail": "supabase/contract/verification_report.json is gitignored (.gitignore:32) and absent, so the approved plan cannot be re-derived from the committed tree. The approved snapshot is its own trust anchor: editing the plan and the snapshot together passes the validator (see negative-control limitation).",
-      "references": ["#614"]
+      "references": [
+        "#614"
+      ]
     },
     {
       "id": "B6",
@@ -284,7 +435,10 @@
       "class": "SOURCE-CONFIRMED",
       "title": "The fail-closed convergence harness is not wired into blocking CI",
       "detail": "scripts/test_convergence_guards.sh (21 fixtures) and scripts/test_verifier_negatives.sh (8 fixtures) have no run: step in any workflow; validate_convergence_plan.py appears only in workflow paths: filters. So the controls that prove the gate fails closed never execute in CI. The shadowed-table and schema-drift checks ARE wired (schema-drift.yml:142, :147).",
-      "references": ["#643", "#656"]
+      "references": [
+        "#643",
+        "#656"
+      ]
     },
     {
       "id": "B7",
@@ -315,6 +469,8 @@
       "python3 scripts/validate_convergence_plan.py",
       "bash scripts/test_convergence_guards.sh && bash scripts/test_verifier_negatives.sh",
       "python3 scripts/check_shadowed_table_definitions.py && bash scripts/schema-drift-check.sh",
+      "repeat the chain once on a second fresh database (reh_clean) and compare the grant surface with the pre-replay baseline; this separates clean-apply defects from replay artifacts",
+      "sudo docker rm -f avenize-clean",
       "sudo docker rm -f avenize-rehearsal"
     ],
     "psql_shim": "A host shim forwarded psql to the container and rewrote /workspace/fabric/* to /repo/*; scripts were not modified."
