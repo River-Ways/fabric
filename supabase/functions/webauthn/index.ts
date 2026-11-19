@@ -29,7 +29,7 @@ const CHALLENGE_TTL_MS = 5 * 60 * 1000
 function rpID(): string {
   const value = Deno.env.get('WEBAUTHN_RP_ID')?.trim().toLowerCase()
   if (!value) throw new Error('WEBAUTHN_RP_ID is required')
-  if (!/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(value)) {
+  if (!/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(value)) {
     throw new Error('WEBAUTHN_RP_ID must be a valid domain name')
   }
   return value
