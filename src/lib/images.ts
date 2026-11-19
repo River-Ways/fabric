@@ -8,7 +8,7 @@
 export type DiceBearStyle = string
 
 const AVATAR_COLORS = [
-  '#171D20', // Obsidian
+  '#08070C', // Obsidian
   '#68716C', // Slate
   '#657B56', // muted moss
   '#9B7741', // muted ochre
