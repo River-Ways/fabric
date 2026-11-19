@@ -52,6 +52,10 @@ DECLARE
   v_txt      TEXT;
   v_num      NUMERIC;
   v_create_meeting_definition TEXT;
+  v_start_meeting_definition TEXT;
+  v_end_meeting_definition TEXT;
+  v_leave_meeting_definition TEXT;
+  v_guest_leave_definition TEXT;
 BEGIN
   ---------------------------------------------------------------------------
   -- LEG 0 -- a clean tenant to run in. Self-contained: no reliance on any
@@ -341,6 +345,18 @@ BEGIN
      OR position('COALESCE(P_CREATED_BY' IN upper(v_create_meeting_definition)) > 0
      OR position('MEETING CREATOR MUST MATCH' IN upper(v_create_meeting_definition)) = 0 THEN
     RAISE EXCEPTION 'E2E FAIL leg9: meeting creator identity is caller-spoofable';
+  END IF;
+
+  -- Host lifecycle controls and participant self-leave must be identity-bound.
+  SELECT pg_get_functiondef('public.start_meeting(uuid)'::regprocedure) INTO v_start_meeting_definition;
+  SELECT pg_get_functiondef('public.end_meeting(uuid)'::regprocedure) INTO v_end_meeting_definition;
+  SELECT pg_get_functiondef('public.leave_meeting(uuid,uuid)'::regprocedure) INTO v_leave_meeting_definition;
+  SELECT pg_get_functiondef('public.leave_meeting_guest(uuid,uuid,text)'::regprocedure) INTO v_guest_leave_definition;
+  IF position('V_ACTOR_STAFF_ID <> V_HOST_STAFF_ID' IN upper(v_start_meeting_definition)) = 0
+     OR position('V_ACTOR_STAFF_ID <> V_HOST_STAFF_ID' IN upper(v_end_meeting_definition)) = 0
+     OR position('V_PARTICIPANT_USER_ID = AUTH.UID()' IN upper(v_leave_meeting_definition)) = 0
+     OR position('MP.GUEST_TOKEN = P_GUEST_TOKEN' IN upper(v_guest_leave_definition)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL leg9: meeting lifecycle authorization is not identity-bound';
   END IF;
 
   v_res := public.save_meeting_decisions(
