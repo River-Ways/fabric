@@ -49,7 +49,12 @@ CREATE POLICY teams_manage_group_scope ON public.teams
 DROP POLICY IF EXISTS staff_assignments_select_accessible_business ON public.staff_assignments;
 CREATE POLICY staff_assignments_select_accessible_business ON public.staff_assignments
   FOR SELECT TO authenticated
-  USING (public.is_business_member(business_id));
+  USING (EXISTS (
+    SELECT 1 FROM public.get_current_accessible_businesses() ab
+    WHERE ab.business_id = staff_assignments.business_id
+      AND ab.access_reason = 'organization_scope'
+      AND ab.access_role IN ('group_owner', 'group_admin')
+  ));
 
 -- The existing column-level staff privacy grants remain in force; this adds only
 -- row scope for accessible businesses and does not grant private HR columns.
