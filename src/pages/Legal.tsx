@@ -180,18 +180,22 @@ function ContractCard({ contract: c, contacts, expiring, onSaved, showToast }: a
     if (nextContactId === (c.contact_id || '') || !c.business_id) return
     setContactId(nextContactId)
     setSavingContact(true)
-    const { error } = await supabase.from('legal_contracts')
+    const { data, error } = await supabase.from('legal_contracts')
       .update({ contact_id: nextContactId || null })
       .eq('id', c.id)
       .eq('business_id', c.business_id)
+      .select('id')
+      .maybeSingle()
     setSavingContact(false)
-    if (error) {
+    if (error || !data) {
       setContactId(c.contact_id || '')
-      showToast('Could not update contract contact: ' + error.message, 'error')
+      showToast(error
+        ? 'Could not update contract contact: ' + error.message
+        : 'Contract was not updated. Refresh the Legal workspace and try again.',
+        'error')
       return
     }
     showToast('Contract contact updated', 'success')
-    onSaved()
   }
 
   return (
