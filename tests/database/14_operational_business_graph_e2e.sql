@@ -758,6 +758,28 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL meetings: report generation is not participant scoped';
   END IF;
 
+  -- Meeting visibility modes must be enforced by the canonical helper and all sensitive read paths.
+  SELECT pg_get_functiondef('public.can_access_meeting(uuid)'::regprocedure) INTO v_txt;
+  IF position('V_MEETING.VISIBILITY' IN upper(v_txt)) = 0
+     OR position('MEETING_PARTICIPANTS' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: visibility helper does not enforce all visibility modes';
+  END IF;
+  SELECT qual INTO v_txt FROM pg_policies
+  WHERE schemaname='public' AND tablename='meetings'
+    AND policyname='Business members can view meetings';
+  IF v_txt IS NULL OR position('CAN_ACCESS_MEETING' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: metadata RLS bypasses visibility';
+  END IF;
+  SELECT pg_get_functiondef('public.join_meeting(uuid,text)'::regprocedure) INTO v_txt;
+  IF position('CAN_ACCESS_MEETING' IN upper(v_txt)) = 0
+     OR position('VISIBILITY' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: join RPC ignores visibility';
+  END IF;
+  SELECT pg_get_functiondef('public.get_meeting_reports(uuid)'::regprocedure) INTO v_txt;
+  IF position('CAN_ACCESS_MEETING' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: report RPC ignores visibility';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
