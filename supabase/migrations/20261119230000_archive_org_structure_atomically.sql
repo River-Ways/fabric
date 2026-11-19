@@ -19,7 +19,7 @@ BEGIN
 
   IF v_staff.id IS NULL
      OR v_staff.business_id IS NULL
-     OR v_staff.role NOT IN ('owner', 'admin') THEN
+     OR COALESCE(v_staff.role, '') NOT IN ('owner', 'admin') THEN
     RAISE EXCEPTION 'Only business owners and admins can archive organization structure'
       USING ERRCODE = '42501';
   END IF;
