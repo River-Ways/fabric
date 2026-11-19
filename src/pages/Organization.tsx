@@ -30,8 +30,8 @@ interface Team {
   id: string
   name: string
   code: string
-  department_id: string
-  lead_id: string
+  department_id: string | null
+  lead_id: string | null
   color: string
   staff?: any[]
 }
@@ -123,6 +123,7 @@ export default function OrganizationPage() {
 
       setDepartments(deptsWithStaff)
       setTeams(teamsWithStaff)
+      setTeamMemberModal(current => current ? (teamsWithStaff.find(t => t.id === current.id) || current) : null)
     } catch (e) {
       console.error('Failed to load org data:', e)
     } finally {
@@ -192,6 +193,8 @@ export default function OrganizationPage() {
         .select('id')
         .eq('staff_id', staffId)
         .eq('team_id', team.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
         .maybeSingle()
       if (lookupError) throw lookupError
 
