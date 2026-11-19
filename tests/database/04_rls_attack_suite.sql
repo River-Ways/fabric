@@ -515,6 +515,10 @@ BEGIN
   IF v_cancelled IS NOT TRUE OR v_status <> 'cancelled' THEN
     RAISE EXCEPTION 'TEST FAIL: meeting cancellation did not preserve and mark the meeting';
   END IF;
+  IF (SELECT actual_end FROM public.meetings
+      WHERE id = 'eeee0001-0000-0000-0000-000000000001') IS NOT NULL THEN
+    RAISE EXCEPTION 'TEST FAIL: cancellation incorrectly recorded an actual meeting end';
+  END IF;
 
   SELECT count(*) INTO v_event_count
   FROM public.business_events
