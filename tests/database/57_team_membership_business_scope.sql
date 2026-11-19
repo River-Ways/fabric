@@ -321,6 +321,33 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: calendar event creation still requires local staff identity';
   END;
+
+  BEGIN
+    UPDATE public.teams
+    SET business_id = 'e6000000-0000-6000-8000-000000000003'
+    WHERE id = 'e6000000-0000-6000-8000-000000000014';
+    RAISE EXCEPTION 'TEST FAIL: team was reparented to another subsidiary';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: team business ownership is immutable';
+  END;
+
+  BEGIN
+    UPDATE public.events
+    SET business_id = 'e6000000-0000-6000-8000-000000000003'
+    WHERE id = 'e6000000-0000-6000-8000-000000000023';
+    RAISE EXCEPTION 'TEST FAIL: calendar event was reparented to another subsidiary';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: calendar event business ownership is immutable';
+  END;
+
+  BEGIN
+    UPDATE public.event_participants
+    SET event_id = 'e6000000-0000-6000-8000-000000000024'
+    WHERE id = 'e6000000-0000-6000-8000-000000000025';
+    RAISE EXCEPTION 'TEST FAIL: event participant was moved to another business event';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: event participant parent is immutable';
+  END;
 END
 $group_admin_rls$;
 RESET ROLE;
