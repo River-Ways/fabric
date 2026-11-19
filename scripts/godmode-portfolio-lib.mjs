@@ -141,3 +141,32 @@ export function buildTopBlockers(issues = [], pullRequests = [], limit = 20) {
     updated_at: item.updated_at || null,
   }))
 }
+
+export function isValidPullRequestRecord(item) {
+  return Boolean(item && typeof item === 'object' && !Array.isArray(item) &&
+    isExactCommitSha(item.head?.sha, item.head?.sha) &&
+    isExactCommitSha(item.base?.sha, item.base?.sha) &&
+    typeof item.head?.ref === 'string' && typeof item.base?.ref === 'string')
+}
+
+export function extractCheckRunsResponse(response) {
+  if (!response || typeof response !== 'object' || !Array.isArray(response.check_runs) ||
+      !Number.isInteger(response.total_count) || response.total_count < 0) {
+    throw new TypeError('invalid GitHub check-runs response')
+  }
+  return { rows: response.check_runs, totalCount: response.total_count }
+}
+
+export function extractWorkflowRunsResponse(response) {
+  if (!response || typeof response !== 'object' || !Array.isArray(response.workflow_runs)) {
+    throw new TypeError('invalid GitHub workflow-runs response')
+  }
+  return response.workflow_runs
+}
+
+export function extractWorkflowJobsResponse(response) {
+  if (!response || typeof response !== 'object' || !Array.isArray(response.jobs)) {
+    throw new TypeError('invalid GitHub workflow-jobs response')
+  }
+  return response.jobs
+}
