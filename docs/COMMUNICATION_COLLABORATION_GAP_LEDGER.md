@@ -87,3 +87,6 @@ Companion domain docs: `docs/domains/COMMUNICATION_AND_COLLABORATION.md`,
   `IN_APP_CAPABILITY_GAP_LEDGER.md`.
 - Client-reference counts come from `grep` over `src/` and `supabase/functions/`
   and prove wiring, not correct behaviour.
+
+
+| MSG-15 | Secure message attachments | **FOUNDATION IMPLEMENTED — END-TO-END JOURNEY UNVERIFIED.** Migration `20261119200000_secure_message_attachments.sql` creates a private `message-attachments` bucket (20 MiB cap and MIME allowlist), channel-scoped object policies, `message_attachments` metadata with uploader/channel/message binding, and a trigger that rejects cross-channel or forged-uploader links. Contract and schema/policy/trigger/index manifests are updated. Test 28 Group 15 covers accessible-channel metadata insertion, private-channel denial, MIME rejection and message/channel mismatch. | UI upload, rollback on partial failure, attachment rendering, signed-download action, orphan cleanup and offboarding/retention are still open. No upload/download claim until those paths are implemented and tested. | Test 28 Group 15 passes on exact candidate SHA; browser upload/download and cross-member access tests; deleted/offboarded membership cannot retrieve object; orphan cleanup is verified. | P1 |
