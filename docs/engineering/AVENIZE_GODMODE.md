@@ -140,7 +140,7 @@ Use baselines and trends; do not invent targets before measuring current perform
 
 1. Inventory existing GitHub workflows, the ADS Gate command centre, Strix, red-team skill, security battery, issue/PR labels and current product work registers. Reuse existing controls; do not create competing registries.
 2. Define one canonical Godmode work-item schema and status vocabulary. Link, do not duplicate, existing issues and PRs.
-3. Add a read-only portfolio/status collector for GitHub issues, PRs, checks and evidence.
+3. Add a read-only portfolio/status collector for GitHub issues, PRs, checks, workflow runs and runner-allocation evidence.
 4. Define and test a privacy-safe customer-feedback metadata contract. Do not connect live sources or persist customer data until source permissions, consent, retention and access controls are approved.
 5. Add policy-controlled task planning and branch-only implementation workflow.
 6. Integrate test, security, accessibility, performance and customer-journey evidence.
