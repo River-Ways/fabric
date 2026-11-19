@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, isExactCommitSha, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from '../scripts/godmode-portfolio-lib.mjs'
+import { buildTopBlockers, classifyRunnerAllocation, domainFromLabels, extractCheckRunsResponse, extractWorkflowJobsResponse, extractWorkflowRunsResponse, isExactCommitSha, isValidPullRequestRecord, priorityFromLabels, summarizeChecks, verifyCommitIdentity } from '../scripts/godmode-portfolio-lib.mjs'
 
 test('empty checks remain NOT VERIFIED', () => {
   assert.equal(summarizeChecks([]).status, 'NOT VERIFIED')
@@ -160,4 +160,23 @@ test('top blockers rank explicit priority and preserve source links', () => {
 test('blocker ranking rejects malformed inputs and unsafe limits', () => {
   assert.throws(() => buildTopBlockers(null, []), TypeError)
   assert.throws(() => buildTopBlockers([], [], 0), RangeError)
+})
+
+test('malformed pull request records are excluded', () => {
+  assert.equal(isValidPullRequestRecord(null), false)
+  assert.equal(isValidPullRequestRecord({ head: { sha: 'bad', ref: 'feature' }, base: { sha: SHA_A, ref: 'main' } }), false)
+  assert.equal(isValidPullRequestRecord({ head: { sha: SHA_A, ref: 'feature' }, base: { sha: SHA_B, ref: 'main' } }), true)
+})
+
+test('malformed GitHub check-run responses are rejected', () => {
+  assert.throws(() => extractCheckRunsResponse(null), TypeError)
+  assert.throws(() => extractCheckRunsResponse({ check_runs: [], total_count: -1 }), TypeError)
+  assert.deepEqual(extractCheckRunsResponse({ check_runs: [{ name: 'lint' }], total_count: 1 }), { rows: [{ name: 'lint' }], totalCount: 1 })
+})
+
+test('malformed workflow-run and workflow-job responses are rejected', () => {
+  assert.throws(() => extractWorkflowRunsResponse({ workflow_runs: null }), TypeError)
+  assert.throws(() => extractWorkflowJobsResponse({ jobs: {} }), TypeError)
+  assert.deepEqual(extractWorkflowRunsResponse({ workflow_runs: [] }), [])
+  assert.deepEqual(extractWorkflowJobsResponse({ jobs: [] }), [])
 })
