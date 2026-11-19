@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 630
+    "functions": 631
   },
   "functions": [
     {
@@ -1866,7 +1866,7 @@
       "signature": ""
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "20261119270000_team_department_channels.sql",
       "frontend_referenced": true,
       "name": "get_my_channels",
       "security_sensitive": true,
@@ -2305,6 +2305,13 @@
       "name": "is_feature_enabled",
       "security_sensitive": true,
       "signature": ""
+    },
+    {
+      "defined_in": "20261119270000_team_department_channels.sql",
+      "frontend_referenced": false,
+      "name": "is_org_channel_member",
+      "security_sensitive": true,
+      "signature": "uuid"
     },
     {
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
