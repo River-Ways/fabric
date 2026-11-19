@@ -43,21 +43,25 @@ async function github(path) {
 
 async function listAll(path) {
   const rows = []
+  let truncated = false
   for (let page = 1; page <= maxPages; page += 1) {
     const batch = await github(`${path}${path.includes('?') ? '&' : '?'}per_page=${perPage}&page=${page}`)
     if (!Array.isArray(batch)) throw new Error(`Unexpected GitHub API response for ${path}`)
     rows.push(...batch)
     if (batch.length < perPage) break
+    if (page === maxPages) truncated = true
   }
-  return rows
+  return { rows, truncated }
 }
 
 
 
-const [issues, pullRequests] = await Promise.all([
+const [issueCollection, prCollection] = await Promise.all([
   listAll(`/repos/${repo}/issues?state=open`),
   listAll(`/repos/${repo}/pulls?state=open&sort=updated&direction=desc`),
 ])
+const issues = issueCollection.rows
+const pullRequests = prCollection.rows
 
 const issueRows = issues
   .filter((item) => !item.pull_request)
@@ -109,6 +113,11 @@ const report = {
   repository: repo,
   mode: 'read-only',
   limits: { pages_per_collection: maxPages, pull_requests_with_checks: maxCheckRequests },
+  coverage: {
+    issues_truncated: issueCollection.truncated,
+    pull_requests_truncated: prCollection.truncated,
+    pull_request_checks_truncated: pullRequests.length > maxCheckRequests,
+  },
   summary: {
     open_issues: issueRows.length,
     open_pull_requests: prRows.length,
