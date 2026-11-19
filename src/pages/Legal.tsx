@@ -196,6 +196,7 @@ function ContractCard({ contract: c, contacts, expiring, onSaved, showToast }: a
       return
     }
     showToast('Contract contact updated', 'success')
+    onSaved()
   }
 
   return (
