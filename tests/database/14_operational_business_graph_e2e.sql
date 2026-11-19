@@ -722,6 +722,22 @@ BEGIN
     RAISE EXCEPTION 'E2E FAIL meetings: storage read policy is not exact-path participant scoped';
   END IF;
 
+  -- A tenant member cannot self-enroll by calling the join-attempt or
+  -- join RPC. Only the host or a pre-existing invitee can join.
+  SELECT pg_get_functiondef('public.join_meeting(uuid,text)'::regprocedure)
+    INTO v_txt;
+  IF position('A HOST INVITATION IS REQUIRED TO JOIN THIS MEETING' IN upper(v_txt)) = 0
+     OR position('IF NOT V_IS_GUEST AND V_STAFF_ID = V_HOST_STAFF_ID' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: non-host can self-enroll or start meeting';
+  END IF;
+
+  SELECT pg_get_functiondef('public.record_meeting_join_attempt(uuid,text)'::regprocedure)
+    INTO v_txt;
+  IF position('V_STAFF_ID = V_HOST_STAFF_ID' IN upper(v_txt)) = 0
+     OR position('RETURN QUERY SELECT NULL::UUID, FALSE' IN upper(v_txt)) = 0 THEN
+    RAISE EXCEPTION 'E2E FAIL meetings: join-attempt does not require a host or invitation';
+  END IF;
+
   RAISE NOTICE 'OPERATIONAL E2E SUITE PASS: 14 legs — organization, people, CRM, customer, opportunity, project, task, finance (server totals, partial payment, idempotency, overpay refusal, settlement), governed KPIs, approval, activity, meeting decision, perspective, tenant containment (real RLS as authenticated), zero-arg RPC executability, organization structure, scheduled-job context';
 END
 $e2e$;
