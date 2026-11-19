@@ -36,6 +36,7 @@ const Join = lazy(() => import('./pages/Join'))
 const AuthCallback = lazy(() => import('./pages/AuthCallback'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const CRM = lazy(() => import('./pages/CRM'))
+const CustomerSuccess = lazy(() => import('./pages/CustomerSuccess'))
 const HumanResources = lazy(() => import('./pages/HumanResources'))
 const Operations = lazy(() => import('./pages/Operations'))
 const SalesPerformance = lazy(() => import('./pages/SalesPerformance'))
@@ -477,6 +478,7 @@ function AppRoutes() {
         {/* Culture hub preserved — no longer the primary home, but reachable */}
         <Route path="community" element={guarded(<CompanyHome />)} />
         <Route path="crm" element={mg('crm', <CRM />)} />
+        <Route path="customer-success" element={mg('crm', <CustomerSuccess />)} />
         <Route path="leads" element={mg('crm', <Leads />)} />
         <Route path="requests" element={mg('crm', <Requests />)} />
         <Route path="orders" element={mg('crm', <SalesOrders />)} />
