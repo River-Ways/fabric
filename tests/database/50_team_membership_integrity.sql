@@ -7,6 +7,25 @@ INSERT INTO auth.users (id, email) VALUES
   ('51000000-0000-0000-0000-000000000002', 'team-owner-b@test.invalid')
 ON CONFLICT (id) DO NOTHING;
 
+DO $disable_business_triggers$
+DECLARE
+  trigger_row RECORD;
+BEGIN
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+END;
+$disable_business_triggers$;
+
 INSERT INTO public.organizations (id, name) VALUES
   ('52000000-0000-0000-0000-000000000001', 'Team Org A'),
   ('52000000-0000-0000-0000-000000000002', 'Team Org B')
@@ -17,11 +36,30 @@ INSERT INTO public.businesses (id, name, organization_id) VALUES
   ('53000000-0000-0000-0000-000000000002', 'Team Business B', '52000000-0000-0000-0000-000000000002')
 ON CONFLICT (id) DO NOTHING;
 
+DO $enable_business_triggers$
+DECLARE
+  trigger_row RECORD;
+BEGIN
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'businesses'
+      AND NOT t.tgisinternal
+      AND t.tgname LIKE 'on_business_created%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', trigger_row.tgname);
+  END LOOP;
+END;
+$enable_business_triggers$;
+
 INSERT INTO public.staff
-  (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active)
+  (id, business_id, user_id, name, email, role, member_kind)
 VALUES
-  ('54000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Team Owner A', 'Team Owner A', 'team-owner-a@test.invalid', 'owner', 'owner', true, true),
-  ('54000000-0000-0000-0000-000000000002', '53000000-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', 'Team Owner B', 'Team Owner B', 'team-owner-b@test.invalid', 'owner', 'owner', true, true)
+  ('54000000-0000-0000-0000-000000000001', '53000000-0000-0000-0000-000000000001', '51000000-0000-0000-0000-000000000001', 'Team Owner A', 'team-owner-a@test.invalid', 'owner', 'owner'),
+  ('54000000-0000-0000-0000-000000000002', '53000000-0000-0000-0000-000000000002', '51000000-0000-0000-0000-000000000002', 'Team Owner B', 'team-owner-b@test.invalid', 'owner', 'owner')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.departments (id, business_id, name)
