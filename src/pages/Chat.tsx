@@ -5,7 +5,7 @@ import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import FeatureSuggestions from '../components/FeatureSuggestions'
 import { Avatar } from '../components/ImageComponents'
-import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X } from 'lucide-react'
+import { Send, Hash, Plus, ArrowLeft, Smile, Trash2, Paperclip, Users, FileText, ExternalLink, X, Search } from 'lucide-react'
 
 type Channel = {
   id: string
@@ -70,6 +70,11 @@ export default function Chat() {
   const [showDocumentPicker, setShowDocumentPicker] = useState(false)
   const [teamMembers, setTeamMembers] = useState<StaffMember[]>([])
   const [documents, setDocuments] = useState<SharedDocument[]>([])
+  const [showMessageSearch, setShowMessageSearch] = useState(false)
+  const [messageSearchQuery, setMessageSearchQuery] = useState('')
+  const [messageSearchResults, setMessageSearchResults] = useState<Array<Message & { sender_name: string }>>([])
+  const [searchingMessages, setSearchingMessages] = useState(false)
+  const [focusedMessageId, setFocusedMessageId] = useState<string | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState<string | null>(null)
   const [showMentionPicker, setShowMentionPicker] = useState(false)
   const [mentionQuery, setMentionQuery] = useState('')
@@ -134,7 +139,7 @@ export default function Chat() {
     setLoading(false)
   }
 
-  const loadMessages = async (channelId: string) => {
+  const loadMessages = async (channelId: string, focusMessageId?: string | null) => {
     setLoading(true)
 
     try {
@@ -151,6 +156,31 @@ export default function Chat() {
       if (rootMessagesError) throw rootMessagesError
 
       const rootMessages = rootMessagesData ?? []
+
+      // Search can target a message older than the latest page. Include its
+      // root so the selected result remains visible with its thread context.
+      if (focusMessageId) {
+        const { data: focusedMessage } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('id', focusMessageId)
+          .eq('channel_id', channelId)
+          .maybeSingle()
+
+        if (focusedMessage) {
+          const rootId = focusedMessage.parent_id ?? focusedMessage.id
+          if (!rootMessages.some((message) => message.id === rootId)) {
+            const { data: focusedRoot } = await supabase
+              .from('messages')
+              .select('*')
+              .eq('id', rootId)
+              .eq('channel_id', channelId)
+              .maybeSingle()
+            if (focusedRoot) rootMessages.push(focusedRoot)
+          }
+        }
+      }
+
       const rootMessageIds = rootMessages.map((message) => message.id)
       let replyMessages: typeof rootMessages = []
 
@@ -195,7 +225,7 @@ export default function Chat() {
   useEffect(() => {
     if (!selectedChannel) return
     setReplyTo(null)
-    loadMessages(selectedChannel.id)
+    loadMessages(selectedChannel.id, focusedMessageId)
 
     // Subscribe to new messages
     const channel = supabase
@@ -259,7 +289,45 @@ export default function Chat() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [selectedChannel?.id, markChannelRead])
+  }, [selectedChannel?.id, focusedMessageId, markChannelRead])
+
+  const searchMessages = async () => {
+    const query = messageSearchQuery.trim()
+    if (!selectedChannel || !query) {
+      setMessageSearchResults([])
+      return
+    }
+
+    setSearchingMessages(true)
+    try {
+      const escapedQuery = query.replace(/[\\%_]/g, '\\  const startDirectMessage = async (memberId: string) => {
+')
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('channel_id', selectedChannel.id)
+        .ilike('content', `%${escapedQuery}%`)
+        .order('created_at', { ascending: false })
+        .limit(50)
+
+      if (error) throw error
+      const senderIds = [...new Set((data ?? []).map((message) => message.sender_id).filter(Boolean))]
+      const { data: senders } = senderIds.length
+        ? await supabase.from('staff').select('id,full_name,name').in('id', senderIds)
+        : { data: [] }
+      const senderMap = new Map((senders ?? []).map((sender) => [sender.id, sender.full_name ?? sender.name ?? 'Unknown']))
+      setMessageSearchResults((data ?? []).map((message) => ({
+        ...message,
+        sender_name: senderMap.get(message.sender_id) ?? 'Unknown',
+      })) as Array<Message & { sender_name: string }>)
+    } catch (error) {
+      console.error('Message search failed:', error)
+      showToast('Could not search this channel. Please try again.', 'error')
+      setMessageSearchResults([])
+    } finally {
+      setSearchingMessages(false)
+    }
+  }
 
   const startDirectMessage = async (memberId: string) => {
     if (!staff?.business_id || memberId === staff.id) return
@@ -491,6 +559,11 @@ export default function Chat() {
     })
     .slice(0, 8)
 
+  useEffect(() => {
+    if (!focusedMessageId) return
+    document.querySelector(`[data-message-id="${focusedMessageId}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [messages, focusedMessageId])
+
   // Render root messages by date; replies stay attached to their parent.
   const repliesByParent = new Map<string, Message[]>()
   messages.filter((msg) => msg.parent_id).forEach((msg) => {
@@ -528,6 +601,7 @@ export default function Chat() {
             <button
               key={channel.id}
               onClick={() => {
+                setFocusedMessageId(null)
                 setSelectedChannel(channel)
                 joinChannel(channel.id)
               }}
@@ -581,7 +655,7 @@ export default function Chat() {
       {selectedChannel ? (
         <div className="flex-1 flex flex-col min-w-0">
           {/* Header */}
-          <div className="px-4 py-3 border-b border-[var(--av-border-strong)]/[0.06] bg-[var(--av-surface)] flex items-center gap-3">
+          <div className="relative px-4 py-3 border-b border-[var(--av-border-strong)]/[0.06] bg-[var(--av-surface)] flex items-center gap-3">
             <button
               onClick={() => setSelectedChannel(null)}
               className="md:hidden p-1 hover:bg-black/[0.05] rounded"
@@ -593,8 +667,50 @@ export default function Chat() {
               <span className="font-medium text-[var(--av-text)]">{selectedChannel.type === 'direct' ? (selectedChannel.description || 'Direct message') : selectedChannel.name}</span>
             </div>
             <div className="ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => { setShowMessageSearch((open) => !open); setMessageSearchResults([]) }}
+                className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]"
+                title="Search messages in this channel"
+                aria-label="Search messages in this channel"
+              ><Search size={17} /></button>
               <button onClick={() => setShowDocumentPicker(true)} className="p-2 rounded-lg hover:bg-[var(--av-surface-3)]" title="Share document"><Paperclip size={17} /></button>
             </div>
+            {showMessageSearch && (
+              <div className="absolute right-3 top-full z-40 mt-2 w-[min(92vw,28rem)] rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3 shadow-xl">
+                <div className="flex items-center gap-2">
+                  <input
+                    autoFocus
+                    value={messageSearchQuery}
+                    onChange={(event) => setMessageSearchQuery(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === 'Enter') void searchMessages() }}
+                    placeholder="Search messages in this channel"
+                    className="min-w-0 flex-1 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text)]"
+                  />
+                  <button type="button" onClick={() => void searchMessages()} disabled={!messageSearchQuery.trim() || searchingMessages} className="rounded-lg bg-[var(--av-primary)] px-3 py-2 text-sm text-white disabled:opacity-50">
+                    {searchingMessages ? '…' : 'Search'}
+                  </button>
+                  <button type="button" onClick={() => setShowMessageSearch(false)} aria-label="Close message search" className="p-2 text-[var(--av-text-secondary)]"><X size={16}/></button>
+                </div>
+                <div className="mt-2 max-h-80 overflow-y-auto">
+                  {searchingMessages ? (
+                    <p className="p-3 text-xs text-[var(--av-text-secondary)]">Searching messages…</p>
+                  ) : messageSearchResults.length === 0 ? (
+                    messageSearchQuery.trim() ? <p className="p-3 text-xs text-[var(--av-text-secondary)]">No matching messages yet. Run the search to check this channel.</p> : <p className="p-3 text-xs text-[var(--av-text-secondary)]">Search messages in the current channel.</p>
+                  ) : messageSearchResults.map((result) => (
+                    <button
+                      key={result.id}
+                      type="button"
+                      onClick={() => { setFocusedMessageId(result.id); setShowMessageSearch(false) }}
+                      className="block w-full rounded-lg px-3 py-2 text-left hover:bg-[var(--av-surface-3)]"
+                    >
+                      <span className="block text-xs font-semibold text-[var(--av-text)]">{result.sender_name} · {formatTime(result.created_at)}</span>
+                      <span className="mt-1 block text-sm text-[var(--av-text-secondary)] line-clamp-2">{result.content}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {selectedChannel.description && (
               <span className="text-sm text-[var(--av-text)] hidden md:inline">— {selectedChannel.description}</span>
             )}
@@ -621,7 +737,7 @@ export default function Chat() {
                     <div className="flex-1 h-px bg-black/[0.06]" />
                   </div>
                   {group.messages.map((msg) => (
-                    <div key={msg.id} className="group py-1">
+                    <div key={msg.id} data-message-id={msg.id} className="group py-1">
                       {msg.message_type === 'system' ? (
                         <div className="text-center text-xs text-[var(--av-text)] my-2">
                           {msg.content}
@@ -656,7 +772,7 @@ export default function Chat() {
                               Reply{(repliesByParent.get(msg.id)?.length ?? 0) > 0 ? ` · ${repliesByParent.get(msg.id)!.length} replies` : ''}
                             </button>
                             {(repliesByParent.get(msg.id) ?? []).map((reply) => (
-                              <div key={reply.id} className="mt-2 ml-3 border-l-2 border-[var(--av-border)] pl-3">
+                              <div key={reply.id} data-message-id={reply.id} className="mt-2 ml-3 border-l-2 border-[var(--av-border)] pl-3">
                                 <div className="flex items-baseline gap-2">
                                   <span className="text-xs font-semibold text-[var(--av-text)]">{reply.sender_name}</span>
                                   <span className="text-[11px] text-[var(--av-text-secondary)]">{formatTime(reply.created_at)}</span>
