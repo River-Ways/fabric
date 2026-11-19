@@ -107,3 +107,61 @@ DROP POLICY IF EXISTS meeting_chat_select_accessible_business ON public.meeting_
 CREATE POLICY meeting_chat_select_accessible_business ON public.meeting_chat_messages
   FOR SELECT TO authenticated
   USING (public.is_business_member(business_id));
+
+
+-- Restrictive tenant-binding checks protect all permissive participant policies,
+-- including the pre-existing direct-staff policies.
+DROP POLICY IF EXISTS meeting_participants_tenant_binding_insert ON public.meeting_participants;
+CREATE POLICY meeting_participants_tenant_binding_insert ON public.meeting_participants
+  AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.meetings m
+      WHERE m.id = meeting_participants.meeting_id
+        AND public.is_business_member(m.business_id)
+        AND (
+          meeting_participants.staff_id IS NULL
+          OR EXISTS (
+            SELECT 1 FROM public.staff s
+            WHERE s.id = meeting_participants.staff_id
+              AND s.business_id = m.business_id
+          )
+        )
+    )
+  );
+
+DROP POLICY IF EXISTS meeting_participants_tenant_binding_update ON public.meeting_participants;
+CREATE POLICY meeting_participants_tenant_binding_update ON public.meeting_participants
+  AS RESTRICTIVE FOR UPDATE TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.meetings m
+    WHERE m.id = meeting_participants.meeting_id
+      AND public.is_business_member(m.business_id)
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.meetings m
+    WHERE m.id = meeting_participants.meeting_id
+      AND public.is_business_member(m.business_id)
+      AND (
+        meeting_participants.staff_id IS NULL
+        OR EXISTS (
+          SELECT 1 FROM public.staff s
+          WHERE s.id = meeting_participants.staff_id
+            AND s.business_id = m.business_id
+        )
+      )
+  ));
+
+DROP POLICY IF EXISTS meeting_participant_events_tenant_binding_insert ON public.meeting_participant_events;
+CREATE POLICY meeting_participant_events_tenant_binding_insert ON public.meeting_participant_events
+  AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.meetings m
+      JOIN public.meeting_participants p
+        ON p.id = meeting_participant_events.participant_id
+       AND p.meeting_id = meeting_participant_events.meeting_id
+      WHERE m.id = meeting_participant_events.meeting_id
+        AND public.is_business_member(m.business_id)
+    )
+  );
