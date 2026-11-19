@@ -939,6 +939,37 @@ DELETE FROM public.staff_assignments
  WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
    AND team_id = 'd0000000-0000-0000-0000-000000000002';
 
+
+-- TEST GROUP 31: staff offboarding removes scoped membership and reactivation restores it.
+RESET ROLE;
+INSERT INTO public.staff_assignments
+  (staff_id, team_id, role_in_dept, start_date, is_primary, is_active)
+VALUES
+  ('aa000000-0000-0000-0000-000000000003',
+   'd0000000-0000-0000-0000-000000000002',
+   'member', CURRENT_DATE, false, true)
+ON CONFLICT DO NOTHING;
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_members cm JOIN public.channels c ON c.id = cm.channel_id WHERE c.scope_type = ''team'' AND c.scope_id = ''d0000000-0000-0000-0000-000000000002'' AND cm.staff_id = ''aa000000-0000-0000-0000-000000000003''',
+  ARRAY['1'], 'An active assignee has a scoped channel membership row');
+
+UPDATE public.staff SET is_active = false, active = false
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_members cm JOIN public.channels c ON c.id = cm.channel_id WHERE c.scope_type = ''team'' AND c.scope_id = ''d0000000-0000-0000-0000-000000000002'' AND cm.staff_id = ''aa000000-0000-0000-0000-000000000003''',
+  ARRAY['0'], 'Staff offboarding removes scoped channel membership');
+
+UPDATE public.staff SET is_active = true, active = true
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.channel_members cm JOIN public.channels c ON c.id = cm.channel_id WHERE c.scope_type = ''team'' AND c.scope_id = ''d0000000-0000-0000-0000-000000000002'' AND cm.staff_id = ''aa000000-0000-0000-0000-000000000003''',
+  ARRAY['1'], 'Staff reactivation restores membership for a current assignment');
+
+DELETE FROM public.staff_assignments
+ WHERE staff_id = 'aa000000-0000-0000-0000-000000000003'
+   AND team_id = 'd0000000-0000-0000-0000-000000000002';
+
 SELECT set_config('request.jwt.claims', '', false);
 
 ROLLBACK;
