@@ -527,6 +527,7 @@ jobs:
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/59_staff_self_update_authority_guard.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/59_meeting_group_scope_rls.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/60_org_structure_group_scope_rls.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/65_calendar_group_scope_rls.sql
 
       - name: Payment E2E closeout contract
         env:
